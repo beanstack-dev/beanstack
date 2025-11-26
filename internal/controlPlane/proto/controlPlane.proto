@@ -1,0 +1,16 @@
+syntax = 'proto3';
+
+option go_package="internal/controlPlane/proto";
+
+package instances;
+
+service InstanceService {
+  rpc NotifyInstanceCreated(NotifyInstanceCreatedRequest) returns (NotifyInstanceCreatedResponse);
+}
+
+message NotifyInstanceCreatedRequest {
+  string instance_id = 1;
+}
+
+message NotifyInstanceCreatedResponse {
+}

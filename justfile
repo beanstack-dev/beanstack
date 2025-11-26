@@ -1,0 +1,13 @@
+#!/usr/bin/env just --justfile
+
+install-requirements:
+    curl -OL "https://github.com/protocolbuffers/protobuf/releases/download/v33.1/protoc-33.1-linux-x86_64.zip"
+    sudo unzip -o protoc-33.1-linux-x86_64.zip -d /usr/local bin/protoc
+    rm -f protoc-33.1-linux-x86_64.zip
+
+    go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
+    go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
+
+grpc-generate:
+    protoc --proto_path=./internal/agent/proto --go_out=./internal/agent/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/agent/proto/ --go-grpc_opt=paths=source_relative agent.proto
+    protoc --proto_path=./internal/controlPlane/proto --go_out=./internal/controlPlane/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/controlPlane/proto/ --go-grpc_opt=paths=source_relative controlPlane.proto
