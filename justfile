@@ -10,4 +10,5 @@ install-requirements:
 
 grpc-generate:
     protoc --proto_path=./internal/agent/proto --go_out=./internal/agent/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/agent/proto/ --go-grpc_opt=paths=source_relative agent.proto
-    protoc --proto_path=./internal/controlPlane/proto --go_out=./internal/controlPlane/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/controlPlane/proto/ --go-grpc_opt=paths=source_relative controlPlane.proto
+    protoc --proto_path=./internal/controlPlane/northbound --go_out=./internal/controlPlane/northbound/ --go_opt=paths=source_relative --go-grpc_out=./internal/controlPlane/northbound/ --go-grpc_opt=paths=source_relative northbound.proto
+    protoc --proto_path=./internal/controlPlane/southbound --go_out=./internal/controlPlane/southbound/ --go_opt=paths=source_relative --go-grpc_out=./internal/controlPlane/southbound/ --go-grpc_opt=paths=source_relative southbound.proto

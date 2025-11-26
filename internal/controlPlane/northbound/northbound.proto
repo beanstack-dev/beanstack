@@ -1,0 +1,27 @@
+syntax = 'proto3';
+
+option go_package = "internal/controlPlane/proto";
+
+service StorageService {
+  rpc CreateBlockDevice(CreateBlockDeviceRequest) returns (CreateBlockDeviceResponse);
+}
+
+message CreateBlockDeviceRequest {
+
+}
+
+message CreateBlockDeviceResponse {
+
+}
+
+service InstanceService {
+  rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
+}
+
+message CreateInstanceRequest {
+  string image_url = 1;
+}
+
+message CreateInstanceResponse {
+  string instance_id = 1;
+}
