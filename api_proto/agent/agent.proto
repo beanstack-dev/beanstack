@@ -1,15 +1,11 @@
 syntax = 'proto3';
 
-option go_package="internal/agent/proto";
+option go_package="beanstack/api/agent";
+
+import "types/machinespec.proto";
 
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
-}
-
-message MachineSpec {
-  uint32 cpu_cores = 1;
-  uint64 ram_bytes = 2;
-  uint64 disk_bytes = 3;
 }
 
 message CreateInstanceRequest {

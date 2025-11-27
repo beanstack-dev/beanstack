@@ -18,6 +18,7 @@ install-requirements:
     go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
 
 grpc-generate:
-    protoc --proto_path=./internal/agent/api/proto --go_out=./internal/agent/api/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/agent/api/proto/ --go-grpc_opt=paths=source_relative agent.proto
-    protoc --proto_path=./internal/controlPlane/northbound/proto --go_out=./internal/controlPlane/northbound/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/controlPlane/northbound/proto/ --go-grpc_opt=paths=source_relative northbound.proto
-    protoc --proto_path=./internal/controlPlane/southbound/proto --go_out=./internal/controlPlane/southbound/proto/ --go_opt=paths=source_relative --go-grpc_out=./internal/controlPlane/southbound/proto/ --go-grpc_opt=paths=source_relative southbound.proto
+    rm -rf ./api/*
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent -name '*.proto') $(find ./api_proto/types -name '*.proto')
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/controlplane/northbound -name '*.proto') $(find ./api_proto/types -name '*.proto')
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/controlplane/southbound -name '*.proto') $(find ./api_proto/types -name '*.proto')

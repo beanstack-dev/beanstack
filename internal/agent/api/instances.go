@@ -1,8 +1,9 @@
 package api
 
 import (
-	"beanstack/internal/agent/api/proto"
 	"context"
+
+	proto "beanstack/api/agent"
 )
 
 type InstanceServiceServer struct {

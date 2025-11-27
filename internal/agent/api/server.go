@@ -1,10 +1,11 @@
 package api
 
 import (
-	"beanstack/internal/agent/api/proto"
 	"context"
 	"fmt"
 	"net"
+
+	proto "beanstack/api/agent"
 
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
