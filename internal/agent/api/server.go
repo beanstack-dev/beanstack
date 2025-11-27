@@ -26,6 +26,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 	go func() {
 		<-ctx.Done()
+		logging.Logger.Info("stopping grpc server")
 		grpcServer.GracefulStop()
 	}()
 
