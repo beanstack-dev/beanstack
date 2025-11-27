@@ -2,7 +2,9 @@ package main
 
 import (
 	"beanstack/internal/agent/api"
+	"beanstack/internal/utils/clock"
 	"context"
+	"github.com/The127/ioc"
 	"os"
 	"os/signal"
 	"syscall"
@@ -10,16 +12,28 @@ import (
 )
 
 func main() {
+	dc := ioc.NewDependencyCollection()
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
+		return clock.NewClockService()
+	})
+
+	dp := dc.BuildProvider()
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	err := api.StartGrpc(ctx, "0.0.0.0", 4545)
+	err := api.StartGrpc(ctx, dp, "0.0.0.0", 4545)
 	if err != nil {
 		panic(err)
 	}
 
 	println("Agent started")
 
+	waitForShutdown(cancel)
+}
+
+func waitForShutdown(cancel context.CancelFunc) {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGKILL)
 

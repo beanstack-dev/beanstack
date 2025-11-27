@@ -3,6 +3,7 @@ module beanstack
 go 1.25
 
 require (
+	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/google/uuid v1.6.0
 	google.golang.org/grpc v1.77.0
 	google.golang.org/protobuf v1.36.10

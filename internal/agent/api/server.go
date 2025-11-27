@@ -6,10 +6,11 @@ import (
 	"fmt"
 	"net"
 
+	"github.com/The127/ioc"
 	"google.golang.org/grpc"
 )
 
-func StartGrpc(ctx context.Context, host string, port int) error {
+func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, port int) error {
 	addr := fmt.Sprintf("%s:%d", host, port)
 
 	listener, err := net.Listen("tcp", addr)
