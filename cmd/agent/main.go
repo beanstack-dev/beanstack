@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/utils/clock"
+	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
 	"os"
@@ -17,6 +18,7 @@ import (
 
 func main() {
 	args.Parse()
+	logging.Init(args.IsProduction())
 	err := config.Init()
 	if err != nil {
 		panic(fmt.Errorf("failed to initialize config: %w", err))
