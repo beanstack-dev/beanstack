@@ -20,6 +20,13 @@ func NewInstance(controlPlaneId uuid.UUID) Instance {
 	}
 }
 
+func NewInstanceFromDB(controlPlaneId uuid.UUID, base Base) *Instance {
+	return &Instance{
+		Base:           base,
+		controlPlaneId: controlPlaneId,
+	}
+}
+
 func (i *Instance) GetControlPlaneId() uuid.UUID {
 	return i.controlPlaneId
 }

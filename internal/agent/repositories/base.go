@@ -12,6 +12,12 @@ func NewBase() Base {
 	}
 }
 
+func NewBaseFromDB(id uuid.UUID) Base {
+	return Base{
+		id: id,
+	}
+}
+
 func (b *Base) GetId() uuid.UUID {
 	return b.id
 }
