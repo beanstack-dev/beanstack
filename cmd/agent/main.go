@@ -19,6 +19,9 @@ import (
 func main() {
 	args.Parse()
 	logging.Init(args.IsProduction())
+
+	logging.Logger.Info("starting beanstack agent")
+
 	err := config.Init()
 	if err != nil {
 		panic(fmt.Errorf("failed to initialize config: %w", err))
@@ -39,8 +42,6 @@ func main() {
 	if err != nil {
 		panic(err)
 	}
-
-	println("Agent started")
 
 	waitForShutdown(cancel)
 }

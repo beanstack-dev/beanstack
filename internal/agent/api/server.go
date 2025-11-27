@@ -1,6 +1,7 @@
 package api
 
 import (
+	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
 	"net"
@@ -29,6 +30,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	}()
 
 	go func() {
+		logging.Logger.Infof("grpc server started on %s", addr)
 		err = grpcServer.Serve(listener)
 		if err != nil {
 			panic(fmt.Errorf("grpc server failed: %w", err))

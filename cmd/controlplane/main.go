@@ -10,6 +10,9 @@ import (
 func main() {
 	args.Parse()
 	logging.Init(args.IsProduction())
+
+	logging.Logger.Info("starting beanstack control plane")
+
 	err := config.Init()
 	if err != nil {
 		panic(fmt.Errorf("failed to initialize config: %w", err))
