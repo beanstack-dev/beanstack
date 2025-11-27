@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/agent/config"
 	"beanstack/internal/utils/clock"
 	"context"
+	"fmt"
 	"os"
 	"os/signal"
 	"syscall"
@@ -16,7 +17,10 @@ import (
 
 func main() {
 	args.Parse()
-	config.Init()
+	err := config.Init()
+	if err != nil {
+		panic(fmt.Errorf("failed to initialize config: %w", err))
+	}
 
 	dc := ioc.NewDependencyCollection()
 
@@ -29,7 +33,7 @@ func main() {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	err := api.StartGrpc(ctx, dp, "0.0.0.0", 4545)
+	err = api.StartGrpc(ctx, dp, "0.0.0.0", 4545)
 	if err != nil {
 		panic(err)
 	}
