@@ -2,16 +2,21 @@ syntax = 'proto3';
 
 option go_package="internal/agent/proto";
 
-package instances;
-
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
 }
 
+message MachineSpec {
+  uint32 cpu_cores = 1;
+  uint64 ram_bytes = 2;
+  uint64 disk_bytes = 3;
+}
+
 message CreateInstanceRequest {
-  string image_url = 1;
+  string image_digest = 1;
+  string instance_id = 2;
+  MachineSpec machine_spec = 3;
 }
 
 message CreateInstanceResponse {
-  string instance_id = 1;
 }

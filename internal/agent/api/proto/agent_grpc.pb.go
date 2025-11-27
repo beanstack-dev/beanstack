@@ -19,7 +19,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InstanceService_CreateInstance_FullMethodName = "/instances.InstanceService/CreateInstance"
+	InstanceService_CreateInstance_FullMethodName = "/InstanceService/CreateInstance"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -108,7 +108,7 @@ func _InstanceService_CreateInstance_Handler(srv interface{}, ctx context.Contex
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var InstanceService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "instances.InstanceService",
+	ServiceName: "InstanceService",
 	HandlerType: (*InstanceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
