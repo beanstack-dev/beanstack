@@ -3,6 +3,7 @@ package main
 import (
 	"beanstack/internal/agent/api"
 	"beanstack/internal/agent/args"
+	"beanstack/internal/agent/config"
 	"beanstack/internal/utils/clock"
 	"context"
 	"os"
@@ -15,6 +16,7 @@ import (
 
 func main() {
 	args.Parse()
+	config.Init()
 
 	dc := ioc.NewDependencyCollection()
 
