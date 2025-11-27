@@ -1,0 +1,4 @@
+db:
+  mode: sqlite
+  sqlite:
+    path: ./data.db

@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/repositories/sqlite"
 	"database/sql"
@@ -14,8 +15,8 @@ type transaction struct {
 	instances repositories.InstanceRepository
 }
 
-func newTransaction(tx *sql.Tx) transaction {
-	return transaction{
+func newTransaction(tx *sql.Tx) db.Transaction {
+	return &transaction{
 		tx: tx,
 	}
 }

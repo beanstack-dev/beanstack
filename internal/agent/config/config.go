@@ -12,7 +12,24 @@ import (
 	"github.com/knadh/koanf/v2"
 )
 
-type Config struct{}
+type Config struct {
+	Db DbConfig
+}
+
+type DbMode string
+
+const (
+	DbModeSqlite DbMode = "sqlite"
+)
+
+type DbConfig struct {
+	Mode   DbMode
+	Sqlite SqliteConfig
+}
+
+type SqliteConfig struct {
+	File string
+}
 
 var C Config
 
@@ -62,5 +79,28 @@ func Init() error {
 }
 
 func setDefaults() error {
+	err := setDbDefaults()
+	if err != nil {
+		return fmt.Errorf("failed to set db defaults: %w", err)
+	}
+
+	return nil
+}
+
+func setDbDefaults() error {
+	switch C.Db.Mode {
+	case DbModeSqlite:
+		return setSqliteDefaults()
+
+	default:
+		return fmt.Errorf("unsupported db mode: %s", C.Db.Mode)
+	}
+}
+
+func setSqliteDefaults() error {
+	if C.Db.Sqlite.File == "" {
+		C.Db.Sqlite.File = "beanstack.db"
+	}
+
 	return nil
 }

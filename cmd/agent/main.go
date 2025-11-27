@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/api"
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
+	"beanstack/internal/agent/setup"
 	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
 	"context"
@@ -14,9 +15,13 @@ import (
 	"time"
 
 	"github.com/The127/ioc"
+	"github.com/avast/retry-go"
 )
 
 func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	args.Parse()
 	logging.Init(args.IsProduction())
 
@@ -33,10 +38,27 @@ func main() {
 		return clock.NewClockService()
 	})
 
-	dp := dc.BuildProvider()
+	dbConnection, err := setup.Database(dc, config.C.Db)
+	if err != nil {
+		panic(fmt.Errorf("failed to setup database: %w", err))
+	}
 
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+	err = retry.Do(
+		func() error {
+			return dbConnection.Migrate(ctx)
+		},
+		retry.Attempts(5),
+		retry.Delay(time.Second*5),
+		retry.DelayType(retry.FixedDelay),
+		retry.OnRetry(func(n uint, err error) {
+			logging.Logger.Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
+		}),
+	)
+	if err != nil {
+		logging.Logger.Panicf("failed to migrate database: %s", err)
+	}
+
+	dp := dc.BuildProvider()
 
 	err = api.StartGrpc(ctx, dp, "0.0.0.0", 4545)
 	if err != nil {
