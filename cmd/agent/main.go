@@ -2,16 +2,20 @@ package main
 
 import (
 	"beanstack/internal/agent/api"
+	"beanstack/internal/agent/args"
 	"beanstack/internal/utils/clock"
 	"context"
-	"github.com/The127/ioc"
 	"os"
 	"os/signal"
 	"syscall"
 	"time"
+
+	"github.com/The127/ioc"
 )
 
 func main() {
+	args.Parse()
+
 	dc := ioc.NewDependencyCollection()
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
