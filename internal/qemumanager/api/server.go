@@ -10,10 +10,8 @@ import (
 	"google.golang.org/grpc"
 )
 
-func StartGrpc(ctx context.Context, host string, port int) error {
-	addr := fmt.Sprintf("%s:%d", host, port)
-
-	listener, err := net.Listen("tcp", addr)
+func StartGrpc(ctx context.Context, unixSocketPath string) error {
+	listener, err := net.Listen("unix", unixSocketPath)
 	if err != nil {
 		return fmt.Errorf("starting listener: %w", err)
 	}
@@ -29,7 +27,7 @@ func StartGrpc(ctx context.Context, host string, port int) error {
 	}()
 
 	go func() {
-		logging.Logger.Infof("grpc server started on %s", addr)
+		logging.Logger.Infof("grpc server started on unix:%s", unixSocketPath)
 		err = grpcServer.Serve(listener)
 		if err != nil {
 			panic(fmt.Errorf("grpc server failed: %w", err))
