@@ -4,6 +4,27 @@ option go_package="beanstack/api/agent";
 
 import "types/machinespec.proto";
 
+service NodeService {
+  rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
+  rpc UpdateCluster(UpdateClusterRequest) returns (UpdateClusterResponse);
+}
+
+message JoinClusterRequest {
+  repeated string control_plane_ips = 1;
+}
+
+message JoinClusterResponse {
+
+}
+
+message UpdateClusterRequest {
+  repeated string control_plane_ups = 1;
+}
+
+message UpdateClusterResponse {
+
+}
+
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
 }
