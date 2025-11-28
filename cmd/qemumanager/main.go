@@ -24,7 +24,7 @@ func main() {
 		panic(fmt.Errorf("failed to initialize config: %w", err))
 	}
 
-	err = api.StartGrpc(ctx, "/tmp/beanstackqemumanager.sock")
+	err = api.StartGrpc(ctx, "/tmp/qemumanager.sock")
 	if err != nil {
 		panic(err)
 	}
