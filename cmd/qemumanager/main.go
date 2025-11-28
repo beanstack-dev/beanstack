@@ -1,0 +1,29 @@
+package main
+
+import (
+	"beanstack/internal/qemumanager/args"
+	"beanstack/internal/qemumanager/config"
+	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/shutdown"
+	"context"
+	"fmt"
+)
+
+func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
+	args.Parse()
+	logging.Init(args.IsProduction())
+
+	logging.Logger.Info("starting beanstack qemu manager")
+
+	err := config.Init()
+	if err != nil {
+		panic(fmt.Errorf("failed to initialize config: %w", err))
+	}
+
+	_ = ctx
+
+	shutdown.Wait(cancel)
+}
