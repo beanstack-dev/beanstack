@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/qemumanager/api"
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/utils/logging"
@@ -23,7 +24,10 @@ func main() {
 		panic(fmt.Errorf("failed to initialize config: %w", err))
 	}
 
-	_ = ctx
+	err = api.StartGrpc(ctx, "0.0.0.0", 5656)
+	if err != nil {
+		panic(err)
+	}
 
 	shutdown.Wait(cancel)
 }
