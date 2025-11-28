@@ -23,6 +23,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	grpcServer := grpc.NewServer()
 
 	proto.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
+	proto.RegisterNodeServiceServer(grpcServer, NewNodeServiceServer())
 
 	go func() {
 		<-ctx.Done()
