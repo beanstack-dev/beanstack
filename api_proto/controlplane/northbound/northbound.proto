@@ -1,6 +1,6 @@
 syntax = 'proto3';
 
-option go_package = "internal/controlPlane/proto";
+option go_package = "beanstack/api/controlPlane/northbound";
 
 service StorageService {
   rpc CreateBlockDevice(CreateBlockDeviceRequest) returns (CreateBlockDeviceResponse);
