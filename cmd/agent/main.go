@@ -7,11 +7,9 @@ import (
 	"beanstack/internal/agent/setup"
 	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/shutdown"
 	"context"
 	"fmt"
-	"os"
-	"os/signal"
-	"syscall"
 	"time"
 
 	"github.com/The127/ioc"
@@ -65,16 +63,5 @@ func main() {
 		panic(err)
 	}
 
-	waitForShutdown(cancel)
-}
-
-func waitForShutdown(cancel context.CancelFunc) {
-	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGKILL)
-
-	<-sigs
-	cancel()
-
-	// wait for a graceful shutdown
-	time.Sleep(1 * time.Second)
+	shutdown.Wait(cancel)
 }
