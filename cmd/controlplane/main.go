@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/northbound"
+	"beanstack/internal/controlplane/southbound"
 	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
@@ -39,6 +40,12 @@ func main() {
 	fmt.Println(err)
 	if err != nil {
 		logging.Logger.Panicf("failed to start northbound grpc server: %s", err)
+	}
+
+	err = southbound.StartGrpc(ctx, dp, "0.0.0.0", 4547)
+	fmt.Println(err)
+	if err != nil {
+		logging.Logger.Panicf("failed to start southbound grpc server: %s", err)
 	}
 
 	shutdown.Wait(cancel)
