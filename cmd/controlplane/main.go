@@ -4,14 +4,16 @@ import (
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/northbound"
+	"beanstack/internal/controlplane/setup"
 	"beanstack/internal/controlplane/southbound"
 	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"fmt"
+	"time"
 
 	"github.com/The127/ioc"
+	"github.com/avast/retry-go"
 )
 
 func main() {
@@ -34,16 +36,35 @@ func main() {
 		return clock.NewClockService()
 	})
 
+	dbConnection, err := setup.Database(dc, config.C.Db)
+	if err != nil {
+		logging.Logger.Panicf("failed to setup database: %w", err)
+	}
+
+	// TODO: only leader
+	err = retry.Do(
+		func() error {
+			return dbConnection.Migrate(ctx)
+		},
+		retry.Attempts(5),
+		retry.Delay(time.Second*5),
+		retry.DelayType(retry.FixedDelay),
+		retry.OnRetry(func(n uint, err error) {
+			logging.Logger.Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
+		}),
+	)
+	if err != nil {
+		logging.Logger.Panicf("failed to migrate database: %s", err)
+	}
+
 	dp := dc.BuildProvider()
 
 	err = northbound.StartGrpc(ctx, dp, "0.0.0.0", 4546)
-	fmt.Println(err)
 	if err != nil {
 		logging.Logger.Panicf("failed to start northbound grpc server: %s", err)
 	}
 
 	err = southbound.StartGrpc(ctx, dp, "0.0.0.0", 4547)
-	fmt.Println(err)
 	if err != nil {
 		logging.Logger.Panicf("failed to start southbound grpc server: %s", err)
 	}

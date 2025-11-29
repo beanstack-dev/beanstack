@@ -1,0 +1,51 @@
+package db
+
+import (
+	"context"
+	"fmt"
+)
+
+type Factory interface {
+	GetTransaction(ctx context.Context) (Transaction, error)
+	Close() error
+}
+
+type factory struct {
+	db Database
+	tx Transaction
+}
+
+func NewDbFactory(db Database) Factory {
+	return &factory{
+		db: db,
+		tx: nil,
+	}
+}
+
+func (s *factory) GetTransaction(ctx context.Context) (Transaction, error) {
+	if s.tx == nil {
+		tx, err := s.db.Tx(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("failed to get transaction: %w", err)
+		}
+		s.tx = tx
+	}
+	return s.tx, nil
+}
+
+func (s *factory) Close() error {
+	if s.tx != nil {
+		err := s.tx.Commit()
+
+		if err != nil {
+			err = s.tx.Rollback()
+			if err != nil {
+				return fmt.Errorf("failed to rollback transaction: %w", err)
+			}
+
+			return fmt.Errorf("failed to commit transaction: %w", err)
+		}
+	}
+
+	return nil
+}

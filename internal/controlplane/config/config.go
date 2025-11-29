@@ -1,7 +1,7 @@
 package config
 
 import (
-	"beanstack/internal/agent/args"
+	"beanstack/internal/controlplane/args"
 	"fmt"
 	"os"
 	"strings"
@@ -12,7 +12,24 @@ import (
 	"github.com/knadh/koanf/v2"
 )
 
-type Config struct{}
+type Config struct {
+	Db DbConfig
+}
+
+type DbMode string
+
+const (
+	DbModeRqlite DbMode = "rqlite"
+)
+
+type DbConfig struct {
+	Mode   DbMode
+	Rqlite RqliteConfig
+}
+
+type RqliteConfig struct {
+	Address string
+}
 
 var C Config
 
@@ -62,5 +79,37 @@ func Init() error {
 }
 
 func setDefaults() error {
+	err := setDatabaseDefaults()
+	if err != nil {
+		return fmt.Errorf("failed to set database defaults: %w", err)
+	}
+
+	return nil
+}
+
+func setDatabaseDefaults() error {
+	switch C.Db.Mode {
+	case DbModeRqlite:
+		err := setRqliteDefaults()
+		if err != nil {
+			return fmt.Errorf("failed to set rqlite defaults: %w", err)
+		}
+
+	default:
+		return fmt.Errorf("unsupported db mode: %s", C.Db.Mode)
+	}
+
+	return nil
+}
+
+func setRqliteDefaults() error {
+	if C.Db.Rqlite.Address == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Db.Rqlite.Address must be set in production")
+		}
+
+		C.Db.Rqlite.Address = "http://:4001"
+	}
+
 	return nil
 }

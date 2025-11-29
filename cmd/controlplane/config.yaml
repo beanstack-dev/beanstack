@@ -1,0 +1,4 @@
+db:
+  mode: rqlite
+  rqlite:
+    address: "http://:4001"
