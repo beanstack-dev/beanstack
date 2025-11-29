@@ -3,11 +3,20 @@ package main
 import (
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
+	"beanstack/internal/controlplane/northbound"
+	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/shutdown"
+	"context"
 	"fmt"
+
+	"github.com/The127/ioc"
 )
 
 func main() {
+	ctx, cancel := context.WithCancel(context.Background())
+	defer cancel()
+
 	args.Parse()
 	logging.Init(args.IsProduction())
 
@@ -15,8 +24,22 @@ func main() {
 
 	err := config.Init()
 	if err != nil {
-		panic(fmt.Errorf("failed to initialize config: %w", err))
+		logging.Logger.Panicf("failed to initialize config: %w", err)
 	}
 
-	println("Hello from control plane")
+	dc := ioc.NewDependencyCollection()
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
+		return clock.NewClockService()
+	})
+
+	dp := dc.BuildProvider()
+
+	err = northbound.StartGrpc(ctx, dp, "0.0.0.0", 4546)
+	fmt.Println(err)
+	if err != nil {
+		logging.Logger.Panicf("failed to start northbound grpc server: %s", err)
+	}
+
+	shutdown.Wait(cancel)
 }
