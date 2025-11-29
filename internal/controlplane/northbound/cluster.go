@@ -1,4 +1,4 @@
-package api
+package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
