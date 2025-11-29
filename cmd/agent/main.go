@@ -9,7 +9,6 @@ import (
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"fmt"
 	"time"
 
 	"github.com/The127/ioc"
@@ -27,7 +26,7 @@ func main() {
 
 	err := config.Init()
 	if err != nil {
-		panic(fmt.Errorf("failed to initialize config: %w", err))
+		logging.Logger.Panicf("failed to initialize config: %w", err)
 	}
 
 	dc := ioc.NewDependencyCollection()
@@ -38,7 +37,7 @@ func main() {
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
-		panic(fmt.Errorf("failed to setup database: %w", err))
+		logging.Logger.Panicf("failed to setup database: %w", err)
 	}
 
 	err = retry.Do(
@@ -60,7 +59,7 @@ func main() {
 
 	err = api.StartGrpc(ctx, dp, "0.0.0.0", 4545)
 	if err != nil {
-		panic(err)
+		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
 	shutdown.Wait(cancel)
