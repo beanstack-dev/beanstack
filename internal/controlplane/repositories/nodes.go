@@ -12,9 +12,15 @@ type Node struct {
 	Base
 }
 
-func NewNode() Node {
-	return Node{
+func NewNode() *Node {
+	return &Node{
 		Base: NewBase(),
+	}
+}
+
+func NewNodeFromDb(base Base) *Node {
+	return &Node{
+		Base: base,
 	}
 }
 
@@ -49,4 +55,5 @@ var ErrNodeNotFound = errors.New("node not found")
 
 type NodeRepository interface {
 	First(ctx context.Context, filter *NodeFilter) (*Node, error)
+	Insert(ctx context.Context, node *Node) error
 }

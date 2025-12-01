@@ -16,14 +16,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ClusterService_JoinNode_FullMethodName = "/ClusterService/JoinNode"
+	ClusterService_JoinWorkerNode_FullMethodName = "/ClusterService/JoinWorkerNode"
 )
 
 // ClusterServiceClient is the client API for ClusterService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ClusterServiceClient interface {
-	JoinNode(ctx context.Context, in *JoinNodeRequest, opts ...grpc.CallOption) (*JoinNodeResponse, error)
+	JoinWorkerNode(ctx context.Context, in *JoinWorkerNodeRequest, opts ...grpc.CallOption) (*JoinWorkerNodeResponse, error)
 }
 
 type clusterServiceClient struct {
@@ -34,10 +34,10 @@ func NewClusterServiceClient(cc grpc.ClientConnInterface) ClusterServiceClient {
 	return &clusterServiceClient{cc}
 }
 
-func (c *clusterServiceClient) JoinNode(ctx context.Context, in *JoinNodeRequest, opts ...grpc.CallOption) (*JoinNodeResponse, error) {
+func (c *clusterServiceClient) JoinWorkerNode(ctx context.Context, in *JoinWorkerNodeRequest, opts ...grpc.CallOption) (*JoinWorkerNodeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(JoinNodeResponse)
-	err := c.cc.Invoke(ctx, ClusterService_JoinNode_FullMethodName, in, out, cOpts...)
+	out := new(JoinWorkerNodeResponse)
+	err := c.cc.Invoke(ctx, ClusterService_JoinWorkerNode_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (c *clusterServiceClient) JoinNode(ctx context.Context, in *JoinNodeRequest
 // All implementations must embed UnimplementedClusterServiceServer
 // for forward compatibility.
 type ClusterServiceServer interface {
-	JoinNode(context.Context, *JoinNodeRequest) (*JoinNodeResponse, error)
+	JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error)
 	mustEmbedUnimplementedClusterServiceServer()
 }
 
@@ -59,8 +59,8 @@ type ClusterServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedClusterServiceServer struct{}
 
-func (UnimplementedClusterServiceServer) JoinNode(context.Context, *JoinNodeRequest) (*JoinNodeResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method JoinNode not implemented")
+func (UnimplementedClusterServiceServer) JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method JoinWorkerNode not implemented")
 }
 func (UnimplementedClusterServiceServer) mustEmbedUnimplementedClusterServiceServer() {}
 func (UnimplementedClusterServiceServer) testEmbeddedByValue()                        {}
@@ -83,20 +83,20 @@ func RegisterClusterServiceServer(s grpc.ServiceRegistrar, srv ClusterServiceSer
 	s.RegisterService(&ClusterService_ServiceDesc, srv)
 }
 
-func _ClusterService_JoinNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(JoinNodeRequest)
+func _ClusterService_JoinWorkerNode_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(JoinWorkerNodeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClusterServiceServer).JoinNode(ctx, in)
+		return srv.(ClusterServiceServer).JoinWorkerNode(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClusterService_JoinNode_FullMethodName,
+		FullMethod: ClusterService_JoinWorkerNode_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClusterServiceServer).JoinNode(ctx, req.(*JoinNodeRequest))
+		return srv.(ClusterServiceServer).JoinWorkerNode(ctx, req.(*JoinWorkerNodeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -109,8 +109,8 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ClusterServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "JoinNode",
-			Handler:    _ClusterService_JoinNode_Handler,
+			MethodName: "JoinWorkerNode",
+			Handler:    _ClusterService_JoinWorkerNode_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

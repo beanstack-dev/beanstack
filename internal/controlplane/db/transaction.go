@@ -1,8 +1,14 @@
 package db
 
+import (
+	"beanstack/internal/controlplane/repositories"
+	"context"
+)
+
 type Transaction interface {
-	//Nodes() repositories.NodeRepository
+	Nodes() repositories.NodeRepository
 	//Instances() repositories.InstanceRepository
-	Commit() error
+
+	Commit(context.Context) error
 	Rollback() error
 }

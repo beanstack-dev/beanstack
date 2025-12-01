@@ -3,14 +3,14 @@ syntax = 'proto3';
 option go_package = "beanstack/api/controlPlane/northbound";
 
 service ClusterService {
-  rpc JoinNode(JoinNodeRequest) returns (JoinNodeResponse);
+  rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
 }
 
-message JoinNodeRequest {
+message JoinWorkerNodeRequest {
   string node_ip = 1;
 }
 
-message JoinNodeResponse {
+message JoinWorkerNodeResponse {
 
 }
 

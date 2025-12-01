@@ -18,27 +18,27 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type JoinNodeRequest struct {
+type JoinWorkerNodeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeIp        string                 `protobuf:"bytes,1,opt,name=node_ip,json=nodeIp,proto3" json:"node_ip,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *JoinNodeRequest) Reset() {
-	*x = JoinNodeRequest{}
+func (x *JoinWorkerNodeRequest) Reset() {
+	*x = JoinWorkerNodeRequest{}
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *JoinNodeRequest) String() string {
+func (x *JoinWorkerNodeRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*JoinNodeRequest) ProtoMessage() {}
+func (*JoinWorkerNodeRequest) ProtoMessage() {}
 
-func (x *JoinNodeRequest) ProtoReflect() protoreflect.Message {
+func (x *JoinWorkerNodeRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -50,38 +50,38 @@ func (x *JoinNodeRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use JoinNodeRequest.ProtoReflect.Descriptor instead.
-func (*JoinNodeRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use JoinWorkerNodeRequest.ProtoReflect.Descriptor instead.
+func (*JoinWorkerNodeRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *JoinNodeRequest) GetNodeIp() string {
+func (x *JoinWorkerNodeRequest) GetNodeIp() string {
 	if x != nil {
 		return x.NodeIp
 	}
 	return ""
 }
 
-type JoinNodeResponse struct {
+type JoinWorkerNodeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *JoinNodeResponse) Reset() {
-	*x = JoinNodeResponse{}
+func (x *JoinWorkerNodeResponse) Reset() {
+	*x = JoinWorkerNodeResponse{}
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *JoinNodeResponse) String() string {
+func (x *JoinWorkerNodeResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*JoinNodeResponse) ProtoMessage() {}
+func (*JoinWorkerNodeResponse) ProtoMessage() {}
 
-func (x *JoinNodeResponse) ProtoReflect() protoreflect.Message {
+func (x *JoinWorkerNodeResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -93,8 +93,8 @@ func (x *JoinNodeResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use JoinNodeResponse.ProtoReflect.Descriptor instead.
-func (*JoinNodeResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use JoinWorkerNodeResponse.ProtoReflect.Descriptor instead.
+func (*JoinWorkerNodeResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{1}
 }
 
@@ -262,19 +262,19 @@ var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\n" +
-	"(controlplane/northbound/northbound.proto\"*\n" +
-	"\x0fJoinNodeRequest\x12\x17\n" +
-	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\"\x12\n" +
-	"\x10JoinNodeResponse\"\x1a\n" +
+	"(controlplane/northbound/northbound.proto\"0\n" +
+	"\x15JoinWorkerNodeRequest\x12\x17\n" +
+	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\"\x18\n" +
+	"\x16JoinWorkerNodeResponse\"\x1a\n" +
 	"\x18CreateBlockDeviceRequest\"\x1b\n" +
 	"\x19CreateBlockDeviceResponse\"4\n" +
 	"\x15CreateInstanceRequest\x12\x1b\n" +
 	"\timage_url\x18\x01 \x01(\tR\bimageUrl\"9\n" +
 	"\x16CreateInstanceResponse\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId2A\n" +
-	"\x0eClusterService\x12/\n" +
-	"\bJoinNode\x12\x10.JoinNodeRequest\x1a\x11.JoinNodeResponse2\\\n" +
+	"instanceId2S\n" +
+	"\x0eClusterService\x12A\n" +
+	"\x0eJoinWorkerNode\x12\x16.JoinWorkerNodeRequest\x1a\x17.JoinWorkerNodeResponse2\\\n" +
 	"\x0eStorageService\x12J\n" +
 	"\x11CreateBlockDevice\x12\x19.CreateBlockDeviceRequest\x1a\x1a.CreateBlockDeviceResponse2T\n" +
 	"\x0fInstanceService\x12A\n" +
@@ -294,18 +294,18 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 
 var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
-	(*JoinNodeRequest)(nil),           // 0: JoinNodeRequest
-	(*JoinNodeResponse)(nil),          // 1: JoinNodeResponse
+	(*JoinWorkerNodeRequest)(nil),     // 0: JoinWorkerNodeRequest
+	(*JoinWorkerNodeResponse)(nil),    // 1: JoinWorkerNodeResponse
 	(*CreateBlockDeviceRequest)(nil),  // 2: CreateBlockDeviceRequest
 	(*CreateBlockDeviceResponse)(nil), // 3: CreateBlockDeviceResponse
 	(*CreateInstanceRequest)(nil),     // 4: CreateInstanceRequest
 	(*CreateInstanceResponse)(nil),    // 5: CreateInstanceResponse
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	0, // 0: ClusterService.JoinNode:input_type -> JoinNodeRequest
+	0, // 0: ClusterService.JoinWorkerNode:input_type -> JoinWorkerNodeRequest
 	2, // 1: StorageService.CreateBlockDevice:input_type -> CreateBlockDeviceRequest
 	4, // 2: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	1, // 3: ClusterService.JoinNode:output_type -> JoinNodeResponse
+	1, // 3: ClusterService.JoinWorkerNode:output_type -> JoinWorkerNodeResponse
 	3, // 4: StorageService.CreateBlockDevice:output_type -> CreateBlockDeviceResponse
 	5, // 5: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
 	3, // [3:6] is the sub-list for method output_type
