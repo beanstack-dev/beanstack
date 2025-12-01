@@ -10,6 +10,7 @@ import (
 
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
 
 func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, port int) error {
@@ -21,6 +22,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	}
 
 	grpcServer := grpc.NewServer()
+	reflection.Register(grpcServer)
 
 	proto.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
 	proto.RegisterNodeServiceServer(grpcServer, NewNodeServiceServer())

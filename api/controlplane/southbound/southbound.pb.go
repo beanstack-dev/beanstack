@@ -108,7 +108,7 @@ const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"instanceId\"\x1f\n" +
 	"\x1dNotifyInstanceCreatedResponse2i\n" +
 	"\x0fInstanceService\x12V\n" +
-	"\x15NotifyInstanceCreated\x12\x1d.NotifyInstanceCreatedRequest\x1a\x1e.NotifyInstanceCreatedResponseB'Z%beanstack/api/controlPlane/southboundb\x06proto3"
+	"\x15NotifyInstanceCreated\x12\x1d.NotifyInstanceCreatedRequest\x1a\x1e.NotifyInstanceCreatedResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
 
 var (
 	file_controlplane_southbound_southbound_proto_rawDescOnce sync.Once

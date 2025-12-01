@@ -262,7 +262,8 @@ var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\n" +
-	"(controlplane/northbound/northbound.proto\"0\n" +
+	"(controlplane/northbound/northbound.proto\x12\n" +
+	"northbound\"0\n" +
 	"\x15JoinWorkerNodeRequest\x12\x17\n" +
 	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\"\x18\n" +
 	"\x16JoinWorkerNodeResponse\"\x1a\n" +
@@ -272,13 +273,13 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\timage_url\x18\x01 \x01(\tR\bimageUrl\"9\n" +
 	"\x16CreateInstanceResponse\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId2S\n" +
-	"\x0eClusterService\x12A\n" +
-	"\x0eJoinWorkerNode\x12\x16.JoinWorkerNodeRequest\x1a\x17.JoinWorkerNodeResponse2\\\n" +
-	"\x0eStorageService\x12J\n" +
-	"\x11CreateBlockDevice\x12\x19.CreateBlockDeviceRequest\x1a\x1a.CreateBlockDeviceResponse2T\n" +
-	"\x0fInstanceService\x12A\n" +
-	"\x0eCreateInstance\x12\x16.CreateInstanceRequest\x1a\x17.CreateInstanceResponseB'Z%beanstack/api/controlPlane/northboundb\x06proto3"
+	"instanceId2i\n" +
+	"\x0eClusterService\x12W\n" +
+	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse2r\n" +
+	"\x0eStorageService\x12`\n" +
+	"\x11CreateBlockDevice\x12$.northbound.CreateBlockDeviceRequest\x1a%.northbound.CreateBlockDeviceResponse2j\n" +
+	"\x0fInstanceService\x12W\n" +
+	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
 
 var (
 	file_controlplane_northbound_northbound_proto_rawDescOnce sync.Once
@@ -294,20 +295,20 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 
 var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
-	(*JoinWorkerNodeRequest)(nil),     // 0: JoinWorkerNodeRequest
-	(*JoinWorkerNodeResponse)(nil),    // 1: JoinWorkerNodeResponse
-	(*CreateBlockDeviceRequest)(nil),  // 2: CreateBlockDeviceRequest
-	(*CreateBlockDeviceResponse)(nil), // 3: CreateBlockDeviceResponse
-	(*CreateInstanceRequest)(nil),     // 4: CreateInstanceRequest
-	(*CreateInstanceResponse)(nil),    // 5: CreateInstanceResponse
+	(*JoinWorkerNodeRequest)(nil),     // 0: northbound.JoinWorkerNodeRequest
+	(*JoinWorkerNodeResponse)(nil),    // 1: northbound.JoinWorkerNodeResponse
+	(*CreateBlockDeviceRequest)(nil),  // 2: northbound.CreateBlockDeviceRequest
+	(*CreateBlockDeviceResponse)(nil), // 3: northbound.CreateBlockDeviceResponse
+	(*CreateInstanceRequest)(nil),     // 4: northbound.CreateInstanceRequest
+	(*CreateInstanceResponse)(nil),    // 5: northbound.CreateInstanceResponse
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	0, // 0: ClusterService.JoinWorkerNode:input_type -> JoinWorkerNodeRequest
-	2, // 1: StorageService.CreateBlockDevice:input_type -> CreateBlockDeviceRequest
-	4, // 2: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	1, // 3: ClusterService.JoinWorkerNode:output_type -> JoinWorkerNodeResponse
-	3, // 4: StorageService.CreateBlockDevice:output_type -> CreateBlockDeviceResponse
-	5, // 5: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
+	0, // 0: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
+	2, // 1: northbound.StorageService.CreateBlockDevice:input_type -> northbound.CreateBlockDeviceRequest
+	4, // 2: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	1, // 3: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3, // 4: northbound.StorageService.CreateBlockDevice:output_type -> northbound.CreateBlockDeviceResponse
+	5, // 5: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
 	3, // [3:6] is the sub-list for method output_type
 	0, // [0:3] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name

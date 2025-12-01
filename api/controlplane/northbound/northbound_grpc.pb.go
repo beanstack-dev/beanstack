@@ -16,7 +16,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ClusterService_JoinWorkerNode_FullMethodName = "/ClusterService/JoinWorkerNode"
+	ClusterService_JoinWorkerNode_FullMethodName = "/northbound.ClusterService/JoinWorkerNode"
 )
 
 // ClusterServiceClient is the client API for ClusterService service.
@@ -105,7 +105,7 @@ func _ClusterService_JoinWorkerNode_Handler(srv interface{}, ctx context.Context
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var ClusterService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "ClusterService",
+	ServiceName: "northbound.ClusterService",
 	HandlerType: (*ClusterServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -118,7 +118,7 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	StorageService_CreateBlockDevice_FullMethodName = "/StorageService/CreateBlockDevice"
+	StorageService_CreateBlockDevice_FullMethodName = "/northbound.StorageService/CreateBlockDevice"
 )
 
 // StorageServiceClient is the client API for StorageService service.
@@ -207,7 +207,7 @@ func _StorageService_CreateBlockDevice_Handler(srv interface{}, ctx context.Cont
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var StorageService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "StorageService",
+	ServiceName: "northbound.StorageService",
 	HandlerType: (*StorageServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -220,7 +220,7 @@ var StorageService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	InstanceService_CreateInstance_FullMethodName = "/InstanceService/CreateInstance"
+	InstanceService_CreateInstance_FullMethodName = "/northbound.InstanceService/CreateInstance"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -309,7 +309,7 @@ func _InstanceService_CreateInstance_Handler(srv interface{}, ctx context.Contex
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var InstanceService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "InstanceService",
+	ServiceName: "northbound.InstanceService",
 	HandlerType: (*InstanceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

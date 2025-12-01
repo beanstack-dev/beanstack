@@ -1,6 +1,6 @@
 syntax = 'proto3';
 
-option go_package = "beanstack/api/controlPlane/southbound";
+option go_package = "beanstack/api/controlplane/southbound";
 
 service InstanceService {
   rpc NotifyInstanceCreated(NotifyInstanceCreatedRequest) returns (NotifyInstanceCreatedResponse);

@@ -19,7 +19,7 @@ type transaction struct {
 	client        *rqlitehttp.Client
 	changeTracker *change.Tracker
 
-	nodes repositories.NodeRepository
+	nodes *rqlite.NodeRepository
 }
 
 func newTransaction(client *rqlitehttp.Client) db.Transaction {
@@ -42,7 +42,7 @@ func (t *transaction) Commit(ctx context.Context) error {
 
 	changes := t.changeTracker.GetChanges()
 	for _, c := range changes {
-		statement, err := createStatement(c)
+		statement, err := t.createStatement(c)
 		if err != nil {
 			return fmt.Errorf("failed to create statement: %w", err)
 		}
@@ -50,30 +50,35 @@ func (t *transaction) Commit(ctx context.Context) error {
 		statements = append(statements, statement)
 	}
 
-	_, err := t.client.Execute(ctx, statements, &rqlitehttp.ExecuteOptions{
+	response, err := t.client.Execute(ctx, statements, &rqlitehttp.ExecuteOptions{
 		Transaction: true,
 	})
 	if err != nil {
-		return fmt.Errorf("failed to apply changes: %w", err)
+		return fmt.Errorf("executing sql: %w", err)
+	}
+
+	hasError, errorIndex, message := response.HasError()
+	if hasError {
+		return fmt.Errorf("applying changes: %s. '%s'", message, statements[errorIndex].SQL)
 	}
 
 	return nil
 }
 
-func createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+func (t *transaction) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetItemType() {
 	case nodesType:
-		return getNodeChange(c)
+		return t.getNodeChange(c)
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
 }
 
-func getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+func (t *transaction) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		panic("not implemented")
+		return t.nodes.CreateInsertStatement(c.GetItem().(*repositories.Node)), nil
 
 	case change.Updated:
 		panic("not implemented")

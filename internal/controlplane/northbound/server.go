@@ -9,6 +9,7 @@ import (
 
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
 
 const scopeKey = "scope"
@@ -39,6 +40,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 			return handler(srv, stream)
 		}),
 	)
+	reflection.Register(grpcServer)
 
 	northbound.RegisterClusterServiceServer(grpcServer, NewClusterServiceServer())
 
