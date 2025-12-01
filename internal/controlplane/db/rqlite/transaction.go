@@ -32,7 +32,7 @@ func newTransaction(client *rqlitehttp.Client) db.Transaction {
 
 func (t *transaction) Nodes() repositories.NodeRepository {
 	if t.nodes == nil {
-		t.nodes = rqlite.NewRqliteNodeRepository(t.changeTracker, nodesType)
+		t.nodes = rqlite.NewRqliteNodeRepository(t.client, t.changeTracker, nodesType)
 	}
 
 	return t.nodes
