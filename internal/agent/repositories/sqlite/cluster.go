@@ -56,15 +56,20 @@ func (r *ClusterRepository) selectQuery(filter *repositories.ClusterFilter) *sql
 
 func (r *ClusterRepository) Any(ctx context.Context, filter *repositories.ClusterFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	switch {
-	case errors.Is(err, repositories.ErrClusterNotFound):
+	if errors.Is(err, repositories.ErrClusterNotFound) {
 		return false, nil
-
-	case err != nil:
-		return false, err
 	}
 
-	return true, nil
+	return true, err
+}
+
+func (r *ClusterRepository) FirstOrNil(ctx context.Context, filter *repositories.ClusterFilter) (*repositories.Cluster, error) {
+	result, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrClusterNotFound) {
+		return nil, nil
+	}
+
+	return result, err
 }
 
 func (r *ClusterRepository) First(ctx context.Context, filter *repositories.ClusterFilter) (*repositories.Cluster, error) {
