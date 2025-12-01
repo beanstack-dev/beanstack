@@ -38,7 +38,7 @@ func (d database) Migrate(_ context.Context) error {
 
 	logging.Logger.Infof("applying migrations...")
 
-	n, err := migrate.Exec(d.db, "postgres", migrationSource, migrate.Up)
+	n, err := migrate.Exec(d.db, "sqlite3", migrationSource, migrate.Up)
 	if err != nil {
 		return fmt.Errorf("failed to apply migrations: %v", err)
 	}
