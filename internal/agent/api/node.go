@@ -26,19 +26,23 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	exists, err := tx.Cluster().Any(ctx, repositories.NewClusterFilter())
+	cluster, err := tx.Cluster().FirstOrNil(ctx, repositories.NewClusterFilter())
 	if err != nil {
 		return nil, fmt.Errorf("checking if cluster exists: %w", err)
 	}
 
-	if exists {
-		return nil, fmt.Errorf("cluster already exists")
-	}
-
-	cluster := repositories.NewCluster(req.ControlPlaneAddress)
-	err = tx.Cluster().Insert(ctx, cluster)
-	if err != nil {
-		return nil, fmt.Errorf("inserting cluster: %w", err)
+	if cluster == nil {
+		cluster = repositories.NewCluster(req.ControlPlaneAddress)
+		err = tx.Cluster().Insert(ctx, cluster)
+		if err != nil {
+			return nil, fmt.Errorf("inserting cluster: %w", err)
+		}
+	} else {
+		cluster.SetAddress(req.ControlPlaneAddress)
+		err = tx.Cluster().Update(ctx, cluster)
+		if err != nil {
+			return nil, fmt.Errorf("updating cluster: %w", err)
+		}
 	}
 
 	return &proto.JoinClusterResponse{}, nil
