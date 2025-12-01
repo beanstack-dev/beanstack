@@ -20,10 +20,10 @@ const (
 )
 
 type JoinClusterRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	ControlPlaneIp []string               `protobuf:"bytes,1,rep,name=control_plane_ip,json=controlPlaneIp,proto3" json:"control_plane_ip,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state               protoimpl.MessageState `protogen:"open.v1"`
+	ControlPlaneAddress []string               `protobuf:"bytes,1,rep,name=control_plane_address,json=controlPlaneAddress,proto3" json:"control_plane_address,omitempty"`
+	unknownFields       protoimpl.UnknownFields
+	sizeCache           protoimpl.SizeCache
 }
 
 func (x *JoinClusterRequest) Reset() {
@@ -56,9 +56,9 @@ func (*JoinClusterRequest) Descriptor() ([]byte, []int) {
 	return file_agent_agent_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *JoinClusterRequest) GetControlPlaneIp() []string {
+func (x *JoinClusterRequest) GetControlPlaneAddress() []string {
 	if x != nil {
-		return x.ControlPlaneIp
+		return x.ControlPlaneAddress
 	}
 	return nil
 }
@@ -279,9 +279,9 @@ var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\">\n" +
-	"\x12JoinClusterRequest\x12(\n" +
-	"\x10control_plane_ip\x18\x01 \x03(\tR\x0econtrolPlaneIp\"\x15\n" +
+	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\"H\n" +
+	"\x12JoinClusterRequest\x122\n" +
+	"\x15control_plane_address\x18\x01 \x03(\tR\x13controlPlaneAddress\"\x15\n" +
 	"\x13JoinClusterResponse\"B\n" +
 	"\x14UpdateClusterRequest\x12*\n" +
 	"\x11control_plane_ups\x18\x01 \x03(\tR\x0fcontrolPlaneUps\"\x17\n" +

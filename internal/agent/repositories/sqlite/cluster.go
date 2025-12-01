@@ -14,19 +14,19 @@ import (
 
 type cluster struct {
 	sqliteBase
-	ip string
+	address string
 }
 
 func mapCluster(entity *repositories.Cluster) *cluster {
 	return &cluster{
 		sqliteBase: mapBase(entity.Base),
-		ip:         entity.GetIp(),
+		address:    entity.GetAddress(),
 	}
 }
 
 func (c *cluster) Map() *repositories.Cluster {
 	return repositories.NewClusterFromDB(
-		c.ip,
+		c.address,
 		c.sqliteBase.MapBase(),
 	)
 }
@@ -48,7 +48,7 @@ func NewSqliteClusterRepository(db *sql.DB, changeTracker *change.Tracker, itemT
 func (r *ClusterRepository) selectQuery(filter *repositories.ClusterFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
-		"ip",
+		"address",
 	).From("clusters")
 
 	return s
@@ -76,7 +76,7 @@ func (r *ClusterRepository) First(ctx context.Context, filter *repositories.Clus
 	row := r.db.QueryRowContext(ctx, query, args...)
 
 	var c cluster
-	err := row.Scan(&c.id, &c.ip)
+	err := row.Scan(&c.id, &c.address)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, repositories.ErrClusterNotFound
@@ -98,11 +98,11 @@ func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) e
 	s := sqlbuilder.InsertInto("clusters")
 	s.Cols(
 		"id",
-		"ip",
+		"address",
 	)
 	s.Values(
 		mapped.id,
-		mapped.ip,
+		mapped.address,
 	)
 
 	query, params := s.Build()

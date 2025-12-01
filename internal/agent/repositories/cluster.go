@@ -7,25 +7,25 @@ import (
 
 type Cluster struct {
 	Base
-	ip string
+	address string
 }
 
-func NewCluster(ip string) *Cluster {
+func NewCluster(address string) *Cluster {
 	return &Cluster{
-		Base: NewBase(),
-		ip:   ip,
+		Base:    NewBase(),
+		address: address,
 	}
 }
 
-func NewClusterFromDB(ip string, base Base) *Cluster {
+func NewClusterFromDB(address string, base Base) *Cluster {
 	return &Cluster{
-		Base: base,
-		ip:   ip,
+		Base:    base,
+		address: address,
 	}
 }
 
-func (c *Cluster) GetIp() string {
-	return c.ip
+func (c *Cluster) GetAddress() string {
+	return c.address
 }
 
 type ClusterFilter struct {

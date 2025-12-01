@@ -2,7 +2,7 @@
 
 create table cluster(
     id text primary key,
-    ip text
+    address text
 );
 
 -- +migrate Down

@@ -10,7 +10,7 @@ service NodeService {
 }
 
 message JoinClusterRequest {
-  repeated string control_plane_ip = 1;
+  repeated string control_plane_address = 1;
 }
 
 message JoinClusterResponse {
