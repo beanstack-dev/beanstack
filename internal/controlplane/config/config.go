@@ -13,7 +13,12 @@ import (
 )
 
 type Config struct {
-	Db DbConfig
+	Cluster ClusterConfig
+	Db      DbConfig
+}
+
+type ClusterConfig struct {
+	SouthboundAddress string
 }
 
 type DbMode string
@@ -79,9 +84,26 @@ func Init() error {
 }
 
 func setDefaults() error {
-	err := setDatabaseDefaults()
+	err := setClusterDefaults()
 	if err != nil {
-		return fmt.Errorf("failed to set database defaults: %w", err)
+		return fmt.Errorf("setting cluster defaults: %w", err)
+	}
+
+	err = setDatabaseDefaults()
+	if err != nil {
+		return fmt.Errorf("setting database defaults: %w", err)
+	}
+
+	return nil
+}
+
+func setClusterDefaults() error {
+	if C.Cluster.SouthboundAddress == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Cluster.SouthboundAddress must be set in production")
+		}
+
+		C.Cluster.SouthboundAddress = "http://localhost:4547"
 	}
 
 	return nil
