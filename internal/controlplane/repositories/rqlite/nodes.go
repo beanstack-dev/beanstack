@@ -47,7 +47,7 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 }
 
 func (r *NodeRepository) Insert(ctx context.Context, node *repositories.Node) error {
-	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, node.GetId(), node))
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, node))
 	return nil
 }
 

@@ -1,7 +1,5 @@
 package change
 
-import "github.com/google/uuid"
-
 type ChangeType int
 
 const (
@@ -13,15 +11,13 @@ const (
 type Entry struct {
 	changeType ChangeType
 	itemType   int
-	id         uuid.UUID
 	item       any
 }
 
-func NewEntry(changeType ChangeType, itemType int, id uuid.UUID, item any) *Entry {
+func NewEntry(changeType ChangeType, itemType int, item any) *Entry {
 	return &Entry{
 		changeType: changeType,
 		itemType:   itemType,
-		id:         id,
 		item:       item,
 	}
 }
@@ -32,10 +28,6 @@ func (e *Entry) GetChangeType() ChangeType {
 
 func (e *Entry) GetItemType() int {
 	return e.itemType
-}
-
-func (e *Entry) GetId() uuid.UUID {
-	return e.id
 }
 
 func (e *Entry) GetItem() any {

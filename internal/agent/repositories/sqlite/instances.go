@@ -12,15 +12,15 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-type sqliteInstance struct {
+type instance struct {
 	sqliteBase
 	controlPlaneId uuid.UUID
 }
 
-func (m *sqliteInstance) Map() *repositories.Instance {
+func (i *instance) Map() *repositories.Instance {
 	return repositories.NewInstanceFromDB(
-		m.controlPlaneId,
-		m.MapBase(),
+		i.controlPlaneId,
+		i.MapBase(),
 	)
 }
 
@@ -57,8 +57,8 @@ func (r *sqliteInstanceRepository) First(ctx context.Context, filter *repositori
 	logging.Logger.Debugf("executing query: %s", query)
 	row := r.db.QueryRowContext(ctx, query, args...)
 
-	var instance sqliteInstance
-	err := row.Scan(&instance.id, &instance.controlPlaneId)
+	var i instance
+	err := row.Scan(&i.id, &i.controlPlaneId)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, repositories.ErrInstanceNotFound
@@ -66,5 +66,5 @@ func (r *sqliteInstanceRepository) First(ctx context.Context, filter *repositori
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
 
-	return instance.Map(), nil
+	return i.Map(), nil
 }

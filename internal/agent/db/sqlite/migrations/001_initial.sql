@@ -1,7 +1,8 @@
 -- +migrate Up
 
-create table instances (
-    id text primary key
+create table cluster(
+    id text primary key,
+    ip text
 );
 
 -- +migrate Down

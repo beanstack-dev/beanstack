@@ -1,0 +1,86 @@
+package sqlite
+
+import (
+	"beanstack/internal/agent/repositories"
+	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/logging"
+	"context"
+	"database/sql"
+	"errors"
+	"fmt"
+
+	"github.com/huandu/go-sqlbuilder"
+)
+
+type cluster struct {
+	sqliteBase
+	ip string
+}
+
+func (c *cluster) Map() *repositories.Cluster {
+	return repositories.NewClusterFromDB(
+		c.ip,
+		c.sqliteBase.MapBase(),
+	)
+}
+
+type ClusterRepository struct {
+	db            *sql.DB
+	changeTracker *change.Tracker
+	itemType      int
+}
+
+func NewSqliteClusterRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *ClusterRepository {
+	return &ClusterRepository{
+		db:            db,
+		changeTracker: changeTracker,
+		itemType:      itemType,
+	}
+}
+
+func (r *ClusterRepository) selectQuery(filter *repositories.ClusterFilter) *sqlbuilder.SelectBuilder {
+	s := sqlbuilder.Select(
+		"id",
+		"ip",
+	).From("clusters")
+
+	return s
+}
+
+func (r *ClusterRepository) Any(ctx context.Context, filter *repositories.ClusterFilter) (bool, error) {
+	_, err := r.First(ctx, filter)
+	switch {
+	case errors.Is(err, repositories.ErrClusterNotFound):
+		return false, nil
+
+	case err != nil:
+		return false, err
+	}
+
+	return true, nil
+}
+
+func (r *ClusterRepository) First(ctx context.Context, filter *repositories.ClusterFilter) (*repositories.Cluster, error) {
+	s := r.selectQuery(filter)
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	row := r.db.QueryRowContext(ctx, query, args...)
+
+	var c cluster
+	err := row.Scan(&c.id, &c.ip)
+	switch {
+	case errors.Is(err, sql.ErrNoRows):
+		return nil, repositories.ErrClusterNotFound
+	case err != nil:
+		return nil, fmt.Errorf("scanning row: %w", err)
+	}
+
+	return c.Map(), nil
+}
+
+func (r *ClusterRepository) Insert(_ context.Context, cluster *repositories.Cluster) error {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, cluster))
+	return nil
+}
