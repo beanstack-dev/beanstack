@@ -13,7 +13,8 @@ import (
 )
 
 type Config struct {
-	Db DbConfig
+	RootDiskStoragePath string
+	Db                  DbConfig
 }
 
 type DbMode string
@@ -79,6 +80,10 @@ func Init() error {
 }
 
 func setDefaults() error {
+	if C.RootDiskStoragePath == "" {
+		return fmt.Errorf("RootDiskStoragePath must be set")
+	}
+
 	err := setDbDefaults()
 	if err != nil {
 		return fmt.Errorf("failed to set db defaults: %w", err)

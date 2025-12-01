@@ -13,7 +13,8 @@ message JoinClusterRequest {
 }
 
 message JoinClusterResponse {
-
+  string machine_id = 1;
+  MachineSpec machine_spec = 2;
 }
 
 service InstanceService {

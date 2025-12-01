@@ -65,6 +65,8 @@ func (x *JoinClusterRequest) GetControlPlaneAddress() string {
 
 type JoinClusterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	MachineSpec   *types.MachineSpec     `protobuf:"bytes,2,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -97,6 +99,20 @@ func (x *JoinClusterResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use JoinClusterResponse.ProtoReflect.Descriptor instead.
 func (*JoinClusterResponse) Descriptor() ([]byte, []int) {
 	return file_agent_agent_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *JoinClusterResponse) GetMachineId() string {
+	if x != nil {
+		return x.MachineId
+	}
+	return ""
+}
+
+func (x *JoinClusterResponse) GetMachineSpec() *types.MachineSpec {
+	if x != nil {
+		return x.MachineSpec
+	}
+	return nil
 }
 
 type CreateInstanceRequest struct {
@@ -201,8 +217,11 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
 	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
-	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"\x15\n" +
-	"\x13JoinClusterResponse\"\x8c\x01\n" +
+	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"e\n" +
+	"\x13JoinClusterResponse\x12\x1d\n" +
+	"\n" +
+	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
+	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\"\x8c\x01\n" +
 	"\x15CreateInstanceRequest\x12!\n" +
 	"\fimage_digest\x18\x01 \x01(\tR\vimageDigest\x12\x1f\n" +
 	"\vinstance_id\x18\x02 \x01(\tR\n" +
@@ -235,16 +254,17 @@ var file_agent_agent_proto_goTypes = []any{
 	(*types.MachineSpec)(nil),      // 4: MachineSpec
 }
 var file_agent_agent_proto_depIdxs = []int32{
-	4, // 0: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	0, // 1: NodeService.JoinCluster:input_type -> JoinClusterRequest
-	2, // 2: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	1, // 3: NodeService.JoinCluster:output_type -> JoinClusterResponse
-	3, // 4: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	4, // 0: JoinClusterResponse.machine_spec:type_name -> MachineSpec
+	4, // 1: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	0, // 2: NodeService.JoinCluster:input_type -> JoinClusterRequest
+	2, // 3: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
+	1, // 4: NodeService.JoinCluster:output_type -> JoinClusterResponse
+	3, // 5: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_agent_agent_proto_init() }

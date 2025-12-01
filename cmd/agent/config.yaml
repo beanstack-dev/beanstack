@@ -1,3 +1,4 @@
+rootDiskStoragePath: ./rootDiskStoragePath
 db:
   mode: sqlite
   sqlite:

@@ -2,10 +2,14 @@ package api
 
 import (
 	proto "beanstack/api/agent"
+	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"context"
 	"fmt"
+	"os"
+	"runtime"
+	"syscall"
 
 	"github.com/The127/ioc"
 )
@@ -45,5 +49,32 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 		}
 	}
 
-	return &proto.JoinClusterResponse{}, nil
+	machineId, err := os.ReadFile("/etc/machine-id")
+	if err != nil {
+		return nil, fmt.Errorf("reading machine id: %w", err)
+	}
+
+	mi := &syscall.Sysinfo_t{}
+	err = syscall.Sysinfo(mi)
+	if err != nil {
+		return nil, fmt.Errorf("getting ram: %w", err)
+	}
+	ramBytes := mi.Totalram * uint64(mi.Unit)
+
+	var st syscall.Statfs_t
+	err = syscall.Statfs("/", &st)
+	if err != nil {
+		return nil, fmt.Errorf("getting disk: %w", err)
+	}
+
+	diskBytes := st.Blocks * uint64(st.Bsize)
+
+	return &proto.JoinClusterResponse{
+		MachineId: string(machineId),
+		MachineSpec: &types.MachineSpec{
+			CpuCores:  uint32(runtime.NumCPU()),
+			RamBytes:  ramBytes,
+			DiskBytes: diskBytes,
+		},
+	}, nil
 }
