@@ -103,10 +103,12 @@ func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) e
 	s := sqlbuilder.InsertInto("clusters")
 	s.Cols(
 		"id",
+		"version",
 		"address",
 	)
 	s.Values(
 		mapped.id,
+		1,
 		mapped.address,
 	)
 
@@ -118,6 +120,7 @@ func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) e
 		return fmt.Errorf("executing insert: %w", err)
 	}
 
+	c.SetVersion(1)
 	c.ClearChanges()
 	return nil
 }
@@ -132,6 +135,8 @@ func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) e
 		return nil
 	}
 
+	newVersion := c.GetVersion().(int) + 1
+
 	s := sqlbuilder.Update("clusters")
 	s.Where(s.Equal("id", c.GetId()))
 
@@ -145,13 +150,26 @@ func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) e
 		}
 	}
 
+	s.SetMore(s.Assign("version", newVersion))
+	s.Where(s.Equal("version", c.GetVersion()))
+
 	query, params := s.Build()
 	logging.Logger.Debugf("executing query: %s", query)
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(context.Background(), query, params...)
 	if err != nil {
 		return fmt.Errorf("executing update: %w", err)
 	}
 
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("getting rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return repositories.ErrConcurrentUpdate
+	}
+
+	c.SetVersion(newVersion)
 	c.ClearChanges()
 	return nil
 }
