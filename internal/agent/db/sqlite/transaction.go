@@ -58,6 +58,11 @@ func (t *transaction) Commit(_ context.Context) error {
 		err = t.applyChange(tx, c)
 	}
 
+	err = tx.Commit()
+	if err != nil {
+		return fmt.Errorf("committing transaction: %w", err)
+	}
+
 	return nil
 }
 
