@@ -1,6 +1,6 @@
 -- +migrate Up
 
-create table cluster(
+create table clusters(
     id text primary key,
     address text
 );

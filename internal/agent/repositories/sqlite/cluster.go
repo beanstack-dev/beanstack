@@ -118,5 +118,40 @@ func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) e
 		return fmt.Errorf("executing insert: %w", err)
 	}
 
+	c.ClearChanges()
+	return nil
+}
+
+func (r *ClusterRepository) Update(_ context.Context, c *repositories.Cluster) error {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, c))
+	return nil
+}
+
+func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) error {
+	if !c.HasChanges() {
+		return nil
+	}
+
+	s := sqlbuilder.Update("clusters")
+	s.Where(s.Equal("id", c.GetId()))
+
+	for _, field := range c.GetChanges() {
+		switch field {
+		case repositories.ClusterAddressChange:
+			s.SetMore(s.Assign("address", c.GetAddress()))
+
+		default:
+			return fmt.Errorf("unsupported change: %s", field)
+		}
+	}
+
+	query, params := s.Build()
+	logging.Logger.Debugf("executing query: %s", query)
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing update: %w", err)
+	}
+
+	c.ClearChanges()
 	return nil
 }
