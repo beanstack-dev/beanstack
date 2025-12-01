@@ -7,17 +7,17 @@ import (
 )
 
 type base struct {
-	id uuid.UUID
+	id string
 }
 
-func mapBase(repositories.Base) base {
+func mapBase(b repositories.Base) base {
 	return base{
-		id: uuid.New(),
+		id: b.GetId().String(),
 	}
 }
 
 func (b base) MapBase() repositories.Base {
 	return repositories.NewBaseFromDB(
-		b.id,
+		uuid.MustParse(b.id),
 	)
 }

@@ -55,6 +55,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	mapped := mapNode(node)
 
 	s := sqlbuilder.InsertInto("nodes")
+	s.Cols("id")
 	s.Values(
 		mapped.id,
 	)

@@ -1,7 +1,7 @@
 -- +migrate Up
 
 create table nodes (
-    id integer primary key check(id = 1)
+    id text primary key
 );
 
 -- +migrate Down
