@@ -17,6 +17,7 @@ const (
 
 type transaction struct {
 	client        *rqlitehttp.Client
+	commitErr     error
 	changeTracker *change.Tracker
 
 	nodes *rqlite.NodeRepository
@@ -38,6 +39,12 @@ func (t *transaction) Nodes() repositories.NodeRepository {
 }
 
 func (t *transaction) Commit(ctx context.Context) error {
+	err := t.commit(ctx)
+	t.commitErr = err
+	return err
+}
+
+func (t *transaction) commit(ctx context.Context) error {
 	var statements []*rqlitehttp.SQLStatement
 
 	changes := t.changeTracker.GetChanges()
@@ -92,5 +99,5 @@ func (t *transaction) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, 
 }
 
 func (t *transaction) Rollback() error {
-	return nil
+	return t.commitErr
 }

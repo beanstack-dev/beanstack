@@ -1,7 +1,6 @@
 package db
 
 import (
-	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
 )
@@ -39,8 +38,6 @@ func (s *factory) Close(ctx context.Context) error {
 		err := s.tx.Commit(ctx)
 
 		if err != nil {
-			logging.Logger.Errorf("failed to commit transaction: %s", err.Error())
-
 			err = s.tx.Rollback()
 			if err != nil {
 				return fmt.Errorf("failed to rollback transaction: %w", err)
