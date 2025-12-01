@@ -7,7 +7,7 @@ import (
 
 type Factory interface {
 	GetTransaction(ctx context.Context) (Transaction, error)
-	Close() error
+	Close(ctx context.Context) error
 }
 
 type factory struct {
@@ -33,9 +33,9 @@ func (s *factory) GetTransaction(ctx context.Context) (Transaction, error) {
 	return s.tx, nil
 }
 
-func (s *factory) Close() error {
+func (s *factory) Close(ctx context.Context) error {
 	if s.tx != nil {
-		err := s.tx.Commit()
+		err := s.tx.Commit(ctx)
 
 		if err != nil {
 			err = s.tx.Rollback()

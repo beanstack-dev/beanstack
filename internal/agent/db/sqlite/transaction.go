@@ -4,56 +4,88 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/repositories/sqlite"
+	"beanstack/internal/utils/change"
+	"context"
 	"database/sql"
 	"errors"
 	"fmt"
 )
 
-type transaction struct {
-	tx *sql.Tx
+const (
+	clusterType = iota
+	instanceType
+)
 
-	instances repositories.InstanceRepository
+type transaction struct {
+	db            *sql.DB
+	changeTracker *change.Tracker
+
+	cluster   *sqlite.ClusterRepository
+	instances *sqlite.InstanceRepository
 }
 
-func newTransaction(tx *sql.Tx) db.Transaction {
+func newTransaction(db *sql.DB) db.Transaction {
 	return &transaction{
-		tx: tx,
+		db: db,
 	}
+}
+
+func (t *transaction) Cluster() repositories.ClusterRepository {
+	if t.cluster == nil {
+		t.cluster = sqlite.NewSqliteClusterRepository(t.db, t.changeTracker, clusterType)
+	}
+
+	return t.cluster
 }
 
 func (t *transaction) Instances() repositories.InstanceRepository {
 	if t.instances == nil {
-		t.instances = sqlite.NewSqliteInstanceRepository()
+		t.instances = sqlite.NewSqliteInstanceRepository(t.db, t.changeTracker, instanceType)
 	}
 
 	return t.instances
 }
 
-func (t *transaction) Commit() error {
-	if t.tx == nil {
-		return nil
+func (t *transaction) Commit(_ context.Context) error {
+	tx, err := t.db.Begin()
+	if err != nil {
+		return fmt.Errorf("beginning transaction: %w", err)
 	}
 
-	err := t.tx.Commit()
-	if err != nil {
-		err = t.tx.Rollback()
-		switch {
-		case errors.Is(err, sql.ErrTxDone):
-			return nil
-
-		default:
-			return fmt.Errorf("closing db transaction: %w", err)
-		}
+	changes := t.changeTracker.GetChanges()
+	for _, c := range changes {
+		err = t.applyChange(tx, c)
 	}
 
 	return nil
 }
 
-func (t *transaction) Rollback() error {
-	err := t.tx.Rollback()
-	if err != nil {
-		return fmt.Errorf("rolling back db transaction: %w", err)
-	}
+func (t *transaction) applyChange(tx *sql.Tx, c *change.Entry) error {
+	switch c.GetItemType() {
+	case clusterType:
+		return t.applyClusterChange(tx, c)
 
+	default:
+		return fmt.Errorf("unknown change type: %d", c.GetItemType())
+	}
+}
+
+func (t *transaction) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.cluster.ExecuteInsert(tx, c.GetItem().(*repositories.Cluster))
+
+	case change.Updated:
+		return errors.New("not implemented")
+
+	case change.Deleted:
+		return errors.New("not implemented")
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *transaction) Rollback() error {
 	return nil
 }

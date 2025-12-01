@@ -7,11 +7,17 @@ import (
 )
 
 type sqliteBase struct {
-	id uuid.UUID
+	id string
+}
+
+func mapBase(entity repositories.Base) sqliteBase {
+	return sqliteBase{
+		id: entity.GetId().String(),
+	}
 }
 
 func (b *sqliteBase) MapBase() repositories.Base {
 	return repositories.NewBaseFromDB(
-		b.id,
+		uuid.MustParse(b.id),
 	)
 }

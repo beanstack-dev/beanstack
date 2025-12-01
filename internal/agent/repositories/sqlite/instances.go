@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"context"
 	"database/sql"
@@ -24,15 +25,21 @@ func (i *instance) Map() *repositories.Instance {
 	)
 }
 
-type sqliteInstanceRepository struct {
-	db *sql.DB
+type InstanceRepository struct {
+	db            *sql.DB
+	changeTracker *change.Tracker
+	itemType      int
 }
 
-func NewSqliteInstanceRepository() repositories.InstanceRepository {
-	return &sqliteInstanceRepository{}
+func NewSqliteInstanceRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *InstanceRepository {
+	return &InstanceRepository{
+		db:            db,
+		changeTracker: changeTracker,
+		itemType:      itemType,
+	}
 }
 
-func (r *sqliteInstanceRepository) selectQuery(filter *repositories.InstanceFilter) *sqlbuilder.SelectBuilder {
+func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 		"control_plane_id",
@@ -49,7 +56,7 @@ func (r *sqliteInstanceRepository) selectQuery(filter *repositories.InstanceFilt
 	return s
 }
 
-func (r *sqliteInstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+func (r *InstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 

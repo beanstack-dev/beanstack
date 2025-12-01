@@ -48,10 +48,5 @@ func (d database) Migrate(_ context.Context) error {
 }
 
 func (d database) Tx(_ context.Context) (db.Transaction, error) {
-	tx, err := d.db.Begin()
-	if err != nil {
-		return nil, fmt.Errorf("beginning transaction: %w", err)
-	}
-
-	return newTransaction(tx), nil
+	return newTransaction(d.db), nil
 }

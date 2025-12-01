@@ -1,9 +1,14 @@
 package db
 
-import "beanstack/internal/agent/repositories"
+import (
+	"beanstack/internal/agent/repositories"
+	"context"
+)
 
 type Transaction interface {
+	Cluster() repositories.ClusterRepository
 	Instances() repositories.InstanceRepository
-	Commit() error
+
+	Commit(ctx context.Context) error
 	Rollback() error
 }

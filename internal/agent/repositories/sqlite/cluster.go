@@ -17,6 +17,13 @@ type cluster struct {
 	ip string
 }
 
+func mapCluster(entity *repositories.Cluster) *cluster {
+	return &cluster{
+		sqliteBase: mapBase(entity.Base),
+		ip:         entity.GetIp(),
+	}
+}
+
 func (c *cluster) Map() *repositories.Cluster {
 	return repositories.NewClusterFromDB(
 		c.ip,
@@ -80,7 +87,31 @@ func (r *ClusterRepository) First(ctx context.Context, filter *repositories.Clus
 	return c.Map(), nil
 }
 
-func (r *ClusterRepository) Insert(_ context.Context, cluster *repositories.Cluster) error {
-	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, cluster))
+func (r *ClusterRepository) Insert(_ context.Context, c *repositories.Cluster) error {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, c))
+	return nil
+}
+
+func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) error {
+	mapped := mapCluster(c)
+
+	s := sqlbuilder.InsertInto("clusters")
+	s.Cols(
+		"id",
+		"ip",
+	)
+	s.Values(
+		mapped.id,
+		mapped.ip,
+	)
+
+	query, params := s.Build()
+	logging.Logger.Debugf("executing query: %s", query)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing insert: %w", err)
+	}
+
 	return nil
 }
