@@ -26,7 +26,8 @@ type transaction struct {
 
 func newTransaction(db *sql.DB) db.Transaction {
 	return &transaction{
-		db: db,
+		db:            db,
+		changeTracker: change.NewTracker(),
 	}
 }
 
