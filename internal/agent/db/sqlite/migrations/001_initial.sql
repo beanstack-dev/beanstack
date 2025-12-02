@@ -1,9 +1,9 @@
 -- +migrate Up
 
 create table clusters(
-    id text primary key,
-    version int,
-    address text
+    id text not null primary key,
+    version int not null,
+    address text not null
 );
 
 -- +migrate Down

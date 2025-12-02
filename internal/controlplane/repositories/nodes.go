@@ -12,7 +12,8 @@ import (
 type NodeChange int
 
 const (
-	NodeCpuCountChange NodeChange = iota
+	NodeNodePoolChange NodeChange = iota
+	NodeCpuCountChange
 	NodeRamBytesChange
 	NodeDiskBytesChange
 )
@@ -23,6 +24,8 @@ type Node struct {
 
 	machineId string
 	address   string
+	nodePool  string
+	arch      string
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -32,6 +35,8 @@ type Node struct {
 func NewNode(
 	machineId string,
 	address string,
+	nodePool string,
+	arch string,
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
@@ -41,6 +46,8 @@ func NewNode(
 		List:      change.NewChanges[NodeChange](),
 		machineId: machineId,
 		address:   address,
+		nodePool:  nodePool,
+		arch:      arch,
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
 		diskBytes: diskBytes,
@@ -50,6 +57,8 @@ func NewNode(
 func NewNodeFromDb(
 	machineId string,
 	address string,
+	nodePool string,
+	arch string,
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
@@ -60,6 +69,8 @@ func NewNodeFromDb(
 		List:      change.NewChanges[NodeChange](),
 		machineId: machineId,
 		address:   address,
+		nodePool:  nodePool,
+		arch:      arch,
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
 		diskBytes: diskBytes,
@@ -72,6 +83,23 @@ func (n *Node) GetMachineId() string {
 
 func (n *Node) GetAddress() string {
 	return n.address
+}
+
+func (n *Node) GetNodePool() string {
+	return n.nodePool
+}
+
+func (n *Node) SetNodePool(nodePool string) {
+	if nodePool == n.nodePool {
+		return
+	}
+
+	n.nodePool = nodePool
+	n.TrackChange(NodeNodePoolChange)
+}
+
+func (n *Node) GetArch() string {
+	return n.arch
 }
 
 func (n *Node) GetCpuCount() uint32 {

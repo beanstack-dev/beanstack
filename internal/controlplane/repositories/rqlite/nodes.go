@@ -18,6 +18,8 @@ type node struct {
 
 	machineId string
 	address   string
+	nodePool  string
+	arch      string
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -29,6 +31,8 @@ func mapNode(entity *repositories.Node) *node {
 		base:      mapBase(entity.Base),
 		machineId: entity.GetMachineId(),
 		address:   entity.GetAddress(),
+		nodePool:  entity.GetNodePool(),
+		arch:      entity.GetArch(),
 		cpuCount:  entity.GetCpuCount(),
 		ramBytes:  entity.GetRamBytes(),
 		diskBytes: entity.GetDiskBytes(),
@@ -39,6 +43,8 @@ func (n *node) Map() *repositories.Node {
 	return repositories.NewNodeFromDb(
 		n.machineId,
 		n.address,
+		n.nodePool,
+		n.arch,
 		n.cpuCount,
 		n.ramBytes,
 		n.diskBytes,
@@ -65,6 +71,8 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 		"id",
 		"machine_id",
 		"address",
+		"node_pool",
+		"arch",
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
@@ -127,17 +135,17 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 
 	values := result.Values[0]
 
-	cpuCount, err := values[3].(json.Number).Int64()
+	cpuCount, err := values[5].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[4].(json.Number).Int64()
+	ramBytes, err := values[6].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[5].(json.Number).Int64()
+	diskBytes, err := values[7].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
@@ -148,6 +156,8 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 		},
 		machineId: values[1].(string),
 		address:   values[2].(string),
+		nodePool:  values[3].(string),
+		arch:      values[4].(string),
 		cpuCount:  uint32(cpuCount),
 		ramBytes:  uint64(ramBytes),
 		diskBytes: uint64(diskBytes),
@@ -169,6 +179,8 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 		"id",
 		"machine_id",
 		"address",
+		"node_pool",
+		"arch",
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
@@ -177,6 +189,8 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 		mapped.id,
 		mapped.machineId,
 		mapped.address,
+		mapped.nodePool,
+		mapped.arch,
 		mapped.cpuCount,
 		mapped.ramBytes,
 		mapped.diskBytes,
@@ -198,18 +212,28 @@ func (r *NodeRepository) Update(ctx context.Context, node *repositories.Node) er
 }
 
 func (r *NodeRepository) CreateUpdateStatement(node *repositories.Node) (*rqlitehttp.SQLStatement, error) {
+	changeList := node.GetChanges()
+	if len(changeList) == 0 {
+		return nil, nil
+	}
+
+	mapped := mapNode(node)
+
 	s := sqlbuilder.Update("nodes")
 
 	for _, field := range node.GetChanges() {
 		switch field {
+		case repositories.NodeNodePoolChange:
+			s.SetMore(s.Assign("node_pool", mapped.nodePool))
+
 		case repositories.NodeRamBytesChange:
-			s.SetMore(s.Assign("ram_bytes", node.GetRamBytes()))
+			s.SetMore(s.Assign("ram_bytes", mapped.ramBytes))
 
 		case repositories.NodeDiskBytesChange:
-			s.SetMore(s.Assign("disk_bytes", node.GetDiskBytes()))
+			s.SetMore(s.Assign("disk_bytes", mapped.diskBytes))
 
 		case repositories.NodeCpuCountChange:
-			s.SetMore(s.Assign("cpu_count", node.GetCpuCount()))
+			s.SetMore(s.Assign("cpu_count", mapped.cpuCount))
 
 		default:
 			return nil, fmt.Errorf("unknown change type: %s", field)

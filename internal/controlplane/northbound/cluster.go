@@ -63,8 +63,10 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		}
 	} else {
 		node = repositories.NewNode(
-			joinClusterResponse.MachineId,
+			joinClusterResponse.GetMachineId(),
 			nodeAddress,
+			req.GetNodePool(),
+			joinClusterResponse.GetArch(),
 			joinClusterResponse.MachineSpec.GetCpuCores(),
 			joinClusterResponse.MachineSpec.GetRamBytes(),
 			joinClusterResponse.MachineSpec.GetDiskBytes(),

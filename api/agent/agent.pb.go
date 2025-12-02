@@ -67,6 +67,7 @@ type JoinClusterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,2,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	Arch          string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -113,6 +114,13 @@ func (x *JoinClusterResponse) GetMachineSpec() *types.MachineSpec {
 		return x.MachineSpec
 	}
 	return nil
+}
+
+func (x *JoinClusterResponse) GetArch() string {
+	if x != nil {
+		return x.Arch
+	}
+	return ""
 }
 
 type CreateInstanceRequest struct {
@@ -225,11 +233,12 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
 	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
-	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"e\n" +
+	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"y\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
-	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\"\xc6\x01\n" +
+	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xc6\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12!\n" +

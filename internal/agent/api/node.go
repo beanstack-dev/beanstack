@@ -12,6 +12,7 @@ import (
 	"syscall"
 
 	"github.com/The127/ioc"
+	"golang.org/x/sys/unix"
 )
 
 type NodeServiceServer struct {
@@ -69,8 +70,15 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 
 	diskBytes := st.Blocks * uint64(st.Bsize)
 
+	var utsname unix.Utsname
+	err = unix.Uname(&utsname)
+	if err != nil {
+		return nil, fmt.Errorf("getting arch: %w", err)
+	}
+
 	return &proto.JoinClusterResponse{
 		MachineId: string(machineId),
+		Arch:      string(utsname.Machine[:]),
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  uint32(runtime.NumCPU()),
 			RamBytes:  ramBytes,

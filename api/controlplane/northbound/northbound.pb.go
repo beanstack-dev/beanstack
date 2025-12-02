@@ -22,6 +22,7 @@ const (
 type JoinWorkerNodeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeIp        string                 `protobuf:"bytes,1,opt,name=node_ip,json=nodeIp,proto3" json:"node_ip,omitempty"`
+	NodePool      string                 `protobuf:"bytes,2,opt,name=node_pool,json=nodePool,proto3" json:"node_pool,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -59,6 +60,13 @@ func (*JoinWorkerNodeRequest) Descriptor() ([]byte, []int) {
 func (x *JoinWorkerNodeRequest) GetNodeIp() string {
 	if x != nil {
 		return x.NodeIp
+	}
+	return ""
+}
+
+func (x *JoinWorkerNodeRequest) GetNodePool() string {
+	if x != nil {
+		return x.NodePool
 	}
 	return ""
 }
@@ -280,9 +288,10 @@ var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\n" +
 	"(controlplane/northbound/northbound.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\"0\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\"M\n" +
 	"\x15JoinWorkerNodeRequest\x12\x17\n" +
-	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\"\x18\n" +
+	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\x12\x1b\n" +
+	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
 	"\x16JoinWorkerNodeResponse\"\x1a\n" +
 	"\x18CreateBlockDeviceRequest\"\x1b\n" +
 	"\x19CreateBlockDeviceResponse\"\xc0\x01\n" +

@@ -2,7 +2,12 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/repositories"
 	"context"
+	"fmt"
+
+	"github.com/The127/ioc"
 )
 
 type InstanceServiceServer struct {
@@ -14,5 +19,15 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 }
 
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbound.CreateInstanceRequest) (*northbound.CreateInstanceResponse, error) {
+	scope := ctx.Value("scope").(*ioc.DependencyProvider)
+
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	_, err := dbFactory.GetTransaction(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting transaction: %w", err)
+	}
+
+	_ = repositories.NewNodeFilter()
+
 	return &northbound.CreateInstanceResponse{}, nil
 }
