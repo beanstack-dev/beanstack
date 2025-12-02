@@ -4,5 +4,5 @@ option go_package="beanstack/api/types";
 
 message SchedulingInfo {
   string group = 1;
-  repeated string node_pool = 2;
+  string node_pool = 2;
 }

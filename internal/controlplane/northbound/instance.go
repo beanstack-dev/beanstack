@@ -27,7 +27,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	_ = repositories.NewNodeFilter()
+	_ = repositories.NewNodeFilter().
+		WithArch(req.GetArch()).
+		WithNodePool(req.GetSchedulingInfo().GetNodePool())
 
 	return &northbound.CreateInstanceResponse{}, nil
 }
