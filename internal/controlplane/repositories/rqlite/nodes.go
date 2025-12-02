@@ -86,6 +86,14 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 		s.Where(s.Equal("machine_id", filter.GetMachineId()))
 	}
 
+	if filter.HasNodePool() {
+		s.Where(s.Equal("node_pool", filter.GetNodePool()))
+	}
+
+	if filter.HasArch() {
+		s.Where(s.Equal("arch", filter.GetArch()))
+	}
+
 	return s
 }
 

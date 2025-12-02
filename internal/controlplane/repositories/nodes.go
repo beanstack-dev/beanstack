@@ -144,6 +144,8 @@ func (n *Node) SetDiskBytes(diskBytes uint64) {
 type NodeFilter struct {
 	id        *uuid.UUID
 	machineId *string
+	arch      *string
+	nodePool  *string
 }
 
 func NewNodeFilter() *NodeFilter {
@@ -181,6 +183,34 @@ func (f *NodeFilter) HasMachineId() bool {
 
 func (f *NodeFilter) GetMachineId() string {
 	return pointer.DerefOrZero(f.machineId)
+}
+
+func (f *NodeFilter) WithArch(arch string) *NodeFilter {
+	result := f.clone()
+	result.arch = &arch
+	return result
+}
+
+func (f *NodeFilter) HasArch() bool {
+	return f.arch != nil
+}
+
+func (f *NodeFilter) GetArch() string {
+	return pointer.DerefOrZero(f.arch)
+}
+
+func (f *NodeFilter) WithNodePool(nodePool string) *NodeFilter {
+	result := f.clone()
+	result.nodePool = &nodePool
+	return result
+}
+
+func (f *NodeFilter) HasNodePool() bool {
+	return f.nodePool != nil
+}
+
+func (f *NodeFilter) GetNodePool() string {
+	return pointer.DerefOrZero(f.nodePool)
 }
 
 var ErrNodeNotFound = errors.New("node not found")
