@@ -43,6 +43,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	reflection.Register(grpcServer)
 
 	northbound.RegisterClusterServiceServer(grpcServer, NewClusterServiceServer())
+	northbound.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
 
 	go func() {
 		<-ctx.Done()
