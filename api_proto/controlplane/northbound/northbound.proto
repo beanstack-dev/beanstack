@@ -3,6 +3,9 @@ syntax = 'proto3';
 option go_package = "beanstack/api/controlplane/northbound";
 package northbound;
 
+import "types/machinespec.proto";
+import "types/schedulinginfo.proto";
+
 service ClusterService {
   rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
 }
@@ -32,9 +35,11 @@ service InstanceService {
 }
 
 message CreateInstanceRequest {
-  string image_url = 1;
+  string instance_id = 1;
+  string image_url = 2;
+  MachineSpec machine_spec = 3;
+  SchedulingInfo scheduling_info = 4;
 }
 
 message CreateInstanceResponse {
-  string instance_id = 1;
 }

@@ -116,12 +116,13 @@ func (x *JoinClusterResponse) GetMachineSpec() *types.MachineSpec {
 }
 
 type CreateInstanceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	ImageDigest   string                 `protobuf:"bytes,1,opt,name=image_digest,json=imageDigest,proto3" json:"image_digest,omitempty"`
-	InstanceId    string                 `protobuf:"bytes,2,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	ImageDigest    string                 `protobuf:"bytes,2,opt,name=image_digest,json=imageDigest,proto3" json:"image_digest,omitempty"`
+	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateInstanceRequest) Reset() {
@@ -154,13 +155,6 @@ func (*CreateInstanceRequest) Descriptor() ([]byte, []int) {
 	return file_agent_agent_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *CreateInstanceRequest) GetImageDigest() string {
-	if x != nil {
-		return x.ImageDigest
-	}
-	return ""
-}
-
 func (x *CreateInstanceRequest) GetInstanceId() string {
 	if x != nil {
 		return x.InstanceId
@@ -168,9 +162,23 @@ func (x *CreateInstanceRequest) GetInstanceId() string {
 	return ""
 }
 
+func (x *CreateInstanceRequest) GetImageDigest() string {
+	if x != nil {
+		return x.ImageDigest
+	}
+	return ""
+}
+
 func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
 	if x != nil {
 		return x.MachineSpec
+	}
+	return nil
+}
+
+func (x *CreateInstanceRequest) GetSchedulingInfo() *types.SchedulingInfo {
+	if x != nil {
+		return x.SchedulingInfo
 	}
 	return nil
 }
@@ -215,18 +223,19 @@ var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\"H\n" +
+	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"e\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
-	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\"\x8c\x01\n" +
-	"\x15CreateInstanceRequest\x12!\n" +
-	"\fimage_digest\x18\x01 \x01(\tR\vimageDigest\x12\x1f\n" +
-	"\vinstance_id\x18\x02 \x01(\tR\n" +
-	"instanceId\x12/\n" +
-	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\"\x18\n" +
+	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\"\xc6\x01\n" +
+	"\x15CreateInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12!\n" +
+	"\fimage_digest\x18\x02 \x01(\tR\vimageDigest\x12/\n" +
+	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
+	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\"\x18\n" +
 	"\x16CreateInstanceResponse2G\n" +
 	"\vNodeService\x128\n" +
 	"\vJoinCluster\x12\x13.JoinClusterRequest\x1a\x14.JoinClusterResponse2T\n" +
@@ -252,19 +261,21 @@ var file_agent_agent_proto_goTypes = []any{
 	(*CreateInstanceRequest)(nil),  // 2: CreateInstanceRequest
 	(*CreateInstanceResponse)(nil), // 3: CreateInstanceResponse
 	(*types.MachineSpec)(nil),      // 4: MachineSpec
+	(*types.SchedulingInfo)(nil),   // 5: SchedulingInfo
 }
 var file_agent_agent_proto_depIdxs = []int32{
 	4, // 0: JoinClusterResponse.machine_spec:type_name -> MachineSpec
 	4, // 1: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	0, // 2: NodeService.JoinCluster:input_type -> JoinClusterRequest
-	2, // 3: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	1, // 4: NodeService.JoinCluster:output_type -> JoinClusterResponse
-	3, // 5: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	5, // 2: CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	0, // 3: NodeService.JoinCluster:input_type -> JoinClusterRequest
+	2, // 4: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
+	1, // 5: NodeService.JoinCluster:output_type -> JoinClusterResponse
+	3, // 6: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
+	3, // [3:3] is the sub-list for extension type_name
+	3, // [3:3] is the sub-list for extension extendee
+	0, // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_agent_agent_proto_init() }
