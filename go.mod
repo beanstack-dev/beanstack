@@ -19,6 +19,8 @@ require (
 	google.golang.org/protobuf v1.36.10
 )
 
+replace github.com/rqlite/rqlite-go-http => github.com/the127/rqlite-go-http v0.0.0-20251202004948-3df50cd85682
+
 require (
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
 	github.com/go-gorp/gorp/v3 v3.1.0 // indirect

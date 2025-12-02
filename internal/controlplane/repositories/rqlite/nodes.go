@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -126,18 +127,31 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 
 	values := result.Values[0]
 
-	fmt.Printf("%+v\n", result)
+	cpuCount, err := values[3].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing cpu count: %w", err)
+	}
+
+	ramBytes, err := values[4].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing ram bytes: %w", err)
+	}
+
+	diskBytes, err := values[5].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing disk bytes: %w", err)
+	}
+
 	n := node{
 		base: base{
 			id: values[0].(string),
 		},
 		machineId: values[1].(string),
 		address:   values[2].(string),
-		cpuCount:  values[3].(uint32),
-		ramBytes:  values[4].(uint64),
-		diskBytes: values[5].(uint64),
+		cpuCount:  uint32(cpuCount),
+		ramBytes:  uint64(ramBytes),
+		diskBytes: uint64(diskBytes),
 	}
-	// TODO: map result
 
 	return n.Map(), nil
 }
