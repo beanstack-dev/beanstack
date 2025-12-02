@@ -185,6 +185,7 @@ type CreateInstanceRequest struct {
 	ImageUrl       string                 `protobuf:"bytes,2,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
+	Arch           string                 `protobuf:"bytes,5,opt,name=arch,proto3" json:"arch,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -247,6 +248,13 @@ func (x *CreateInstanceRequest) GetSchedulingInfo() *types.SchedulingInfo {
 	return nil
 }
 
+func (x *CreateInstanceRequest) GetArch() string {
+	if x != nil {
+		return x.Arch
+	}
+	return ""
+}
+
 type CreateInstanceResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -294,13 +302,14 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
 	"\x16JoinWorkerNodeResponse\"\x1a\n" +
 	"\x18CreateBlockDeviceRequest\"\x1b\n" +
-	"\x19CreateBlockDeviceResponse\"\xc0\x01\n" +
+	"\x19CreateBlockDeviceResponse\"\xd4\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x1b\n" +
 	"\timage_url\x18\x02 \x01(\tR\bimageUrl\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
-	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\"\x18\n" +
+	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
+	"\x04arch\x18\x05 \x01(\tR\x04arch\"\x18\n" +
 	"\x16CreateInstanceResponse2i\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse2r\n" +
