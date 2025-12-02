@@ -88,7 +88,7 @@ func (t *transaction) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, 
 		return t.nodes.CreateInsertStatement(c.GetItem().(*repositories.Node)), nil
 
 	case change.Updated:
-		panic("not implemented")
+		return t.nodes.CreateUpdateStatement(c.GetItem().(*repositories.Node))
 
 	case change.Deleted:
 		panic("not implemented")

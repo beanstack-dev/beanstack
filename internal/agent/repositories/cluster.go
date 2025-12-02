@@ -39,6 +39,10 @@ func (c *Cluster) GetAddress() string {
 }
 
 func (c *Cluster) SetAddress(address string) {
+	if address == c.address {
+		return
+	}
+
 	c.address = address
 	c.TrackChange(ClusterAddressChange)
 }

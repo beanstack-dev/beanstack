@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -8,24 +9,113 @@ import (
 	"github.com/google/uuid"
 )
 
+type NodeChange int
+
+const (
+	NodeCpuCountChange NodeChange = iota
+	NodeRamBytesChange
+	NodeDiskBytesChange
+)
+
 type Node struct {
 	Base
+	change.List[NodeChange]
+
+	machineId string
+	address   string
+
+	cpuCount  uint32
+	ramBytes  uint64
+	diskBytes uint64
 }
 
-func NewNode() *Node {
+func NewNode(
+	machineId string,
+	address string,
+	cpuCount uint32,
+	ramBytes uint64,
+	diskBytes uint64,
+) *Node {
 	return &Node{
-		Base: NewBase(),
+		Base:      NewBase(),
+		List:      change.NewChanges[NodeChange](),
+		machineId: machineId,
+		address:   address,
+		cpuCount:  cpuCount,
+		ramBytes:  ramBytes,
+		diskBytes: diskBytes,
 	}
 }
 
-func NewNodeFromDb(base Base) *Node {
+func NewNodeFromDb(
+	machineId string,
+	address string,
+	cpuCount uint32,
+	ramBytes uint64,
+	diskBytes uint64,
+	base Base,
+) *Node {
 	return &Node{
-		Base: base,
+		Base:      base,
+		List:      change.NewChanges[NodeChange](),
+		machineId: machineId,
+		address:   address,
+		cpuCount:  cpuCount,
+		ramBytes:  ramBytes,
+		diskBytes: diskBytes,
 	}
+}
+
+func (n *Node) GetMachineId() string {
+	return n.machineId
+}
+
+func (n *Node) GetAddress() string {
+	return n.address
+}
+
+func (n *Node) GetCpuCount() uint32 {
+	return n.cpuCount
+}
+
+func (n *Node) SetCpuCount(cpuCount uint32) {
+	if cpuCount == n.cpuCount {
+		return
+	}
+
+	n.cpuCount = cpuCount
+	n.TrackChange(NodeCpuCountChange)
+}
+
+func (n *Node) GetRamBytes() uint64 {
+	return n.ramBytes
+}
+
+func (n *Node) SetRamBytes(ramBytes uint64) {
+	if ramBytes == n.ramBytes {
+		return
+	}
+
+	n.ramBytes = ramBytes
+	n.TrackChange(NodeRamBytesChange)
+}
+
+func (n *Node) GetDiskBytes() uint64 {
+	return n.diskBytes
+}
+
+func (n *Node) SetDiskBytes(diskBytes uint64) {
+	if diskBytes == n.diskBytes {
+		return
+	}
+
+	n.diskBytes = diskBytes
+	n.TrackChange(NodeDiskBytesChange)
 }
 
 type NodeFilter struct {
-	id *uuid.UUID
+	id        *uuid.UUID
+	machineId *string
 }
 
 func NewNodeFilter() *NodeFilter {
@@ -44,16 +134,33 @@ func (f *NodeFilter) WithId(id uuid.UUID) *NodeFilter {
 }
 
 func (f *NodeFilter) HasId() bool {
-	return f.id == nil
+	return f.id != nil
 }
 
 func (f *NodeFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
+func (f *NodeFilter) WithMachineId(machineId string) *NodeFilter {
+	result := f.clone()
+	result.machineId = &machineId
+	return result
+}
+
+func (f *NodeFilter) HasMachineId() bool {
+	return f.machineId != nil
+}
+
+func (f *NodeFilter) GetMachineId() string {
+	return pointer.DerefOrZero(f.machineId)
+}
+
 var ErrNodeNotFound = errors.New("node not found")
 
 type NodeRepository interface {
+	Any(ctx context.Context, filter *NodeFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *NodeFilter) (*Node, error)
 	First(ctx context.Context, filter *NodeFilter) (*Node, error)
 	Insert(ctx context.Context, node *Node) error
+	Update(ctx context.Context, node *Node) error
 }

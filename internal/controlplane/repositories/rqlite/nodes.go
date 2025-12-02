@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/huandu/go-sqlbuilder"
@@ -13,16 +14,33 @@ import (
 
 type node struct {
 	base
+
+	machineId string
+	address   string
+
+	cpuCount  uint32
+	ramBytes  uint64
+	diskBytes uint64
 }
 
 func mapNode(entity *repositories.Node) *node {
 	return &node{
-		base: mapBase(entity.Base),
+		base:      mapBase(entity.Base),
+		machineId: entity.GetMachineId(),
+		address:   entity.GetAddress(),
+		cpuCount:  entity.GetCpuCount(),
+		ramBytes:  entity.GetRamBytes(),
+		diskBytes: entity.GetDiskBytes(),
 	}
 }
 
 func (n *node) Map() *repositories.Node {
 	return repositories.NewNodeFromDb(
+		n.machineId,
+		n.address,
+		n.cpuCount,
+		n.ramBytes,
+		n.diskBytes,
 		n.MapBase(),
 	)
 }
@@ -44,13 +62,40 @@ func NewRqliteNodeRepository(client *rqlitehttp.Client, tracker *change.Tracker,
 func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
+		"machine_id",
+		"address",
+		"cpu_count",
+		"ram_bytes",
+		"disk_bytes",
 	).From("nodes")
 
 	if filter.HasId() {
 		s.Where(s.Equal("id", filter.GetId()))
 	}
 
+	if filter.HasMachineId() {
+		s.Where(s.Equal("machine_id", filter.GetMachineId()))
+	}
+
 	return s
+}
+
+func (r *NodeRepository) Any(ctx context.Context, filter *repositories.NodeFilter) (bool, error) {
+	_, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrNodeNotFound) {
+		return false, nil
+	}
+
+	return true, err
+}
+
+func (r *NodeRepository) FirstOrNil(ctx context.Context, filter *repositories.NodeFilter) (*repositories.Node, error) {
+	result, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrNodeNotFound) {
+		return nil, nil
+	}
+
+	return result, err
 }
 
 func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFilter) (*repositories.Node, error) {
@@ -69,14 +114,29 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 		return nil, fmt.Errorf("querying rqlite: %s", message)
 	}
 
-	var n node
 	results := response.GetQueryResults()
 	if len(results) == 0 {
 		return nil, repositories.ErrNodeNotFound
 	}
 
 	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, repositories.ErrNodeNotFound
+	}
+
+	values := result.Values[0]
+
 	fmt.Printf("%+v\n", result)
+	n := node{
+		base: base{
+			id: values[0].(string),
+		},
+		machineId: values[1].(string),
+		address:   values[2].(string),
+		cpuCount:  values[3].(uint32),
+		ramBytes:  values[4].(uint64),
+		diskBytes: values[5].(uint64),
+	}
 	// TODO: map result
 
 	return n.Map(), nil
@@ -91,15 +151,63 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	mapped := mapNode(node)
 
 	s := sqlbuilder.InsertInto("nodes")
-	s.Cols("id")
+	s.Cols(
+		"id",
+		"machine_id",
+		"address",
+		"cpu_count",
+		"ram_bytes",
+		"disk_bytes",
+	)
 	s.Values(
 		mapped.id,
+		mapped.machineId,
+		mapped.address,
+		mapped.cpuCount,
+		mapped.ramBytes,
+		mapped.diskBytes,
 	)
 
-	query, params := s.Build()
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
 
+	node.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
 	}
+}
+
+func (r *NodeRepository) Update(ctx context.Context, node *repositories.Node) error {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, node))
+	return nil
+}
+
+func (r *NodeRepository) CreateUpdateStatement(node *repositories.Node) (*rqlitehttp.SQLStatement, error) {
+	s := sqlbuilder.Update("nodes")
+
+	for _, field := range node.GetChanges() {
+		switch field {
+		case repositories.NodeRamBytesChange:
+			s.SetMore(s.Assign("ram_bytes", node.GetRamBytes()))
+
+		case repositories.NodeDiskBytesChange:
+			s.SetMore(s.Assign("disk_bytes", node.GetDiskBytes()))
+
+		case repositories.NodeCpuCountChange:
+			s.SetMore(s.Assign("cpu_count", node.GetCpuCount()))
+
+		default:
+			return nil, fmt.Errorf("unknown change type: %s", field)
+		}
+	}
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	node.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
 }

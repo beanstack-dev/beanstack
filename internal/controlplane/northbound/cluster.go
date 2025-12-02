@@ -25,13 +25,14 @@ func NewClusterServiceServer() *ClusterServiceServer {
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbound.JoinWorkerNodeRequest) (*northbound.JoinWorkerNodeResponse, error) {
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
 
-	conn, err := grpc.NewClient(fmt.Sprintf("%s:4545", req.NodeIp), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	nodeAddress := fmt.Sprintf("%s:4545", req.NodeIp)
+	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
 	agentClient := agent.NewNodeServiceClient(conn)
-	_, err = agentClient.JoinCluster(ctx, &agent.JoinClusterRequest{
+	joinClusterResponse, err := agentClient.JoinCluster(ctx, &agent.JoinClusterRequest{
 		ControlPlaneAddress: config.C.Cluster.SouthboundAddress,
 	})
 	if err != nil {
@@ -44,10 +45,34 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	node := repositories.NewNode()
-	err = transaction.Nodes().Insert(ctx, node)
+	nodeFilter := repositories.NewNodeFilter().
+		WithMachineId(joinClusterResponse.MachineId)
+	node, err := transaction.Nodes().FirstOrNil(ctx, nodeFilter)
 	if err != nil {
-		return nil, fmt.Errorf("inserting node: %w", err)
+		return nil, fmt.Errorf("checking if node exists: %w", err)
+	}
+
+	if node != nil {
+		node.SetCpuCount(joinClusterResponse.MachineSpec.GetCpuCores())
+		node.SetRamBytes(joinClusterResponse.MachineSpec.GetRamBytes())
+		node.SetDiskBytes(joinClusterResponse.MachineSpec.GetDiskBytes())
+
+		err = transaction.Nodes().Update(ctx, node)
+		if err != nil {
+			return nil, fmt.Errorf("updating node: %w", err)
+		}
+	} else {
+		node = repositories.NewNode(
+			joinClusterResponse.MachineId,
+			nodeAddress,
+			joinClusterResponse.MachineSpec.GetCpuCores(),
+			joinClusterResponse.MachineSpec.GetRamBytes(),
+			joinClusterResponse.MachineSpec.GetDiskBytes(),
+		)
+		err = transaction.Nodes().Insert(ctx, node)
+		if err != nil {
+			return nil, fmt.Errorf("inserting node: %w", err)
+		}
 	}
 
 	return &northbound.JoinWorkerNodeResponse{}, nil
