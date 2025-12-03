@@ -16,6 +16,9 @@ const (
 	NodeCpuCountChange
 	NodeRamBytesChange
 	NodeDiskBytesChange
+	NodeCpuCountReservedChange
+	NodeRamBytesReservedChange
+	NodeDiskBytesReservedChange
 )
 
 type Node struct {
@@ -30,6 +33,10 @@ type Node struct {
 	cpuCount  uint32
 	ramBytes  uint64
 	diskBytes uint64
+
+	cpuCountReserved  uint32
+	ramBytesReserved  uint64
+	diskBytesReserved uint64
 }
 
 func NewNode(
@@ -62,18 +69,27 @@ func NewNodeFromDb(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	cpuCountReserved uint32,
+	ramBytesReserved uint64,
+	diskBytesReserved uint64,
 	base Base,
 ) *Node {
 	return &Node{
-		Base:      base,
-		List:      change.NewChanges[NodeChange](),
+		Base: base,
+		List: change.NewChanges[NodeChange](),
+
 		machineId: machineId,
 		address:   address,
 		nodePool:  nodePool,
 		arch:      arch,
+
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
 		diskBytes: diskBytes,
+
+		cpuCountReserved:  cpuCountReserved,
+		ramBytesReserved:  ramBytesReserved,
+		diskBytesReserved: diskBytesReserved,
 	}
 }
 
@@ -139,6 +155,45 @@ func (n *Node) SetDiskBytes(diskBytes uint64) {
 
 	n.diskBytes = diskBytes
 	n.TrackChange(NodeDiskBytesChange)
+}
+
+func (n *Node) GetCpuCountReserved() uint32 {
+	return n.cpuCountReserved
+}
+
+func (n *Node) SetCpuCountReserved(cpuCountReserved uint32) {
+	if cpuCountReserved == n.cpuCountReserved {
+		return
+	}
+
+	n.cpuCountReserved = cpuCountReserved
+	n.TrackChange(NodeCpuCountReservedChange)
+}
+
+func (n *Node) GetRamBytesReserved() uint64 {
+	return n.ramBytesReserved
+}
+
+func (n *Node) SetRamBytesReserved(ramBytesReserved uint64) {
+	if ramBytesReserved == n.ramBytesReserved {
+		return
+	}
+
+	n.ramBytesReserved = ramBytesReserved
+	n.TrackChange(NodeRamBytesReservedChange)
+}
+
+func (n *Node) GetDiskBytesReserved() uint64 {
+	return n.diskBytesReserved
+}
+
+func (n *Node) SetDiskBytesReserved(diskBytesReserved uint64) {
+	if diskBytesReserved == n.diskBytesReserved {
+		return
+	}
+
+	n.diskBytesReserved = diskBytesReserved
+	n.TrackChange(NodeDiskBytesReservedChange)
 }
 
 type NodeFilter struct {

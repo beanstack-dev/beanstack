@@ -24,6 +24,10 @@ type node struct {
 	cpuCount  uint32
 	ramBytes  uint64
 	diskBytes uint64
+
+	cpuCountReserved  uint32
+	ramBytesReserved  uint64
+	diskBytesReserved uint64
 }
 
 func scanNode(values []any) (*node, error) {
@@ -47,6 +51,21 @@ func scanNode(values []any) (*node, error) {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
+	cpuCountReserved, err := values[9].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing cpu count reserved: %w", err)
+	}
+
+	ramBytesReserved, err := values[10].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing ram bytes reserved: %w", err)
+	}
+
+	diskBytesReserved, err := values[11].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing disk bytes reserved: %w", err)
+	}
+
 	return &node{
 		base: base{
 			id:      values[0].(string),
@@ -56,9 +75,14 @@ func scanNode(values []any) (*node, error) {
 		address:   values[3].(string),
 		nodePool:  values[4].(string),
 		arch:      values[5].(string),
+
 		cpuCount:  uint32(cpuCount),
 		ramBytes:  uint64(ramBytes),
 		diskBytes: uint64(diskBytes),
+
+		cpuCountReserved:  uint32(cpuCountReserved),
+		ramBytesReserved:  uint64(ramBytesReserved),
+		diskBytesReserved: uint64(diskBytesReserved),
 	}, nil
 }
 
@@ -81,9 +105,15 @@ func (n *node) Map() *repositories.Node {
 		n.address,
 		n.nodePool,
 		n.arch,
+
 		n.cpuCount,
 		n.ramBytes,
 		n.diskBytes,
+
+		n.cpuCountReserved,
+		n.ramBytesReserved,
+		n.diskBytesReserved,
+
 		n.MapBase(),
 	)
 }
@@ -113,6 +143,9 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"cpu_count_reserved",
+		"ram_bytes_reserved",
+		"disk_bytes_reserved",
 	).From("nodes")
 
 	if filter.HasId() {
@@ -289,6 +322,15 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 
 		case repositories.NodeCpuCountChange:
 			s.SetMore(s.Assign("cpu_count", mapped.cpuCount))
+
+		case repositories.NodeCpuCountReservedChange:
+			s.SetMore(s.Assign("cpu_count_reserved", mapped.cpuCountReserved))
+
+		case repositories.NodeRamBytesReservedChange:
+			s.SetMore(s.Assign("ram_bytes_reserved", mapped.ramBytesReserved))
+
+		case repositories.NodeDiskBytesReservedChange:
+			s.SetMore(s.Assign("disk_bytes_reserved", mapped.diskBytesReserved))
 
 		default:
 			return nil, fmt.Errorf("unknown change type: %s", field)
