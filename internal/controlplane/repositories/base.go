@@ -18,6 +18,13 @@ func NewBase() Base {
 	}
 }
 
+func NewBaseWithId(id uuid.UUID) Base {
+	return Base{
+		id:      id,
+		version: nil,
+	}
+}
+
 func NewBaseFromDB(id uuid.UUID, version any) Base {
 	return Base{
 		id:      id,

@@ -10,18 +10,95 @@ import (
 
 type Instance struct {
 	Base
-	nodeId uuid.UUID
+	nodeId            uuid.UUID
+	reservationStatus string
+
+	nodePool        string
+	arch            string
+	schedulingGroup string
+
+	cpuCount  uint32
+	ramBytes  uint64
+	diskBytes uint64
 }
 
-func NewInstance(nodeId uuid.UUID) Instance {
-	return Instance{
-		Base:   NewBase(),
-		nodeId: nodeId,
+func NewInstance(
+	id uuid.UUID,
+	nodeId uuid.UUID,
+	nodePool string,
+	arch string,
+	schedulingGroup string,
+	cpuCount uint32,
+	ramBytes uint64,
+	diskBytes uint64,
+) *Instance {
+	return &Instance{
+		Base:              NewBaseWithId(id),
+		nodeId:            nodeId,
+		reservationStatus: "pending",
+		nodePool:          nodePool,
+		arch:              arch,
+		schedulingGroup:   schedulingGroup,
+		cpuCount:          cpuCount,
+		ramBytes:          ramBytes,
+		diskBytes:         diskBytes,
+	}
+}
+
+func NewInstanceFromDb(
+	nodeId uuid.UUID,
+	reservationStatus string,
+	nodePool string,
+	arch string,
+	schedulingGroup string,
+	cpuCount uint32,
+	ramBytes uint64,
+	diskBytes uint64,
+	base Base,
+) *Instance {
+	return &Instance{
+		Base:              base,
+		nodeId:            nodeId,
+		reservationStatus: reservationStatus,
+		nodePool:          nodePool,
+		arch:              arch,
+		schedulingGroup:   schedulingGroup,
+		cpuCount:          cpuCount,
+		ramBytes:          ramBytes,
+		diskBytes:         diskBytes,
 	}
 }
 
 func (i *Instance) GetNodeId() uuid.UUID {
 	return i.nodeId
+}
+
+func (i *Instance) GetReservationStatus() string {
+	return i.reservationStatus
+}
+
+func (i *Instance) GetNodePool() string {
+	return i.nodePool
+}
+
+func (i *Instance) GetArch() string {
+	return i.arch
+}
+
+func (i *Instance) GetSchedulingGroup() string {
+	return i.schedulingGroup
+}
+
+func (i *Instance) GetCpuCount() uint32 {
+	return i.cpuCount
+}
+
+func (i *Instance) GetRamBytes() uint64 {
+	return i.ramBytes
+}
+
+func (i *Instance) GetDiskBytes() uint64 {
+	return i.diskBytes
 }
 
 type InstanceFilter struct {
