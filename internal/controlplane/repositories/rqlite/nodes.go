@@ -259,17 +259,17 @@ func (r *NodeRepository) Update(ctx context.Context, node *repositories.Node) er
 	return nil
 }
 
-func (r *NodeRepository) CreateUpdateStatement(node *repositories.Node) (*rqlitehttp.SQLStatement, error) {
-	changeList := node.GetChanges()
-	if len(changeList) == 0 {
+func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehttp.SQLStatement, error) {
+	if !n.HasChanges() {
 		return nil, nil
 	}
 
-	mapped := mapNode(node)
+	mapped := mapNode(n)
 
 	s := sqlbuilder.Update("nodes")
+	s.Where(s.Equal("id", mapped.id))
 
-	for _, field := range node.GetChanges() {
+	for _, field := range n.GetChanges() {
 		switch field {
 		case repositories.NodeNodePoolChange:
 			s.SetMore(s.Assign("node_pool", mapped.nodePool))
@@ -288,10 +288,14 @@ func (r *NodeRepository) CreateUpdateStatement(node *repositories.Node) (*rqlite
 		}
 	}
 
+	s.SetMore(s.Assign("version", mapped.version+1))
+	s.Where(s.Equal("version", mapped.version))
+
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 	logging.Logger.Debugf("executing query: %s", query)
 
-	node.ClearChanges()
+	n.SetVersion(mapped.version + 1)
+	n.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
