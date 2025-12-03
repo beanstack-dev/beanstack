@@ -26,6 +26,36 @@ type node struct {
 	diskBytes uint64
 }
 
+func scanNode(values []any) (*node, error) {
+	cpuCount, err := values[5].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing cpu count: %w", err)
+	}
+
+	ramBytes, err := values[6].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing ram bytes: %w", err)
+	}
+
+	diskBytes, err := values[7].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing disk bytes: %w", err)
+	}
+
+	return &node{
+		base: base{
+			id: values[0].(string),
+		},
+		machineId: values[1].(string),
+		address:   values[2].(string),
+		nodePool:  values[3].(string),
+		arch:      values[4].(string),
+		cpuCount:  uint32(cpuCount),
+		ramBytes:  uint64(ramBytes),
+		diskBytes: uint64(diskBytes),
+	}, nil
+}
+
 func mapNode(entity *repositories.Node) *node {
 	return &node{
 		base:      mapBase(entity.Base),
@@ -141,34 +171,44 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 		return nil, repositories.ErrNodeNotFound
 	}
 
-	values := result.Values[0]
-
-	cpuCount, err := values[5].(json.Number).Int64()
+	n, err := scanNode(result.Values[0])
 	if err != nil {
-		return nil, fmt.Errorf("parsing cpu count: %w", err)
+		return nil, fmt.Errorf("scanning node: %w", err)
 	}
 
-	ramBytes, err := values[6].(json.Number).Int64()
+	return n.Map(), nil
+}
+
+func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repositories.SchedulingFilter) (*repositories.Node, error) {
+	s := r.selectQuery(repositories.NewNodeFilter().WithNodePool(filter.NodePool).WithArch(filter.Arch))
+	// TODO: add filter by cpu count etc
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("parsing ram bytes: %w", err)
+		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
 
-	diskBytes, err := values[7].(json.Number).Int64()
-	if err != nil {
-		return nil, fmt.Errorf("parsing disk bytes: %w", err)
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
 	}
 
-	n := node{
-		base: base{
-			id: values[0].(string),
-		},
-		machineId: values[1].(string),
-		address:   values[2].(string),
-		nodePool:  values[3].(string),
-		arch:      values[4].(string),
-		cpuCount:  uint32(cpuCount),
-		ramBytes:  uint64(ramBytes),
-		diskBytes: uint64(diskBytes),
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, repositories.ErrNodeNotFound
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, repositories.ErrNodeNotFound
+	}
+
+	n, err := scanNode(result.Values[0])
+	if err != nil {
+		return nil, fmt.Errorf("scanning node: %w", err)
 	}
 
 	return n.Map(), nil

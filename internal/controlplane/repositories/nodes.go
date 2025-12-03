@@ -215,10 +215,20 @@ func (f *NodeFilter) GetNodePool() string {
 
 var ErrNodeNotFound = errors.New("node not found")
 
+type SchedulingFilter struct {
+	NodePool        string
+	SchedulingGroup string
+	Arch            string
+	CpuCount        uint32
+	RamBytes        uint64
+	DiskBytes       uint64
+}
+
 type NodeRepository interface {
 	Any(ctx context.Context, filter *NodeFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *NodeFilter) (*Node, error)
 	First(ctx context.Context, filter *NodeFilter) (*Node, error)
+	FindNodeForScheduling(ctx context.Context, filter SchedulingFilter) (*Node, error)
 	Insert(ctx context.Context, node *Node) error
 	Update(ctx context.Context, node *Node) error
 }

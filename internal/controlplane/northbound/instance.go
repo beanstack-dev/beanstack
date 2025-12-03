@@ -22,14 +22,14 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	_, err := dbFactory.GetTransaction(ctx)
+	tx, err := dbFactory.GetTransaction(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	_ = repositories.NewNodeFilter().
-		WithArch(req.GetArch()).
-		WithNodePool(req.GetSchedulingInfo().GetNodePool())
+	schedulingInfo := req.GetSchedulingInfo()
+
+	tx.Nodes().Insert()
 
 	return &northbound.CreateInstanceResponse{}, nil
 }
