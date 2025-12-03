@@ -2,6 +2,7 @@
 
 create table nodes (
     id text primary key,
+    version int not null,
 
     machine_id text not null unique,
     address text not null unique,
@@ -12,5 +13,13 @@ create table nodes (
     ram_bytes bigint not null,
     disk_bytes bigint not null
 );
+
+create trigger nodes_version_check
+    before update on nodes
+    for each row
+    when new.version <> old.version + 1
+begin
+select raise(fail, 'optimistic lock failed: version mismatch');
+end;
 
 -- +migrate Down

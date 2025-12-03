@@ -6,6 +6,9 @@ alter table nodes add column disk_bytes_reserved bigint;
 
 create table instances(
     id text primary key,
+    version int not null,
+
+    node_id text not null references nodes(id),
     reservation_status text not null,
 
     node_pool text not null,
@@ -16,5 +19,13 @@ create table instances(
     ram_bytes bigint not null,
     disk_bytes bigint not null
 );
+
+create trigger instances_version_check
+    before update on instances
+    for each row
+    when new.version <> old.version + 1
+begin
+select raise(fail, 'optimistic lock failed: version mismatch');
+end;
 
 -- +migrate Down
