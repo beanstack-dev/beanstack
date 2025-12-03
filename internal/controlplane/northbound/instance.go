@@ -27,9 +27,18 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	schedulingInfo := req.GetSchedulingInfo()
-
-	tx.Nodes().Insert()
+	schedulingFilter := repositories.SchedulingFilter{
+		NodePool:        req.GetSchedulingInfo().GetNodePool(),
+		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
+		Arch:            req.GetArch(),
+		CpuCount:        req.GetMachineSpec().GetCpuCores(),
+		RamBytes:        req.GetMachineSpec().GetRamBytes(),
+		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
+	}
+	_, err = tx.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
+	if err != nil {
+		return nil, fmt.Errorf("finding node for scheduling: %w", err)
+	}
 
 	return &northbound.CreateInstanceResponse{}, nil
 }
