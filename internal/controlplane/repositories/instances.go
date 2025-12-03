@@ -146,5 +146,7 @@ func (f *InstanceFilter) GetNodeId() uuid.UUID {
 var ErrInstanceNotFound = errors.New("instance not found")
 
 type InstanceRepository interface {
+	Any(ctx context.Context, filter *InstanceFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 }

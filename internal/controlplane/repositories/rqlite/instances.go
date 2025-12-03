@@ -1,0 +1,185 @@
+package rqlite
+
+import (
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/logging"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/huandu/go-sqlbuilder"
+	rqlitehttp "github.com/rqlite/rqlite-go-http"
+)
+
+type instance struct {
+	base
+
+	nodeId            string
+	reservationStatus string
+
+	nodePool        string
+	arch            string
+	schedulingGroup string
+
+	cpuCount  uint32
+	ramBytes  uint64
+	diskBytes uint64
+}
+
+func scanInstance(values []any) (*instance, error) {
+	version, err := values[1].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing version: %w", err)
+	}
+
+	cpuCount, err := values[7].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing cpu count: %w", err)
+	}
+
+	ramBytes, err := values[8].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing ram bytes: %w", err)
+	}
+
+	diskBytes, err := values[9].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing disk bytes: %w", err)
+	}
+
+	return &instance{
+		base: base{
+			id:      values[0].(string),
+			version: int(version),
+		},
+		nodeId:            values[2].(string),
+		reservationStatus: values[3].(string),
+		nodePool:          values[4].(string),
+		arch:              values[5].(string),
+		schedulingGroup:   values[6].(string),
+		cpuCount:          uint32(cpuCount),
+		ramBytes:          uint64(ramBytes),
+		diskBytes:         uint64(diskBytes),
+	}, nil
+}
+
+func mapInstance(i *repositories.Instance) *instance {
+	return &instance{
+		base:              mapBase(i.Base),
+		nodeId:            i.GetNodeId().String(),
+		reservationStatus: i.GetReservationStatus(),
+		nodePool:          i.GetNodePool(),
+		arch:              i.GetArch(),
+		schedulingGroup:   i.GetSchedulingGroup(),
+		cpuCount:          i.GetCpuCount(),
+		ramBytes:          i.GetRamBytes(),
+		diskBytes:         i.GetDiskBytes(),
+	}
+}
+
+func (i *instance) Map() *repositories.Instance {
+	return repositories.NewInstanceFromDb(
+		uuid.MustParse(i.nodeId),
+		i.reservationStatus,
+		i.nodePool,
+		i.arch,
+		i.schedulingGroup,
+		i.cpuCount,
+		i.ramBytes,
+		i.diskBytes,
+		i.MapBase(),
+	)
+}
+
+type InstanceRepository struct {
+	client        *rqlitehttp.Client
+	changeTracker *change.Tracker
+	itemType      int
+}
+
+func NewRqliteInstanceRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *InstanceRepository {
+	return &InstanceRepository{
+		client:        client,
+		changeTracker: tracker,
+		itemType:      itemType,
+	}
+}
+
+func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *sqlbuilder.SelectBuilder {
+	s := sqlbuilder.Select(
+		"id",
+		"version",
+		"node_id",
+		"reservation_status",
+		"node_pool",
+		"arch",
+		"scheduling_group",
+		"cpu_count",
+		"ram_bytes",
+	)
+
+	if filter.HasId() {
+		s.Where(s.Equal("id", filter.GetId()))
+	}
+
+	if filter.HasNodeId() {
+		s.Where(s.Equal("node_id", filter.GetNodeId().String()))
+	}
+
+	return s
+}
+
+func (r *InstanceRepository) Any(ctx context.Context, filter *repositories.InstanceFilter) (bool, error) {
+	_, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrInstanceNotFound) {
+		return false, nil
+	}
+
+	return true, err
+}
+
+func (r *InstanceRepository) FirstOrNil(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+	result, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrInstanceNotFound) {
+		return nil, nil
+	}
+
+	return result, err
+}
+
+func (r *InstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+	s := r.selectQuery(filter)
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, repositories.ErrInstanceNotFound
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, repositories.ErrInstanceNotFound
+	}
+
+	i, err := scanInstance(result.Values[0])
+	if err != nil {
+		return nil, fmt.Errorf("scanning instance: %w", err)
+	}
+
+	return i.Map(), nil
+}

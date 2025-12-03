@@ -27,45 +27,51 @@ type node struct {
 }
 
 func scanNode(values []any) (*node, error) {
-	cpuCount, err := values[5].(json.Number).Int64()
+	version, err := values[1].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing version: %w", err)
+	}
+
+	cpuCount, err := values[6].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[6].(json.Number).Int64()
+	ramBytes, err := values[7].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[7].(json.Number).Int64()
+	diskBytes, err := values[8].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
 	return &node{
 		base: base{
-			id: values[0].(string),
+			id:      values[0].(string),
+			version: int(version),
 		},
-		machineId: values[1].(string),
-		address:   values[2].(string),
-		nodePool:  values[3].(string),
-		arch:      values[4].(string),
+		machineId: values[2].(string),
+		address:   values[3].(string),
+		nodePool:  values[4].(string),
+		arch:      values[5].(string),
 		cpuCount:  uint32(cpuCount),
 		ramBytes:  uint64(ramBytes),
 		diskBytes: uint64(diskBytes),
 	}, nil
 }
 
-func mapNode(entity *repositories.Node) *node {
+func mapNode(n *repositories.Node) *node {
 	return &node{
-		base:      mapBase(entity.Base),
-		machineId: entity.GetMachineId(),
-		address:   entity.GetAddress(),
-		nodePool:  entity.GetNodePool(),
-		arch:      entity.GetArch(),
-		cpuCount:  entity.GetCpuCount(),
-		ramBytes:  entity.GetRamBytes(),
-		diskBytes: entity.GetDiskBytes(),
+		base:      mapBase(n.Base),
+		machineId: n.GetMachineId(),
+		address:   n.GetAddress(),
+		nodePool:  n.GetNodePool(),
+		arch:      n.GetArch(),
+		cpuCount:  n.GetCpuCount(),
+		ramBytes:  n.GetRamBytes(),
+		diskBytes: n.GetDiskBytes(),
 	}
 }
 
@@ -99,6 +105,7 @@ func NewRqliteNodeRepository(client *rqlitehttp.Client, tracker *change.Tracker,
 func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
+		"version",
 		"machine_id",
 		"address",
 		"node_pool",
