@@ -1,6 +1,7 @@
 package northbound
 
 import (
+	"beanstack/api/agent"
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
@@ -9,6 +10,8 @@ import (
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type InstanceServiceServer struct {
@@ -46,7 +49,22 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
 
-	// TODO: tell agent to start instance
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewInstanceServiceClient(conn)
+
+	_, err = agentClient.CreateInstance(ctx, &agent.CreateInstanceRequest{
+		InstanceId:     req.InstanceId,
+		ImageDigest:    "TODO",
+		MachineSpec:    req.GetMachineSpec(),
+		SchedulingInfo: req.GetSchedulingInfo(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("calling agent: %w", err)
+	}
 
 	instance, err := tx.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId)))
 	if err != nil {
