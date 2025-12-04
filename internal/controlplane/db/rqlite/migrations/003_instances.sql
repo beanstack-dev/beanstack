@@ -1,8 +1,8 @@
 -- +migrate Up
 
-alter table nodes add column cpu_count_reserved int;
-alter table nodes add column ram_bytes_reserved bigint;
-alter table nodes add column disk_bytes_reserved bigint;
+alter table nodes add column cpu_count_reserved int not null default 0;
+alter table nodes add column ram_bytes_reserved bigint not null default 0;
+alter table nodes add column disk_bytes_reserved bigint not null default 0;
 
 create table instances(
     id text primary key,
