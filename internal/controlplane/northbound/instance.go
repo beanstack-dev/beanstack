@@ -96,6 +96,9 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	}
 
 	err = tx.Nodes().Update(ctx, node)
+	if err != nil {
+		return fmt.Errorf("updating node: %w", err)
+	}
 
 	instance := repositories.NewInstance(
 		uuid.MustParse(req.InstanceId),
