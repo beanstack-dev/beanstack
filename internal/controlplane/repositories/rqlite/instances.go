@@ -119,7 +119,8 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"scheduling_group",
 		"cpu_count",
 		"ram_bytes",
-	)
+		"disk_bytes",
+	).From("instances")
 
 	if filter.HasId() {
 		s.Where(s.Equal("id", filter.GetId()))
@@ -202,6 +203,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"arch",
 		"scheduling_group",
 		"cpu_count",
+		"ram_bytes",
+		"disk_bytes",
 	)
 	s.Values(
 		mapped.id,
@@ -212,6 +215,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.arch,
 		mapped.schedulingGroup,
 		mapped.cpuCount,
+		mapped.ramBytes,
+		mapped.diskBytes,
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
