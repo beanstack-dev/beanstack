@@ -81,10 +81,6 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 }
 
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
-	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
-	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
-	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
-
 	innerScope := scope.NewScope()
 	defer innerScope.Close()
 
@@ -94,6 +90,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	if err != nil {
 		return fmt.Errorf("getting inner transaction: %w", err)
 	}
+
+	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
+	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
+	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
 
 	err = tx.Nodes().Update(ctx, node)
 	if err != nil {

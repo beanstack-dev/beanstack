@@ -91,11 +91,17 @@ func mapNode(n *repositories.Node) *node {
 		base:      mapBase(n.Base),
 		machineId: n.GetMachineId(),
 		address:   n.GetAddress(),
-		nodePool:  n.GetNodePool(),
-		arch:      n.GetArch(),
+
+		nodePool: n.GetNodePool(),
+		arch:     n.GetArch(),
+
 		cpuCount:  n.GetCpuCount(),
 		ramBytes:  n.GetRamBytes(),
 		diskBytes: n.GetDiskBytes(),
+
+		cpuCountReserved:  n.GetCpuCountReserved(),
+		ramBytesReserved:  n.GetRamBytesReserved(),
+		diskBytesReserved: n.GetDiskBytesReserved(),
 	}
 }
 
