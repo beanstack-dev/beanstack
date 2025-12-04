@@ -205,7 +205,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	)
 	s.Values(
 		mapped.id,
-		mapped.version,
+		1,
 		mapped.nodeId,
 		mapped.reservationStatus,
 		mapped.nodePool,
