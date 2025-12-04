@@ -254,7 +254,7 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 	return n.Map(), nil
 }
 
-func (r *NodeRepository) Insert(ctx context.Context, node *repositories.Node) error {
+func (r *NodeRepository) Insert(_ context.Context, node *repositories.Node) error {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, node))
 	return nil
 }
@@ -296,7 +296,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	}
 }
 
-func (r *NodeRepository) Update(ctx context.Context, node *repositories.Node) error {
+func (r *NodeRepository) Update(_ context.Context, node *repositories.Node) error {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, node))
 	return nil
 }
