@@ -76,9 +76,11 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 		return nil, fmt.Errorf("getting arch: %w", err)
 	}
 
+	arch := unix.ByteSliceToString(utsname.Machine[:])
+
 	return &proto.JoinClusterResponse{
 		MachineId: string(machineId),
-		Arch:      string(utsname.Machine[:]),
+		Arch:      arch,
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  uint32(runtime.NumCPU()),
 			RamBytes:  ramBytes,
