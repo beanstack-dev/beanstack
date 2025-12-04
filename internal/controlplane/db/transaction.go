@@ -7,7 +7,7 @@ import (
 
 type Transaction interface {
 	Nodes() repositories.NodeRepository
-	//Instances() repositories.InstanceRepository
+	Instances() repositories.InstanceRepository
 
 	Commit(context.Context) error
 	Rollback() error

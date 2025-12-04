@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -8,8 +9,16 @@ import (
 	"github.com/google/uuid"
 )
 
+type InstanceChange int
+
+const (
+	InstanceReservationStatusChange InstanceChange = iota
+)
+
 type Instance struct {
 	Base
+	change.List[InstanceChange]
+
 	nodeId            uuid.UUID
 	reservationStatus string
 
@@ -34,6 +43,7 @@ func NewInstance(
 ) *Instance {
 	return &Instance{
 		Base:              NewBaseWithId(id),
+		List:              change.NewChanges[InstanceChange](),
 		nodeId:            nodeId,
 		reservationStatus: "pending",
 		nodePool:          nodePool,
@@ -58,6 +68,7 @@ func NewInstanceFromDb(
 ) *Instance {
 	return &Instance{
 		Base:              base,
+		List:              change.NewChanges[InstanceChange](),
 		nodeId:            nodeId,
 		reservationStatus: reservationStatus,
 		nodePool:          nodePool,
@@ -75,6 +86,15 @@ func (i *Instance) GetNodeId() uuid.UUID {
 
 func (i *Instance) GetReservationStatus() string {
 	return i.reservationStatus
+}
+
+func (i *Instance) SetReservationStatus(reservationStatus string) {
+	if reservationStatus == i.reservationStatus {
+		return
+	}
+
+	i.reservationStatus = reservationStatus
+	i.TrackChange(InstanceReservationStatusChange)
 }
 
 func (i *Instance) GetNodePool() string {
@@ -149,4 +169,6 @@ type InstanceRepository interface {
 	Any(ctx context.Context, filter *InstanceFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
+	Insert(ctx context.Context, instance *Instance) error
+	Update(ctx context.Context, instance *Instance) error
 }

@@ -13,6 +13,7 @@ import (
 
 const (
 	nodesType = iota
+	instancesType
 )
 
 type transaction struct {
@@ -20,7 +21,8 @@ type transaction struct {
 	commitErr     error
 	changeTracker *change.Tracker
 
-	nodes *rqlite.NodeRepository
+	nodes     *rqlite.NodeRepository
+	instances *rqlite.InstanceRepository
 }
 
 func newTransaction(client *rqlitehttp.Client) db.Transaction {
@@ -38,6 +40,14 @@ func (t *transaction) Nodes() repositories.NodeRepository {
 	return t.nodes
 }
 
+func (t *transaction) Instances() repositories.InstanceRepository {
+	if t.instances == nil {
+		t.instances = rqlite.NewRqliteInstanceRepository(t.client, t.changeTracker, instancesType)
+	}
+
+	return t.instances
+}
+
 func (t *transaction) Commit(ctx context.Context) error {
 	err := t.commit(ctx)
 	t.commitErr = err
@@ -52,6 +62,10 @@ func (t *transaction) commit(ctx context.Context) error {
 		statement, err := t.createStatement(c)
 		if err != nil {
 			return fmt.Errorf("failed to create statement: %w", err)
+		}
+
+		if statement == nil {
+			continue
 		}
 
 		statements = append(statements, statement)
@@ -77,6 +91,9 @@ func (t *transaction) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement
 	case nodesType:
 		return t.getNodeChange(c)
 
+	case instancesType:
+		return t.getInstanceChange(c)
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -90,8 +107,18 @@ func (t *transaction) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, 
 	case change.Updated:
 		return t.nodes.CreateUpdateStatement(c.GetItem().(*repositories.Node))
 
-	case change.Deleted:
-		panic("not implemented")
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *transaction) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.instances.CreateInsertStatement(c.GetItem().(*repositories.Instance)), nil
+
+	case change.Updated:
+		return t.instances.CreateUpdateStatement(c.GetItem().(*repositories.Instance))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

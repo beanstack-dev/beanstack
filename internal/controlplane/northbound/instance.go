@@ -8,6 +8,7 @@ import (
 	"fmt"
 
 	"github.com/The127/ioc"
+	"github.com/google/uuid"
 )
 
 type InstanceServiceServer struct {
@@ -35,10 +36,64 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		RamBytes:        req.GetMachineSpec().GetRamBytes(),
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
 	}
-	_, err = tx.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
+	node, err := tx.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
 	if err != nil {
 		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 
+	err = s.createReservation(ctx, scope, req, node)
+	if err != nil {
+		return nil, fmt.Errorf("creating reservation: %w", err)
+	}
+
+	// TODO: tell agent to start instance
+
+	instance, err := tx.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId)))
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	instance.SetReservationStatus("confirmed")
+	err = tx.Instances().Update(ctx, instance)
+	if err != nil {
+		return nil, fmt.Errorf("updating instance: %w", err)
+	}
+
 	return &northbound.CreateInstanceResponse{}, nil
+}
+
+func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
+	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
+	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
+	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
+
+	innerScope := scope.NewScope()
+	defer innerScope.Close()
+
+	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
+	tx, err := dbFactory.GetTransaction(ctx)
+	if err != nil {
+		return fmt.Errorf("getting inner transaction: %w", err)
+	}
+
+	err = tx.Nodes().Update(ctx, node)
+
+	instance := repositories.NewInstance(
+		uuid.MustParse(req.InstanceId),
+		node.GetId(),
+		req.GetSchedulingInfo().GetNodePool(),
+		req.GetArch(),
+		req.GetSchedulingInfo().GetGroup(),
+		req.GetMachineSpec().GetCpuCores(),
+		req.GetMachineSpec().GetRamBytes(),
+		req.GetMachineSpec().GetDiskBytes(),
+	)
+
+	err = tx.Instances().Insert(ctx, instance)
+	if err != nil {
+		return fmt.Errorf("inserting instance: %w", err)
+	}
+
+	return nil
 }

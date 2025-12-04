@@ -183,3 +183,82 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 
 	return i.Map(), nil
 }
+
+func (r *InstanceRepository) Insert(_ context.Context, instance *repositories.Instance) error {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
+	return nil
+}
+
+func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instance) *rqlitehttp.SQLStatement {
+	mapped := mapInstance(instance)
+
+	s := sqlbuilder.InsertInto("instances")
+	s.Cols(
+		"id",
+		"version",
+		"node_id",
+		"reservation_status",
+		"node_pool",
+		"arch",
+		"scheduling_group",
+		"cpu_count",
+	)
+	s.Values(
+		mapped.id,
+		mapped.version,
+		mapped.nodeId,
+		mapped.reservationStatus,
+		mapped.nodePool,
+		mapped.arch,
+		mapped.schedulingGroup,
+		mapped.cpuCount,
+	)
+
+	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	instance.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: parms,
+	}
+}
+
+func (r *InstanceRepository) Update(_ context.Context, instance *repositories.Instance) error {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, instance))
+	return nil
+}
+
+func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
+	if !instance.HasChanges() {
+		return nil, nil
+	}
+
+	mapped := mapInstance(instance)
+
+	s := sqlbuilder.Update("instances")
+	s.Where(s.Equal("id", mapped.id))
+
+	for _, field := range instance.GetChanges() {
+		switch field {
+		case repositories.InstanceReservationStatusChange:
+			s.SetMore(s.Assign("reservation_status", mapped.reservationStatus))
+
+		default:
+			return nil, fmt.Errorf("unsupported change: %s", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", mapped.version+1))
+	s.Where(s.Equal("version", mapped.version))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	instance.SetVersion(mapped.version + 1)
+	instance.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
+}
