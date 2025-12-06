@@ -226,8 +226,16 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 }
 
 func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repositories.SchedulingFilter) (*repositories.Node, error) {
-	s := r.selectQuery(repositories.NewNodeFilter().WithNodePool(filter.NodePool).WithArch(filter.Arch))
-	// TODO: add filter by cpu count etc
+	s := r.selectQuery(repositories.NewNodeFilter().
+		WithNodePool(filter.NodePool).
+		WithArch(filter.Arch))
+
+	s.Where(s.GreaterEqualThan("(cpu_count - cpu_count_reserved)", filter.CpuCount))
+	s.Where(s.GreaterEqualThan("(ram_bytes - ram_bytes_reserved)", filter.RamBytes))
+	s.Where(s.GreaterEqualThan("(disk_bytes - disk_bytes_reserved)", filter.DiskBytes))
+
+	s.OrderByAsc("ram_bytes - ram_bytes_reserved")
+
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
