@@ -33,6 +33,7 @@ message CreateBlockDeviceResponse {
 
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
+  rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
 }
 
 message CreateInstanceRequest {
@@ -44,4 +45,11 @@ message CreateInstanceRequest {
 }
 
 message CreateInstanceResponse {
+}
+
+message DeleteInstanceRequest {
+  string instance_id = 1;
+}
+
+message DeleteInstanceResponse {
 }

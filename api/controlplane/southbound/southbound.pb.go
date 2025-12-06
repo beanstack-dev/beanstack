@@ -18,27 +18,27 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type NotifyInstanceCreatedRequest struct {
+type NotifyInstanceDeletedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NotifyInstanceCreatedRequest) Reset() {
-	*x = NotifyInstanceCreatedRequest{}
+func (x *NotifyInstanceDeletedRequest) Reset() {
+	*x = NotifyInstanceDeletedRequest{}
 	mi := &file_controlplane_southbound_southbound_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyInstanceCreatedRequest) String() string {
+func (x *NotifyInstanceDeletedRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyInstanceCreatedRequest) ProtoMessage() {}
+func (*NotifyInstanceDeletedRequest) ProtoMessage() {}
 
-func (x *NotifyInstanceCreatedRequest) ProtoReflect() protoreflect.Message {
+func (x *NotifyInstanceDeletedRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_southbound_southbound_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -50,38 +50,38 @@ func (x *NotifyInstanceCreatedRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyInstanceCreatedRequest.ProtoReflect.Descriptor instead.
-func (*NotifyInstanceCreatedRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyInstanceDeletedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyInstanceDeletedRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *NotifyInstanceCreatedRequest) GetInstanceId() string {
+func (x *NotifyInstanceDeletedRequest) GetInstanceId() string {
 	if x != nil {
 		return x.InstanceId
 	}
 	return ""
 }
 
-type NotifyInstanceCreatedResponse struct {
+type NotifyInstanceDeletedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NotifyInstanceCreatedResponse) Reset() {
-	*x = NotifyInstanceCreatedResponse{}
+func (x *NotifyInstanceDeletedResponse) Reset() {
+	*x = NotifyInstanceDeletedResponse{}
 	mi := &file_controlplane_southbound_southbound_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyInstanceCreatedResponse) String() string {
+func (x *NotifyInstanceDeletedResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyInstanceCreatedResponse) ProtoMessage() {}
+func (*NotifyInstanceDeletedResponse) ProtoMessage() {}
 
-func (x *NotifyInstanceCreatedResponse) ProtoReflect() protoreflect.Message {
+func (x *NotifyInstanceDeletedResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_southbound_southbound_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -93,8 +93,8 @@ func (x *NotifyInstanceCreatedResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyInstanceCreatedResponse.ProtoReflect.Descriptor instead.
-func (*NotifyInstanceCreatedResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyInstanceDeletedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyInstanceDeletedResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{1}
 }
 
@@ -103,12 +103,12 @@ var File_controlplane_southbound_southbound_proto protoreflect.FileDescriptor
 const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"\n" +
 	"(controlplane/southbound/southbound.proto\"?\n" +
-	"\x1cNotifyInstanceCreatedRequest\x12\x1f\n" +
+	"\x1cNotifyInstanceDeletedRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x1f\n" +
-	"\x1dNotifyInstanceCreatedResponse2i\n" +
+	"\x1dNotifyInstanceDeletedResponse2i\n" +
 	"\x0fInstanceService\x12V\n" +
-	"\x15NotifyInstanceCreated\x12\x1d.NotifyInstanceCreatedRequest\x1a\x1e.NotifyInstanceCreatedResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
+	"\x15NotifyInstanceDeleted\x12\x1d.NotifyInstanceDeletedRequest\x1a\x1e.NotifyInstanceDeletedResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
 
 var (
 	file_controlplane_southbound_southbound_proto_rawDescOnce sync.Once
@@ -124,12 +124,12 @@ func file_controlplane_southbound_southbound_proto_rawDescGZIP() []byte {
 
 var file_controlplane_southbound_southbound_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_controlplane_southbound_southbound_proto_goTypes = []any{
-	(*NotifyInstanceCreatedRequest)(nil),  // 0: NotifyInstanceCreatedRequest
-	(*NotifyInstanceCreatedResponse)(nil), // 1: NotifyInstanceCreatedResponse
+	(*NotifyInstanceDeletedRequest)(nil),  // 0: NotifyInstanceDeletedRequest
+	(*NotifyInstanceDeletedResponse)(nil), // 1: NotifyInstanceDeletedResponse
 }
 var file_controlplane_southbound_southbound_proto_depIdxs = []int32{
-	0, // 0: InstanceService.NotifyInstanceCreated:input_type -> NotifyInstanceCreatedRequest
-	1, // 1: InstanceService.NotifyInstanceCreated:output_type -> NotifyInstanceCreatedResponse
+	0, // 0: InstanceService.NotifyInstanceDeleted:input_type -> NotifyInstanceDeletedRequest
+	1, // 1: InstanceService.NotifyInstanceDeleted:output_type -> NotifyInstanceDeletedResponse
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name

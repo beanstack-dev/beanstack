@@ -227,6 +227,86 @@ func (*CreateInstanceResponse) Descriptor() ([]byte, []int) {
 	return file_agent_agent_proto_rawDescGZIP(), []int{3}
 }
 
+type DeleteInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteInstanceRequest) Reset() {
+	*x = DeleteInstanceRequest{}
+	mi := &file_agent_agent_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteInstanceRequest) ProtoMessage() {}
+
+func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteInstanceRequest.ProtoReflect.Descriptor instead.
+func (*DeleteInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *DeleteInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type DeleteInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteInstanceResponse) Reset() {
+	*x = DeleteInstanceResponse{}
+	mi := &file_agent_agent_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteInstanceResponse) ProtoMessage() {}
+
+func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_agent_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteInstanceResponse.ProtoReflect.Descriptor instead.
+func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_agent_agent_proto_rawDescGZIP(), []int{5}
+}
+
 var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
@@ -245,11 +325,16 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\fimage_digest\x18\x02 \x01(\tR\vimageDigest\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\"\x18\n" +
-	"\x16CreateInstanceResponse2G\n" +
+	"\x16CreateInstanceResponse\"8\n" +
+	"\x15DeleteInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"\x18\n" +
+	"\x16DeleteInstanceResponse2G\n" +
 	"\vNodeService\x128\n" +
-	"\vJoinCluster\x12\x13.JoinClusterRequest\x1a\x14.JoinClusterResponse2T\n" +
+	"\vJoinCluster\x12\x13.JoinClusterRequest\x1a\x14.JoinClusterResponse2\x97\x01\n" +
 	"\x0fInstanceService\x12A\n" +
-	"\x0eCreateInstance\x12\x16.CreateInstanceRequest\x1a\x17.CreateInstanceResponseB\x15Z\x13beanstack/api/agentb\x06proto3"
+	"\x0eCreateInstance\x12\x16.CreateInstanceRequest\x1a\x17.CreateInstanceResponse\x12A\n" +
+	"\x0eDeleteInstance\x12\x16.DeleteInstanceRequest\x1a\x17.DeleteInstanceResponseB\x15Z\x13beanstack/api/agentb\x06proto3"
 
 var (
 	file_agent_agent_proto_rawDescOnce sync.Once
@@ -263,25 +348,29 @@ func file_agent_agent_proto_rawDescGZIP() []byte {
 	return file_agent_agent_proto_rawDescData
 }
 
-var file_agent_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_agent_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_agent_agent_proto_goTypes = []any{
 	(*JoinClusterRequest)(nil),     // 0: JoinClusterRequest
 	(*JoinClusterResponse)(nil),    // 1: JoinClusterResponse
 	(*CreateInstanceRequest)(nil),  // 2: CreateInstanceRequest
 	(*CreateInstanceResponse)(nil), // 3: CreateInstanceResponse
-	(*types.MachineSpec)(nil),      // 4: MachineSpec
-	(*types.SchedulingInfo)(nil),   // 5: SchedulingInfo
+	(*DeleteInstanceRequest)(nil),  // 4: DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil), // 5: DeleteInstanceResponse
+	(*types.MachineSpec)(nil),      // 6: MachineSpec
+	(*types.SchedulingInfo)(nil),   // 7: SchedulingInfo
 }
 var file_agent_agent_proto_depIdxs = []int32{
-	4, // 0: JoinClusterResponse.machine_spec:type_name -> MachineSpec
-	4, // 1: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	5, // 2: CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	6, // 0: JoinClusterResponse.machine_spec:type_name -> MachineSpec
+	6, // 1: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	7, // 2: CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
 	0, // 3: NodeService.JoinCluster:input_type -> JoinClusterRequest
 	2, // 4: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	1, // 5: NodeService.JoinCluster:output_type -> JoinClusterResponse
-	3, // 6: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
+	4, // 5: InstanceService.DeleteInstance:input_type -> DeleteInstanceRequest
+	1, // 6: NodeService.JoinCluster:output_type -> JoinClusterResponse
+	3, // 7: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
+	5, // 8: InstanceService.DeleteInstance:output_type -> DeleteInstanceResponse
+	6, // [6:9] is the sub-list for method output_type
+	3, // [3:6] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
 	3, // [3:3] is the sub-list for extension extendee
 	0, // [0:3] is the sub-list for field type_name
@@ -298,7 +387,7 @@ func file_agent_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_agent_proto_rawDesc), len(file_agent_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

@@ -17,3 +17,7 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.CreateInstanceRequest) (*proto.CreateInstanceResponse, error) {
 	return &proto.CreateInstanceResponse{}, nil
 }
+
+func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.DeleteInstanceRequest) (*proto.DeleteInstanceResponse, error) {
+	return &proto.DeleteInstanceResponse{}, nil
+}

@@ -3,12 +3,12 @@ syntax = 'proto3';
 option go_package = "beanstack/api/controlplane/southbound";
 
 service InstanceService {
-  rpc NotifyInstanceCreated(NotifyInstanceCreatedRequest) returns (NotifyInstanceCreatedResponse);
+  rpc NotifyInstanceDeleted(NotifyInstanceDeletedRequest) returns (NotifyInstanceDeletedResponse);
 }
 
-message NotifyInstanceCreatedRequest {
+message NotifyInstanceDeletedRequest {
   string instance_id = 1;
 }
 
-message NotifyInstanceCreatedResponse {
+message NotifyInstanceDeletedResponse {
 }

@@ -16,14 +16,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InstanceService_NotifyInstanceCreated_FullMethodName = "/InstanceService/NotifyInstanceCreated"
+	InstanceService_NotifyInstanceDeleted_FullMethodName = "/InstanceService/NotifyInstanceDeleted"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InstanceServiceClient interface {
-	NotifyInstanceCreated(ctx context.Context, in *NotifyInstanceCreatedRequest, opts ...grpc.CallOption) (*NotifyInstanceCreatedResponse, error)
+	NotifyInstanceDeleted(ctx context.Context, in *NotifyInstanceDeletedRequest, opts ...grpc.CallOption) (*NotifyInstanceDeletedResponse, error)
 }
 
 type instanceServiceClient struct {
@@ -34,10 +34,10 @@ func NewInstanceServiceClient(cc grpc.ClientConnInterface) InstanceServiceClient
 	return &instanceServiceClient{cc}
 }
 
-func (c *instanceServiceClient) NotifyInstanceCreated(ctx context.Context, in *NotifyInstanceCreatedRequest, opts ...grpc.CallOption) (*NotifyInstanceCreatedResponse, error) {
+func (c *instanceServiceClient) NotifyInstanceDeleted(ctx context.Context, in *NotifyInstanceDeletedRequest, opts ...grpc.CallOption) (*NotifyInstanceDeletedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NotifyInstanceCreatedResponse)
-	err := c.cc.Invoke(ctx, InstanceService_NotifyInstanceCreated_FullMethodName, in, out, cOpts...)
+	out := new(NotifyInstanceDeletedResponse)
+	err := c.cc.Invoke(ctx, InstanceService_NotifyInstanceDeleted_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (c *instanceServiceClient) NotifyInstanceCreated(ctx context.Context, in *N
 // All implementations must embed UnimplementedInstanceServiceServer
 // for forward compatibility.
 type InstanceServiceServer interface {
-	NotifyInstanceCreated(context.Context, *NotifyInstanceCreatedRequest) (*NotifyInstanceCreatedResponse, error)
+	NotifyInstanceDeleted(context.Context, *NotifyInstanceDeletedRequest) (*NotifyInstanceDeletedResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
 
@@ -59,8 +59,8 @@ type InstanceServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedInstanceServiceServer struct{}
 
-func (UnimplementedInstanceServiceServer) NotifyInstanceCreated(context.Context, *NotifyInstanceCreatedRequest) (*NotifyInstanceCreatedResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method NotifyInstanceCreated not implemented")
+func (UnimplementedInstanceServiceServer) NotifyInstanceDeleted(context.Context, *NotifyInstanceDeletedRequest) (*NotifyInstanceDeletedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method NotifyInstanceDeleted not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -83,20 +83,20 @@ func RegisterInstanceServiceServer(s grpc.ServiceRegistrar, srv InstanceServiceS
 	s.RegisterService(&InstanceService_ServiceDesc, srv)
 }
 
-func _InstanceService_NotifyInstanceCreated_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NotifyInstanceCreatedRequest)
+func _InstanceService_NotifyInstanceDeleted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyInstanceDeletedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(InstanceServiceServer).NotifyInstanceCreated(ctx, in)
+		return srv.(InstanceServiceServer).NotifyInstanceDeleted(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: InstanceService_NotifyInstanceCreated_FullMethodName,
+		FullMethod: InstanceService_NotifyInstanceDeleted_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).NotifyInstanceCreated(ctx, req.(*NotifyInstanceCreatedRequest))
+		return srv.(InstanceServiceServer).NotifyInstanceDeleted(ctx, req.(*NotifyInstanceDeletedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -109,8 +109,8 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*InstanceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "NotifyInstanceCreated",
-			Handler:    _InstanceService_NotifyInstanceCreated_Handler,
+			MethodName: "NotifyInstanceDeleted",
+			Handler:    _InstanceService_NotifyInstanceDeleted_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

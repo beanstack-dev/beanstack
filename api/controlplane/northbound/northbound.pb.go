@@ -291,6 +291,86 @@ func (*CreateInstanceResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{5}
 }
 
+type DeleteInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteInstanceRequest) Reset() {
+	*x = DeleteInstanceRequest{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteInstanceRequest) ProtoMessage() {}
+
+func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteInstanceRequest.ProtoReflect.Descriptor instead.
+func (*DeleteInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *DeleteInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type DeleteInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteInstanceResponse) Reset() {
+	*x = DeleteInstanceResponse{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteInstanceResponse) ProtoMessage() {}
+
+func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteInstanceResponse.ProtoReflect.Descriptor instead.
+func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{7}
+}
+
 var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
@@ -310,13 +390,18 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\"\x18\n" +
-	"\x16CreateInstanceResponse2i\n" +
+	"\x16CreateInstanceResponse\"8\n" +
+	"\x15DeleteInstanceRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"\x18\n" +
+	"\x16DeleteInstanceResponse2i\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse2r\n" +
 	"\x0eStorageService\x12`\n" +
-	"\x11CreateBlockDevice\x12$.northbound.CreateBlockDeviceRequest\x1a%.northbound.CreateBlockDeviceResponse2j\n" +
+	"\x11CreateBlockDevice\x12$.northbound.CreateBlockDeviceRequest\x1a%.northbound.CreateBlockDeviceResponse2\xc3\x01\n" +
 	"\x0fInstanceService\x12W\n" +
-	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
+	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponse\x12W\n" +
+	"\x0eDeleteInstance\x12!.northbound.DeleteInstanceRequest\x1a\".northbound.DeleteInstanceResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
 
 var (
 	file_controlplane_northbound_northbound_proto_rawDescOnce sync.Once
@@ -330,7 +415,7 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_northbound_proto_rawDescData
 }
 
-var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*JoinWorkerNodeRequest)(nil),     // 0: northbound.JoinWorkerNodeRequest
 	(*JoinWorkerNodeResponse)(nil),    // 1: northbound.JoinWorkerNodeResponse
@@ -338,20 +423,24 @@ var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*CreateBlockDeviceResponse)(nil), // 3: northbound.CreateBlockDeviceResponse
 	(*CreateInstanceRequest)(nil),     // 4: northbound.CreateInstanceRequest
 	(*CreateInstanceResponse)(nil),    // 5: northbound.CreateInstanceResponse
-	(*types.MachineSpec)(nil),         // 6: MachineSpec
-	(*types.SchedulingInfo)(nil),      // 7: SchedulingInfo
+	(*DeleteInstanceRequest)(nil),     // 6: northbound.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil),    // 7: northbound.DeleteInstanceResponse
+	(*types.MachineSpec)(nil),         // 8: MachineSpec
+	(*types.SchedulingInfo)(nil),      // 9: SchedulingInfo
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	6, // 0: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	7, // 1: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	8, // 0: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	9, // 1: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
 	0, // 2: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
 	2, // 3: northbound.StorageService.CreateBlockDevice:input_type -> northbound.CreateBlockDeviceRequest
 	4, // 4: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	1, // 5: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3, // 6: northbound.StorageService.CreateBlockDevice:output_type -> northbound.CreateBlockDeviceResponse
-	5, // 7: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	5, // [5:8] is the sub-list for method output_type
-	2, // [2:5] is the sub-list for method input_type
+	6, // 5: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	1, // 6: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3, // 7: northbound.StorageService.CreateBlockDevice:output_type -> northbound.CreateBlockDeviceResponse
+	5, // 8: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	7, // 9: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -368,7 +457,7 @@ func file_controlplane_northbound_northbound_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_northbound_proto_rawDesc), len(file_controlplane_northbound_northbound_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   3,
 		},
