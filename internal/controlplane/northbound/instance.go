@@ -22,6 +22,50 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 	return &InstanceServiceServer{}
 }
 
+func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbound.DeleteInstanceRequest) (*northbound.DeleteInstanceResponse, error) {
+	scope := ctx.Value("scope").(*ioc.DependencyProvider)
+
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	tx, err := dbFactory.GetTransaction(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting transaction: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
+	instance, err := tx.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	node, err := tx.Nodes().First(ctx, nodeFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting node: %w", err)
+	}
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewInstanceServiceClient(conn)
+
+	_, err = agentClient.DeleteInstance(ctx, &agent.DeleteInstanceRequest{
+		InstanceId: req.InstanceId,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("calling agent: %w", err)
+	}
+
+	instance.SetReservationStatus("deprovisioned")
+	err = tx.Instances().Update(ctx, instance)
+	if err != nil {
+		return nil, fmt.Errorf("updating instance: %w", err)
+	}
+
+	return &northbound.DeleteInstanceResponse{}, nil
+}
+
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbound.CreateInstanceRequest) (*northbound.CreateInstanceResponse, error) {
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
 
