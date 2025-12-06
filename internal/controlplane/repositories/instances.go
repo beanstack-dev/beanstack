@@ -171,4 +171,5 @@ type InstanceRepository interface {
 	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 	Insert(ctx context.Context, instance *Instance) error
 	Update(ctx context.Context, instance *Instance) error
+	Delete(ctx context.Context, instance *Instance) error
 }

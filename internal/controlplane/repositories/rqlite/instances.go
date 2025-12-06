@@ -267,3 +267,21 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 		PositionalParams: params,
 	}, nil
 }
+
+func (r *InstanceRepository) Delete(_ context.Context, instance *repositories.Instance) error {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, instance))
+	return nil
+}
+
+func (r *InstanceRepository) CreateDeleteStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
+	s := sqlbuilder.DeleteFrom("isntances")
+	s.Where(s.Equal("id", instance.GetId()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
+}
