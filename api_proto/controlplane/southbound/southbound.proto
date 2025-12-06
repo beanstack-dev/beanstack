@@ -1,4 +1,9 @@
-syntax = 'proto3';
+syntax = 'proto3';conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewInstanceServiceClient(conn)
 
 option go_package = "beanstack/api/controlplane/southbound";
 

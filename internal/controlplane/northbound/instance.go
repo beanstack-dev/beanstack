@@ -23,7 +23,7 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 }
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbound.DeleteInstanceRequest) (*northbound.DeleteInstanceResponse, error) {
-	scope := ctx.Value("scope").(*ioc.DependencyProvider)
+	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 	tx, err := dbFactory.GetTransaction(ctx)
@@ -67,7 +67,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 }
 
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbound.CreateInstanceRequest) (*northbound.CreateInstanceResponse, error) {
-	scope := ctx.Value("scope").(*ioc.DependencyProvider)
+	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 	tx, err := dbFactory.GetTransaction(ctx)
