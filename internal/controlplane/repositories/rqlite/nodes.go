@@ -226,13 +226,30 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 }
 
 func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repositories.SchedulingFilter) (*repositories.Node, error) {
-	s := r.selectQuery(repositories.NewNodeFilter().
-		WithNodePool(filter.NodePool).
-		WithArch(filter.Arch))
+	nodeFilter := repositories.NewNodeFilter().
+		WithArch(filter.Arch)
+
+	if filter.NodePool != "" {
+		nodeFilter = nodeFilter.WithNodePool(filter.NodePool)
+	}
+
+	s := r.selectQuery(nodeFilter)
+
+	if filter.SchedulingGroup != "" {
+		v := s.Var(filter.SchedulingGroup)
+		s.SelectMore(fmt.Sprintf(
+			"(select count(*) from instances where node_id = nodes.id and scheduling_group = %s) as instances_count",
+			v,
+		))
+	}
 
 	s.Where(s.GreaterEqualThan("(cpu_count - cpu_count_reserved)", filter.CpuCount))
 	s.Where(s.GreaterEqualThan("(ram_bytes - ram_bytes_reserved)", filter.RamBytes))
 	s.Where(s.GreaterEqualThan("(disk_bytes - disk_bytes_reserved)", filter.DiskBytes))
+
+	if filter.SchedulingGroup != "" {
+		s.OrderByDesc("instances_count")
+	}
 
 	s.OrderByAsc("ram_bytes - ram_bytes_reserved")
 
