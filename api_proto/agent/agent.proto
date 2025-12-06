@@ -4,6 +4,7 @@ option go_package="beanstack/api/agent";
 
 import "types/machinespec.proto";
 import "types/schedulinginfo.proto";
+import "types/imageinfo.proto";
 
 service NodeService {
   rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
@@ -26,7 +27,7 @@ service InstanceService {
 
 message CreateInstanceRequest {
   string instance_id = 1;
-  string image_digest = 2;
+  ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
   SchedulingInfo scheduling_info = 4;
 }

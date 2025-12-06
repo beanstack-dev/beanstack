@@ -102,7 +102,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 	_, err = agentClient.CreateInstance(ctx, &agent.CreateInstanceRequest{
 		InstanceId:     req.InstanceId,
-		ImageDigest:    "TODO",
+		ImageInfo:      req.GetImageInfo(),
 		MachineSpec:    req.GetMachineSpec(),
 		SchedulingInfo: req.GetSchedulingInfo(),
 	})

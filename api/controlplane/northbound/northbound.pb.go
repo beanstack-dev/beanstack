@@ -182,7 +182,7 @@ func (*CreateBlockDeviceResponse) Descriptor() ([]byte, []int) {
 type CreateInstanceRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	ImageUrl       string                 `protobuf:"bytes,2,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	ImageInfo      *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
 	Arch           string                 `protobuf:"bytes,5,opt,name=arch,proto3" json:"arch,omitempty"`
@@ -227,11 +227,11 @@ func (x *CreateInstanceRequest) GetInstanceId() string {
 	return ""
 }
 
-func (x *CreateInstanceRequest) GetImageUrl() string {
+func (x *CreateInstanceRequest) GetImageInfo() *types.ImageInfo {
 	if x != nil {
-		return x.ImageUrl
+		return x.ImageInfo
 	}
-	return ""
+	return nil
 }
 
 func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
@@ -376,17 +376,19 @@ var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\n" +
 	"(controlplane/northbound/northbound.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\"M\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\"M\n" +
 	"\x15JoinWorkerNodeRequest\x12\x17\n" +
 	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\x12\x1b\n" +
 	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
 	"\x16JoinWorkerNodeResponse\"\x1a\n" +
 	"\x18CreateBlockDeviceRequest\"\x1b\n" +
-	"\x19CreateBlockDeviceResponse\"\xd4\x01\n" +
+	"\x19CreateBlockDeviceResponse\"\xe2\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\x12\x1b\n" +
-	"\timage_url\x18\x02 \x01(\tR\bimageUrl\x12/\n" +
+	"instanceId\x12)\n" +
+	"\n" +
+	"image_info\x18\x02 \x01(\v2\n" +
+	".ImageInfoR\timageInfo\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\"\x18\n" +
@@ -425,25 +427,27 @@ var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*CreateInstanceResponse)(nil),    // 5: northbound.CreateInstanceResponse
 	(*DeleteInstanceRequest)(nil),     // 6: northbound.DeleteInstanceRequest
 	(*DeleteInstanceResponse)(nil),    // 7: northbound.DeleteInstanceResponse
-	(*types.MachineSpec)(nil),         // 8: MachineSpec
-	(*types.SchedulingInfo)(nil),      // 9: SchedulingInfo
+	(*types.ImageInfo)(nil),           // 8: ImageInfo
+	(*types.MachineSpec)(nil),         // 9: MachineSpec
+	(*types.SchedulingInfo)(nil),      // 10: SchedulingInfo
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	8, // 0: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	9, // 1: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
-	0, // 2: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
-	2, // 3: northbound.StorageService.CreateBlockDevice:input_type -> northbound.CreateBlockDeviceRequest
-	4, // 4: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	6, // 5: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	1, // 6: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3, // 7: northbound.StorageService.CreateBlockDevice:output_type -> northbound.CreateBlockDeviceResponse
-	5, // 8: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	7, // 9: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	8,  // 0: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	9,  // 1: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	10, // 2: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	0,  // 3: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
+	2,  // 4: northbound.StorageService.CreateBlockDevice:input_type -> northbound.CreateBlockDeviceRequest
+	4,  // 5: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	6,  // 6: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	1,  // 7: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 8: northbound.StorageService.CreateBlockDevice:output_type -> northbound.CreateBlockDeviceResponse
+	5,  // 9: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	7,  // 10: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	7,  // [7:11] is the sub-list for method output_type
+	3,  // [3:7] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_northbound_proto_init() }

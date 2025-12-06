@@ -5,6 +5,7 @@ package northbound;
 
 import "types/machinespec.proto";
 import "types/schedulinginfo.proto";
+import "types/imageinfo.proto";
 
 service ClusterService {
   rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
@@ -38,7 +39,7 @@ service InstanceService {
 
 message CreateInstanceRequest {
   string instance_id = 1;
-  string image_url = 2;
+  ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
   SchedulingInfo scheduling_info = 4;
   string arch = 5;

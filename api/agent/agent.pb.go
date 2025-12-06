@@ -126,7 +126,7 @@ func (x *JoinClusterResponse) GetArch() string {
 type CreateInstanceRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	ImageDigest    string                 `protobuf:"bytes,2,opt,name=image_digest,json=imageDigest,proto3" json:"image_digest,omitempty"`
+	ImageInfo      *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
 	unknownFields  protoimpl.UnknownFields
@@ -170,11 +170,11 @@ func (x *CreateInstanceRequest) GetInstanceId() string {
 	return ""
 }
 
-func (x *CreateInstanceRequest) GetImageDigest() string {
+func (x *CreateInstanceRequest) GetImageInfo() *types.ImageInfo {
 	if x != nil {
-		return x.ImageDigest
+		return x.ImageInfo
 	}
-	return ""
+	return nil
 }
 
 func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
@@ -311,18 +311,20 @@ var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\"H\n" +
+	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"y\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xc6\x01\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xce\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\x12!\n" +
-	"\fimage_digest\x18\x02 \x01(\tR\vimageDigest\x12/\n" +
+	"instanceId\x12)\n" +
+	"\n" +
+	"image_info\x18\x02 \x01(\v2\n" +
+	".ImageInfoR\timageInfo\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\"\x18\n" +
 	"\x16CreateInstanceResponse\"8\n" +
@@ -357,23 +359,25 @@ var file_agent_agent_proto_goTypes = []any{
 	(*DeleteInstanceRequest)(nil),  // 4: DeleteInstanceRequest
 	(*DeleteInstanceResponse)(nil), // 5: DeleteInstanceResponse
 	(*types.MachineSpec)(nil),      // 6: MachineSpec
-	(*types.SchedulingInfo)(nil),   // 7: SchedulingInfo
+	(*types.ImageInfo)(nil),        // 7: ImageInfo
+	(*types.SchedulingInfo)(nil),   // 8: SchedulingInfo
 }
 var file_agent_agent_proto_depIdxs = []int32{
 	6, // 0: JoinClusterResponse.machine_spec:type_name -> MachineSpec
-	6, // 1: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	7, // 2: CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
-	0, // 3: NodeService.JoinCluster:input_type -> JoinClusterRequest
-	2, // 4: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	4, // 5: InstanceService.DeleteInstance:input_type -> DeleteInstanceRequest
-	1, // 6: NodeService.JoinCluster:output_type -> JoinClusterResponse
-	3, // 7: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
-	5, // 8: InstanceService.DeleteInstance:output_type -> DeleteInstanceResponse
-	6, // [6:9] is the sub-list for method output_type
-	3, // [3:6] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	7, // 1: CreateInstanceRequest.image_info:type_name -> ImageInfo
+	6, // 2: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	8, // 3: CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	0, // 4: NodeService.JoinCluster:input_type -> JoinClusterRequest
+	2, // 5: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
+	4, // 6: InstanceService.DeleteInstance:input_type -> DeleteInstanceRequest
+	1, // 7: NodeService.JoinCluster:output_type -> JoinClusterResponse
+	3, // 8: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
+	5, // 9: InstanceService.DeleteInstance:output_type -> DeleteInstanceResponse
+	7, // [7:10] is the sub-list for method output_type
+	4, // [4:7] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_agent_agent_proto_init() }
