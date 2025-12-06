@@ -120,6 +120,9 @@ func (t *transaction) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStateme
 	case change.Updated:
 		return t.instances.CreateUpdateStatement(c.GetItem().(*repositories.Instance))
 
+	case change.Deleted:
+		return t.instances.CreateDeleteStatement(c.GetItem().(*repositories.Instance))
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
 	}
