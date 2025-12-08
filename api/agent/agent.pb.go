@@ -311,7 +311,7 @@ var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x11agent/agent.proto\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\"H\n" +
+	"\x11agent/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"y\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
@@ -331,12 +331,12 @@ const file_agent_agent_proto_rawDesc = "" +
 	"\x15DeleteInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x18\n" +
-	"\x16DeleteInstanceResponse2G\n" +
-	"\vNodeService\x128\n" +
-	"\vJoinCluster\x12\x13.JoinClusterRequest\x1a\x14.JoinClusterResponse2\x97\x01\n" +
-	"\x0fInstanceService\x12A\n" +
-	"\x0eCreateInstance\x12\x16.CreateInstanceRequest\x1a\x17.CreateInstanceResponse\x12A\n" +
-	"\x0eDeleteInstance\x12\x16.DeleteInstanceRequest\x1a\x17.DeleteInstanceResponseB\x15Z\x13beanstack/api/agentb\x06proto3"
+	"\x16DeleteInstanceResponse2S\n" +
+	"\vNodeService\x12D\n" +
+	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\xaf\x01\n" +
+	"\x0fInstanceService\x12M\n" +
+	"\x0eCreateInstance\x12\x1c.agent.CreateInstanceRequest\x1a\x1d.agent.CreateInstanceResponse\x12M\n" +
+	"\x0eDeleteInstance\x12\x1c.agent.DeleteInstanceRequest\x1a\x1d.agent.DeleteInstanceResponseB\x15Z\x13beanstack/api/agentb\x06proto3"
 
 var (
 	file_agent_agent_proto_rawDescOnce sync.Once
@@ -352,27 +352,27 @@ func file_agent_agent_proto_rawDescGZIP() []byte {
 
 var file_agent_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_agent_agent_proto_goTypes = []any{
-	(*JoinClusterRequest)(nil),     // 0: JoinClusterRequest
-	(*JoinClusterResponse)(nil),    // 1: JoinClusterResponse
-	(*CreateInstanceRequest)(nil),  // 2: CreateInstanceRequest
-	(*CreateInstanceResponse)(nil), // 3: CreateInstanceResponse
-	(*DeleteInstanceRequest)(nil),  // 4: DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil), // 5: DeleteInstanceResponse
+	(*JoinClusterRequest)(nil),     // 0: agent.JoinClusterRequest
+	(*JoinClusterResponse)(nil),    // 1: agent.JoinClusterResponse
+	(*CreateInstanceRequest)(nil),  // 2: agent.CreateInstanceRequest
+	(*CreateInstanceResponse)(nil), // 3: agent.CreateInstanceResponse
+	(*DeleteInstanceRequest)(nil),  // 4: agent.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil), // 5: agent.DeleteInstanceResponse
 	(*types.MachineSpec)(nil),      // 6: MachineSpec
 	(*types.ImageInfo)(nil),        // 7: ImageInfo
 	(*types.SchedulingInfo)(nil),   // 8: SchedulingInfo
 }
 var file_agent_agent_proto_depIdxs = []int32{
-	6, // 0: JoinClusterResponse.machine_spec:type_name -> MachineSpec
-	7, // 1: CreateInstanceRequest.image_info:type_name -> ImageInfo
-	6, // 2: CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	8, // 3: CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
-	0, // 4: NodeService.JoinCluster:input_type -> JoinClusterRequest
-	2, // 5: InstanceService.CreateInstance:input_type -> CreateInstanceRequest
-	4, // 6: InstanceService.DeleteInstance:input_type -> DeleteInstanceRequest
-	1, // 7: NodeService.JoinCluster:output_type -> JoinClusterResponse
-	3, // 8: InstanceService.CreateInstance:output_type -> CreateInstanceResponse
-	5, // 9: InstanceService.DeleteInstance:output_type -> DeleteInstanceResponse
+	6, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
+	7, // 1: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	6, // 2: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	8, // 3: agent.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	0, // 4: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
+	2, // 5: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
+	4, // 6: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
+	1, // 7: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	3, // 8: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
+	5, // 9: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
 	7, // [7:10] is the sub-list for method output_type
 	4, // [4:7] is the sub-list for method input_type
 	4, // [4:4] is the sub-list for extension type_name

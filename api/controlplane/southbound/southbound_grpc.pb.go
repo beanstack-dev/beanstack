@@ -16,7 +16,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InstanceService_NotifyInstanceDeleted_FullMethodName = "/InstanceService/NotifyInstanceDeleted"
+	InstanceService_NotifyInstanceDeleted_FullMethodName = "/southbound.InstanceService/NotifyInstanceDeleted"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -105,7 +105,7 @@ func _InstanceService_NotifyInstanceDeleted_Handler(srv interface{}, ctx context
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var InstanceService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "InstanceService",
+	ServiceName: "southbound.InstanceService",
 	HandlerType: (*InstanceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

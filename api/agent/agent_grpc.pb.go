@@ -16,7 +16,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NodeService_JoinCluster_FullMethodName = "/NodeService/JoinCluster"
+	NodeService_JoinCluster_FullMethodName = "/agent.NodeService/JoinCluster"
 )
 
 // NodeServiceClient is the client API for NodeService service.
@@ -105,7 +105,7 @@ func _NodeService_JoinCluster_Handler(srv interface{}, ctx context.Context, dec 
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var NodeService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "NodeService",
+	ServiceName: "agent.NodeService",
 	HandlerType: (*NodeServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
@@ -118,8 +118,8 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	InstanceService_CreateInstance_FullMethodName = "/InstanceService/CreateInstance"
-	InstanceService_DeleteInstance_FullMethodName = "/InstanceService/DeleteInstance"
+	InstanceService_CreateInstance_FullMethodName = "/agent.InstanceService/CreateInstance"
+	InstanceService_DeleteInstance_FullMethodName = "/agent.InstanceService/DeleteInstance"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -241,7 +241,7 @@ func _InstanceService_DeleteInstance_Handler(srv interface{}, ctx context.Contex
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var InstanceService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "InstanceService",
+	ServiceName: "agent.InstanceService",
 	HandlerType: (*InstanceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{

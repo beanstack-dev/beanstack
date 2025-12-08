@@ -1,6 +1,7 @@
 syntax = 'proto3';
 
 option go_package = "beanstack/api/controlplane/southbound";
+package southbound;
 
 service InstanceService {
   rpc NotifyInstanceDeleted(NotifyInstanceDeletedRequest) returns (NotifyInstanceDeletedResponse);

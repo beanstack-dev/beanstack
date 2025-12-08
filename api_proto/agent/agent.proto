@@ -1,6 +1,7 @@
 syntax = 'proto3';
 
 option go_package="beanstack/api/agent";
+package agent;
 
 import "types/machinespec.proto";
 import "types/schedulinginfo.proto";

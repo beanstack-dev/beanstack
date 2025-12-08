@@ -102,13 +102,14 @@ var File_controlplane_southbound_southbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"\n" +
-	"(controlplane/southbound/southbound.proto\"?\n" +
+	"(controlplane/southbound/southbound.proto\x12\n" +
+	"southbound\"?\n" +
 	"\x1cNotifyInstanceDeletedRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x1f\n" +
-	"\x1dNotifyInstanceDeletedResponse2i\n" +
-	"\x0fInstanceService\x12V\n" +
-	"\x15NotifyInstanceDeleted\x12\x1d.NotifyInstanceDeletedRequest\x1a\x1e.NotifyInstanceDeletedResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
+	"\x1dNotifyInstanceDeletedResponse2\x7f\n" +
+	"\x0fInstanceService\x12l\n" +
+	"\x15NotifyInstanceDeleted\x12(.southbound.NotifyInstanceDeletedRequest\x1a).southbound.NotifyInstanceDeletedResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
 
 var (
 	file_controlplane_southbound_southbound_proto_rawDescOnce sync.Once
@@ -124,12 +125,12 @@ func file_controlplane_southbound_southbound_proto_rawDescGZIP() []byte {
 
 var file_controlplane_southbound_southbound_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_controlplane_southbound_southbound_proto_goTypes = []any{
-	(*NotifyInstanceDeletedRequest)(nil),  // 0: NotifyInstanceDeletedRequest
-	(*NotifyInstanceDeletedResponse)(nil), // 1: NotifyInstanceDeletedResponse
+	(*NotifyInstanceDeletedRequest)(nil),  // 0: southbound.NotifyInstanceDeletedRequest
+	(*NotifyInstanceDeletedResponse)(nil), // 1: southbound.NotifyInstanceDeletedResponse
 }
 var file_controlplane_southbound_southbound_proto_depIdxs = []int32{
-	0, // 0: InstanceService.NotifyInstanceDeleted:input_type -> NotifyInstanceDeletedRequest
-	1, // 1: InstanceService.NotifyInstanceDeleted:output_type -> NotifyInstanceDeletedResponse
+	0, // 0: southbound.InstanceService.NotifyInstanceDeleted:input_type -> southbound.NotifyInstanceDeletedRequest
+	1, // 1: southbound.InstanceService.NotifyInstanceDeleted:output_type -> southbound.NotifyInstanceDeletedResponse
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
