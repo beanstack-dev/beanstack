@@ -23,6 +23,7 @@ type transaction struct {
 
 	nodes     *rqlite.NodeRepository
 	instances *rqlite.InstanceRepository
+	volumes   *rqlite.VolumeRepository
 }
 
 func newTransaction(client *rqlitehttp.Client) db.Transaction {
@@ -46,6 +47,14 @@ func (t *transaction) Instances() repositories.InstanceRepository {
 	}
 
 	return t.instances
+}
+
+func (t *transaction) Volumes() repositories.VolumeRepository {
+	if t.volumes == nil {
+		t.volumes = rqlite.NewRqliteVolumeRepository(t.client, t.changeTracker, instancesType)
+	}
+
+	return t.volumes
 }
 
 func (t *transaction) Commit(ctx context.Context) error {
