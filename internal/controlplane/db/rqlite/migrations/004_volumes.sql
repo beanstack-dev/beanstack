@@ -1,0 +1,22 @@
+-- +migrate Up
+
+create table volumes
+(
+    id                 text primary key,
+    version            int    not null,
+
+    ceph_id            text   not null,
+    attached_instance_id text references instances(id),
+    disk_bytes         bigint not null
+);
+
+create trigger volumes_version_check
+    before update
+    on volumes
+    for each row
+    when new.version <> old.version + 1
+begin
+select raise(fail, 'optimistic lock failed: version mismatch');
+end;
+
+-- +migrate Down
