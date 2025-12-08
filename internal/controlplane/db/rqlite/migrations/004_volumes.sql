@@ -2,12 +2,12 @@
 
 create table volumes
 (
-    id                 text primary key,
-    version            int    not null,
+    id                   text primary key,
+    version              int    not null,
 
-    ceph_id            text   not null,
-    attached_instance_id text references instances(id),
-    disk_bytes         bigint not null
+    ceph_id              text   not null,
+    attached_instance_id text   references instances (id) on delete set null,
+    size_bytes           bigint not null
 );
 
 create trigger volumes_version_check
