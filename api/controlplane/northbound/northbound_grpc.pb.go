@@ -118,101 +118,101 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	StorageService_CreateBlockDevice_FullMethodName = "/northbound.StorageService/CreateBlockDevice"
+	VolumeService_CreateVolume_FullMethodName = "/northbound.VolumeService/CreateVolume"
 )
 
-// StorageServiceClient is the client API for StorageService service.
+// VolumeServiceClient is the client API for VolumeService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type StorageServiceClient interface {
-	CreateBlockDevice(ctx context.Context, in *CreateBlockDeviceRequest, opts ...grpc.CallOption) (*CreateBlockDeviceResponse, error)
+type VolumeServiceClient interface {
+	CreateVolume(ctx context.Context, in *CreateVolumeRequest, opts ...grpc.CallOption) (*CreateVolumeResponse, error)
 }
 
-type storageServiceClient struct {
+type volumeServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewStorageServiceClient(cc grpc.ClientConnInterface) StorageServiceClient {
-	return &storageServiceClient{cc}
+func NewVolumeServiceClient(cc grpc.ClientConnInterface) VolumeServiceClient {
+	return &volumeServiceClient{cc}
 }
 
-func (c *storageServiceClient) CreateBlockDevice(ctx context.Context, in *CreateBlockDeviceRequest, opts ...grpc.CallOption) (*CreateBlockDeviceResponse, error) {
+func (c *volumeServiceClient) CreateVolume(ctx context.Context, in *CreateVolumeRequest, opts ...grpc.CallOption) (*CreateVolumeResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateBlockDeviceResponse)
-	err := c.cc.Invoke(ctx, StorageService_CreateBlockDevice_FullMethodName, in, out, cOpts...)
+	out := new(CreateVolumeResponse)
+	err := c.cc.Invoke(ctx, VolumeService_CreateVolume_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// StorageServiceServer is the server API for StorageService service.
-// All implementations must embed UnimplementedStorageServiceServer
+// VolumeServiceServer is the server API for VolumeService service.
+// All implementations must embed UnimplementedVolumeServiceServer
 // for forward compatibility.
-type StorageServiceServer interface {
-	CreateBlockDevice(context.Context, *CreateBlockDeviceRequest) (*CreateBlockDeviceResponse, error)
-	mustEmbedUnimplementedStorageServiceServer()
+type VolumeServiceServer interface {
+	CreateVolume(context.Context, *CreateVolumeRequest) (*CreateVolumeResponse, error)
+	mustEmbedUnimplementedVolumeServiceServer()
 }
 
-// UnimplementedStorageServiceServer must be embedded to have
+// UnimplementedVolumeServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedStorageServiceServer struct{}
+type UnimplementedVolumeServiceServer struct{}
 
-func (UnimplementedStorageServiceServer) CreateBlockDevice(context.Context, *CreateBlockDeviceRequest) (*CreateBlockDeviceResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CreateBlockDevice not implemented")
+func (UnimplementedVolumeServiceServer) CreateVolume(context.Context, *CreateVolumeRequest) (*CreateVolumeResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method CreateVolume not implemented")
 }
-func (UnimplementedStorageServiceServer) mustEmbedUnimplementedStorageServiceServer() {}
-func (UnimplementedStorageServiceServer) testEmbeddedByValue()                        {}
+func (UnimplementedVolumeServiceServer) mustEmbedUnimplementedVolumeServiceServer() {}
+func (UnimplementedVolumeServiceServer) testEmbeddedByValue()                       {}
 
-// UnsafeStorageServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to StorageServiceServer will
+// UnsafeVolumeServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to VolumeServiceServer will
 // result in compilation errors.
-type UnsafeStorageServiceServer interface {
-	mustEmbedUnimplementedStorageServiceServer()
+type UnsafeVolumeServiceServer interface {
+	mustEmbedUnimplementedVolumeServiceServer()
 }
 
-func RegisterStorageServiceServer(s grpc.ServiceRegistrar, srv StorageServiceServer) {
-	// If the following call pancis, it indicates UnimplementedStorageServiceServer was
+func RegisterVolumeServiceServer(s grpc.ServiceRegistrar, srv VolumeServiceServer) {
+	// If the following call pancis, it indicates UnimplementedVolumeServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&StorageService_ServiceDesc, srv)
+	s.RegisterService(&VolumeService_ServiceDesc, srv)
 }
 
-func _StorageService_CreateBlockDevice_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateBlockDeviceRequest)
+func _VolumeService_CreateVolume_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateVolumeRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(StorageServiceServer).CreateBlockDevice(ctx, in)
+		return srv.(VolumeServiceServer).CreateVolume(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: StorageService_CreateBlockDevice_FullMethodName,
+		FullMethod: VolumeService_CreateVolume_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(StorageServiceServer).CreateBlockDevice(ctx, req.(*CreateBlockDeviceRequest))
+		return srv.(VolumeServiceServer).CreateVolume(ctx, req.(*CreateVolumeRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// StorageService_ServiceDesc is the grpc.ServiceDesc for StorageService service.
+// VolumeService_ServiceDesc is the grpc.ServiceDesc for VolumeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var StorageService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "northbound.StorageService",
-	HandlerType: (*StorageServiceServer)(nil),
+var VolumeService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "northbound.VolumeService",
+	HandlerType: (*VolumeServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "CreateBlockDevice",
-			Handler:    _StorageService_CreateBlockDevice_Handler,
+			MethodName: "CreateVolume",
+			Handler:    _VolumeService_CreateVolume_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -17,19 +17,18 @@ message JoinWorkerNodeRequest {
 }
 
 message JoinWorkerNodeResponse {
-
 }
 
-service StorageService {
-  rpc CreateBlockDevice(CreateBlockDeviceRequest) returns (CreateBlockDeviceResponse);
+service VolumeService {
+  rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
 }
 
-message CreateBlockDeviceRequest {
-
+message CreateVolumeRequest {
+  string volume_id = 1;
+  uint64 disk_bytes = 3;
 }
 
-message CreateBlockDeviceResponse {
-
+message CreateVolumeResponse {
 }
 
 service InstanceService {

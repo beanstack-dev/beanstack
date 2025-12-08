@@ -107,26 +107,28 @@ func (*JoinWorkerNodeResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{1}
 }
 
-type CreateBlockDeviceRequest struct {
+type CreateVolumeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
+	DiskBytes     uint64                 `protobuf:"varint,3,opt,name=disk_bytes,json=diskBytes,proto3" json:"disk_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateBlockDeviceRequest) Reset() {
-	*x = CreateBlockDeviceRequest{}
+func (x *CreateVolumeRequest) Reset() {
+	*x = CreateVolumeRequest{}
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateBlockDeviceRequest) String() string {
+func (x *CreateVolumeRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateBlockDeviceRequest) ProtoMessage() {}
+func (*CreateVolumeRequest) ProtoMessage() {}
 
-func (x *CreateBlockDeviceRequest) ProtoReflect() protoreflect.Message {
+func (x *CreateVolumeRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -138,31 +140,45 @@ func (x *CreateBlockDeviceRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateBlockDeviceRequest.ProtoReflect.Descriptor instead.
-func (*CreateBlockDeviceRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateVolumeRequest.ProtoReflect.Descriptor instead.
+func (*CreateVolumeRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{2}
 }
 
-type CreateBlockDeviceResponse struct {
+func (x *CreateVolumeRequest) GetVolumeId() string {
+	if x != nil {
+		return x.VolumeId
+	}
+	return ""
+}
+
+func (x *CreateVolumeRequest) GetDiskBytes() uint64 {
+	if x != nil {
+		return x.DiskBytes
+	}
+	return 0
+}
+
+type CreateVolumeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateBlockDeviceResponse) Reset() {
-	*x = CreateBlockDeviceResponse{}
+func (x *CreateVolumeResponse) Reset() {
+	*x = CreateVolumeResponse{}
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateBlockDeviceResponse) String() string {
+func (x *CreateVolumeResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateBlockDeviceResponse) ProtoMessage() {}
+func (*CreateVolumeResponse) ProtoMessage() {}
 
-func (x *CreateBlockDeviceResponse) ProtoReflect() protoreflect.Message {
+func (x *CreateVolumeResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_northbound_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -174,8 +190,8 @@ func (x *CreateBlockDeviceResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateBlockDeviceResponse.ProtoReflect.Descriptor instead.
-func (*CreateBlockDeviceResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateVolumeResponse.ProtoReflect.Descriptor instead.
+func (*CreateVolumeResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{3}
 }
 
@@ -380,9 +396,12 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x15JoinWorkerNodeRequest\x12\x17\n" +
 	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\x12\x1b\n" +
 	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
-	"\x16JoinWorkerNodeResponse\"\x1a\n" +
-	"\x18CreateBlockDeviceRequest\"\x1b\n" +
-	"\x19CreateBlockDeviceResponse\"\xe2\x01\n" +
+	"\x16JoinWorkerNodeResponse\"Q\n" +
+	"\x13CreateVolumeRequest\x12\x1b\n" +
+	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x1d\n" +
+	"\n" +
+	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\"\x16\n" +
+	"\x14CreateVolumeResponse\"\xe2\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -398,9 +417,9 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"instanceId\"\x18\n" +
 	"\x16DeleteInstanceResponse2i\n" +
 	"\x0eClusterService\x12W\n" +
-	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse2r\n" +
-	"\x0eStorageService\x12`\n" +
-	"\x11CreateBlockDevice\x12$.northbound.CreateBlockDeviceRequest\x1a%.northbound.CreateBlockDeviceResponse2\xc3\x01\n" +
+	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse2b\n" +
+	"\rVolumeService\x12Q\n" +
+	"\fCreateVolume\x12\x1f.northbound.CreateVolumeRequest\x1a .northbound.CreateVolumeResponse2\xc3\x01\n" +
 	"\x0fInstanceService\x12W\n" +
 	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponse\x12W\n" +
 	"\x0eDeleteInstance\x12!.northbound.DeleteInstanceRequest\x1a\".northbound.DeleteInstanceResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
@@ -419,28 +438,28 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 
 var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
-	(*JoinWorkerNodeRequest)(nil),     // 0: northbound.JoinWorkerNodeRequest
-	(*JoinWorkerNodeResponse)(nil),    // 1: northbound.JoinWorkerNodeResponse
-	(*CreateBlockDeviceRequest)(nil),  // 2: northbound.CreateBlockDeviceRequest
-	(*CreateBlockDeviceResponse)(nil), // 3: northbound.CreateBlockDeviceResponse
-	(*CreateInstanceRequest)(nil),     // 4: northbound.CreateInstanceRequest
-	(*CreateInstanceResponse)(nil),    // 5: northbound.CreateInstanceResponse
-	(*DeleteInstanceRequest)(nil),     // 6: northbound.DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil),    // 7: northbound.DeleteInstanceResponse
-	(*types.ImageInfo)(nil),           // 8: ImageInfo
-	(*types.MachineSpec)(nil),         // 9: MachineSpec
-	(*types.SchedulingInfo)(nil),      // 10: SchedulingInfo
+	(*JoinWorkerNodeRequest)(nil),  // 0: northbound.JoinWorkerNodeRequest
+	(*JoinWorkerNodeResponse)(nil), // 1: northbound.JoinWorkerNodeResponse
+	(*CreateVolumeRequest)(nil),    // 2: northbound.CreateVolumeRequest
+	(*CreateVolumeResponse)(nil),   // 3: northbound.CreateVolumeResponse
+	(*CreateInstanceRequest)(nil),  // 4: northbound.CreateInstanceRequest
+	(*CreateInstanceResponse)(nil), // 5: northbound.CreateInstanceResponse
+	(*DeleteInstanceRequest)(nil),  // 6: northbound.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil), // 7: northbound.DeleteInstanceResponse
+	(*types.ImageInfo)(nil),        // 8: ImageInfo
+	(*types.MachineSpec)(nil),      // 9: MachineSpec
+	(*types.SchedulingInfo)(nil),   // 10: SchedulingInfo
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
 	8,  // 0: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
 	9,  // 1: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
 	10, // 2: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
 	0,  // 3: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
-	2,  // 4: northbound.StorageService.CreateBlockDevice:input_type -> northbound.CreateBlockDeviceRequest
+	2,  // 4: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
 	4,  // 5: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
 	6,  // 6: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
 	1,  // 7: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 8: northbound.StorageService.CreateBlockDevice:output_type -> northbound.CreateBlockDeviceResponse
+	3,  // 8: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
 	5,  // 9: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
 	7,  // 10: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
 	7,  // [7:11] is the sub-list for method output_type
