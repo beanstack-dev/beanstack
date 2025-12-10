@@ -2,7 +2,15 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/repositories"
 	"context"
+	"fmt"
+
+	"github.com/The127/ioc"
+	"github.com/ceph/go-ceph/rados"
+	"github.com/ceph/go-ceph/rbd"
+	"github.com/google/uuid"
 )
 
 type VolumeServiceServer struct {
@@ -14,5 +22,60 @@ func NewVolumeServiceServer() *VolumeServiceServer {
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.CreateVolumeRequest) (*northbound.CreateVolumeResponse, error) {
+	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	tx, err := dbFactory.GetTransaction(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting transaction: %w", err)
+	}
+
+	volumeId := uuid.MustParse(req.VolumeId)
+	exists, err := tx.Volumes().Any(ctx, repositories.NewVolumeFilter().WithId(volumeId))
+	if err != nil {
+		return nil, fmt.Errorf("checking if volume exists: %w", err)
+	}
+
+	if exists {
+		return nil, fmt.Errorf("volume already exists")
+	}
+
+	volume := repositories.NewVolume(volumeId, req.DiskBytes)
+	err = tx.Volumes().Insert(ctx, volume)
+	if err != nil {
+		return nil, fmt.Errorf("inserting volume: %w", err)
+	}
+
+	radosConn, err := rados.NewConn()
+	if err != nil {
+		return nil, fmt.Errorf("creating rados connection: %w", err)
+	}
+
+	// TODO: make this a config option
+	err = radosConn.ReadConfigFile("/var/home/karo/repos/beanstack/cmd/controlplane/ceph.conf")
+	if err != nil {
+		return nil, fmt.Errorf("reading ceph config: %w", err)
+	}
+
+	err = radosConn.Connect()
+	if err != nil {
+		return nil, fmt.Errorf("connecting to rados: %w", err)
+	}
+
+	defer radosConn.Shutdown()
+
+	ioContext, err := radosConn.OpenIOContext("dev")
+	if err != nil {
+		return nil, fmt.Errorf("opening io context: %w", err)
+	}
+
+	//goland:noinspection GoResourceLeak rbd.Create does not open the image it returns
+	image, err := rbd.Create(ioContext, req.VolumeId, req.DiskBytes, 0)
+	if err != nil {
+		return nil, fmt.Errorf("creating volume: %w", err)
+	}
+
+	defer image.Close()
+
 	return &northbound.CreateVolumeResponse{}, nil
 }

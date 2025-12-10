@@ -5,6 +5,7 @@ go 1.25
 require (
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/avast/retry-go v3.0.0+incompatible
+	github.com/ceph/go-ceph v0.36.0
 	github.com/google/uuid v1.6.0
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/knadh/koanf/parsers/yaml v1.1.0
@@ -15,6 +16,7 @@ require (
 	github.com/rqlite/rqlite-go-http v0.0.0-20251121133644-2cd6b123bd56
 	github.com/rubenv/sql-migrate v1.8.1
 	go.uber.org/zap v1.27.1
+	golang.org/x/sys v0.38.0
 	google.golang.org/grpc v1.77.0
 	google.golang.org/protobuf v1.36.10
 )
@@ -33,7 +35,6 @@ require (
 	go.uber.org/multierr v1.10.0 // indirect
 	go.yaml.in/yaml/v3 v3.0.3 // indirect
 	golang.org/x/net v0.46.1-0.20251013234738-63d1a5100f82 // indirect
-	golang.org/x/sys v0.38.0 // indirect
 	golang.org/x/text v0.30.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251022142026-3a174f9686a8 // indirect
 )

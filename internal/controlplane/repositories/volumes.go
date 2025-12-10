@@ -19,25 +19,22 @@ type Volume struct {
 	Base
 	change.List[VolumeChange]
 
-	cephId             string
 	attachedInstanceId *uuid.UUID
 	sizeBytes          uint64
 }
 
 func NewVolume(
-	cephId string,
+	id uuid.UUID,
 	sizeBytes uint64,
 ) *Volume {
 	return &Volume{
-		Base:      NewBase(),
+		Base:      NewBaseWithId(id),
 		List:      change.NewChanges[VolumeChange](),
-		cephId:    cephId,
 		sizeBytes: sizeBytes,
 	}
 }
 
 func NewVolumeFromDB(
-	cephId string,
 	attachedInstanceId *uuid.UUID,
 	sizeBytes uint64,
 	base Base,
@@ -45,14 +42,9 @@ func NewVolumeFromDB(
 	return &Volume{
 		Base:               base,
 		List:               change.NewChanges[VolumeChange](),
-		cephId:             cephId,
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          sizeBytes,
 	}
-}
-
-func (v *Volume) GetCephId() string {
-	return v.cephId
 }
 
 func (v *Volume) GetAttachedInstanceId() *uuid.UUID {
@@ -73,7 +65,7 @@ func (v *Volume) GetSizeBytes() uint64 {
 }
 
 type VolumeFilter struct {
-	CephId *string
+	Id *uuid.UUID
 }
 
 func NewVolumeFilter() *VolumeFilter {
@@ -85,18 +77,18 @@ func (f *VolumeFilter) clone() *VolumeFilter {
 	return &clone
 }
 
-func (f *VolumeFilter) WithCephId(cephId string) *VolumeFilter {
+func (f *VolumeFilter) WithId(id uuid.UUID) *VolumeFilter {
 	result := f.clone()
-	result.CephId = &cephId
+	result.Id = &id
 	return result
 }
 
-func (f *VolumeFilter) HasCephId() bool {
-	return f.CephId != nil
+func (f *VolumeFilter) HasId() bool {
+	return f.Id != nil
 }
 
-func (f *VolumeFilter) GetCephId() string {
-	return pointer.DerefOrZero(f.CephId)
+func (f *VolumeFilter) GetId() uuid.UUID {
+	return pointer.DerefOrZero(f.Id)
 }
 
 var ErrVolumeNotFound = errors.New("volume not found")
