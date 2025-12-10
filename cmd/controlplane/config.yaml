@@ -1,3 +1,4 @@
+cephConfigPath: "/var/home/karo/repos/beanstack/cmd/controlplane/ceph.client.admin.keyring"
 db:
   mode: rqlite
   rqlite:

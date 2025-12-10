@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"context"
@@ -51,8 +52,11 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating rados connection: %w", err)
 	}
 
-	// TODO: make this a config option
-	err = radosConn.ReadConfigFile("/var/home/karo/repos/beanstack/cmd/controlplane/ceph.conf")
+	if config.C.CephConfigPath != "" {
+		err = radosConn.ReadConfigFile(config.C.CephConfigPath)
+	} else {
+		err = radosConn.ReadDefaultConfigFile()
+	}
 	if err != nil {
 		return nil, fmt.Errorf("reading ceph config: %w", err)
 	}

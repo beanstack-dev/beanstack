@@ -13,8 +13,9 @@ import (
 )
 
 type Config struct {
-	Cluster ClusterConfig
-	Db      DbConfig
+	Cluster        ClusterConfig
+	Db             DbConfig
+	CephConfigPath string
 }
 
 type ClusterConfig struct {
