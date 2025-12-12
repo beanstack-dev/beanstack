@@ -17,6 +17,19 @@ type cluster struct {
 	address string
 }
 
+func (c *cluster) scan(row *sql.Row) error {
+	err := row.Scan(
+		&c.id,
+		&c.address,
+	)
+
+	if err != nil {
+		return fmt.Errorf("scanning row: %w", err)
+	}
+
+	return err
+}
+
 func mapCluster(entity *repositories.Cluster) *cluster {
 	return &cluster{
 		sqliteBase: mapBase(entity.Base),
@@ -80,8 +93,8 @@ func (r *ClusterRepository) First(ctx context.Context, filter *repositories.Clus
 	logging.Logger.Debugf("executing query: %s", query)
 	row := r.db.QueryRowContext(ctx, query, args...)
 
-	var c cluster
-	err := row.Scan(&c.id, &c.address)
+	c := &cluster{}
+	err := c.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, repositories.ErrClusterNotFound
