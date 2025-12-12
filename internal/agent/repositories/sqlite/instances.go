@@ -20,6 +20,22 @@ type instance struct {
 	diskBytes uint64
 }
 
+func (i *instance) scan(row *sql.Row) error {
+	err := row.Scan(
+		&i.id,
+		&i.version,
+		&i.cpuCount,
+		&i.ramBytes,
+		&i.diskBytes,
+	)
+
+	if err != nil {
+		return fmt.Errorf("scanning row: %w", err)
+	}
+
+	return nil
+}
+
 func (i *instance) Map() *repositories.Instance {
 	return repositories.NewInstanceFromDB(
 		i.cpuCount,
@@ -46,7 +62,10 @@ func NewSqliteInstanceRepository(db *sql.DB, changeTracker *change.Tracker, item
 func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
-		"control_plane_id",
+		"version",
+		"cpu_count",
+		"ram_bytes",
+		"disk_bytes",
 	).From("instances")
 
 	if filter.HasId() {
@@ -64,9 +83,8 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	logging.Logger.Debugf("executing query: %s", query)
 	row := r.db.QueryRowContext(ctx, query, args...)
 
-	var i instance
-	// TODO: implement properly
-	err := row.Scan(&i.id, &i.cpuCount)
+	i := &instance{}
+	err := i.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, repositories.ErrInstanceNotFound
