@@ -21,8 +21,8 @@ func NewInstance(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
-) Instance {
-	return Instance{
+) *Instance {
+	return &Instance{
 		Base:      NewBase(),
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
