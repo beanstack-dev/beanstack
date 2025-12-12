@@ -71,6 +71,9 @@ func (t *transaction) applyChange(tx *sql.Tx, c *change.Entry) error {
 	case clusterType:
 		return t.applyClusterChange(tx, c)
 
+	case instanceType:
+		return t.applyInstanceChange(tx, c)
+
 	default:
 		return fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -86,6 +89,16 @@ func (t *transaction) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
 
 	case change.Deleted:
 		return errors.New("not implemented")
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *transaction) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.instances.ExecuteInsert(tx, c.GetItem().(*repositories.Instance))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
