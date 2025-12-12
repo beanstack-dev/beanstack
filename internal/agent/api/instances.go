@@ -44,5 +44,25 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 }
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.DeleteInstanceRequest) (*proto.DeleteInstanceResponse, error) {
+	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	tx, err := dbFactory.GetTransaction(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting transaction: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
+	instance, err := tx.Instances().FirstOrNil(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	if instance == nil {
+		return &proto.DeleteInstanceResponse{}, nil
+	}
+
+	// TODO: implement deletion
+
 	return &proto.DeleteInstanceResponse{}, nil
 }
