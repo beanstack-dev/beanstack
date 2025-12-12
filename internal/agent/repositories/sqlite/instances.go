@@ -36,6 +36,15 @@ func (i *instance) scan(row *sql.Row) error {
 	return nil
 }
 
+func mapInstance(i *repositories.Instance) *instance {
+	return &instance{
+		sqliteBase: mapBase(i.Base),
+		cpuCount:   i.GetCpuCount(),
+		ramBytes:   i.GetRamBytes(),
+		diskBytes:  i.GetDiskBytes(),
+	}
+}
+
 func (i *instance) Map() *repositories.Instance {
 	return repositories.NewInstanceFromDB(
 		i.cpuCount,
@@ -93,4 +102,41 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	}
 
 	return i.Map(), nil
+}
+
+func (r *InstanceRepository) Insert(_ context.Context, instance *repositories.Instance) error {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
+	return nil
+}
+
+func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance) error {
+	mapped := mapInstance(i)
+
+	s := sqlbuilder.InsertInto("instances")
+	s.Cols(
+		"id",
+		"version",
+		"cpu_count",
+		"ram_bytes",
+		"disk_bytes",
+	)
+	s.Values(
+		mapped.id,
+		1,
+		mapped.cpuCount,
+		mapped.ramBytes,
+		mapped.diskBytes,
+	)
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	i.SetVersion(1)
+	//i.ClearChanges()
+	return nil
 }

@@ -87,4 +87,5 @@ var ErrInstanceNotFound = errors.New("instance not found")
 
 type InstanceRepository interface {
 	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
+	Insert(ctx context.Context, instance *Instance) error
 }
