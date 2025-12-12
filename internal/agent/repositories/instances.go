@@ -10,30 +10,54 @@ import (
 
 type Instance struct {
 	Base
-	controlPlaneId uuid.UUID
+
+	cpuCount  uint32
+	ramBytes  uint64
+	diskBytes uint64
 }
 
-func NewInstance(controlPlaneId uuid.UUID) Instance {
+func NewInstance(
+	id uuid.UUID,
+	cpuCount uint32,
+	ramBytes uint64,
+	diskBytes uint64,
+) Instance {
 	return Instance{
-		Base:           NewBase(),
-		controlPlaneId: controlPlaneId,
+		Base:      NewBase(),
+		cpuCount:  cpuCount,
+		ramBytes:  ramBytes,
+		diskBytes: diskBytes,
 	}
 }
 
-func NewInstanceFromDB(controlPlaneId uuid.UUID, base Base) *Instance {
+func NewInstanceFromDB(
+	cpuCount uint32,
+	ramBytes uint64,
+	diskBytes uint64,
+	base Base,
+) *Instance {
 	return &Instance{
-		Base:           base,
-		controlPlaneId: controlPlaneId,
+		Base:      base,
+		cpuCount:  cpuCount,
+		ramBytes:  ramBytes,
+		diskBytes: diskBytes,
 	}
 }
 
-func (i *Instance) GetControlPlaneId() uuid.UUID {
-	return i.controlPlaneId
+func (i *Instance) GetCpuCount() uint32 {
+	return i.cpuCount
+}
+
+func (i *Instance) GetRamBytes() uint64 {
+	return i.ramBytes
+}
+
+func (i *Instance) GetDiskBytes() uint64 {
+	return i.diskBytes
 }
 
 type InstanceFilter struct {
-	id             *uuid.UUID
-	controlPlaneId *uuid.UUID
+	id *uuid.UUID
 }
 
 func NewInstanceFilter() *InstanceFilter {
@@ -57,20 +81,6 @@ func (f *InstanceFilter) HasId() bool {
 
 func (f *InstanceFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
-}
-
-func (f *InstanceFilter) WithControlPlaneId(id uuid.UUID) *InstanceFilter {
-	result := f.clone()
-	result.controlPlaneId = &id
-	return result
-}
-
-func (f *InstanceFilter) HasControlPlaneId() bool {
-	return f.controlPlaneId != nil
-}
-
-func (f *InstanceFilter) GetControlPlaneId() uuid.UUID {
-	return pointer.DerefOrZero(f.controlPlaneId)
 }
 
 var ErrInstanceNotFound = errors.New("instance not found")

@@ -9,18 +9,22 @@ import (
 	"errors"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/huandu/go-sqlbuilder"
 )
 
 type instance struct {
 	sqliteBase
-	controlPlaneId uuid.UUID
+
+	cpuCount  uint32
+	ramBytes  uint64
+	diskBytes uint64
 }
 
 func (i *instance) Map() *repositories.Instance {
 	return repositories.NewInstanceFromDB(
-		i.controlPlaneId,
+		i.cpuCount,
+		i.ramBytes,
+		i.diskBytes,
 		i.MapBase(),
 	)
 }
@@ -49,10 +53,6 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		s.Where(s.Equal("id", filter.GetId()))
 	}
 
-	if filter.HasControlPlaneId() {
-		s.Where(s.Equal("control_plane_id", filter.GetControlPlaneId()))
-	}
-
 	return s
 }
 
@@ -65,7 +65,8 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	row := r.db.QueryRowContext(ctx, query, args...)
 
 	var i instance
-	err := row.Scan(&i.id, &i.controlPlaneId)
+	// TODO: implement properly
+	err := row.Scan(&i.id, &i.cpuCount)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
 		return nil, repositories.ErrInstanceNotFound
