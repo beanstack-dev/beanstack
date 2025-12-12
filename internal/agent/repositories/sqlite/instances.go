@@ -84,6 +84,24 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 	return s
 }
 
+func (r *InstanceRepository) Any(ctx context.Context, filter *repositories.InstanceFilter) (bool, error) {
+	_, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrInstanceNotFound) {
+		return false, nil
+	}
+
+	return true, err
+}
+
+func (r *InstanceRepository) FirstOrNil(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+	result, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrInstanceNotFound) {
+		return nil, nil
+	}
+
+	return result, err
+}
+
 func (r *InstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
