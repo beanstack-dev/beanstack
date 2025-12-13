@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/huandu/go-sqlbuilder"
 )
 
@@ -228,4 +229,8 @@ func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.In
 	instance.SetVersion(newVersion)
 	instance.ClearChanges()
 	return nil
+}
+
+func (r *InstanceRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Instance, error) {
+	return r.First(ctx, repositories.NewInstanceFilter().WithId(id))
 }
