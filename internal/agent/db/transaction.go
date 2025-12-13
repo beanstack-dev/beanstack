@@ -5,7 +5,7 @@ import (
 	"context"
 )
 
-type Transaction interface {
+type DbContext interface {
 	Cluster() repositories.ClusterRepository
 	Instances() repositories.InstanceRepository
 
