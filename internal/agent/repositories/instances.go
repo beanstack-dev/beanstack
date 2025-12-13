@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -8,12 +9,33 @@ import (
 	"github.com/google/uuid"
 )
 
+type InstanceState string
+
+const (
+	InstanceStateRunning  InstanceState = "running"
+	InstanceStateStopped  InstanceState = "stopped"
+	InstanceStateDeleted  InstanceState = "deleted"
+	InstanceStateRebooted InstanceState = "rebooted"
+)
+
+type InstanceChange int
+
+const (
+	InstanceStateChange InstanceChange = iota
+)
+
 type Instance struct {
 	Base
+	change.List[InstanceChange]
 
 	cpuCount  uint32
 	ramBytes  uint64
 	diskBytes uint64
+
+	imageUrl  string
+	imageHash string
+
+	state InstanceState
 }
 
 func NewInstance(
@@ -21,12 +43,19 @@ func NewInstance(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	imageUrl string,
+	imageHash string,
+	state InstanceState,
 ) *Instance {
 	return &Instance{
 		Base:      NewBase(),
+		List:      change.NewChanges[InstanceChange](),
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
 		diskBytes: diskBytes,
+		imageUrl:  imageUrl,
+		imageHash: imageHash,
+		state:     state,
 	}
 }
 
@@ -34,13 +63,20 @@ func NewInstanceFromDB(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	imageUrl string,
+	imageHash string,
+	state InstanceState,
 	base Base,
 ) *Instance {
 	return &Instance{
 		Base:      base,
+		List:      change.NewChanges[InstanceChange](),
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
 		diskBytes: diskBytes,
+		imageUrl:  imageUrl,
+		imageHash: imageHash,
+		state:     state,
 	}
 }
 
@@ -54,6 +90,27 @@ func (i *Instance) GetRamBytes() uint64 {
 
 func (i *Instance) GetDiskBytes() uint64 {
 	return i.diskBytes
+}
+
+func (i *Instance) GetImageUrl() string {
+	return i.imageUrl
+}
+
+func (i *Instance) GetImageHash() string {
+	return i.imageHash
+}
+
+func (i *Instance) GetState() InstanceState {
+	return i.state
+}
+
+func (i *Instance) SetState(state InstanceState) {
+	if state == i.state {
+		return
+	}
+
+	i.state = state
+	i.TrackChange(InstanceStateChange)
 }
 
 type InstanceFilter struct {

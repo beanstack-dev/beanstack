@@ -18,6 +18,11 @@ type instance struct {
 	cpuCount  uint32
 	ramBytes  uint64
 	diskBytes uint64
+
+	imageUrl  string
+	imageHash string
+
+	state string
 }
 
 func (i *instance) scan(row *sql.Row) error {
@@ -27,6 +32,9 @@ func (i *instance) scan(row *sql.Row) error {
 		&i.cpuCount,
 		&i.ramBytes,
 		&i.diskBytes,
+		&i.imageUrl,
+		&i.imageHash,
+		&i.state,
 	)
 
 	if err != nil {
@@ -42,6 +50,9 @@ func mapInstance(i *repositories.Instance) *instance {
 		cpuCount:   i.GetCpuCount(),
 		ramBytes:   i.GetRamBytes(),
 		diskBytes:  i.GetDiskBytes(),
+		imageUrl:   i.GetImageUrl(),
+		imageHash:  i.GetImageHash(),
+		state:      string(i.GetState()),
 	}
 }
 
@@ -50,6 +61,9 @@ func (i *instance) Map() *repositories.Instance {
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
+		i.imageUrl,
+		i.imageHash,
+		repositories.InstanceState(i.state),
 		i.MapBase(),
 	)
 }
@@ -75,6 +89,9 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"image_url",
+		"image_hash",
+		"state",
 	).From("instances")
 
 	if filter.HasId() {
@@ -137,6 +154,9 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"image_url",
+		"image_hash",
+		"state",
 	)
 	s.Values(
 		mapped.id,
@@ -155,6 +175,6 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 	}
 
 	i.SetVersion(1)
-	//i.ClearChanges()
+	i.ClearChanges()
 	return nil
 }

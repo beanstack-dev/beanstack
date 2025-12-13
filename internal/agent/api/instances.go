@@ -32,10 +32,13 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 	}
 
 	instance := repositories.NewInstance(
-		uuid.MustParse(req.InstanceId),
-		req.MachineSpec.CpuCores,
-		req.MachineSpec.RamBytes,
-		req.MachineSpec.DiskBytes,
+		uuid.MustParse(req.GetInstanceId()),
+		req.GetMachineSpec().GetCpuCores(),
+		req.GetMachineSpec().GetRamBytes(),
+		req.GetMachineSpec().GetDiskBytes(),
+		req.GetImageInfo().GetUrl(),
+		req.GetImageInfo().GetDigest(),
+		repositories.InstanceStateRunning,
 	)
 	err = dbContext.Instances().Insert(ctx, instance)
 	if err != nil {

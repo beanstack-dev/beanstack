@@ -7,9 +7,12 @@ create table instances
 
     cpu_count int not null,
     ram_bytes bigint not null,
-    disk_bytes bigint not null
+    disk_bytes bigint not null,
 
+    image_url text not null,
+    image_hash text not null,
 
+    state text not null
 );
 
 -- +migrate Down
