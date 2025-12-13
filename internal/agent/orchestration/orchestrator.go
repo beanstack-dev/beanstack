@@ -1,6 +1,7 @@
 package orchestration
 
 import (
+	"beanstack/internal/agent/db"
 	"sync"
 
 	"github.com/google/uuid"
@@ -11,11 +12,12 @@ type Orchestrator interface {
 }
 
 type orchestrator struct {
-	drivers map[uuid.UUID]driver.Driver
+	dbContextFactory db.Factory
+	drivers          map[uuid.UUID]driver.Driver
 
 	mu sync.RWMutex
 }
 
-func NewOrchestrator() Orchestrator {
+func NewOrchestrator(dbContextFactory db.Factory) Orchestrator {
 	return &orchestrator{}
 }
