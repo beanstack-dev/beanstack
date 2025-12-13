@@ -4,7 +4,6 @@ option go_package="beanstack/api/agent";
 package agent;
 
 import "types/machinespec.proto";
-import "types/schedulinginfo.proto";
 import "types/imageinfo.proto";
 
 service NodeService {
@@ -30,7 +29,6 @@ message CreateInstanceRequest {
   string instance_id = 1;
   ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
-  SchedulingInfo scheduling_info = 4;
 }
 
 message CreateInstanceResponse {
