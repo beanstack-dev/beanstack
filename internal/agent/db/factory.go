@@ -7,7 +7,6 @@ import (
 
 type Factory interface {
 	NewDbContext(ctx context.Context) (Context, error)
-	SaveChanges(ctx context.Context) error
 }
 
 type factory struct {
@@ -31,21 +30,4 @@ func (s *factory) NewDbContext(ctx context.Context) (Context, error) {
 		s.tx = tx
 	}
 	return s.tx, nil
-}
-
-func (s *factory) SaveChanges(ctx context.Context) error {
-	if s.tx != nil {
-		err := s.tx.Commit(ctx)
-
-		if err != nil {
-			err = s.tx.Rollback()
-			if err != nil {
-				return fmt.Errorf("failed to rollback transaction: %w", err)
-			}
-
-			return fmt.Errorf("failed to commit transaction: %w", err)
-		}
-	}
-
-	return nil
 }

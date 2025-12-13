@@ -27,31 +27,31 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	tx, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	cluster, err := tx.Cluster().FirstOrNil(ctx, repositories.NewClusterFilter())
+	cluster, err := dbContext.Cluster().FirstOrNil(ctx, repositories.NewClusterFilter())
 	if err != nil {
 		return nil, fmt.Errorf("checking if cluster exists: %w", err)
 	}
 
 	if cluster == nil {
 		cluster = repositories.NewCluster(req.ControlPlaneAddress)
-		err = tx.Cluster().Insert(ctx, cluster)
+		err = dbContext.Cluster().Insert(ctx, cluster)
 		if err != nil {
 			return nil, fmt.Errorf("inserting cluster: %w", err)
 		}
 	} else {
 		cluster.SetAddress(req.ControlPlaneAddress)
-		err = tx.Cluster().Update(ctx, cluster)
+		err = dbContext.Cluster().Update(ctx, cluster)
 		if err != nil {
 			return nil, fmt.Errorf("updating cluster: %w", err)
 		}
 	}
 
-	err = dbFactory.SaveChanges(ctx)
+	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}

@@ -26,7 +26,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	tx, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
@@ -37,12 +37,12 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		req.MachineSpec.RamBytes,
 		req.MachineSpec.DiskBytes,
 	)
-	err = tx.Instances().Insert(ctx, instance)
+	err = dbContext.Instances().Insert(ctx, instance)
 	if err != nil {
 		return nil, fmt.Errorf("inserting instance: %w", err)
 	}
 
-	err = dbFactory.SaveChanges(ctx)
+	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
@@ -54,13 +54,13 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.D
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	tx, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
-	instance, err := tx.Instances().FirstOrNil(ctx, instanceFilter)
+	instance, err := dbContext.Instances().FirstOrNil(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}

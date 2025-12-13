@@ -47,7 +47,7 @@ func (t *Context) Instances() repositories.InstanceRepository {
 	return t.instances
 }
 
-func (t *Context) Commit(_ context.Context) error {
+func (t *Context) SaveChanges(_ context.Context) error {
 	tx, err := t.db.Begin()
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
@@ -103,8 +103,4 @@ func (t *Context) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
 	default:
 		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
 	}
-}
-
-func (t *Context) Rollback() error {
-	return nil
 }

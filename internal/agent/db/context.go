@@ -9,6 +9,5 @@ type Context interface {
 	Cluster() repositories.ClusterRepository
 	Instances() repositories.InstanceRepository
 
-	Commit(ctx context.Context) error
-	Rollback() error
+	SaveChanges(ctx context.Context) error
 }
