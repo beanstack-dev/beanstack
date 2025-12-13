@@ -15,7 +15,7 @@ func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, err
 		return nil, fmt.Errorf("connecting to database: %w", err)
 	}
 
-	ioc.RegisterTransient(dc, func(_ *ioc.DependencyProvider) db.Factory {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) db.Factory {
 		return db.NewDbFactory(dbConnection)
 	})
 
