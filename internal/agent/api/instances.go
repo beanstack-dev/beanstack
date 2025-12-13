@@ -21,6 +21,8 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 }
 
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.CreateInstanceRequest) (*proto.CreateInstanceResponse, error) {
+	// TODO: check if we have the resources required
+
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -38,6 +40,11 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 	err = tx.Instances().Insert(ctx, instance)
 	if err != nil {
 		return nil, fmt.Errorf("inserting instance: %w", err)
+	}
+
+	err = dbFactory.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	return &proto.CreateInstanceResponse{}, nil

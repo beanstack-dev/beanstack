@@ -4,7 +4,6 @@ import (
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/db/sqlite"
-	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
@@ -18,9 +17,6 @@ func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, err
 
 	ioc.RegisterScoped(dc, func(_ *ioc.DependencyProvider) db.Factory {
 		return db.NewDbFactory(dbConnection)
-	})
-	ioc.RegisterCloseHandler(dc, func(factory db.Factory) error {
-		return factory.Close(context.Background())
 	})
 
 	return dbConnection, nil

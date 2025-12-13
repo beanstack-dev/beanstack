@@ -25,8 +25,9 @@ func NewNodeServiceServer() *NodeServiceServer {
 
 func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClusterRequest) (*proto.JoinClusterResponse, error) {
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	tx, err := ioc.GetDependency[db.Factory](scope).GetTransaction(ctx)
+	tx, err := dbFactory.GetTransaction(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
@@ -48,6 +49,11 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 		if err != nil {
 			return nil, fmt.Errorf("updating cluster: %w", err)
 		}
+	}
+
+	err = dbFactory.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	machineId, err := os.ReadFile("/etc/machine-id")
