@@ -8,6 +8,10 @@ create table instances
     cpu_count int not null,
     ram_bytes bigint not null,
     disk_bytes bigint not null
+
+
 );
 
 -- +migrate Down
+
+drop table instances;

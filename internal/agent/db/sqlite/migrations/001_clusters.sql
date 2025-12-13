@@ -7,3 +7,5 @@ create table clusters(
 );
 
 -- +migrate Down
+
+drop table clusters;
