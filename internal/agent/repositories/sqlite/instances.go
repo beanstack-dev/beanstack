@@ -178,3 +178,54 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 	i.ClearChanges()
 	return nil
 }
+
+func (r *InstanceRepository) Update(_ context.Context, instance *repositories.Instance) error {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, instance))
+	return nil
+}
+
+func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.Instance) error {
+	if !instance.HasChanges() {
+		return nil
+	}
+
+	newVersion := instance.GetVersion().(int) + 1
+	mapped := mapInstance(instance)
+
+	s := sqlbuilder.Update("instances")
+	s.Where(s.Equal("id", mapped.id))
+
+	for _, field := range instance.GetChanges() {
+		switch field {
+		case repositories.InstanceStateChange:
+			s.SetMore(s.Assign("state", mapped.state))
+
+		default:
+			return fmt.Errorf("unsupported change: %s", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", newVersion))
+	s.Where(s.Equal("version", mapped.version))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	result, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("getting rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return repositories.ErrConcurrentUpdate
+	}
+
+	instance.SetVersion(newVersion)
+	instance.ClearChanges()
+	return nil
+}
