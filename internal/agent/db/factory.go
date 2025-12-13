@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-type Context interface {
+type Factory interface {
 	GetTransaction(ctx context.Context) (Transaction, error)
 	SaveChanges(ctx context.Context) error
 }
@@ -15,7 +15,7 @@ type factory struct {
 	tx Transaction
 }
 
-func NewDbFactory(db Database) Context {
+func NewDbFactory(db Database) Factory {
 	return &factory{
 		db: db,
 		tx: nil,

@@ -25,7 +25,7 @@ func NewNodeServiceServer() *NodeServiceServer {
 
 func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClusterRequest) (*proto.JoinClusterResponse, error) {
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
-	dbFactory := ioc.GetDependency[db.Context](scope)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	tx, err := dbFactory.GetTransaction(ctx)
 	if err != nil {
