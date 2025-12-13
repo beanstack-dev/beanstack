@@ -100,6 +100,9 @@ func (t *Context) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
 	case change.Added:
 		return t.instances.ExecuteInsert(tx, c.GetItem().(*repositories.Instance))
 
+	case change.Updated:
+		return t.instances.ExecuteUpdate(tx, c.GetItem().(*repositories.Instance))
+
 	default:
 		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
 	}
