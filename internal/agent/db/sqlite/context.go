@@ -16,7 +16,7 @@ const (
 	instanceType
 )
 
-type dbContext struct {
+type Context struct {
 	db            *sql.DB
 	changeTracker *change.Tracker
 
@@ -24,14 +24,14 @@ type dbContext struct {
 	instances *sqlite.InstanceRepository
 }
 
-func newTransaction(db *sql.DB) db.DbContext {
-	return &dbContext{
+func newTransaction(db *sql.DB) db.Context {
+	return &Context{
 		db:            db,
 		changeTracker: change.NewTracker(),
 	}
 }
 
-func (t *dbContext) Cluster() repositories.ClusterRepository {
+func (t *Context) Cluster() repositories.ClusterRepository {
 	if t.cluster == nil {
 		t.cluster = sqlite.NewSqliteClusterRepository(t.db, t.changeTracker, clusterType)
 	}
@@ -39,7 +39,7 @@ func (t *dbContext) Cluster() repositories.ClusterRepository {
 	return t.cluster
 }
 
-func (t *dbContext) Instances() repositories.InstanceRepository {
+func (t *Context) Instances() repositories.InstanceRepository {
 	if t.instances == nil {
 		t.instances = sqlite.NewSqliteInstanceRepository(t.db, t.changeTracker, instanceType)
 	}
@@ -47,7 +47,7 @@ func (t *dbContext) Instances() repositories.InstanceRepository {
 	return t.instances
 }
 
-func (t *dbContext) Commit(_ context.Context) error {
+func (t *Context) Commit(_ context.Context) error {
 	tx, err := t.db.Begin()
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
@@ -66,7 +66,7 @@ func (t *dbContext) Commit(_ context.Context) error {
 	return nil
 }
 
-func (t *dbContext) applyChange(tx *sql.Tx, c *change.Entry) error {
+func (t *Context) applyChange(tx *sql.Tx, c *change.Entry) error {
 	switch c.GetItemType() {
 	case clusterType:
 		return t.applyClusterChange(tx, c)
@@ -79,7 +79,7 @@ func (t *dbContext) applyChange(tx *sql.Tx, c *change.Entry) error {
 	}
 }
 
-func (t *dbContext) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
+func (t *Context) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.cluster.ExecuteInsert(tx, c.GetItem().(*repositories.Cluster))
@@ -95,7 +95,7 @@ func (t *dbContext) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
 	}
 }
 
-func (t *dbContext) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
+func (t *Context) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.instances.ExecuteInsert(tx, c.GetItem().(*repositories.Instance))
@@ -105,6 +105,6 @@ func (t *dbContext) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
 	}
 }
 
-func (t *dbContext) Rollback() error {
+func (t *Context) Rollback() error {
 	return nil
 }

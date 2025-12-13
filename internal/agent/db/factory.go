@@ -6,13 +6,13 @@ import (
 )
 
 type Factory interface {
-	NewDbContext(ctx context.Context) (DbContext, error)
+	NewDbContext(ctx context.Context) (Context, error)
 	SaveChanges(ctx context.Context) error
 }
 
 type factory struct {
 	db Database
-	tx DbContext
+	tx Context
 }
 
 func NewDbFactory(db Database) Factory {
@@ -22,7 +22,7 @@ func NewDbFactory(db Database) Factory {
 	}
 }
 
-func (s *factory) NewDbContext(ctx context.Context) (DbContext, error) {
+func (s *factory) NewDbContext(ctx context.Context) (Context, error) {
 	if s.tx == nil {
 		tx, err := s.db.Tx(ctx)
 		if err != nil {
