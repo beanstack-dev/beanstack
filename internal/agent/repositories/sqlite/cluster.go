@@ -149,14 +149,15 @@ func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) e
 	}
 
 	newVersion := c.GetVersion().(int) + 1
+	mapped := mapCluster(c)
 
 	s := sqlbuilder.Update("clusters")
-	s.Where(s.Equal("id", c.GetId()))
+	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range c.GetChanges() {
 		switch field {
 		case repositories.ClusterAddressChange:
-			s.SetMore(s.Assign("address", c.GetAddress()))
+			s.SetMore(s.Assign("address", mapped.address))
 
 		default:
 			return fmt.Errorf("unsupported change: %s", field)
@@ -164,7 +165,7 @@ func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) e
 	}
 
 	s.SetMore(s.Assign("version", newVersion))
-	s.Where(s.Equal("version", c.GetVersion()))
+	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.Build()
 	logging.Logger.Debugf("executing query: %s", query)
