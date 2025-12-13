@@ -6,7 +6,7 @@ import (
 )
 
 type Factory interface {
-	GetTransaction(ctx context.Context) (Transaction, error)
+	NewDbContext(ctx context.Context) (Transaction, error)
 	SaveChanges(ctx context.Context) error
 }
 
@@ -22,7 +22,7 @@ func NewDbFactory(db Database) Factory {
 	}
 }
 
-func (s *factory) GetTransaction(ctx context.Context) (Transaction, error) {
+func (s *factory) NewDbContext(ctx context.Context) (Transaction, error) {
 	if s.tx == nil {
 		tx, err := s.db.Tx(ctx)
 		if err != nil {
