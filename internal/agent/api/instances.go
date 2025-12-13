@@ -24,7 +24,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 	// TODO: check if we have the resources required
 
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
+	dbFactory := ioc.GetDependency[db.Context](scope)
 
 	tx, err := dbFactory.GetTransaction(ctx)
 	if err != nil {
@@ -52,7 +52,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.DeleteInstanceRequest) (*proto.DeleteInstanceResponse, error) {
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
+	dbFactory := ioc.GetDependency[db.Context](scope)
 
 	tx, err := dbFactory.GetTransaction(ctx)
 	if err != nil {
