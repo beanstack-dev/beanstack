@@ -1,12 +1,13 @@
 module beanstack
 
-go 1.25
+go 1.25.4
 
 require (
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/ceph/go-ceph v0.36.0
 	github.com/google/uuid v1.6.0
+	github.com/gwenya/qemu-driver v0.0.0-20251213135108-ea78d8d7b8f2
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/knadh/koanf/parsers/yaml v1.1.0
 	github.com/knadh/koanf/providers/env/v2 v2.0.0
@@ -16,7 +17,7 @@ require (
 	github.com/rqlite/rqlite-go-http v0.0.0-20251121133644-2cd6b123bd56
 	github.com/rubenv/sql-migrate v1.8.1
 	go.uber.org/zap v1.27.1
-	golang.org/x/sys v0.38.0
+	golang.org/x/sys v0.39.0
 	google.golang.org/grpc v1.77.0
 	google.golang.org/protobuf v1.36.10
 )
@@ -24,6 +25,8 @@ require (
 replace github.com/rqlite/rqlite-go-http => github.com/the127/rqlite-go-http v0.0.0-20251202004948-3df50cd85682
 
 require (
+	github.com/digitalocean/go-libvirt v0.0.0-20220804181439-8648fbde413e // indirect
+	github.com/digitalocean/go-qemu v0.0.0-20250212194115-ee9b0668d242 // indirect
 	github.com/fsnotify/fsnotify v1.9.0 // indirect
 	github.com/go-gorp/gorp/v3 v3.1.0 // indirect
 	github.com/go-viper/mapstructure/v2 v2.4.0 // indirect

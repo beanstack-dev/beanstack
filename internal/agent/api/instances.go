@@ -50,6 +50,8 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
+	// TODO: start the instance
+
 	return &proto.CreateInstanceResponse{}, nil
 }
 
