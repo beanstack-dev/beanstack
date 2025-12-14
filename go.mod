@@ -7,7 +7,7 @@ require (
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/ceph/go-ceph v0.36.0
 	github.com/google/uuid v1.6.0
-	github.com/gwenya/qemu-driver v0.0.0-20251213165106-b0d49cca782a
+	github.com/gwenya/qemu-driver v0.0.0-20251213174308-b38904bf29ed
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/knadh/koanf/parsers/yaml v1.1.0
 	github.com/knadh/koanf/providers/env/v2 v2.0.0
