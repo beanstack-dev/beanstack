@@ -3,9 +3,16 @@ package orchestration
 import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/utils/files"
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"fmt"
+	"io"
+	"net/http"
+	"os"
 	"path"
+	"strings"
 	"sync"
 
 	"github.com/google/uuid"
@@ -57,7 +64,7 @@ func (o *orchestrator) makeDriver(ctx context.Context, id uuid.UUID) (driver.Dri
 	config := driver.MachineConfiguration{
 		Id:                 id,
 		StoragePath:        path.Join(o.config.InstanceStorageDirectory, id.String()),
-		ImageSourcePath:    path.Join(o.config.ImageStorageDirectory, instance.GetImageHash()),
+		ImageSourcePath:    path.Join(o.config.ImageStorageDirectory, instance.GetImageHash()+".qcow2"),
 		FirmwareSourcePath: o.config.OvmfFirmwarePath,
 		NvramSourcePath:    o.config.OvmfVarsPath,
 		CpuCount:           instance.GetCpuCount(),
@@ -113,9 +120,12 @@ func (o *orchestrator) ReconcileInstance(ctx context.Context, id uuid.UUID) erro
 			// TODO: maybe rescale
 			return nil
 		} else if d.GetState() == driver.Stopped {
-			o.EnsureImage
+			err := o.ensureImage(instance.GetImageUrl(), instance.GetImageHash())
+			if err != nil {
+				return fmt.Errorf("ensuring image exists: %w", err)
+			}
 
-			err := d.Start()
+			err = d.Start()
 			if err != nil {
 				return fmt.Errorf("starting instance: %w", err)
 			}
@@ -144,5 +154,58 @@ func (o *orchestrator) ReconcileInstance(ctx context.Context, id uuid.UUID) erro
 		// TODO: figure out what to do
 		return nil
 	}
+}
 
+func (o *orchestrator) ensureImage(imageUrl string, imageHash string) error {
+	outputPath := path.Join(o.config.ImageStorageDirectory, imageHash+".qcow2")
+
+	exists, err := files.Exists(outputPath)
+	if err != nil {
+		return fmt.Errorf("checking if image exists: %w", err)
+	}
+
+	if exists {
+		return nil
+	}
+
+	tempFile, err := os.CreateTemp(o.config.ImageStorageDirectory, "temp-*")
+	if err != nil {
+		return err
+	}
+
+	defer tempFile.Close()
+
+	resp, err := http.Get(imageUrl)
+	if err != nil {
+		return fmt.Errorf("requesting image url: %w", err)
+	}
+
+	defer resp.Body.Close()
+
+	hasher := sha256.New()
+
+	teeReader := io.TeeReader(resp.Body, hasher)
+
+	_, err = io.Copy(tempFile, teeReader)
+	if err != nil {
+		return fmt.Errorf("downloading image: %w", err)
+	}
+
+	calculatedHash := hex.EncodeToString(hasher.Sum(nil))
+
+	if !strings.EqualFold(calculatedHash, imageHash) {
+		return fmt.Errorf("downloaded image hash doesn't match expected hash, got %s but expected %s", calculatedHash, imageHash)
+	}
+
+	err = tempFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing temp file: %w", err)
+	}
+
+	err = os.Rename(tempFile.Name(), outputPath)
+	if err != nil {
+		return fmt.Errorf("renaming temp file: %w", err)
+	}
+
+	return nil
 }
