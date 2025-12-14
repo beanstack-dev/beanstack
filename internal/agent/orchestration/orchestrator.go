@@ -13,24 +13,29 @@ import (
 )
 
 type Orchestrator interface {
+	ReconcileInstance(ctx context.Context, id uuid.UUID) error
 }
 
 type orchestrator struct {
 	dbContextFactory db.Factory
 	drivers          map[uuid.UUID]driver.Driver
 
-	ovmfFirmwarePath string
-	ovmfVarsPath     string
-
-	instanceStorageDirectory string
-	imageStorageDirectory    string
+	config OrchestratorConfiguration
 
 	mu sync.RWMutex
 }
 
-func NewOrchestrator(dbContextFactory db.Factory) Orchestrator {
+type OrchestratorConfiguration struct {
+	OvmfFirmwarePath         string
+	OvmfVarsPath             string
+	InstanceStorageDirectory string
+	ImageStorageDirectory    string
+}
+
+func NewOrchestrator(dbContextFactory db.Factory, config OrchestratorConfiguration) Orchestrator {
 	return &orchestrator{
 		dbContextFactory: dbContextFactory,
+		config:           config,
 		drivers:          make(map[uuid.UUID]driver.Driver),
 	}
 }
@@ -51,10 +56,10 @@ func (o *orchestrator) makeDriver(ctx context.Context, id uuid.UUID) (driver.Dri
 
 	config := driver.MachineConfiguration{
 		Id:                 id,
-		StoragePath:        path.Join(o.instanceStorageDirectory, id.String()),
-		ImageSourcePath:    path.Join(o.imageStorageDirectory, instance.GetImageHash()),
-		FirmwareSourcePath: o.ovmfFirmwarePath,
-		NvramSourcePath:    o.ovmfVarsPath,
+		StoragePath:        path.Join(o.config.InstanceStorageDirectory, id.String()),
+		ImageSourcePath:    path.Join(o.config.ImageStorageDirectory, instance.GetImageHash()),
+		FirmwareSourcePath: o.config.OvmfFirmwarePath,
+		NvramSourcePath:    o.config.OvmfVarsPath,
 		CpuCount:           instance.GetCpuCount(),
 		MemorySize:         instance.GetRamBytes(),
 		DiskSize:           instance.GetDiskBytes(),
@@ -79,40 +84,65 @@ func (o *orchestrator) makeDriver(ctx context.Context, id uuid.UUID) (driver.Dri
 	return d, nil
 }
 
-func (o *orchestrator) DoWhateverWithAnInstance(id uuid.UUID) {
+func (o *orchestrator) ReconcileInstance(ctx context.Context, id uuid.UUID) error {
 	o.mu.RLock()
 	d, ok := o.drivers[id]
 	o.mu.RUnlock()
-
-	ctx := context.TODO()
 
 	var err error
 
 	if !ok {
 		d, err = o.makeDriver(ctx, id)
 		if err != nil {
-			panic(err) // TODO: error handling
+			return fmt.Errorf("making driver: %w", err)
 		}
 	}
 
-	// if desired state == running
-	//	if instance is running
-	//	  maybe rescale
-	//	if not running
-	//	  start
-	// if desired state == stopped
-	//   if instance is running
-	//     stop
-	//   if not running
-	//     do nothing
-	// if desired state == deleted
-	//   delete
-	// if desired state == restarted
-	//   figure out later lmao
-
-	if d.IsRunning() {
-
-	} else {
-
+	dbContext, err := o.dbContextFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
 	}
+
+	instance, err := dbContext.Instances().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("finding instance: %w", err)
+	}
+
+	if instance.GetState() == repositories.InstanceStateRunning {
+		if d.GetState() == driver.Running {
+			// TODO: maybe rescale
+			return nil
+		} else if d.GetState() == driver.Stopped {
+			o.EnsureImage
+
+			err := d.Start()
+			if err != nil {
+				return fmt.Errorf("starting instance: %w", err)
+			}
+
+			return nil
+		} else {
+			// TODO: figure out what to do
+			return nil
+		}
+	} else if instance.GetState() == repositories.InstanceStateStopped {
+		if d.GetState() == driver.Running {
+			err := d.Stop()
+			if err != nil {
+				return fmt.Errorf("stopping instance: %w", err)
+			}
+
+			return nil
+		} else if d.GetState() == driver.Stopped {
+			// do nothing
+			return nil
+		} else {
+			// TODO: figure out what to do
+			return nil
+		}
+	} else {
+		// TODO: figure out what to do
+		return nil
+	}
+
 }

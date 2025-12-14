@@ -15,6 +15,7 @@ import (
 type Config struct {
 	RootDiskStoragePath string
 	Db                  DbConfig
+	Orchestrator        OrchestratorConfig
 }
 
 type DbMode string
@@ -30,6 +31,13 @@ type DbConfig struct {
 
 type SqliteConfig struct {
 	File string
+}
+
+type OrchestratorConfig struct {
+	OvmfFirmwarePath         string
+	OvmfVarsPath             string
+	InstanceStorageDirectory string
+	ImageStorageDirectory    string
 }
 
 var C Config
@@ -89,6 +97,11 @@ func setDefaults() error {
 		return fmt.Errorf("failed to set db defaults: %w", err)
 	}
 
+	err = setOrchestratorConfig()
+	if err != nil {
+		return fmt.Errorf("failed to set orchestrator config: %w", err)
+	}
+
 	return nil
 }
 
@@ -105,6 +118,46 @@ func setDbDefaults() error {
 func setSqliteDefaults() error {
 	if C.Db.Sqlite.File == "" {
 		C.Db.Sqlite.File = "beanstack.db"
+	}
+
+	return nil
+}
+
+func setOrchestratorConfig() error {
+	if C.Orchestrator.InstanceStorageDirectory == "" {
+		return fmt.Errorf("Orchestrator.InstanceStorageDirectory must be set")
+	}
+
+	if C.Orchestrator.ImageStorageDirectory == "" {
+		return fmt.Errorf("Orchestrator.ImageStorageDirectory must be set")
+	}
+
+	if args.IsDevelopment() {
+		err := os.MkdirAll(C.Orchestrator.InstanceStorageDirectory, 0755)
+		if err != nil {
+			return err
+		}
+
+		err = os.MkdirAll(C.Orchestrator.ImageStorageDirectory, 0755)
+		if err != nil {
+			return err
+		}
+	}
+
+	if C.Orchestrator.OvmfFirmwarePath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Orchestrator.OvmfFirmwarePath must be set in production")
+		}
+
+		C.Orchestrator.OvmfFirmwarePath = "/usr/share/edk2/ovmf/OVMF_CODE.fd"
+	}
+
+	if C.Orchestrator.OvmfVarsPath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Orchestrator.OvmfVarsPath must be set in production")
+		}
+
+		C.Orchestrator.OvmfVarsPath = "/usr/share/edk2/ovmf/OVMF_VARS.fd"
 	}
 
 	return nil

@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/orchestration"
 	"beanstack/internal/agent/repositories"
 	"context"
 	"fmt"
@@ -51,6 +52,15 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 	}
 
 	// TODO: start the instance
+
+	orchestrator := ioc.GetDependency[orchestration.Orchestrator](scope)
+
+	go func() {
+		err := orchestrator.ReconcileInstance(context.Background(), instance.GetId())
+		if err != nil {
+			fmt.Printf("failed to reconcile instance: %s\n", err)
+		}
+	}()
 
 	return &proto.CreateInstanceResponse{}, nil
 }
