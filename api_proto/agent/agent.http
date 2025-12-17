@@ -1,0 +1,30 @@
+GRPC localhost:4545/agent.InstanceService/CreateInstance
+
+{
+  "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337",
+  "image_info": {
+    "url": "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2",
+    "digest": "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
+  },
+  "machine_spec": {
+    "cpu_cores": "1",
+    "ram_bytes": 1073741824,
+    "disk_bytes": 10000000000
+  }
+}
+
+###
+
+GRPC localhost:4545/agent.InstanceService/StopInstance
+
+{
+  "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
+}
+
+###
+
+GRPC localhost:4545/agent.InstanceService/StartInstance
+
+{
+  "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
+}
