@@ -48,7 +48,7 @@ func NewInstance(
 	state InstanceState,
 ) *Instance {
 	return &Instance{
-		Base:      NewBase(),
+		Base:      NewBaseWithId(id),
 		List:      change.NewChanges[InstanceChange](),
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
