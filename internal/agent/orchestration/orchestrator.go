@@ -115,6 +115,13 @@ func (o *orchestrator) ReconcileInstance(ctx context.Context, id uuid.UUID) erro
 		return fmt.Errorf("finding instance: %w", err)
 	}
 
+	if instance.GetState() != repositories.InstanceStateDeleted && d.GetState() == driver.Uninitialized {
+		err := d.Create()
+		if err != nil {
+			return fmt.Errorf("creating instance: %w", err)
+		}
+	}
+
 	if instance.GetState() == repositories.InstanceStateRunning {
 		if d.GetState() == driver.Running {
 			// TODO: maybe rescale
