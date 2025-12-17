@@ -1,6 +1,6 @@
 syntax = 'proto3';
 
-option go_package="beanstack/api/agent";
+option go_package = "beanstack/api/agent";
 package agent;
 
 import "types/machinespec.proto";
@@ -23,6 +23,8 @@ message JoinClusterResponse {
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
   rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
+  rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
+  rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
 }
 
 message CreateInstanceRequest {
@@ -31,12 +33,22 @@ message CreateInstanceRequest {
   MachineSpec machine_spec = 3;
 }
 
-message CreateInstanceResponse {
-}
+message CreateInstanceResponse {}
 
 message DeleteInstanceRequest {
   string instance_id = 1;
 }
 
-message DeleteInstanceResponse {
+message DeleteInstanceResponse {}
+
+message StartInstanceRequest {
+  string instance_id = 1;
 }
+
+message StartInstanceResponse {}
+
+message StopInstanceRequest {
+  string instance_id = 1;
+}
+
+message StopInstanceResponse {}
