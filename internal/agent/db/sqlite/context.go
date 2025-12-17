@@ -55,14 +55,17 @@ func (t *Context) SaveChanges(_ context.Context) error {
 
 	changes := t.changeTracker.GetChanges()
 	for _, c := range changes {
-		err = t.applyChange(tx, c)
+		err := t.applyChange(tx, c)
+		if err != nil {
+			return fmt.Errorf("executing changes: %w", err)
+		}
 	}
 
 	err = tx.Commit()
 	if err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}
-
+	// TODO: clear changes?
 	return nil
 }
 
