@@ -165,6 +165,9 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 		mapped.cpuCount,
 		mapped.ramBytes,
 		mapped.diskBytes,
+		mapped.imageUrl,
+		mapped.imageHash,
+		mapped.state,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
