@@ -2,7 +2,6 @@ package db
 
 import (
 	"context"
-	"fmt"
 )
 
 type Factory interface {
@@ -11,23 +10,14 @@ type Factory interface {
 
 type factory struct {
 	db Database
-	tx Context
 }
 
 func NewDbFactory(db Database) Factory {
 	return &factory{
 		db: db,
-		tx: nil,
 	}
 }
 
 func (s *factory) NewDbContext(ctx context.Context) (Context, error) {
-	if s.tx == nil {
-		tx, err := s.db.Tx(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("failed to get transaction: %w", err)
-		}
-		s.tx = tx
-	}
-	return s.tx, nil
+	return s.db.Tx(ctx)
 }
