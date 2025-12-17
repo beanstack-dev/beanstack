@@ -48,9 +48,6 @@ func NewOrchestrator(dbContextFactory db.Factory, config OrchestratorConfigurati
 }
 
 func (o *orchestrator) makeDriver(ctx context.Context, id uuid.UUID) (driver.Driver, error) {
-	o.mu.Lock()
-	defer o.mu.Unlock()
-
 	dbContext, err := o.dbContextFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
