@@ -113,7 +113,17 @@ func (o *orchestrator) ReconcileInstance(ctx context.Context, id uuid.UUID) erro
 	}
 
 	if instance.GetState() != repositories.InstanceStateDeleted && d.GetState() == driver.Uninitialized {
-		err := d.Create()
+		err := o.ensureImage(instance.GetImageUrl(), instance.GetImageHash())
+		if err != nil {
+			return fmt.Errorf("ensuring image exists: %w", err)
+		}
+
+		err = os.MkdirAll(path.Join(o.config.InstanceStorageDirectory, id.String()), os.ModePerm)
+		if err != nil {
+			return fmt.Errorf("creating instance storage directory: %w", err)
+		}
+
+		err = d.Create()
 		if err != nil {
 			return fmt.Errorf("creating instance: %w", err)
 		}
@@ -124,11 +134,6 @@ func (o *orchestrator) ReconcileInstance(ctx context.Context, id uuid.UUID) erro
 			// TODO: maybe rescale
 			return nil
 		} else if d.GetState() == driver.Stopped {
-			err := o.ensureImage(instance.GetImageUrl(), instance.GetImageHash())
-			if err != nil {
-				return fmt.Errorf("ensuring image exists: %w", err)
-			}
-
 			err = d.Start()
 			if err != nil {
 				return fmt.Errorf("starting instance: %w", err)
