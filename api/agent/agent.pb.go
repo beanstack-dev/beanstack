@@ -128,6 +128,7 @@ type CreateInstanceRequest struct {
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	ImageInfo     *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	Networks      []*types.NetworkInfo   `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -179,6 +180,13 @@ func (x *CreateInstanceRequest) GetImageInfo() *types.ImageInfo {
 func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
 	if x != nil {
 		return x.MachineSpec
+	}
+	return nil
+}
+
+func (x *CreateInstanceRequest) GetNetworks() []*types.NetworkInfo {
+	if x != nil {
+		return x.Networks
 	}
 	return nil
 }
@@ -463,21 +471,22 @@ var File_agent_agent_proto protoreflect.FileDescriptor
 
 const file_agent_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x11agent/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\"H\n" +
+	"\x11agent/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x17types/networkinfo.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"y\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\x94\x01\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xbe\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
 	"\n" +
 	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
-	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\"\x18\n" +
+	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12(\n" +
+	"\bnetworks\x18\x04 \x03(\v2\f.NetworkInfoR\bnetworks\"\x18\n" +
 	"\x16CreateInstanceResponse\"8\n" +
 	"\x15DeleteInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
@@ -525,26 +534,28 @@ var file_agent_agent_proto_goTypes = []any{
 	(*StopInstanceResponse)(nil),   // 9: agent.StopInstanceResponse
 	(*types.MachineSpec)(nil),      // 10: MachineSpec
 	(*types.ImageInfo)(nil),        // 11: ImageInfo
+	(*types.NetworkInfo)(nil),      // 12: NetworkInfo
 }
 var file_agent_agent_proto_depIdxs = []int32{
 	10, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
 	11, // 1: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
 	10, // 2: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	0,  // 3: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	2,  // 4: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
-	4,  // 5: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
-	6,  // 6: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
-	8,  // 7: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
-	1,  // 8: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	3,  // 9: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
-	5,  // 10: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
-	7,  // 11: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
-	9,  // 12: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
-	8,  // [8:13] is the sub-list for method output_type
-	3,  // [3:8] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	12, // 3: agent.CreateInstanceRequest.networks:type_name -> NetworkInfo
+	0,  // 4: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
+	2,  // 5: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
+	4,  // 6: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
+	6,  // 7: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
+	8,  // 8: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
+	1,  // 9: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	3,  // 10: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
+	5,  // 11: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
+	7,  // 12: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
+	9,  // 13: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
+	9,  // [9:14] is the sub-list for method output_type
+	4,  // [4:9] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_agent_agent_proto_init() }

@@ -10,7 +10,17 @@ GRPC localhost:4545/agent.InstanceService/CreateInstance
     "cpu_cores": "1",
     "ram_bytes": 1073741824,
     "disk_bytes": 10000000000
-  }
+  },
+  "networks": [
+    {
+      "vni": 123,
+      "mac_address": "ca:a0:b6:26:be:56"
+    },
+    {
+      "vni": 234,
+      "mac_address": "f6:60:fc:a0:22:40"
+    }
+  ]
 }
 
 ###

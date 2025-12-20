@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/orchestration"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/utils/random"
 	"context"
 	"errors"
 	"fmt"
@@ -33,14 +34,45 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
+	instanceId := uuid.MustParse(req.GetInstanceId())
+
+	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+
+	for _, networkInfo := range req.GetNetworks() {
+		vni := int(networkInfo.GetVni())
+		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithVni(vni))
+		if err != nil {
+			return nil, fmt.Errorf("getting network %d from database: %w", vni, err)
+		}
+
+		if network == nil {
+			network = repositories.NewNetwork(vni, fmt.Sprintf("br_%d", vni))
+			err := dbContext.Networks().Insert(ctx, network)
+			if err != nil {
+				return nil, fmt.Errorf("inserting network: %w", err)
+			}
+		}
+
+		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
+
+		networkAdapter := repositories.NewNetworkAdapter(instanceId, network.GetId(), adapterName, networkInfo.GetMacAddress())
+
+		err = dbContext.NetworkAdapters().Insert(ctx, networkAdapter)
+		if err != nil {
+			return nil, fmt.Errorf("inserting network adapter: %w", err)
+		}
+
+		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
+	}
+
 	instance := repositories.NewInstance(
-		uuid.MustParse(req.GetInstanceId()),
+		instanceId,
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
-		[]uuid.UUID{},
+		networkAdapterIds,
 		repositories.InstanceStateRunning,
 	)
 	err = dbContext.Instances().Insert(ctx, instance)
