@@ -12,6 +12,8 @@ create table instances
     image_url text not null,
     image_hash text not null,
 
+    network_order text not null,
+
     state text not null
 );
 

@@ -8,6 +8,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/huandu/go-sqlbuilder"
@@ -23,6 +24,8 @@ type instance struct {
 	imageUrl  string
 	imageHash string
 
+	networkOrder string
+
 	state string
 }
 
@@ -35,6 +38,7 @@ func (i *instance) scan(row *sql.Row) error {
 		&i.diskBytes,
 		&i.imageUrl,
 		&i.imageHash,
+		&i.networkOrder,
 		&i.state,
 	)
 
@@ -46,24 +50,40 @@ func (i *instance) scan(row *sql.Row) error {
 }
 
 func mapInstance(i *repositories.Instance) *instance {
+	networkOrderIds := make([]string, 0, len(i.GetNetworkOrder()))
+	for _, id := range i.GetNetworkOrder() {
+		networkOrderIds = append(networkOrderIds, id.String())
+	}
+
+	networkOrder := strings.Join(networkOrderIds, ",")
+
 	return &instance{
-		sqliteBase: mapBase(i.Base),
-		cpuCount:   i.GetCpuCount(),
-		ramBytes:   i.GetRamBytes(),
-		diskBytes:  i.GetDiskBytes(),
-		imageUrl:   i.GetImageUrl(),
-		imageHash:  i.GetImageHash(),
-		state:      string(i.GetState()),
+		sqliteBase:   mapBase(i.Base),
+		cpuCount:     i.GetCpuCount(),
+		ramBytes:     i.GetRamBytes(),
+		diskBytes:    i.GetDiskBytes(),
+		imageUrl:     i.GetImageUrl(),
+		imageHash:    i.GetImageHash(),
+		networkOrder: networkOrder,
+		state:        string(i.GetState()),
 	}
 }
 
 func (i *instance) Map() *repositories.Instance {
+	networkOrderParts := strings.Split(i.networkOrder, ",")
+
+	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
+	for _, part := range networkOrderParts {
+		networkOrder = append(networkOrder, uuid.MustParse(part))
+	}
+
 	return repositories.NewInstanceFromDB(
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
 		i.imageUrl,
 		i.imageHash,
+		networkOrder,
 		repositories.InstanceState(i.state),
 		i.MapBase(),
 	)
@@ -92,6 +112,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"disk_bytes",
 		"image_url",
 		"image_hash",
+		"network_order",
 		"state",
 	).From("instances")
 
@@ -157,6 +178,7 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 		"disk_bytes",
 		"image_url",
 		"image_hash",
+		"network_order",
 		"state",
 	)
 	s.Values(
@@ -167,6 +189,7 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 		mapped.diskBytes,
 		mapped.imageUrl,
 		mapped.imageHash,
+		mapped.networkOrder,
 		mapped.state,
 	)
 

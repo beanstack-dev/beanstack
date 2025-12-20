@@ -9,6 +9,7 @@ import (
 	"encoding/hex"
 	"fmt"
 	"io"
+	"net"
 	"net/http"
 	"os"
 	"path"
@@ -67,8 +68,10 @@ func (o *orchestrator) makeDriver(ctx context.Context, id uuid.UUID) (driver.Dri
 		CpuCount:           instance.GetCpuCount(),
 		MemorySize:         instance.GetRamBytes(),
 		DiskSize:           instance.GetDiskBytes(),
-		NetworkInterfaces:  nil,
-		Volumes:            nil,
+		NetworkInterfaces: []driver.NetworkInterface{
+			driver.NewTapNetworkInterface("test-tap", net.HardwareAddr{}),
+		},
+		Volumes: nil,
 	}
 
 	o.mu.Lock()

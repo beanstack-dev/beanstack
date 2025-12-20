@@ -35,6 +35,8 @@ type Instance struct {
 	imageUrl  string
 	imageHash string
 
+	networkOrder []uuid.UUID
+
 	state InstanceState
 }
 
@@ -45,17 +47,19 @@ func NewInstance(
 	diskBytes uint64,
 	imageUrl string,
 	imageHash string,
+	networkOrder []uuid.UUID,
 	state InstanceState,
 ) *Instance {
 	return &Instance{
-		Base:      NewBaseWithId(id),
-		List:      change.NewChanges[InstanceChange](),
-		cpuCount:  cpuCount,
-		ramBytes:  ramBytes,
-		diskBytes: diskBytes,
-		imageUrl:  imageUrl,
-		imageHash: imageHash,
-		state:     state,
+		Base:         NewBaseWithId(id),
+		List:         change.NewChanges[InstanceChange](),
+		cpuCount:     cpuCount,
+		ramBytes:     ramBytes,
+		diskBytes:    diskBytes,
+		imageUrl:     imageUrl,
+		imageHash:    imageHash,
+		networkOrder: networkOrder,
+		state:        state,
 	}
 }
 
@@ -65,18 +69,20 @@ func NewInstanceFromDB(
 	diskBytes uint64,
 	imageUrl string,
 	imageHash string,
+	networkOrder []uuid.UUID,
 	state InstanceState,
 	base Base,
 ) *Instance {
 	return &Instance{
-		Base:      base,
-		List:      change.NewChanges[InstanceChange](),
-		cpuCount:  cpuCount,
-		ramBytes:  ramBytes,
-		diskBytes: diskBytes,
-		imageUrl:  imageUrl,
-		imageHash: imageHash,
-		state:     state,
+		Base:         base,
+		List:         change.NewChanges[InstanceChange](),
+		cpuCount:     cpuCount,
+		ramBytes:     ramBytes,
+		diskBytes:    diskBytes,
+		imageUrl:     imageUrl,
+		imageHash:    imageHash,
+		networkOrder: networkOrder,
+		state:        state,
 	}
 }
 
@@ -98,6 +104,10 @@ func (i *Instance) GetImageUrl() string {
 
 func (i *Instance) GetImageHash() string {
 	return i.imageHash
+}
+
+func (i *Instance) GetNetworkOrder() []uuid.UUID {
+	return i.networkOrder
 }
 
 func (i *Instance) GetState() InstanceState {

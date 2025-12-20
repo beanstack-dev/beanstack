@@ -40,6 +40,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		req.GetMachineSpec().GetDiskBytes(),
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
+		[]uuid.UUID{},
 		repositories.InstanceStateRunning,
 	)
 	err = dbContext.Instances().Insert(ctx, instance)

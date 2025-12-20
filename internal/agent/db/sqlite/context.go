@@ -14,14 +14,18 @@ import (
 const (
 	clusterType = iota
 	instanceType
+	networkType
+	networkAdapterType
 )
 
 type Context struct {
 	db            *sql.DB
 	changeTracker *change.Tracker
 
-	cluster   *sqlite.ClusterRepository
-	instances *sqlite.InstanceRepository
+	cluster         *sqlite.ClusterRepository
+	instances       *sqlite.InstanceRepository
+	networks        *sqlite.NetworkRepository
+	networkAdapters *sqlite.NetworkAdapterRepository
 }
 
 func newTransaction(db *sql.DB) db.Context {
@@ -45,6 +49,22 @@ func (t *Context) Instances() repositories.InstanceRepository {
 	}
 
 	return t.instances
+}
+
+func (t *Context) Networks() repositories.NetworkRepository {
+	if t.networks == nil {
+		t.networks = sqlite.NewSqliteNetworkRepository(t.db, t.changeTracker, networkType)
+	}
+
+	return t.networks
+}
+
+func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
+	if t.networkAdapters == nil {
+		t.networkAdapters = sqlite.NewSqliteNetworkAdapterRepository(t.db, t.changeTracker, networkAdapterType)
+	}
+
+	return t.networkAdapters
 }
 
 func (t *Context) SaveChanges(_ context.Context) error {
@@ -77,6 +97,12 @@ func (t *Context) applyChange(tx *sql.Tx, c *change.Entry) error {
 	case instanceType:
 		return t.applyInstanceChange(tx, c)
 
+	case networkType:
+		return t.applyNetworkChange(tx, c)
+
+	case networkAdapterType:
+		return t.applyNetworkAdapterChange(tx, c)
+
 	default:
 		return fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -105,6 +131,26 @@ func (t *Context) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
 
 	case change.Updated:
 		return t.instances.ExecuteUpdate(tx, c.GetItem().(*repositories.Instance))
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) applyNetworkChange(tx *sql.Tx, c *change.Entry) error {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.networks.ExecuteInsert(tx, c.GetItem().(*repositories.Network))
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) applyNetworkAdapterChange(tx *sql.Tx, c *change.Entry) error {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.networkAdapters.ExecuteInsert(tx, c.GetItem().(*repositories.NetworkAdapter))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())

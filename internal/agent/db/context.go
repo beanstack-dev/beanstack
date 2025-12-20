@@ -8,6 +8,8 @@ import (
 type Context interface {
 	Cluster() repositories.ClusterRepository
 	Instances() repositories.InstanceRepository
+	Networks() repositories.NetworkRepository
+	NetworkAdapters() repositories.NetworkAdapterRepository
 
 	SaveChanges(ctx context.Context) error
 }
