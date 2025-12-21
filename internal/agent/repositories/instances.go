@@ -1,21 +1,13 @@
 package repositories
 
 import (
+	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
 
 	"github.com/google/uuid"
-)
-
-type InstanceState string
-
-const (
-	InstanceStateRunning  InstanceState = "running"
-	InstanceStateStopped  InstanceState = "stopped"
-	InstanceStateDeleted  InstanceState = "deleted"
-	InstanceStateRebooted InstanceState = "rebooted"
 )
 
 type InstanceChange int
@@ -37,7 +29,7 @@ type Instance struct {
 
 	networkOrder []uuid.UUID
 
-	state InstanceState
+	state types.InstanceState
 }
 
 func NewInstance(
@@ -48,7 +40,7 @@ func NewInstance(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
-	state InstanceState,
+	state types.InstanceState,
 ) *Instance {
 	return &Instance{
 		Base:         NewBaseWithId(id),
@@ -70,7 +62,7 @@ func NewInstanceFromDB(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
-	state InstanceState,
+	state types.InstanceState,
 	base Base,
 ) *Instance {
 	return &Instance{
@@ -110,11 +102,11 @@ func (i *Instance) GetNetworkOrder() []uuid.UUID {
 	return i.networkOrder
 }
 
-func (i *Instance) GetState() InstanceState {
+func (i *Instance) GetState() types.InstanceState {
 	return i.state
 }
 
-func (i *Instance) SetState(state InstanceState) {
+func (i *Instance) SetState(state types.InstanceState) {
 	if state == i.state {
 		return
 	}

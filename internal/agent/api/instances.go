@@ -2,8 +2,8 @@ package api
 
 import (
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/orchestration"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
 	"errors"
@@ -73,7 +73,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
 		networkAdapterIds,
-		repositories.InstanceStateRunning,
+		types.InstanceStateRunning,
 	)
 	err = dbContext.Instances().Insert(ctx, instance)
 	if err != nil {
@@ -85,14 +85,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	orchestrator := ioc.GetDependency[orchestration.Orchestrator](scope)
-
-	go func() {
-		err := orchestrator.ReconcileInstance(context.Background(), instance.GetId())
-		if err != nil {
-			fmt.Printf("failed to reconcile instance: %s\n", err)
-		}
-	}()
+	// TODO: ensure the image is downloaded and call qemumanager.OrchestrateVM with all the VM info
 
 	return &proto.CreateInstanceResponse{}, nil
 }
@@ -133,7 +126,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.St
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instance.SetState(repositories.InstanceStateRunning)
+	instance.SetState(types.InstanceStateRunning)
 
 	err = dbContext.Instances().Update(ctx, instance)
 	if err != nil {
@@ -145,14 +138,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.St
 		return nil, fmt.Errorf("saving instance: %w", err)
 	}
 
-	orchestrator := ioc.GetDependency[orchestration.Orchestrator](scope)
-
-	go func() {
-		err := orchestrator.ReconcileInstance(context.Background(), instance.GetId())
-		if err != nil {
-			fmt.Printf("failed to reconcile instance: %s\n", err)
-		}
-	}()
+	// TODO: call qemumanager.OrchestrateVM with all the VM info
 
 	return &proto.StartInstanceResponse{}, nil
 }
@@ -171,7 +157,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instance.SetState(repositories.InstanceStateStopped)
+	instance.SetState(types.InstanceStateStopped)
 
 	err = dbContext.Instances().Update(ctx, instance)
 	if err != nil {
@@ -183,14 +169,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 		return nil, fmt.Errorf("saving dbcontext: %w", err)
 	}
 
-	orchestrator := ioc.GetDependency[orchestration.Orchestrator](scope)
-
-	go func() {
-		err := orchestrator.ReconcileInstance(context.Background(), instance.GetId())
-		if err != nil {
-			fmt.Printf("failed to reconcile instance: %s\n", err)
-		}
-	}()
+	// TODO: call qemumanager.OrchestrateVM with all the VM info
 
 	return &proto.StopInstanceResponse{}, nil
 }

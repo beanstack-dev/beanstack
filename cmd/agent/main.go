@@ -55,8 +55,6 @@ func main() {
 		logging.Logger.Panicf("failed to migrate database: %s", err)
 	}
 
-	setup.Orchestration(dc, config.C.Orchestrator)
-
 	dp := dc.BuildProvider()
 
 	err = api.StartGrpc(ctx, dp, "0.0.0.0", 4545)

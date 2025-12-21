@@ -1,8 +1,5 @@
-rootDiskStoragePath: ./rootDiskStoragePath
+imageStorageDirectory: /tmp/beanstack/images
 db:
   mode: sqlite
   sqlite:
     path: ./data.db
-orchestrator:
-  instanceStorageDirectory: /tmp/beanstack/instances
-  imageStorageDirectory: /tmp/beanstack/images

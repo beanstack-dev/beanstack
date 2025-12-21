@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/qemumanager/api"
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
+	"beanstack/internal/qemumanager/reconciler"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -24,7 +25,9 @@ func main() {
 		panic(fmt.Errorf("failed to initialize config: %w", err))
 	}
 
-	err = api.StartGrpc(ctx, "/tmp/qemumanager.sock")
+	reconciler.Init(config.C)
+
+	err = api.StartGrpc(ctx, args.SocketPath())
 	if err != nil {
 		panic(err)
 	}

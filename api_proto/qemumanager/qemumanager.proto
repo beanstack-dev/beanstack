@@ -1,6 +1,25 @@
 syntax = 'proto3';
+import "types/machinespec.proto";
 
-option go_package="beanstack/api/qemu";
+option go_package="beanstack/api/qemumanager";
 
-service QemuService {
+service QemuManager {
+  rpc ReconcileVM(ReconcileVMRequest) returns (ReconcileVMResponse);
 }
+
+message ReconcileVMRequest {
+  string id = 1;
+  MachineSpec spec = 2;
+  string image_id = 3;
+  repeated NetworkAdapterInfo networks = 4;
+  string state = 5;
+}
+
+message NetworkAdapterInfo {
+  string adapter_name = 1;
+  string mac_address = 2;
+  uint32 vni = 3;
+  string bridge_name = 4;
+}
+
+message ReconcileVMResponse {}

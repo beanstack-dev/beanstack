@@ -1,7 +1,7 @@
 package config
 
 import (
-	"beanstack/internal/agent/args"
+	"beanstack/internal/qemumanager/args"
 	"fmt"
 	"os"
 	"strings"
@@ -13,6 +13,10 @@ import (
 )
 
 type Config struct {
+	ImageStorageDirectory    string
+	InstanceStorageDirectory string
+	OvmfFirmwarePath         string
+	OvmfVarsPath             string
 }
 
 var C Config
@@ -63,5 +67,37 @@ func Init() error {
 }
 
 func setDefaults() error {
+
+	if C.OvmfFirmwarePath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("OvmfFirmwarePath must be set in production")
+		}
+
+		C.OvmfFirmwarePath = "/usr/share/edk2/ovmf/OVMF_CODE.fd"
+	}
+
+	if C.OvmfVarsPath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("OvmfVarsPath must be set in production")
+		}
+
+		C.OvmfVarsPath = "/usr/share/edk2/ovmf/OVMF_VARS.fd"
+	}
+
+	if C.InstanceStorageDirectory == "" {
+		return fmt.Errorf("InstanceStorageDirectory must be set")
+	}
+
+	if C.ImageStorageDirectory == "" {
+		return fmt.Errorf("ImageStorageDirectory must be set")
+	}
+
+	if args.IsDevelopment() {
+		err := os.MkdirAll(C.ImageStorageDirectory, 0755)
+		if err != nil {
+			return err
+		}
+	}
+
 	return nil
 }
