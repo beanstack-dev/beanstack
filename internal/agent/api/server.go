@@ -1,6 +1,7 @@
 package api
 
 import (
+	"beanstack/internal/utils"
 	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
@@ -26,7 +27,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 			scope := dp.NewScope()
-			defer scope.Close()
+			defer utils.PanicOnError(scope.Close)
 
 			ctx = context.WithValue(ctx, scopeKey, scope)
 
@@ -34,7 +35,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 		}),
 		grpc.StreamInterceptor(func(srv interface{}, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 			scope := dp.NewScope()
-			defer scope.Close()
+			defer utils.PanicOnError(scope.Close)
 
 			ctx = context.WithValue(stream.Context(), scopeKey, scope)
 

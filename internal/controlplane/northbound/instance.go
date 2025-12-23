@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/utils"
 	"context"
 	"fmt"
 
@@ -126,7 +127,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
 	innerScope := scope.NewScope()
-	defer innerScope.Close()
+	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 

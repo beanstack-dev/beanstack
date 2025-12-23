@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/utils"
 	"context"
 	"fmt"
 
@@ -79,7 +80,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating volume: %w", err)
 	}
 
-	defer image.Close()
+	defer utils.IgnoreError(image.Close)
 
 	return &northbound.CreateVolumeResponse{}, nil
 }
