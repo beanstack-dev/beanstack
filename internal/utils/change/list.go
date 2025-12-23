@@ -1,7 +1,7 @@
 package change
 
-// Changes is a generic type used to track changes in a model.
-// T must conform to the comparable constraint to ensure consistent behavior with map keys.
+// List is a generic type used to track changes in a model.
+// T must conform to the comparable constraint to ensure consistent behaviour with map keys.
 type List[T comparable] struct {
 	changes map[T]struct{}
 }
