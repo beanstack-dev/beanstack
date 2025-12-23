@@ -189,7 +189,7 @@ func (o *reconciler) run(ctx context.Context, request ReconcileInstanceRequest) 
 	}
 }
 
-func (o *reconciler) makeDriver(ctx context.Context, request ReconcileInstanceRequest) (driver.Driver, error) {
+func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequest) (driver.Driver, error) {
 	networkInterfaces := make([]driver.NetworkInterface, 0, len(request.Networks))
 	for _, network := range request.Networks {
 		networkInterfaces = append(networkInterfaces, driver.NewTapNetworkInterface(network.AdapterName, network.MacAddress))
