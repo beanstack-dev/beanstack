@@ -13,6 +13,7 @@ import (
 )
 
 type Config struct {
+	SocketPath               string
 	ImageStorageDirectory    string
 	InstanceStorageDirectory string
 	OvmfFirmwarePath         string
@@ -92,11 +93,8 @@ func setDefaults() error {
 		return fmt.Errorf("ImageStorageDirectory must be set")
 	}
 
-	if args.IsDevelopment() {
-		err := os.MkdirAll(C.ImageStorageDirectory, 0755)
-		if err != nil {
-			return err
-		}
+	if C.SocketPath == "" {
+		return fmt.Errorf("SocketPath must be set")
 	}
 
 	return nil
