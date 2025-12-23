@@ -1,2 +1,3 @@
 imageStorageDirectory: /tmp/beanstack/images
 instanceStorageDirectory: /tmp/beanstack/instances
+socketPath: /tmp/beanstack/qemumanager.sock

@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"context"
@@ -84,7 +85,7 @@ func (i *instance) Map() *repositories.Instance {
 		i.imageUrl,
 		i.imageHash,
 		networkOrder,
-		repositories.InstanceState(i.state),
+		types.InstanceState(i.state),
 		i.MapBase(),
 	)
 }

@@ -1,18 +1,21 @@
 package reconciler
 
 import (
-	"beanstack/internal/agent/db"
-	"beanstack/internal/qemumanager/config"
-	"beanstack/internal/shared/types"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"path"
 	"sync"
 
+	"beanstack/internal/agent/db"
+	"beanstack/internal/qemumanager/config"
+	"beanstack/internal/shared/types"
+
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
+	"github.com/vishvananda/netlink"
 )
 
 type ReconcileInstanceRequest struct {
@@ -114,6 +117,19 @@ func (o *reconciler) run(ctx context.Context, request ReconcileInstanceRequest) 
 		}
 	}
 
+	if request.State == types.InstanceStateDeleted {
+		// TODO: delete instance
+		// remove the TAP adapters of the instance
+		// remove the bridges of those adapters if they are now empty?
+	}
+
+	for _, network := range request.Networks {
+		err := o.configureNetworkAdapter(network, request.Id)
+		if err != nil {
+			return fmt.Errorf("configuring network adapter: %w", err)
+		}
+	}
+
 	if request.State != types.InstanceStateDeleted && d.GetState() == driver.Uninitialized {
 
 		// TODO: ensure the bridge exists, and the tap adapter exists and is joined on the bridge
@@ -207,4 +223,78 @@ func (o *reconciler) makeDriver(ctx context.Context, request ReconcileInstanceRe
 
 	o.drivers[request.Id] = d
 	return d, nil
+}
+
+func (o *reconciler) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
+	err := o.configureBridge(network.BridgeName, network.Vni)
+	if err != nil {
+		return fmt.Errorf("configuring bridge: %w", err)
+	}
+
+	_, err = netlink.LinkByName(network.AdapterName)
+	if err != nil {
+		var notFound netlink.LinkNotFoundError
+		if !errors.As(err, &notFound) {
+			return fmt.Errorf("getting tap: %w", err)
+		}
+
+		linkAttrs := netlink.NewLinkAttrs()
+		linkAttrs.Name = network.AdapterName
+		linkAttrs.Alias = fmt.Sprintf("network %d on VM %s", network.Vni, instanceId)
+		err := netlink.LinkAdd(&netlink.Tuntap{
+			LinkAttrs:  linkAttrs,
+			Mode:       netlink.TUNTAP_MODE_TAP,
+			Flags:      netlink.TUNTAP_MULTI_QUEUE_DEFAULTS,
+			NonPersist: false,
+		})
+		if err != nil {
+			return fmt.Errorf("creating tap: %w", err)
+		}
+	}
+
+	bridge, err := netlink.LinkByName(network.BridgeName)
+	if err != nil {
+		return fmt.Errorf("getting bridge: %w", err)
+	}
+
+	tap, err := netlink.LinkByName(network.AdapterName)
+	if err != nil {
+		return fmt.Errorf("getting tap: %w", err)
+	}
+
+	if tap.Attrs().MasterIndex != bridge.Attrs().Index {
+		err := netlink.LinkSetMaster(tap, bridge)
+		if err != nil {
+			return fmt.Errorf("error joining tap to bridge: %w", err)
+		}
+
+	}
+
+	return nil
+}
+
+func (o *reconciler) configureBridge(name string, vni int) error {
+	_, err := netlink.LinkByName(name)
+	if err != nil {
+		var notFound netlink.LinkNotFoundError
+		if !errors.As(err, &notFound) {
+			return fmt.Errorf("getting bridge: %w", err)
+		}
+
+		linkAttrs := netlink.NewLinkAttrs()
+		linkAttrs.Name = name
+		linkAttrs.Alias = fmt.Sprintf("network %d", vni)
+		linkAttrs.Flags |= net.FlagUp
+
+		err := netlink.LinkAdd(&netlink.Bridge{
+			LinkAttrs: linkAttrs,
+		})
+		if err != nil {
+			return fmt.Errorf("creating bridge: %w", err)
+		}
+	}
+
+	// TODO: ensure the vxlan device for the vni exists and is joined to the bridge
+
+	return nil
 }

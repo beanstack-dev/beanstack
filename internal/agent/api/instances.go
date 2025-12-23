@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
@@ -85,7 +86,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	// TODO: ensure the image is downloaded and call qemumanager.OrchestrateVM with all the VM info
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
+	r.ReconcileVM(instanceId)
 
 	return &proto.CreateInstanceResponse{}, nil
 }
@@ -106,8 +109,9 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.D
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	// TODO: implement deletion
-	_ = instance
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
+	r.ReconcileVM(instance.GetId())
 
 	return &proto.DeleteInstanceResponse{}, nil
 }
@@ -138,7 +142,9 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.St
 		return nil, fmt.Errorf("saving instance: %w", err)
 	}
 
-	// TODO: call qemumanager.OrchestrateVM with all the VM info
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
+	r.ReconcileVM(instance.GetId())
 
 	return &proto.StartInstanceResponse{}, nil
 }
@@ -169,7 +175,9 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 		return nil, fmt.Errorf("saving dbcontext: %w", err)
 	}
 
-	// TODO: call qemumanager.OrchestrateVM with all the VM info
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
+	r.ReconcileVM(instance.GetId())
 
 	return &proto.StopInstanceResponse{}, nil
 }

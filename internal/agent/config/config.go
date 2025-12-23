@@ -13,8 +13,10 @@ import (
 )
 
 type Config struct {
-	ImageStorageDirectory string
-	Db                    DbConfig
+	ImageStorageDirectory     string
+	ImageTempStorageDirectory string
+	QemuManagerSocketPath     string
+	Db                        DbConfig
 }
 
 type DbMode string
@@ -84,8 +86,17 @@ func setDefaults() error {
 		return fmt.Errorf("ImageStorageDirectory must be set")
 	}
 
+	if C.ImageTempStorageDirectory == "" {
+		return fmt.Errorf("ImageTempStorageDirectory must be set")
+	}
+
 	if args.IsDevelopment() {
 		err := os.MkdirAll(C.ImageStorageDirectory, 0755)
+		if err != nil {
+			return err
+		}
+
+		err = os.MkdirAll(C.ImageTempStorageDirectory, 0755)
 		if err != nil {
 			return err
 		}

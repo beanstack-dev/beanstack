@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/qemumanager/reconciler"
+	"beanstack/internal/utils/files"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -27,7 +28,16 @@ func main() {
 
 	reconciler.Init(config.C)
 
-	err = api.StartGrpc(ctx, args.SocketPath())
+	exists, err := files.Exists(config.C.SocketPath)
+	if err != nil {
+		panic(err)
+	}
+
+	if exists {
+		panic(fmt.Errorf("socket path %s exists already", config.C.SocketPath))
+	}
+
+	err = api.StartGrpc(ctx, config.C.SocketPath)
 	if err != nil {
 		panic(err)
 	}
