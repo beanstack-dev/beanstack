@@ -58,7 +58,7 @@ func NewSqliteClusterRepository(db *sql.DB, changeTracker *change.Tracker, itemT
 	}
 }
 
-func (r *ClusterRepository) selectQuery(filter *repositories.ClusterFilter) *sqlbuilder.SelectBuilder {
+func (r *ClusterRepository) selectQuery(_ *repositories.ClusterFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 		"address",
