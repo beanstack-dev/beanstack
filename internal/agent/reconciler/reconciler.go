@@ -88,10 +88,11 @@ loop:
 		}
 
 		networks = append(networks, &qemu.NetworkAdapterInfo{
-			AdapterName: adapter.GetAdapterName(),
-			MacAddress:  adapter.GetMacAddress(),
-			Vni:         uint32(network.GetVni()),
-			BridgeName:  network.GetBridgeName(),
+			AdapterName:      adapter.GetAdapterName(),
+			MacAddress:       adapter.GetMacAddress(),
+			Vni:              uint32(network.GetVni()),
+			BridgeName:       network.GetBridgeName(),
+			VxlanAdapterName: network.GetVxlanAdapterName(),
 		})
 
 	}
@@ -101,7 +102,7 @@ loop:
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	client := qemu.NewQemuManagerClient(conn)
+	client := qemu.NewQemuServiceClient(conn)
 
 	_, err = client.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
 		Id: instance.GetId().String(),

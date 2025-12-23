@@ -11,23 +11,26 @@ import (
 type Network struct {
 	Base
 
-	vni        int
-	bridgeName string
+	vni              int
+	bridgeName       string
+	vxlanAdapterName string
 }
 
-func NewNetwork(vni int, bridgeName string) *Network {
+func NewNetwork(vni int, bridgeName string, vxlanAdapterName string) *Network {
 	return &Network{
-		Base:       NewBase(),
-		vni:        vni,
-		bridgeName: bridgeName,
+		Base:             NewBase(),
+		vni:              vni,
+		bridgeName:       bridgeName,
+		vxlanAdapterName: vxlanAdapterName,
 	}
 }
 
-func NewNetworkFromDB(vni int, bridgeName string, base Base) *Network {
+func NewNetworkFromDB(vni int, bridgeName string, vxlanAdapterName string, base Base) *Network {
 	return &Network{
-		Base:       base,
-		vni:        vni,
-		bridgeName: bridgeName,
+		Base:             base,
+		vni:              vni,
+		bridgeName:       bridgeName,
+		vxlanAdapterName: vxlanAdapterName,
 	}
 }
 
@@ -39,10 +42,15 @@ func (n *Network) GetBridgeName() string {
 	return n.bridgeName
 }
 
+func (n *Network) GetVxlanAdapterName() string {
+	return n.vxlanAdapterName
+}
+
 type NetworkFilter struct {
-	id         *uuid.UUID
-	vni        *int
-	bridgeName *string
+	id               *uuid.UUID
+	vni              *int
+	bridgeName       *string
+	vxlanAdapterName *string
 }
 
 func NewNetworkFilter() *NetworkFilter {
@@ -94,6 +102,20 @@ func (f *NetworkFilter) HasBridgeName() bool {
 
 func (f *NetworkFilter) GetBridgeName() string {
 	return pointer.DerefOrZero(f.bridgeName)
+}
+
+func (f *NetworkFilter) WithVxlanAdapterName(vxlanAdapterName string) *NetworkFilter {
+	result := f.clone()
+	result.vxlanAdapterName = &vxlanAdapterName
+	return result
+}
+
+func (f *NetworkFilter) HasVxlanAdapterName() bool {
+	return f.vxlanAdapterName != nil
+}
+
+func (f *NetworkFilter) GetVxlanAdapterName() string {
+	return pointer.DerefOrZero(f.vxlanAdapterName)
 }
 
 var ErrNetworkNotFound = errors.New("network not found")

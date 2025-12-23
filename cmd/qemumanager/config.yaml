@@ -1,3 +1,5 @@
 imageStorageDirectory: /tmp/beanstack/images
 instanceStorageDirectory: /tmp/beanstack/instances
 socketPath: /tmp/beanstack/qemumanager.sock
+vxlanPort: 4789
+vxlanSourceAddress: 192.168.2.138

@@ -96,13 +96,14 @@ func (x *ReconcileVMRequest) GetState() string {
 }
 
 type NetworkAdapterInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AdapterName   string                 `protobuf:"bytes,1,opt,name=adapter_name,json=adapterName,proto3" json:"adapter_name,omitempty"`
-	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
-	Vni           uint32                 `protobuf:"varint,3,opt,name=vni,proto3" json:"vni,omitempty"`
-	BridgeName    string                 `protobuf:"bytes,4,opt,name=bridge_name,json=bridgeName,proto3" json:"bridge_name,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	AdapterName      string                 `protobuf:"bytes,1,opt,name=adapter_name,json=adapterName,proto3" json:"adapter_name,omitempty"`
+	MacAddress       string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	Vni              uint32                 `protobuf:"varint,3,opt,name=vni,proto3" json:"vni,omitempty"`
+	BridgeName       string                 `protobuf:"bytes,4,opt,name=bridge_name,json=bridgeName,proto3" json:"bridge_name,omitempty"`
+	VxlanAdapterName string                 `protobuf:"bytes,5,opt,name=vxlan_adapter_name,json=vxlanAdapterName,proto3" json:"vxlan_adapter_name,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *NetworkAdapterInfo) Reset() {
@@ -163,6 +164,13 @@ func (x *NetworkAdapterInfo) GetBridgeName() string {
 	return ""
 }
 
+func (x *NetworkAdapterInfo) GetVxlanAdapterName() string {
+	if x != nil {
+		return x.VxlanAdapterName
+	}
+	return ""
+}
+
 type ReconcileVMResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -209,14 +217,15 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12\x19\n" +
 	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12/\n" +
 	"\bnetworks\x18\x04 \x03(\v2\x13.NetworkAdapterInfoR\bnetworks\x12\x14\n" +
-	"\x05state\x18\x05 \x01(\tR\x05state\"\x8b\x01\n" +
+	"\x05state\x18\x05 \x01(\tR\x05state\"\xb9\x01\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
 	"macAddress\x12\x10\n" +
 	"\x03vni\x18\x03 \x01(\rR\x03vni\x12\x1f\n" +
 	"\vbridge_name\x18\x04 \x01(\tR\n" +
-	"bridgeName\"\x15\n" +
+	"bridgeName\x12,\n" +
+	"\x12vxlan_adapter_name\x18\x05 \x01(\tR\x10vxlanAdapterName\"\x15\n" +
 	"\x13ReconcileVMResponse2G\n" +
 	"\vQemuService\x128\n" +
 	"\vReconcileVM\x12\x13.ReconcileVMRequest\x1a\x14.ReconcileVMResponseB\x1bZ\x19beanstack/api/qemumanagerb\x06proto3"

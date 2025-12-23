@@ -29,10 +29,11 @@ type ReconcileInstanceRequest struct {
 }
 
 type ReconcileInstanceRequestNetwork struct {
-	AdapterName string
-	MacAddress  net.HardwareAddr
-	Vni         int
-	BridgeName  string
+	AdapterName      string
+	MacAddress       net.HardwareAddr
+	Vni              int
+	BridgeName       string
+	VxlanAdapterName string
 }
 
 type Reconciler interface {
@@ -50,6 +51,8 @@ type reconciler struct {
 	imageStorageDirectory    string
 	ovmfFirmwarePath         string
 	ovmfVarsPath             string
+	vxlanSourceAddress       net.IP
+	vxlanPort                int
 
 	mu sync.RWMutex
 }
@@ -65,6 +68,8 @@ func Init(config config.Config) {
 		drivers:                  make(map[uuid.UUID]driver.Driver),
 		activeReconciliations:    make(map[uuid.UUID]*reconciliation),
 		scheduledReconciliations: make(map[uuid.UUID]ReconcileInstanceRequest),
+		vxlanPort:                config.VxlanPort,
+		vxlanSourceAddress:       net.ParseIP(config.VxlanSourceAddress),
 	}
 }
 
@@ -222,7 +227,7 @@ func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequ
 }
 
 func (o *reconciler) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
-	err := o.configureBridge(network.BridgeName, network.Vni)
+	err := o.configureVxlan(network.BridgeName, network.VxlanAdapterName, network.Vni)
 	if err != nil {
 		return fmt.Errorf("configuring bridge: %w", err)
 	}
@@ -269,8 +274,8 @@ func (o *reconciler) configureNetworkAdapter(network ReconcileInstanceRequestNet
 	return nil
 }
 
-func (o *reconciler) configureBridge(name string, vni int) error {
-	_, err := netlink.LinkByName(name)
+func (o *reconciler) configureVxlan(bridgeName string, vxlanName string, vni int) error {
+	_, err := netlink.LinkByName(bridgeName)
 	if err != nil {
 		var notFound netlink.LinkNotFoundError
 		if !errors.As(err, &notFound) {
@@ -278,8 +283,8 @@ func (o *reconciler) configureBridge(name string, vni int) error {
 		}
 
 		linkAttrs := netlink.NewLinkAttrs()
-		linkAttrs.Name = name
-		linkAttrs.Alias = fmt.Sprintf("network %d", vni)
+		linkAttrs.Name = bridgeName
+		linkAttrs.Alias = fmt.Sprintf("bridge for network %d", vni)
 		linkAttrs.Flags |= net.FlagUp
 
 		err := netlink.LinkAdd(&netlink.Bridge{
@@ -290,7 +295,45 @@ func (o *reconciler) configureBridge(name string, vni int) error {
 		}
 	}
 
-	// TODO: ensure the vxlan device for the vni exists and is joined to the bridge
+	_, err = netlink.LinkByName(vxlanName)
+	if err != nil {
+		var notFound netlink.LinkNotFoundError
+		if !errors.As(err, &notFound) {
+			return fmt.Errorf("getting vxlan adapter: %w", err)
+		}
+
+		linkAttrs := netlink.NewLinkAttrs()
+		linkAttrs.Name = vxlanName
+		linkAttrs.Alias = fmt.Sprintf("vxlan for network %d", vni)
+		linkAttrs.Flags |= net.FlagUp
+
+		err := netlink.LinkAdd(&netlink.Vxlan{
+			LinkAttrs: linkAttrs,
+			VxlanId:   vni,
+			SrcAddr:   o.vxlanSourceAddress,
+			Port:      o.vxlanPort,
+		})
+		if err != nil {
+			return fmt.Errorf("creating vxlan adapter: %w", err)
+		}
+	}
+
+	bridge, err := netlink.LinkByName(bridgeName)
+	if err != nil {
+		return fmt.Errorf("getting bridge: %w", err)
+	}
+
+	vxlan, err := netlink.LinkByName(vxlanName)
+	if err != nil {
+		return fmt.Errorf("getting tap: %w", err)
+	}
+
+	if vxlan.Attrs().MasterIndex != bridge.Attrs().Index {
+		err := netlink.LinkSetMaster(vxlan, bridge)
+		if err != nil {
+			return fmt.Errorf("error joining vxlan to bridge: %w", err)
+		}
+	}
 
 	return nil
 }

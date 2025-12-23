@@ -20,6 +20,7 @@ message NetworkAdapterInfo {
   string mac_address = 2;
   uint32 vni = 3;
   string bridge_name = 4;
+  string vxlan_adapter_name = 5;
 }
 
 message ReconcileVMResponse {}

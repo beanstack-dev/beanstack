@@ -28,10 +28,11 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		}
 
 		networks = append(networks, reconciler.ReconcileInstanceRequestNetwork{
-			AdapterName: network.GetAdapterName(),
-			MacAddress:  mac,
-			Vni:         int(network.GetVni()),
-			BridgeName:  network.GetBridgeName(),
+			AdapterName:      network.GetAdapterName(),
+			MacAddress:       mac,
+			Vni:              int(network.GetVni()),
+			BridgeName:       network.GetBridgeName(),
+			VxlanAdapterName: network.GetVxlanAdapterName(),
 		})
 	}
 

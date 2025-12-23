@@ -51,7 +51,7 @@ type UnsafeDhcpServiceServer interface {
 }
 
 func RegisterDhcpServiceServer(s grpc.ServiceRegistrar, srv DhcpServiceServer) {
-	// If the following call pancis, it indicates UnimplementedDhcpServiceServer was
+	// If the following call panics, it indicates UnimplementedDhcpServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -111,7 +111,7 @@ type UnsafeDnsServiceServer interface {
 }
 
 func RegisterDnsServiceServer(s grpc.ServiceRegistrar, srv DnsServiceServer) {
-	// If the following call pancis, it indicates UnimplementedDnsServiceServer was
+	// If the following call panics, it indicates UnimplementedDnsServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -171,7 +171,7 @@ type UnsafeMetadataServiceServer interface {
 }
 
 func RegisterMetadataServiceServer(s grpc.ServiceRegistrar, srv MetadataServiceServer) {
-	// If the following call pancis, it indicates UnimplementedMetadataServiceServer was
+	// If the following call panics, it indicates UnimplementedMetadataServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.

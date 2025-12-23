@@ -16,8 +16,9 @@ import (
 type network struct {
 	sqliteBase
 
-	vni        int
-	bridgeName string
+	vni              int
+	bridgeName       string
+	vxlanAdapterName string
 }
 
 func (n *network) scan(row *sql.Row) error {
@@ -26,6 +27,7 @@ func (n *network) scan(row *sql.Row) error {
 		&n.version,
 		&n.vni,
 		&n.bridgeName,
+		&n.vxlanAdapterName,
 	)
 
 	if err != nil {
@@ -37,9 +39,10 @@ func (n *network) scan(row *sql.Row) error {
 
 func mapNetwork(n *repositories.Network) *network {
 	return &network{
-		sqliteBase: mapBase(n.Base),
-		vni:        n.GetVni(),
-		bridgeName: n.GetBridgeName(),
+		sqliteBase:       mapBase(n.Base),
+		vni:              n.GetVni(),
+		bridgeName:       n.GetBridgeName(),
+		vxlanAdapterName: n.GetVxlanAdapterName(),
 	}
 }
 
@@ -47,6 +50,7 @@ func (n *network) Map() *repositories.Network {
 	return repositories.NewNetworkFromDB(
 		n.vni,
 		n.bridgeName,
+		n.vxlanAdapterName,
 		n.MapBase(),
 	)
 }
@@ -71,6 +75,7 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"version",
 		"vni",
 		"bridge_name",
+		"vxlan_adapter_name",
 	).From("networks")
 
 	if filter.HasId() {
@@ -83,6 +88,10 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 
 	if filter.HasBridgeName() {
 		s.Where(s.Equal("bridge_name", filter.GetBridgeName()))
+	}
+
+	if filter.HasVxlanAdapterName() {
+		s.Where(s.Equal("vxlan_adapter_name", filter.GetVxlanAdapterName()))
 	}
 
 	return s
@@ -145,12 +154,14 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 		"version",
 		"vni",
 		"bridge_name",
+		"vxlan_adapter_name",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.vni,
 		mapped.bridgeName,
+		mapped.vxlanAdapterName,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
