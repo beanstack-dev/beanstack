@@ -38,7 +38,7 @@ func main() {
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
-		logging.Logger.Panicf("failed to setup database: %w", err)
+		logging.Logger.Panicf("failed to setup database: %s", err)
 	}
 
 	// TODO: only leader
