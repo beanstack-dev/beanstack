@@ -5,12 +5,12 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
-	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"time"
 
+	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
 )
@@ -32,7 +32,7 @@ func main() {
 	dc := ioc.NewDependencyCollection()
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
-		return clock.NewClockService()
+		return clock.NewSystemClock()
 	})
 
 	err = setup.Reconciler(dc, config.C)

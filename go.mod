@@ -3,6 +3,7 @@ module beanstack
 go 1.25.4
 
 require (
+	github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/ceph/go-ceph v0.36.0

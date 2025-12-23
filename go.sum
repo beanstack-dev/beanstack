@@ -1,3 +1,5 @@
+github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b h1:sM4z/HKmzNtT8Dg6qHrQ50k7XXLYPzH0OwzjBy8zQNI=
+github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b/go.mod h1:9Dsq0v3wOZuFQF7Z42J9FnZlAb6U/p7iSU3dpEwhemA=
 github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859 h1:UvTsDCiQYxiEhbBfk1RxYV9zB/oA/V3FDC7/f5MMmTw=
 github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859/go.mod h1:c8VKvlL6+fblOI7zJqnhN5cg0rzU0w4WwJw0VgyhGjE=
 github.com/avast/retry-go v3.0.0+incompatible h1:4SOWQ7Qs+oroOTQOYnAHqelpCO0biHSxpiH9JdtuBj0=

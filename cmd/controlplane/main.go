@@ -6,12 +6,12 @@ import (
 	"beanstack/internal/controlplane/northbound"
 	"beanstack/internal/controlplane/setup"
 	"beanstack/internal/controlplane/southbound"
-	"beanstack/internal/utils/clock"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"time"
 
+	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
 )
@@ -33,7 +33,7 @@ func main() {
 	dc := ioc.NewDependencyCollection()
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
-		return clock.NewClockService()
+		return clock.NewSystemClock()
 	})
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
