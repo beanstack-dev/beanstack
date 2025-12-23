@@ -71,9 +71,9 @@ func (d *imageDownloader) CleanupTempDirectory() error {
 	for _, entry := range dir {
 		name := entry.Name()
 
-		// I think this might not be necessary, ReadDir doesn't seem to return . and ..
-		// but I don't know if that behaviour is guaranteed
-		// readdir in C does return them
+		// I think this might not be necessary; ReadDir doesn't seem to return '.' and '..'.
+		// But I don't know if that behaviour is guaranteed.
+		// Readdir in C does return them.
 		if name == "." || name == ".." {
 			continue
 		}
