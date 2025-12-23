@@ -6,14 +6,22 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 
 	"google.golang.org/grpc"
 )
 
 func StartGrpc(ctx context.Context, unixSocketPath string) error {
+	// if this function fails the program stops anyways
+	//goland:noinspection GoResourceLeak
 	listener, err := net.Listen("unix", unixSocketPath)
 	if err != nil {
 		return fmt.Errorf("starting listener: %w", err)
+	}
+
+	err = os.Chmod(unixSocketPath, 0777)
+	if err != nil {
+		return fmt.Errorf("setting permissions on socket: %w", err)
 	}
 
 	grpcServer := grpc.NewServer()
