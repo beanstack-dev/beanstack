@@ -1,20 +1,20 @@
 package change
 
-type ChangeType int
+type Type int
 
 const (
-	Added ChangeType = iota
+	Added Type = iota
 	Updated
 	Deleted
 )
 
 type Entry struct {
-	changeType ChangeType
+	changeType Type
 	itemType   int
 	item       any
 }
 
-func NewEntry(changeType ChangeType, itemType int, item any) *Entry {
+func NewEntry(changeType Type, itemType int, item any) *Entry {
 	return &Entry{
 		changeType: changeType,
 		itemType:   itemType,
@@ -22,7 +22,7 @@ func NewEntry(changeType ChangeType, itemType int, item any) *Entry {
 	}
 }
 
-func (e *Entry) GetChangeType() ChangeType {
+func (e *Entry) GetChangeType() Type {
 	return e.changeType
 }
 
