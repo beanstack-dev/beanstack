@@ -121,7 +121,7 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 	s.Limit(1)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %w", query)
+	logging.Logger.Debugf("executing query: %s", query)
 	row := r.db.QueryRowContext(ctx, query, params...)
 
 	a := &networkAdapter{}

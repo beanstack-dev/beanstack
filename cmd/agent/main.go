@@ -26,7 +26,7 @@ func main() {
 
 	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %w", err)
+		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
 	dc := ioc.NewDependencyCollection()

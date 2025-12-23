@@ -366,7 +366,7 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 			s.SetMore(s.Assign("disk_bytes_reserved", mapped.diskBytesReserved))
 
 		default:
-			return nil, fmt.Errorf("unknown change type: %s", field)
+			return nil, fmt.Errorf("unknown change type: %v", field)
 		}
 	}
 

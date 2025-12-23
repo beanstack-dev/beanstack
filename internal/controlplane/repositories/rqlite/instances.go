@@ -250,7 +250,7 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 			s.SetMore(s.Assign("reservation_status", mapped.reservationStatus))
 
 		default:
-			return nil, fmt.Errorf("unsupported change: %s", field)
+			return nil, fmt.Errorf("unsupported change: %v", field)
 		}
 	}
 

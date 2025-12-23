@@ -208,7 +208,7 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 			s.SetMore(s.Assign("attached_instance_id", mapped.attachedInstanceId))
 
 		default:
-			return nil, fmt.Errorf("unsupported change: %s", field)
+			return nil, fmt.Errorf("unsupported change: %v", field)
 		}
 	}
 

@@ -160,7 +160,7 @@ func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) e
 			s.SetMore(s.Assign("address", mapped.address))
 
 		default:
-			return fmt.Errorf("unsupported change: %s", field)
+			return fmt.Errorf("unsupported change: %v", field)
 		}
 	}
 

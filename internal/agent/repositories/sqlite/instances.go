@@ -229,7 +229,7 @@ func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.In
 			s.SetMore(s.Assign("state", mapped.state))
 
 		default:
-			return fmt.Errorf("unsupported change: %s", field)
+			return fmt.Errorf("unsupported change: %v", field)
 		}
 	}
 
