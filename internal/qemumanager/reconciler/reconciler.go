@@ -154,33 +154,29 @@ func (o *reconciler) run(ctx context.Context, request ReconcileInstanceRequest) 
 	}
 
 	if request.State == types.InstanceStateRunning {
-		if d.GetState() == driver.Running {
-			// TODO: maybe rescale
+		switch {
+		case d.GetState() == driver.Running:
 			return nil
-		} else if d.GetState() == driver.Stopped {
+		case d.GetState() == driver.Stopped:
 			err = d.Start()
 			if err != nil {
 				return fmt.Errorf("starting instance: %w", err)
 			}
-
 			return nil
-		} else {
-			// TODO: figure out what to do
+		default:
 			return nil
 		}
 	} else if request.State == types.InstanceStateStopped {
-		if d.GetState() == driver.Running {
+		switch {
+		case d.GetState() == driver.Running:
 			err := d.Stop()
 			if err != nil {
 				return fmt.Errorf("stopping instance: %w", err)
 			}
-
 			return nil
-		} else if d.GetState() == driver.Stopped {
-			// do nothing
+		case d.GetState() == driver.Stopped:
 			return nil
-		} else {
-			// TODO: figure out what to do
+		default:
 			return nil
 		}
 	} else {
