@@ -1,7 +1,8 @@
 package main
 
 import (
-	"beanstack/internal/agent/api"
+	"beanstack/internal/agent/api/management"
+	"beanstack/internal/agent/api/qemu"
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
@@ -62,10 +63,12 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	err = api.StartGrpc(ctx, dp, "0.0.0.0", 4545)
+	err = management.StartGrpc(ctx, dp, "0.0.0.0", 4545)
 	if err != nil {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
+
+	err = qemu.StartGrpc(ctx, dp, "TODO")
 
 	shutdown.Wait(cancel)
 }

@@ -1,7 +1,7 @@
-package api
+package management
 
 import (
-	proto "beanstack/api/agent"
+	proto "beanstack/api/agent/management"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"

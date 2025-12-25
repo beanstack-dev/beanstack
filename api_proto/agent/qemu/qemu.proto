@@ -1,0 +1,14 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/qemu";
+package qemu;
+
+service QemuService {
+  rpc NotifyAboutQemuManagerRestart(QemuManagerRestartedRequest) returns (QemuManagerRestartedResponse);
+}
+
+message QemuManagerRestartedRequest {
+}
+
+message QemuManagerRestartedResponse {
+}

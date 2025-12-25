@@ -1,4 +1,4 @@
-package api
+package management
 
 import (
 	"beanstack/internal/agent/db"
@@ -10,7 +10,7 @@ import (
 	"errors"
 	"fmt"
 
-	proto "beanstack/api/agent"
+	proto "beanstack/api/agent/management"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"

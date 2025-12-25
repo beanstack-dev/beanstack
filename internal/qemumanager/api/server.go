@@ -12,7 +12,7 @@ import (
 )
 
 func StartGrpc(ctx context.Context, unixSocketPath string) error {
-	// if this function fails the program stops anyways
+	// if this function fails, the program stops anyways
 	//goland:noinspection GoResourceLeak
 	listener, err := net.Listen("unix", unixSocketPath)
 	if err != nil {

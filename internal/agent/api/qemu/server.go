@@ -1,4 +1,4 @@
-package api
+package qemu
 
 import (
 	"beanstack/internal/utils"
@@ -6,8 +6,9 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 
-	proto "beanstack/api/agent"
+	proto "beanstack/api/agent/qemu"
 
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
@@ -16,12 +17,17 @@ import (
 
 const scopeKey = "scope"
 
-func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, port int) error {
-	addr := fmt.Sprintf("%s:%d", host, port)
-
-	listener, err := net.Listen("tcp", addr)
+func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, unixSocketPath string) error {
+	// if this function fails, the program stops anyways
+	//goland:noinspection GoResourceLeak
+	listener, err := net.Listen("unix", unixSocketPath)
 	if err != nil {
 		return fmt.Errorf("starting listener: %w", err)
+	}
+
+	err = os.Chmod(unixSocketPath, 0777)
+	if err != nil {
+		return fmt.Errorf("setting permissions on socket: %w", err)
 	}
 
 	grpcServer := grpc.NewServer(
@@ -44,8 +50,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	)
 	reflection.Register(grpcServer)
 
-	proto.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
-	proto.RegisterNodeServiceServer(grpcServer, NewNodeServiceServer())
+	proto.RegisterQemuServiceServer(grpcServer, NewQemuServiceServer())
 
 	go func() {
 		<-ctx.Done()
@@ -54,7 +59,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 	}()
 
 	go func() {
-		logging.Logger.Infof("grpc server started on %s", addr)
+		logging.Logger.Infof("grpc server started on unix:%s", unixSocketPath)
 		err = grpcServer.Serve(listener)
 		if err != nil {
 			panic(fmt.Errorf("grpc server failed: %w", err))
