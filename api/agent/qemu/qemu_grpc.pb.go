@@ -16,14 +16,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	QemuService_JoinCluster_FullMethodName = "/qemu.QemuService/JoinCluster"
+	QemuService_NotifyAboutQemuManagerRestart_FullMethodName = "/qemu.QemuService/NotifyAboutQemuManagerRestart"
 )
 
 // QemuServiceClient is the client API for QemuService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type QemuServiceClient interface {
-	JoinCluster(ctx context.Context, in *QemuManagerRestartedRequest, opts ...grpc.CallOption) (*QemuManagerRestartedResponse, error)
+	NotifyAboutQemuManagerRestart(ctx context.Context, in *QemuManagerRestartedRequest, opts ...grpc.CallOption) (*QemuManagerRestartedResponse, error)
 }
 
 type qemuServiceClient struct {
@@ -34,10 +34,10 @@ func NewQemuServiceClient(cc grpc.ClientConnInterface) QemuServiceClient {
 	return &qemuServiceClient{cc}
 }
 
-func (c *qemuServiceClient) JoinCluster(ctx context.Context, in *QemuManagerRestartedRequest, opts ...grpc.CallOption) (*QemuManagerRestartedResponse, error) {
+func (c *qemuServiceClient) NotifyAboutQemuManagerRestart(ctx context.Context, in *QemuManagerRestartedRequest, opts ...grpc.CallOption) (*QemuManagerRestartedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(QemuManagerRestartedResponse)
-	err := c.cc.Invoke(ctx, QemuService_JoinCluster_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, QemuService_NotifyAboutQemuManagerRestart_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +48,7 @@ func (c *qemuServiceClient) JoinCluster(ctx context.Context, in *QemuManagerRest
 // All implementations must embed UnimplementedQemuServiceServer
 // for forward compatibility.
 type QemuServiceServer interface {
-	JoinCluster(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error)
+	NotifyAboutQemuManagerRestart(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error)
 	mustEmbedUnimplementedQemuServiceServer()
 }
 
@@ -59,8 +59,8 @@ type QemuServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedQemuServiceServer struct{}
 
-func (UnimplementedQemuServiceServer) JoinCluster(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method JoinCluster not implemented")
+func (UnimplementedQemuServiceServer) NotifyAboutQemuManagerRestart(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method NotifyAboutQemuManagerRestart not implemented")
 }
 func (UnimplementedQemuServiceServer) mustEmbedUnimplementedQemuServiceServer() {}
 func (UnimplementedQemuServiceServer) testEmbeddedByValue()                     {}
@@ -83,20 +83,20 @@ func RegisterQemuServiceServer(s grpc.ServiceRegistrar, srv QemuServiceServer) {
 	s.RegisterService(&QemuService_ServiceDesc, srv)
 }
 
-func _QemuService_JoinCluster_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _QemuService_NotifyAboutQemuManagerRestart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(QemuManagerRestartedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(QemuServiceServer).JoinCluster(ctx, in)
+		return srv.(QemuServiceServer).NotifyAboutQemuManagerRestart(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: QemuService_JoinCluster_FullMethodName,
+		FullMethod: QemuService_NotifyAboutQemuManagerRestart_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QemuServiceServer).JoinCluster(ctx, req.(*QemuManagerRestartedRequest))
+		return srv.(QemuServiceServer).NotifyAboutQemuManagerRestart(ctx, req.(*QemuManagerRestartedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -109,8 +109,8 @@ var QemuService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*QemuServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "JoinCluster",
-			Handler:    _QemuService_JoinCluster_Handler,
+			MethodName: "NotifyAboutQemuManagerRestart",
+			Handler:    _QemuService_NotifyAboutQemuManagerRestart_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

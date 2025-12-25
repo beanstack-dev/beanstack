@@ -96,9 +96,9 @@ const file_agent_qemu_qemu_proto_rawDesc = "" +
 	"\n" +
 	"\x15agent/qemu/qemu.proto\x12\x04qemu\"\x1d\n" +
 	"\x1bQemuManagerRestartedRequest\"\x1e\n" +
-	"\x1cQemuManagerRestartedResponse2c\n" +
-	"\vQemuService\x12T\n" +
-	"\vJoinCluster\x12!.qemu.QemuManagerRestartedRequest\x1a\".qemu.QemuManagerRestartedResponseB\x1aZ\x18beanstack/api/agent/qemub\x06proto3"
+	"\x1cQemuManagerRestartedResponse2u\n" +
+	"\vQemuService\x12f\n" +
+	"\x1dNotifyAboutQemuManagerRestart\x12!.qemu.QemuManagerRestartedRequest\x1a\".qemu.QemuManagerRestartedResponseB\x1aZ\x18beanstack/api/agent/qemub\x06proto3"
 
 var (
 	file_agent_qemu_qemu_proto_rawDescOnce sync.Once
@@ -118,8 +118,8 @@ var file_agent_qemu_qemu_proto_goTypes = []any{
 	(*QemuManagerRestartedResponse)(nil), // 1: qemu.QemuManagerRestartedResponse
 }
 var file_agent_qemu_qemu_proto_depIdxs = []int32{
-	0, // 0: qemu.QemuService.JoinCluster:input_type -> qemu.QemuManagerRestartedRequest
-	1, // 1: qemu.QemuService.JoinCluster:output_type -> qemu.QemuManagerRestartedResponse
+	0, // 0: qemu.QemuService.NotifyAboutQemuManagerRestart:input_type -> qemu.QemuManagerRestartedRequest
+	1, // 1: qemu.QemuService.NotifyAboutQemuManagerRestart:output_type -> qemu.QemuManagerRestartedResponse
 	1, // [1:2] is the sub-list for method output_type
 	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
