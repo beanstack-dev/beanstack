@@ -23,7 +23,7 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.GetTransaction(ctx)
+	tx, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, err
 	}

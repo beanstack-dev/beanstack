@@ -4,6 +4,8 @@ import (
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/db/sqlite"
+	"beanstack/internal/utils/logging"
+	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
@@ -17,6 +19,24 @@ func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, err
 
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) db.Factory {
 		return db.NewDbFactory(dbConnection)
+	})
+
+	ioc.RegisterScoped(dc, func(dp *ioc.DependencyProvider) db.Context {
+		dbFactory := ioc.GetDependency[db.Factory](dp)
+		dbContext, err := dbFactory.NewDbContext(context.TODO())
+		if err != nil {
+			logging.Logger.Panicf("failed to create db context: %s", err)
+		}
+
+		return dbContext
+	})
+	ioc.RegisterCloseHandler(dc, func(dbContext db.Context) error {
+		err := dbContext.SaveChanges(context.TODO())
+		if err != nil {
+			return fmt.Errorf("saving dbcontext: %w", err)
+		}
+
+		return nil
 	})
 
 	return dbConnection, nil

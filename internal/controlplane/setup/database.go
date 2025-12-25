@@ -4,7 +4,6 @@ import (
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/db/rqlite"
-	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
@@ -16,12 +15,27 @@ func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, err
 		return nil, fmt.Errorf("connecting to database: %w", err)
 	}
 
-	ioc.RegisterScoped(dc, func(_ *ioc.DependencyProvider) db.Factory {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) db.Factory {
 		return db.NewDbFactory(dbConnection)
 	})
-	ioc.RegisterCloseHandler(dc, func(factory db.Factory) error {
-		return factory.Close(context.Background())
-	})
+
+	//ioc.RegisterScoped(dc, func(dp *ioc.DependencyProvider) db.Context {
+	//	dbFactory := ioc.GetDependency[db.Factory](dp)
+	//	dbContext, err := dbFactory.NewDbContext(context.TODO())
+	//	if err != nil {
+	//		logging.Logger.Panicf("failed to create db context: %s", err)
+	//	}
+	//
+	//	return dbContext
+	//})
+	//ioc.RegisterCloseHandler(dc, func(dbContext db.Context) error {
+	//	err := dbContext.SaveChanges(context.TODO())
+	//	if err != nil {
+	//		return fmt.Errorf("saving dbcontext: %w", err)
+	//	}
+	//
+	//	return nil
+	//})
 
 	return dbConnection, nil
 }
