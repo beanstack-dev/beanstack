@@ -2,7 +2,7 @@ package config
 
 import (
 	"beanstack/internal/agent/args"
-	"beanstack/internal/utils/confighelper"
+	"beanstack/internal/shared/confighelper"
 	"fmt"
 	"os"
 

@@ -2,7 +2,7 @@ package config
 
 import (
 	"beanstack/internal/controlplane/args"
-	"beanstack/internal/utils/confighelper"
+	"beanstack/internal/shared/confighelper"
 	"fmt"
 
 	"github.com/knadh/koanf/v2"
