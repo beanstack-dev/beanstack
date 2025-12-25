@@ -20,6 +20,7 @@ install-requirements:
 grpc-generate:
     rm -rf ./api/*
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/qemumanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/networkmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/management -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/qemu -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/bridge -name '*.proto') $(find ./api_proto/types -name '*.proto')

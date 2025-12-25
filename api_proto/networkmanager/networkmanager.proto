@@ -1,0 +1,6 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/networkmanager";
+
+service NetworkService {
+}
