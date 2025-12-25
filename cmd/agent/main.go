@@ -1,9 +1,7 @@
 package main
 
 import (
-	"beanstack/internal/agent/api/bridge"
 	"beanstack/internal/agent/api/management"
-	"beanstack/internal/agent/api/qemu"
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
@@ -69,7 +67,7 @@ func main() {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
-	err = qemu.StartGrpc(ctx, dp, "TODO")
+	/*err = qemu.StartGrpc(ctx, dp, "TODO")
 	if err != nil {
 		logging.Logger.Panicf("failed to start qemu grpc server: %s", err)
 	}
@@ -77,7 +75,7 @@ func main() {
 	err = bridge.StartGrpc(ctx, dp, "TODO2")
 	if err != nil {
 		logging.Logger.Panicf("failed to start bridge grpc server: %s", err)
-	}
+	}*/
 
 	shutdown.Wait(cancel)
 }
