@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/networkmanager/api"
 	"beanstack/internal/networkmanager/args"
 	"beanstack/internal/networkmanager/config"
 	"beanstack/internal/utils/logging"
@@ -9,7 +10,7 @@ import (
 )
 
 func main() {
-	_, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	args.Parse()
@@ -20,6 +21,11 @@ func main() {
 	err := config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
+	}
+
+	err = api.StartGrpc(ctx, config.C.SocketPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
 	shutdown.Wait(cancel)
