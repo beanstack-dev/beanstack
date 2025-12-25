@@ -6,7 +6,6 @@ import (
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"fmt"
 )
 
 func main() {
@@ -20,7 +19,7 @@ func main() {
 
 	err := config.Init()
 	if err != nil {
-		panic(fmt.Errorf("failed to initialize config: %w", err))
+		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
 	shutdown.Wait(cancel)

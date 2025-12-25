@@ -5,11 +5,9 @@ import (
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/qemumanager/reconciler"
-	"beanstack/internal/utils/files"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"fmt"
 )
 
 func main() {
@@ -23,14 +21,14 @@ func main() {
 
 	err := config.Init()
 	if err != nil {
-		panic(fmt.Errorf("failed to initialize config: %w", err))
+		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
 	reconciler.Init(config.C)
 
 	err = api.StartGrpc(ctx, config.C.SocketPath)
 	if err != nil {
-		panic(err)
+		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
 	shutdown.Wait(cancel)
