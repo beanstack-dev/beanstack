@@ -63,11 +63,11 @@ func setDefaults() error {
 
 	exists, err := files.Exists(C.SocketPath)
 	if err != nil {
-		panic(err)
+		return fmt.Errorf("checking socket path: %w", err)
 	}
 
 	if exists {
-		panic(fmt.Errorf("socket path %s exists already", C.SocketPath))
+		return fmt.Errorf("socket path %s exists already", C.SocketPath)
 	}
 
 	return nil

@@ -55,7 +55,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 		logging.Logger.Infof("grpc server started on %s", addr)
 		err = grpcServer.Serve(listener)
 		if err != nil {
-			panic(fmt.Errorf("grpc server failed: %w", err))
+			logging.Logger.Panicf("grpc server failed: %s", err)
 		}
 	}()
 

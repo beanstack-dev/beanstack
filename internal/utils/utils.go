@@ -1,6 +1,8 @@
 package utils
 
-import "fmt"
+import (
+	"beanstack/internal/utils/logging"
+)
 
 // IgnoreError runs a function that returns an error and discards the error without handling or logging it.
 func IgnoreError(f func() error) {
@@ -10,6 +12,6 @@ func IgnoreError(f func() error) {
 func PanicOnError(f func() error) {
 	err := f()
 	if err != nil {
-		panic(fmt.Errorf("encountered error: %w", err))
+		logging.Logger.Panicf("encountered error: %s", err)
 	}
 }

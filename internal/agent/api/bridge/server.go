@@ -64,7 +64,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, unixSocketPath s
 		logging.Logger.Infof("grpc server started on unix:%s", unixSocketPath)
 		err = grpcServer.Serve(listener)
 		if err != nil {
-			panic(fmt.Errorf("grpc server failed: %w", err))
+			logging.Logger.Panicf("grpc server failed: %s", err)
 		}
 	}()
 
