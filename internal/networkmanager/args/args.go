@@ -15,6 +15,7 @@ func IsProduction() bool {
 	return environment == "PRODUCTION"
 }
 
+//goland:noinspection GoUnusedExportedFunction
 func IsDevelopment() bool {
 	return !IsProduction()
 }
