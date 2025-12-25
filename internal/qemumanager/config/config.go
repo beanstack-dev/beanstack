@@ -3,6 +3,7 @@ package config
 import (
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/shared/confighelper"
+	"beanstack/internal/utils/files"
 	"fmt"
 
 	"github.com/knadh/koanf/v2"
@@ -58,6 +59,15 @@ func setDefaults() error {
 
 	if C.SocketPath == "" {
 		return fmt.Errorf("SocketPath must be set")
+	}
+
+	exists, err := files.Exists(C.SocketPath)
+	if err != nil {
+		panic(err)
+	}
+
+	if exists {
+		panic(fmt.Errorf("socket path %s exists already", C.SocketPath))
 	}
 
 	return nil

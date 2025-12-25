@@ -1,0 +1,45 @@
+package config
+
+import (
+	"beanstack/internal/qemumanager/args"
+	"beanstack/internal/shared/confighelper"
+	"beanstack/internal/utils/files"
+	"fmt"
+
+	"github.com/knadh/koanf/v2"
+)
+
+type Config struct {
+	SocketPath string
+}
+
+var C Config
+
+var k = koanf.New(".")
+
+func Init() error {
+	return confighelper.InitHelper(
+		k,
+		"BEANSTACK_NETWORKMANAGER_",
+		args.ConfigFilePath(),
+		&C,
+		setDefaults,
+	)
+}
+
+func setDefaults() error {
+	if C.SocketPath == "" {
+		return fmt.Errorf("SocketPath must be set")
+	}
+
+	exists, err := files.Exists(C.SocketPath)
+	if err != nil {
+		panic(err)
+	}
+
+	if exists {
+		panic(fmt.Errorf("socket path %s exists already", C.SocketPath))
+	}
+
+	return nil
+}

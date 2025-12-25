@@ -28,15 +28,6 @@ func main() {
 
 	reconciler.Init(config.C)
 
-	exists, err := files.Exists(config.C.SocketPath)
-	if err != nil {
-		panic(err)
-	}
-
-	if exists {
-		panic(fmt.Errorf("socket path %s exists already", config.C.SocketPath))
-	}
-
 	err = api.StartGrpc(ctx, config.C.SocketPath)
 	if err != nil {
 		panic(err)
