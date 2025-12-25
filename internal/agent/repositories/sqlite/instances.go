@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
 	"errors"
@@ -30,7 +31,7 @@ type instance struct {
 	state string
 }
 
-func (i *instance) scan(row *sql.Row) error {
+func (i *instance) scan(row scan.Row) error {
 	err := row.Scan(
 		&i.id,
 		&i.version,

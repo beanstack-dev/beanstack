@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
 	"errors"
@@ -17,7 +18,7 @@ type cluster struct {
 	address string
 }
 
-func (c *cluster) scan(row *sql.Row) error {
+func (c *cluster) scan(row scan.Row) error {
 	err := row.Scan(
 		&c.id,
 		&c.address,

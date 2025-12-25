@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
 	"errors"
@@ -21,7 +22,7 @@ type network struct {
 	vxlanAdapterName string
 }
 
-func (n *network) scan(row *sql.Row) error {
+func (n *network) scan(row scan.Row) error {
 	err := row.Scan(
 		&n.id,
 		&n.version,

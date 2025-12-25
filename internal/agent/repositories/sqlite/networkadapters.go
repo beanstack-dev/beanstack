@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
+	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
 	"errors"
@@ -23,7 +24,7 @@ type networkAdapter struct {
 	macAddress  string
 }
 
-func (a *networkAdapter) scan(row *sql.Row) error {
+func (a *networkAdapter) scan(row scan.Row) error {
 	err := row.Scan(
 		&a.id,
 		&a.version,
