@@ -218,7 +218,7 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\vbridge_name\x18\x04 \x01(\tR\n" +
 	"bridgeName\"\x15\n" +
 	"\x13ReconcileVMResponse2G\n" +
-	"\vQemuManager\x128\n" +
+	"\vQemuService\x128\n" +
 	"\vReconcileVM\x12\x13.ReconcileVMRequest\x1a\x14.ReconcileVMResponseB\x1bZ\x19beanstack/api/qemumanagerb\x06proto3"
 
 var (
@@ -243,8 +243,8 @@ var file_qemumanager_qemumanager_proto_goTypes = []any{
 var file_qemumanager_qemumanager_proto_depIdxs = []int32{
 	3, // 0: ReconcileVMRequest.spec:type_name -> MachineSpec
 	1, // 1: ReconcileVMRequest.networks:type_name -> NetworkAdapterInfo
-	0, // 2: QemuManager.ReconcileVM:input_type -> ReconcileVMRequest
-	2, // 3: QemuManager.ReconcileVM:output_type -> ReconcileVMResponse
+	0, // 2: QemuService.ReconcileVM:input_type -> ReconcileVMRequest
+	2, // 3: QemuService.ReconcileVM:output_type -> ReconcileVMResponse
 	3, // [3:4] is the sub-list for method output_type
 	2, // [2:3] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name

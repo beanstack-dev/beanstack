@@ -11,15 +11,15 @@ import (
 	"github.com/google/uuid"
 )
 
-type QemuManagerServer struct {
-	qemumanager.UnimplementedQemuManagerServer
+type QemuServiceServer struct {
+	qemumanager.UnimplementedQemuServiceServer
 }
 
-func NewQemuManagerServer() *QemuManagerServer {
-	return &QemuManagerServer{}
+func NewQemuServiceServer() *QemuServiceServer {
+	return &QemuServiceServer{}
 }
 
-func (s *QemuManagerServer) ReconcileVM(_ context.Context, req *qemumanager.ReconcileVMRequest) (*qemumanager.ReconcileVMResponse, error) {
+func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.ReconcileVMRequest) (*qemumanager.ReconcileVMResponse, error) {
 	networks := make([]reconciler.ReconcileInstanceRequestNetwork, 0, len(req.GetNetworks()))
 	for _, network := range req.GetNetworks() {
 		mac, err := net.ParseMAC(network.GetMacAddress())

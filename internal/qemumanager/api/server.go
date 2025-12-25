@@ -26,7 +26,7 @@ func StartGrpc(ctx context.Context, unixSocketPath string) error {
 
 	grpcServer := grpc.NewServer()
 
-	qemu.RegisterQemuManagerServer(grpcServer, NewQemuManagerServer())
+	qemu.RegisterQemuServiceServer(grpcServer, NewQemuServiceServer())
 
 	go func() {
 		<-ctx.Done()

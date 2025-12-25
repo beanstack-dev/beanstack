@@ -16,101 +16,101 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	QemuManager_ReconcileVM_FullMethodName = "/QemuManager/ReconcileVM"
+	QemuService_ReconcileVM_FullMethodName = "/QemuService/ReconcileVM"
 )
 
-// QemuManagerClient is the client API for QemuManager service.
+// QemuServiceClient is the client API for QemuService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type QemuManagerClient interface {
+type QemuServiceClient interface {
 	ReconcileVM(ctx context.Context, in *ReconcileVMRequest, opts ...grpc.CallOption) (*ReconcileVMResponse, error)
 }
 
-type qemuManagerClient struct {
+type qemuServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewQemuManagerClient(cc grpc.ClientConnInterface) QemuManagerClient {
-	return &qemuManagerClient{cc}
+func NewQemuServiceClient(cc grpc.ClientConnInterface) QemuServiceClient {
+	return &qemuServiceClient{cc}
 }
 
-func (c *qemuManagerClient) ReconcileVM(ctx context.Context, in *ReconcileVMRequest, opts ...grpc.CallOption) (*ReconcileVMResponse, error) {
+func (c *qemuServiceClient) ReconcileVM(ctx context.Context, in *ReconcileVMRequest, opts ...grpc.CallOption) (*ReconcileVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ReconcileVMResponse)
-	err := c.cc.Invoke(ctx, QemuManager_ReconcileVM_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, QemuService_ReconcileVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// QemuManagerServer is the server API for QemuManager service.
-// All implementations must embed UnimplementedQemuManagerServer
+// QemuServiceServer is the server API for QemuService service.
+// All implementations must embed UnimplementedQemuServiceServer
 // for forward compatibility.
-type QemuManagerServer interface {
+type QemuServiceServer interface {
 	ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error)
-	mustEmbedUnimplementedQemuManagerServer()
+	mustEmbedUnimplementedQemuServiceServer()
 }
 
-// UnimplementedQemuManagerServer must be embedded to have
+// UnimplementedQemuServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedQemuManagerServer struct{}
+type UnimplementedQemuServiceServer struct{}
 
-func (UnimplementedQemuManagerServer) ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error) {
+func (UnimplementedQemuServiceServer) ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method ReconcileVM not implemented")
 }
-func (UnimplementedQemuManagerServer) mustEmbedUnimplementedQemuManagerServer() {}
-func (UnimplementedQemuManagerServer) testEmbeddedByValue()                     {}
+func (UnimplementedQemuServiceServer) mustEmbedUnimplementedQemuServiceServer() {}
+func (UnimplementedQemuServiceServer) testEmbeddedByValue()                     {}
 
-// UnsafeQemuManagerServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to QemuManagerServer will
+// UnsafeQemuServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to QemuServiceServer will
 // result in compilation errors.
-type UnsafeQemuManagerServer interface {
-	mustEmbedUnimplementedQemuManagerServer()
+type UnsafeQemuServiceServer interface {
+	mustEmbedUnimplementedQemuServiceServer()
 }
 
-func RegisterQemuManagerServer(s grpc.ServiceRegistrar, srv QemuManagerServer) {
-	// If the following call pancis, it indicates UnimplementedQemuManagerServer was
+func RegisterQemuServiceServer(s grpc.ServiceRegistrar, srv QemuServiceServer) {
+	// If the following call pancis, it indicates UnimplementedQemuServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&QemuManager_ServiceDesc, srv)
+	s.RegisterService(&QemuService_ServiceDesc, srv)
 }
 
-func _QemuManager_ReconcileVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _QemuService_ReconcileVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ReconcileVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(QemuManagerServer).ReconcileVM(ctx, in)
+		return srv.(QemuServiceServer).ReconcileVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: QemuManager_ReconcileVM_FullMethodName,
+		FullMethod: QemuService_ReconcileVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QemuManagerServer).ReconcileVM(ctx, req.(*ReconcileVMRequest))
+		return srv.(QemuServiceServer).ReconcileVM(ctx, req.(*ReconcileVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// QemuManager_ServiceDesc is the grpc.ServiceDesc for QemuManager service.
+// QemuService_ServiceDesc is the grpc.ServiceDesc for QemuService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var QemuManager_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "QemuManager",
-	HandlerType: (*QemuManagerServer)(nil),
+var QemuService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "QemuService",
+	HandlerType: (*QemuServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
 			MethodName: "ReconcileVM",
-			Handler:    _QemuManager_ReconcileVM_Handler,
+			Handler:    _QemuService_ReconcileVM_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

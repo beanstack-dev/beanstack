@@ -3,7 +3,7 @@ import "types/machinespec.proto";
 
 option go_package="beanstack/api/qemumanager";
 
-service QemuManager {
+service QemuService {
   rpc ReconcileVM(ReconcileVMRequest) returns (ReconcileVMResponse);
 }
 
