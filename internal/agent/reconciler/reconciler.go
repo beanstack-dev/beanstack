@@ -60,8 +60,10 @@ loop:
 		select {
 		case p := <-progress:
 			{
-				fmt.Printf("download progress: %d/%d (%d%%)\n", p.Current, p.Total, p.Current*100/p.Total)
-				// TODO: report image download progress to controlplane
+				if p.Total > 0 {
+					// TODO: report image download progress to controlplane
+					fmt.Printf("download progress: %d/%d (%d%%)\n", p.Current, p.Total, p.Current*100/p.Total)
+				}
 			}
 		case err := <-result:
 			{
