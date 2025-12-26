@@ -30,7 +30,7 @@ func NewSqliteDatabase() (db.Database, error) {
 	}, nil
 }
 
-func (d database) Migrate(_ context.Context) error {
+func (d database) Migrate(ctx context.Context) error {
 	migrationSource := migrate.EmbedFileSystemMigrationSource{
 		FileSystem: migrations,
 		Root:       "migrations",
@@ -38,7 +38,7 @@ func (d database) Migrate(_ context.Context) error {
 
 	logging.Logger.Infof("applying migrations...")
 
-	n, err := migrate.Exec(d.db, "sqlite3", migrationSource, migrate.Up)
+	n, err := migrate.ExecContext(ctx, d.db, "sqlite3", migrationSource, migrate.Up)
 	if err != nil {
 		return fmt.Errorf("failed to apply migrations: %v", err)
 	}
