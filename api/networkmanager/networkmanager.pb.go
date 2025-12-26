@@ -7,6 +7,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -17,17 +18,119 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ConfigureNetworkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfigureNetworkRequest) Reset() {
+	*x = ConfigureNetworkRequest{}
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigureNetworkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigureNetworkRequest) ProtoMessage() {}
+
+func (x *ConfigureNetworkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigureNetworkRequest.ProtoReflect.Descriptor instead.
+func (*ConfigureNetworkRequest) Descriptor() ([]byte, []int) {
+	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ConfigureNetworkRequest) GetVni() uint32 {
+	if x != nil {
+		return x.Vni
+	}
+	return 0
+}
+
+type ConfigureNetworkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ConfigureNetworkResponse) Reset() {
+	*x = ConfigureNetworkResponse{}
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ConfigureNetworkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ConfigureNetworkResponse) ProtoMessage() {}
+
+func (x *ConfigureNetworkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ConfigureNetworkResponse.ProtoReflect.Descriptor instead.
+func (*ConfigureNetworkResponse) Descriptor() ([]byte, []int) {
+	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{1}
+}
+
 var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto2\x10\n" +
-	"\x0eNetworkServiceB\x1eZ\x1cbeanstack/api/networkmanagerb\x06proto3"
+	"#networkmanager/networkmanager.proto\"+\n" +
+	"\x17ConfigureNetworkRequest\x12\x10\n" +
+	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x1a\n" +
+	"\x18ConfigureNetworkResponse2Y\n" +
+	"\x0eNetworkService\x12G\n" +
+	"\x10ConfigureNetwork\x12\x18.ConfigureNetworkRequest\x1a\x19.ConfigureNetworkResponseB\x1eZ\x1cbeanstack/api/networkmanagerb\x06proto3"
 
-var file_networkmanager_networkmanager_proto_goTypes = []any{}
+var (
+	file_networkmanager_networkmanager_proto_rawDescOnce sync.Once
+	file_networkmanager_networkmanager_proto_rawDescData []byte
+)
+
+func file_networkmanager_networkmanager_proto_rawDescGZIP() []byte {
+	file_networkmanager_networkmanager_proto_rawDescOnce.Do(func() {
+		file_networkmanager_networkmanager_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_networkmanager_networkmanager_proto_rawDesc), len(file_networkmanager_networkmanager_proto_rawDesc)))
+	})
+	return file_networkmanager_networkmanager_proto_rawDescData
+}
+
+var file_networkmanager_networkmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_networkmanager_networkmanager_proto_goTypes = []any{
+	(*ConfigureNetworkRequest)(nil),  // 0: ConfigureNetworkRequest
+	(*ConfigureNetworkResponse)(nil), // 1: ConfigureNetworkResponse
+}
 var file_networkmanager_networkmanager_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
+	0, // 0: NetworkService.ConfigureNetwork:input_type -> ConfigureNetworkRequest
+	1, // 1: NetworkService.ConfigureNetwork:output_type -> ConfigureNetworkResponse
+	1, // [1:2] is the sub-list for method output_type
+	0, // [0:1] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -44,12 +147,13 @@ func file_networkmanager_networkmanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_networkmanager_networkmanager_proto_rawDesc), len(file_networkmanager_networkmanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   0,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_networkmanager_networkmanager_proto_goTypes,
 		DependencyIndexes: file_networkmanager_networkmanager_proto_depIdxs,
+		MessageInfos:      file_networkmanager_networkmanager_proto_msgTypes,
 	}.Build()
 	File_networkmanager_networkmanager_proto = out.File
 	file_networkmanager_networkmanager_proto_goTypes = nil

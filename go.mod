@@ -7,6 +7,7 @@ require (
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/ceph/go-ceph v0.36.0
+	github.com/godbus/dbus/v5 v5.2.1
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.0
 	github.com/gwenya/qemu-driver v0.0.0-20251220123410-f5f4556440ec
@@ -16,6 +17,7 @@ require (
 	github.com/knadh/koanf/providers/file v1.2.0
 	github.com/knadh/koanf/v2 v2.3.0
 	github.com/mattn/go-sqlite3 v1.14.19
+	github.com/mdlayher/sdnotify v1.0.0
 	github.com/rqlite/rqlite-go-http v0.0.0-20251121133644-2cd6b123bd56
 	github.com/rubenv/sql-migrate v1.8.1
 	github.com/vishvananda/netlink v1.3.1
