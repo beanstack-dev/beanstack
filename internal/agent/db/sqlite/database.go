@@ -47,6 +47,6 @@ func (d database) Migrate(_ context.Context) error {
 	return nil
 }
 
-func (d database) Tx(_ context.Context) (db.Context, error) {
+func (d database) NewContext(_ context.Context) (db.Context, error) {
 	return newTransaction(d.db), nil
 }
