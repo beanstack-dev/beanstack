@@ -98,16 +98,100 @@ func (*ConfigureNetworkResponse) Descriptor() ([]byte, []int) {
 	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{1}
 }
 
+type RemoveNetworkRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveNetworkRequest) Reset() {
+	*x = RemoveNetworkRequest{}
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveNetworkRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveNetworkRequest) ProtoMessage() {}
+
+func (x *RemoveNetworkRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveNetworkRequest.ProtoReflect.Descriptor instead.
+func (*RemoveNetworkRequest) Descriptor() ([]byte, []int) {
+	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *RemoveNetworkRequest) GetVni() uint32 {
+	if x != nil {
+		return x.Vni
+	}
+	return 0
+}
+
+type RemoveNetworkResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RemoveNetworkResponse) Reset() {
+	*x = RemoveNetworkResponse{}
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RemoveNetworkResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RemoveNetworkResponse) ProtoMessage() {}
+
+func (x *RemoveNetworkResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_networkmanager_networkmanager_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RemoveNetworkResponse.ProtoReflect.Descriptor instead.
+func (*RemoveNetworkResponse) Descriptor() ([]byte, []int) {
+	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{3}
+}
+
 var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto\"+\n" +
+	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"+\n" +
 	"\x17ConfigureNetworkRequest\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x1a\n" +
-	"\x18ConfigureNetworkResponse2Y\n" +
-	"\x0eNetworkService\x12G\n" +
-	"\x10ConfigureNetwork\x12\x18.ConfigureNetworkRequest\x1a\x19.ConfigureNetworkResponseB\x1eZ\x1cbeanstack/api/networkmanagerb\x06proto3"
+	"\x18ConfigureNetworkResponse\"(\n" +
+	"\x14RemoveNetworkRequest\x12\x10\n" +
+	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x17\n" +
+	"\x15RemoveNetworkResponse2\xd5\x01\n" +
+	"\x0eNetworkService\x12e\n" +
+	"\x10ConfigureNetwork\x12'.networkmanager.ConfigureNetworkRequest\x1a(.networkmanager.ConfigureNetworkResponse\x12\\\n" +
+	"\rRemoveNetwork\x12$.networkmanager.RemoveNetworkRequest\x1a%.networkmanager.RemoveNetworkResponseB\x1eZ\x1cbeanstack/api/networkmanagerb\x06proto3"
 
 var (
 	file_networkmanager_networkmanager_proto_rawDescOnce sync.Once
@@ -121,16 +205,20 @@ func file_networkmanager_networkmanager_proto_rawDescGZIP() []byte {
 	return file_networkmanager_networkmanager_proto_rawDescData
 }
 
-var file_networkmanager_networkmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_networkmanager_networkmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_networkmanager_networkmanager_proto_goTypes = []any{
-	(*ConfigureNetworkRequest)(nil),  // 0: ConfigureNetworkRequest
-	(*ConfigureNetworkResponse)(nil), // 1: ConfigureNetworkResponse
+	(*ConfigureNetworkRequest)(nil),  // 0: networkmanager.ConfigureNetworkRequest
+	(*ConfigureNetworkResponse)(nil), // 1: networkmanager.ConfigureNetworkResponse
+	(*RemoveNetworkRequest)(nil),     // 2: networkmanager.RemoveNetworkRequest
+	(*RemoveNetworkResponse)(nil),    // 3: networkmanager.RemoveNetworkResponse
 }
 var file_networkmanager_networkmanager_proto_depIdxs = []int32{
-	0, // 0: NetworkService.ConfigureNetwork:input_type -> ConfigureNetworkRequest
-	1, // 1: NetworkService.ConfigureNetwork:output_type -> ConfigureNetworkResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	0, // 0: networkmanager.NetworkService.ConfigureNetwork:input_type -> networkmanager.ConfigureNetworkRequest
+	2, // 1: networkmanager.NetworkService.RemoveNetwork:input_type -> networkmanager.RemoveNetworkRequest
+	1, // 2: networkmanager.NetworkService.ConfigureNetwork:output_type -> networkmanager.ConfigureNetworkResponse
+	3, // 3: networkmanager.NetworkService.RemoveNetwork:output_type -> networkmanager.RemoveNetworkResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -147,7 +235,7 @@ func file_networkmanager_networkmanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_networkmanager_networkmanager_proto_rawDesc), len(file_networkmanager_networkmanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

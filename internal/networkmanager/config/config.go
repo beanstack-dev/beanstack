@@ -5,12 +5,23 @@ import (
 	"beanstack/internal/shared/confighelper"
 	"beanstack/internal/utils/files"
 	"fmt"
+	"net"
 
 	"github.com/knadh/koanf/v2"
 )
 
 type Config struct {
-	SocketPath string
+	SocketPath                 string
+	BridgeAgentUnitNamePrefix  string
+	BridgeAgentUserNamePrefix  string
+	BridgeAgentVethPrefix      string
+	BridgeAgentNetnsPathPrefix string
+	BridgePrefix               string
+	VxlanPrefix                string
+	NetnsHelperPath            string
+	BridgeAgentPath            string
+	VxlanSource                net.IP
+	VxlanPort                  int
 }
 
 var C Config

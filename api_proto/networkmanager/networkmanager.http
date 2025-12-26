@@ -1,0 +1,14 @@
+GRPC 127.0.0.1:9999/networkmanager.NetworkService/ConfigureNetwork
+
+{
+  "vni": 20
+}
+
+###
+
+GRPC 127.0.0.1:9999/networkmanager.NetworkService/RemoveNetwork
+
+{
+  "vni": 20
+}
+

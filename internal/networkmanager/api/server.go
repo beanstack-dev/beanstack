@@ -1,32 +1,48 @@
 package api
 
 import (
-	qemu "beanstack/api/networkmanager"
+	"beanstack/api/networkmanager"
+	"beanstack/internal/networkmanager/config"
 	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
 	"net"
-	"os"
 
 	"google.golang.org/grpc"
 )
 
-func StartGrpc(ctx context.Context, unixSocketPath string) error {
+func StartGrpc(ctx context.Context, cfg config.Config) error {
 	// if this function fails, the program stops anyways
 	//goland:noinspection GoResourceLeak
-	listener, err := net.Listen("unix", unixSocketPath)
+	//listener, err := net.Listen("unix", unixSocketPath)
+	//if err != nil {
+	//	return fmt.Errorf("starting listener: %w", err)
+	//}
+	//
+	//err = os.Chmod(unixSocketPath, 0777)
+	//if err != nil {
+	//	return fmt.Errorf("setting permissions on socket: %w", err)
+	//}
+
+	listener, err := net.Listen("tcp", "0.0.0.0:9999")
 	if err != nil {
 		return fmt.Errorf("starting listener: %w", err)
 	}
 
-	err = os.Chmod(unixSocketPath, 0777)
-	if err != nil {
-		return fmt.Errorf("setting permissions on socket: %w", err)
-	}
-
 	grpcServer := grpc.NewServer()
 
-	qemu.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
+	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
+		BridgeAgentUnitNamePrefix:  cfg.BridgeAgentUnitNamePrefix,
+		BridgeAgentUserNamePrefix:  cfg.BridgeAgentUserNamePrefix,
+		BridgeAgentVethPrefix:      cfg.BridgeAgentVethPrefix,
+		BridgeAgentNetnsPathPrefix: cfg.BridgeAgentNetnsPathPrefix,
+		BridgePrefix:               cfg.BridgePrefix,
+		VxlanPrefix:                cfg.VxlanPrefix,
+		NetnsHelperPath:            cfg.NetnsHelperPath,
+		BridgeAgentPath:            cfg.BridgeAgentPath,
+		VxlanSource:                cfg.VxlanSource,
+		VxlanPort:                  cfg.VxlanPort,
+	}))
 
 	go func() {
 		<-ctx.Done()
@@ -35,7 +51,7 @@ func StartGrpc(ctx context.Context, unixSocketPath string) error {
 	}()
 
 	go func() {
-		logging.Logger.Infof("grpc server started on unix:%s", unixSocketPath)
+		logging.Logger.Infof("grpc server started on unix:%s", cfg.SocketPath)
 		err = grpcServer.Serve(listener)
 		if err != nil {
 			logging.Logger.Panicf("grpc server failed: %s", err)

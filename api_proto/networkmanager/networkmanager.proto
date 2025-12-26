@@ -1,9 +1,11 @@
 syntax = 'proto3';
 
 option go_package="beanstack/api/networkmanager";
+package networkmanager;
 
 service NetworkService {
   rpc ConfigureNetwork(ConfigureNetworkRequest) returns (ConfigureNetworkResponse);
+  rpc RemoveNetwork(RemoveNetworkRequest) returns (RemoveNetworkResponse);
 }
 
 message ConfigureNetworkRequest {
@@ -11,3 +13,9 @@ message ConfigureNetworkRequest {
 }
 
 message ConfigureNetworkResponse {}
+
+message RemoveNetworkRequest {
+  uint32 vni = 1;
+}
+
+message RemoveNetworkResponse {}

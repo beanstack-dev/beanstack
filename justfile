@@ -4,10 +4,7 @@ install-requirements:
     @if [ "$(uname)" = "Darwin" ]; then \
         brew install protobuf; \
     elif [ "$(uname)" = "Linux" ]; then \
-        URL="https://github.com/protocolbuffers/protobuf/releases/download/v33.1/protoc-33.1-linux-x86_64.zip"; \
-        curl -OL "$$URL"; \
-        sudo unzip -o protoc-33.1-linux-x86_64.zip -d /usr/local bin/protoc include/*; \
-        rm -f protoc-33.1-linux-x86_64.zip; \
+        nix profile install nixpkgs#protobuf
     else \
         echo "Unsupported OS: $(uname)"; \
         exit 1; \
