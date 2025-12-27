@@ -9,3 +9,4 @@ netnsHelperPath: /usr/local/bin/beanstack-netnshelper
 bridgeAgentPath: /usr/local/bin/beanstack-bridgeagent
 vxlanSource: 192.168.2.183
 vxlanPort: 4789
+agentAddresses: ["169.254.169.254"]

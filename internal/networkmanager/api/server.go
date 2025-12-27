@@ -42,6 +42,7 @@ func StartGrpc(ctx context.Context, cfg config.Config) error {
 		BridgeAgentPath:            cfg.BridgeAgentPath,
 		VxlanSource:                cfg.VxlanSource,
 		VxlanPort:                  cfg.VxlanPort,
+		AgentAddresses:             cfg.AgentAddresses,
 	}))
 
 	go func() {

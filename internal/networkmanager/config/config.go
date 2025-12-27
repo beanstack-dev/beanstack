@@ -22,6 +22,7 @@ type Config struct {
 	BridgeAgentPath            string
 	VxlanSource                net.IP
 	VxlanPort                  int
+	AgentAddresses             []net.IP
 }
 
 var C Config

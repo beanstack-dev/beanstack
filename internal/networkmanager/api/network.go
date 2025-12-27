@@ -5,13 +5,15 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io/fs"
 	"net"
 	"os"
-	"os/exec"
+	"runtime"
 	"sync"
 
 	"github.com/godbus/dbus/v5"
 	"github.com/vishvananda/netlink"
+	"golang.org/x/sys/unix"
 )
 
 type NetworkServiceOptions struct {
@@ -25,8 +27,9 @@ type NetworkServiceOptions struct {
 	BridgeAgentPath string
 	NetnsHelperPath string
 
-	VxlanSource net.IP
-	VxlanPort   int
+	VxlanSource    net.IP
+	VxlanPort      int
+	AgentAddresses []net.IP
 }
 
 type NetworkServiceServer struct {
@@ -195,23 +198,218 @@ func (n *NetworkServiceServer) configureVxlan(vni int) (netlink.Link, error) {
 	return vxlan, nil
 }
 
-func (n *NetworkServiceServer) configureAgentNetwork(vni int, bridge netlink.Link) error {
-	vethName := n.agentVethName(vni)
+// removeAgentNetworkNamespace must be called on a locked thread!
+func (n *NetworkServiceServer) removeAgentNetworkNamespace(vni int) error {
 	netnsPath := n.netnsPath(vni)
 
-	cmd := exec.Command(n.opts.NetnsHelperPath,
-		"--environment=DEVELOPMENT",
-		"--netns-path="+netnsPath,
-		"--veth-name="+vethName,
-		"--addresses=169.254.169.254/32",
-	)
-
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	err := cmd.Run()
+	netnsFile, err := os.Open(netnsPath)
+	if errors.Is(err, fs.ErrNotExist) {
+		return nil // namespace does not exist, nothing to do
+	}
 	if err != nil {
-		return fmt.Errorf("running netns helper: %w", err)
+		return fmt.Errorf("opening %s: %w", netnsPath, err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer netnsFile.Close()
+
+	err = unix.Setns(int(netnsFile.Fd()), unix.CLONE_NEWNET)
+	if err != nil {
+		return fmt.Errorf("entering existing network namespace: %w", err)
+	}
+
+	vnet, err := netlink.LinkByName("vnet")
+	if errIsLinkNotFound(err) {
+		return nil // veth does not exist, nothing to be done
+	}
+	if err != nil {
+		return fmt.Errorf("getting vnet: %w", err)
+	}
+
+	err = netlink.LinkDel(vnet)
+	if err != nil {
+		return fmt.Errorf("deleting vnet: %w", err)
+	}
+
+	err = unix.Unmount(netnsPath, unix.MNT_DETACH)
+	if err != nil {
+		return fmt.Errorf("unmounting network namespace: %w", err)
+	}
+
+	err = os.Remove(netnsPath)
+	if err != nil {
+		return fmt.Errorf("deleting %s: %w", netnsPath, err)
+	}
+
+	return nil
+}
+
+// configureAgentNetworkNamespace must be called on a locked thread!
+func (n *NetworkServiceServer) configureAgentNetworkNamespace(vni int) error {
+	netnsPath := n.netnsPath(vni)
+
+	outsideNamespaceFile, err := os.Open("/proc/self/ns/net")
+	if err != nil {
+		return fmt.Errorf("opening /proc/self/ns/net: %w", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer outsideNamespaceFile.Close()
+
+	netnsFile, err := os.OpenFile(netnsPath, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0444)
+	switch {
+	case errors.Is(err, fs.ErrExist):
+		netnsFile, err := os.Open(netnsPath)
+		if err != nil {
+			return fmt.Errorf("opening %s: %w", netnsPath, err)
+		}
+
+		//goland:noinspection GoUnhandledErrorResult
+		defer netnsFile.Close()
+
+		err = unix.Setns(int(netnsFile.Fd()), unix.CLONE_NEWNET)
+		if err != nil {
+			return fmt.Errorf("entering existing network namespace: %w", err)
+		}
+
+	case err == nil:
+		err := netnsFile.Close()
+		if err != nil {
+			return fmt.Errorf("closing netns file: %w", err)
+		}
+
+		err = unix.Unshare(unix.CLONE_NEWNET)
+		if err != nil {
+			return fmt.Errorf("entering new network namespace: %w", err)
+		}
+
+		err = unix.Mount("/proc/thread-self/ns/net", netnsPath, "nsfs", unix.MS_BIND, "")
+		if err != nil {
+			return fmt.Errorf("bind-mounting network namespace to %s: %w", netnsPath, err)
+		}
+
+	default:
+		return fmt.Errorf("creating %s: %w", netnsPath, err)
+	}
+
+	vnet, err := netlink.LinkByName("vnet")
+	if errIsLinkNotFound(err) {
+		vethAttrs := netlink.NewLinkAttrs()
+		vethAttrs.Name = "vnet"
+		newVeth := netlink.NewVeth(vethAttrs)
+		newVeth.PeerName = n.agentVethName(vni)
+		newVeth.PeerNamespace = netlink.NsFd(outsideNamespaceFile.Fd())
+
+		err := netlink.LinkAdd(newVeth)
+		if err != nil {
+			return fmt.Errorf("creating veth: %w", err)
+		}
+
+		vnet, err = netlink.LinkByName("vnet")
+		if err != nil {
+			return fmt.Errorf("getting vnet: %w", err)
+		}
+
+	} else if err != nil {
+		return fmt.Errorf("getting vnet: %w", err)
+	}
+
+	err = netlink.LinkSetUp(vnet)
+	if err != nil {
+		return fmt.Errorf("bringing vnet up: %w", err)
+	}
+
+	err = netlink.LinkSetUp(&netlink.GenericLink{
+		LinkAttrs: netlink.LinkAttrs{
+			Index: 1, // loopback interface
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("bringing loopback up: %w", err)
+	}
+
+	for _, ip := range n.opts.AgentAddresses {
+		var ipnet net.IPNet
+		if ip4 := ip.To4(); ip4 != nil {
+			ipnet = net.IPNet{
+				IP:   ip4,
+				Mask: net.CIDRMask(32, 32),
+			}
+		} else {
+			ipnet = net.IPNet{
+				IP:   ip,
+				Mask: net.CIDRMask(128, 128),
+			}
+		}
+
+		err = netlink.AddrReplace(vnet, &netlink.Addr{
+			IPNet: &ipnet,
+		})
+		if err != nil {
+			return fmt.Errorf("configuring address on vnet: %w", err)
+		}
+	}
+
+	err = netlink.RouteReplace(&netlink.Route{
+		Family: netlink.FAMILY_V4,
+		Dst: &net.IPNet{
+			IP:   net.IPv4zero,
+			Mask: net.CIDRMask(0, 32),
+		},
+		LinkIndex: vnet.Attrs().Index,
+	})
+	if err != nil {
+		return fmt.Errorf("configuring IPv4 default route: %w", err)
+	}
+
+	err = netlink.RouteReplace(&netlink.Route{
+		Family: netlink.FAMILY_V6,
+		Dst: &net.IPNet{
+			IP:   net.IPv6zero,
+			Mask: net.CIDRMask(0, 128),
+		},
+		LinkIndex: vnet.Attrs().Index,
+	})
+	if err != nil {
+		return fmt.Errorf("configuring IPv4 default route: %w", err)
+	}
+
+	return nil
+}
+
+func runInSeparateGoroutine(fn func() error) error {
+	var wg sync.WaitGroup
+	wg.Add(1)
+	var err error
+	var goPanic any
+	go func() {
+		defer func() {
+			goPanic = recover()
+			wg.Done()
+		}()
+
+		err = fn()
+	}()
+
+	wg.Wait()
+
+	if goPanic != nil {
+		panic(goPanic)
+	}
+
+	return err
+}
+
+func (n *NetworkServiceServer) configureAgentNetwork(vni int, bridge netlink.Link) error {
+	vethName := n.agentVethName(vni)
+
+	err := runInSeparateGoroutine(func() error {
+		// no need to unlock the thread since the goroutine (and with it the thread) exits at the end of this function anyways
+		runtime.LockOSThread()
+		return n.configureAgentNetworkNamespace(vni)
+	})
+	if err != nil {
+		return err
 	}
 
 	veth, err := netlink.LinkByName(vethName)
@@ -437,18 +635,13 @@ func (n *NetworkServiceServer) removeLink(name string) error {
 }
 
 func (n *NetworkServiceServer) removeAgentNetwork(vni int) error {
-	cmd := exec.Command(n.opts.NetnsHelperPath,
-		"--environment=DEVELOPMENT",
-		"--netns-path="+n.netnsPath(vni),
-		"--delete=true",
-	)
-
-	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
-
-	err := cmd.Run()
+	err := runInSeparateGoroutine(func() error {
+		// no need to unlock the thread since the goroutine (and with it the thread) exits at the end of this function anyways
+		runtime.LockOSThread()
+		return n.removeAgentNetworkNamespace(vni)
+	})
 	if err != nil {
-		return fmt.Errorf("running netns helper: %w", err)
+		return err
 	}
 
 	return nil
