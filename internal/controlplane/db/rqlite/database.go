@@ -8,7 +8,6 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
-	"time"
 
 	rqlitehttp "github.com/rqlite/rqlite-go-http"
 )
@@ -132,7 +131,7 @@ func (d *database) InitLeaderLock(ctx context.Context) error {
 		create table if not exists leader_lock (
 			id integer primary key check(id = 1),
 			owner text,
-			expires_utc text
+			expires text
 		);
 		`,
 	)
@@ -147,7 +146,7 @@ func (d *database) InitLeaderLock(ctx context.Context) error {
 
 	initialLeaderLockEntryStmt, err := rqlitehttp.NewSQLStatement(
 		`
-		insert into leader_lock (id, owner, expires_utc) values (1, null, null) on conflict do nothing;
+		insert into leader_lock (id, owner, expires) values (1, null, null) on conflict do nothing;
 		`,
 	)
 	if err != nil {
@@ -163,14 +162,11 @@ func (d *database) InitLeaderLock(ctx context.Context) error {
 }
 
 func (d *database) TryBecomeLeader(ctx context.Context, id string) (bool, error) {
-	now := time.Now()
 	leaderStmt, err := rqlitehttp.NewSQLStatement(
 		`
-			update leader_lock set owner = ?, expires_utc = ? where id = 1 and expires_utc < ?;
+			update leader_lock set owner = ?, expires = unixepoch() + 30 where id = 1 and expires < unixepoch();
 		`,
 		id,
-		now.Add(time.Second*30),
-		now,
 	)
 	if err != nil {
 		return false, fmt.Errorf("failed to create leader lock update statement: %w", err)
