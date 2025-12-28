@@ -1,7 +1,7 @@
 package config
 
 import (
-	"beanstack/internal/qemumanager/args"
+	"beanstack/internal/networkmanager/args"
 	"beanstack/internal/shared/confighelper"
 	"beanstack/internal/utils/files"
 	"fmt"
