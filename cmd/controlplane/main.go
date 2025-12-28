@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/northbound"
+	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/setup"
 	"beanstack/internal/controlplane/southbound"
 	"beanstack/internal/utils/logging"
@@ -41,21 +42,26 @@ func main() {
 		logging.Logger.Panicf("failed to setup database: %s", err)
 	}
 
-	// TODO: only leader
-	err = retry.Do(
-		func() error {
-			return dbConnection.Migrate(ctx)
-		},
-		retry.Attempts(5),
-		retry.Delay(time.Second*5),
-		retry.DelayType(retry.FixedDelay),
-		retry.OnRetry(func(n uint, err error) {
-			logging.Logger.Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
-		}),
-	)
-	if err != nil {
-		logging.Logger.Panicf("failed to migrate database: %s", err)
-	}
+	quorum.RunLeaderElector(ctx, dbConnection, func(isLeader bool) {
+		if isLeader {
+			logging.Logger.Info("elected as leader")
+
+			err = retry.Do(
+				func() error {
+					return dbConnection.Migrate(ctx)
+				},
+				retry.Attempts(5),
+				retry.Delay(time.Second*5),
+				retry.DelayType(retry.FixedDelay),
+				retry.OnRetry(func(n uint, err error) {
+					logging.Logger.Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
+				}),
+			)
+			if err != nil {
+				logging.Logger.Panicf("giving up migrating database: %s", err)
+			}
+		}
+	})
 
 	dp := dc.BuildProvider()
 

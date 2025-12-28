@@ -1,0 +1,70 @@
+package quorum
+
+import (
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/utils/logging"
+	"context"
+	"time"
+)
+
+type LeaderChangeCallback func(isLeader bool)
+
+func RunLeaderElector(ctx context.Context, database db.Database, callback LeaderChangeCallback) {
+	logging.Logger.Info("starting leader elector")
+
+	err := database.InitLeaderLock(ctx)
+	if err != nil {
+		logging.Logger.Panicf("initializing leader lock table: %s", err)
+	}
+
+	ticker := time.NewTicker(time.Second * 2)
+	defer ticker.Stop()
+
+	isLeader := false
+
+	go func() {
+	loop:
+		for {
+			if isLeader {
+				logging.Logger.Debugf("extending leader lock")
+
+				remainedLeader, err := database.TryRemainLeader(ctx, "foo")
+				if err != nil {
+					logging.Logger.Panicf("extending leader lock: %s", err)
+				}
+
+				if !remainedLeader {
+					logging.Logger.Debugf("lost leader lock")
+
+					callback(false)
+					isLeader = false
+				}
+			} else {
+				logging.Logger.Debugf("trying to aquire leader lock")
+
+				becameLeader, err := database.TryBecomeLeader(ctx, "foo")
+				if err != nil {
+					logging.Logger.Panicf("initializing leader lock: %s", err)
+				}
+
+				if becameLeader {
+					logging.Logger.Debugf("acquired leader lock")
+
+					callback(true)
+					isLeader = true
+				}
+			}
+
+			logging.Logger.Debugf("waiting for next leader election cycle")
+
+			select {
+			case <-ticker.C:
+				continue
+
+			case <-ctx.Done():
+				logging.Logger.Info("stopping leader elector")
+				break loop
+			}
+		}
+	}()
+}

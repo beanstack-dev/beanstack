@@ -17,11 +17,6 @@ func Database(dc *ioc.DependencyCollection, ctx context.Context, c config.DbConf
 		return nil, fmt.Errorf("connecting to database: %w", err)
 	}
 
-	err = dbConnection.InitLeaderLock(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("initializing leader lock: %w", err)
-	}
-
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) db.Factory {
 		return db.NewFactory(dbConnection)
 	})
