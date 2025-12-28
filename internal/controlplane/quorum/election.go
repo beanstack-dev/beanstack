@@ -17,12 +17,12 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 		logging.Logger.Panicf("initializing leader lock table: %s", err)
 	}
 
-	ticker := time.NewTicker(time.Second * 2)
-	defer ticker.Stop()
-
 	isLeader := false
 
 	go func() {
+		ticker := time.NewTicker(time.Second * 2)
+		defer ticker.Stop()
+
 	loop:
 		for {
 			if isLeader {
@@ -62,9 +62,11 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 				continue
 
 			case <-ctx.Done():
-				logging.Logger.Info("stopping leader elector")
+				logging.Logger.Info("context canceled, stopping leader elector")
 				break loop
 			}
 		}
+
+		logging.Logger.Info("leader elector stopped")
 	}()
 }
