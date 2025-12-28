@@ -146,7 +146,7 @@ func (d *database) InitLeaderLock(ctx context.Context) error {
 
 	initialLeaderLockEntryStmt, err := rqlitehttp.NewSQLStatement(
 		`
-		insert into leader_lock (id, owner, expires) values (1, null, null) on conflict do nothing;
+		insert into leader_lock (id, owner, expires) values (1, null, unixepoch()) on conflict do nothing;
 		`,
 	)
 	if err != nil {
