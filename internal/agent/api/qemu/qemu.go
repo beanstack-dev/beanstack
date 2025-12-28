@@ -5,6 +5,7 @@ import (
 	"context"
 )
 
+//goland:noinspection GoNameStartsWithPackageName
 type QemuServiceServer struct {
 	proto.UnimplementedQemuServiceServer
 }
