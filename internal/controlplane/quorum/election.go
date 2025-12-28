@@ -40,7 +40,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 					isLeader = false
 				}
 			} else {
-				logging.Logger.Debugf("trying to aquire leader lock")
+				logging.Logger.Debugf("trying to acquire leader lock")
 
 				becameLeader, err := database.TryBecomeLeader(ctx, "foo")
 				if err != nil {
