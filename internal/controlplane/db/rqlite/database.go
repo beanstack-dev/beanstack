@@ -194,3 +194,38 @@ func (d *database) TryBecomeLeader(ctx context.Context, id string) (bool, error)
 
 	return true, nil
 }
+
+func (d *database) TryRemainLeader(ctx context.Context, id string) (bool, error) {
+	leaderStmt, err := rqlitehttp.NewSQLStatement(
+		`
+			update leader_lock set expires = unixepoch() + 30 where id = 1 and owner = ?;
+		`,
+		id,
+		id,
+	)
+	if err != nil {
+		return false, fmt.Errorf("creating leader lock update statement: %w", err)
+	}
+
+	response, err := d.client.Execute(ctx, []*rqlitehttp.SQLStatement{leaderStmt}, nil)
+	if err != nil {
+		return false, fmt.Errorf("updating leader lock: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return false, fmt.Errorf("updating leader lock: %s", message)
+	}
+
+	results := response.Results
+	if len(results) == 0 {
+		return false, fmt.Errorf("updating leader lock: no results")
+	}
+
+	rowsAffected := results[0].RowsAffected
+	if rowsAffected == 0 {
+		return false, nil
+	}
+
+	return true, nil
+}
