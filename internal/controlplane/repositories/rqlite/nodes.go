@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"context"
@@ -31,32 +32,41 @@ type node struct {
 }
 
 func scanNode(values []any) (*node, error) {
-	version, err := values[1].(json.Number).Int64()
+	idx := utils.NewCounter()
+
+	id := values[idx.GetAndIncrement()].(string)
+
+	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	cpuCount, err := values[6].(json.Number).Int64()
+	machineId := values[idx.GetAndIncrement()].(string)
+	address := values[idx.GetAndIncrement()].(string)
+	nodePool := values[idx.GetAndIncrement()].(string)
+	arch := values[idx.GetAndIncrement()].(string)
+
+	cpuCount, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[7].(json.Number).Int64()
+	ramBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[8].(json.Number).Int64()
+	diskBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
-	cpuCountReserved, err := values[9].(json.Number).Int64()
+	cpuCountReserved, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count reserved: %w", err)
 	}
 
-	ramBytesReserved, err := values[10].(json.Number).Int64()
+	ramBytesReserved, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes reserved: %w", err)
 	}
@@ -68,13 +78,13 @@ func scanNode(values []any) (*node, error) {
 
 	return &node{
 		base: base{
-			id:      values[0].(string),
+			id:      id,
 			version: int(version),
 		},
-		machineId: values[2].(string),
-		address:   values[3].(string),
-		nodePool:  values[4].(string),
-		arch:      values[5].(string),
+		machineId: machineId,
+		address:   address,
+		nodePool:  nodePool,
+		arch:      arch,
 
 		cpuCount:  uint32(cpuCount),
 		ramBytes:  uint64(ramBytes),
@@ -320,6 +330,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 	logging.Logger.Debugf("executing query: %s", query)
 
+	node.SetVersion(1)
 	node.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
