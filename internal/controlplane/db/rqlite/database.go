@@ -35,7 +35,7 @@ type migrationScript struct {
 	sql  string
 }
 
-func (d database) Migrate(ctx context.Context) error {
+func (d *database) Migrate(ctx context.Context) error {
 	logging.Logger.Infof("applying migrations...")
 
 	var n = 0
@@ -121,6 +121,42 @@ func (d database) Migrate(ctx context.Context) error {
 	return nil
 }
 
-func (d database) NewContext(_ context.Context) (db.Context, error) {
+func (d *database) NewContext(_ context.Context) (db.Context, error) {
 	return newContext(d.client), nil
+}
+
+func (d *database) InitLeaderLock(ctx context.Context) error {
+	leaderLockTableStmt, err := rqlitehttp.NewSQLStatement(
+		`
+		create table if not exists leader_lock (
+			id integer primary key check(id = 1),
+			owner text,
+			expires_utc text
+		);
+		`,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create leader lock table statement: %w", err)
+	}
+
+	_, err = d.client.Execute(ctx, []*rqlitehttp.SQLStatement{leaderLockTableStmt}, nil)
+	if err != nil {
+		return fmt.Errorf("failed to ensure leader lock table: %w", err)
+	}
+
+	initialLeaderLockEntryStmt, err := rqlitehttp.NewSQLStatement(
+		`
+		insert into leader_lock (id, owner, expires_utc) values (1, null, null) on conflict do nothing;
+		`,
+	)
+	if err != nil {
+		return fmt.Errorf("failed to create initial leader lock entry statement: %w", err)
+	}
+
+	_, err = d.client.Execute(ctx, []*rqlitehttp.SQLStatement{initialLeaderLockEntryStmt}, nil)
+	if err != nil {
+		return fmt.Errorf("failed to ensure initial leader lock entry: %w", err)
+	}
+
+	return nil
 }

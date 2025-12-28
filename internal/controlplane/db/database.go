@@ -3,6 +3,7 @@ package db
 import "context"
 
 type Database interface {
+	InitLeaderLock(ctx context.Context) error
 	Migrate(ctx context.Context) error
 	NewContext(ctx context.Context) (Context, error)
 }
