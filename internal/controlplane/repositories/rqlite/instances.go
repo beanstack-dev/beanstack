@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"context"
@@ -30,36 +31,46 @@ type instance struct {
 }
 
 func scanInstance(values []any) (*instance, error) {
-	version, err := values[1].(json.Number).Int64()
+	idx := utils.NewCounter()
+
+	id := values[idx.GetAndIncrement()].(string)
+
+	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	cpuCount, err := values[7].(json.Number).Int64()
+	nodeId := values[idx.GetAndIncrement()].(string)
+	reservationStatus := values[idx.GetAndIncrement()].(string)
+	nodePool := values[idx.GetAndIncrement()].(string)
+	arch := values[idx.GetAndIncrement()].(string)
+	schedulingGroup := values[idx.GetAndIncrement()].(string)
+
+	cpuCount, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[8].(json.Number).Int64()
+	ramBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[9].(json.Number).Int64()
+	diskBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
 	return &instance{
 		base: base{
-			id:      values[0].(string),
+			id:      id,
 			version: int(version),
 		},
-		nodeId:            values[2].(string),
-		reservationStatus: values[3].(string),
-		nodePool:          values[4].(string),
-		arch:              values[5].(string),
-		schedulingGroup:   values[6].(string),
+		nodeId:            nodeId,
+		reservationStatus: reservationStatus,
+		nodePool:          nodePool,
+		arch:              arch,
+		schedulingGroup:   schedulingGroup,
 		cpuCount:          uint32(cpuCount),
 		ramBytes:          uint64(ramBytes),
 		diskBytes:         uint64(diskBytes),
@@ -222,6 +233,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
 	logging.Logger.Debugf("executing query: %s", query)
 
+	instance.SetVersion(1)
 	instance.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
