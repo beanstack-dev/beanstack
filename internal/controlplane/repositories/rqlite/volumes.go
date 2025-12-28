@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/pointer"
@@ -22,16 +23,18 @@ type volume struct {
 }
 
 func scanVolume(values []any) (*volume, error) {
-	id := values[0].(string)
+	idx := utils.NewCounter()
 
-	version, err := values[1].(json.Number).Int64()
+	id := values[idx.GetAndIncrement()].(string)
+
+	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	attachedInstanceId := values[2].(*string)
+	attachedInstanceId := values[idx.GetAndIncrement()].(*string)
 
-	sizeBytes, err := values[3].(json.Number).Int64()
+	sizeBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing size bytes: %w", err)
 	}
