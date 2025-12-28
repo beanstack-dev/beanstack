@@ -5,6 +5,8 @@ import (
 	"beanstack/internal/utils/logging"
 	"context"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 type LeaderChangeCallback func(isLeader bool)
@@ -20,6 +22,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 	isLeader := false
 
 	go func() {
+		instanceId := uuid.New().String()
 		time.Sleep(time.Second * 1) // waiting a second before starting leader-election makes the process more stable
 
 		ticker := time.NewTicker(time.Second * 20)
@@ -30,7 +33,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 			if isLeader {
 				logging.Logger.Debugf("extending leader lock")
 
-				remainedLeader, err := database.TryRemainLeader(ctx, "foo")
+				remainedLeader, err := database.TryRemainLeader(ctx, instanceId)
 				if err != nil {
 					logging.Logger.Panicf("extending leader lock: %s", err)
 				}
@@ -44,7 +47,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 			} else {
 				logging.Logger.Debugf("trying to acquire leader lock")
 
-				becameLeader, err := database.TryBecomeLeader(ctx, "foo")
+				becameLeader, err := database.TryBecomeLeader(ctx, instanceId)
 				if err != nil {
 					logging.Logger.Panicf("initializing leader lock: %s", err)
 				}
