@@ -1,7 +1,7 @@
 package northbound
 
 import (
-	"beanstack/api/agent"
+	agent "beanstack/api/agent/management"
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
