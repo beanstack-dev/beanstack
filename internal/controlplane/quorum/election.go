@@ -20,6 +20,8 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 	isLeader := false
 
 	go func() {
+		time.Sleep(time.Second * 1) // waiting a second before starting leader-election makes the process more stable
+
 		ticker := time.NewTicker(time.Second * 20)
 		defer ticker.Stop()
 
