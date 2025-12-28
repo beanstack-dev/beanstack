@@ -17,29 +17,31 @@ import (
 
 type volume struct {
 	base
-	cephId             string
 	attachedInstanceId *string
 	sizeBytes          uint64
 }
 
 func scanVolume(values []any) (*volume, error) {
+	id := values[0].(string)
+
 	version, err := values[1].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	sizeBytes, err := values[4].(json.Number).Int64()
+	attachedInstanceId := values[2].(*string)
+
+	sizeBytes, err := values[3].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing size bytes: %w", err)
 	}
 
 	return &volume{
 		base: base{
-			id:      values[0].(string),
+			id:      id,
 			version: int(version),
 		},
-		cephId:             values[2].(string),
-		attachedInstanceId: values[3].(*string),
+		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          uint64(sizeBytes),
 	}, nil
 }
@@ -52,7 +54,6 @@ func mapVolume(v *repositories.Volume) *volume {
 
 	return &volume{
 		base:               mapBase(v.Base),
-		cephId:             v.GetCephId(),
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          v.GetSizeBytes(),
 	}
@@ -65,7 +66,6 @@ func (v *volume) Map() *repositories.Volume {
 	}
 
 	return repositories.NewVolumeFromDB(
-		v.cephId,
 		attachedInstanceId,
 		v.sizeBytes,
 		v.MapBase(),
@@ -95,8 +95,8 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 		"size_bytes",
 	).From("volumes")
 
-	if filter.HasCephId() {
-		s.Where(s.Equal("ceph_id", filter.GetCephId()))
+	if filter.HasId() {
+		s.Where(s.Equal("id", filter.GetId()))
 	}
 
 	return s
@@ -166,14 +166,12 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	s.Cols(
 		"id",
 		"version",
-		"ceph_id",
 		"attached_instance_id",
 		"size_bytes",
 	)
 	s.Values(
 		mapped.id,
-		mapped.version,
-		mapped.cephId,
+		1,
 		mapped.attachedInstanceId,
 		mapped.sizeBytes,
 	)
@@ -181,6 +179,8 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	query, params := s.Build()
 	logging.Logger.Debugf("executing query: %s", query)
 
+	volume.SetVersion(1)
+	volume.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
