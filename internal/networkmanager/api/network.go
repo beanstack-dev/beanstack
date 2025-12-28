@@ -477,6 +477,10 @@ func (n *NetworkServiceServer) configureAgent(vni int) error {
 			}),
 		},
 		{
+			Name:  "Transparent",
+			Value: dbus.MakeVariant(true),
+		},
+		{
 			Name:  "Accept",
 			Value: dbus.MakeVariant(false),
 		},

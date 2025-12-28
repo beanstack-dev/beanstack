@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"errors"
+	"fmt"
 	"net"
 	"net/http"
 	"os"
@@ -45,10 +46,15 @@ func main() {
 		panic(err)
 	}
 
-	metadataHandler := http.NotFoundHandler()
-
 	metadataHttpServer := http.Server{
-		Handler: metadataHandler,
+		Handler: http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
+			localaddr := request.Context().Value("localaddr")
+			_, _ = writer.Write([]byte(fmt.Sprintf("localaddr: %s", localaddr)))
+		}),
+		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
+			logging.Logger.Infof("accepted connection to %s", c.LocalAddr())
+			return context.WithValue(ctx, "localaddr", c.LocalAddr())
+		},
 	}
 
 	go func() {
