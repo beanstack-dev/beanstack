@@ -102,10 +102,10 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	agentClient := agent.NewInstanceServiceClient(conn)
 
 	_, err = agentClient.CreateInstance(ctx, &agent.CreateInstanceRequest{
-		InstanceId:     req.InstanceId,
-		ImageInfo:      req.GetImageInfo(),
-		MachineSpec:    req.GetMachineSpec(),
-		SchedulingInfo: req.GetSchedulingInfo(),
+		InstanceId:  req.InstanceId,
+		ImageInfo:   req.GetImageInfo(),
+		MachineSpec: req.GetMachineSpec(),
+		// TODO: Network info
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent: %w", err)
