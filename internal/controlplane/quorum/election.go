@@ -20,7 +20,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 	isLeader := false
 
 	go func() {
-		ticker := time.NewTicker(time.Second * 2)
+		ticker := time.NewTicker(time.Second * 20)
 		defer ticker.Stop()
 
 	loop:
