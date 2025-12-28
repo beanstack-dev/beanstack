@@ -121,6 +121,6 @@ func (d database) Migrate(ctx context.Context) error {
 	return nil
 }
 
-func (d database) Tx(_ context.Context) (db.Transaction, error) {
-	return newTransaction(d.client), nil
+func (d database) NewContext(_ context.Context) (db.Context, error) {
+	return newContext(d.client), nil
 }

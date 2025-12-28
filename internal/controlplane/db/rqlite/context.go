@@ -16,24 +16,24 @@ const (
 	instancesType
 )
 
-type transaction struct {
+type Context struct {
 	client        *rqlitehttp.Client
-	commitErr     error
 	changeTracker *change.Tracker
+	commitErr     error
 
 	nodes     *rqlite.NodeRepository
 	instances *rqlite.InstanceRepository
 	volumes   *rqlite.VolumeRepository
 }
 
-func newTransaction(client *rqlitehttp.Client) db.Transaction {
-	return &transaction{
+func newContext(client *rqlitehttp.Client) db.Context {
+	return &Context{
 		client:        client,
 		changeTracker: change.NewTracker(),
 	}
 }
 
-func (t *transaction) Nodes() repositories.NodeRepository {
+func (t *Context) Nodes() repositories.NodeRepository {
 	if t.nodes == nil {
 		t.nodes = rqlite.NewRqliteNodeRepository(t.client, t.changeTracker, nodesType)
 	}
@@ -41,7 +41,7 @@ func (t *transaction) Nodes() repositories.NodeRepository {
 	return t.nodes
 }
 
-func (t *transaction) Instances() repositories.InstanceRepository {
+func (t *Context) Instances() repositories.InstanceRepository {
 	if t.instances == nil {
 		t.instances = rqlite.NewRqliteInstanceRepository(t.client, t.changeTracker, instancesType)
 	}
@@ -49,7 +49,7 @@ func (t *transaction) Instances() repositories.InstanceRepository {
 	return t.instances
 }
 
-func (t *transaction) Volumes() repositories.VolumeRepository {
+func (t *Context) Volumes() repositories.VolumeRepository {
 	if t.volumes == nil {
 		t.volumes = rqlite.NewRqliteVolumeRepository(t.client, t.changeTracker, instancesType)
 	}
@@ -57,13 +57,7 @@ func (t *transaction) Volumes() repositories.VolumeRepository {
 	return t.volumes
 }
 
-func (t *transaction) Commit(ctx context.Context) error {
-	err := t.commit(ctx)
-	t.commitErr = err
-	return err
-}
-
-func (t *transaction) commit(ctx context.Context) error {
+func (t *Context) SaveChanges(ctx context.Context) error {
 	var statements []*rqlitehttp.SQLStatement
 
 	changes := t.changeTracker.GetChanges()
@@ -95,7 +89,7 @@ func (t *transaction) commit(ctx context.Context) error {
 	return nil
 }
 
-func (t *transaction) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetItemType() {
 	case nodesType:
 		return t.getNodeChange(c)
@@ -108,7 +102,7 @@ func (t *transaction) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement
 	}
 }
 
-func (t *transaction) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+func (t *Context) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.nodes.CreateInsertStatement(c.GetItem().(*repositories.Node)), nil
@@ -121,7 +115,7 @@ func (t *transaction) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, 
 	}
 }
 
-func (t *transaction) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+func (t *Context) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.instances.CreateInsertStatement(c.GetItem().(*repositories.Instance)), nil
@@ -135,8 +129,4 @@ func (t *transaction) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStateme
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
 	}
-}
-
-func (t *transaction) Rollback() error {
-	return t.commitErr
 }

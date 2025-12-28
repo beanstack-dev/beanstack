@@ -27,7 +27,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.NewDbContext(ctx)
+	tx, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
@@ -71,7 +71,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.NewDbContext(ctx)
+	tx, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
@@ -131,7 +131,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 
-	tx, err := dbFactory.NewDbContext(ctx)
+	tx, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("getting inner transaction: %w", err)
 	}

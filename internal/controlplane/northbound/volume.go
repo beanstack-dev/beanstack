@@ -27,7 +27,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.NewDbContext(ctx)
+	tx, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
