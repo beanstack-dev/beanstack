@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"io/fs"
 	"sort"
+	"time"
 
 	rqlitehttp "github.com/rqlite/rqlite-go-http"
 )
@@ -159,4 +160,41 @@ func (d *database) InitLeaderLock(ctx context.Context) error {
 	}
 
 	return nil
+}
+
+func (d *database) TryBecomeLeader(ctx context.Context, id string) (bool, error) {
+	now := time.Now()
+	leaderStmt, err := rqlitehttp.NewSQLStatement(
+		`
+			update leader_lock set owner = ?, expires_utc = ? where id = 1 and expires_utc < ?;
+		`,
+		id,
+		now.Add(time.Second*30),
+		now,
+	)
+	if err != nil {
+		return false, fmt.Errorf("failed to create leader lock update statement: %w", err)
+	}
+
+	response, err := d.client.Execute(ctx, []*rqlitehttp.SQLStatement{leaderStmt}, nil)
+	if err != nil {
+		return false, fmt.Errorf("updating leader lock: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return false, fmt.Errorf("updating leader lock: %s", message)
+	}
+
+	results := response.Results
+	if len(results) == 0 {
+		return false, fmt.Errorf("updating leader lock: no results")
+	}
+
+	rowsAffected := results[0].RowsAffected
+	if rowsAffected == 0 {
+		return false, nil
+	}
+
+	return true, nil
 }
