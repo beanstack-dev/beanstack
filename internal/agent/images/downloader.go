@@ -104,7 +104,7 @@ func (d *imageDownloader) EnsureImageIsDownloaded(imageUrl string, imageHash str
 		download = &ongoingDownload{
 			url:                imageUrl,
 			hash:               imageHash,
-			addListenerChannel: make(chan downloadListener, 1),
+			addListenerChannel: make(chan downloadListener),
 			progressChannel:    make(chan DownloadProgress, 1),
 			resultChannel:      make(chan error, 1),
 		}
