@@ -77,5 +77,10 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		}
 	}
 
+	err = transaction.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
 	return &northbound.JoinWorkerNodeResponse{}, nil
 }
