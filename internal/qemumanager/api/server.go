@@ -9,6 +9,7 @@ import (
 	"os"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
 
 func StartGrpc(ctx context.Context, unixSocketPath string) error {
@@ -24,7 +25,13 @@ func StartGrpc(ctx context.Context, unixSocketPath string) error {
 		return fmt.Errorf("setting permissions on socket: %w", err)
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
+			return handler(ctx, req)
+		}),
+	)
+	reflection.Register(grpcServer)
 
 	qemu.RegisterQemuServiceServer(grpcServer, NewQemuServiceServer())
 

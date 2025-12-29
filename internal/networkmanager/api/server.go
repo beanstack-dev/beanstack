@@ -9,6 +9,7 @@ import (
 	"net"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
 )
 
 func StartGrpc(ctx context.Context, cfg config.Config) error {
@@ -29,7 +30,13 @@ func StartGrpc(ctx context.Context, cfg config.Config) error {
 		return fmt.Errorf("starting listener: %w", err)
 	}
 
-	grpcServer := grpc.NewServer()
+	grpcServer := grpc.NewServer(
+		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
+			return handler(ctx, req)
+		}),
+	)
+	reflection.Register(grpcServer)
 
 	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
 		BridgeAgentUnitNamePrefix:  cfg.BridgeAgentUnitNamePrefix,

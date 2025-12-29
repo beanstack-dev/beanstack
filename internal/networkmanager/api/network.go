@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/networkmanager"
+	"beanstack/internal/utils/logging"
 	"context"
 	"errors"
 	"fmt"
@@ -102,6 +103,7 @@ func (n *NetworkServiceServer) runLocked(vni int, fn func() error) error {
 }
 
 func (n *NetworkServiceServer) configureNetwork(_ context.Context, vni int) error {
+	logging.Logger.Infof("configuring network %d", vni)
 	bridge, err := n.configureBridge(vni)
 	if err != nil {
 		return err

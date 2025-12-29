@@ -33,6 +33,8 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 			ctx = context.WithValue(ctx, scopeKey, scope)
 
+			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
+
 			return grpcprometheus.UnaryServerInterceptor(ctx, req, info, handler)
 		}),
 		grpc.StreamInterceptor(func(srv interface{}, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
@@ -40,6 +42,8 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 			defer utils.PanicOnError(scope.Close)
 
 			ctx = context.WithValue(stream.Context(), scopeKey, scope)
+
+			logging.Logger.Debugf("GRPC STREAM CALL %s", info.FullMethod)
 
 			return grpcprometheus.StreamServerInterceptor(ctx, stream, info, handler)
 		}),

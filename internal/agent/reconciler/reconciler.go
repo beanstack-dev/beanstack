@@ -60,14 +60,20 @@ func (r *runnerThingie) reconcileVM(ctx context.Context, id uuid.UUID) error {
 
 	progress, result := r.downloader.EnsureImageIsDownloaded(instance.GetImageUrl(), instance.GetImageHash())
 
+	lastProgress := -1
+
 loop:
 	for {
 		select {
 		case p := <-progress:
 			{
+				// TODO: report image download progress to controlplane
 				if p.Total > 0 {
-					// TODO: report image download progress to controlplane
-					fmt.Printf("download progress: %d/%d (%d%%)\n", p.Current, p.Total, p.Current*100/p.Total)
+					percent := int(p.Current * 100 / p.Total)
+					if percent > lastProgress+10 {
+						lastProgress = percent
+						fmt.Printf("download progress: %d/%d (%d%%)\n", p.Current, p.Total, percent)
+					}
 				}
 			}
 		case err := <-result:
