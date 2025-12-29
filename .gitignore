@@ -116,3 +116,5 @@ fabric.properties
 
 beanstack.db
 beanstack.db-journal
+
+/build

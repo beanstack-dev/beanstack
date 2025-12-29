@@ -1,5 +1,12 @@
 #!/usr/bin/env just --justfile
 
+build-all:
+    mkdir -p build
+    podman build . -o build
+
+copy-to-beansnack:
+    scp build/beanstack-{networkmanager,qemumanager,agent} root@beansnack:/usr/local/bin
+
 install-requirements:
     @if [ "$(uname)" = "Darwin" ]; then \
         brew install protobuf; \

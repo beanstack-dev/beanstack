@@ -1,0 +1,5 @@
+/build
+/justfile
+/compose.yaml
+/.git
+Dockerfile
