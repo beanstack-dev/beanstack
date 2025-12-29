@@ -7,7 +7,6 @@ import (
 	"beanstack/internal/utils/change"
 	"context"
 	"database/sql"
-	"errors"
 	"fmt"
 )
 
@@ -114,10 +113,7 @@ func (t *Context) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
 		return t.cluster.ExecuteInsert(tx, c.GetItem().(*repositories.Cluster))
 
 	case change.Updated:
-		return errors.New("not implemented")
-
-	case change.Deleted:
-		return errors.New("not implemented")
+		return t.cluster.ExecuteUpdate(tx, c.GetItem().(*repositories.Cluster))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
