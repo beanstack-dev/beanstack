@@ -21,6 +21,8 @@ type database struct {
 }
 
 func NewSqliteDatabase(c config.SqliteConfig) (db.Database, error) {
+	logging.Logger.Infof("connecting to sqlite db at %s", c.File)
+
 	dbConnection, err := sql.Open("sqlite3", c.File)
 	if err != nil {
 		return nil, fmt.Errorf("opening sqlite db: %w", err)
