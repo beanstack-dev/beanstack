@@ -24,14 +24,14 @@ func main() {
 	}
 
 	// Attach count_packets to the network interface.
-	link, err := link.AttachXDP(link.XDPOptions{
+	xdpLink, err := link.AttachXDP(link.XDPOptions{
 		Program:   objs.RedirectToMetadataService,
 		Interface: iface.Index,
 	})
 	if err != nil {
 		log.Fatal("Attaching XDP:", err)
 	}
-	defer link.Close()
+	defer xdpLink.Close()
 
 	log.Println("attached")
 
