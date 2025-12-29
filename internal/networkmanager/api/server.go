@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"os"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
@@ -15,21 +16,15 @@ import (
 func StartGrpc(ctx context.Context, cfg config.Config) error {
 	// if this function fails, the program stops anyways
 	//goland:noinspection GoResourceLeak
-	//listener, err := net.Listen("unix", unixSocketPath)
-	//if err != nil {
-	//	return fmt.Errorf("starting listener: %w", err)
-	//}
-	//
-	//err = os.Chmod(unixSocketPath, 0777)
-	//if err != nil {
-	//	return fmt.Errorf("setting permissions on socket: %w", err)
-	//}
-
-	listener, err := net.Listen("tcp", "0.0.0.0:9999")
+	listener, err := net.Listen("unix", cfg.SocketPath)
 	if err != nil {
 		return fmt.Errorf("starting listener: %w", err)
 	}
 
+	err = os.Chmod(cfg.SocketPath, 0777)
+	if err != nil {
+		return fmt.Errorf("setting permissions on socket: %w", err)
+	}
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)

@@ -110,7 +110,7 @@ loop:
 
 	}
 
-	networkManagerConn, err := grpc.NewClient("unix"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient("unix:"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
