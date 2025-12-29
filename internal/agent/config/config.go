@@ -13,6 +13,7 @@ type Config struct {
 	ImageStorageDirectory     string
 	ImageTempStorageDirectory string
 	QemuManagerSocketPath     string
+	NetworkManagerSocketPath  string
 	Db                        DbConfig
 	Metrics                   struct {
 		Address string
@@ -67,6 +68,14 @@ func setDefaults() error {
 		if err != nil {
 			return err
 		}
+	}
+
+	if C.NetworkManagerSocketPath == "" {
+		return fmt.Errorf("NetworkManagerSocketPath must be set")
+	}
+
+	if C.QemuManagerSocketPath == "" {
+		return fmt.Errorf("QemuManagerSocketPath must be set")
 	}
 
 	err := setDbDefaults()

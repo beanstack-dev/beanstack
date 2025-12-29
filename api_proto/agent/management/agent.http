@@ -1,4 +1,4 @@
-GRPC localhost:4545/agent.InstanceService/CreateInstance
+GRPC beansnack:4545/agent.InstanceService/CreateInstance
 
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337",
@@ -15,10 +15,6 @@ GRPC localhost:4545/agent.InstanceService/CreateInstance
     {
       "vni": 123,
       "mac_address": "ca:a0:b6:26:be:56"
-    },
-    {
-      "vni": 234,
-      "mac_address": "f6:60:fc:a0:22:40"
     }
   ]
 }

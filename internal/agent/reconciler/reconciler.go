@@ -1,11 +1,14 @@
 package reconciler
 
 import (
+	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/images"
+	sharedTypes "beanstack/internal/shared/types"
 	"context"
+	"encoding/base64"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -18,16 +21,18 @@ type Reconciler interface {
 }
 
 type runnerThingie struct {
-	dbFactory             db.Factory
-	downloader            images.ImageDownloader
-	qemuManagerSocketPath string
+	dbFactory                db.Factory
+	downloader               images.ImageDownloader
+	qemuManagerSocketPath    string
+	networkManagerSocketPath string
 }
 
-func New(dbFactory db.Factory, downloader images.ImageDownloader, qemuManagerSocketPath string) Reconciler {
+func New(dbFactory db.Factory, downloader images.ImageDownloader, qemuManagerSocketPath string, networkManagerSocketPath string) Reconciler {
 	return &runnerThingie{
-		dbFactory:             dbFactory,
-		downloader:            downloader,
-		qemuManagerSocketPath: qemuManagerSocketPath,
+		dbFactory:                dbFactory,
+		downloader:               downloader,
+		qemuManagerSocketPath:    qemuManagerSocketPath,
+		networkManagerSocketPath: networkManagerSocketPath,
 	}
 }
 
@@ -99,14 +104,32 @@ loop:
 
 	}
 
-	conn, err := grpc.NewClient("unix:"+r.qemuManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient("unix"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
 
-	client := qemu.NewQemuServiceClient(conn)
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
-	_, err = client.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
+	if instance.GetState() != sharedTypes.InstanceStateDeleted {
+		for _, network := range networks {
+			_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+				Vni: network.GetVni(),
+			})
+			if err != nil {
+				return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
+			}
+		}
+	}
+
+	qemuManagerConn, err := grpc.NewClient("unix:"+r.qemuManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+	}
+
+	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
+
+	_, err = qemuManager.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
 		Id: instance.GetId().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  instance.GetCpuCount(),
@@ -116,6 +139,11 @@ loop:
 		ImageId:  instance.GetImageHash(),
 		Networks: networks,
 		State:    string(instance.GetState()),
+		CloudInit: &qemu.CloudInitData{
+			Meta: base64.RawStdEncoding.EncodeToString([]byte(fmt.Sprintf("instance-id: %s", instance.GetId()))),
+			// sets the root password to "root" for development purposes
+			User: "I2Nsb3VkLWNvbmZpZwp1c2VyczoKICAtIG5hbWU6IHJvb3QKICAgIGxvY2tfcGFzc3dkOiBmYWxzZQogICAgaGFzaGVkX3Bhc3N3ZDogIiQ2JHJvdW5kcz00MDk2JG5xeHpzQ1VCNjJSaVVqS3AkWVgwVjhGRGZ6LzlMZFY2ZDVzMFVHS0JUOHRBSDJzdnpCSUxvUzlaL3JXWGpjbnk5WjkuQU50NVhJNlBVODcyNjhVckpyV2VxdG1IMWx1cGdadEtaSS8iCgo",
+		},
 	})
 
 	if err != nil {

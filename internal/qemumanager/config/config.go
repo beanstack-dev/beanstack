@@ -11,6 +11,7 @@ import (
 )
 
 type Config struct {
+	QemuPath                 string
 	SocketPath               string
 	ImageStorageDirectory    string
 	InstanceStorageDirectory string
@@ -35,21 +36,16 @@ func Init() error {
 }
 
 func setDefaults() error {
+	if C.QemuPath == "" {
+		return fmt.Errorf("QemuPath must be set")
+	}
 
 	if C.OvmfFirmwarePath == "" {
-		if args.IsProduction() {
-			return fmt.Errorf("OvmfFirmwarePath must be set in production")
-		}
-
-		C.OvmfFirmwarePath = "/usr/share/edk2/ovmf/OVMF_CODE.fd"
+		return fmt.Errorf("OvmfFirmwarePath must be set")
 	}
 
 	if C.OvmfVarsPath == "" {
-		if args.IsProduction() {
-			return fmt.Errorf("OvmfVarsPath must be set in production")
-		}
-
-		C.OvmfVarsPath = "/usr/share/edk2/ovmf/OVMF_VARS.fd"
+		return fmt.Errorf("OvmfVarsPath must be set")
 	}
 
 	if C.InstanceStorageDirectory == "" {

@@ -26,6 +26,11 @@ type ReconcileInstanceRequest struct {
 	ImageHash string
 	Networks  []ReconcileInstanceRequestNetwork
 	State     types.InstanceState
+
+	CloudInitVendor  string
+	CloudInitMeta    string
+	CloudInitUser    string
+	CloudInitNetwork string
 }
 
 type ReconcileInstanceRequestNetwork struct {
@@ -49,6 +54,7 @@ type reconciler struct {
 
 	instanceStorageDirectory string
 	imageStorageDirectory    string
+	qemuPath                 string
 	ovmfFirmwarePath         string
 	ovmfVarsPath             string
 	vxlanSourceAddress       net.IP
@@ -63,6 +69,7 @@ func Init(config config.Config) {
 	Instance = &reconciler{
 		instanceStorageDirectory: config.InstanceStorageDirectory,
 		imageStorageDirectory:    config.ImageStorageDirectory,
+		qemuPath:                 config.QemuPath,
 		ovmfFirmwarePath:         config.OvmfFirmwarePath,
 		ovmfVarsPath:             config.OvmfVarsPath,
 		drivers:                  make(map[uuid.UUID]driver.Driver),
@@ -207,6 +214,12 @@ func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequ
 		DiskSize:           request.DiskBytes,
 		NetworkInterfaces:  networkInterfaces,
 		Volumes:            nil,
+		CloudInit: driver.CloudInitData{
+			Vendor:  request.CloudInitVendor,
+			Meta:    request.CloudInitMeta,
+			User:    request.CloudInitUser,
+			Network: request.CloudInitNetwork,
+		},
 	}
 
 	o.mu.Lock()
@@ -217,7 +230,7 @@ func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequ
 		return d, nil
 	}
 
-	d, err := driver.New(machineConfig)
+	d, err := driver.New(o.qemuPath, machineConfig)
 	if err != nil {
 		return d, fmt.Errorf("creating driver: %w", err)
 	}

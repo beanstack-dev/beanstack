@@ -5,7 +5,6 @@ bridgeAgentVethPrefix: agent
 bridgeAgentNetnsPathPrefix: /run/netns/beanstack-
 bridgePrefix: br
 vxlanPrefix: vxlan
-netnsHelperPath: /usr/local/bin/beanstack-netnshelper
 bridgeAgentPath: /usr/local/bin/beanstack-bridgeagent
 vxlanSource: 192.168.2.183
 vxlanPort: 4789

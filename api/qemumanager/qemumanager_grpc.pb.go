@@ -16,7 +16,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	QemuService_ReconcileVM_FullMethodName = "/QemuService/ReconcileVM"
+	QemuService_ReconcileVM_FullMethodName = "/qemumanager.QemuService/ReconcileVM"
 )
 
 // QemuServiceClient is the client API for QemuService service.
@@ -105,7 +105,7 @@ func _QemuService_ReconcileVM_Handler(srv interface{}, ctx context.Context, dec 
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var QemuService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "QemuService",
+	ServiceName: "qemumanager.QemuService",
 	HandlerType: (*QemuServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
