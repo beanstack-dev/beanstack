@@ -39,6 +39,8 @@ func main() {
 
 	logging.Logger.Info("starting beanstack bridge agent")
 
+	// this stays open until the process is killed
+	//goland:noinspection GoResourceLeak
 	tcp80 := os.NewFile(3, "tcp port 80")
 
 	tcp80Listener, err := net.FileListener(tcp80)
