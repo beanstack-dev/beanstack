@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
+	"beanstack/internal/shared/metrics"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -76,6 +77,8 @@ func main() {
 	if err != nil {
 		logging.Logger.Panicf("failed to start bridge grpc server: %s", err)
 	}*/
+
+	metrics.StartMetricsServer("0.0.0.0:9090")
 
 	shutdown.Wait(cancel)
 }
