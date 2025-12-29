@@ -21,7 +21,7 @@ func IsDevelopment() bool {
 }
 
 func Parse() {
-	flag.StringVar(&configFilePath, "config", "", "The path for the config file.")
+	flag.StringVar(&configFilePath, "config", "/etc/beanstack/networkmanager.yaml", "The path for the config file.")
 	flag.StringVar(&environment, "environment", "PRODUCTION", "The environment that this application is running in (can be PRODUCTION or DEVELOPMENT).")
 	flag.Parse()
 }
