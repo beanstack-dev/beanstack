@@ -25,7 +25,6 @@ type NetworkServiceOptions struct {
 	VxlanPrefix                string
 
 	BridgeAgentPath string
-	NetnsHelperPath string
 
 	VxlanSource    net.IP
 	VxlanPort      int

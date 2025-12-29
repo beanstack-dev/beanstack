@@ -38,7 +38,6 @@ func StartGrpc(ctx context.Context, cfg config.Config) error {
 		BridgeAgentNetnsPathPrefix: cfg.BridgeAgentNetnsPathPrefix,
 		BridgePrefix:               cfg.BridgePrefix,
 		VxlanPrefix:                cfg.VxlanPrefix,
-		NetnsHelperPath:            cfg.NetnsHelperPath,
 		BridgeAgentPath:            cfg.BridgeAgentPath,
 		VxlanSource:                cfg.VxlanSource,
 		VxlanPort:                  cfg.VxlanPort,

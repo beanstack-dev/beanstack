@@ -18,7 +18,6 @@ type Config struct {
 	BridgeAgentNetnsPathPrefix string
 	BridgePrefix               string
 	VxlanPrefix                string
-	NetnsHelperPath            string
 	BridgeAgentPath            string
 	VxlanSource                net.IP
 	VxlanPort                  int
