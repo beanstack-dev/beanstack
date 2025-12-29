@@ -10,13 +10,6 @@ import (
 	"fmt"
 )
 
-const (
-	clusterType = iota
-	instanceType
-	networkType
-	networkAdapterType
-)
-
 type Context struct {
 	db            *sql.DB
 	changeTracker *change.Tracker
@@ -34,47 +27,47 @@ func newContext(db *sql.DB) db.Context {
 	}
 }
 
-func (t *Context) Cluster() repositories.ClusterRepository {
-	if t.cluster == nil {
-		t.cluster = sqlite.NewSqliteClusterRepository(t.db, t.changeTracker, clusterType)
+func (c *Context) Cluster() repositories.ClusterRepository {
+	if c.cluster == nil {
+		c.cluster = sqlite.NewSqliteClusterRepository(c.db, c.changeTracker, db.ClusterType)
 	}
 
-	return t.cluster
+	return c.cluster
 }
 
-func (t *Context) Instances() repositories.InstanceRepository {
-	if t.instances == nil {
-		t.instances = sqlite.NewSqliteInstanceRepository(t.db, t.changeTracker, instanceType)
+func (c *Context) Instances() repositories.InstanceRepository {
+	if c.instances == nil {
+		c.instances = sqlite.NewSqliteInstanceRepository(c.db, c.changeTracker, db.InstanceType)
 	}
 
-	return t.instances
+	return c.instances
 }
 
-func (t *Context) Networks() repositories.NetworkRepository {
-	if t.networks == nil {
-		t.networks = sqlite.NewSqliteNetworkRepository(t.db, t.changeTracker, networkType)
+func (c *Context) Networks() repositories.NetworkRepository {
+	if c.networks == nil {
+		c.networks = sqlite.NewSqliteNetworkRepository(c.db, c.changeTracker, db.NetworkType)
 	}
 
-	return t.networks
+	return c.networks
 }
 
-func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
-	if t.networkAdapters == nil {
-		t.networkAdapters = sqlite.NewSqliteNetworkAdapterRepository(t.db, t.changeTracker, networkAdapterType)
+func (c *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
+	if c.networkAdapters == nil {
+		c.networkAdapters = sqlite.NewSqliteNetworkAdapterRepository(c.db, c.changeTracker, db.NetworkAdapterType)
 	}
 
-	return t.networkAdapters
+	return c.networkAdapters
 }
 
-func (t *Context) SaveChanges(_ context.Context) error {
-	tx, err := t.db.Begin()
+func (c *Context) SaveChanges(_ context.Context) error {
+	tx, err := c.db.Begin()
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
 	}
 
-	changes := t.changeTracker.GetChanges()
-	for _, c := range changes {
-		err := t.applyChange(tx, c)
+	changes := c.changeTracker.GetChanges()
+	for _, ch := range changes {
+		err := c.applyChange(tx, ch)
 		if err != nil {
 			return fmt.Errorf("executing changes: %w", err)
 		}
@@ -88,67 +81,67 @@ func (t *Context) SaveChanges(_ context.Context) error {
 	return nil
 }
 
-func (t *Context) applyChange(tx *sql.Tx, c *change.Entry) error {
-	switch c.GetItemType() {
-	case clusterType:
-		return t.applyClusterChange(tx, c)
+func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetItemType() {
+	case db.ClusterType:
+		return c.applyClusterChange(tx, ch)
 
-	case instanceType:
-		return t.applyInstanceChange(tx, c)
+	case db.InstanceType:
+		return c.applyInstanceChange(tx, ch)
 
-	case networkType:
-		return t.applyNetworkChange(tx, c)
+	case db.NetworkType:
+		return c.applyNetworkChange(tx, ch)
 
-	case networkAdapterType:
-		return t.applyNetworkAdapterChange(tx, c)
+	case db.NetworkAdapterType:
+		return c.applyNetworkAdapterChange(tx, ch)
 
 	default:
-		return fmt.Errorf("unknown change type: %d", c.GetItemType())
+		return fmt.Errorf("unknown change type: %d", ch.GetItemType())
 	}
 }
 
-func (t *Context) applyClusterChange(tx *sql.Tx, c *change.Entry) error {
-	switch c.GetChangeType() {
+func (c *Context) applyClusterChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
 	case change.Added:
-		return t.cluster.ExecuteInsert(tx, c.GetItem().(*repositories.Cluster))
+		return c.cluster.ExecuteInsert(tx, ch.GetItem().(*repositories.Cluster))
 
 	case change.Updated:
-		return t.cluster.ExecuteUpdate(tx, c.GetItem().(*repositories.Cluster))
+		return c.cluster.ExecuteUpdate(tx, ch.GetItem().(*repositories.Cluster))
 
 	default:
-		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (t *Context) applyInstanceChange(tx *sql.Tx, c *change.Entry) error {
-	switch c.GetChangeType() {
+func (c *Context) applyInstanceChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
 	case change.Added:
-		return t.instances.ExecuteInsert(tx, c.GetItem().(*repositories.Instance))
+		return c.instances.ExecuteInsert(tx, ch.GetItem().(*repositories.Instance))
 
 	case change.Updated:
-		return t.instances.ExecuteUpdate(tx, c.GetItem().(*repositories.Instance))
+		return c.instances.ExecuteUpdate(tx, ch.GetItem().(*repositories.Instance))
 
 	default:
-		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (t *Context) applyNetworkChange(tx *sql.Tx, c *change.Entry) error {
-	switch c.GetChangeType() {
+func (c *Context) applyNetworkChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
 	case change.Added:
-		return t.networks.ExecuteInsert(tx, c.GetItem().(*repositories.Network))
+		return c.networks.ExecuteInsert(tx, ch.GetItem().(*repositories.Network))
 
 	default:
-		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (t *Context) applyNetworkAdapterChange(tx *sql.Tx, c *change.Entry) error {
-	switch c.GetChangeType() {
+func (c *Context) applyNetworkAdapterChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
 	case change.Added:
-		return t.networkAdapters.ExecuteInsert(tx, c.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteInsert(tx, ch.GetItem().(*repositories.NetworkAdapter))
 
 	default:
-		return fmt.Errorf("unsupported change type: %d", c.GetChangeType())
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }

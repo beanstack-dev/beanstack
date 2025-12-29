@@ -5,6 +5,13 @@ import (
 	"context"
 )
 
+const (
+	ClusterType = iota
+	InstanceType
+	NetworkType
+	NetworkAdapterType
+)
+
 type Context interface {
 	Cluster() repositories.ClusterRepository
 	Instances() repositories.InstanceRepository
