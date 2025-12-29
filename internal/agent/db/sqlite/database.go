@@ -51,5 +51,5 @@ func (d database) Migrate(ctx context.Context) error {
 }
 
 func (d database) NewContext(_ context.Context) (db.Context, error) {
-	return newTransaction(d.db), nil
+	return newContext(d.db), nil
 }

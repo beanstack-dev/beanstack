@@ -27,7 +27,7 @@ type Context struct {
 	networkAdapters *sqlite.NetworkAdapterRepository
 }
 
-func newTransaction(db *sql.DB) db.Context {
+func newContext(db *sql.DB) db.Context {
 	return &Context{
 		db:            db,
 		changeTracker: change.NewTracker(),
