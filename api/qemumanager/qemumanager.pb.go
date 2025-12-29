@@ -26,7 +26,7 @@ type ReconcileVMRequest struct {
 	ImageId       string                 `protobuf:"bytes,3,opt,name=image_id,json=imageId,proto3" json:"image_id,omitempty"`
 	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
 	State         string                 `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`
-	CloudInit     *CloudInitData         `protobuf:"bytes,6,opt,name=CloudInit,proto3,oneof" json:"CloudInit,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,6,opt,name=cloud_init,json=cloudInit,proto3,oneof" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -96,7 +96,7 @@ func (x *ReconcileVMRequest) GetState() string {
 	return ""
 }
 
-func (x *ReconcileVMRequest) GetCloudInit() *CloudInitData {
+func (x *ReconcileVMRequest) GetCloudInit() *types.CloudInitData {
 	if x != nil {
 		return x.CloudInit
 	}
@@ -179,74 +179,6 @@ func (x *NetworkAdapterInfo) GetVxlanAdapterName() string {
 	return ""
 }
 
-type CloudInitData struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Vendor        string                 `protobuf:"bytes,1,opt,name=vendor,proto3" json:"vendor,omitempty"`
-	Meta          string                 `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
-	User          string                 `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
-	Network       string                 `protobuf:"bytes,4,opt,name=network,proto3" json:"network,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CloudInitData) Reset() {
-	*x = CloudInitData{}
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CloudInitData) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CloudInitData) ProtoMessage() {}
-
-func (x *CloudInitData) ProtoReflect() protoreflect.Message {
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CloudInitData.ProtoReflect.Descriptor instead.
-func (*CloudInitData) Descriptor() ([]byte, []int) {
-	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *CloudInitData) GetVendor() string {
-	if x != nil {
-		return x.Vendor
-	}
-	return ""
-}
-
-func (x *CloudInitData) GetMeta() string {
-	if x != nil {
-		return x.Meta
-	}
-	return ""
-}
-
-func (x *CloudInitData) GetUser() string {
-	if x != nil {
-		return x.User
-	}
-	return ""
-}
-
-func (x *CloudInitData) GetNetwork() string {
-	if x != nil {
-		return x.Network
-	}
-	return ""
-}
-
 type ReconcileVMResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -255,7 +187,7 @@ type ReconcileVMResponse struct {
 
 func (x *ReconcileVMResponse) Reset() {
 	*x = ReconcileVMResponse{}
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -267,7 +199,7 @@ func (x *ReconcileVMResponse) String() string {
 func (*ReconcileVMResponse) ProtoMessage() {}
 
 func (x *ReconcileVMResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -280,23 +212,23 @@ func (x *ReconcileVMResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileVMResponse.ProtoReflect.Descriptor instead.
 func (*ReconcileVMResponse) Descriptor() ([]byte, []int) {
-	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{3}
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{2}
 }
 
 var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\n" +
-	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\"\x81\x02\n" +
+	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xf7\x01\n" +
 	"\x12ReconcileVMRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12\x19\n" +
 	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12;\n" +
 	"\bnetworks\x18\x04 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x12\x14\n" +
-	"\x05state\x18\x05 \x01(\tR\x05state\x12=\n" +
-	"\tCloudInit\x18\x06 \x01(\v2\x1a.qemumanager.CloudInitDataH\x00R\tCloudInit\x88\x01\x01B\f\n" +
+	"\x05state\x18\x05 \x01(\tR\x05state\x122\n" +
 	"\n" +
-	"_CloudInit\"\xb9\x01\n" +
+	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
+	"\v_cloud_init\"\xb9\x01\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
@@ -304,12 +236,7 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\x03vni\x18\x03 \x01(\rR\x03vni\x12\x1f\n" +
 	"\vbridge_name\x18\x04 \x01(\tR\n" +
 	"bridgeName\x12,\n" +
-	"\x12vxlan_adapter_name\x18\x05 \x01(\tR\x10vxlanAdapterName\"i\n" +
-	"\rCloudInitData\x12\x16\n" +
-	"\x06vendor\x18\x01 \x01(\tR\x06vendor\x12\x12\n" +
-	"\x04meta\x18\x02 \x01(\tR\x04meta\x12\x12\n" +
-	"\x04user\x18\x03 \x01(\tR\x04user\x12\x18\n" +
-	"\anetwork\x18\x04 \x01(\tR\anetwork\"\x15\n" +
+	"\x12vxlan_adapter_name\x18\x05 \x01(\tR\x10vxlanAdapterName\"\x15\n" +
 	"\x13ReconcileVMResponse2_\n" +
 	"\vQemuService\x12P\n" +
 	"\vReconcileVM\x12\x1f.qemumanager.ReconcileVMRequest\x1a .qemumanager.ReconcileVMResponseB\x1bZ\x19beanstack/api/qemumanagerb\x06proto3"
@@ -326,20 +253,20 @@ func file_qemumanager_qemumanager_proto_rawDescGZIP() []byte {
 	return file_qemumanager_qemumanager_proto_rawDescData
 }
 
-var file_qemumanager_qemumanager_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_qemumanager_qemumanager_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_qemumanager_qemumanager_proto_goTypes = []any{
 	(*ReconcileVMRequest)(nil),  // 0: qemumanager.ReconcileVMRequest
 	(*NetworkAdapterInfo)(nil),  // 1: qemumanager.NetworkAdapterInfo
-	(*CloudInitData)(nil),       // 2: qemumanager.CloudInitData
-	(*ReconcileVMResponse)(nil), // 3: qemumanager.ReconcileVMResponse
-	(*types.MachineSpec)(nil),   // 4: MachineSpec
+	(*ReconcileVMResponse)(nil), // 2: qemumanager.ReconcileVMResponse
+	(*types.MachineSpec)(nil),   // 3: MachineSpec
+	(*types.CloudInitData)(nil), // 4: CloudInitData
 }
 var file_qemumanager_qemumanager_proto_depIdxs = []int32{
-	4, // 0: qemumanager.ReconcileVMRequest.spec:type_name -> MachineSpec
+	3, // 0: qemumanager.ReconcileVMRequest.spec:type_name -> MachineSpec
 	1, // 1: qemumanager.ReconcileVMRequest.networks:type_name -> qemumanager.NetworkAdapterInfo
-	2, // 2: qemumanager.ReconcileVMRequest.CloudInit:type_name -> qemumanager.CloudInitData
+	4, // 2: qemumanager.ReconcileVMRequest.cloud_init:type_name -> CloudInitData
 	0, // 3: qemumanager.QemuService.ReconcileVM:input_type -> qemumanager.ReconcileVMRequest
-	3, // 4: qemumanager.QemuService.ReconcileVM:output_type -> qemumanager.ReconcileVMResponse
+	2, // 4: qemumanager.QemuService.ReconcileVM:output_type -> qemumanager.ReconcileVMResponse
 	4, // [4:5] is the sub-list for method output_type
 	3, // [3:4] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -359,7 +286,7 @@ func file_qemumanager_qemumanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_qemumanager_qemumanager_proto_rawDesc), len(file_qemumanager_qemumanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
