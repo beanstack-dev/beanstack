@@ -14,6 +14,9 @@ type Config struct {
 	ImageTempStorageDirectory string
 	QemuManagerSocketPath     string
 	Db                        DbConfig
+	Metrics                   struct {
+		Address string
+	}
 }
 
 type DbMode string

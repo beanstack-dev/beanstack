@@ -78,7 +78,9 @@ func main() {
 		logging.Logger.Panicf("failed to start bridge grpc server: %s", err)
 	}*/
 
-	metrics.StartMetricsServer("0.0.0.0:9090")
+	if config.C.Metrics.Address != "" {
+		metrics.StartMetricsServer(config.C.Metrics.Address)
+	}
 
 	shutdown.Wait(cancel)
 }

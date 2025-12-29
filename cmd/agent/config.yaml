@@ -6,3 +6,6 @@ db:
   mode: sqlite
   sqlite:
     path: ./data.db
+
+metrics:
+  address: "0.0.0.0:9090"
