@@ -28,7 +28,13 @@ func StartGrpc(ctx context.Context, unixSocketPath string) error {
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
-			return handler(ctx, req)
+
+			resp, err = handler(ctx, req)
+			if err != nil {
+				logging.Logger.Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
+			}
+
+			return resp, err
 		}),
 	)
 	reflection.Register(grpcServer)

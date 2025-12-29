@@ -28,6 +28,8 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 	grpcServer := grpc.NewServer(
 		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
+
 			scope := dp.NewScope()
 			defer utils.PanicOnError(scope.Close)
 
@@ -35,9 +37,16 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
 
-			return grpcprometheus.UnaryServerInterceptor(ctx, req, info, handler)
+			resp, err = grpcprometheus.UnaryServerInterceptor(ctx, req, info, handler)
+			if err != nil {
+				logging.Logger.Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
+			}
+
+			return resp, err
 		}),
 		grpc.StreamInterceptor(func(srv interface{}, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+			logging.Logger.Debugf("GRPC STREAM CALL %s", info.FullMethod)
+
 			scope := dp.NewScope()
 			defer utils.PanicOnError(scope.Close)
 
@@ -45,7 +54,12 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 			logging.Logger.Debugf("GRPC STREAM CALL %s", info.FullMethod)
 
-			return grpcprometheus.StreamServerInterceptor(ctx, stream, info, handler)
+			err = grpcprometheus.StreamServerInterceptor(ctx, stream, info, handler)
+			if err != nil {
+				logging.Logger.Errorf("GRPC STREAM CALL %s FAILED: %s", info.FullMethod, err)
+			}
+
+			return err
 		}),
 	)
 	reflection.Register(grpcServer)
