@@ -6,7 +6,7 @@ networkManagerSocketPath: /tmp/beanstack/networkmanager.sock
 db:
   mode: sqlite
   sqlite:
-    path: ./data.db
+    file: ":memory:"
 
 metrics:
   address: "0.0.0.0:9090"
