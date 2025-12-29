@@ -1,8 +1,6 @@
 package repositories
 
 import (
-	"errors"
-
 	"github.com/google/uuid"
 )
 
@@ -46,5 +44,3 @@ func (b *Base) GetVersion() any {
 func (b *Base) SetVersion(version any) {
 	b.version = version
 }
-
-var ErrConcurrentUpdate = errors.New("concurrent update")
