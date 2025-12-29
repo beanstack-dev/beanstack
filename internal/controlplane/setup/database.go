@@ -11,7 +11,7 @@ import (
 	"github.com/The127/ioc"
 )
 
-func Database(dc *ioc.DependencyCollection, ctx context.Context, c config.DbConfig) (db.Database, error) {
+func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, error) {
 	dbConnection, err := connectToDatabase(c)
 	if err != nil {
 		return nil, fmt.Errorf("connecting to database: %w", err)

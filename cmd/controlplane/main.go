@@ -38,7 +38,7 @@ func main() {
 		return clock.NewSystemClock()
 	})
 
-	dbConnection, err := setup.Database(dc, ctx, config.C.Db)
+	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
 		logging.Logger.Panicf("failed to setup database: %s", err)
 	}
