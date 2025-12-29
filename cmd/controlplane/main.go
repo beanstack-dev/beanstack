@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/setup"
 	"beanstack/internal/controlplane/southbound"
+	"beanstack/internal/shared/metrics"
 	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -73,6 +74,10 @@ func main() {
 	err = southbound.StartGrpc(ctx, dp, "0.0.0.0", 4547)
 	if err != nil {
 		logging.Logger.Panicf("failed to start southbound grpc server: %s", err)
+	}
+
+	if config.C.Metrics.Address != "" {
+		metrics.StartMetricsServer(config.C.Metrics.Address)
 	}
 
 	shutdown.Wait(cancel)

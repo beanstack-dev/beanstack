@@ -12,6 +12,9 @@ type Config struct {
 	Cluster        ClusterConfig
 	Db             DbConfig
 	CephConfigPath string
+	Metrics        struct {
+		Address string
+	}
 }
 
 type ClusterConfig struct {

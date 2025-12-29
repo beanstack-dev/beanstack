@@ -11,6 +11,8 @@ import (
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
+
+	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
 )
 
 const scopeKey = "scope"
@@ -30,7 +32,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 			ctx = context.WithValue(ctx, scopeKey, scope)
 
-			return handler(ctx, req)
+			return grpcprometheus.UnaryServerInterceptor(ctx, req, info, handler)
 		}),
 		grpc.StreamInterceptor(func(srv interface{}, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 			scope := dp.NewScope()
@@ -38,10 +40,12 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, host string, por
 
 			ctx = context.WithValue(stream.Context(), scopeKey, scope)
 
-			return handler(srv, stream)
+			return grpcprometheus.StreamServerInterceptor(ctx, stream, info, handler)
 		}),
 	)
 	reflection.Register(grpcServer)
+	grpcprometheus.Register(grpcServer)
+	grpcprometheus.EnableHandlingTimeHistogram()
 
 	northbound.RegisterClusterServiceServer(grpcServer, NewClusterServiceServer())
 	northbound.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
