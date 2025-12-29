@@ -379,26 +379,31 @@ func (n *NetworkServiceServer) configureAgentNetworkNamespace(vni int) error {
 }
 
 func runInSeparateGoroutine(fn func() error) error {
-	var wg sync.WaitGroup
-	wg.Add(1)
-	var err error
-	var goPanic any
+	type result struct {
+		err   error
+		panic any
+	}
+	ch := make(chan result)
 	go func() {
+		var err error
+		var panic_ any
 		defer func() {
-			goPanic = recover()
-			wg.Done()
+			panic_ = recover()
+			ch <- result{
+				err:   err,
+				panic: panic_,
+			}
 		}()
 
 		err = fn()
 	}()
 
-	wg.Wait()
-
-	if goPanic != nil {
-		panic(goPanic)
+	r := <-ch
+	if r.panic != nil {
+		panic(r.panic)
 	}
 
-	return err
+	return r.err
 }
 
 func (n *NetworkServiceServer) configureAgentNetwork(vni int, bridge netlink.Link) error {
