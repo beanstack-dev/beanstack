@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/utils/logging"
 	"context"
@@ -19,8 +20,8 @@ type database struct {
 	db *sql.DB
 }
 
-func NewSqliteDatabase() (db.Database, error) {
-	dbConnection, err := sql.Open("sqlite3", "./beanstack.db")
+func NewSqliteDatabase(c config.SqliteConfig) (db.Database, error) {
+	dbConnection, err := sql.Open("sqlite3", c.File)
 	if err != nil {
 		return nil, fmt.Errorf("opening sqlite db: %w", err)
 	}

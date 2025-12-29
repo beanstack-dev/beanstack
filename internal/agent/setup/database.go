@@ -48,7 +48,7 @@ func connectToDatabase(c config.DbConfig) (db.Database, error) {
 
 	switch c.Mode {
 	case config.DbModeSqlite:
-		dbConnection, err = sqlite.NewSqliteDatabase()
+		dbConnection, err = sqlite.NewSqliteDatabase(c.Sqlite)
 
 	default:
 		return nil, fmt.Errorf("unsupported db mode: %s", c.Mode)
