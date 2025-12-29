@@ -20,6 +20,8 @@ type database struct {
 }
 
 func NewRqliteDatabase(address string) (db.Database, error) {
+	logging.Logger.Infof("connecting to rqlite db at %s", address)
+
 	client, err := rqlitehttp.NewClient(address, nil)
 	if err != nil {
 		return nil, fmt.Errorf("connecting to rqlite db: %w", err)
