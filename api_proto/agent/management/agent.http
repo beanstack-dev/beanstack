@@ -3,8 +3,8 @@ GRPC beansnack:4545/agent.InstanceService/CreateInstance
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337",
   "image_info": {
-    "url": "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-basic.qcow2",
-    "digest": "d53ce40d5d85dd56d9b718308a009749ee51f1e314585087589dbbc9a74089f6"
+    "url": "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2",
+    "digest": "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
   },
   "machine_spec": {
     "cpu_cores": "1",

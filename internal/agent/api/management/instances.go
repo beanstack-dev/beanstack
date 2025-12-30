@@ -47,7 +47,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		}
 
 		if network == nil {
-			network = repositories.NewNetwork(vni, fmt.Sprintf("br_%d", vni), fmt.Sprintf("vxlan_%d", vni))
+			network = repositories.NewNetwork(vni, fmt.Sprintf("br%d", vni), fmt.Sprintf("vxlan%d", vni))
 			err := dbContext.Networks().Insert(ctx, network)
 			if err != nil {
 				return nil, fmt.Errorf("inserting network: %w", err)

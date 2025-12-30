@@ -104,14 +104,12 @@ func (x *ReconcileVMRequest) GetCloudInit() *types.CloudInitData {
 }
 
 type NetworkAdapterInfo struct {
-	state            protoimpl.MessageState `protogen:"open.v1"`
-	AdapterName      string                 `protobuf:"bytes,1,opt,name=adapter_name,json=adapterName,proto3" json:"adapter_name,omitempty"`
-	MacAddress       string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
-	Vni              uint32                 `protobuf:"varint,3,opt,name=vni,proto3" json:"vni,omitempty"`
-	BridgeName       string                 `protobuf:"bytes,4,opt,name=bridge_name,json=bridgeName,proto3" json:"bridge_name,omitempty"`
-	VxlanAdapterName string                 `protobuf:"bytes,5,opt,name=vxlan_adapter_name,json=vxlanAdapterName,proto3" json:"vxlan_adapter_name,omitempty"`
-	unknownFields    protoimpl.UnknownFields
-	sizeCache        protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AdapterName   string                 `protobuf:"bytes,1,opt,name=adapter_name,json=adapterName,proto3" json:"adapter_name,omitempty"`
+	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	BridgeName    string                 `protobuf:"bytes,3,opt,name=bridge_name,json=bridgeName,proto3" json:"bridge_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NetworkAdapterInfo) Reset() {
@@ -158,23 +156,9 @@ func (x *NetworkAdapterInfo) GetMacAddress() string {
 	return ""
 }
 
-func (x *NetworkAdapterInfo) GetVni() uint32 {
-	if x != nil {
-		return x.Vni
-	}
-	return 0
-}
-
 func (x *NetworkAdapterInfo) GetBridgeName() string {
 	if x != nil {
 		return x.BridgeName
-	}
-	return ""
-}
-
-func (x *NetworkAdapterInfo) GetVxlanAdapterName() string {
-	if x != nil {
-		return x.VxlanAdapterName
 	}
 	return ""
 }
@@ -228,15 +212,13 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\x05state\x18\x05 \x01(\tR\x05state\x122\n" +
 	"\n" +
 	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
-	"\v_cloud_init\"\xb9\x01\n" +
+	"\v_cloud_init\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddress\x12\x10\n" +
-	"\x03vni\x18\x03 \x01(\rR\x03vni\x12\x1f\n" +
-	"\vbridge_name\x18\x04 \x01(\tR\n" +
-	"bridgeName\x12,\n" +
-	"\x12vxlan_adapter_name\x18\x05 \x01(\tR\x10vxlanAdapterName\"\x15\n" +
+	"macAddress\x12\x1f\n" +
+	"\vbridge_name\x18\x03 \x01(\tR\n" +
+	"bridgeName\"\x15\n" +
 	"\x13ReconcileVMResponse2_\n" +
 	"\vQemuService\x12P\n" +
 	"\vReconcileVM\x12\x1f.qemumanager.ReconcileVMRequest\x1a .qemumanager.ReconcileVMResponseB\x1bZ\x19beanstack/api/qemumanagerb\x06proto3"

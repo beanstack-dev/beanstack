@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/images"
 	sharedTypes "beanstack/internal/shared/types"
+	"beanstack/internal/utils/logging"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -43,11 +44,11 @@ func (r *runnerThingie) ReconcileVM(id uuid.UUID) {
 			// TODO: proper logging and reporting to control plane
 			fmt.Printf("reconciling VM: %v", err)
 		}
-
 	}()
 }
 
 func (r *runnerThingie) reconcileVM(ctx context.Context, id uuid.UUID) error {
+	logging.Logger.Infof("Reconciling VM: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -58,6 +59,7 @@ func (r *runnerThingie) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting instance %s from db: %w", id, err)
 	}
 
+	logging.Logger.Infof("Downloading image")
 	progress, result := r.downloader.EnsureImageIsDownloaded(instance.GetImageUrl(), instance.GetImageHash())
 
 	lastProgress := -1
@@ -87,7 +89,10 @@ loop:
 		}
 	}
 
-	networks := make([]*qemu.NetworkAdapterInfo, 0, len(instance.GetNetworkOrder()))
+	logging.Logger.Infof("Finished downloading image")
+
+	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(instance.GetNetworkOrder()))
+	vnis := make([]int, 0, len(instance.GetNetworkOrder()))
 
 	for _, adapterId := range instance.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
@@ -100,14 +105,13 @@ loop:
 			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
 		}
 
-		networks = append(networks, &qemu.NetworkAdapterInfo{
-			AdapterName:      adapter.GetAdapterName(),
-			MacAddress:       adapter.GetMacAddress(),
-			Vni:              uint32(network.GetVni()),
-			BridgeName:       network.GetBridgeName(),
-			VxlanAdapterName: network.GetVxlanAdapterName(),
+		networkAdapters = append(networkAdapters, &qemu.NetworkAdapterInfo{
+			AdapterName: adapter.GetAdapterName(),
+			MacAddress:  adapter.GetMacAddress(),
+			BridgeName:  network.GetBridgeName(),
 		})
 
+		vnis = append(vnis, network.GetVni())
 	}
 
 	networkManagerConn, err := grpc.NewClient("unix:"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -117,13 +121,15 @@ loop:
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
+	logging.Logger.Infof("Configuring networks")
 	if instance.GetState() != sharedTypes.InstanceStateDeleted {
-		for _, network := range networks {
+		for _, vni := range vnis {
+			logging.Logger.Infof("Calling network manager to configure network %d", vni)
 			_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-				Vni: network.GetVni(),
+				Vni: uint32(vni),
 			})
 			if err != nil {
-				return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
+				return fmt.Errorf("configuring network %d: %w", vni, err)
 			}
 		}
 	}
@@ -135,6 +141,7 @@ loop:
 
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
+	logging.Logger.Infof("Calling qemu manager to reconcile instance")
 	_, err = qemuManager.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
 		Id: instance.GetId().String(),
 		Spec: &types.MachineSpec{
@@ -143,7 +150,7 @@ loop:
 			DiskBytes: instance.GetDiskBytes(),
 		},
 		ImageId:  instance.GetImageHash(),
-		Networks: networks,
+		Networks: networkAdapters,
 		State:    string(instance.GetState()),
 		CloudInit: &types.CloudInitData{
 			Meta: base64.RawStdEncoding.EncodeToString([]byte(fmt.Sprintf("instance-id: %s", instance.GetId()))),
