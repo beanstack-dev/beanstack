@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
 	"context"
 	"fmt"
@@ -24,16 +25,16 @@ func NewVolumeServiceServer() *VolumeServiceServer {
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.CreateVolumeRequest) (*northbound.CreateVolumeResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
-
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.NewContext(ctx)
+
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
 	volumeId := uuid.MustParse(req.VolumeId)
-	exists, err := tx.Volumes().Any(ctx, repositories.NewVolumeFilter().WithId(volumeId))
+	exists, err := dbContext.Volumes().Any(ctx, repositories.NewVolumeFilter().WithId(volumeId))
 	if err != nil {
 		return nil, fmt.Errorf("checking if volume exists: %w", err)
 	}
@@ -43,7 +44,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	}
 
 	volume := repositories.NewVolume(volumeId, req.DiskBytes)
-	err = tx.Volumes().Insert(ctx, volume)
+	err = dbContext.Volumes().Insert(ctx, volume)
 	if err != nil {
 		return nil, fmt.Errorf("inserting volume: %w", err)
 	}

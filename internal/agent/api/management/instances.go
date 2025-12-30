@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
@@ -27,7 +28,7 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.CreateInstanceRequest) (*proto.CreateInstanceResponse, error) {
 	// TODO: check if we have the resources required
 
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
@@ -94,7 +95,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 }
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.DeleteInstanceRequest) (*proto.DeleteInstanceResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
@@ -117,7 +118,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.D
 }
 
 func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.StartInstanceRequest) (*proto.StartInstanceResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
@@ -150,7 +151,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.St
 }
 
 func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.StopInstanceRequest) (*proto.StopInstanceResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)

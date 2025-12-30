@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
 	"context"
 	"fmt"
@@ -24,22 +25,22 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 }
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbound.DeleteInstanceRequest) (*northbound.DeleteInstanceResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
-
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.NewContext(ctx)
+
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
-	instance, err := tx.Instances().First(ctx, instanceFilter)
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
-	node, err := tx.Nodes().First(ctx, nodeFilter)
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
@@ -59,7 +60,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	}
 
 	instance.SetReservationStatus("deprovisioned")
-	err = tx.Instances().Update(ctx, instance)
+	err = dbContext.Instances().Update(ctx, instance)
 	if err != nil {
 		return nil, fmt.Errorf("updating instance: %w", err)
 	}
@@ -68,10 +69,10 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 }
 
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbound.CreateInstanceRequest) (*northbound.CreateInstanceResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
-
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
-	tx, err := dbFactory.NewContext(ctx)
+
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
@@ -84,7 +85,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		RamBytes:        req.GetMachineSpec().GetRamBytes(),
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
 	}
-	node, err := tx.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
+	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
 	if err != nil {
 		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
@@ -111,13 +112,13 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("calling agent: %w", err)
 	}
 
-	instance, err := tx.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId)))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId)))
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
 	instance.SetReservationStatus("confirmed")
-	err = tx.Instances().Update(ctx, instance)
+	err = dbContext.Instances().Update(ctx, instance)
 	if err != nil {
 		return nil, fmt.Errorf("updating instance: %w", err)
 	}
@@ -131,7 +132,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 
-	tx, err := dbFactory.NewContext(ctx)
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("getting inner transaction: %w", err)
 	}
@@ -140,7 +141,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
 
-	err = tx.Nodes().Update(ctx, node)
+	err = dbContext.Nodes().Update(ctx, node)
 	if err != nil {
 		return fmt.Errorf("updating node: %w", err)
 	}
@@ -156,7 +157,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetDiskBytes(),
 	)
 
-	err = tx.Instances().Insert(ctx, instance)
+	err = dbContext.Instances().Insert(ctx, instance)
 	if err != nil {
 		return fmt.Errorf("inserting instance: %w", err)
 	}

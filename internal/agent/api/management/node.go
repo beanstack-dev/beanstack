@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 	"os"
@@ -24,7 +25,7 @@ func NewNodeServiceServer() *NodeServiceServer {
 }
 
 func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClusterRequest) (*proto.JoinClusterResponse, error) {
-	scope := ctx.Value(scopeKey).(*ioc.DependencyProvider)
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
