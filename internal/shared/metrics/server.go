@@ -1,7 +1,7 @@
 package metrics
 
 import (
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"net/http"
 
 	"github.com/prometheus/client_golang/prometheus/promhttp"

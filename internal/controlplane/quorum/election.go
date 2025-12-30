@@ -2,7 +2,7 @@ package quorum
 
 import (
 	"beanstack/internal/controlplane/db"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"context"
 	"time"
 

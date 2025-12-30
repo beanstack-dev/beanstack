@@ -1,7 +1,7 @@
 package utils
 
 import (
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 )
 
 // IgnoreError runs a function that returns an error and discards the error without handling or logging it.

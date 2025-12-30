@@ -3,7 +3,7 @@ package api
 import (
 	"beanstack/api/networkmanager"
 	"beanstack/internal/networkmanager/config"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"net"

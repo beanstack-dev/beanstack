@@ -2,9 +2,9 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
-	"beanstack/internal/utils/logging"
 	"context"
 	"encoding/json"
 	"errors"

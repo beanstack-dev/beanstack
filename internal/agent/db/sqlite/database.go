@@ -3,7 +3,7 @@ package sqlite
 import (
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"context"
 	"database/sql"
 	"embed"

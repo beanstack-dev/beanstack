@@ -4,7 +4,7 @@ import (
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/db/rqlite"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 

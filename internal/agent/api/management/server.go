@@ -1,8 +1,8 @@
 package management
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
-	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
 	"net"

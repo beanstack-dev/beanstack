@@ -4,7 +4,7 @@ import (
 	"beanstack/internal/networkmanager/api"
 	"beanstack/internal/networkmanager/args"
 	"beanstack/internal/networkmanager/config"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
 )

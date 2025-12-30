@@ -2,8 +2,8 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
-	"beanstack/internal/utils/logging"
 	"context"
 	"fmt"
 	"net"

@@ -2,7 +2,7 @@ package main
 
 import (
 	"beanstack/internal/bridgeagent/args"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"errors"

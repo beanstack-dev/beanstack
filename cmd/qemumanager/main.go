@@ -5,7 +5,7 @@ import (
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/qemumanager/reconciler"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
 )

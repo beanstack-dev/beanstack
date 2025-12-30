@@ -4,7 +4,7 @@ import (
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/db/sqlite"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 

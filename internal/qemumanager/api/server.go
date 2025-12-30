@@ -2,7 +2,7 @@ package api
 
 import (
 	qemu "beanstack/api/qemumanager"
-	"beanstack/internal/utils/logging"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"net"

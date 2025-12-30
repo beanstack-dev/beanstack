@@ -2,8 +2,8 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
-	"beanstack/internal/utils/logging"
 	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
