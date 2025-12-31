@@ -125,7 +125,6 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("getting inner transaction: %w", err)
@@ -149,6 +148,11 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	)
 
 	dbContext.Instances().Insert(instance)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
 
 	return nil
 }
