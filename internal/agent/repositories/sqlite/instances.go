@@ -163,9 +163,8 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	return i.Map(), nil
 }
 
-func (r *InstanceRepository) Insert(_ context.Context, instance *repositories.Instance) error {
+func (r *InstanceRepository) Insert(instance *repositories.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
-	return nil
 }
 
 func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance) error {
@@ -208,9 +207,8 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 	return nil
 }
 
-func (r *InstanceRepository) Update(_ context.Context, instance *repositories.Instance) error {
+func (r *InstanceRepository) Update(instance *repositories.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, instance))
-	return nil
 }
 
 func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.Instance) error {

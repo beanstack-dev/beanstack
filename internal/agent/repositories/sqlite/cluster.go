@@ -106,9 +106,8 @@ func (r *ClusterRepository) First(ctx context.Context, filter *repositories.Clus
 	return c.Map(), nil
 }
 
-func (r *ClusterRepository) Insert(_ context.Context, c *repositories.Cluster) error {
+func (r *ClusterRepository) Insert(c *repositories.Cluster) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, c))
-	return nil
 }
 
 func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) error {
@@ -139,9 +138,8 @@ func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) e
 	return nil
 }
 
-func (r *ClusterRepository) Update(_ context.Context, c *repositories.Cluster) error {
+func (r *ClusterRepository) Update(c *repositories.Cluster) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, c))
-	return nil
 }
 
 func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) error {

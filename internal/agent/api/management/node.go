@@ -40,16 +40,10 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 
 	if cluster == nil {
 		cluster = repositories.NewCluster(req.ControlPlaneAddress)
-		err = dbContext.Cluster().Insert(ctx, cluster)
-		if err != nil {
-			return nil, fmt.Errorf("inserting cluster: %w", err)
-		}
+		dbContext.Cluster().Insert(cluster)
 	} else {
 		cluster.SetAddress(req.ControlPlaneAddress)
-		err = dbContext.Cluster().Update(ctx, cluster)
-		if err != nil {
-			return nil, fmt.Errorf("updating cluster: %w", err)
-		}
+		dbContext.Cluster().Update(cluster)
 	}
 
 	err = dbContext.SaveChanges(ctx)

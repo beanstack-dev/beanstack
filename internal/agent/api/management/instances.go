@@ -49,20 +49,12 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 
 		if network == nil {
 			network = repositories.NewNetwork(vni, fmt.Sprintf("br%d", vni), fmt.Sprintf("vxlan%d", vni))
-			err := dbContext.Networks().Insert(ctx, network)
-			if err != nil {
-				return nil, fmt.Errorf("inserting network: %w", err)
-			}
+			dbContext.Networks().Insert(network)
 		}
 
 		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
-
 		networkAdapter := repositories.NewNetworkAdapter(instanceId, network.GetId(), adapterName, networkInfo.GetMacAddress())
-
-		err = dbContext.NetworkAdapters().Insert(ctx, networkAdapter)
-		if err != nil {
-			return nil, fmt.Errorf("inserting network adapter: %w", err)
-		}
+		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
 	}
@@ -77,10 +69,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		networkAdapterIds,
 		types.InstanceStateRunning,
 	)
-	err = dbContext.Instances().Insert(ctx, instance)
-	if err != nil {
-		return nil, fmt.Errorf("inserting instance: %w", err)
-	}
+	dbContext.Instances().Insert(instance)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -132,11 +121,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.St
 	}
 
 	instance.SetState(types.InstanceStateRunning)
-
-	err = dbContext.Instances().Update(ctx, instance)
-	if err != nil {
-		return nil, fmt.Errorf("updating instance: %w", err)
-	}
+	dbContext.Instances().Update(instance)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -165,11 +150,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 	}
 
 	instance.SetState(types.InstanceStateStopped)
-
-	err = dbContext.Instances().Update(ctx, instance)
-	if err != nil {
-		return nil, fmt.Errorf("updating instance: %w", err)
-	}
+	dbContext.Instances().Update(instance)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

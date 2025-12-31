@@ -65,6 +65,6 @@ type ClusterRepository interface {
 	Any(ctx context.Context, filter *ClusterFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *ClusterFilter) (*Cluster, error)
 	First(ctx context.Context, filter *ClusterFilter) (*Cluster, error)
-	Insert(ctx context.Context, cluster *Cluster) error
-	Update(ctx context.Context, cluster *Cluster) error
+	Insert(cluster *Cluster)
+	Update(cluster *Cluster)
 }

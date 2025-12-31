@@ -129,5 +129,5 @@ type NetworkAdapterRepository interface {
 	FirstOrNil(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
 	First(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
 	Find(ctx context.Context, id uuid.UUID) (*NetworkAdapter, error)
-	Insert(ctx context.Context, networkAdapter *NetworkAdapter) error
+	Insert(networkAdapter *NetworkAdapter)
 }

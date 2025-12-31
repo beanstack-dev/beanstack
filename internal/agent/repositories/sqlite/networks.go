@@ -141,9 +141,8 @@ func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*repositori
 	return r.First(ctx, repositories.NewNetworkFilter().WithId(id))
 }
 
-func (r *NetworkRepository) Insert(_ context.Context, n *repositories.Network) error {
+func (r *NetworkRepository) Insert(n *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, n))
-	return nil
 }
 
 func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) error {
