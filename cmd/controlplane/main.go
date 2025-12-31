@@ -1,12 +1,12 @@
 package main
 
 import (
+	"beanstack/internal/controlplane/api/northbound"
+	"beanstack/internal/controlplane/api/southbound"
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
-	"beanstack/internal/controlplane/northbound"
 	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/setup"
-	"beanstack/internal/controlplane/southbound"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
 	"beanstack/internal/utils/network"
