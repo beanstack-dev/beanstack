@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 
@@ -40,8 +41,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	)
 	dbContext.Networks().Insert(network)
 
-	vni.SetNetworkId(network.GetId())
-	vni.SetConfirmed(true)
+	vni.SetNetworkId(pointer.To(network.GetId()))
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
