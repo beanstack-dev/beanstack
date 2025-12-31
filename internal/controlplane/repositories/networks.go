@@ -14,9 +14,9 @@ type Network struct {
 	vni uint32
 }
 
-func NewNetwork(vni uint32) *Network {
+func NewNetwork(id uuid.UUID, vni uint32) *Network {
 	return &Network{
-		Base: NewBase(),
+		Base: NewBaseWithId(id),
 		vni:  vni,
 	}
 }

@@ -4,10 +4,12 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
+	"github.com/google/uuid"
 )
 
 type NetworkServiceServer struct {
@@ -19,6 +21,33 @@ func NewNetworkServiceServer() *NetworkServiceServer {
 }
 
 func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northbound.CreateNetworkRequest) (*northbound.CreateNetworkResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("getting transaction: %w", err)
+	}
+
+	vni, err := s.reserveVni(ctx, scope)
+	if err != nil {
+		return nil, fmt.Errorf("reserving vni: %w", err)
+	}
+
+	network := repositories.NewNetwork(
+		uuid.MustParse(req.NetworkId),
+		vni.GetVni(),
+	)
+	dbContext.Networks().Insert(network)
+
+	vni.SetNetworkId(network.GetId())
+	vni.SetConfirmed(true)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
 	return &northbound.CreateNetworkResponse{}, nil
 }
 
