@@ -1,15 +1,11 @@
 package bridge
 
 import (
+	proto "beanstack/api/agent/bridge"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"context"
-	"fmt"
 	"net"
-	"os"
-
-	proto "beanstack/api/agent/bridge"
 
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
@@ -17,20 +13,6 @@ import (
 
 	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
 )
-
-func Foo() {
-	// if this function fails, the program stops anyways
-	//goland:noinspection GoResourceLeak
-	listener, err := net.Listen("unix", unixSocketPath)
-	if err != nil {
-		return fmt.Errorf("starting listener: %w", err)
-	}
-
-	err = os.Chmod(unixSocketPath, 0777)
-	if err != nil {
-		return fmt.Errorf("setting permissions on socket: %w", err)
-	}
-}
 
 func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
 	grpcServer := grpc.NewServer(
