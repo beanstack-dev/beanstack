@@ -1,0 +1,6 @@
+###
+GRPC localhost:4546/northbound.NetworkService/CreateNetwork
+
+{
+  "network_id": "7a97997a-549a-42d3-87c9-090451088b24"
+}
