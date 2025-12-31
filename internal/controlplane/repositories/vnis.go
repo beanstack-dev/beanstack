@@ -108,6 +108,8 @@ type VniRepository interface {
 	FirstOrNil(ctx context.Context, filter *VniFilter) (*Vni, error)
 	First(ctx context.Context, filter *VniFilter) (*Vni, error)
 	Find(ctx context.Context, id uuid.UUID) (*Vni, error)
+	FindFree(ctx context.Context) (*Vni, error)
+	GetNextVni(ctx context.Context) (uint32, error)
 	Insert(vni *Vni)
 	Update(vni *Vni)
 }

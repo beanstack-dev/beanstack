@@ -157,6 +157,83 @@ func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.V
 	return r.First(ctx, repositories.NewVniFilter().WithId(id))
 }
 
+func (r *VniRepository) FindFree(ctx context.Context) (*repositories.Vni, error) {
+	s := r.selectQuery(repositories.NewVniFilter())
+	s.Where(s.Equal("confirmed", false))
+	s.Where(s.IsNull("network_id"))
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, nil
+	}
+
+	v, err := scanVni(result.Values[0])
+	if err != nil {
+		return nil, fmt.Errorf("scanning vni: %w", err)
+	}
+
+	return v.Map(), nil
+}
+
+func (r *VniRepository) GetNextVni(ctx context.Context) (uint32, error) {
+	s := sqlbuilder.Select("coalesce(max(vni) + 1, 1)")
+	s.From("vnis")
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return 0, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return 0, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return 1, nil
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return 1, nil
+	}
+
+	rows := result.Values[0]
+	if len(rows) == 0 {
+		return 1, nil
+	}
+
+	nextVni, err := rows[0].(json.Number).Int64()
+	if err != nil {
+		return 0, fmt.Errorf("parsing vni: %w", err)
+	}
+
+	return uint32(nextVni), nil
+}
+
 func (r *VniRepository) Insert(vni *repositories.Vni) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vni))
 }
