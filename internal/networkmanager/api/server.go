@@ -3,39 +3,23 @@ package api
 import (
 	"beanstack/api/networkmanager"
 	"beanstack/internal/networkmanager/config"
-	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/utils/network"
 	"context"
-	"fmt"
 	"net"
-	"os"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, cfg config.Config) error {
-	// if this function fails, the program stops anyways
-	//goland:noinspection GoResourceLeak
-	listener, err := net.Listen("unix", cfg.SocketPath)
-	if err != nil {
-		return fmt.Errorf("starting listener: %w", err)
-	}
-
-	err = os.Chmod(cfg.SocketPath, 0777)
-	if err != nil {
-		return fmt.Errorf("setting permissions on socket: %w", err)
-	}
+func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) error {
 	grpcServer := grpc.NewServer(
-		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
-			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
-
-			resp, err = handler(ctx, req)
-			if err != nil {
-				logging.Logger.Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
-			}
-
-			return resp, err
-		}),
+		grpc.ChainUnaryInterceptor(
+			interceptors.UnaryLoggingInterceptor(),
+		),
+		grpc.ChainStreamInterceptor(
+			interceptors.StreamLoggingInterceptor(),
+		),
 	)
 	reflection.Register(grpcServer)
 
@@ -52,19 +36,7 @@ func StartGrpc(ctx context.Context, cfg config.Config) error {
 		AgentAddresses:             cfg.AgentAddresses,
 	}))
 
-	go func() {
-		<-ctx.Done()
-		logging.Logger.Info("stopping grpc server")
-		grpcServer.GracefulStop()
-	}()
-
-	go func() {
-		logging.Logger.Infof("grpc server started on unix:%s", cfg.SocketPath)
-		err = grpcServer.Serve(listener)
-		if err != nil {
-			logging.Logger.Panicf("grpc server failed: %s", err)
-		}
-	}()
+	network.GrpcServe(ctx, grpcServer, "network", listener)
 
 	return nil
 }

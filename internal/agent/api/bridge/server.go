@@ -3,6 +3,7 @@ package bridge
 import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net"
@@ -17,7 +18,7 @@ import (
 	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
 )
 
-func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, unixSocketPath string) error {
+func Foo() {
 	// if this function fails, the program stops anyways
 	//goland:noinspection GoResourceLeak
 	listener, err := net.Listen("unix", unixSocketPath)
@@ -29,7 +30,9 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, unixSocketPath s
 	if err != nil {
 		return fmt.Errorf("setting permissions on socket: %w", err)
 	}
+}
 
+func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryLoggingInterceptor(),
@@ -50,19 +53,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, unixSocketPath s
 	proto.RegisterDhcpServiceServer(grpcServer, NewDhcpServiceServer())
 	proto.RegisterMetadataServiceServer(grpcServer, NewMetadataServiceServer())
 
-	go func() {
-		<-ctx.Done()
-		logging.Logger.Info("stopping grpc server")
-		grpcServer.GracefulStop()
-	}()
-
-	go func() {
-		logging.Logger.Infof("grpc server started on unix:%s", unixSocketPath)
-		err = grpcServer.Serve(listener)
-		if err != nil {
-			logging.Logger.Panicf("grpc server failed: %s", err)
-		}
-	}()
+	network.GrpcServe(ctx, grpcServer, "bridge", listener)
 
 	return nil
 }

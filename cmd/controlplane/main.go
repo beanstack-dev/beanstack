@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/controlplane/southbound"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"time"
@@ -66,12 +67,22 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	err = northbound.StartGrpc(ctx, dp, "0.0.0.0", 4546)
+	northboundListener, err := network.ListenerForUrl("tcp://0.0.0.0:4546")
+	if err != nil {
+		logging.Logger.Panicf("failed to create northbound listener: %s", err)
+	}
+
+	err = northbound.StartGrpc(ctx, dp, northboundListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start northbound grpc server: %s", err)
 	}
 
-	err = southbound.StartGrpc(ctx, dp, "0.0.0.0", 4547)
+	southboundListener, err := network.ListenerForUrl("tcp://0.0.0.0:4547")
+	if err != nil {
+		logging.Logger.Panicf("failed to create southbound listener: %s", err)
+	}
+
+	err = southbound.StartGrpc(ctx, dp, southboundListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start southbound grpc server: %s", err)
 	}

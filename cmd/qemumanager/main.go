@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/qemumanager/reconciler"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
 )
@@ -26,7 +27,12 @@ func main() {
 
 	reconciler.Init(config.C)
 
-	err = api.StartGrpc(ctx, config.C.SocketPath)
+	listener, err := network.ListenerForUrl(config.C.SocketPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to create listener: %s", err)
+	}
+
+	err = api.StartGrpc(ctx, listener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}

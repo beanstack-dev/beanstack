@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/agent/setup"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"time"
@@ -63,7 +64,12 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	err = management.StartGrpc(ctx, dp, "0.0.0.0", 4545)
+	mgmtListener, err := network.ListenerForUrl("tcp://0.0.0.0:4545")
+	if err != nil {
+		logging.Logger.Panicf("failed to create listener: %s", err)
+	}
+
+	err = management.StartGrpc(ctx, dp, mgmtListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
