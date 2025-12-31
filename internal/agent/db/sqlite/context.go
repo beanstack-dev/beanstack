@@ -66,6 +66,10 @@ func (c *Context) SaveChanges(_ context.Context) error {
 	}
 
 	changes := c.changeTracker.GetChanges()
+	if len(changes) == 0 {
+		return nil
+	}
+
 	for _, ch := range changes {
 		err := c.applyChange(tx, ch)
 		if err != nil {

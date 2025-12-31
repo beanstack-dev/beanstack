@@ -82,6 +82,10 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 	var statements []*rqlitehttp.SQLStatement
 
 	changes := t.changeTracker.GetChanges()
+	if len(changes) == 0 {
+		return nil
+	}
+
 	for _, c := range changes {
 		statement, err := t.createStatement(c)
 		if err != nil {
