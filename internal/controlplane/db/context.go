@@ -9,6 +9,7 @@ type Context interface {
 	Nodes() repositories.NodeRepository
 	Instances() repositories.InstanceRepository
 	Volumes() repositories.VolumeRepository
+	Networks() repositories.NetworkRepository
 
 	SaveChanges(ctx context.Context) error
 }

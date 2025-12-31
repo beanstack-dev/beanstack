@@ -14,6 +14,8 @@ import (
 const (
 	nodesType = iota
 	instancesType
+	volumesType
+	networksType
 )
 
 type Context struct {
@@ -24,6 +26,7 @@ type Context struct {
 	nodes     *rqlite.NodeRepository
 	instances *rqlite.InstanceRepository
 	volumes   *rqlite.VolumeRepository
+	networks  *rqlite.NetworkRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -51,10 +54,18 @@ func (t *Context) Instances() repositories.InstanceRepository {
 
 func (t *Context) Volumes() repositories.VolumeRepository {
 	if t.volumes == nil {
-		t.volumes = rqlite.NewRqliteVolumeRepository(t.client, t.changeTracker, instancesType)
+		t.volumes = rqlite.NewRqliteVolumeRepository(t.client, t.changeTracker, volumesType)
 	}
 
 	return t.volumes
+}
+
+func (t *Context) Networks() repositories.NetworkRepository {
+	if t.networks == nil {
+		t.networks = rqlite.NewRqliteNetworkRepository(t.client, t.changeTracker, networksType)
+	}
+
+	return t.networks
 }
 
 func (t *Context) SaveChanges(ctx context.Context) error {
@@ -97,6 +108,12 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 	case instancesType:
 		return t.getInstanceChange(c)
 
+	case volumesType:
+		return t.getVolumeChange(c)
+
+	case networksType:
+		return t.getNetworkChange(c)
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -125,6 +142,32 @@ func (t *Context) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStatement, 
 
 	case change.Deleted:
 		return t.instances.CreateDeleteStatement(c.GetItem().(*repositories.Instance))
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) getVolumeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.volumes.CreateInsertStatement(c.GetItem().(*repositories.Volume)), nil
+
+	case change.Updated:
+		return t.volumes.CreateUpdateStatement(c.GetItem().(*repositories.Volume))
+
+	case change.Deleted:
+		return t.volumes.CreateDeleteStatement(c.GetItem().(*repositories.Volume))
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) getNetworkChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.networks.CreateInsertStatement(c.GetItem().(*repositories.Network)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

@@ -1,0 +1,178 @@
+package rqlite
+
+import (
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils"
+	"beanstack/internal/utils/change"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/huandu/go-sqlbuilder"
+	rqlitehttp "github.com/rqlite/rqlite-go-http"
+)
+
+type network struct {
+	base
+
+	vni uint32
+}
+
+func scanNetwork(values []any) (*network, error) {
+	idx := utils.NewCounter()
+
+	id := values[idx.GetAndIncrement()].(string)
+
+	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing version: %w", err)
+	}
+
+	vni, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing vni: %w", err)
+	}
+
+	return &network{
+		base: base{
+			id:      id,
+			version: int(version),
+		},
+		vni: uint32(vni),
+	}, nil
+}
+
+func mapNetwork(n *repositories.Network) *network {
+	return &network{
+		base: mapBase(n.Base),
+		vni:  n.GetVni(),
+	}
+}
+
+func (n *network) Map() *repositories.Network {
+	return repositories.NewNetworkFromDB(
+		n.vni,
+		n.base.MapBase(),
+	)
+}
+
+type NetworkRepository struct {
+	client        *rqlitehttp.Client
+	changeTracker *change.Tracker
+	itemType      int
+}
+
+func NewRqliteNetworkRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *NetworkRepository {
+	return &NetworkRepository{
+		client:        client,
+		changeTracker: tracker,
+		itemType:      itemType,
+	}
+}
+
+func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sqlbuilder.SelectBuilder {
+	s := sqlbuilder.Select(
+		"id",
+		"version",
+		"vni",
+	).From("networks")
+
+	if filter.HasId() {
+		s.Where(s.Equal("id", filter.GetId()))
+	}
+
+	if filter.HasVni() {
+		s.Where(s.Equal("vni", filter.GetVni()))
+	}
+
+	return s
+}
+
+func (r *NetworkRepository) Any(ctx context.Context, filter *repositories.NetworkFilter) (bool, error) {
+	_, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrNetworkNotFound) {
+		return false, nil
+	}
+
+	return true, err
+}
+
+func (r *NetworkRepository) FirstOrNil(ctx context.Context, filter *repositories.NetworkFilter) (*repositories.Network, error) {
+	result, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrNetworkNotFound) {
+		return nil, nil
+	}
+
+	return result, err
+}
+
+func (r *NetworkRepository) First(ctx context.Context, filter *repositories.NetworkFilter) (*repositories.Network, error) {
+	s := r.selectQuery(filter)
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, repositories.ErrNetworkNotFound
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, repositories.ErrNetworkNotFound
+	}
+
+	n, err := scanNetwork(result.Values[0])
+	if err != nil {
+		return nil, fmt.Errorf("scanning network: %w", err)
+	}
+
+	return n.Map(), nil
+}
+
+func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Network, error) {
+	return r.First(ctx, repositories.NewNetworkFilter().WithId(id))
+}
+
+func (r *NetworkRepository) Insert(_ context.Context, network *repositories.Network) error {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, network))
+	return nil
+}
+
+func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network) *rqlitehttp.SQLStatement {
+	mapped := mapNetwork(network)
+
+	s := sqlbuilder.InsertInto("networks")
+	s.Cols(
+		"id",
+		"version",
+		"vni",
+	)
+	s.Values(
+		mapped.id,
+		1,
+		mapped.vni,
+	)
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	network.SetVersion(1)
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}
+}
