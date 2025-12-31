@@ -60,7 +60,7 @@ type NodeServiceServer interface {
 type UnimplementedNodeServiceServer struct{}
 
 func (UnimplementedNodeServiceServer) JoinCluster(context.Context, *JoinClusterRequest) (*JoinClusterResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method JoinCluster not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method JoinCluster not implemented")
 }
 func (UnimplementedNodeServiceServer) mustEmbedUnimplementedNodeServiceServer() {}
 func (UnimplementedNodeServiceServer) testEmbeddedByValue()                     {}
@@ -73,7 +73,7 @@ type UnsafeNodeServiceServer interface {
 }
 
 func RegisterNodeServiceServer(s grpc.ServiceRegistrar, srv NodeServiceServer) {
-	// If the following call panics, it indicates UnimplementedNodeServiceServer was
+	// If the following call pancis, it indicates UnimplementedNodeServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -201,16 +201,16 @@ type InstanceServiceServer interface {
 type UnimplementedInstanceServiceServer struct{}
 
 func (UnimplementedInstanceServiceServer) CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateInstance not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method CreateInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteInstance not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method DeleteInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StartInstance not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method StartInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StopInstance not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method StopInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -223,7 +223,7 @@ type UnsafeInstanceServiceServer interface {
 }
 
 func RegisterInstanceServiceServer(s grpc.ServiceRegistrar, srv InstanceServiceServer) {
-	// If the following call panics, it indicates UnimplementedInstanceServiceServer was
+	// If the following call pancis, it indicates UnimplementedInstanceServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.

@@ -53,3 +53,14 @@ message DeleteInstanceRequest {
 
 message DeleteInstanceResponse {
 }
+
+service NetworkService {
+  rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
+}
+
+message CreateNetworkRequest {
+  string network_id = 1;
+}
+
+message CreateNetworkResponse {
+}
