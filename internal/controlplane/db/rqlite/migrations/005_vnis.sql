@@ -22,4 +22,13 @@ set
 where network_id = old.id;
 end;
 
+create trigger vni_version_check
+    before update
+    on vnis
+    for each row
+    when new.version <> old.version + 1
+begin
+select raise(fail, 'optimistic lock failed: version mismatch');
+end;
+
 -- +migrate Down
