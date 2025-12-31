@@ -42,6 +42,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	dbContext.Networks().Insert(network)
 
 	vni.SetNetworkId(pointer.To(network.GetId()))
+	dbContext.Vnis().Update(vni)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
