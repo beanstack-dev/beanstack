@@ -196,9 +196,8 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	return i.Map(), nil
 }
 
-func (r *InstanceRepository) Insert(_ context.Context, instance *repositories.Instance) error {
+func (r *InstanceRepository) Insert(instance *repositories.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
-	return nil
 }
 
 func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instance) *rqlitehttp.SQLStatement {
@@ -241,9 +240,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	}
 }
 
-func (r *InstanceRepository) Update(_ context.Context, instance *repositories.Instance) error {
+func (r *InstanceRepository) Update(instance *repositories.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, instance))
-	return nil
 }
 
 func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
@@ -280,9 +278,8 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 	}, nil
 }
 
-func (r *InstanceRepository) Delete(_ context.Context, instance *repositories.Instance) error {
+func (r *InstanceRepository) Delete(instance *repositories.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, instance))
-	return nil
 }
 
 func (r *InstanceRepository) CreateDeleteStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {

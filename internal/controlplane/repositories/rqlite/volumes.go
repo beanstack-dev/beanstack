@@ -157,9 +157,8 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 	return v.Map(), nil
 }
 
-func (r *VolumeRepository) Insert(_ context.Context, volume *repositories.Volume) error {
+func (r *VolumeRepository) Insert(volume *repositories.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, volume))
-	return nil
 }
 
 func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *rqlitehttp.SQLStatement {
@@ -190,9 +189,8 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	}
 }
 
-func (r *VolumeRepository) Update(_ context.Context, volume *repositories.Volume) error {
+func (r *VolumeRepository) Update(volume *repositories.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, volume))
-	return nil
 }
 
 func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*rqlitehttp.SQLStatement, error) {
@@ -229,9 +227,8 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 	}, nil
 }
 
-func (r *VolumeRepository) Delete(_ context.Context, volume *repositories.Volume) error {
+func (r *VolumeRepository) Delete(volume *repositories.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, volume))
-	return nil
 }
 
 func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) (*rqlitehttp.SQLStatement, error) {

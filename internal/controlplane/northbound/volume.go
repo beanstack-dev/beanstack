@@ -44,10 +44,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	}
 
 	volume := repositories.NewVolume(volumeId, req.DiskBytes)
-	err = dbContext.Volumes().Insert(ctx, volume)
-	if err != nil {
-		return nil, fmt.Errorf("inserting volume: %w", err)
-	}
+	dbContext.Volumes().Insert(volume)
 
 	radosConn, err := rados.NewConn()
 	if err != nil {

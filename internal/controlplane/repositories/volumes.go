@@ -97,7 +97,7 @@ type VolumeRepository interface {
 	Any(ctx context.Context, filter *VolumeFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *VolumeFilter) (*Volume, error)
 	First(ctx context.Context, filter *VolumeFilter) (*Volume, error)
-	Insert(ctx context.Context, volume *Volume) error
-	Update(ctx context.Context, volume *Volume) error
-	Delete(ctx context.Context, volume *Volume) error
+	Insert(volume *Volume)
+	Update(volume *Volume)
+	Delete(volume *Volume)
 }

@@ -49,15 +49,8 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 	node.SetRamBytesReserved(node.GetRamBytesReserved() - instance.GetRamBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() - instance.GetDiskBytes())
 
-	err = dbContext.Nodes().Update(ctx, node)
-	if err != nil {
-		return nil, fmt.Errorf("updating node: %w", err)
-	}
-
-	err = dbContext.Instances().Delete(ctx, instance)
-	if err != nil {
-		return nil, fmt.Errorf("deleting instance: %w", err)
-	}
+	dbContext.Nodes().Update(node)
+	dbContext.Instances().Delete(instance)
 
 	return &southbound.NotifyInstanceDeletedResponse{}, nil
 }

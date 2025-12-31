@@ -157,9 +157,8 @@ func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.V
 	return r.First(ctx, repositories.NewVniFilter().WithId(id))
 }
 
-func (r *VniRepository) Insert(_ context.Context, vni *repositories.Vni) error {
+func (r *VniRepository) Insert(vni *repositories.Vni) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vni))
-	return nil
 }
 
 func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp.SQLStatement {
@@ -192,9 +191,8 @@ func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp
 	}
 }
 
-func (r *VniRepository) Update(_ context.Context, vni *repositories.Vni) error {
+func (r *VniRepository) Update(vni *repositories.Vni) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vni))
-	return nil
 }
 
 func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehttp.SQLStatement, error) {

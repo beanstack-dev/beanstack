@@ -57,10 +57,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		node.SetRamBytes(joinClusterResponse.MachineSpec.GetRamBytes())
 		node.SetDiskBytes(joinClusterResponse.MachineSpec.GetDiskBytes())
 
-		err = transaction.Nodes().Update(ctx, node)
-		if err != nil {
-			return nil, fmt.Errorf("updating node: %w", err)
-		}
+		transaction.Nodes().Update(node)
 	} else {
 		node = repositories.NewNode(
 			joinClusterResponse.GetMachineId(),
@@ -71,10 +68,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 			joinClusterResponse.MachineSpec.GetRamBytes(),
 			joinClusterResponse.MachineSpec.GetDiskBytes(),
 		)
-		err = transaction.Nodes().Insert(ctx, node)
-		if err != nil {
-			return nil, fmt.Errorf("inserting node: %w", err)
-		}
+		transaction.Nodes().Insert(node)
 	}
 
 	err = transaction.SaveChanges(ctx)

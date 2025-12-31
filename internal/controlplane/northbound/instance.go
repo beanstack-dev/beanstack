@@ -60,10 +60,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	}
 
 	instance.SetReservationStatus("deprovisioned")
-	err = dbContext.Instances().Update(ctx, instance)
-	if err != nil {
-		return nil, fmt.Errorf("updating instance: %w", err)
-	}
+	dbContext.Instances().Update(instance)
 
 	return &northbound.DeleteInstanceResponse{}, nil
 }
@@ -118,10 +115,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	}
 
 	instance.SetReservationStatus("confirmed")
-	err = dbContext.Instances().Update(ctx, instance)
-	if err != nil {
-		return nil, fmt.Errorf("updating instance: %w", err)
-	}
+	dbContext.Instances().Update(instance)
 
 	return &northbound.CreateInstanceResponse{}, nil
 }
@@ -141,10 +135,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
 
-	err = dbContext.Nodes().Update(ctx, node)
-	if err != nil {
-		return fmt.Errorf("updating node: %w", err)
-	}
+	dbContext.Nodes().Update(node)
 
 	instance := repositories.NewInstance(
 		uuid.MustParse(req.InstanceId),
@@ -157,10 +148,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetDiskBytes(),
 	)
 
-	err = dbContext.Instances().Insert(ctx, instance)
-	if err != nil {
-		return fmt.Errorf("inserting instance: %w", err)
-	}
+	dbContext.Instances().Insert(instance)
 
 	return nil
 }
