@@ -16,6 +16,7 @@ const (
 	instancesType
 	volumesType
 	networksType
+	vnisType
 )
 
 type Context struct {
@@ -27,6 +28,7 @@ type Context struct {
 	instances *rqlite.InstanceRepository
 	volumes   *rqlite.VolumeRepository
 	networks  *rqlite.NetworkRepository
+	vnis      *rqlite.VniRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -66,6 +68,14 @@ func (t *Context) Networks() repositories.NetworkRepository {
 	}
 
 	return t.networks
+}
+
+func (t *Context) Vnis() repositories.VniRepository {
+	if t.vnis == nil {
+		t.vnis = rqlite.NewRqliteVniRepository(t.client, t.changeTracker, vnisType)
+	}
+
+	return t.vnis
 }
 
 func (t *Context) SaveChanges(ctx context.Context) error {
@@ -113,6 +123,9 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 
 	case networksType:
 		return t.getNetworkChange(c)
+
+	case vnisType:
+		return t.getVniChange(c)
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
@@ -168,6 +181,19 @@ func (t *Context) getNetworkChange(c *change.Entry) (*rqlitehttp.SQLStatement, e
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.networks.CreateInsertStatement(c.GetItem().(*repositories.Network)), nil
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) getVniChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.vnis.CreateInsertStatement(c.GetItem().(*repositories.Vni)), nil
+
+	case change.Updated:
+		return t.vnis.CreateUpdateStatement(c.GetItem().(*repositories.Vni))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

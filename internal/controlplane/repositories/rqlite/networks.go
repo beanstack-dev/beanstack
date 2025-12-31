@@ -31,7 +31,7 @@ func scanNetwork(values []any) (*network, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	vni, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	vniValue, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing vni: %w", err)
 	}
@@ -41,7 +41,7 @@ func scanNetwork(values []any) (*network, error) {
 			id:      id,
 			version: int(version),
 		},
-		vni: uint32(vni),
+		vni: uint32(vniValue),
 	}, nil
 }
 

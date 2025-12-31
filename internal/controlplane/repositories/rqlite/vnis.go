@@ -1,0 +1,234 @@
+package rqlite
+
+import (
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils"
+	"beanstack/internal/utils/change"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+	"github.com/huandu/go-sqlbuilder"
+	rqlitehttp "github.com/rqlite/rqlite-go-http"
+)
+
+type vni struct {
+	base
+
+	vni uint32
+
+	networkId *string
+	confirmed bool
+}
+
+func scanVni(values []any) (*vni, error) {
+	idx := utils.NewCounter()
+
+	id := values[idx.GetAndIncrement()].(string)
+
+	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing version: %w", err)
+	}
+
+	vniValue, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing vni: %w", err)
+	}
+
+	networkId := values[idx.GetAndIncrement()].(*string)
+	confirmed := values[idx.GetAndIncrement()].(*bool)
+
+	return &vni{
+		base: base{
+			id:      id,
+			version: int(version),
+		},
+		vni:       uint32(vniValue),
+		networkId: networkId,
+		confirmed: *confirmed,
+	}, nil
+}
+
+func mapVni(v *repositories.Vni) *vni {
+	return &vni{
+		base:      mapBase(v.Base),
+		vni:       v.GetVni(),
+		networkId: v.GetNetworkId(),
+		confirmed: v.IsConfirmed(),
+	}
+}
+
+func (v *vni) Map() *repositories.Vni {
+	return repositories.NewVniFromDB(
+		v.vni,
+		v.networkId,
+		v.confirmed,
+		v.MapBase(),
+	)
+}
+
+type VniRepository struct {
+	client        *rqlitehttp.Client
+	changeTracker *change.Tracker
+	itemType      int
+}
+
+func NewRqliteVniRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *VniRepository {
+	return &VniRepository{
+		client:        client,
+		changeTracker: tracker,
+		itemType:      itemType,
+	}
+}
+
+func (r *VniRepository) selectQuery(filter *repositories.VniFilter) *sqlbuilder.SelectBuilder {
+	s := sqlbuilder.Select(
+		"id",
+		"version",
+		"vni",
+		"network_id",
+		"confirmed",
+	).From("vnis")
+
+	if filter.HasId() {
+		s.Where(s.Equal("id", filter.GetId()))
+	}
+
+	return s
+}
+
+func (r *VniRepository) Any(ctx context.Context, filter *repositories.VniFilter) (bool, error) {
+	_, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrVniNotFound) {
+		return false, nil
+	}
+
+	return true, err
+}
+
+func (r *VniRepository) FirstOrNil(ctx context.Context, filter *repositories.VniFilter) (*repositories.Vni, error) {
+	result, err := r.First(ctx, filter)
+	if errors.Is(err, repositories.ErrVniNotFound) {
+		return nil, nil
+	}
+
+	return result, err
+}
+
+func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilter) (*repositories.Vni, error) {
+	s := r.selectQuery(filter)
+	s.Limit(1)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, repositories.ErrVniNotFound
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, repositories.ErrVniNotFound
+	}
+
+	v, err := scanVni(result.Values[0])
+	if err != nil {
+		return nil, fmt.Errorf("scanning vni: %w", err)
+	}
+
+	return v.Map(), nil
+}
+
+func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Vni, error) {
+	return r.First(ctx, repositories.NewVniFilter().WithId(id))
+}
+
+func (r *VniRepository) Insert(_ context.Context, vni *repositories.Vni) error {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vni))
+	return nil
+}
+
+func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp.SQLStatement {
+	mapped := mapVni(vni)
+
+	s := sqlbuilder.InsertInto("vnis")
+	s.Cols(
+		"id",
+		"version",
+		"vni",
+		"network_id",
+		"confirmed",
+	)
+	s.Values(
+		mapped.id,
+		1,
+		mapped.vni,
+		mapped.networkId,
+		mapped.confirmed,
+	)
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	vni.SetVersion(1)
+	vni.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}
+}
+
+func (r *VniRepository) Update(_ context.Context, vni *repositories.Vni) error {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vni))
+	return nil
+}
+
+func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehttp.SQLStatement, error) {
+	if !vni.HasChanges() {
+		return nil, nil
+	}
+
+	mapped := mapVni(vni)
+
+	s := sqlbuilder.Update("vnis")
+	s.Where(s.Equal("id", mapped.id))
+	for _, field := range vni.GetChanges() {
+		switch field {
+		case repositories.VniConfirmedChange:
+			s.SetMore(s.Assign("confirmed", mapped.confirmed))
+
+		case repositories.VniNetworkIdChange:
+			s.SetMore(s.Assign("network_id", mapped.networkId))
+
+		default:
+			return nil, fmt.Errorf("unsupported change: %v", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", mapped.version+1))
+	s.Where(s.Equal("version", mapped.version))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	vni.SetVersion(mapped.version + 1)
+	vni.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
+}

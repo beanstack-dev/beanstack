@@ -2,6 +2,7 @@ version: '3'
 
 services:
   rqlite:
+    command: ["-fk"]
     image: rqlite/rqlite
     ports:
       - "4001:4001"

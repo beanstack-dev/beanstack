@@ -10,6 +10,7 @@ type Context interface {
 	Instances() repositories.InstanceRepository
 	Volumes() repositories.VolumeRepository
 	Networks() repositories.NetworkRepository
+	Vnis() repositories.VniRepository
 
 	SaveChanges(ctx context.Context) error
 }

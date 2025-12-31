@@ -16,7 +16,8 @@ type Network struct {
 
 func NewNetwork(vni uint32) *Network {
 	return &Network{
-		vni: vni,
+		Base: NewBase(),
+		vni:  vni,
 	}
 }
 
