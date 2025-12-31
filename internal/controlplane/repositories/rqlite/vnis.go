@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"errors"
@@ -21,7 +22,6 @@ type vni struct {
 	vni uint32
 
 	networkId *string
-	confirmed bool
 }
 
 func scanVni(values []any) (*vni, error) {
@@ -40,7 +40,6 @@ func scanVni(values []any) (*vni, error) {
 	}
 
 	networkId := values[idx.GetAndIncrement()].(*string)
-	confirmed := values[idx.GetAndIncrement()].(*bool)
 
 	return &vni{
 		base: base{
@@ -49,24 +48,31 @@ func scanVni(values []any) (*vni, error) {
 		},
 		vni:       uint32(vniValue),
 		networkId: networkId,
-		confirmed: *confirmed,
 	}, nil
 }
 
 func mapVni(v *repositories.Vni) *vni {
+	var networkId *string
+	if v.GetNetworkId() != nil {
+		networkId = pointer.To(v.GetNetworkId().String())
+	}
+
 	return &vni{
 		base:      mapBase(v.Base),
 		vni:       v.GetVni(),
-		networkId: v.GetNetworkId(),
-		confirmed: v.IsConfirmed(),
+		networkId: networkId,
 	}
 }
 
 func (v *vni) Map() *repositories.Vni {
+	var networkId *uuid.UUID
+	if v.networkId != nil {
+		networkId = pointer.To(uuid.MustParse(*v.networkId))
+	}
+
 	return repositories.NewVniFromDB(
 		v.vni,
-		v.networkId,
-		v.confirmed,
+		networkId,
 		v.MapBase(),
 	)
 }
@@ -91,7 +97,6 @@ func (r *VniRepository) selectQuery(filter *repositories.VniFilter) *sqlbuilder.
 		"version",
 		"vni",
 		"network_id",
-		"confirmed",
 	).From("vnis")
 
 	if filter.HasId() {
@@ -159,7 +164,6 @@ func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.V
 
 func (r *VniRepository) FindFree(ctx context.Context) (*repositories.Vni, error) {
 	s := r.selectQuery(repositories.NewVniFilter())
-	s.Where(s.Equal("confirmed", false))
 	s.Where(s.IsNull("network_id"))
 	s.Limit(1)
 
@@ -247,14 +251,12 @@ func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp
 		"version",
 		"vni",
 		"network_id",
-		"confirmed",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.vni,
 		mapped.networkId,
-		mapped.confirmed,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -283,9 +285,6 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 	s.Where(s.Equal("id", mapped.id))
 	for _, field := range vni.GetChanges() {
 		switch field {
-		case repositories.VniConfirmedChange:
-			s.SetMore(s.Assign("confirmed", mapped.confirmed))
-
 		case repositories.VniNetworkIdChange:
 			s.SetMore(s.Assign("network_id", mapped.networkId))
 

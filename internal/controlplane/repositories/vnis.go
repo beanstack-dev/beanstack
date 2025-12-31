@@ -13,7 +13,6 @@ type VniChange int
 
 const (
 	VniNetworkIdChange VniChange = iota
-	VniConfirmedChange
 )
 
 type Vni struct {
@@ -22,8 +21,7 @@ type Vni struct {
 
 	vni uint32
 
-	networkId *string
-	confirmed bool
+	networkId *uuid.UUID
 }
 
 func NewVni(vni uint32) *Vni {
@@ -34,13 +32,12 @@ func NewVni(vni uint32) *Vni {
 	}
 }
 
-func NewVniFromDB(vni uint32, networkId *string, confirmed bool, base Base) *Vni {
+func NewVniFromDB(vni uint32, networkId *uuid.UUID, base Base) *Vni {
 	return &Vni{
 		Base:      base,
 		List:      change.NewChanges[VniChange](),
 		vni:       vni,
 		networkId: networkId,
-		confirmed: confirmed,
 	}
 }
 
@@ -48,30 +45,17 @@ func (v *Vni) GetVni() uint32 {
 	return v.vni
 }
 
-func (v *Vni) GetNetworkId() *string {
+func (v *Vni) GetNetworkId() *uuid.UUID {
 	return v.networkId
 }
 
-func (v *Vni) SetNetworkId(networkId *string) {
+func (v *Vni) SetNetworkId(networkId *uuid.UUID) {
 	if v.networkId == networkId {
 		return
 	}
 
 	v.networkId = networkId
 	v.TrackChange(VniNetworkIdChange)
-}
-
-func (v *Vni) IsConfirmed() bool {
-	return v.confirmed
-}
-
-func (v *Vni) SetConfirmed(confirmed bool) {
-	if v.confirmed == confirmed {
-		return
-	}
-
-	v.confirmed = confirmed
-	v.TrackChange(VniConfirmedChange)
 }
 
 type VniFilter struct {

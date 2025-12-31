@@ -8,8 +8,6 @@ create table vnis
     vni        int,
 
     network_id text,
-    -- TODO: add a timestamp here and a cronjob to clean up unconfirmed vnis after a while
-    confirmed  boolean not null,
 
     unique (vni)
 );
@@ -20,8 +18,7 @@ create trigger vnis_network_delete
 begin
 update vnis
 set
-    network_id = null,
-    confirmed = false
+    network_id = null
 where network_id = old.id;
 end;
 
