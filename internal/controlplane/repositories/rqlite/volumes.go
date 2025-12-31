@@ -32,7 +32,11 @@ func scanVolume(values []any) (*volume, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	attachedInstanceId := values[idx.GetAndIncrement()].(*string)
+	attachedInstanceValue := values[idx.GetAndIncrement()]
+	var attachedInstanceId *string
+	if attachedInstanceValue != nil {
+		attachedInstanceId = pointer.To(attachedInstanceValue.(string))
+	}
 
 	sizeBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
 	if err != nil {

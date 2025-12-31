@@ -39,7 +39,11 @@ func scanVni(values []any) (*vni, error) {
 		return nil, fmt.Errorf("parsing vni: %w", err)
 	}
 
-	networkId := values[idx.GetAndIncrement()].(*string)
+	networkValue := values[idx.GetAndIncrement()]
+	var networkId *string
+	if networkValue != nil {
+		networkId = pointer.To(networkValue.(string))
+	}
 
 	return &vni{
 		base: base{
