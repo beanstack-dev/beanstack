@@ -173,8 +173,12 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	)
 	dbContext.Instances().Insert(instance)
 
-	for _, networkId := range networkIds {
-		networkAdapter := repositories.NewNetworkAdapter(instance.GetId(), networkId)
+	for i, networkId := range networkIds {
+		networkAdapter := repositories.NewNetworkAdapter(
+			instance.GetId(),
+			networkId,
+			req.GetNetworks()[i].GetMacAddress(),
+		)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 	}
 
