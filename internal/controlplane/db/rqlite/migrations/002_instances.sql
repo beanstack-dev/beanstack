@@ -8,7 +8,7 @@ create table instances(
     id text primary key,
     version int not null,
 
-    node_id text not null references nodes(id),
+    node_id text not null,
     reservation_status text not null,
 
     node_pool text not null,
@@ -17,7 +17,11 @@ create table instances(
 
     cpu_count int not null,
     ram_bytes bigint not null,
-    disk_bytes bigint not null
+    disk_bytes bigint not null,
+
+    network_order text not null,
+
+    foreign key (node_id) references nodes (id)
 );
 
 create trigger instances_version_check

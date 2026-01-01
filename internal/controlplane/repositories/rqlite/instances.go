@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/huandu/go-sqlbuilder"
@@ -28,6 +29,8 @@ type instance struct {
 	cpuCount  uint32
 	ramBytes  uint64
 	diskBytes uint64
+
+	networkOrder string
 }
 
 func scanInstance(values []any) (*instance, error) {
@@ -61,6 +64,8 @@ func scanInstance(values []any) (*instance, error) {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
+	networkOrder := values[idx.GetAndIncrement()].(string)
+
 	return &instance{
 		base: base{
 			id:      id,
@@ -74,10 +79,18 @@ func scanInstance(values []any) (*instance, error) {
 		cpuCount:          uint32(cpuCount),
 		ramBytes:          uint64(ramBytes),
 		diskBytes:         uint64(diskBytes),
+		networkOrder:      networkOrder,
 	}, nil
 }
 
 func mapInstance(i *repositories.Instance) *instance {
+	networkOrderIds := make([]string, 0, len(i.GetNetworkOrder()))
+	for _, id := range i.GetNetworkOrder() {
+		networkOrderIds = append(networkOrderIds, id.String())
+	}
+
+	networkOrder := strings.Join(networkOrderIds, ",")
+
 	return &instance{
 		base:              mapBase(i.Base),
 		nodeId:            i.GetNodeId().String(),
@@ -88,10 +101,17 @@ func mapInstance(i *repositories.Instance) *instance {
 		cpuCount:          i.GetCpuCount(),
 		ramBytes:          i.GetRamBytes(),
 		diskBytes:         i.GetDiskBytes(),
+		networkOrder:      networkOrder,
 	}
 }
 
 func (i *instance) Map() *repositories.Instance {
+	splitNetworkOrder := strings.Split(i.networkOrder, ",")
+	networkOrder := make([]uuid.UUID, 0, len(splitNetworkOrder))
+	for _, part := range splitNetworkOrder {
+		networkOrder = append(networkOrder, uuid.MustParse(part))
+	}
+
 	return repositories.NewInstanceFromDb(
 		uuid.MustParse(i.nodeId),
 		i.reservationStatus,
@@ -101,6 +121,7 @@ func (i *instance) Map() *repositories.Instance {
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
+		networkOrder,
 		i.MapBase(),
 	)
 }

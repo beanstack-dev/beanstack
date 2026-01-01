@@ -29,6 +29,8 @@ type Instance struct {
 	cpuCount  uint32
 	ramBytes  uint64
 	diskBytes uint64
+
+	networkOrder []uuid.UUID
 }
 
 func NewInstance(
@@ -40,6 +42,8 @@ func NewInstance(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	networkOrder []uuid.UUID,
+
 ) *Instance {
 	return &Instance{
 		Base:              NewBaseWithId(id),
@@ -52,6 +56,7 @@ func NewInstance(
 		cpuCount:          cpuCount,
 		ramBytes:          ramBytes,
 		diskBytes:         diskBytes,
+		networkOrder:      networkOrder,
 	}
 }
 
@@ -64,6 +69,7 @@ func NewInstanceFromDb(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	networkOrder []uuid.UUID,
 	base Base,
 ) *Instance {
 	return &Instance{
@@ -77,6 +83,7 @@ func NewInstanceFromDb(
 		cpuCount:          cpuCount,
 		ramBytes:          ramBytes,
 		diskBytes:         diskBytes,
+		networkOrder:      networkOrder,
 	}
 }
 
@@ -119,6 +126,10 @@ func (i *Instance) GetRamBytes() uint64 {
 
 func (i *Instance) GetDiskBytes() uint64 {
 	return i.diskBytes
+}
+
+func (i *Instance) GetNetworkOrder() []uuid.UUID {
+	return i.networkOrder
 }
 
 type InstanceFilter struct {
