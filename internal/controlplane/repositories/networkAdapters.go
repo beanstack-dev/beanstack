@@ -1,0 +1,105 @@
+package repositories
+
+import (
+	"beanstack/internal/utils/pointer"
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+type NetworkAdapter struct {
+	Base
+	InstanceId uuid.UUID
+	NetworkId  uuid.UUID
+}
+
+func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapter {
+	return &NetworkAdapter{
+		Base:       NewBase(),
+		InstanceId: instanceId,
+		NetworkId:  networkId,
+	}
+}
+
+func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapter {
+	return &NetworkAdapter{
+		Base:       base,
+		InstanceId: instanceId,
+	}
+}
+
+func (a *NetworkAdapter) GetInstanceId() uuid.UUID {
+	return a.InstanceId
+}
+
+func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
+	return a.NetworkId
+}
+
+type NetworkAdapterFilter struct {
+	Id         *uuid.UUID
+	InstanceId *uuid.UUID
+	NetworkId  *uuid.UUID
+}
+
+func NewNetworkAdapterFilter() *NetworkAdapterFilter {
+	return &NetworkAdapterFilter{}
+}
+
+func (f *NetworkAdapterFilter) clone() *NetworkAdapterFilter {
+	clone := *f
+	return &clone
+}
+
+func (f *NetworkAdapterFilter) WithId(id uuid.UUID) *NetworkAdapterFilter {
+	result := f.clone()
+	result.Id = &id
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasId() bool {
+	return f.Id != nil
+}
+
+func (f *NetworkAdapterFilter) GetId() uuid.UUID {
+	return pointer.DerefOrZero(f.Id)
+}
+
+func (f *NetworkAdapterFilter) WithInstanceId(instanceId uuid.UUID) *NetworkAdapterFilter {
+	result := f.clone()
+	result.InstanceId = &instanceId
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasInstanceId() bool {
+	return f.InstanceId != nil
+}
+
+func (f *NetworkAdapterFilter) GetInstanceId() uuid.UUID {
+	return pointer.DerefOrZero(f.InstanceId)
+}
+
+func (f *NetworkAdapterFilter) WithNetworkId(networkId uuid.UUID) *NetworkAdapterFilter {
+	result := f.clone()
+	result.NetworkId = &networkId
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasNetworkId() bool {
+	return f.NetworkId != nil
+}
+
+func (f *NetworkAdapterFilter) GetNetworkId() uuid.UUID {
+	return pointer.DerefOrZero(f.NetworkId)
+}
+
+var ErrNetworkAdapterNotFound = errors.New("network adapter not found")
+
+type NetworkAdapterRepository interface {
+	Any(ctx context.Context, filter *NetworkAdapterFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
+	First(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
+	Insert(networkAdapter *NetworkAdapter)
+	Delete(networkAdapter *NetworkAdapter)
+}

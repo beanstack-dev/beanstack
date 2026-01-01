@@ -17,6 +17,7 @@ const (
 	volumesType
 	networksType
 	vnisType
+	networkAdaptersType
 )
 
 type Context struct {
@@ -24,11 +25,12 @@ type Context struct {
 	changeTracker *change.Tracker
 	commitErr     error
 
-	nodes     *rqlite.NodeRepository
-	instances *rqlite.InstanceRepository
-	volumes   *rqlite.VolumeRepository
-	networks  *rqlite.NetworkRepository
-	vnis      *rqlite.VniRepository
+	nodes           *rqlite.NodeRepository
+	instances       *rqlite.InstanceRepository
+	volumes         *rqlite.VolumeRepository
+	networks        *rqlite.NetworkRepository
+	vnis            *rqlite.VniRepository
+	networkAdapters *rqlite.NetworkAdapterRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -76,6 +78,14 @@ func (t *Context) Vnis() repositories.VniRepository {
 	}
 
 	return t.vnis
+}
+
+func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
+	if t.networkAdapters == nil {
+		t.networkAdapters = rqlite.NewRqliteNetworkAdapterRepository(t.client, t.changeTracker, networkAdaptersType)
+	}
+
+	return t.networkAdapters
 }
 
 func (t *Context) SaveChanges(ctx context.Context) error {
@@ -130,6 +140,9 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 
 	case vnisType:
 		return t.getVniChange(c)
+
+	case networkAdaptersType:
+		return t.getNetworkAdapterChange(c)
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
@@ -198,6 +211,19 @@ func (t *Context) getVniChange(c *change.Entry) (*rqlitehttp.SQLStatement, error
 
 	case change.Updated:
 		return t.vnis.CreateUpdateStatement(c.GetItem().(*repositories.Vni))
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) getNetworkAdapterChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.networkAdapters.CreateInsertStatement(c.GetItem().(*repositories.NetworkAdapter)), nil
+
+	case change.Deleted:
+		return t.networkAdapters.CreateDeleteStatement(c.GetItem().(*repositories.NetworkAdapter)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
