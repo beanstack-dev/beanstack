@@ -12,6 +12,8 @@ type NetworkAdapter struct {
 	Base
 	InstanceId uuid.UUID
 	NetworkId  uuid.UUID
+	instanceId uuid.UUID
+	networkId  uuid.UUID
 }
 
 func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapter {
@@ -19,22 +21,25 @@ func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapte
 		Base:       NewBase(),
 		InstanceId: instanceId,
 		NetworkId:  networkId,
+		instanceId: instanceId,
+		networkId:  networkId,
 	}
 }
 
 func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       base,
-		InstanceId: instanceId,
+		instanceId: instanceId,
+		networkId:  networkId,
 	}
 }
 
 func (a *NetworkAdapter) GetInstanceId() uuid.UUID {
-	return a.InstanceId
+	return a.instanceId
 }
 
 func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
-	return a.NetworkId
+	return a.networkId
 }
 
 type NetworkAdapterFilter struct {
