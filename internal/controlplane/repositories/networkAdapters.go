@@ -10,27 +10,26 @@ import (
 
 type NetworkAdapter struct {
 	Base
-	InstanceId uuid.UUID
-	NetworkId  uuid.UUID
 	instanceId uuid.UUID
 	networkId  uuid.UUID
+	macAddress string
 }
 
-func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapter {
+func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID, macAddress string) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       NewBase(),
-		InstanceId: instanceId,
-		NetworkId:  networkId,
 		instanceId: instanceId,
 		networkId:  networkId,
+		macAddress: macAddress,
 	}
 }
 
-func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID) *NetworkAdapter {
+func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       base,
 		instanceId: instanceId,
 		networkId:  networkId,
+		macAddress: macAddress,
 	}
 }
 
@@ -40,6 +39,10 @@ func (a *NetworkAdapter) GetInstanceId() uuid.UUID {
 
 func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
 	return a.networkId
+}
+
+func (a *NetworkAdapter) GetMacAddress() string {
+	return a.macAddress
 }
 
 type NetworkAdapterFilter struct {

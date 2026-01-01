@@ -19,6 +19,7 @@ type networkAdapter struct {
 	base
 	networkId  string
 	instanceId string
+	macAddress string
 }
 
 func scanNetworkAdapter(values []any) (*networkAdapter, error) {
@@ -33,6 +34,7 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 
 	networkId := values[idx.GetAndIncrement()].(string)
 	instanceId := values[idx.GetAndIncrement()].(string)
+	macAddress := values[idx.GetAndIncrement()].(string)
 
 	return &networkAdapter{
 		base: base{
@@ -41,6 +43,7 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 		},
 		networkId:  networkId,
 		instanceId: instanceId,
+		macAddress: macAddress,
 	}, nil
 }
 
@@ -49,6 +52,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		base:       mapBase(a.Base),
 		networkId:  a.GetNetworkId().String(),
 		instanceId: a.GetInstanceId().String(),
+		macAddress: a.GetMacAddress(),
 	}
 }
 
@@ -57,6 +61,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		a.base.MapBase(),
 		uuid.MustParse(a.instanceId),
 		uuid.MustParse(a.networkId),
+		a.macAddress,
 	)
 }
 
@@ -80,6 +85,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"version",
 		"instance_id",
 		"network_id",
+		"mac_address",
 	)
 
 	if filter.HasId() {
@@ -166,12 +172,14 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 		"version",
 		"instance_id",
 		"network_id",
+		"mac_address",
 	)
 	s.Values(
 		mapped.id,
 		mapped.version,
 		mapped.instanceId,
 		mapped.networkId,
+		mapped.macAddress,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
