@@ -17,8 +17,8 @@ GRPC localhost:4546/northbound.InstanceService/CreateInstance
 
 {
   "image_info": {
-    "url": "TODO",
-    "digest": "TODO"
+    "url": "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2",
+    "digest": "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
   },
   "arch": "x86_64",
   "instance_id": "11111111-549a-42d3-87c9-090451088b24",
