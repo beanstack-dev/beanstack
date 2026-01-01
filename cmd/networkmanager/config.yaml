@@ -1,4 +1,4 @@
-socketPath: unix:///tmp/beanstack-networkmanager.sock
+socketPath: unix:///tmp/beanstack/networkmanager.sock
 bridgeAgentUnitNamePrefix: beanstack-agent-
 bridgeAgentUserNamePrefix: bs-agent-
 bridgeAgentVethPrefix: agent

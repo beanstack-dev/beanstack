@@ -117,7 +117,7 @@ loop:
 		vnis = append(vnis, network.GetVni())
 	}
 
-	networkManagerConn, err := grpc.NewClient("unix:"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient("unix://"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -137,7 +137,7 @@ loop:
 		}
 	}
 
-	qemuManagerConn, err := grpc.NewClient("unix:"+r.qemuManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	qemuManagerConn, err := grpc.NewClient("unix://"+r.qemuManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
