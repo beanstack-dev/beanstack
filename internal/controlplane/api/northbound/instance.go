@@ -173,7 +173,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	)
 	dbContext.Instances().Insert(instance)
 
-	// TODO: connect instance with network in db
+	for _, networkId := range networkIds {
+		networkAdapter := repositories.NewNetworkAdapter(instance.GetId(), networkId)
+		dbContext.NetworkAdapters().Insert(networkAdapter)
+	}
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
