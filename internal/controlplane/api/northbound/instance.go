@@ -103,7 +103,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 
-	err = s.createReservation(ctx, scope, req, node)
+	err = s.createReservation(ctx, scope, req, node, networkIds)
 	if err != nil {
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
@@ -136,7 +136,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	return &northbound.CreateInstanceResponse{}, nil
 }
 
-func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
+func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node, networkIds []uuid.UUID) error {
 	innerScope := scope.NewScope()
 	defer utils.IgnoreError(innerScope.Close)
 
@@ -161,6 +161,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
+		networkIds,
 	)
 
 	dbContext.Instances().Insert(instance)
