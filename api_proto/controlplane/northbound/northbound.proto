@@ -47,6 +47,7 @@ message CreateInstanceRequest {
 
 message NetworkInfo {
   string network_id = 1;
+  string mac_address = 2;
 }
 
 message CreateInstanceResponse {

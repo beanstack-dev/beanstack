@@ -282,6 +282,7 @@ func (x *CreateInstanceRequest) GetNetworks() []*NetworkInfo {
 type NetworkInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NetworkId     string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -319,6 +320,13 @@ func (*NetworkInfo) Descriptor() ([]byte, []int) {
 func (x *NetworkInfo) GetNetworkId() string {
 	if x != nil {
 		return x.NetworkId
+	}
+	return ""
+}
+
+func (x *NetworkInfo) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
 	}
 	return ""
 }
@@ -543,10 +551,12 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\x123\n" +
-	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\",\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\"M\n" +
 	"\vNetworkInfo\x12\x1d\n" +
 	"\n" +
-	"network_id\x18\x01 \x01(\tR\tnetworkId\"\x18\n" +
+	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
+	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"macAddress\"\x18\n" +
 	"\x16CreateInstanceResponse\"8\n" +
 	"\x15DeleteInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +

@@ -116,10 +116,10 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	agentClient := agent.NewInstanceServiceClient(conn)
 
 	networkInfos := make([]*agent.NetworkInfo, 0, len(networks))
-	for _, network := range networks {
+	for i, network := range networks {
 		networkInfos = append(networkInfos, &agent.NetworkInfo{
 			Vni:        network.GetVni(),
-			MacAddress: "", //TODO: get mac address from somewhere
+			MacAddress: req.GetNetworks()[i].GetMacAddress(),
 		})
 	}
 
