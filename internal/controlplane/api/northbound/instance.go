@@ -115,11 +115,19 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 	agentClient := agent.NewInstanceServiceClient(conn)
 
+	networkInfos := make([]*agent.NetworkInfo, 0, len(networks))
+	for _, network := range networks {
+		networkInfos = append(networkInfos, &agent.NetworkInfo{
+			Vni:        network.GetVni(),
+			MacAddress: "", //TODO: get mac address from somewhere
+		})
+	}
+
 	_, err = agentClient.CreateInstance(ctx, &agent.CreateInstanceRequest{
 		InstanceId:  req.InstanceId,
 		ImageInfo:   req.GetImageInfo(),
 		MachineSpec: req.GetMachineSpec(),
-		// TODO: Network info
+		Networks:    networkInfos,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent: %w", err)
@@ -163,8 +171,9 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetDiskBytes(),
 		networkIds,
 	)
-
 	dbContext.Instances().Insert(instance)
+
+	// TODO: connect instance with network in db
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
