@@ -1,6 +1,36 @@
 ###
+GRPC localhost:4546/northbound.ClusterService/JoinWorkerNode
+
+{
+  "node_ip": "localhost"
+}
+
+###
 GRPC localhost:4546/northbound.NetworkService/CreateNetwork
 
 {
-  "network_id": "7a97997a-549a-42d3-87c9-090451088b24"
+  "network_id": "22222222-549a-42d3-87c9-090451088b24"
+}
+
+###
+GRPC localhost:4546/northbound.InstanceService/CreateInstance
+
+{
+  "image_info": {
+    "url": "TODO",
+    "digest": "TODO"
+  },
+  "arch": "x86_64",
+  "instance_id": "11111111-549a-42d3-87c9-090451088b24",
+  "machine_spec": {
+    "cpu_cores": "1",
+    "ram_bytes": 1073,
+    "disk_bytes": 100000
+  },
+  "networks": [
+    {
+      "network_id": "22222222-549a-42d3-87c9-090451088b24",
+      "mac_address": "ca:a0:b6:26:be:56"
+    }
+  ]
 }
