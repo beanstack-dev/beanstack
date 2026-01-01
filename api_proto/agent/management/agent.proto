@@ -5,7 +5,6 @@ package agent;
 
 import "types/machinespec.proto";
 import "types/imageinfo.proto";
-import "types/networkinfo.proto";
 
 service NodeService {
   rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
@@ -33,6 +32,11 @@ message CreateInstanceRequest {
   ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
   repeated NetworkInfo networks = 4;
+}
+
+message NetworkInfo {
+  uint32 vni = 1;
+  string mac_address = 2;
 }
 
 message CreateInstanceResponse {}

@@ -42,6 +42,11 @@ message CreateInstanceRequest {
   MachineSpec machine_spec = 3;
   SchedulingInfo scheduling_info = 4;
   string arch = 5;
+  repeated NetworkInfo networks = 6;
+}
+
+message NetworkInfo {
+  string network_id = 1;
 }
 
 message CreateInstanceResponse {

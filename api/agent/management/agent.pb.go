@@ -128,7 +128,7 @@ type CreateInstanceRequest struct {
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	ImageInfo     *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	Networks      []*types.NetworkInfo   `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
+	Networks      []*NetworkInfo         `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -184,11 +184,63 @@ func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
 	return nil
 }
 
-func (x *CreateInstanceRequest) GetNetworks() []*types.NetworkInfo {
+func (x *CreateInstanceRequest) GetNetworks() []*NetworkInfo {
 	if x != nil {
 		return x.Networks
 	}
 	return nil
+}
+
+type NetworkInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
+	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NetworkInfo) Reset() {
+	*x = NetworkInfo{}
+	mi := &file_agent_management_agent_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NetworkInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NetworkInfo) ProtoMessage() {}
+
+func (x *NetworkInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_agent_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NetworkInfo.ProtoReflect.Descriptor instead.
+func (*NetworkInfo) Descriptor() ([]byte, []int) {
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *NetworkInfo) GetVni() uint32 {
+	if x != nil {
+		return x.Vni
+	}
+	return 0
+}
+
+func (x *NetworkInfo) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
+	}
+	return ""
 }
 
 type CreateInstanceResponse struct {
@@ -199,7 +251,7 @@ type CreateInstanceResponse struct {
 
 func (x *CreateInstanceResponse) Reset() {
 	*x = CreateInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[3]
+	mi := &file_agent_management_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -211,7 +263,7 @@ func (x *CreateInstanceResponse) String() string {
 func (*CreateInstanceResponse) ProtoMessage() {}
 
 func (x *CreateInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[3]
+	mi := &file_agent_management_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -224,7 +276,7 @@ func (x *CreateInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInstanceResponse.ProtoReflect.Descriptor instead.
 func (*CreateInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{3}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{4}
 }
 
 type DeleteInstanceRequest struct {
@@ -236,7 +288,7 @@ type DeleteInstanceRequest struct {
 
 func (x *DeleteInstanceRequest) Reset() {
 	*x = DeleteInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[4]
+	mi := &file_agent_management_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -248,7 +300,7 @@ func (x *DeleteInstanceRequest) String() string {
 func (*DeleteInstanceRequest) ProtoMessage() {}
 
 func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[4]
+	mi := &file_agent_management_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -261,7 +313,7 @@ func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstanceRequest.ProtoReflect.Descriptor instead.
 func (*DeleteInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{4}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *DeleteInstanceRequest) GetInstanceId() string {
@@ -279,7 +331,7 @@ type DeleteInstanceResponse struct {
 
 func (x *DeleteInstanceResponse) Reset() {
 	*x = DeleteInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[5]
+	mi := &file_agent_management_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -291,7 +343,7 @@ func (x *DeleteInstanceResponse) String() string {
 func (*DeleteInstanceResponse) ProtoMessage() {}
 
 func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[5]
+	mi := &file_agent_management_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -304,7 +356,7 @@ func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstanceResponse.ProtoReflect.Descriptor instead.
 func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{5}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{6}
 }
 
 type StartInstanceRequest struct {
@@ -316,7 +368,7 @@ type StartInstanceRequest struct {
 
 func (x *StartInstanceRequest) Reset() {
 	*x = StartInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[6]
+	mi := &file_agent_management_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -328,7 +380,7 @@ func (x *StartInstanceRequest) String() string {
 func (*StartInstanceRequest) ProtoMessage() {}
 
 func (x *StartInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[6]
+	mi := &file_agent_management_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -341,7 +393,7 @@ func (x *StartInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartInstanceRequest.ProtoReflect.Descriptor instead.
 func (*StartInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{6}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *StartInstanceRequest) GetInstanceId() string {
@@ -359,7 +411,7 @@ type StartInstanceResponse struct {
 
 func (x *StartInstanceResponse) Reset() {
 	*x = StartInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[7]
+	mi := &file_agent_management_agent_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -371,7 +423,7 @@ func (x *StartInstanceResponse) String() string {
 func (*StartInstanceResponse) ProtoMessage() {}
 
 func (x *StartInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[7]
+	mi := &file_agent_management_agent_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -384,7 +436,7 @@ func (x *StartInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartInstanceResponse.ProtoReflect.Descriptor instead.
 func (*StartInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{7}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{8}
 }
 
 type StopInstanceRequest struct {
@@ -396,7 +448,7 @@ type StopInstanceRequest struct {
 
 func (x *StopInstanceRequest) Reset() {
 	*x = StopInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[8]
+	mi := &file_agent_management_agent_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -408,7 +460,7 @@ func (x *StopInstanceRequest) String() string {
 func (*StopInstanceRequest) ProtoMessage() {}
 
 func (x *StopInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[8]
+	mi := &file_agent_management_agent_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -421,7 +473,7 @@ func (x *StopInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopInstanceRequest.ProtoReflect.Descriptor instead.
 func (*StopInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{8}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *StopInstanceRequest) GetInstanceId() string {
@@ -439,7 +491,7 @@ type StopInstanceResponse struct {
 
 func (x *StopInstanceResponse) Reset() {
 	*x = StopInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[9]
+	mi := &file_agent_management_agent_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -451,7 +503,7 @@ func (x *StopInstanceResponse) String() string {
 func (*StopInstanceResponse) ProtoMessage() {}
 
 func (x *StopInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[9]
+	mi := &file_agent_management_agent_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -464,29 +516,33 @@ func (x *StopInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopInstanceResponse.ProtoReflect.Descriptor instead.
 func (*StopInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{9}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{10}
 }
 
 var File_agent_management_agent_proto protoreflect.FileDescriptor
 
 const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x17types/networkinfo.proto\"H\n" +
+	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"y\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xbe\x01\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xc4\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
 	"\n" +
 	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
-	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12(\n" +
-	"\bnetworks\x18\x04 \x03(\v2\f.NetworkInfoR\bnetworks\"\x18\n" +
+	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12.\n" +
+	"\bnetworks\x18\x04 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\"@\n" +
+	"\vNetworkInfo\x12\x10\n" +
+	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +
+	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"macAddress\"\x18\n" +
 	"\x16CreateInstanceResponse\"8\n" +
 	"\x15DeleteInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
@@ -520,37 +576,37 @@ func file_agent_management_agent_proto_rawDescGZIP() []byte {
 	return file_agent_management_agent_proto_rawDescData
 }
 
-var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_agent_management_agent_proto_goTypes = []any{
 	(*JoinClusterRequest)(nil),     // 0: agent.JoinClusterRequest
 	(*JoinClusterResponse)(nil),    // 1: agent.JoinClusterResponse
 	(*CreateInstanceRequest)(nil),  // 2: agent.CreateInstanceRequest
-	(*CreateInstanceResponse)(nil), // 3: agent.CreateInstanceResponse
-	(*DeleteInstanceRequest)(nil),  // 4: agent.DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil), // 5: agent.DeleteInstanceResponse
-	(*StartInstanceRequest)(nil),   // 6: agent.StartInstanceRequest
-	(*StartInstanceResponse)(nil),  // 7: agent.StartInstanceResponse
-	(*StopInstanceRequest)(nil),    // 8: agent.StopInstanceRequest
-	(*StopInstanceResponse)(nil),   // 9: agent.StopInstanceResponse
-	(*types.MachineSpec)(nil),      // 10: MachineSpec
-	(*types.ImageInfo)(nil),        // 11: ImageInfo
-	(*types.NetworkInfo)(nil),      // 12: NetworkInfo
+	(*NetworkInfo)(nil),            // 3: agent.NetworkInfo
+	(*CreateInstanceResponse)(nil), // 4: agent.CreateInstanceResponse
+	(*DeleteInstanceRequest)(nil),  // 5: agent.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil), // 6: agent.DeleteInstanceResponse
+	(*StartInstanceRequest)(nil),   // 7: agent.StartInstanceRequest
+	(*StartInstanceResponse)(nil),  // 8: agent.StartInstanceResponse
+	(*StopInstanceRequest)(nil),    // 9: agent.StopInstanceRequest
+	(*StopInstanceResponse)(nil),   // 10: agent.StopInstanceResponse
+	(*types.MachineSpec)(nil),      // 11: MachineSpec
+	(*types.ImageInfo)(nil),        // 12: ImageInfo
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
-	10, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
-	11, // 1: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
-	10, // 2: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	12, // 3: agent.CreateInstanceRequest.networks:type_name -> NetworkInfo
+	11, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
+	12, // 1: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	11, // 2: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	3,  // 3: agent.CreateInstanceRequest.networks:type_name -> agent.NetworkInfo
 	0,  // 4: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
 	2,  // 5: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
-	4,  // 6: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
-	6,  // 7: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
-	8,  // 8: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
+	5,  // 6: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
+	7,  // 7: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
+	9,  // 8: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
 	1,  // 9: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	3,  // 10: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
-	5,  // 11: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
-	7,  // 12: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
-	9,  // 13: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
+	4,  // 10: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
+	6,  // 11: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
+	8,  // 12: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
+	10, // 13: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
 	9,  // [9:14] is the sub-list for method output_type
 	4,  // [4:9] is the sub-list for method input_type
 	4,  // [4:4] is the sub-list for extension type_name
@@ -569,7 +625,7 @@ func file_agent_management_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_agent_proto_rawDesc), len(file_agent_management_agent_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
