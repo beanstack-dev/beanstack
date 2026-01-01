@@ -152,6 +152,40 @@ func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*repositori
 	return r.First(ctx, repositories.NewNetworkFilter().WithId(id))
 }
 
+func (r *NetworkRepository) List(ctx context.Context, filter *repositories.NetworkFilter) ([]*repositories.Network, error) {
+	s := r.selectQuery(filter)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, repositories.ErrNetworkNotFound
+	}
+
+	result := results[0]
+	networks := make([]*repositories.Network, 0, len(result.Values))
+	for _, row := range result.Values {
+		n, err := scanNetwork(row)
+		if err != nil {
+			return nil, fmt.Errorf("scanning network: %w", err)
+		}
+
+		networks = append(networks, n.Map())
+	}
+
+	return networks, nil
+}
+
 func (r *NetworkRepository) Insert(network *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, network))
 }

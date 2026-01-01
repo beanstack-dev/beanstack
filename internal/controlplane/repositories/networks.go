@@ -87,5 +87,6 @@ type NetworkRepository interface {
 	FirstOrNil(ctx context.Context, filter *NetworkFilter) (*Network, error)
 	First(ctx context.Context, filter *NetworkFilter) (*Network, error)
 	Find(ctx context.Context, id uuid.UUID) (*Network, error)
+	List(ctx context.Context, filter *NetworkFilter) ([]*Network, error)
 	Insert(network *Network)
 }
