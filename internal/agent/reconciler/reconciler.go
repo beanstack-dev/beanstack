@@ -22,18 +22,23 @@ type Reconciler interface {
 }
 
 type runnerThingie struct {
-	dbFactory                db.Factory
-	downloader               images.ImageDownloader
-	qemuManagerSocketPath    string
-	networkManagerSocketPath string
+	dbFactory         db.Factory
+	downloader        images.ImageDownloader
+	qemuManagerApi    string
+	networkManagerApi string
 }
 
-func New(dbFactory db.Factory, downloader images.ImageDownloader, qemuManagerSocketPath string, networkManagerSocketPath string) Reconciler {
+func New(
+	dbFactory db.Factory,
+	downloader images.ImageDownloader,
+	qemuManagerApi string,
+	networkManagerApi string,
+) Reconciler {
 	return &runnerThingie{
-		dbFactory:                dbFactory,
-		downloader:               downloader,
-		qemuManagerSocketPath:    qemuManagerSocketPath,
-		networkManagerSocketPath: networkManagerSocketPath,
+		dbFactory:         dbFactory,
+		downloader:        downloader,
+		qemuManagerApi:    qemuManagerApi,
+		networkManagerApi: networkManagerApi,
 	}
 }
 
@@ -117,7 +122,7 @@ loop:
 		vnis = append(vnis, network.GetVni())
 	}
 
-	networkManagerConn, err := grpc.NewClient("unix://"+r.networkManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -137,7 +142,7 @@ loop:
 		}
 	}
 
-	qemuManagerConn, err := grpc.NewClient("unix://"+r.qemuManagerSocketPath, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	qemuManagerConn, err := grpc.NewClient(r.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}

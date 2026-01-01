@@ -12,10 +12,12 @@ import (
 type Config struct {
 	ImageStorageDirectory     string
 	ImageTempStorageDirectory string
-	QemuManagerSocketPath     string
-	NetworkManagerSocketPath  string
-	Db                        DbConfig
-	Metrics                   struct {
+
+	QemuManagerApi    string
+	NetworkManagerApi string
+
+	Db      DbConfig
+	Metrics struct {
 		Address string
 	}
 }
@@ -70,12 +72,12 @@ func setDefaults() error {
 		}
 	}
 
-	if C.NetworkManagerSocketPath == "" {
-		return fmt.Errorf("NetworkManagerSocketPath must be set")
+	if C.NetworkManagerApi == "" {
+		return fmt.Errorf("NetworkManagerApi must be set")
 	}
 
-	if C.QemuManagerSocketPath == "" {
-		return fmt.Errorf("QemuManagerSocketPath must be set")
+	if C.QemuManagerApi == "" {
+		return fmt.Errorf("QemuManagerApi must be set")
 	}
 
 	err := setDbDefaults()

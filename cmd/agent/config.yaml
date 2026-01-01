@@ -1,7 +1,8 @@
 imageStorageDirectory: /tmp/beanstack/images
 imageTempStorageDirectory: /tmp/beanstack/images/temp
-qemuManagerSocketPath: /tmp/beanstack/qemumanager.sock
-networkManagerSocketPath: /tmp/beanstack/networkmanager.sock
+
+qemuManagerApi: unix:///tmp/beanstack/qemumanager.sock
+networkManagerApi: unix:///tmp/beanstack/networkmanager.sock
 
 db:
   mode: sqlite

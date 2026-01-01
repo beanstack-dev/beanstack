@@ -16,8 +16,8 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) error {
 		return reconciler.New(
 			dbFactory,
 			imageDownloader,
-			c.QemuManagerSocketPath,
-			c.NetworkManagerSocketPath,
+			c.QemuManagerApi,
+			c.NetworkManagerApi,
 		)
 	})
 
