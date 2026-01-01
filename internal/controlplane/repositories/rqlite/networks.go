@@ -80,8 +80,13 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"vni",
 	).From("networks")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasIds() {
+		ids := filter.GetIds()
+		if len(ids) == 1 {
+			s.Where(s.Equal("id", ids[0]))
+		} else {
+			s.Where(s.In("id", ids))
+		}
 	}
 
 	if filter.HasVni() {

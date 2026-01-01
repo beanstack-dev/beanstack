@@ -33,7 +33,7 @@ func (n *Network) GetVni() uint32 {
 }
 
 type NetworkFilter struct {
-	id  *uuid.UUID
+	ids *[]uuid.UUID
 	vni *uint32
 }
 
@@ -48,16 +48,22 @@ func (f *NetworkFilter) Clone() *NetworkFilter {
 
 func (f *NetworkFilter) WithId(id uuid.UUID) *NetworkFilter {
 	result := f.Clone()
-	result.id = &id
+	result.ids = &[]uuid.UUID{id}
 	return result
 }
 
-func (f *NetworkFilter) HasId() bool {
-	return f.id != nil
+func (f *NetworkFilter) WithIds(ids []uuid.UUID) *NetworkFilter {
+	result := f.Clone()
+	result.ids = &ids
+	return result
 }
 
-func (f *NetworkFilter) GetId() uuid.UUID {
-	return pointer.DerefOrZero(f.id)
+func (f *NetworkFilter) HasIds() bool {
+	return f.ids != nil
+}
+
+func (f *NetworkFilter) GetIds() []uuid.UUID {
+	return pointer.DerefOrZero(f.ids)
 }
 
 func (f *NetworkFilter) WithVni(vni uint32) *NetworkFilter {
