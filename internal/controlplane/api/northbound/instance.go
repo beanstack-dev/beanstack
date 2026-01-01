@@ -88,8 +88,6 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("not all networks exist")
 	}
 
-	// TODO: connect instance with network in db
-
 	schedulingFilter := repositories.SchedulingFilter{
 		NodePool:        req.GetSchedulingInfo().GetNodePool(),
 		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
