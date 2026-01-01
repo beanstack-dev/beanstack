@@ -70,12 +70,15 @@ loop:
 		case p := <-progress:
 			{
 				// TODO: report image download progress to controlplane
-				if p.Total > 0 {
-					percent := int(p.Current * 100 / p.Total)
-					if percent > lastProgress+10 {
-						lastProgress = percent
-						fmt.Printf("download progress: %d/%d (%d%%)\n", p.Current, p.Total, percent)
-					}
+				percent := int(p.Current * 100 / p.Total)
+				step := percent / 10 * 10 // 0, 10, 20, ...
+
+				if step > lastProgress {
+					lastProgress = step
+					fmt.Printf(
+						"download progress: %d/%d (%d%%)\n",
+						p.Current, p.Total, step,
+					)
 				}
 			}
 		case err := <-result:
