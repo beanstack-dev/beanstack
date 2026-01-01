@@ -74,6 +74,22 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
+	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+	for _, networkInfo := range req.GetNetworks() {
+		networkIds = append(networkIds, uuid.MustParse(networkInfo.GetNetworkId()))
+	}
+
+	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIds(networkIds))
+	if err != nil {
+		return nil, fmt.Errorf("getting networks: %w", err)
+	}
+
+	if len(networks) != len(networkIds) {
+		return nil, fmt.Errorf("not all networks exist")
+	}
+
+	// TODO: connect instance with network in db
+
 	schedulingFilter := repositories.SchedulingFilter{
 		NodePool:        req.GetSchedulingInfo().GetNodePool(),
 		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
