@@ -16,7 +16,10 @@ GRPC 192.168.2.44:4545/agent.InstanceService/CreateInstance
       "vni": 123,
       "mac_address": "ca:a0:b6:26:be:56"
     }
-  ]
+  ],
+  "cloud_init": {
+
+  }
 }
 
 ###
