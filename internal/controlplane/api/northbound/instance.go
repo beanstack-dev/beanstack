@@ -126,6 +126,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		ImageInfo:   req.GetImageInfo(),
 		MachineSpec: req.GetMachineSpec(),
 		Networks:    networkInfos,
+		CloudInit:   req.GetCloudInit(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent: %w", err)
@@ -168,6 +169,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
 		networkIds,
+		req.GetCloudInit().Meta,
+		req.GetCloudInit().Vendor,
+		req.GetCloudInit().User,
+		req.GetCloudInit().Network,
 	)
 	dbContext.Instances().Insert(instance)
 
