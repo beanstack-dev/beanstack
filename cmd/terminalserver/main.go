@@ -1,15 +1,19 @@
 package main
 
 import (
+	"beanstack/api/agent/terminal"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/terminalserver/args"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"net"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
-	_, cancel := context.WithCancel(context.Background())
+	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
 	err := args.Parse()
@@ -23,7 +27,27 @@ func main() {
 		logging.Logger.Panicf("failed to create listener: %s", err)
 	}
 
-	println(listener.Addr().(*net.TCPAddr).Port)
+	logging.Logger.Infof("starting terminal server on port %d", listener.Addr().String())
+
+	conn, err := grpc.NewClient(args.GetAgentTerminalApi(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		logging.Logger.Panicf("failed to create agent terminal client: %s", err)
+	}
+
+	terminalServiceClient := terminal.NewTerminalServiceClient(conn)
+
+	_, err = terminalServiceClient.NotifyTerminalServerStarted(ctx, &terminal.TerminalServerStartedRequest{
+		InstanceId: args.GetInstanceId(),
+		Port:       int32(listener.Addr().(*net.TCPAddr).Port),
+	})
+	if err != nil {
+		logging.Logger.Panicf("failed to notify agent terminal server started: %s", err)
+	}
+
+	err = conn.Close()
+	if err != nil {
+		logging.Logger.Panicf("failed to close agent terminal client: %s", err)
+	}
 
 	err = listener.Close()
 	if err != nil {
