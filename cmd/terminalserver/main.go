@@ -60,9 +60,8 @@ func main() {
 // startProxy handles one active connection at a time.
 // If a new connection arrives, the previous one is closed.
 func startProxy(tcpListener net.Listener, terminalSocketPath string) {
-	var idleTimeout = time.Second * 30
 	var activeClient net.Conn
-	idleTimer := time.NewTimer(idleTimeout)
+	idleTimer := time.NewTimer(args.GetIdleTimeout())
 
 	for {
 		// Use Accept with a short timeout so we can check the idleTimer
@@ -77,7 +76,7 @@ func startProxy(tcpListener net.Listener, terminalSocketPath string) {
 			select {
 			case <-idleTimer.C:
 				// idleTimer fired, no client connected for the timeout, we can shutdown
-				log.Printf("no client connected for %s, shutting down", idleTimeout)
+				log.Printf("no client connected for %s, shutting down", args.GetIdleTimeout())
 
 				if activeClient != nil {
 					_ = activeClient.Close()
@@ -95,7 +94,7 @@ func startProxy(tcpListener net.Listener, terminalSocketPath string) {
 		if !idleTimer.Stop() {
 			<-idleTimer.C
 		}
-		idleTimer.Reset(idleTimeout)
+		idleTimer.Reset(args.GetIdleTimeout())
 
 		// If there's already an active client, close it
 		if activeClient != nil {
