@@ -5,9 +5,9 @@ qemuManagerApi: unix:///tmp/beanstack/qemumanager.sock
 networkManagerApi: unix:///tmp/beanstack/networkmanager.sock
 
 server:
-  management: tcp://0.0.0.0:4545
-  qemu: unix:///tmp/beanstack/agent-qemu.sock
-  bridge: unix:///tmp/beanstack/agent-bridge.sock
+  managementApi: tcp://0.0.0.0:4545
+  qemuApi: unix:///tmp/beanstack/agent-qemu.sock
+  bridgeApi: unix:///tmp/beanstack/agent-bridge.sock
 
 db:
   mode: sqlite
