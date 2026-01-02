@@ -11,7 +11,11 @@ create table nodes (
 
     cpu_count int not null,
     ram_bytes bigint not null,
-    disk_bytes bigint not null
+    disk_bytes bigint not null,
+
+    cpu_count_reserved int not null default 0,
+    ram_bytes_reserved bigint not null default 0,
+    disk_bytes_reserved bigint not null default 0
 );
 
 create trigger nodes_version_check
