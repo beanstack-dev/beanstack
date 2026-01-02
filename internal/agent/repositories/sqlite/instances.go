@@ -46,6 +46,10 @@ func (i *instance) scan(row scan.Row) error {
 		&i.imageUrl,
 		&i.imageHash,
 		&i.networkOrder,
+		&i.cloudInitMetaData,
+		&i.cloudInitVendorData,
+		&i.cloudInitUserData,
+		&i.cloudInitNetworkConfig,
 		&i.state,
 	)
 
