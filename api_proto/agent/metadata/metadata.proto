@@ -1,0 +1,17 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/metadata";
+package metadata;
+import "types/cloudinit.proto";
+
+service MetadataService {
+  rpc GetMetadata(GetMetadataRequest) returns (GetMetadataResponse);
+}
+
+message GetMetadataRequest {
+  // TODO: how do we identify the instance?
+}
+
+message GetMetadataResponse {
+  CloudInitData cloud_init = 1;
+}

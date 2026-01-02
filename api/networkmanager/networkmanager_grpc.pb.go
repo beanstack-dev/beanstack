@@ -105,10 +105,10 @@ func (UnimplementedNetworkServiceServer) RemoveNetwork(context.Context, *RemoveN
 	return nil, status.Errorf(codes.Unimplemented, "method RemoveNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) ConfigureAdapter(context.Context, *ConfigureAdapterRequest) (*ConfigureAdapterResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ConfigureAdapter not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method ConfigureAdapter not implemented")
 }
 func (UnimplementedNetworkServiceServer) RemoveAdapter(context.Context, *RemoveAdapterRequest) (*RemoveAdapterResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RemoveAdapter not implemented")
+	return nil, status.Errorf(codes.Unimplemented, "method RemoveAdapter not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
