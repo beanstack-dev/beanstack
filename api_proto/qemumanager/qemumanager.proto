@@ -15,7 +15,7 @@ message ReconcileVMRequest {
   string image_id = 3;
   repeated NetworkAdapterInfo networks = 4;
   string state = 5;
-  optional CloudInitData cloud_init = 6;
+  CloudInitData cloud_init = 6;
 }
 
 message NetworkAdapterInfo {

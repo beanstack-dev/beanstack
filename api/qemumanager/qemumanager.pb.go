@@ -26,7 +26,7 @@ type ReconcileVMRequest struct {
 	ImageId       string                 `protobuf:"bytes,3,opt,name=image_id,json=imageId,proto3" json:"image_id,omitempty"`
 	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
 	State         string                 `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`
-	CloudInit     *types.CloudInitData   `protobuf:"bytes,6,opt,name=cloud_init,json=cloudInit,proto3,oneof" json:"cloud_init,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,6,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -203,16 +203,15 @@ var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\n" +
-	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xf7\x01\n" +
+	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xe3\x01\n" +
 	"\x12ReconcileVMRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12\x19\n" +
 	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12;\n" +
 	"\bnetworks\x18\x04 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x12\x14\n" +
-	"\x05state\x18\x05 \x01(\tR\x05state\x122\n" +
+	"\x05state\x18\x05 \x01(\tR\x05state\x12-\n" +
 	"\n" +
-	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
-	"\v_cloud_init\"y\n" +
+	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
@@ -261,7 +260,6 @@ func file_qemumanager_qemumanager_proto_init() {
 	if File_qemumanager_qemumanager_proto != nil {
 		return
 	}
-	file_qemumanager_qemumanager_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
