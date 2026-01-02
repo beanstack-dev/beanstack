@@ -9,7 +9,7 @@ import (
 )
 
 type Config struct {
-	Cluster        ClusterConfig
+	Server         ServerConfig
 	Db             DbConfig
 	CephConfigPath string
 	Metrics        struct {
@@ -17,8 +17,9 @@ type Config struct {
 	}
 }
 
-type ClusterConfig struct {
-	SouthboundAddress string
+type ServerConfig struct {
+	Northbound string
+	Southbound string
 }
 
 type DbMode string
@@ -51,7 +52,7 @@ func Init() error {
 }
 
 func setDefaults() error {
-	err := setClusterDefaults()
+	err := setServerDefaults()
 	if err != nil {
 		return fmt.Errorf("setting cluster defaults: %w", err)
 	}
@@ -64,13 +65,21 @@ func setDefaults() error {
 	return nil
 }
 
-func setClusterDefaults() error {
-	if C.Cluster.SouthboundAddress == "" {
+func setServerDefaults() error {
+	if C.Server.Southbound == "" {
 		if args.IsProduction() {
 			return fmt.Errorf("Cluster.SouthboundAddress must be set in production")
 		}
 
-		C.Cluster.SouthboundAddress = "http://localhost:4547"
+		C.Server.Southbound = "tcp://localhost:4547"
+	}
+
+	if C.Server.Northbound == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Cluster.NorthboundAddress must be set in production")
+		}
+
+		C.Server.Northbound = "tcp://localhost:4546"
 	}
 
 	return nil

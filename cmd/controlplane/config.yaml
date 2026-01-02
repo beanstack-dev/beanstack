@@ -1,5 +1,9 @@
 cephConfigPath: "/var/home/karo/repos/beanstack/cmd/controlplane/ceph.client.admin.keyring"
 
+server:
+  northbound: "tcp://0.0.0.0:4546"
+  southbound: "tcp://0.0.0.0:4547"
+
 db:
   mode: rqlite
   rqlite:

@@ -67,7 +67,7 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	northboundListener, err := network.ListenerForUrl("tcp://0.0.0.0:4546")
+	northboundListener, err := network.ListenerForUrl(config.C.Server.Northbound)
 	if err != nil {
 		logging.Logger.Panicf("failed to create northbound listener: %s", err)
 	}
@@ -77,7 +77,7 @@ func main() {
 		logging.Logger.Panicf("failed to start northbound grpc server: %s", err)
 	}
 
-	southboundListener, err := network.ListenerForUrl("tcp://0.0.0.0:4547")
+	southboundListener, err := network.ListenerForUrl(config.C.Server.Southbound)
 	if err != nil {
 		logging.Logger.Panicf("failed to create southbound listener: %s", err)
 	}
