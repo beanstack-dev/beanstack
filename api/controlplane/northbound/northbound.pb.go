@@ -203,6 +203,7 @@ type CreateInstanceRequest struct {
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
 	Arch           string                 `protobuf:"bytes,5,opt,name=arch,proto3" json:"arch,omitempty"`
 	Networks       []*NetworkInfo         `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
+	CloudInit      *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3,oneof" json:"cloud_init,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -275,6 +276,13 @@ func (x *CreateInstanceRequest) GetArch() string {
 func (x *CreateInstanceRequest) GetNetworks() []*NetworkInfo {
 	if x != nil {
 		return x.Networks
+	}
+	return nil
+}
+
+func (x *CreateInstanceRequest) GetCloudInit() *types.CloudInitData {
+	if x != nil {
+		return x.CloudInit
 	}
 	return nil
 }
@@ -532,7 +540,7 @@ var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\n" +
 	"(controlplane/northbound/northbound.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\"M\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\"M\n" +
 	"\x15JoinWorkerNodeRequest\x12\x17\n" +
 	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\x12\x1b\n" +
 	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
@@ -541,7 +549,7 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x1d\n" +
 	"\n" +
 	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\"\x16\n" +
-	"\x14CreateVolumeResponse\"\x97\x02\n" +
+	"\x14CreateVolumeResponse\"\xda\x02\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -551,7 +559,10 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\x123\n" +
-	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\"M\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x122\n" +
+	"\n" +
+	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
+	"\v_cloud_init\"M\n" +
 	"\vNetworkInfo\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
@@ -604,27 +615,29 @@ var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*types.ImageInfo)(nil),        // 11: ImageInfo
 	(*types.MachineSpec)(nil),      // 12: MachineSpec
 	(*types.SchedulingInfo)(nil),   // 13: SchedulingInfo
+	(*types.CloudInitData)(nil),    // 14: CloudInitData
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
 	11, // 0: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
 	12, // 1: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
 	13, // 2: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
 	5,  // 3: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
-	0,  // 4: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
-	2,  // 5: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
-	4,  // 6: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	7,  // 7: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	9,  // 8: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	1,  // 9: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 10: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	6,  // 11: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	8,  // 12: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	10, // 13: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	14, // 4: northbound.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
+	0,  // 5: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
+	2,  // 6: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
+	4,  // 7: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	7,  // 8: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	9,  // 9: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	1,  // 10: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 11: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	6,  // 12: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	8,  // 13: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	10, // 14: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_northbound_proto_init() }
@@ -632,6 +645,7 @@ func file_controlplane_northbound_northbound_proto_init() {
 	if File_controlplane_northbound_northbound_proto != nil {
 		return
 	}
+	file_controlplane_northbound_northbound_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

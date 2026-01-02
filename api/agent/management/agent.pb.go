@@ -129,6 +129,7 @@ type CreateInstanceRequest struct {
 	ImageInfo     *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	Networks      []*NetworkInfo         `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,5,opt,name=cloud_init,json=cloudInit,proto3,oneof" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -187,6 +188,13 @@ func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
 func (x *CreateInstanceRequest) GetNetworks() []*NetworkInfo {
 	if x != nil {
 		return x.Networks
+	}
+	return nil
+}
+
+func (x *CreateInstanceRequest) GetCloudInit() *types.CloudInitData {
+	if x != nil {
+		return x.CloudInit
 	}
 	return nil
 }
@@ -523,14 +531,14 @@ var File_agent_management_agent_proto protoreflect.FileDescriptor
 
 const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\"H\n" +
+	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\"H\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\"y\n" +
 	"\x13JoinClusterResponse\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xc4\x01\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\x87\x02\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -538,7 +546,10 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12.\n" +
-	"\bnetworks\x18\x04 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\"@\n" +
+	"\bnetworks\x18\x04 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\x122\n" +
+	"\n" +
+	"cloud_init\x18\x05 \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
+	"\v_cloud_init\"@\n" +
 	"\vNetworkInfo\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
@@ -591,27 +602,29 @@ var file_agent_management_agent_proto_goTypes = []any{
 	(*StopInstanceResponse)(nil),   // 10: agent.StopInstanceResponse
 	(*types.MachineSpec)(nil),      // 11: MachineSpec
 	(*types.ImageInfo)(nil),        // 12: ImageInfo
+	(*types.CloudInitData)(nil),    // 13: CloudInitData
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
 	11, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
 	12, // 1: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
 	11, // 2: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
 	3,  // 3: agent.CreateInstanceRequest.networks:type_name -> agent.NetworkInfo
-	0,  // 4: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	2,  // 5: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
-	5,  // 6: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
-	7,  // 7: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
-	9,  // 8: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
-	1,  // 9: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	4,  // 10: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
-	6,  // 11: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
-	8,  // 12: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
-	10, // 13: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
-	9,  // [9:14] is the sub-list for method output_type
-	4,  // [4:9] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	13, // 4: agent.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
+	0,  // 5: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
+	2,  // 6: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
+	5,  // 7: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
+	7,  // 8: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
+	9,  // 9: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
+	1,  // 10: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	4,  // 11: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
+	6,  // 12: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
+	8,  // 13: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
+	10, // 14: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
+	5,  // [5:5] is the sub-list for extension type_name
+	5,  // [5:5] is the sub-list for extension extendee
+	0,  // [0:5] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_agent_proto_init() }
@@ -619,6 +632,7 @@ func file_agent_management_agent_proto_init() {
 	if File_agent_management_agent_proto != nil {
 		return
 	}
+	file_agent_management_agent_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
