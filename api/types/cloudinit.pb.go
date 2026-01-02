@@ -20,10 +20,10 @@ const (
 
 type CloudInitData struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Vendor        string                 `protobuf:"bytes,1,opt,name=vendor,proto3" json:"vendor,omitempty"`
-	Meta          string                 `protobuf:"bytes,2,opt,name=meta,proto3" json:"meta,omitempty"`
-	User          string                 `protobuf:"bytes,3,opt,name=user,proto3" json:"user,omitempty"`
-	Network       string                 `protobuf:"bytes,4,opt,name=network,proto3" json:"network,omitempty"`
+	Vendor        *string                `protobuf:"bytes,1,opt,name=vendor,proto3,oneof" json:"vendor,omitempty"`
+	Meta          *string                `protobuf:"bytes,2,opt,name=meta,proto3,oneof" json:"meta,omitempty"`
+	User          *string                `protobuf:"bytes,3,opt,name=user,proto3,oneof" json:"user,omitempty"`
+	Network       *string                `protobuf:"bytes,4,opt,name=network,proto3,oneof" json:"network,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -59,29 +59,29 @@ func (*CloudInitData) Descriptor() ([]byte, []int) {
 }
 
 func (x *CloudInitData) GetVendor() string {
-	if x != nil {
-		return x.Vendor
+	if x != nil && x.Vendor != nil {
+		return *x.Vendor
 	}
 	return ""
 }
 
 func (x *CloudInitData) GetMeta() string {
-	if x != nil {
-		return x.Meta
+	if x != nil && x.Meta != nil {
+		return *x.Meta
 	}
 	return ""
 }
 
 func (x *CloudInitData) GetUser() string {
-	if x != nil {
-		return x.User
+	if x != nil && x.User != nil {
+		return *x.User
 	}
 	return ""
 }
 
 func (x *CloudInitData) GetNetwork() string {
-	if x != nil {
-		return x.Network
+	if x != nil && x.Network != nil {
+		return *x.Network
 	}
 	return ""
 }
@@ -90,12 +90,17 @@ var File_types_cloudinit_proto protoreflect.FileDescriptor
 
 const file_types_cloudinit_proto_rawDesc = "" +
 	"\n" +
-	"\x15types/cloudinit.proto\"i\n" +
-	"\rCloudInitData\x12\x16\n" +
-	"\x06vendor\x18\x01 \x01(\tR\x06vendor\x12\x12\n" +
-	"\x04meta\x18\x02 \x01(\tR\x04meta\x12\x12\n" +
-	"\x04user\x18\x03 \x01(\tR\x04user\x12\x18\n" +
-	"\anetwork\x18\x04 \x01(\tR\anetworkB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\x15types/cloudinit.proto\"\xa6\x01\n" +
+	"\rCloudInitData\x12\x1b\n" +
+	"\x06vendor\x18\x01 \x01(\tH\x00R\x06vendor\x88\x01\x01\x12\x17\n" +
+	"\x04meta\x18\x02 \x01(\tH\x01R\x04meta\x88\x01\x01\x12\x17\n" +
+	"\x04user\x18\x03 \x01(\tH\x02R\x04user\x88\x01\x01\x12\x1d\n" +
+	"\anetwork\x18\x04 \x01(\tH\x03R\anetwork\x88\x01\x01B\t\n" +
+	"\a_vendorB\a\n" +
+	"\x05_metaB\a\n" +
+	"\x05_userB\n" +
+	"\n" +
+	"\b_networkB\x15Z\x13beanstack/api/typesb\x06proto3"
 
 var (
 	file_types_cloudinit_proto_rawDescOnce sync.Once
@@ -126,6 +131,7 @@ func file_types_cloudinit_proto_init() {
 	if File_types_cloudinit_proto != nil {
 		return
 	}
+	file_types_cloudinit_proto_msgTypes[0].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

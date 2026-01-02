@@ -44,7 +44,7 @@ message CreateInstanceRequest {
   SchedulingInfo scheduling_info = 4;
   string arch = 5;
   repeated NetworkInfo networks = 6;
-  optional CloudInitData cloud_init = 7;
+  CloudInitData cloud_init = 7;
 }
 
 message NetworkInfo {

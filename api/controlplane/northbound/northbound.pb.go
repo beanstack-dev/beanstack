@@ -203,7 +203,7 @@ type CreateInstanceRequest struct {
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
 	Arch           string                 `protobuf:"bytes,5,opt,name=arch,proto3" json:"arch,omitempty"`
 	Networks       []*NetworkInfo         `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
-	CloudInit      *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3,oneof" json:"cloud_init,omitempty"`
+	CloudInit      *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -549,7 +549,7 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x1d\n" +
 	"\n" +
 	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\"\x16\n" +
-	"\x14CreateVolumeResponse\"\xda\x02\n" +
+	"\x14CreateVolumeResponse\"\xc6\x02\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -559,10 +559,9 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
 	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\x123\n" +
-	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x122\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x12-\n" +
 	"\n" +
-	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
-	"\v_cloud_init\"M\n" +
+	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\"M\n" +
 	"\vNetworkInfo\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
@@ -645,7 +644,6 @@ func file_controlplane_northbound_northbound_proto_init() {
 	if File_controlplane_northbound_northbound_proto != nil {
 		return
 	}
-	file_controlplane_northbound_northbound_proto_msgTypes[4].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

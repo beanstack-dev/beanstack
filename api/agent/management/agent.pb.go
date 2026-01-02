@@ -129,7 +129,7 @@ type CreateInstanceRequest struct {
 	ImageInfo     *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	Networks      []*NetworkInfo         `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
-	CloudInit     *types.CloudInitData   `protobuf:"bytes,5,opt,name=cloud_init,json=cloudInit,proto3,oneof" json:"cloud_init,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,5,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -538,7 +538,7 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\x87\x02\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xf3\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -546,10 +546,9 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12.\n" +
-	"\bnetworks\x18\x04 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\x122\n" +
+	"\bnetworks\x18\x04 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\x12-\n" +
 	"\n" +
-	"cloud_init\x18\x05 \x01(\v2\x0e.CloudInitDataH\x00R\tcloudInit\x88\x01\x01B\r\n" +
-	"\v_cloud_init\"@\n" +
+	"cloud_init\x18\x05 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"@\n" +
 	"\vNetworkInfo\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
@@ -632,7 +631,6 @@ func file_agent_management_agent_proto_init() {
 	if File_agent_management_agent_proto != nil {
 		return
 	}
-	file_agent_management_agent_proto_msgTypes[2].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

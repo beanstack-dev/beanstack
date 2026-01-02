@@ -33,7 +33,7 @@ message CreateInstanceRequest {
   ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
   repeated NetworkInfo networks = 4;
-  optional CloudInitData cloud_init = 5;
+  CloudInitData cloud_init = 5;
 }
 
 message NetworkInfo {
