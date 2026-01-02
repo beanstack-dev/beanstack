@@ -11,17 +11,11 @@ import (
 )
 
 type Config struct {
-	SocketPath                 string
-	BridgeAgentUnitNamePrefix  string
-	BridgeAgentUserNamePrefix  string
-	BridgeAgentVethPrefix      string
-	BridgeAgentNetnsPathPrefix string
-	BridgePrefix               string
-	VxlanPrefix                string
-	BridgeAgentPath            string
-	VxlanSource                net.IP
-	VxlanPort                  int
-	AgentAddresses             []net.IP
+	SocketPath   string
+	BridgePrefix string
+	VxlanPrefix  string
+	VxlanSource  net.IP
+	VxlanPort    int
 }
 
 var C Config

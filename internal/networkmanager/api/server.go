@@ -24,16 +24,10 @@ func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) er
 	reflection.Register(grpcServer)
 
 	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
-		BridgeAgentUnitNamePrefix:  cfg.BridgeAgentUnitNamePrefix,
-		BridgeAgentUserNamePrefix:  cfg.BridgeAgentUserNamePrefix,
-		BridgeAgentVethPrefix:      cfg.BridgeAgentVethPrefix,
-		BridgeAgentNetnsPathPrefix: cfg.BridgeAgentNetnsPathPrefix,
-		BridgePrefix:               cfg.BridgePrefix,
-		VxlanPrefix:                cfg.VxlanPrefix,
-		BridgeAgentPath:            cfg.BridgeAgentPath,
-		VxlanSource:                cfg.VxlanSource,
-		VxlanPort:                  cfg.VxlanPort,
-		AgentAddresses:             cfg.AgentAddresses,
+		BridgePrefix: cfg.BridgePrefix,
+		VxlanPrefix:  cfg.VxlanPrefix,
+		VxlanSource:  cfg.VxlanSource,
+		VxlanPort:    cfg.VxlanPort,
 	}))
 
 	network.GrpcServe(ctx, grpcServer, "network", listener)

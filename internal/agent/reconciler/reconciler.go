@@ -7,7 +7,6 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/images"
 	"beanstack/internal/shared/logging"
-	sharedTypes "beanstack/internal/shared/types"
 	"context"
 	"encoding/base64"
 	"fmt"
@@ -99,8 +98,14 @@ loop:
 
 	logging.Logger.Infof("Finished downloading image")
 
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(instance.GetNetworkOrder()))
-	vnis := make([]int, 0, len(instance.GetNetworkOrder()))
 
 	for _, adapterId := range instance.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
@@ -119,26 +124,21 @@ loop:
 			BridgeName:  network.GetBridgeName(),
 		})
 
-		vnis = append(vnis, network.GetVni())
-	}
+		logging.Logger.Infof("Calling network manager to configure network %d", network.GetVni())
+		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+			Vni: uint32(network.GetVni()),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
+		}
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
-	}
-
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
-
-	logging.Logger.Infof("Configuring networks")
-	if instance.GetState() != sharedTypes.InstanceStateDeleted {
-		for _, vni := range vnis {
-			logging.Logger.Infof("Calling network manager to configure network %d", vni)
-			_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-				Vni: uint32(vni),
-			})
-			if err != nil {
-				return fmt.Errorf("configuring network %d: %w", vni, err)
-			}
+		logging.Logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+			Vni:  uint32(network.GetVni()),
+			Name: adapter.GetAdapterName(),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
 		}
 	}
 
@@ -163,7 +163,7 @@ loop:
 		CloudInit: &types.CloudInitData{
 			Meta: base64.RawStdEncoding.EncodeToString([]byte(fmt.Sprintf("instance-id: %s", instance.GetId()))),
 			// sets the root password to "root" for development purposes
-			User: "I2Nsb3VkLWNvbmZpZwp1c2VyczoKICAtIG5hbWU6IHJvb3QKICAgIGxvY2tfcGFzc3dkOiBmYWxzZQogICAgaGFzaGVkX3Bhc3N3ZDogIiQ2JHJvdW5kcz00MDk2JG5xeHpzQ1VCNjJSaVVqS3AkWVgwVjhGRGZ6LzlMZFY2ZDVzMFVHS0JUOHRBSDJzdnpCSUxvUzlaL3JXWGpjbnk5WjkuQU50NVhJNlBVODcyNjhVckpyV2VxdG1IMWx1cGdadEtaSS8iCgo",
+			User: "I2Nsb3VkLWNvbmZpZwp1c2VyczoKICAtIG5hbWU6IHJvb3QKICAgIGxvY2tfcGFzc3dkOiBmYWxzZQogICAgaGFzaGVkX3Bhc3N3ZDogIiQ2JHJvdW5kcz00MDk2JG5xeHpzQ1VCNjJSaVVqS3AkWVgwVjhGRGZ6LzlMZFY2ZDVzMFVHS0JUOHRBSDJzdnpCSUxvUzlaL3JXWGpjbnk5WjkuQU50NVhJNlBVODcyNjhVckpyV2VxdG1IMWx1cGdadEtaSS8iCgogIC0gbmFtZTogYXJjaAogICAgbG9ja19wYXNzd2Q6IGZhbHNlCiAgICBoYXNoZWRfcGFzc3dkOiAiJDYkZWtqYWRVemUzeVVYbHVTUCRLVEJBOTYwYzVGaUZRSVZIejdXUTgvOXBhb3JWakxXYm5RLi9OcFVHOHNFOTllaFg0U0VMcXJNUEVGcS95RktDQjU1aTlndzZ4YmcuNzVpNDlXUmxoLyIKCnJ1bmNtZDoKICAtIGVjaG8gJ1Blcm1pdFJvb3RMb2dpbiB5ZXMnID4",
 		},
 	})
 

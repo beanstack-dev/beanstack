@@ -4,6 +4,7 @@
 #include <linux/if_ether.h>
 #include <linux/ip.h>
 #include <linux/tcp.h>
+#include <linux/pkt_cls.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>
 
@@ -23,18 +24,15 @@ struct arpdata {
     unsigned int tpa;
 } __attribute__((packed));
 
-struct hdr_cursor {
-	void *cur;
-	void *end;
-};
+struct meta {
+    __u32 mark;
+} __attribute__((aligned(4)));
 
-static __always_inline int parse_eth(struct hdr_cursor *cur, struct ethhdr **ethhdr) {
-    
-}
+const __u32 marker = 0x1;
 
 
 SEC("xdp")
-int redirect_to_metadata_service(struct xdp_md* ctx) {
+int intercept_metadata_service(struct xdp_md* ctx) {
     void *data_end = (void *)(long)ctx->data_end;
     void *data = (void *)(long)ctx->data;
     void *cur = data;
@@ -60,48 +58,48 @@ int redirect_to_metadata_service(struct xdp_md* ctx) {
         struct iphdr *ip = cur;
         cur += sizeof(*ip);
         if (cur > data_end) {
+            bpf_printk("missing ipv4 header");
             return XDP_ABORTED; // should just drop probably, but useful for debugging rn
         }
 
         cur += (ip->ihl * 4 - sizeof(*ip));
         if (cur > data_end) {
+            bpf_printk("broken ipv4 header");
             return XDP_ABORTED; // should just drop probably, but useful for debugging rn
         }
 
         if (ip->daddr != bpf_htonl(0xa9fea9fe)) { // destination address is not 169.254.169.254
+            bpf_printk("destination is not metadata");
             return XDP_PASS;
         }
 
-        unsigned int csum = ~((unsigned int)ip->check);
-        unsigned int oldaddr = ip->daddr;
+        bpf_printk("destination is metadata, adjusting meta pointer");
 
-        ip->daddr = bpf_htonl(0x01020304);
-        bpf_printk("redirecting to %pi4", &ip->daddr);
+        bpf_printk("[1] data: %p, meta: %p, meta > data: %d", (void *)(long)ctx->data, (void *)(long)ctx->data_meta, (void *)(long)ctx->data_meta > (void *)(long)ctx->data);
+        bpf_printk("[2] data: %d, meta: %d, meta > data: %d", ctx->data, ctx->data_meta, ctx->data_meta > ctx->data);
 
-        csum = bpf_csum_diff(&oldaddr, 4, &ip->daddr, 4, csum);
-        csum = (csum & 0xFFFF) + (csum >> 16);
-        csum = (csum & 0xFFFF) + (csum >> 16);
-        ip->check = ~csum;
-
-        // TODO: check it is actually tcp
-
-        struct tcphdr *tcp = cur;
-        cur += sizeof(*tcp);
-        if (cur > data_end) {
-            return XDP_ABORTED; // should just drop probably, but useful for debugging rn
+        int ret = bpf_xdp_adjust_meta(ctx, -(int)sizeof(struct meta));
+        if (ret < 0) {
+            bpf_printk("adjusting meta pointer failed: %d", ret);
+            return XDP_ABORTED;
         }
 
-        bpf_printk("old tcp checksum: %x", tcp->check);
+        data      = (void *)(long)ctx->data;
+        void *data_meta = (void *)(long)ctx->data_meta;
 
-        csum = ~((unsigned int)tcp->check);
-        csum = bpf_csum_diff(&oldaddr, 4, &ip->daddr, 4, csum);
-        csum = (csum & 0xFFFF) + (csum >> 16);
-        csum = (csum & 0xFFFF) + (csum >> 16);
-        tcp->check = ~csum;
+        struct meta *meta = data_meta;
 
-        bpf_printk("new tcp checksum: %x", tcp->check);
+        bpf_printk("checking pointer");
+        if (data_meta + sizeof(*meta) > data) {
+            bpf_printk("pointer check failed");
+            return XDP_ABORTED;
+        }
 
-        return bpf_redirect(81, 0);
+        bpf_printk("setting mark");
+        meta->mark = marker;
+        bpf_printk("mark set to %X", meta->mark);
+
+        return XDP_PASS;
     } else if (eth->h_proto == bpf_htons(ETH_P_ARP)) {
         bpf_printk("arp");
         // arp
@@ -157,12 +155,12 @@ int redirect_to_metadata_service(struct xdp_md* ctx) {
         eth->h_dest[4] = arpd->tha[4] = arpd->sha[4];
         eth->h_dest[5] = arpd->tha[5] = arpd->sha[5];
 
-        eth->h_source[0] = arpd->sha[0] = /*0xd6*/ 0xee;
-        eth->h_source[1] = arpd->sha[1] = /*0x54*/ 0x4e;
-        eth->h_source[2] = arpd->sha[2] = /*0x00*/ 0x86;
-        eth->h_source[3] = arpd->sha[3] = /*0x91*/ 0xbd;
-        eth->h_source[4] = arpd->sha[4] = /*0x21*/ 0x60;
-        eth->h_source[5] = arpd->sha[5] = /*0x6e*/ 0x0e;
+        eth->h_source[0] = arpd->sha[0] = 0x46;
+        eth->h_source[1] = arpd->sha[1] = 0x4c;
+        eth->h_source[2] = arpd->sha[2] = 0xd5;
+        eth->h_source[3] = arpd->sha[3] = 0xfb;
+        eth->h_source[4] = arpd->sha[4] = 0x7c;
+        eth->h_source[5] = arpd->sha[5] = 0x71;
 
         arp->ar_op = bpf_htons(2);
 
@@ -191,9 +189,58 @@ int redirect_to_metadata_service(struct xdp_md* ctx) {
 }
 
 
-SEC("xdp")
-int redirect_from_metadata_service(struct xdp_md* ctx) {
+SEC("tcx/ingress")
+int redirect_to_metadata_service(struct __sk_buff *skb) {
+    void *data      = (void *)(long)skb->data;
+    void *data_meta = (void *)(long)skb->data_meta;
 
+    bpf_printk("got packet");
+
+    struct ethhdr ethhdr;
+    struct iphdr iphdr;
+    int ret;
+
+    ret = bpf_skb_load_bytes(skb, 0, &ethhdr, sizeof(ethhdr));
+    if (ret) {
+        bpf_printk("failed to load ethernet header: %d", ret);
+        return TC_ACT_OK;
+    }
+
+    if (ethhdr.h_proto != __bpf_constant_htons(ETH_P_IP)) {
+        bpf_printk("not ipv4");
+        return TC_ACT_OK;
+    }
+
+    ret = bpf_skb_load_bytes(skb, ETH_HLEN,  &iphdr, sizeof(iphdr));
+    if (ret) {
+        bpf_printk("failed to load ipv4 header: %d", ret);
+        return TC_ACT_OK;
+    }
+
+    bpf_printk("daddr: %pi4", &iphdr.daddr);
+
+    if (data_meta >= data) {
+        bpf_printk("data_meta >= data");
+        return TC_ACT_OK;
+    }
+
+    struct meta *meta = data_meta;
+
+    if (data_meta + sizeof(*meta) > data) {
+        bpf_printk("data_meta + meta size >= data");
+        return TC_ACT_OK;
+    }
+
+    if (meta->mark != marker) {
+        bpf_printk("no mark");
+        return TC_ACT_OK;
+    }
+
+    bpf_printk("mark found, redirecting");
+
+    return bpf_redirect(22, 0);
 }
+
+
 
 char __license[] SEC("license") = "Dual MIT/GPL";

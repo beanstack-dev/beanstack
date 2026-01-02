@@ -18,6 +18,8 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	NetworkService_ConfigureNetwork_FullMethodName = "/networkmanager.NetworkService/ConfigureNetwork"
 	NetworkService_RemoveNetwork_FullMethodName    = "/networkmanager.NetworkService/RemoveNetwork"
+	NetworkService_ConfigureAdapter_FullMethodName = "/networkmanager.NetworkService/ConfigureAdapter"
+	NetworkService_RemoveAdapter_FullMethodName    = "/networkmanager.NetworkService/RemoveAdapter"
 )
 
 // NetworkServiceClient is the client API for NetworkService service.
@@ -26,6 +28,8 @@ const (
 type NetworkServiceClient interface {
 	ConfigureNetwork(ctx context.Context, in *ConfigureNetworkRequest, opts ...grpc.CallOption) (*ConfigureNetworkResponse, error)
 	RemoveNetwork(ctx context.Context, in *RemoveNetworkRequest, opts ...grpc.CallOption) (*RemoveNetworkResponse, error)
+	ConfigureAdapter(ctx context.Context, in *ConfigureAdapterRequest, opts ...grpc.CallOption) (*ConfigureAdapterResponse, error)
+	RemoveAdapter(ctx context.Context, in *RemoveAdapterRequest, opts ...grpc.CallOption) (*RemoveAdapterResponse, error)
 }
 
 type networkServiceClient struct {
@@ -56,12 +60,34 @@ func (c *networkServiceClient) RemoveNetwork(ctx context.Context, in *RemoveNetw
 	return out, nil
 }
 
+func (c *networkServiceClient) ConfigureAdapter(ctx context.Context, in *ConfigureAdapterRequest, opts ...grpc.CallOption) (*ConfigureAdapterResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfigureAdapterResponse)
+	err := c.cc.Invoke(ctx, NetworkService_ConfigureAdapter_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *networkServiceClient) RemoveAdapter(ctx context.Context, in *RemoveAdapterRequest, opts ...grpc.CallOption) (*RemoveAdapterResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RemoveAdapterResponse)
+	err := c.cc.Invoke(ctx, NetworkService_RemoveAdapter_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NetworkServiceServer is the server API for NetworkService service.
 // All implementations must embed UnimplementedNetworkServiceServer
 // for forward compatibility.
 type NetworkServiceServer interface {
 	ConfigureNetwork(context.Context, *ConfigureNetworkRequest) (*ConfigureNetworkResponse, error)
 	RemoveNetwork(context.Context, *RemoveNetworkRequest) (*RemoveNetworkResponse, error)
+	ConfigureAdapter(context.Context, *ConfigureAdapterRequest) (*ConfigureAdapterResponse, error)
+	RemoveAdapter(context.Context, *RemoveAdapterRequest) (*RemoveAdapterResponse, error)
 	mustEmbedUnimplementedNetworkServiceServer()
 }
 
@@ -77,6 +103,12 @@ func (UnimplementedNetworkServiceServer) ConfigureNetwork(context.Context, *Conf
 }
 func (UnimplementedNetworkServiceServer) RemoveNetwork(context.Context, *RemoveNetworkRequest) (*RemoveNetworkResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method RemoveNetwork not implemented")
+}
+func (UnimplementedNetworkServiceServer) ConfigureAdapter(context.Context, *ConfigureAdapterRequest) (*ConfigureAdapterResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfigureAdapter not implemented")
+}
+func (UnimplementedNetworkServiceServer) RemoveAdapter(context.Context, *RemoveAdapterRequest) (*RemoveAdapterResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RemoveAdapter not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -135,6 +167,42 @@ func _NetworkService_RemoveNetwork_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NetworkService_ConfigureAdapter_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfigureAdapterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).ConfigureAdapter(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_ConfigureAdapter_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).ConfigureAdapter(ctx, req.(*ConfigureAdapterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NetworkService_RemoveAdapter_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RemoveAdapterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).RemoveAdapter(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_RemoveAdapter_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).RemoveAdapter(ctx, req.(*RemoveAdapterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NetworkService_ServiceDesc is the grpc.ServiceDesc for NetworkService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -149,6 +217,14 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveNetwork",
 			Handler:    _NetworkService_RemoveNetwork_Handler,
+		},
+		{
+			MethodName: "ConfigureAdapter",
+			Handler:    _NetworkService_ConfigureAdapter_Handler,
+		},
+		{
+			MethodName: "RemoveAdapter",
+			Handler:    _NetworkService_RemoveAdapter_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

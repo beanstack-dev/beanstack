@@ -218,6 +218,7 @@ func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequ
 			User:    request.CloudInitUser,
 			Network: request.CloudInitNetwork,
 		},
+		VsockCid: 3,
 	}
 
 	o.mu.Lock()

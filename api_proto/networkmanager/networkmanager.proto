@@ -6,6 +6,9 @@ package networkmanager;
 service NetworkService {
   rpc ConfigureNetwork(ConfigureNetworkRequest) returns (ConfigureNetworkResponse);
   rpc RemoveNetwork(RemoveNetworkRequest) returns (RemoveNetworkResponse);
+  
+  rpc ConfigureAdapter(ConfigureAdapterRequest) returns (ConfigureAdapterResponse);
+  rpc RemoveAdapter(RemoveAdapterRequest) returns (RemoveAdapterResponse);
 }
 
 message ConfigureNetworkRequest {
@@ -19,3 +22,17 @@ message RemoveNetworkRequest {
 }
 
 message RemoveNetworkResponse {}
+
+
+message ConfigureAdapterRequest {
+  string name = 1;
+  uint32 vni = 2;
+}
+
+message ConfigureAdapterResponse {}
+
+message RemoveAdapterRequest {
+  string name = 1;
+}
+
+message RemoveAdapterResponse {}

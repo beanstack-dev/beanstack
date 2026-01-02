@@ -12,3 +12,21 @@ GRPC 127.0.0.1:9999/networkmanager.NetworkService/RemoveNetwork
   "vni": 20
 }
 
+###
+
+GRPC 127.0.0.1:9999/networkmanager.NetworkService/ConfigureAdapter
+Content-Type: application/json
+
+{
+  "name": "tap-test",
+  "vni": 20
+}
+
+###
+
+GRPC 127.0.0.1:9999/networkmanager.NetworkService/RemoveAdapter
+Content-Type: application/json
+
+{
+  "name": "tap-test"
+}
