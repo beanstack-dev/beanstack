@@ -3,8 +3,8 @@ syntax = 'proto3';
 option go_package="beanstack/api/types";
 
 message CloudInitData {
-  optional string vendor = 1;
-  optional string meta = 2;
-  optional string user = 3;
-  optional string network = 4;
+  string vendor = 1;
+  string meta = 2;
+  string user = 3;
+  string network = 4;
 }

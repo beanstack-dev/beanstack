@@ -29,10 +29,10 @@ type Instance struct {
 
 	networkOrder []uuid.UUID
 
-	cloudInitMetaData      *string
-	cloudInitVendorData    *string
-	cloudInitUserData      *string
-	cloudInitNetworkConfig *string
+	cloudInitMetaData      string
+	cloudInitVendorData    string
+	cloudInitUserData      string
+	cloudInitNetworkConfig string
 
 	state types.InstanceState
 }
@@ -45,10 +45,10 @@ func NewInstance(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
-	cloudInitMetaData *string,
-	cloudInitVendorData *string,
-	cloudInitUserData *string,
-	cloudInitNetworkConfig *string,
+	cloudInitMetaData string,
+	cloudInitVendorData string,
+	cloudInitUserData string,
+	cloudInitNetworkConfig string,
 	state types.InstanceState,
 ) *Instance {
 	return &Instance{
@@ -75,10 +75,10 @@ func NewInstanceFromDB(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
-	cloudInitMetaData *string,
-	cloudInitVendorData *string,
-	cloudInitUserData *string,
-	cloudInitNetworkConfig *string,
+	cloudInitMetaData string,
+	cloudInitVendorData string,
+	cloudInitUserData string,
+	cloudInitNetworkConfig string,
 	state types.InstanceState,
 	base Base,
 ) *Instance {
@@ -123,19 +123,19 @@ func (i *Instance) GetNetworkOrder() []uuid.UUID {
 	return i.networkOrder
 }
 
-func (i *Instance) GetCloudInitMetaData() *string {
+func (i *Instance) GetCloudInitMetaData() string {
 	return i.cloudInitMetaData
 }
 
-func (i *Instance) GetCloudInitVendorData() *string {
+func (i *Instance) GetCloudInitVendorData() string {
 	return i.cloudInitVendorData
 }
 
-func (i *Instance) GetCloudInitUserData() *string {
+func (i *Instance) GetCloudInitUserData() string {
 	return i.cloudInitUserData
 }
 
-func (i *Instance) GetCloudInitNetworkConfig() *string {
+func (i *Instance) GetCloudInitNetworkConfig() string {
 	return i.cloudInitNetworkConfig
 }
 

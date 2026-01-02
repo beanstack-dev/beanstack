@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
-	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"errors"
@@ -33,10 +32,10 @@ type instance struct {
 
 	networkOrder string
 
-	cloudInitMetaData      *string
-	cloudInitVendorData    *string
-	cloudInitUserData      *string
-	cloudInitNetworkConfig *string
+	cloudInitMetaData      string
+	cloudInitVendorData    string
+	cloudInitUserData      string
+	cloudInitNetworkConfig string
 }
 
 func scanInstance(values []any) (*instance, error) {
@@ -72,25 +71,10 @@ func scanInstance(values []any) (*instance, error) {
 
 	networkOrder := values[idx.GetAndIncrement()].(string)
 
-	var cloudInitMetaData *string
-	if values[idx.GetAndIncrement()] != nil {
-		cloudInitMetaData = pointer.To(values[idx.GetAndIncrement()].(string))
-	}
-
-	var cloudInitVendorData *string
-	if values[idx.GetAndIncrement()] != nil {
-		cloudInitVendorData = pointer.To(values[idx.GetAndIncrement()].(string))
-	}
-
-	var cloudInitUserData *string
-	if values[idx.GetAndIncrement()] != nil {
-		cloudInitUserData = pointer.To(values[idx.GetAndIncrement()].(string))
-	}
-
-	var cloudInitNetworkConfig *string
-	if values[idx.GetAndIncrement()] != nil {
-		cloudInitNetworkConfig = pointer.To(values[idx.GetAndIncrement()].(string))
-	}
+	cloudInitMetaData := values[idx.GetAndIncrement()].(string)
+	cloudInitVendorData := values[idx.GetAndIncrement()].(string)
+	cloudInitUserData := values[idx.GetAndIncrement()].(string)
+	cloudInitNetworkConfig := values[idx.GetAndIncrement()].(string)
 
 	return &instance{
 		base: base{

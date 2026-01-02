@@ -28,10 +28,10 @@ type instance struct {
 
 	networkOrder string
 
-	cloudInitMetaData      *string
-	cloudInitVendorData    *string
-	cloudInitUserData      *string
-	cloudInitNetworkConfig *string
+	cloudInitMetaData      string
+	cloudInitVendorData    string
+	cloudInitUserData      string
+	cloudInitNetworkConfig string
 
 	state string
 }

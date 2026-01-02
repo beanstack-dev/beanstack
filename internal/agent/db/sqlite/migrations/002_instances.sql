@@ -14,10 +14,10 @@ create table instances
 
     network_order text not null,
 
-    cloud_init_meta_data text,
-    cloud_init_vendor_data text,
-    cloud_init_user_data text,
-    cloud_init_network_config text,
+    cloud_init_meta_data text not null,
+    cloud_init_vendor_data text not null,
+    cloud_init_user_data text not null,
+    cloud_init_network_config text not null,
 
     state text not null
 );
