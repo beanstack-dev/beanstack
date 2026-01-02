@@ -16,10 +16,18 @@ type Config struct {
 	QemuManagerApi    string
 	NetworkManagerApi string
 
+	Server ServerConfig
+
 	Db      DbConfig
 	Metrics struct {
 		Address string
 	}
+}
+
+type ServerConfig struct {
+	ManagementApi string
+	QemuApi       string
+	BridgeApi     string
 }
 
 type DbMode string
@@ -80,9 +88,30 @@ func setDefaults() error {
 		return fmt.Errorf("QemuManagerApi must be set")
 	}
 
-	err := setDbDefaults()
+	err := setServerDefaults()
+	if err != nil {
+		return fmt.Errorf("failed to set server defaults: %w", err)
+	}
+
+	err = setDbDefaults()
 	if err != nil {
 		return fmt.Errorf("failed to set db defaults: %w", err)
+	}
+
+	return nil
+}
+
+func setServerDefaults() error {
+	if C.Server.ManagementApi == "" {
+		return fmt.Errorf("ManagementApi must be set")
+	}
+
+	if C.Server.QemuApi == "" {
+		return fmt.Errorf("QemuApi must be set")
+	}
+
+	if C.Server.BridgeApi == "" {
+		return fmt.Errorf("BridgeApi must be set")
 	}
 
 	return nil

@@ -64,7 +64,7 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	mgmtListener, err := network.ListenerForUrl("tcp://0.0.0.0:4545")
+	mgmtListener, err := network.ListenerForUrl(config.C.Server.ManagementApi)
 	if err != nil {
 		logging.Logger.Panicf("failed to create listener: %s", err)
 	}
@@ -74,12 +74,12 @@ func main() {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
-	/*err = qemu.StartGrpc(ctx, dp, "TODO")
+	/*err = qemu.StartGrpc(ctx, dp, config.C.Server.QemuApi)
 	if err != nil {
 		logging.Logger.Panicf("failed to start qemu grpc server: %s", err)
 	}
 
-	err = bridge.StartGrpc(ctx, dp, "TODO2")
+	err = bridge.StartGrpc(ctx, dp, config.C.Server.BridgeApi)
 	if err != nil {
 		logging.Logger.Panicf("failed to start bridge grpc server: %s", err)
 	}*/

@@ -4,6 +4,11 @@ imageTempStorageDirectory: /tmp/beanstack/images/temp
 qemuManagerApi: unix:///tmp/beanstack/qemumanager.sock
 networkManagerApi: unix:///tmp/beanstack/networkmanager.sock
 
+server:
+  management: tcp://0.0.0.0:4545
+  qemu: unix:///tmp/beanstack/agent-qemu.sock
+  bridge: unix:///tmp/beanstack/agent-bridge.sock
+
 db:
   mode: sqlite
   sqlite:
