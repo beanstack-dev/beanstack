@@ -4,7 +4,6 @@ import (
 	"beanstack/api/agent/terminal"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/terminalserver/args"
-	"beanstack/internal/utils/shutdown"
 	"context"
 	"io"
 	"log"
@@ -53,8 +52,6 @@ func main() {
 	}
 
 	startProxy(tcpListener, args.GetTerminalSocketPath())
-
-	shutdown.Wait(cancel)
 }
 
 // startProxy handles one active connection at a time.
