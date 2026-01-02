@@ -12,12 +12,8 @@ func main() {
 	_, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	argsErr := args.Parse()
+	args.Parse()
 	logging.Init(args.IsProduction())
-
-	if argsErr != nil {
-		logging.Logger.Panicf("failed to parse args: %v", argsErr)
-	}
 
 	logging.Logger.Info("starting beanstack metadata service")
 
