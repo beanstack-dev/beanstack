@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"errors"
@@ -31,6 +32,11 @@ type instance struct {
 	diskBytes uint64
 
 	networkOrder string
+
+	cloudInitMetaData      *string
+	cloudInitVendorData    *string
+	cloudInitUserData      *string
+	cloudInitNetworkConfig *string
 }
 
 func scanInstance(values []any) (*instance, error) {
@@ -66,20 +72,44 @@ func scanInstance(values []any) (*instance, error) {
 
 	networkOrder := values[idx.GetAndIncrement()].(string)
 
+	var cloudInitMetaData *string
+	if values[idx.GetAndIncrement()] != nil {
+		cloudInitMetaData = pointer.To(values[idx.GetAndIncrement()].(string))
+	}
+
+	var cloudInitVendorData *string
+	if values[idx.GetAndIncrement()] != nil {
+		cloudInitVendorData = pointer.To(values[idx.GetAndIncrement()].(string))
+	}
+
+	var cloudInitUserData *string
+	if values[idx.GetAndIncrement()] != nil {
+		cloudInitUserData = pointer.To(values[idx.GetAndIncrement()].(string))
+	}
+
+	var cloudInitNetworkConfig *string
+	if values[idx.GetAndIncrement()] != nil {
+		cloudInitNetworkConfig = pointer.To(values[idx.GetAndIncrement()].(string))
+	}
+
 	return &instance{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
-		nodeId:            nodeId,
-		reservationStatus: reservationStatus,
-		nodePool:          nodePool,
-		arch:              arch,
-		schedulingGroup:   schedulingGroup,
-		cpuCount:          uint32(cpuCount),
-		ramBytes:          uint64(ramBytes),
-		diskBytes:         uint64(diskBytes),
-		networkOrder:      networkOrder,
+		nodeId:                 nodeId,
+		reservationStatus:      reservationStatus,
+		nodePool:               nodePool,
+		arch:                   arch,
+		schedulingGroup:        schedulingGroup,
+		cpuCount:               uint32(cpuCount),
+		ramBytes:               uint64(ramBytes),
+		diskBytes:              uint64(diskBytes),
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
 	}, nil
 }
 
@@ -92,16 +122,20 @@ func mapInstance(i *repositories.Instance) *instance {
 	networkOrder := strings.Join(networkOrderIds, ",")
 
 	return &instance{
-		base:              mapBase(i.Base),
-		nodeId:            i.GetNodeId().String(),
-		reservationStatus: i.GetReservationStatus(),
-		nodePool:          i.GetNodePool(),
-		arch:              i.GetArch(),
-		schedulingGroup:   i.GetSchedulingGroup(),
-		cpuCount:          i.GetCpuCount(),
-		ramBytes:          i.GetRamBytes(),
-		diskBytes:         i.GetDiskBytes(),
-		networkOrder:      networkOrder,
+		base:                   mapBase(i.Base),
+		nodeId:                 i.GetNodeId().String(),
+		reservationStatus:      i.GetReservationStatus(),
+		nodePool:               i.GetNodePool(),
+		arch:                   i.GetArch(),
+		schedulingGroup:        i.GetSchedulingGroup(),
+		cpuCount:               i.GetCpuCount(),
+		ramBytes:               i.GetRamBytes(),
+		diskBytes:              i.GetDiskBytes(),
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      i.GetCloudInitMetaData(),
+		cloudInitVendorData:    i.GetCloudInitVendorData(),
+		cloudInitUserData:      i.GetCloudInitUserData(),
+		cloudInitNetworkConfig: i.GetCloudInitNetworkConfig(),
 	}
 }
 
@@ -122,6 +156,10 @@ func (i *instance) Map() *repositories.Instance {
 		i.ramBytes,
 		i.diskBytes,
 		networkOrder,
+		i.cloudInitMetaData,
+		i.cloudInitVendorData,
+		i.cloudInitUserData,
+		i.cloudInitNetworkConfig,
 		i.MapBase(),
 	)
 }
@@ -153,6 +191,10 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"ram_bytes",
 		"disk_bytes",
 		"network_order",
+		"cloud_init_meta_data",
+		"cloud_init_vendor_data",
+		"cloud_init_user_data",
+		"cloud_init_network_config",
 	).From("instances")
 
 	if filter.HasId() {
@@ -238,6 +280,10 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"ram_bytes",
 		"disk_bytes",
 		"network_order",
+		"cloud_init_meta_data",
+		"cloud_init_vendor_data",
+		"cloud_init_user_data",
+		"cloud_init_network_config",
 	)
 	s.Values(
 		mapped.id,
@@ -251,6 +297,10 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.ramBytes,
 		mapped.diskBytes,
 		mapped.networkOrder,
+		mapped.cloudInitMetaData,
+		mapped.cloudInitVendorData,
+		mapped.cloudInitUserData,
+		mapped.cloudInitNetworkConfig,
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)

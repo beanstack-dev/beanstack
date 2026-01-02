@@ -30,6 +30,11 @@ type Instance struct {
 	ramBytes  uint64
 	diskBytes uint64
 
+	cloudInitMetaData      *string
+	cloudInitVendorData    *string
+	cloudInitUserData      *string
+	cloudInitNetworkConfig *string
+
 	networkOrder []uuid.UUID
 }
 
@@ -43,20 +48,27 @@ func NewInstance(
 	ramBytes uint64,
 	diskBytes uint64,
 	networkOrder []uuid.UUID,
-
+	cloudInitMetaData *string,
+	cloudInitVendorData *string,
+	cloudInitUserData *string,
+	cloudInitNetworkConfig *string,
 ) *Instance {
 	return &Instance{
-		Base:              NewBaseWithId(id),
-		List:              change.NewChanges[InstanceChange](),
-		nodeId:            nodeId,
-		reservationStatus: "pending",
-		nodePool:          nodePool,
-		arch:              arch,
-		schedulingGroup:   schedulingGroup,
-		cpuCount:          cpuCount,
-		ramBytes:          ramBytes,
-		diskBytes:         diskBytes,
-		networkOrder:      networkOrder,
+		Base:                   NewBaseWithId(id),
+		List:                   change.NewChanges[InstanceChange](),
+		nodeId:                 nodeId,
+		reservationStatus:      "pending",
+		nodePool:               nodePool,
+		arch:                   arch,
+		schedulingGroup:        schedulingGroup,
+		cpuCount:               cpuCount,
+		ramBytes:               ramBytes,
+		diskBytes:              diskBytes,
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
 	}
 }
 
@@ -70,20 +82,28 @@ func NewInstanceFromDb(
 	ramBytes uint64,
 	diskBytes uint64,
 	networkOrder []uuid.UUID,
+	cloudInitMetaData *string,
+	cloudInitVendorData *string,
+	cloudInitUserData *string,
+	cloudInitNetworkConfig *string,
 	base Base,
 ) *Instance {
 	return &Instance{
-		Base:              base,
-		List:              change.NewChanges[InstanceChange](),
-		nodeId:            nodeId,
-		reservationStatus: reservationStatus,
-		nodePool:          nodePool,
-		arch:              arch,
-		schedulingGroup:   schedulingGroup,
-		cpuCount:          cpuCount,
-		ramBytes:          ramBytes,
-		diskBytes:         diskBytes,
-		networkOrder:      networkOrder,
+		Base:                   base,
+		List:                   change.NewChanges[InstanceChange](),
+		nodeId:                 nodeId,
+		reservationStatus:      reservationStatus,
+		nodePool:               nodePool,
+		arch:                   arch,
+		schedulingGroup:        schedulingGroup,
+		cpuCount:               cpuCount,
+		ramBytes:               ramBytes,
+		diskBytes:              diskBytes,
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
 	}
 }
 
@@ -130,6 +150,22 @@ func (i *Instance) GetDiskBytes() uint64 {
 
 func (i *Instance) GetNetworkOrder() []uuid.UUID {
 	return i.networkOrder
+}
+
+func (i *Instance) GetCloudInitMetaData() *string {
+	return i.cloudInitMetaData
+}
+
+func (i *Instance) GetCloudInitVendorData() *string {
+	return i.cloudInitVendorData
+}
+
+func (i *Instance) GetCloudInitUserData() *string {
+	return i.cloudInitUserData
+}
+
+func (i *Instance) GetCloudInitNetworkConfig() *string {
+	return i.cloudInitNetworkConfig
 }
 
 type InstanceFilter struct {
