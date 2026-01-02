@@ -1,6 +1,6 @@
-package bridge
+package metadata
 
-import proto "beanstack/api/agent/bridge"
+import proto "beanstack/api/agent/metadata"
 
 type MetadataServiceServer struct {
 	proto.UnimplementedMetadataServiceServer

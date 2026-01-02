@@ -27,7 +27,7 @@ type Config struct {
 type ServerConfig struct {
 	ManagementApi string
 	QemuApi       string
-	BridgeApi     string
+	MetadataApi   string
 }
 
 type DbMode string
@@ -110,8 +110,8 @@ func setServerDefaults() error {
 		return fmt.Errorf("QemuApi must be set")
 	}
 
-	if C.Server.BridgeApi == "" {
-		return fmt.Errorf("BridgeApi must be set")
+	if C.Server.MetadataApi == "" {
+		return fmt.Errorf("MetadataApi must be set")
 	}
 
 	return nil

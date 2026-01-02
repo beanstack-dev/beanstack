@@ -1,7 +1,7 @@
-package bridge
+package metadata
 
 import (
-	proto "beanstack/api/agent/bridge"
+	proto "beanstack/api/agent/metadata"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
@@ -31,8 +31,6 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	grpcprometheus.Register(grpcServer)
 	grpcprometheus.EnableHandlingTimeHistogram()
 
-	proto.RegisterDnsServiceServer(grpcServer, NewQemuServiceServer())
-	proto.RegisterDhcpServiceServer(grpcServer, NewDhcpServiceServer())
 	proto.RegisterMetadataServiceServer(grpcServer, NewMetadataServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "bridge", listener)
