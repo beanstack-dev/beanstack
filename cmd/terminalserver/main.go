@@ -7,8 +7,9 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"io"
+	"log"
 	"net"
-	"sync"
+	"time"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -59,40 +60,62 @@ func main() {
 // startProxy handles one active connection at a time.
 // If a new connection arrives, the previous one is closed.
 func startProxy(tcpListener net.Listener, terminalSocketPath string) {
-	var mu sync.Mutex
+	var idleTimeout = time.Second * 30
 	var activeClient net.Conn
+	idleTimer := time.NewTimer(idleTimeout)
 
 	for {
-		client, err := tcpListener.Accept()
+		// Use Accept with a short timeout so we can check the idleTimer
+		err := tcpListener.(*net.TCPListener).SetDeadline(time.Now().Add(1 * time.Second))
 		if err != nil {
-			logging.Logger.Errorf("failed to accept TCP client: %s", err)
-			continue
+			logging.Logger.Panicf("failed to set listener deadline: %s", err)
 		}
 
-		mu.Lock()
+		client, err := tcpListener.Accept()
+		if err != nil {
+			// Check if idleTimer fired
+			select {
+			case <-idleTimer.C:
+				// idleTimer fired, no client connected for the timeout, we can shutdown
+				log.Printf("no client connected for %s, shutting down", idleTimeout)
+
+				if activeClient != nil {
+					_ = activeClient.Close()
+					activeClient = nil
+				}
+
+				return
+			default:
+				// just a timeout, loop again
+				continue
+			}
+		}
+
+		// Reset idle timer when a client connects
+		if !idleTimer.Stop() {
+			<-idleTimer.C
+		}
+		idleTimer.Reset(idleTimeout)
+
 		// If there's already an active client, close it
 		if activeClient != nil {
 			logging.Logger.Infof("closing existing client %s for new connection %s", activeClient.RemoteAddr(), client.RemoteAddr())
 			_ = activeClient.Close()
 		}
 		activeClient = client
-		mu.Unlock()
 
 		go func(c net.Conn) {
 			// set up close handling
 			defer func() {
-				mu.Lock()
 				if activeClient == c {
 					activeClient = nil
 				}
-				mu.Unlock()
 				_ = c.Close()
 			}()
 
 			terminalConn, err := net.Dial("unix", terminalSocketPath)
 			if err != nil {
-				logging.Logger.Errorf("failed to connect to terminal socket: %s", err)
-				return
+				logging.Logger.Panicf("failed to connect to terminal socket: %s", err)
 			}
 			//goland:noinspection GoUnhandledErrorResult
 			defer terminalConn.Close()
