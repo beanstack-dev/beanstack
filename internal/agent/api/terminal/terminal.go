@@ -14,7 +14,7 @@ func NewTerminalServiceServer() *TerminalServiceServer {
 	return &TerminalServiceServer{}
 }
 
-func (s *TerminalServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, req *proto.TerminalServerStartedRequest) (*proto.TerminalServerStartedResponse, error) {
+func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context, req *proto.TerminalServerStartedRequest) (*proto.TerminalServerStartedResponse, error) {
 	// TODO: implement me
 	return &proto.TerminalServerStartedResponse{}, nil
 }
