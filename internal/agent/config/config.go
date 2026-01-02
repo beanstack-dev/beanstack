@@ -28,6 +28,7 @@ type ServerConfig struct {
 	ManagementApi string
 	QemuApi       string
 	MetadataApi   string
+	TerminalApi   string
 }
 
 type DbMode string
@@ -112,6 +113,10 @@ func setServerDefaults() error {
 
 	if C.Server.MetadataApi == "" {
 		return fmt.Errorf("MetadataApi must be set")
+	}
+
+	if C.Server.TerminalApi == "" {
+		return fmt.Errorf("TerminalApi must be set")
 	}
 
 	return nil

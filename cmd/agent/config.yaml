@@ -8,6 +8,7 @@ server:
   managementApi: tcp://0.0.0.0:4545
   qemuApi: unix:///tmp/beanstack/agent-qemu.sock
   metadataApi: unix:///tmp/beanstack/agent-metadata.sock
+  terminalApi: unix:///tmp/beanstack/agent-terminal.sock
 
 db:
   mode: sqlite

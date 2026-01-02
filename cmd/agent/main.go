@@ -3,6 +3,7 @@ package main
 import (
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
+	"beanstack/internal/agent/api/terminal"
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
@@ -83,6 +84,16 @@ func main() {
 	err = metadata.StartGrpc(ctx, dp, metadataListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start bridge grpc server: %s", err)
+	}
+
+	terminalListener, err := network.ListenerForUrl(config.C.Server.TerminalApi)
+	if err != nil {
+		logging.Logger.Panicf("failed to create listener: %s", err)
+	}
+
+	err = terminal.StartGrpc(ctx, dp, terminalListener)
+	if err != nil {
+		logging.Logger.Panicf("failed to start terminal grpc server: %s", err)
 	}
 
 	/*err = qemu.StartGrpc(ctx, dp, config.C.Server.QemuApi)
