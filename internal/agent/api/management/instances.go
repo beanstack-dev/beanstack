@@ -67,6 +67,10 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
 		networkAdapterIds,
+		req.GetCloudInit().Meta,
+		req.GetCloudInit().Vendor,
+		req.GetCloudInit().User,
+		req.GetCloudInit().Network,
 		types.InstanceStateRunning,
 	)
 	dbContext.Instances().Insert(instance)

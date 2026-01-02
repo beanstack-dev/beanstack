@@ -29,6 +29,11 @@ type Instance struct {
 
 	networkOrder []uuid.UUID
 
+	cloudInitMetaData      *string
+	cloudInitVendorData    *string
+	cloudInitUserData      *string
+	cloudInitNetworkConfig *string
+
 	state types.InstanceState
 }
 
@@ -40,18 +45,26 @@ func NewInstance(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
+	cloudInitMetaData *string,
+	cloudInitVendorData *string,
+	cloudInitUserData *string,
+	cloudInitNetworkConfig *string,
 	state types.InstanceState,
 ) *Instance {
 	return &Instance{
-		Base:         NewBaseWithId(id),
-		List:         change.NewChanges[InstanceChange](),
-		cpuCount:     cpuCount,
-		ramBytes:     ramBytes,
-		diskBytes:    diskBytes,
-		imageUrl:     imageUrl,
-		imageHash:    imageHash,
-		networkOrder: networkOrder,
-		state:        state,
+		Base:                   NewBaseWithId(id),
+		List:                   change.NewChanges[InstanceChange](),
+		cpuCount:               cpuCount,
+		ramBytes:               ramBytes,
+		diskBytes:              diskBytes,
+		imageUrl:               imageUrl,
+		imageHash:              imageHash,
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
+		state:                  state,
 	}
 }
 
@@ -62,19 +75,27 @@ func NewInstanceFromDB(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
+	cloudInitMetaData *string,
+	cloudInitVendorData *string,
+	cloudInitUserData *string,
+	cloudInitNetworkConfig *string,
 	state types.InstanceState,
 	base Base,
 ) *Instance {
 	return &Instance{
-		Base:         base,
-		List:         change.NewChanges[InstanceChange](),
-		cpuCount:     cpuCount,
-		ramBytes:     ramBytes,
-		diskBytes:    diskBytes,
-		imageUrl:     imageUrl,
-		imageHash:    imageHash,
-		networkOrder: networkOrder,
-		state:        state,
+		Base:                   base,
+		List:                   change.NewChanges[InstanceChange](),
+		cpuCount:               cpuCount,
+		ramBytes:               ramBytes,
+		diskBytes:              diskBytes,
+		imageUrl:               imageUrl,
+		imageHash:              imageHash,
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
+		state:                  state,
 	}
 }
 
@@ -100,6 +121,22 @@ func (i *Instance) GetImageHash() string {
 
 func (i *Instance) GetNetworkOrder() []uuid.UUID {
 	return i.networkOrder
+}
+
+func (i *Instance) GetCloudInitMetaData() *string {
+	return i.cloudInitMetaData
+}
+
+func (i *Instance) GetCloudInitVendorData() *string {
+	return i.cloudInitVendorData
+}
+
+func (i *Instance) GetCloudInitUserData() *string {
+	return i.cloudInitUserData
+}
+
+func (i *Instance) GetCloudInitNetworkConfig() *string {
+	return i.cloudInitNetworkConfig
 }
 
 func (i *Instance) GetState() types.InstanceState {
