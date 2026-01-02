@@ -27,7 +27,7 @@ func main() {
 		logging.Logger.Panicf("failed to create listener: %s", err)
 	}
 
-	logging.Logger.Infof("starting terminal server on port %d", listener.Addr().String())
+	logging.Logger.Infof("starting terminal server at %s", listener.Addr().String())
 
 	conn, err := grpc.NewClient(args.GetAgentTerminalApi(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
