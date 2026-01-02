@@ -28,6 +28,11 @@ type instance struct {
 
 	networkOrder string
 
+	cloudInitMetaData      *string
+	cloudInitVendorData    *string
+	cloudInitUserData      *string
+	cloudInitNetworkConfig *string
+
 	state string
 }
 
@@ -60,14 +65,18 @@ func mapInstance(i *repositories.Instance) *instance {
 	networkOrder := strings.Join(networkOrderIds, ",")
 
 	return &instance{
-		sqliteBase:   mapBase(i.Base),
-		cpuCount:     i.GetCpuCount(),
-		ramBytes:     i.GetRamBytes(),
-		diskBytes:    i.GetDiskBytes(),
-		imageUrl:     i.GetImageUrl(),
-		imageHash:    i.GetImageHash(),
-		networkOrder: networkOrder,
-		state:        string(i.GetState()),
+		sqliteBase:             mapBase(i.Base),
+		cpuCount:               i.GetCpuCount(),
+		ramBytes:               i.GetRamBytes(),
+		diskBytes:              i.GetDiskBytes(),
+		imageUrl:               i.GetImageUrl(),
+		imageHash:              i.GetImageHash(),
+		networkOrder:           networkOrder,
+		cloudInitMetaData:      i.GetCloudInitMetaData(),
+		cloudInitVendorData:    i.GetCloudInitVendorData(),
+		cloudInitUserData:      i.GetCloudInitUserData(),
+		cloudInitNetworkConfig: i.GetCloudInitNetworkConfig(),
+		state:                  string(i.GetState()),
 	}
 }
 
@@ -86,6 +95,10 @@ func (i *instance) Map() *repositories.Instance {
 		i.imageUrl,
 		i.imageHash,
 		networkOrder,
+		i.cloudInitMetaData,
+		i.cloudInitVendorData,
+		i.cloudInitUserData,
+		i.cloudInitNetworkConfig,
 		types.InstanceState(i.state),
 		i.MapBase(),
 	)
@@ -115,6 +128,10 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"image_url",
 		"image_hash",
 		"network_order",
+		"cloud_init_meta_data",
+		"cloud_init_vendor_data",
+		"cloud_init_user_data",
+		"cloud_init_network_config",
 		"state",
 	).From("instances")
 
@@ -180,6 +197,10 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 		"image_url",
 		"image_hash",
 		"network_order",
+		"cloud_init_meta_data",
+		"cloud_init_vendor_data",
+		"cloud_init_user_data",
+		"cloud_init_network_config",
 		"state",
 	)
 	s.Values(
@@ -191,6 +212,10 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 		mapped.imageUrl,
 		mapped.imageHash,
 		mapped.networkOrder,
+		mapped.cloudInitMetaData,
+		mapped.cloudInitVendorData,
+		mapped.cloudInitUserData,
+		mapped.cloudInitNetworkConfig,
 		mapped.state,
 	)
 
