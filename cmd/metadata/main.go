@@ -1,14 +1,12 @@
 package main
 
 import (
+	"beanstack/internal/metadata/api"
 	"beanstack/internal/metadata/args"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"errors"
-	"fmt"
-	"net"
-	"net/http"
 	"os"
 
 	"github.com/mdlayher/sdnotify"
@@ -37,36 +35,9 @@ func main() {
 		logging.Logger.Panicf("failed to parse args: %v", argsErr)
 	}
 
-	logging.Logger.Info("starting beanstack bridge agent")
+	logging.Logger.Info("starting beanstack metadata service")
 
-	// this stays open until the process is killed
-	//goland:noinspection GoResourceLeak
-	tcp80 := os.NewFile(3, "tcp port 80")
-
-	tcp80Listener, err := net.FileListener(tcp80)
-	if err != nil {
-		panic(err)
-	}
-
-	metadataHttpServer := http.Server{
-		Handler: http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
-			localaddr := request.Context().Value("localaddr")
-			_, _ = writer.Write([]byte(fmt.Sprintf("localaddr: %s", localaddr)))
-		}),
-		ConnContext: func(ctx context.Context, c net.Conn) context.Context {
-			logging.Logger.Infof("accepted connection to %s", c.LocalAddr())
-			return context.WithValue(ctx, "localaddr", c.LocalAddr())
-		},
-	}
-
-	go func() {
-		err := metadataHttpServer.Serve(tcp80Listener)
-		if err != nil {
-			panic(err)
-		}
-	}()
-
-	// TODO: start dhcp, dns and metadata agent
+	api.StartMetadataServer("0.0.0.0:8080")
 
 	err = notifier.Notify("READY=1")
 	if err != nil {
