@@ -102,11 +102,17 @@ func startProxy(tcpListener net.Listener, terminalSocketPath string) {
 			// Bidirectional copy
 			done := make(chan struct{}, 2)
 			go func() {
-				io.Copy(terminalConn, c)
+				_, err := io.Copy(terminalConn, c)
+				if err != nil {
+					logging.Logger.Panicf("failed to copy from client to terminal: %s", err)
+				}
 				done <- struct{}{}
 			}()
 			go func() {
-				io.Copy(c, terminalConn)
+				_, err := io.Copy(c, terminalConn)
+				if err != nil {
+					logging.Logger.Panicf("failed to copy from terminal to client: %s", err)
+				}
 				done <- struct{}{}
 			}()
 			<-done
