@@ -1,9 +1,12 @@
 package management
 
 import (
+	qemu "beanstack/api/qemumanager"
+	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
@@ -15,6 +18,8 @@ import (
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type InstanceServiceServer struct {
@@ -169,6 +174,30 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 }
 
 func (s *InstanceServiceServer) OpenTerminal(ctx context.Context, req *proto.OpenTerminalRequest) (*proto.OpenTerminalResponse, error) {
-	// TODO: implement me
-	panic("implement me")
+	scope := interceptors.GetScope(ctx)
+
+	terminalService := ioc.GetDependency[services.TerminalService](scope)
+	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.InstanceId))
+
+	qemuManagerConn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating qemu manager grpc client: %w", err)
+	}
+
+	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
+
+	_, err = qemuManager.StartTerminalServer(ctx, &qemu.StartTerminalServerRequest{
+		InstanceId: req.InstanceId,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("starting terminal server: %w", err)
+	}
+
+	select {
+	case <-waitChannel:
+		return &proto.OpenTerminalResponse{}, nil
+
+	case <-ctx.Done():
+		return nil, ctx.Err()
+	}
 }
