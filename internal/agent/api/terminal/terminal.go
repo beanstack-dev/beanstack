@@ -24,7 +24,7 @@ func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context,
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 
 	instanceId := uuid.MustParse(req.GetInstanceId())
-	terminalService.NotifyTerminalReady(instanceId)
+	terminalService.NotifyTerminalReady(instanceId, int(req.Port))
 
 	return &proto.TerminalServerStartedResponse{}, nil
 }
