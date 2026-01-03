@@ -199,6 +199,86 @@ func (*ReconcileVMResponse) Descriptor() ([]byte, []int) {
 	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{2}
 }
 
+type StartTerminalServerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartTerminalServerRequest) Reset() {
+	*x = StartTerminalServerRequest{}
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTerminalServerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTerminalServerRequest) ProtoMessage() {}
+
+func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTerminalServerRequest.ProtoReflect.Descriptor instead.
+func (*StartTerminalServerRequest) Descriptor() ([]byte, []int) {
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *StartTerminalServerRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type StartTerminalServerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartTerminalServerResponse) Reset() {
+	*x = StartTerminalServerResponse{}
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTerminalServerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTerminalServerResponse) ProtoMessage() {}
+
+func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTerminalServerResponse.ProtoReflect.Descriptor instead.
+func (*StartTerminalServerResponse) Descriptor() ([]byte, []int) {
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{4}
+}
+
 var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
@@ -218,9 +298,14 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"macAddress\x12\x1f\n" +
 	"\vbridge_name\x18\x03 \x01(\tR\n" +
 	"bridgeName\"\x15\n" +
-	"\x13ReconcileVMResponse2_\n" +
+	"\x13ReconcileVMResponse\"=\n" +
+	"\x1aStartTerminalServerRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"\x1d\n" +
+	"\x1bStartTerminalServerResponse2\xc9\x01\n" +
 	"\vQemuService\x12P\n" +
-	"\vReconcileVM\x12\x1f.qemumanager.ReconcileVMRequest\x1a .qemumanager.ReconcileVMResponseB\x1bZ\x19beanstack/api/qemumanagerb\x06proto3"
+	"\vReconcileVM\x12\x1f.qemumanager.ReconcileVMRequest\x1a .qemumanager.ReconcileVMResponse\x12h\n" +
+	"\x13StartTerminalServer\x12'.qemumanager.StartTerminalServerRequest\x1a(.qemumanager.StartTerminalServerResponseB\x1bZ\x19beanstack/api/qemumanagerb\x06proto3"
 
 var (
 	file_qemumanager_qemumanager_proto_rawDescOnce sync.Once
@@ -234,22 +319,26 @@ func file_qemumanager_qemumanager_proto_rawDescGZIP() []byte {
 	return file_qemumanager_qemumanager_proto_rawDescData
 }
 
-var file_qemumanager_qemumanager_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
+var file_qemumanager_qemumanager_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_qemumanager_qemumanager_proto_goTypes = []any{
-	(*ReconcileVMRequest)(nil),  // 0: qemumanager.ReconcileVMRequest
-	(*NetworkAdapterInfo)(nil),  // 1: qemumanager.NetworkAdapterInfo
-	(*ReconcileVMResponse)(nil), // 2: qemumanager.ReconcileVMResponse
-	(*types.MachineSpec)(nil),   // 3: MachineSpec
-	(*types.CloudInitData)(nil), // 4: CloudInitData
+	(*ReconcileVMRequest)(nil),          // 0: qemumanager.ReconcileVMRequest
+	(*NetworkAdapterInfo)(nil),          // 1: qemumanager.NetworkAdapterInfo
+	(*ReconcileVMResponse)(nil),         // 2: qemumanager.ReconcileVMResponse
+	(*StartTerminalServerRequest)(nil),  // 3: qemumanager.StartTerminalServerRequest
+	(*StartTerminalServerResponse)(nil), // 4: qemumanager.StartTerminalServerResponse
+	(*types.MachineSpec)(nil),           // 5: MachineSpec
+	(*types.CloudInitData)(nil),         // 6: CloudInitData
 }
 var file_qemumanager_qemumanager_proto_depIdxs = []int32{
-	3, // 0: qemumanager.ReconcileVMRequest.spec:type_name -> MachineSpec
+	5, // 0: qemumanager.ReconcileVMRequest.spec:type_name -> MachineSpec
 	1, // 1: qemumanager.ReconcileVMRequest.networks:type_name -> qemumanager.NetworkAdapterInfo
-	4, // 2: qemumanager.ReconcileVMRequest.cloud_init:type_name -> CloudInitData
+	6, // 2: qemumanager.ReconcileVMRequest.cloud_init:type_name -> CloudInitData
 	0, // 3: qemumanager.QemuService.ReconcileVM:input_type -> qemumanager.ReconcileVMRequest
-	2, // 4: qemumanager.QemuService.ReconcileVM:output_type -> qemumanager.ReconcileVMResponse
-	4, // [4:5] is the sub-list for method output_type
-	3, // [3:4] is the sub-list for method input_type
+	3, // 4: qemumanager.QemuService.StartTerminalServer:input_type -> qemumanager.StartTerminalServerRequest
+	2, // 5: qemumanager.QemuService.ReconcileVM:output_type -> qemumanager.ReconcileVMResponse
+	4, // 6: qemumanager.QemuService.StartTerminalServer:output_type -> qemumanager.StartTerminalServerResponse
+	5, // [5:7] is the sub-list for method output_type
+	3, // [3:5] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
 	3, // [3:3] is the sub-list for extension extendee
 	0, // [0:3] is the sub-list for field type_name
@@ -266,7 +355,7 @@ func file_qemumanager_qemumanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_qemumanager_qemumanager_proto_rawDesc), len(file_qemumanager_qemumanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   3,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

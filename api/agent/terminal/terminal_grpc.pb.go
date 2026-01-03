@@ -60,7 +60,7 @@ type TerminalServiceServer interface {
 type UnimplementedTerminalServiceServer struct{}
 
 func (UnimplementedTerminalServiceServer) NotifyTerminalServerStarted(context.Context, *TerminalServerStartedRequest) (*TerminalServerStartedResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method NotifyTerminalServerStarted not implemented")
+	return nil, status.Error(codes.Unimplemented, "method NotifyTerminalServerStarted not implemented")
 }
 func (UnimplementedTerminalServiceServer) mustEmbedUnimplementedTerminalServiceServer() {}
 func (UnimplementedTerminalServiceServer) testEmbeddedByValue()                         {}
@@ -73,7 +73,7 @@ type UnsafeTerminalServiceServer interface {
 }
 
 func RegisterTerminalServiceServer(s grpc.ServiceRegistrar, srv TerminalServiceServer) {
-	// If the following call pancis, it indicates UnimplementedTerminalServiceServer was
+	// If the following call panics, it indicates UnimplementedTerminalServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.

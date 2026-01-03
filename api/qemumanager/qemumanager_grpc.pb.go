@@ -16,7 +16,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	QemuService_ReconcileVM_FullMethodName = "/qemumanager.QemuService/ReconcileVM"
+	QemuService_ReconcileVM_FullMethodName         = "/qemumanager.QemuService/ReconcileVM"
+	QemuService_StartTerminalServer_FullMethodName = "/qemumanager.QemuService/StartTerminalServer"
 )
 
 // QemuServiceClient is the client API for QemuService service.
@@ -24,6 +25,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type QemuServiceClient interface {
 	ReconcileVM(ctx context.Context, in *ReconcileVMRequest, opts ...grpc.CallOption) (*ReconcileVMResponse, error)
+	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
 }
 
 type qemuServiceClient struct {
@@ -44,11 +46,22 @@ func (c *qemuServiceClient) ReconcileVM(ctx context.Context, in *ReconcileVMRequ
 	return out, nil
 }
 
+func (c *qemuServiceClient) StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartTerminalServerResponse)
+	err := c.cc.Invoke(ctx, QemuService_StartTerminalServer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // QemuServiceServer is the server API for QemuService service.
 // All implementations must embed UnimplementedQemuServiceServer
 // for forward compatibility.
 type QemuServiceServer interface {
 	ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error)
+	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
 	mustEmbedUnimplementedQemuServiceServer()
 }
 
@@ -60,7 +73,10 @@ type QemuServiceServer interface {
 type UnimplementedQemuServiceServer struct{}
 
 func (UnimplementedQemuServiceServer) ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ReconcileVM not implemented")
+	return nil, status.Error(codes.Unimplemented, "method ReconcileVM not implemented")
+}
+func (UnimplementedQemuServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
 }
 func (UnimplementedQemuServiceServer) mustEmbedUnimplementedQemuServiceServer() {}
 func (UnimplementedQemuServiceServer) testEmbeddedByValue()                     {}
@@ -73,7 +89,7 @@ type UnsafeQemuServiceServer interface {
 }
 
 func RegisterQemuServiceServer(s grpc.ServiceRegistrar, srv QemuServiceServer) {
-	// If the following call pancis, it indicates UnimplementedQemuServiceServer was
+	// If the following call panics, it indicates UnimplementedQemuServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -101,6 +117,24 @@ func _QemuService_ReconcileVM_Handler(srv interface{}, ctx context.Context, dec 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _QemuService_StartTerminalServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartTerminalServerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).StartTerminalServer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_StartTerminalServer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).StartTerminalServer(ctx, req.(*StartTerminalServerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // QemuService_ServiceDesc is the grpc.ServiceDesc for QemuService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -111,6 +145,10 @@ var QemuService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReconcileVM",
 			Handler:    _QemuService_ReconcileVM_Handler,
+		},
+		{
+			MethodName: "StartTerminalServer",
+			Handler:    _QemuService_StartTerminalServer_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -60,7 +60,7 @@ type QemuServiceServer interface {
 type UnimplementedQemuServiceServer struct{}
 
 func (UnimplementedQemuServiceServer) NotifyAboutQemuManagerRestart(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method NotifyAboutQemuManagerRestart not implemented")
+	return nil, status.Error(codes.Unimplemented, "method NotifyAboutQemuManagerRestart not implemented")
 }
 func (UnimplementedQemuServiceServer) mustEmbedUnimplementedQemuServiceServer() {}
 func (UnimplementedQemuServiceServer) testEmbeddedByValue()                     {}
@@ -73,7 +73,7 @@ type UnsafeQemuServiceServer interface {
 }
 
 func RegisterQemuServiceServer(s grpc.ServiceRegistrar, srv QemuServiceServer) {
-	// If the following call pancis, it indicates UnimplementedQemuServiceServer was
+	// If the following call panics, it indicates UnimplementedQemuServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.

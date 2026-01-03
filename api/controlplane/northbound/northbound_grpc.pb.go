@@ -60,7 +60,7 @@ type ClusterServiceServer interface {
 type UnimplementedClusterServiceServer struct{}
 
 func (UnimplementedClusterServiceServer) JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method JoinWorkerNode not implemented")
+	return nil, status.Error(codes.Unimplemented, "method JoinWorkerNode not implemented")
 }
 func (UnimplementedClusterServiceServer) mustEmbedUnimplementedClusterServiceServer() {}
 func (UnimplementedClusterServiceServer) testEmbeddedByValue()                        {}
@@ -73,7 +73,7 @@ type UnsafeClusterServiceServer interface {
 }
 
 func RegisterClusterServiceServer(s grpc.ServiceRegistrar, srv ClusterServiceServer) {
-	// If the following call pancis, it indicates UnimplementedClusterServiceServer was
+	// If the following call panics, it indicates UnimplementedClusterServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -162,7 +162,7 @@ type VolumeServiceServer interface {
 type UnimplementedVolumeServiceServer struct{}
 
 func (UnimplementedVolumeServiceServer) CreateVolume(context.Context, *CreateVolumeRequest) (*CreateVolumeResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CreateVolume not implemented")
+	return nil, status.Error(codes.Unimplemented, "method CreateVolume not implemented")
 }
 func (UnimplementedVolumeServiceServer) mustEmbedUnimplementedVolumeServiceServer() {}
 func (UnimplementedVolumeServiceServer) testEmbeddedByValue()                       {}
@@ -175,7 +175,7 @@ type UnsafeVolumeServiceServer interface {
 }
 
 func RegisterVolumeServiceServer(s grpc.ServiceRegistrar, srv VolumeServiceServer) {
-	// If the following call pancis, it indicates UnimplementedVolumeServiceServer was
+	// If the following call panics, it indicates UnimplementedVolumeServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -277,10 +277,10 @@ type InstanceServiceServer interface {
 type UnimplementedInstanceServiceServer struct{}
 
 func (UnimplementedInstanceServiceServer) CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CreateInstance not implemented")
+	return nil, status.Error(codes.Unimplemented, "method CreateInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method DeleteInstance not implemented")
+	return nil, status.Error(codes.Unimplemented, "method DeleteInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -293,7 +293,7 @@ type UnsafeInstanceServiceServer interface {
 }
 
 func RegisterInstanceServiceServer(s grpc.ServiceRegistrar, srv InstanceServiceServer) {
-	// If the following call pancis, it indicates UnimplementedInstanceServiceServer was
+	// If the following call panics, it indicates UnimplementedInstanceServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
@@ -404,7 +404,7 @@ type NetworkServiceServer interface {
 type UnimplementedNetworkServiceServer struct{}
 
 func (UnimplementedNetworkServiceServer) CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method CreateNetwork not implemented")
+	return nil, status.Error(codes.Unimplemented, "method CreateNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -417,7 +417,7 @@ type UnsafeNetworkServiceServer interface {
 }
 
 func RegisterNetworkServiceServer(s grpc.ServiceRegistrar, srv NetworkServiceServer) {
-	// If the following call pancis, it indicates UnimplementedNetworkServiceServer was
+	// If the following call panics, it indicates UnimplementedNetworkServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.

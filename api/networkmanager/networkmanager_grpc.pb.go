@@ -99,16 +99,16 @@ type NetworkServiceServer interface {
 type UnimplementedNetworkServiceServer struct{}
 
 func (UnimplementedNetworkServiceServer) ConfigureNetwork(context.Context, *ConfigureNetworkRequest) (*ConfigureNetworkResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ConfigureNetwork not implemented")
+	return nil, status.Error(codes.Unimplemented, "method ConfigureNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) RemoveNetwork(context.Context, *RemoveNetworkRequest) (*RemoveNetworkResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RemoveNetwork not implemented")
+	return nil, status.Error(codes.Unimplemented, "method RemoveNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) ConfigureAdapter(context.Context, *ConfigureAdapterRequest) (*ConfigureAdapterResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method ConfigureAdapter not implemented")
+	return nil, status.Error(codes.Unimplemented, "method ConfigureAdapter not implemented")
 }
 func (UnimplementedNetworkServiceServer) RemoveAdapter(context.Context, *RemoveAdapterRequest) (*RemoveAdapterResponse, error) {
-	return nil, status.Errorf(codes.Unimplemented, "method RemoveAdapter not implemented")
+	return nil, status.Error(codes.Unimplemented, "method RemoveAdapter not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -121,7 +121,7 @@ type UnsafeNetworkServiceServer interface {
 }
 
 func RegisterNetworkServiceServer(s grpc.ServiceRegistrar, srv NetworkServiceServer) {
-	// If the following call pancis, it indicates UnimplementedNetworkServiceServer was
+	// If the following call panics, it indicates UnimplementedNetworkServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
