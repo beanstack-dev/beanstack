@@ -35,10 +35,10 @@ func GetIdleTimeout() time.Duration {
 
 func Parse() error {
 	flag.StringVar(&environment, "environment", "PRODUCTION", "The environment that this application is running in (can be PRODUCTION or DEVELOPMENT).")
-	flag.StringVar(&instanceId, "instanceId", "", "The id of the instance.")
-	flag.StringVar(&agentTerminalApi, "agentTerminalApi", "", "The url of the agent terminal api.")
-	flag.StringVar(&terminalSocketPath, "terminalSocketPath", "", "The path to the unix socket for the terminal.")
-	flag.IntVar(&idleTimeout, "idleTimeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted.")
+	flag.StringVar(&instanceId, "instance-id", "", "The id of the instance.")
+	flag.StringVar(&agentTerminalApi, "agent-terminal-api", "", "The url of the agent terminal api.")
+	flag.StringVar(&terminalSocketPath, "terminal-socket-path", "", "The path to the unix socket for the terminal.")
+	flag.IntVar(&idleTimeout, "idle-timeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted and after the connection was closed.")
 	flag.Parse()
 
 	return validate()
