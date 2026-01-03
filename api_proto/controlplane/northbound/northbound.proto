@@ -35,6 +35,7 @@ message CreateVolumeResponse {
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
   rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
+  rpc OpenSerialTerminal(OpenSerialTerminalRequest) returns (OpenSerialTerminalResponse);
 }
 
 message CreateInstanceRequest {
@@ -60,6 +61,14 @@ message DeleteInstanceRequest {
 }
 
 message DeleteInstanceResponse {
+}
+
+message OpenSerialTerminalRequest {
+  string instance_id = 1;
+}
+
+message OpenSerialTerminalResponse {
+  string address = 1;
 }
 
 service NetworkService {

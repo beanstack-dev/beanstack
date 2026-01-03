@@ -455,6 +455,94 @@ func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{8}
 }
 
+type OpenSerialTerminalRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSerialTerminalRequest) Reset() {
+	*x = OpenSerialTerminalRequest{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSerialTerminalRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSerialTerminalRequest) ProtoMessage() {}
+
+func (x *OpenSerialTerminalRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSerialTerminalRequest.ProtoReflect.Descriptor instead.
+func (*OpenSerialTerminalRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *OpenSerialTerminalRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+type OpenSerialTerminalResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *OpenSerialTerminalResponse) Reset() {
+	*x = OpenSerialTerminalResponse{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *OpenSerialTerminalResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*OpenSerialTerminalResponse) ProtoMessage() {}
+
+func (x *OpenSerialTerminalResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use OpenSerialTerminalResponse.ProtoReflect.Descriptor instead.
+func (*OpenSerialTerminalResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *OpenSerialTerminalResponse) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
 type CreateNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NetworkId     string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
@@ -464,7 +552,7 @@ type CreateNetworkRequest struct {
 
 func (x *CreateNetworkRequest) Reset() {
 	*x = CreateNetworkRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -476,7 +564,7 @@ func (x *CreateNetworkRequest) String() string {
 func (*CreateNetworkRequest) ProtoMessage() {}
 
 func (x *CreateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -489,7 +577,7 @@ func (x *CreateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*CreateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{9}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *CreateNetworkRequest) GetNetworkId() string {
@@ -507,7 +595,7 @@ type CreateNetworkResponse struct {
 
 func (x *CreateNetworkResponse) Reset() {
 	*x = CreateNetworkResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -519,7 +607,7 @@ func (x *CreateNetworkResponse) String() string {
 func (*CreateNetworkResponse) ProtoMessage() {}
 
 func (x *CreateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -532,7 +620,7 @@ func (x *CreateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*CreateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{10}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{12}
 }
 
 var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
@@ -571,7 +659,12 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x15DeleteInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x18\n" +
-	"\x16DeleteInstanceResponse\"5\n" +
+	"\x16DeleteInstanceResponse\"<\n" +
+	"\x19OpenSerialTerminalRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"6\n" +
+	"\x1aOpenSerialTerminalResponse\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\"5\n" +
 	"\x14CreateNetworkRequest\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\"\x17\n" +
@@ -579,10 +672,11 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse2b\n" +
 	"\rVolumeService\x12Q\n" +
-	"\fCreateVolume\x12\x1f.northbound.CreateVolumeRequest\x1a .northbound.CreateVolumeResponse2\xc3\x01\n" +
+	"\fCreateVolume\x12\x1f.northbound.CreateVolumeRequest\x1a .northbound.CreateVolumeResponse2\xa8\x02\n" +
 	"\x0fInstanceService\x12W\n" +
 	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponse\x12W\n" +
-	"\x0eDeleteInstance\x12!.northbound.DeleteInstanceRequest\x1a\".northbound.DeleteInstanceResponse2f\n" +
+	"\x0eDeleteInstance\x12!.northbound.DeleteInstanceRequest\x1a\".northbound.DeleteInstanceResponse\x12c\n" +
+	"\x12OpenSerialTerminal\x12%.northbound.OpenSerialTerminalRequest\x1a&.northbound.OpenSerialTerminalResponse2f\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
 
@@ -598,42 +692,46 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_northbound_proto_rawDescData
 }
 
-var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
+var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
-	(*JoinWorkerNodeRequest)(nil),  // 0: northbound.JoinWorkerNodeRequest
-	(*JoinWorkerNodeResponse)(nil), // 1: northbound.JoinWorkerNodeResponse
-	(*CreateVolumeRequest)(nil),    // 2: northbound.CreateVolumeRequest
-	(*CreateVolumeResponse)(nil),   // 3: northbound.CreateVolumeResponse
-	(*CreateInstanceRequest)(nil),  // 4: northbound.CreateInstanceRequest
-	(*NetworkInfo)(nil),            // 5: northbound.NetworkInfo
-	(*CreateInstanceResponse)(nil), // 6: northbound.CreateInstanceResponse
-	(*DeleteInstanceRequest)(nil),  // 7: northbound.DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil), // 8: northbound.DeleteInstanceResponse
-	(*CreateNetworkRequest)(nil),   // 9: northbound.CreateNetworkRequest
-	(*CreateNetworkResponse)(nil),  // 10: northbound.CreateNetworkResponse
-	(*types.ImageInfo)(nil),        // 11: ImageInfo
-	(*types.MachineSpec)(nil),      // 12: MachineSpec
-	(*types.SchedulingInfo)(nil),   // 13: SchedulingInfo
-	(*types.CloudInitData)(nil),    // 14: CloudInitData
+	(*JoinWorkerNodeRequest)(nil),      // 0: northbound.JoinWorkerNodeRequest
+	(*JoinWorkerNodeResponse)(nil),     // 1: northbound.JoinWorkerNodeResponse
+	(*CreateVolumeRequest)(nil),        // 2: northbound.CreateVolumeRequest
+	(*CreateVolumeResponse)(nil),       // 3: northbound.CreateVolumeResponse
+	(*CreateInstanceRequest)(nil),      // 4: northbound.CreateInstanceRequest
+	(*NetworkInfo)(nil),                // 5: northbound.NetworkInfo
+	(*CreateInstanceResponse)(nil),     // 6: northbound.CreateInstanceResponse
+	(*DeleteInstanceRequest)(nil),      // 7: northbound.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil),     // 8: northbound.DeleteInstanceResponse
+	(*OpenSerialTerminalRequest)(nil),  // 9: northbound.OpenSerialTerminalRequest
+	(*OpenSerialTerminalResponse)(nil), // 10: northbound.OpenSerialTerminalResponse
+	(*CreateNetworkRequest)(nil),       // 11: northbound.CreateNetworkRequest
+	(*CreateNetworkResponse)(nil),      // 12: northbound.CreateNetworkResponse
+	(*types.ImageInfo)(nil),            // 13: ImageInfo
+	(*types.MachineSpec)(nil),          // 14: MachineSpec
+	(*types.SchedulingInfo)(nil),       // 15: SchedulingInfo
+	(*types.CloudInitData)(nil),        // 16: CloudInitData
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	11, // 0: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
-	12, // 1: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	13, // 2: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	13, // 0: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	14, // 1: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	15, // 2: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
 	5,  // 3: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
-	14, // 4: northbound.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
+	16, // 4: northbound.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
 	0,  // 5: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
 	2,  // 6: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
 	4,  // 7: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
 	7,  // 8: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	9,  // 9: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	1,  // 10: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 11: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	6,  // 12: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	8,  // 13: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	10, // 14: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	10, // [10:15] is the sub-list for method output_type
-	5,  // [5:10] is the sub-list for method input_type
+	9,  // 9: northbound.InstanceService.OpenSerialTerminal:input_type -> northbound.OpenSerialTerminalRequest
+	11, // 10: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	1,  // 11: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 12: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	6,  // 13: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	8,  // 14: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	10, // 15: northbound.InstanceService.OpenSerialTerminal:output_type -> northbound.OpenSerialTerminalResponse
+	12, // 16: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	11, // [11:17] is the sub-list for method output_type
+	5,  // [5:11] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -650,7 +748,7 @@ func file_controlplane_northbound_northbound_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_northbound_proto_rawDesc), len(file_controlplane_northbound_northbound_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   11,
+			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

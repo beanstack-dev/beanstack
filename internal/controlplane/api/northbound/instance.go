@@ -30,7 +30,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
@@ -71,7 +71,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
@@ -150,7 +150,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return fmt.Errorf("getting inner transaction: %w", err)
+		return fmt.Errorf("creating db context: %w", err)
 	}
 
 	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
@@ -191,4 +191,41 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	}
 
 	return nil
+}
+
+func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *northbound.OpenSerialTerminalRequest) (*northbound.OpenSerialTerminalResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting node: %w", err)
+	}
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewInstanceServiceClient(conn)
+
+	agentResponse, err := agentClient.OpenSerialTerminal(ctx, &agent.OpenSerialTerminalRequest{})
+	if err != nil {
+		return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
+	}
+
+	return &northbound.OpenSerialTerminalResponse{
+		Address: fmt.Sprintf("%s:%d", node.GetAddress(), agentResponse.GetPort()),
+	}, nil
 }
