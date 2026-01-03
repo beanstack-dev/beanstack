@@ -10,6 +10,7 @@ import (
 	"net"
 	"time"
 
+	"github.com/mdlayher/sdnotify"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -23,6 +24,14 @@ func main() {
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
+
+	sdNotifier, err := sdnotify.New()
+	if err != nil {
+		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer sdNotifier.Close()
 
 	tcpListener, err := net.Listen("tcp", "0.0.0.0:0")
 	if err != nil {
@@ -49,6 +58,11 @@ func main() {
 	err = conn.Close()
 	if err != nil {
 		logging.Logger.Panicf("failed to close agent terminal client: %s", err)
+	}
+
+	err = sdNotifier.Notify(sdnotify.Ready)
+	if err != nil {
+		logging.Logger.Panicf("failed to notify systemd")
 	}
 
 	startProxy(tcpListener, args.GetTerminalSocketPath())
