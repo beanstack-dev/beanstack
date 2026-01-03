@@ -82,7 +82,7 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 		},
 		{
 			Name:  "Restart",
-			Value: dbus.MakeVariant("always"),
+			Value: dbus.MakeVariant("no"),
 		},
 		{
 			Name:  "PrivateIPC",
