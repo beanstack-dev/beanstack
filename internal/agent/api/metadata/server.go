@@ -33,7 +33,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 
 	proto.RegisterMetadataServiceServer(grpcServer, NewMetadataServiceServer())
 
-	network.GrpcServe(ctx, grpcServer, "bridge", listener)
+	network.GrpcServe(ctx, grpcServer, "metadata", listener)
 
 	return nil
 }

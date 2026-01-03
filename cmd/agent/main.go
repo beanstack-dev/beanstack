@@ -85,7 +85,7 @@ func main() {
 
 	err = metadata.StartGrpc(ctx, dp, metadataListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start bridge grpc server: %s", err)
+		logging.Logger.Panicf("failed to start metadata grpc server: %s", err)
 	}
 
 	terminalListener, err := network.ListenerForUrl(config.C.Server.TerminalApi)
