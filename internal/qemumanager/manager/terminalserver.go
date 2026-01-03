@@ -69,7 +69,6 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 						o.terminalServerExecutablePath,
 						"--environment=DEVELOPMENT",
 						fmt.Sprintf("--instance-id=%s", instanceId),
-						"--agent-sock=/tmp/beanstack/agent.sock",
 						"--agent-terminal-api=" + o.terminalServerAgentApi,
 						"--terminal-socket-path=" + instanceSocketPath,
 						"--idle-timeout=5",
