@@ -167,3 +167,8 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 
 	return &proto.StopInstanceResponse{}, nil
 }
+
+func (s *InstanceServiceServer) OpenTerminal(ctx context.Context, req *proto.OpenTerminalRequest) (*proto.OpenTerminalResponse, error) {
+	// TODO: implement me
+	panic("implement me")
+}
