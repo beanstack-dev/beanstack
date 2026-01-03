@@ -122,6 +122,7 @@ const (
 	InstanceService_DeleteInstance_FullMethodName = "/agent.InstanceService/DeleteInstance"
 	InstanceService_StartInstance_FullMethodName  = "/agent.InstanceService/StartInstance"
 	InstanceService_StopInstance_FullMethodName   = "/agent.InstanceService/StopInstance"
+	InstanceService_OpenTerminal_FullMethodName   = "/agent.InstanceService/OpenTerminal"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -132,6 +133,7 @@ type InstanceServiceClient interface {
 	DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error)
 	StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error)
 	StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error)
+	OpenTerminal(ctx context.Context, in *OpenTerminalRequest, opts ...grpc.CallOption) (*OpenTerminalResponse, error)
 }
 
 type instanceServiceClient struct {
@@ -182,6 +184,16 @@ func (c *instanceServiceClient) StopInstance(ctx context.Context, in *StopInstan
 	return out, nil
 }
 
+func (c *instanceServiceClient) OpenTerminal(ctx context.Context, in *OpenTerminalRequest, opts ...grpc.CallOption) (*OpenTerminalResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenTerminalResponse)
+	err := c.cc.Invoke(ctx, InstanceService_OpenTerminal_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InstanceServiceServer is the server API for InstanceService service.
 // All implementations must embed UnimplementedInstanceServiceServer
 // for forward compatibility.
@@ -190,6 +202,7 @@ type InstanceServiceServer interface {
 	DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error)
 	StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error)
 	StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error)
+	OpenTerminal(context.Context, *OpenTerminalRequest) (*OpenTerminalResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
 
@@ -211,6 +224,9 @@ func (UnimplementedInstanceServiceServer) StartInstance(context.Context, *StartI
 }
 func (UnimplementedInstanceServiceServer) StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error) {
 	return nil, status.Errorf(codes.Unimplemented, "method StopInstance not implemented")
+}
+func (UnimplementedInstanceServiceServer) OpenTerminal(context.Context, *OpenTerminalRequest) (*OpenTerminalResponse, error) {
+	return nil, status.Errorf(codes.Unimplemented, "method OpenTerminal not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -305,6 +321,24 @@ func _InstanceService_StopInstance_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstanceService_OpenTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenTerminalRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).OpenTerminal(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_OpenTerminal_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).OpenTerminal(ctx, req.(*OpenTerminalRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InstanceService_ServiceDesc is the grpc.ServiceDesc for InstanceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -327,6 +361,10 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StopInstance",
 			Handler:    _InstanceService_StopInstance_Handler,
+		},
+		{
+			MethodName: "OpenTerminal",
+			Handler:    _InstanceService_OpenTerminal_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

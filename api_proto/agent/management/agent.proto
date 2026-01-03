@@ -26,6 +26,8 @@ service InstanceService {
   rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
   rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
   rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
+
+  rpc OpenTerminal(OpenTerminalRequest) returns (OpenTerminalResponse);
 }
 
 message CreateInstanceRequest {
@@ -60,3 +62,11 @@ message StopInstanceRequest {
 }
 
 message StopInstanceResponse {}
+
+message OpenTerminalRequest {
+  string instance_id = 1;
+}
+
+message OpenTerminalResponse {
+  string terminal_url = 1;
+}
