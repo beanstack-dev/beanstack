@@ -12,17 +12,17 @@ type WaitForTerminalReadyResponse struct {
 
 type TerminalService interface {
 	NotifyTerminalReady(instanceId uuid.UUID, port int)
-	WaitForTerminalReady(instanceId uuid.UUID) (WaitForTerminalReadyResponse, error)
+	WaitForTerminalReady(instanceId uuid.UUID) chan WaitForTerminalReadyResponse
 }
 
 type terminalService struct {
 	mu       sync.Mutex
-	channels map[uuid.UUID][]chan int
+	channels map[uuid.UUID][]chan WaitForTerminalReadyResponse
 }
 
 func NewTerminalService() TerminalService {
 	return &terminalService{
-		channels: make(map[uuid.UUID][]chan int),
+		channels: make(map[uuid.UUID][]chan WaitForTerminalReadyResponse),
 	}
 }
 
@@ -38,30 +38,25 @@ func (t *terminalService) NotifyTerminalReady(instanceId uuid.UUID, port int) {
 	t.mu.Unlock()
 
 	for _, ch := range channels {
-		ch <- port
+		ch <- WaitForTerminalReadyResponse{
+			Port: port,
+		}
 		close(ch)
 	}
 }
 
-func (t *terminalService) getOrCreateChannel(instanceId uuid.UUID) chan int {
-	channel := make(chan int)
+func (t *terminalService) WaitForTerminalReady(instanceId uuid.UUID) chan WaitForTerminalReadyResponse {
+	// make a buffered channel, so we don't potentially hang in NotifyTerminalReady if consumers are slow
+	channel := make(chan WaitForTerminalReadyResponse, 1)
 
 	t.mu.Lock()
 	defer t.mu.Unlock()
 
 	if _, ok := t.channels[instanceId]; !ok {
-		t.channels[instanceId] = make([]chan int, 0)
+		t.channels[instanceId] = make([]chan WaitForTerminalReadyResponse, 0)
 	}
 
 	t.channels[instanceId] = append(t.channels[instanceId], channel)
 
 	return channel
-}
-
-func (t *terminalService) WaitForTerminalReady(instanceId uuid.UUID) (WaitForTerminalReadyResponse, error) {
-	channel := t.getOrCreateChannel(instanceId)
-	port := <-channel
-	return WaitForTerminalReadyResponse{
-		Port: port,
-	}, nil
 }
