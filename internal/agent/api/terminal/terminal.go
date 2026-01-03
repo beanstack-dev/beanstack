@@ -2,7 +2,12 @@ package terminal
 
 import (
 	proto "beanstack/api/agent/terminal"
+	"beanstack/internal/agent/services"
+	"beanstack/internal/shared/interceptors"
 	"context"
+
+	"github.com/The127/ioc"
+	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
@@ -15,6 +20,11 @@ func NewTerminalServiceServer() *TerminalServiceServer {
 }
 
 func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context, req *proto.TerminalServerStartedRequest) (*proto.TerminalServerStartedResponse, error) {
-	// TODO: implement me
+	scope := interceptors.GetScope(ctx)
+	terminalService := ioc.GetDependency[services.TerminalService](scope)
+
+	instanceId := uuid.MustParse(req.GetInstanceId())
+	terminalService.NotifyTerminalReady(instanceId)
+
 	return &proto.TerminalServerStartedResponse{}, nil
 }
