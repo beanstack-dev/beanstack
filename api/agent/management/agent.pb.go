@@ -527,27 +527,27 @@ func (*StopInstanceResponse) Descriptor() ([]byte, []int) {
 	return file_agent_management_agent_proto_rawDescGZIP(), []int{10}
 }
 
-type OpenTerminalRequest struct {
+type OpenSerialTerminalRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *OpenTerminalRequest) Reset() {
-	*x = OpenTerminalRequest{}
+func (x *OpenSerialTerminalRequest) Reset() {
+	*x = OpenSerialTerminalRequest{}
 	mi := &file_agent_management_agent_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *OpenTerminalRequest) String() string {
+func (x *OpenSerialTerminalRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*OpenTerminalRequest) ProtoMessage() {}
+func (*OpenSerialTerminalRequest) ProtoMessage() {}
 
-func (x *OpenTerminalRequest) ProtoReflect() protoreflect.Message {
+func (x *OpenSerialTerminalRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_management_agent_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -559,39 +559,39 @@ func (x *OpenTerminalRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use OpenTerminalRequest.ProtoReflect.Descriptor instead.
-func (*OpenTerminalRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use OpenSerialTerminalRequest.ProtoReflect.Descriptor instead.
+func (*OpenSerialTerminalRequest) Descriptor() ([]byte, []int) {
 	return file_agent_management_agent_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *OpenTerminalRequest) GetInstanceId() string {
+func (x *OpenSerialTerminalRequest) GetInstanceId() string {
 	if x != nil {
 		return x.InstanceId
 	}
 	return ""
 }
 
-type OpenTerminalResponse struct {
+type OpenSerialTerminalResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	TerminalUrl   string                 `protobuf:"bytes,1,opt,name=terminal_url,json=terminalUrl,proto3" json:"terminal_url,omitempty"`
+	Port          int32                  `protobuf:"varint,1,opt,name=port,proto3" json:"port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *OpenTerminalResponse) Reset() {
-	*x = OpenTerminalResponse{}
+func (x *OpenSerialTerminalResponse) Reset() {
+	*x = OpenSerialTerminalResponse{}
 	mi := &file_agent_management_agent_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *OpenTerminalResponse) String() string {
+func (x *OpenSerialTerminalResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*OpenTerminalResponse) ProtoMessage() {}
+func (*OpenSerialTerminalResponse) ProtoMessage() {}
 
-func (x *OpenTerminalResponse) ProtoReflect() protoreflect.Message {
+func (x *OpenSerialTerminalResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_management_agent_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -603,16 +603,16 @@ func (x *OpenTerminalResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use OpenTerminalResponse.ProtoReflect.Descriptor instead.
-func (*OpenTerminalResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use OpenSerialTerminalResponse.ProtoReflect.Descriptor instead.
+func (*OpenSerialTerminalResponse) Descriptor() ([]byte, []int) {
 	return file_agent_management_agent_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *OpenTerminalResponse) GetTerminalUrl() string {
+func (x *OpenSerialTerminalResponse) GetPort() int32 {
 	if x != nil {
-		return x.TerminalUrl
+		return x.Port
 	}
-	return ""
+	return 0
 }
 
 var File_agent_management_agent_proto protoreflect.FileDescriptor
@@ -653,20 +653,20 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\x13StopInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x16\n" +
-	"\x14StopInstanceResponse\"6\n" +
-	"\x13OpenTerminalRequest\x12\x1f\n" +
+	"\x14StopInstanceResponse\"<\n" +
+	"\x19OpenSerialTerminalRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"9\n" +
-	"\x14OpenTerminalResponse\x12!\n" +
-	"\fterminal_url\x18\x01 \x01(\tR\vterminalUrl2S\n" +
+	"instanceId\"0\n" +
+	"\x1aOpenSerialTerminalResponse\x12\x12\n" +
+	"\x04port\x18\x01 \x01(\x05R\x04port2S\n" +
 	"\vNodeService\x12D\n" +
-	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\x8d\x03\n" +
+	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\x9f\x03\n" +
 	"\x0fInstanceService\x12M\n" +
 	"\x0eCreateInstance\x12\x1c.agent.CreateInstanceRequest\x1a\x1d.agent.CreateInstanceResponse\x12M\n" +
 	"\x0eDeleteInstance\x12\x1c.agent.DeleteInstanceRequest\x1a\x1d.agent.DeleteInstanceResponse\x12J\n" +
 	"\rStartInstance\x12\x1b.agent.StartInstanceRequest\x1a\x1c.agent.StartInstanceResponse\x12G\n" +
-	"\fStopInstance\x12\x1a.agent.StopInstanceRequest\x1a\x1b.agent.StopInstanceResponse\x12G\n" +
-	"\fOpenTerminal\x12\x1a.agent.OpenTerminalRequest\x1a\x1b.agent.OpenTerminalResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
+	"\fStopInstance\x12\x1a.agent.StopInstanceRequest\x1a\x1b.agent.StopInstanceResponse\x12Y\n" +
+	"\x12OpenSerialTerminal\x12 .agent.OpenSerialTerminalRequest\x1a!.agent.OpenSerialTerminalResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
 	file_agent_management_agent_proto_rawDescOnce sync.Once
@@ -682,22 +682,22 @@ func file_agent_management_agent_proto_rawDescGZIP() []byte {
 
 var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_agent_management_agent_proto_goTypes = []any{
-	(*JoinClusterRequest)(nil),     // 0: agent.JoinClusterRequest
-	(*JoinClusterResponse)(nil),    // 1: agent.JoinClusterResponse
-	(*CreateInstanceRequest)(nil),  // 2: agent.CreateInstanceRequest
-	(*NetworkInfo)(nil),            // 3: agent.NetworkInfo
-	(*CreateInstanceResponse)(nil), // 4: agent.CreateInstanceResponse
-	(*DeleteInstanceRequest)(nil),  // 5: agent.DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil), // 6: agent.DeleteInstanceResponse
-	(*StartInstanceRequest)(nil),   // 7: agent.StartInstanceRequest
-	(*StartInstanceResponse)(nil),  // 8: agent.StartInstanceResponse
-	(*StopInstanceRequest)(nil),    // 9: agent.StopInstanceRequest
-	(*StopInstanceResponse)(nil),   // 10: agent.StopInstanceResponse
-	(*OpenTerminalRequest)(nil),    // 11: agent.OpenTerminalRequest
-	(*OpenTerminalResponse)(nil),   // 12: agent.OpenTerminalResponse
-	(*types.MachineSpec)(nil),      // 13: MachineSpec
-	(*types.ImageInfo)(nil),        // 14: ImageInfo
-	(*types.CloudInitData)(nil),    // 15: CloudInitData
+	(*JoinClusterRequest)(nil),         // 0: agent.JoinClusterRequest
+	(*JoinClusterResponse)(nil),        // 1: agent.JoinClusterResponse
+	(*CreateInstanceRequest)(nil),      // 2: agent.CreateInstanceRequest
+	(*NetworkInfo)(nil),                // 3: agent.NetworkInfo
+	(*CreateInstanceResponse)(nil),     // 4: agent.CreateInstanceResponse
+	(*DeleteInstanceRequest)(nil),      // 5: agent.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil),     // 6: agent.DeleteInstanceResponse
+	(*StartInstanceRequest)(nil),       // 7: agent.StartInstanceRequest
+	(*StartInstanceResponse)(nil),      // 8: agent.StartInstanceResponse
+	(*StopInstanceRequest)(nil),        // 9: agent.StopInstanceRequest
+	(*StopInstanceResponse)(nil),       // 10: agent.StopInstanceResponse
+	(*OpenSerialTerminalRequest)(nil),  // 11: agent.OpenSerialTerminalRequest
+	(*OpenSerialTerminalResponse)(nil), // 12: agent.OpenSerialTerminalResponse
+	(*types.MachineSpec)(nil),          // 13: MachineSpec
+	(*types.ImageInfo)(nil),            // 14: ImageInfo
+	(*types.CloudInitData)(nil),        // 15: CloudInitData
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
 	13, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
@@ -710,13 +710,13 @@ var file_agent_management_agent_proto_depIdxs = []int32{
 	5,  // 7: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
 	7,  // 8: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
 	9,  // 9: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
-	11, // 10: agent.InstanceService.OpenTerminal:input_type -> agent.OpenTerminalRequest
+	11, // 10: agent.InstanceService.OpenSerialTerminal:input_type -> agent.OpenSerialTerminalRequest
 	1,  // 11: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
 	4,  // 12: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
 	6,  // 13: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
 	8,  // 14: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
 	10, // 15: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
-	12, // 16: agent.InstanceService.OpenTerminal:output_type -> agent.OpenTerminalResponse
+	12, // 16: agent.InstanceService.OpenSerialTerminal:output_type -> agent.OpenSerialTerminalResponse
 	11, // [11:17] is the sub-list for method output_type
 	5,  // [5:11] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
