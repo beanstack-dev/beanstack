@@ -5,7 +5,7 @@ build-all:
     podman build . -o build
 
 copy-to-beansnack:
-    scp build/beanstack-{networkmanager,qemumanager,agent} root@beansnack:/usr/local/bin
+    scp build/beanstack-{networkmanager,qemumanager,agent,metadata,terminalserver} root@beansnack:/usr/local/bin
 
 install-requirements:
     @if [ "$(uname)" = "Darwin" ]; then \
