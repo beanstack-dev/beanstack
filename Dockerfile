@@ -15,4 +15,4 @@ COPY --from=builder /src/networkmanager /beanstack-networkmanager
 COPY --from=builder /src/qemumanager /beanstack-qemumanager
 COPY --from=builder /src/agent /beanstack-agent
 COPY --from=builder /src/metadata /beanstack-metadata
-COPY --from=builder /src/metadata /beanstack-terminalserver
+COPY --from=builder /src/terminalserver /beanstack-terminalserver
