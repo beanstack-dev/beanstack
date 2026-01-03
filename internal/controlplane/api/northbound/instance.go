@@ -9,6 +9,8 @@ import (
 	"beanstack/internal/utils"
 	"context"
 	"fmt"
+	"net"
+	"net/url"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -225,7 +227,27 @@ func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *nor
 		return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
 	}
 
+	terminalAddress, err := replacePort(node.GetAddress(), string(agentResponse.GetPort()))
+	if err != nil {
+		return nil, fmt.Errorf("replacing port in address: %w", err)
+	}
+
 	return &northbound.OpenSerialTerminalResponse{
-		Address: fmt.Sprintf("%s:%d", node.GetAddress(), agentResponse.GetPort()),
+		Address: terminalAddress,
 	}, nil
+}
+
+func replacePort(rawURL string, newPort string) (string, error) {
+	u, err := url.Parse(rawURL)
+	if err != nil {
+		return "", err
+	}
+
+	host := u.Hostname()
+	if host == "" {
+		return "", fmt.Errorf("url has no host")
+	}
+
+	u.Host = net.JoinHostPort(host, newPort)
+	return u.String(), nil
 }
