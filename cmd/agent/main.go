@@ -49,6 +49,8 @@ func main() {
 		logging.Logger.Panicf("failed to setup database: %v", err)
 	}
 
+	setup.Services(dc)
+
 	err = retry.Do(
 		func() error {
 			return dbConnection.Migrate(ctx)
