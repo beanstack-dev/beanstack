@@ -4,7 +4,7 @@ import (
 	"beanstack/internal/qemumanager/api"
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
-	"beanstack/internal/qemumanager/reconciler"
+	"beanstack/internal/qemumanager/manager"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
@@ -25,7 +25,7 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
-	reconciler.Init(config.C)
+	manager.Init(config.C)
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {

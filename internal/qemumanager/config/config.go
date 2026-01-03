@@ -11,14 +11,16 @@ import (
 )
 
 type Config struct {
-	QemuPath                 string
-	SocketPath               string
-	ImageStorageDirectory    string
-	InstanceStorageDirectory string
-	OvmfFirmwarePath         string
-	OvmfVarsPath             string
-	VxlanSourceAddress       string
-	VxlanPort                int
+	TerminalServerAgentApi       string
+	TerminalServerExecutablePath string
+	QemuPath                     string
+	SocketPath                   string
+	ImageStorageDirectory        string
+	InstanceStorageDirectory     string
+	OvmfFirmwarePath             string
+	OvmfVarsPath                 string
+	VxlanSourceAddress           string
+	VxlanPort                    int
 }
 
 var C Config

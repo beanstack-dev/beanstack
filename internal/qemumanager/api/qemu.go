@@ -2,7 +2,7 @@ package api
 
 import (
 	"beanstack/api/qemumanager"
-	"beanstack/internal/qemumanager/reconciler"
+	"beanstack/internal/qemumanager/manager"
 	"beanstack/internal/shared/types"
 	"context"
 	"encoding/base64"
@@ -21,14 +21,14 @@ func NewQemuServiceServer() *QemuServiceServer {
 }
 
 func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.ReconcileVMRequest) (*qemumanager.ReconcileVMResponse, error) {
-	networks := make([]reconciler.ReconcileInstanceRequestNetwork, 0, len(req.GetNetworks()))
+	networks := make([]manager.ReconcileInstanceRequestNetwork, 0, len(req.GetNetworks()))
 	for _, network := range req.GetNetworks() {
 		mac, err := net.ParseMAC(network.GetMacAddress())
 		if err != nil {
 			return nil, fmt.Errorf("parsing mac address: %w", err)
 		}
 
-		networks = append(networks, reconciler.ReconcileInstanceRequestNetwork{
+		networks = append(networks, manager.ReconcileInstanceRequestNetwork{
 			AdapterName: network.GetAdapterName(),
 			MacAddress:  mac,
 			BridgeName:  network.GetBridgeName(),
@@ -68,7 +68,7 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		cloudInitNetwork = string(decoded)
 	}
 
-	err := reconciler.Instance.ScheduleInstance(reconciler.ReconcileInstanceRequest{
+	err := manager.Instance.ScheduleInstance(manager.ReconcileInstanceRequest{
 		Id:               uuid.MustParse(req.GetId()),
 		CpuCores:         req.GetSpec().GetCpuCores(),
 		RamBytes:         req.GetSpec().GetRamBytes(),
@@ -86,4 +86,15 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 	}
 
 	return &qemumanager.ReconcileVMResponse{}, nil
+}
+
+func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumanager.StartTerminalServerRequest) (*qemumanager.StartTerminalServerResponse, error) {
+	id := uuid.MustParse(req.GetInstanceId())
+
+	err := manager.Instance.StartTerminalServer(id)
+	if err != nil {
+		return nil, fmt.Errorf("starting terminal server: %w", err)
+	}
+
+	return &qemumanager.StartTerminalServerResponse{}, nil
 }

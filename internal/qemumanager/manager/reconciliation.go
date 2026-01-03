@@ -1,17 +1,13 @@
-package reconciler
+package manager
 
 import (
+	"beanstack/internal/shared/types"
 	"context"
 	"errors"
 	"fmt"
 	"net"
 	"os"
 	"path"
-	"sync"
-
-	"beanstack/internal/agent/db"
-	"beanstack/internal/qemumanager/config"
-	"beanstack/internal/shared/types"
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
@@ -39,43 +35,52 @@ type ReconcileInstanceRequestNetwork struct {
 	BridgeName  string
 }
 
-type Reconciler interface {
-	ScheduleInstance(instance ReconcileInstanceRequest) error
-}
+func (o *manager) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
 
-type reconciler struct {
-	dbContextFactory db.Factory
-	drivers          map[uuid.UUID]driver.Driver
+	_, err := netlink.LinkByName(network.AdapterName)
+	if err != nil {
+		var notFound netlink.LinkNotFoundError
+		if !errors.As(err, &notFound) {
+			return fmt.Errorf("getting tap: %w", err)
+		}
 
-	activeReconciliations    map[uuid.UUID]*reconciliation
-	scheduledReconciliations map[uuid.UUID]ReconcileInstanceRequest
-
-	instanceStorageDirectory string
-	imageStorageDirectory    string
-	qemuPath                 string
-	ovmfFirmwarePath         string
-	ovmfVarsPath             string
-	vxlanSourceAddress       net.IP
-	vxlanPort                int
-
-	mu sync.RWMutex
-}
-
-var Instance Reconciler
-
-func Init(config config.Config) {
-	Instance = &reconciler{
-		instanceStorageDirectory: config.InstanceStorageDirectory,
-		imageStorageDirectory:    config.ImageStorageDirectory,
-		qemuPath:                 config.QemuPath,
-		ovmfFirmwarePath:         config.OvmfFirmwarePath,
-		ovmfVarsPath:             config.OvmfVarsPath,
-		drivers:                  make(map[uuid.UUID]driver.Driver),
-		activeReconciliations:    make(map[uuid.UUID]*reconciliation),
-		scheduledReconciliations: make(map[uuid.UUID]ReconcileInstanceRequest),
-		vxlanPort:                config.VxlanPort,
-		vxlanSourceAddress:       net.ParseIP(config.VxlanSourceAddress),
+		linkAttrs := netlink.NewLinkAttrs()
+		linkAttrs.Name = network.AdapterName
+		err := netlink.LinkAdd(&netlink.Tuntap{
+			LinkAttrs:  linkAttrs,
+			Mode:       netlink.TUNTAP_MODE_TAP,
+			Flags:      netlink.TUNTAP_MULTI_QUEUE_DEFAULTS,
+			NonPersist: false,
+		})
+		if err != nil {
+			return fmt.Errorf("creating tap: %w", err)
+		}
 	}
+
+	bridge, err := netlink.LinkByName(network.BridgeName)
+	if err != nil {
+		return fmt.Errorf("getting bridge: %w", err)
+	}
+
+	tap, err := netlink.LinkByName(network.AdapterName)
+	if err != nil {
+		return fmt.Errorf("getting tap: %w", err)
+	}
+
+	err = netlink.LinkSetUp(tap)
+	if err != nil {
+		return fmt.Errorf("bringing tap up: %w", err)
+	}
+
+	if tap.Attrs().MasterIndex != bridge.Attrs().Index {
+		err := netlink.LinkSetMaster(tap, bridge)
+		if err != nil {
+			return fmt.Errorf("error joining tap to bridge: %w", err)
+		}
+
+	}
+
+	return nil
 }
 
 type reconciliation struct {
@@ -83,7 +88,7 @@ type reconciliation struct {
 	cancel  context.CancelFunc
 }
 
-func (o *reconciler) ScheduleInstance(request ReconcileInstanceRequest) error {
+func (o *manager) ScheduleInstance(request ReconcileInstanceRequest) error {
 	o.mu.Lock()
 	defer o.mu.Unlock()
 
@@ -103,7 +108,7 @@ func (o *reconciler) ScheduleInstance(request ReconcileInstanceRequest) error {
 		go func() {
 			// ensure that the context is cleaned up
 			defer r.cancel()
-			err := o.run(ctx, request)
+			err := o.runReconciliation(ctx, request)
 			if err != nil {
 				// TODO: proper logging and signalling to the agent
 				fmt.Printf("reconciliation failed: %v", err)
@@ -114,7 +119,7 @@ func (o *reconciler) ScheduleInstance(request ReconcileInstanceRequest) error {
 	return nil
 }
 
-func (o *reconciler) run(ctx context.Context, request ReconcileInstanceRequest) error {
+func (o *manager) runReconciliation(ctx context.Context, request ReconcileInstanceRequest) error {
 	o.mu.RLock()
 	d, ok := o.drivers[request.Id]
 	o.mu.RUnlock()
@@ -195,7 +200,7 @@ func (o *reconciler) run(ctx context.Context, request ReconcileInstanceRequest) 
 	}
 }
 
-func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequest) (driver.Driver, error) {
+func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest) (driver.Driver, error) {
 	networkInterfaces := make([]driver.NetworkInterface, 0, len(request.Networks))
 	for _, network := range request.Networks {
 		networkInterfaces = append(networkInterfaces, driver.NewTapNetworkInterface(network.AdapterName, network.MacAddress))
@@ -236,52 +241,4 @@ func (o *reconciler) makeDriver(_ context.Context, request ReconcileInstanceRequ
 
 	o.drivers[request.Id] = d
 	return d, nil
-}
-
-func (o *reconciler) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
-
-	_, err := netlink.LinkByName(network.AdapterName)
-	if err != nil {
-		var notFound netlink.LinkNotFoundError
-		if !errors.As(err, &notFound) {
-			return fmt.Errorf("getting tap: %w", err)
-		}
-
-		linkAttrs := netlink.NewLinkAttrs()
-		linkAttrs.Name = network.AdapterName
-		err := netlink.LinkAdd(&netlink.Tuntap{
-			LinkAttrs:  linkAttrs,
-			Mode:       netlink.TUNTAP_MODE_TAP,
-			Flags:      netlink.TUNTAP_MULTI_QUEUE_DEFAULTS,
-			NonPersist: false,
-		})
-		if err != nil {
-			return fmt.Errorf("creating tap: %w", err)
-		}
-	}
-
-	bridge, err := netlink.LinkByName(network.BridgeName)
-	if err != nil {
-		return fmt.Errorf("getting bridge: %w", err)
-	}
-
-	tap, err := netlink.LinkByName(network.AdapterName)
-	if err != nil {
-		return fmt.Errorf("getting tap: %w", err)
-	}
-
-	err = netlink.LinkSetUp(tap)
-	if err != nil {
-		return fmt.Errorf("bringing tap up: %w", err)
-	}
-
-	if tap.Attrs().MasterIndex != bridge.Attrs().Index {
-		err := netlink.LinkSetMaster(tap, bridge)
-		if err != nil {
-			return fmt.Errorf("error joining tap to bridge: %w", err)
-		}
-
-	}
-
-	return nil
 }

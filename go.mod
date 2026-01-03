@@ -8,9 +8,10 @@ require (
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/ceph/go-ceph v0.36.0
 	github.com/cilium/ebpf v0.20.0
+	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.0
-	github.com/gwenya/qemu-driver v0.0.0-20251230205121-6a1a044ff9a4
+	github.com/gwenya/qemu-driver v0.0.0-20260103111207-bae20175cd5a
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/knadh/koanf/parsers/yaml v1.1.0
 	github.com/knadh/koanf/providers/env/v2 v2.0.0
