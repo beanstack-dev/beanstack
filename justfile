@@ -8,18 +8,15 @@ copy-to-beansnack:
     scp build/beanstack-{networkmanager,qemumanager,agent,metadata,terminalserver} root@beansnack:/usr/local/bin
 
 install-requirements:
-    @if [ "$(uname)" = "Darwin" ]; then \
-        brew install protobuf; \
-    elif [ "$(uname)" = "Linux" ]; then \
-        nix profile install nixpkgs#protobuf
-    else \
-        echo "Unsupported OS: $(uname)"; \
-        exit 1; \
+    #!/usr/bin/env sh
+    if [ "$(uname)" = "Darwin" ]; then
+        brew install protobuf;
+    elif [ "$(uname)" = "Linux" ]; then
+        nix profile install nixpkgs#protobuf nixpkgs#protoc-gen-go nixpkgs#protoc-gen-go-grpc
+    else
+        echo "Unsupported OS: $(uname)";
+        exit 1;
     fi
-
-
-    go install google.golang.org/protobuf/cmd/protoc-gen-go@latest
-    go install google.golang.org/grpc/cmd/protoc-gen-go-grpc@latest
 
 bpf:
     go generate ./internal/networkmanager/bpf
