@@ -23,10 +23,10 @@ type ReconcileInstanceRequest struct {
 	Networks  []ReconcileInstanceRequestNetwork
 	State     types.InstanceState
 
-	CloudInitVendor  string
 	CloudInitMeta    string
-	CloudInitUser    string
 	CloudInitNetwork string
+	CloudInitVendor  string
+	CloudInitUser    string
 }
 
 type ReconcileInstanceRequestNetwork struct {
@@ -218,10 +218,10 @@ func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest
 		NetworkInterfaces:  networkInterfaces,
 		Volumes:            nil,
 		CloudInit: driver.CloudInitData{
-			Vendor:  request.CloudInitVendor,
 			Meta:    request.CloudInitMeta,
-			User:    request.CloudInitUser,
 			Network: request.CloudInitNetwork,
+			Vendor:  request.CloudInitVendor,
+			User:    request.CloudInitUser,
 		},
 		VsockCid: 3,
 	}

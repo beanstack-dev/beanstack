@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/qemumanager/manager"
 	"beanstack/internal/shared/types"
 	"context"
-	"encoding/base64"
 	"fmt"
 	"net"
 
@@ -35,39 +34,6 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		})
 	}
 
-	var cloudInitVendor, cloudInitMeta, cloudInitUser, cloudInitNetwork string
-	if req.GetCloudInit().GetVendor() != "" {
-		decoded, err := base64.RawStdEncoding.DecodeString(req.GetCloudInit().GetVendor())
-		if err != nil {
-			return nil, fmt.Errorf("invalid base64 in cloud_init.vendor: %w", err)
-		}
-		cloudInitVendor = string(decoded)
-	}
-
-	if req.GetCloudInit().GetMeta() != "" {
-		decoded, err := base64.RawStdEncoding.DecodeString(req.GetCloudInit().GetMeta())
-		if err != nil {
-			return nil, fmt.Errorf("invalid base64 in cloud_init.meta: %w", err)
-		}
-		cloudInitMeta = string(decoded)
-	}
-
-	if req.GetCloudInit().GetUser() != "" {
-		decoded, err := base64.RawStdEncoding.DecodeString(req.GetCloudInit().GetUser())
-		if err != nil {
-			return nil, fmt.Errorf("invalid base64 in cloud_init.user: %w", err)
-		}
-		cloudInitUser = string(decoded)
-	}
-
-	if req.GetCloudInit().GetNetwork() != "" {
-		decoded, err := base64.RawStdEncoding.DecodeString(req.GetCloudInit().GetNetwork())
-		if err != nil {
-			return nil, fmt.Errorf("invalid base64 in cloud_init.network: %w", err)
-		}
-		cloudInitNetwork = string(decoded)
-	}
-
 	err := manager.Instance.ScheduleInstance(manager.ReconcileInstanceRequest{
 		Id:               uuid.MustParse(req.GetId()),
 		CpuCores:         req.GetSpec().GetCpuCores(),
@@ -76,10 +42,10 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		ImageHash:        req.GetImageId(),
 		Networks:         networks,
 		State:            types.InstanceState(req.GetState()),
-		CloudInitVendor:  cloudInitVendor,
-		CloudInitMeta:    cloudInitMeta,
-		CloudInitUser:    cloudInitUser,
-		CloudInitNetwork: cloudInitNetwork,
+		CloudInitMeta:    req.GetCloudInit().GetMeta(),
+		CloudInitNetwork: req.GetCloudInit().GetNetwork(),
+		CloudInitVendor:  req.GetCloudInit().GetVendor(),
+		CloudInitUser:    req.GetCloudInit().GetUser(),
 	})
 	if err != nil {
 		return nil, err

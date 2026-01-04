@@ -8,7 +8,6 @@ import (
 	"beanstack/internal/agent/images"
 	"beanstack/internal/shared/logging"
 	"context"
-	"encoding/base64"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -161,9 +160,10 @@ loop:
 		Networks: networkAdapters,
 		State:    string(instance.GetState()),
 		CloudInit: &types.CloudInitData{
-			Meta: base64.RawStdEncoding.EncodeToString([]byte(fmt.Sprintf("instance-id: %s", instance.GetId()))),
-			// sets the root password to "root" for development purposes
-			User: "I2Nsb3VkLWNvbmZpZwp1c2VyczoKICAtIG5hbWU6IHJvb3QKICAgIGxvY2tfcGFzc3dkOiBmYWxzZQogICAgaGFzaGVkX3Bhc3N3ZDogIiQ2JHJvdW5kcz00MDk2JG5xeHpzQ1VCNjJSaVVqS3AkWVgwVjhGRGZ6LzlMZFY2ZDVzMFVHS0JUOHRBSDJzdnpCSUxvUzlaL3JXWGpjbnk5WjkuQU50NVhJNlBVODcyNjhVckpyV2VxdG1IMWx1cGdadEtaSS8iCgogIC0gbmFtZTogYXJjaAogICAgbG9ja19wYXNzd2Q6IGZhbHNlCiAgICBoYXNoZWRfcGFzc3dkOiAiJDYkZWtqYWRVemUzeVVYbHVTUCRLVEJBOTYwYzVGaUZRSVZIejdXUTgvOXBhb3JWakxXYm5RLi9OcFVHOHNFOTllaFg0U0VMcXJNUEVGcS95RktDQjU1aTlndzZ4YmcuNzVpNDlXUmxoLyIKCnJ1bmNtZDoKICAtIGVjaG8gJ1Blcm1pdFJvb3RMb2dpbiB5ZXMnID4",
+			Meta:    instance.GetCloudInitMetaData(),
+			Network: instance.GetCloudInitNetworkConfig(),
+			Vendor:  instance.GetCloudInitVendorData(),
+			User:    instance.GetCloudInitUserData(),
 		},
 	})
 

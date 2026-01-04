@@ -1,7 +1,27 @@
-GRPC 192.168.2.44:4545/agent.InstanceService/CreateInstance
+< {%
+    const instanceId = "55b51a9e-c458-4f61-a7f0-914d87e50337";
+    const ciUser = `#cloud-config
+users:
+  - name: root
+    lock_passwd: false
+    hashed_passwd: "$6$rounds=4096$nqxzsCUB62RiUjKp$YX0V8FDfz/9LdV6d5s0UGKBT8tAH2svzBILoS9Z/rWXjcny9Z9.ANt5XI6PU87268UrJrWeqtmH1lupgZtKZI/"
+  - name: arch
+    lock_passwd: false
+    hashed_passwd: "$6$ekjadUze3yUXluSP$KTBA960c5FiFQIVHz7WQ8/9paorVjLWbnQ./NpUG8sE99ehX4SELqrMPEFq/yFKCB55i9gw6xbg.75i49WRlh/"
+runcmd:
+  - echo 'PermitRootLogin yes' >> /etc/ssh/sshd_config
+`
+    const ciMeta = `instance-id: ${instanceId}`
+
+    request.variables.set('id', instanceId)
+    request.variables.set("ciUser", JSON.stringify(ciUser))
+    request.variables.set('ciMeta', JSON.stringify(ciMeta))
+%}
+
+GRPC beansnack:4545/agent.InstanceService/CreateInstance
 
 {
-  "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337",
+  "instance_id": "{{id}}",
   "image_info": {
     "url": "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2",
     "digest": "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
@@ -18,13 +38,14 @@ GRPC 192.168.2.44:4545/agent.InstanceService/CreateInstance
     }
   ],
   "cloud_init": {
-
+    "meta": {{ciMeta}},
+    "user": {{ciUser}}
   }
 }
 
 ###
 
-GRPC 192.168.2.44:4545/agent.InstanceService/StopInstance
+GRPC beansnack:4545/agent.InstanceService/StopInstance
 
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
@@ -32,7 +53,7 @@ GRPC 192.168.2.44:4545/agent.InstanceService/StopInstance
 
 ###
 
-GRPC localhost:4545/agent.InstanceService/StartInstance
+GRPC beansnack:4545/agent.InstanceService/StartInstance
 
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
@@ -40,7 +61,7 @@ GRPC localhost:4545/agent.InstanceService/StartInstance
 
 ###
 
-GRPC 192.168.2.44:4545/agent.InstanceService/OpenSerialConsole
+GRPC beansnack:4545/agent.InstanceService/OpenSerialConsole
 
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
