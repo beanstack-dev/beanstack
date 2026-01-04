@@ -4,9 +4,11 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/repositories/sqlite"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
 	"context"
 	"database/sql"
+	"errors"
 	"fmt"
 )
 
@@ -64,6 +66,13 @@ func (c *Context) SaveChanges(_ context.Context) error {
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
 	}
+
+	defer func() {
+		err := tx.Rollback()
+		if !errors.Is(err, sql.ErrTxDone) {
+			logging.Logger.Errorf("failed to rollback transaction: %v", err)
+		}
+	}()
 
 	changes := c.changeTracker.GetChanges()
 	if len(changes) == 0 {
