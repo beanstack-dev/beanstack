@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/api/agent/qemu"
 	"beanstack/internal/qemumanager/api"
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
@@ -9,6 +10,10 @@ import (
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
+	"fmt"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -37,5 +42,26 @@ func main() {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
+	err = requestCurrentInstanceStates(ctx)
+	if err != nil {
+		logging.Logger.Panicf("failed to request current instance states: %s", err)
+	}
+
 	shutdown.Wait(cancel)
+}
+
+func requestCurrentInstanceStates(ctx context.Context) error {
+	conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := qemu.NewQemuServiceClient(conn)
+
+	_, err = agentClient.NotifyAboutQemuManagerRestart(ctx, &qemu.QemuManagerRestartedRequest{})
+	if err != nil {
+		return fmt.Errorf("notifying agent about restart: %w", err)
+	}
+
+	return nil
 }

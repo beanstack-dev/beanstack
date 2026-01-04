@@ -12,6 +12,7 @@ import (
 
 type Config struct {
 	TerminalServerAgentApi       string
+	QemuServerAgentApi           string
 	TerminalServerExecutablePath string
 	QemuPath                     string
 	SocketPath                   string
@@ -82,6 +83,18 @@ func setDefaults() error {
 	ip := net.ParseIP(C.VxlanSourceAddress)
 	if ip == nil {
 		return fmt.Errorf("VxlanSourceAddress must be a valid IP address")
+	}
+
+	if C.TerminalServerExecutablePath == "" {
+		return fmt.Errorf("TerminalServerExecutablePath must be set")
+	}
+
+	if C.TerminalServerAgentApi == "" {
+		return fmt.Errorf("TerminalServerAgentApi must be set")
+	}
+
+	if C.QemuServerAgentApi == "" {
+		return fmt.Errorf("QemuServerAgentApi must be set")
 	}
 
 	return nil
