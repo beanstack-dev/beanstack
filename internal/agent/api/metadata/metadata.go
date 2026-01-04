@@ -26,7 +26,7 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	//TODO: somehow identify the instance

@@ -38,7 +38,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instanceId := uuid.MustParse(req.GetInstanceId())
@@ -98,7 +98,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.D
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instance, err := dbContext.Instances().Find(ctx, uuid.MustParse(req.GetInstanceId()))
@@ -121,7 +121,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.St
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instance, err := dbContext.Instances().Find(ctx, uuid.MustParse(req.GetInstanceId()))
@@ -150,7 +150,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instance, err := dbContext.Instances().Find(ctx, uuid.MustParse(req.GetInstanceId()))

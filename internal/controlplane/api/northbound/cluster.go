@@ -42,7 +42,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 	transaction, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().

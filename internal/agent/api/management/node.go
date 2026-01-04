@@ -30,7 +30,7 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	cluster, err := dbContext.Cluster().FirstOrNil(ctx, repositories.NewClusterFilter())

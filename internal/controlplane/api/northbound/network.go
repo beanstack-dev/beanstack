@@ -38,7 +38,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	vni, err := s.reserveVni(ctx, scope)

@@ -41,7 +41,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
 	exists, err := dbContext.Volumes().Any(ctx, repositories.NewVolumeFilter().WithId(volumeId))
