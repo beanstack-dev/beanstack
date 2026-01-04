@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
+	"beanstack/internal/utils/lock"
 	"context"
 	"fmt"
 	"net"
@@ -20,13 +21,23 @@ import (
 
 type InstanceServiceServer struct {
 	northbound.UnimplementedInstanceServiceServer
+	instanceLocks *lock.Manager
 }
 
 func NewInstanceServiceServer() *InstanceServiceServer {
-	return &InstanceServiceServer{}
+	return &InstanceServiceServer{
+		instanceLocks: lock.NewManager(),
+	}
 }
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbound.DeleteInstanceRequest) (*northbound.DeleteInstanceResponse, error) {
+	instanceId := uuid.MustParse(req.InstanceId)
+	err := s.instanceLocks.TryLock(instanceId)
+	if err != nil {
+		return nil, fmt.Errorf("locking instance: %w", err)
+	}
+	defer s.instanceLocks.Unlock(instanceId)
+
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -35,7 +46,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
@@ -68,6 +79,13 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 }
 
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbound.CreateInstanceRequest) (*northbound.CreateInstanceResponse, error) {
+	instanceId := uuid.MustParse(req.InstanceId)
+	err := s.instanceLocks.TryLock(instanceId)
+	if err != nil {
+		return nil, fmt.Errorf("locking instance: %w", err)
+	}
+	defer s.instanceLocks.Unlock(instanceId)
+
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -196,6 +214,13 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 }
 
 func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *northbound.OpenSerialConsoleRequest) (*northbound.OpenSerialConsoleResponse, error) {
+	instanceId := uuid.MustParse(req.InstanceId)
+	err := s.instanceLocks.TryLock(instanceId)
+	if err != nil {
+		return nil, fmt.Errorf("locking instance: %w", err)
+	}
+	defer s.instanceLocks.Unlock(instanceId)
+
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -204,7 +229,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)

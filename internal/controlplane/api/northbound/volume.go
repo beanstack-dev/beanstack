@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
+	"beanstack/internal/utils/lock"
 	"context"
 	"fmt"
 
@@ -18,13 +19,23 @@ import (
 
 type VolumeServiceServer struct {
 	northbound.UnimplementedVolumeServiceServer
+	volumeLocks *lock.Manager
 }
 
 func NewVolumeServiceServer() *VolumeServiceServer {
-	return &VolumeServiceServer{}
+	return &VolumeServiceServer{
+		volumeLocks: lock.NewManager(),
+	}
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.CreateVolumeRequest) (*northbound.CreateVolumeResponse, error) {
+	volumeId := uuid.MustParse(req.VolumeId)
+	err := s.volumeLocks.TryLock(volumeId)
+	if err != nil {
+		return nil, fmt.Errorf("locking volume: %w", err)
+	}
+	defer s.volumeLocks.Unlock(volumeId)
+
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -33,7 +44,6 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("getting transaction: %w", err)
 	}
 
-	volumeId := uuid.MustParse(req.VolumeId)
 	exists, err := dbContext.Volumes().Any(ctx, repositories.NewVolumeFilter().WithId(volumeId))
 	if err != nil {
 		return nil, fmt.Errorf("checking if volume exists: %w", err)

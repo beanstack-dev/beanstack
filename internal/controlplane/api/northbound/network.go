@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/utils/lock"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
@@ -15,13 +16,23 @@ import (
 
 type NetworkServiceServer struct {
 	northbound.UnimplementedNetworkServiceServer
+	networkLocks *lock.Manager
 }
 
 func NewNetworkServiceServer() *NetworkServiceServer {
-	return &NetworkServiceServer{}
+	return &NetworkServiceServer{
+		networkLocks: lock.NewManager(),
+	}
 }
 
 func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northbound.CreateNetworkRequest) (*northbound.CreateNetworkResponse, error) {
+	networkId := uuid.MustParse(req.NetworkId)
+	err := s.networkLocks.TryLock(networkId)
+	if err != nil {
+		return nil, fmt.Errorf("locking network: %w", err)
+	}
+	defer s.networkLocks.Unlock(networkId)
+
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -36,7 +47,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	}
 
 	network := repositories.NewNetwork(
-		uuid.MustParse(req.NetworkId),
+		networkId,
 		vni.GetVni(),
 	)
 	dbContext.Networks().Insert(network)
