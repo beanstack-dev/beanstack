@@ -5,10 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/terminalserver/args"
 	"context"
-	"io"
-	"log"
 	"net"
-	"time"
 
 	"github.com/mdlayher/sdnotify"
 	"google.golang.org/grpc"
@@ -65,92 +62,8 @@ func main() {
 		logging.Logger.Panicf("failed to notify systemd")
 	}
 
-	startProxy(tcpListener, args.GetTerminalSocketPath())
-}
+	p := newProxy(tcpListener, args.GetIdleTimeout(), args.GetTerminalSocketPath())
 
-// startProxy handles one active connection at a time.
-// If a new connection arrives, the previous one is closed.
-func startProxy(tcpListener net.Listener, terminalSocketPath string) {
-	var activeClient net.Conn
-	idleTimer := time.NewTimer(args.GetIdleTimeout())
-
-	for {
-		// Use Accept with a short timeout so we can check the idleTimer
-		err := tcpListener.(*net.TCPListener).SetDeadline(time.Now().Add(1 * time.Second))
-		if err != nil {
-			logging.Logger.Panicf("failed to set listener deadline: %s", err)
-		}
-
-		client, err := tcpListener.Accept()
-		if err != nil {
-			// Check if idleTimer fired
-			select {
-			case <-idleTimer.C:
-				// idleTimer fired, no client connected for the timeout, we can shutdown
-				log.Printf("no client connected for %s, shutting down", args.GetIdleTimeout())
-
-				if activeClient != nil {
-					_ = activeClient.Close()
-					activeClient = nil
-				}
-
-				return
-			default:
-				// just a timeout, loop again
-				continue
-			}
-		}
-
-		// Reset idle timer when a client connects
-		if !idleTimer.Stop() {
-			<-idleTimer.C
-		}
-		idleTimer.Reset(args.GetIdleTimeout())
-
-		// If there's already an active client, close it
-		if activeClient != nil {
-			logging.Logger.Infof("closing existing client %s for new connection %s", activeClient.RemoteAddr(), client.RemoteAddr())
-			_ = activeClient.Close()
-		}
-		activeClient = client
-
-		go func(c net.Conn) {
-			// set up close handling
-			defer func() {
-				if activeClient == c {
-					activeClient = nil
-				}
-				_ = c.Close()
-			}()
-
-			terminalConn, err := net.Dial("unix", terminalSocketPath)
-			if err != nil {
-				logging.Logger.Panicf("failed to connect to terminal socket: %s", err)
-			}
-			//goland:noinspection GoUnhandledErrorResult
-			defer terminalConn.Close()
-
-			logging.Logger.Infof("proxying client %s to terminal", c.RemoteAddr())
-
-			// Bidirectional copy
-			done := make(chan struct{}, 2)
-			go func() {
-				_, err := io.Copy(terminalConn, c)
-				if err != nil {
-					logging.Logger.Panicf("failed to copy from client to terminal: %s", err)
-				}
-				done <- struct{}{}
-			}()
-			go func() {
-				_, err := io.Copy(c, terminalConn)
-				if err != nil {
-					logging.Logger.Panicf("failed to copy from terminal to client: %s", err)
-				}
-				done <- struct{}{}
-			}()
-			<-done
-
-			logging.Logger.Infof("client %s disconnected", c.RemoteAddr())
-		}(client)
-	}
+	p.start()
+	p.wait()
 }

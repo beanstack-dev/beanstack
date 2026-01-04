@@ -38,7 +38,7 @@ func Parse() error {
 	flag.StringVar(&instanceId, "instance-id", "", "The id of the instance.")
 	flag.StringVar(&agentTerminalApi, "agent-terminal-api", "", "The url of the agent terminal api.")
 	flag.StringVar(&terminalSocketPath, "terminal-socket-path", "", "The path to the unix socket for the terminal.")
-	flag.IntVar(&idleTimeout, "idle-timeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted and after the connection was closed.")
+	flag.IntVar(&idleTimeout, "idle-timeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted and after the connection was closed. Set to 0 to disable.")
 	flag.Parse()
 
 	return validate()
@@ -59,10 +59,6 @@ func validate() error {
 
 	if strings.HasPrefix(terminalSocketPath, "unix://") {
 		return fmt.Errorf("must be an absolute path to a unix socket, not a unix url: %s", terminalSocketPath)
-	}
-
-	if idleTimeout <= 1 {
-		return fmt.Errorf("idleTimeout must be greater than 1")
 	}
 
 	return nil
