@@ -132,6 +132,10 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 			Name:  "RestrictRealtime",
 			Value: dbus.MakeVariant(true),
 		},
+		{
+			Name:  "ReadWritePaths",
+			Value: dbus.MakeVariant([]string{instanceSocketPath}),
+		},
 	}, []SdAuxiliaryService{}).Err
 	if err != nil {
 		return fmt.Errorf("starting systemd unit: %w", err)
