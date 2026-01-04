@@ -186,6 +186,7 @@ type InstanceRepository interface {
 	FirstOrNil(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 	Find(ctx context.Context, id uuid.UUID) (*Instance, error)
+	List(ctx context.Context, filter *InstanceFilter) ([]*Instance, error)
 	Insert(instance *Instance)
 	Update(instance *Instance)
 }
