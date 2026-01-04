@@ -173,7 +173,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.Sto
 	return &proto.StopInstanceResponse{}, nil
 }
 
-func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *proto.OpenSerialTerminalRequest) (*proto.OpenSerialTerminalResponse, error) {
+func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -195,7 +195,7 @@ func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *pro
 
 	select {
 	case terminalResponse := <-waitChannel:
-		return &proto.OpenSerialTerminalResponse{
+		return &proto.OpenSerialConsoleResponse{
 			Port: int32(terminalResponse.Port),
 		}, nil
 

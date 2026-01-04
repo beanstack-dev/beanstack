@@ -118,11 +118,11 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	InstanceService_CreateInstance_FullMethodName     = "/agent.InstanceService/CreateInstance"
-	InstanceService_DeleteInstance_FullMethodName     = "/agent.InstanceService/DeleteInstance"
-	InstanceService_StartInstance_FullMethodName      = "/agent.InstanceService/StartInstance"
-	InstanceService_StopInstance_FullMethodName       = "/agent.InstanceService/StopInstance"
-	InstanceService_OpenSerialTerminal_FullMethodName = "/agent.InstanceService/OpenSerialTerminal"
+	InstanceService_CreateInstance_FullMethodName    = "/agent.InstanceService/CreateInstance"
+	InstanceService_DeleteInstance_FullMethodName    = "/agent.InstanceService/DeleteInstance"
+	InstanceService_StartInstance_FullMethodName     = "/agent.InstanceService/StartInstance"
+	InstanceService_StopInstance_FullMethodName      = "/agent.InstanceService/StopInstance"
+	InstanceService_OpenSerialConsole_FullMethodName = "/agent.InstanceService/OpenSerialConsole"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -133,7 +133,7 @@ type InstanceServiceClient interface {
 	DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error)
 	StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error)
 	StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error)
-	OpenSerialTerminal(ctx context.Context, in *OpenSerialTerminalRequest, opts ...grpc.CallOption) (*OpenSerialTerminalResponse, error)
+	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
 }
 
 type instanceServiceClient struct {
@@ -184,10 +184,10 @@ func (c *instanceServiceClient) StopInstance(ctx context.Context, in *StopInstan
 	return out, nil
 }
 
-func (c *instanceServiceClient) OpenSerialTerminal(ctx context.Context, in *OpenSerialTerminalRequest, opts ...grpc.CallOption) (*OpenSerialTerminalResponse, error) {
+func (c *instanceServiceClient) OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(OpenSerialTerminalResponse)
-	err := c.cc.Invoke(ctx, InstanceService_OpenSerialTerminal_FullMethodName, in, out, cOpts...)
+	out := new(OpenSerialConsoleResponse)
+	err := c.cc.Invoke(ctx, InstanceService_OpenSerialConsole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -202,7 +202,7 @@ type InstanceServiceServer interface {
 	DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error)
 	StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error)
 	StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error)
-	OpenSerialTerminal(context.Context, *OpenSerialTerminalRequest) (*OpenSerialTerminalResponse, error)
+	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
 
@@ -225,8 +225,8 @@ func (UnimplementedInstanceServiceServer) StartInstance(context.Context, *StartI
 func (UnimplementedInstanceServiceServer) StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StopInstance not implemented")
 }
-func (UnimplementedInstanceServiceServer) OpenSerialTerminal(context.Context, *OpenSerialTerminalRequest) (*OpenSerialTerminalResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method OpenSerialTerminal not implemented")
+func (UnimplementedInstanceServiceServer) OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -321,20 +321,20 @@ func _InstanceService_StopInstance_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
-func _InstanceService_OpenSerialTerminal_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(OpenSerialTerminalRequest)
+func _InstanceService_OpenSerialConsole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenSerialConsoleRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(InstanceServiceServer).OpenSerialTerminal(ctx, in)
+		return srv.(InstanceServiceServer).OpenSerialConsole(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: InstanceService_OpenSerialTerminal_FullMethodName,
+		FullMethod: InstanceService_OpenSerialConsole_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).OpenSerialTerminal(ctx, req.(*OpenSerialTerminalRequest))
+		return srv.(InstanceServiceServer).OpenSerialConsole(ctx, req.(*OpenSerialConsoleRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -363,8 +363,8 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstanceService_StopInstance_Handler,
 		},
 		{
-			MethodName: "OpenSerialTerminal",
-			Handler:    _InstanceService_OpenSerialTerminal_Handler,
+			MethodName: "OpenSerialConsole",
+			Handler:    _InstanceService_OpenSerialConsole_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

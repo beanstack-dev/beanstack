@@ -27,7 +27,7 @@ service InstanceService {
   rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
   rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
 
-  rpc OpenSerialTerminal(OpenSerialTerminalRequest) returns (OpenSerialTerminalResponse);
+  rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
 }
 
 message CreateInstanceRequest {
@@ -63,10 +63,10 @@ message StopInstanceRequest {
 
 message StopInstanceResponse {}
 
-message OpenSerialTerminalRequest {
+message OpenSerialConsoleRequest {
   string instance_id = 1;
 }
 
-message OpenSerialTerminalResponse {
+message OpenSerialConsoleResponse {
   int32 port = 1;
 }

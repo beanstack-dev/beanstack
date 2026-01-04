@@ -40,7 +40,7 @@ GRPC localhost:4545/agent.InstanceService/StartInstance
 
 ###
 
-GRPC 192.168.2.44:4545/agent.InstanceService/OpenTerminal
+GRPC 192.168.2.44:4545/agent.InstanceService/OpenSerialConsole
 
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"

@@ -195,7 +195,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	return nil
 }
 
-func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *northbound.OpenSerialTerminalRequest) (*northbound.OpenSerialTerminalResponse, error) {
+func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *northbound.OpenSerialConsoleRequest) (*northbound.OpenSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -222,7 +222,7 @@ func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *nor
 
 	agentClient := agent.NewInstanceServiceClient(conn)
 
-	agentResponse, err := agentClient.OpenSerialTerminal(ctx, &agent.OpenSerialTerminalRequest{})
+	agentResponse, err := agentClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
 	}
@@ -232,7 +232,7 @@ func (s *InstanceServiceServer) OpenSerialTerminal(ctx context.Context, req *nor
 		return nil, fmt.Errorf("replacing port in address: %w", err)
 	}
 
-	return &northbound.OpenSerialTerminalResponse{
+	return &northbound.OpenSerialConsoleResponse{
 		Address: terminalAddress,
 	}, nil
 }
