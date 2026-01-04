@@ -71,7 +71,7 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 						fmt.Sprintf("--instance-id=%s", instanceId),
 						"--agent-terminal-api=" + o.terminalServerAgentApi,
 						"--terminal-socket-path=" + instanceSocketPath,
-						"--idle-timeout=5",
+						"--idle-timeout=0",
 					},
 				},
 			}),
