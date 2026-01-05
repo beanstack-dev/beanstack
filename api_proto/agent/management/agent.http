@@ -18,7 +18,7 @@ runcmd:
     request.variables.set('ciMeta', JSON.stringify(ciMeta))
 %}
 
-GRPC beansnack:4545/agent.InstanceService/CreateInstance
+GRPC beansnack:4545/agent.InstanceService/ReconcileInstance
 
 {
   "instance_id": "{{id}}",
@@ -40,23 +40,8 @@ GRPC beansnack:4545/agent.InstanceService/CreateInstance
   "cloud_init": {
     "meta": {{ciMeta}},
     "user": {{ciUser}}
-  }
-}
-
-###
-
-GRPC beansnack:4545/agent.InstanceService/StopInstance
-
-{
-  "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
-}
-
-###
-
-GRPC beansnack:4545/agent.InstanceService/StartInstance
-
-{
-  "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
+  },
+  "state": "Running"
 }
 
 ###
