@@ -12,6 +12,7 @@ type Context interface {
 	Networks() repositories.NetworkRepository
 	Vnis() repositories.VniRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository
+	InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository
 
 	SaveChanges(ctx context.Context) error
 }

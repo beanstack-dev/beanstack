@@ -18,6 +18,7 @@ const (
 	networksType
 	vnisType
 	networkAdaptersType
+	instanceReconciliationStatesType
 )
 
 type Context struct {
@@ -25,12 +26,13 @@ type Context struct {
 	changeTracker *change.Tracker
 	commitErr     error
 
-	nodes           *rqlite.NodeRepository
-	instances       *rqlite.InstanceRepository
-	volumes         *rqlite.VolumeRepository
-	networks        *rqlite.NetworkRepository
-	vnis            *rqlite.VniRepository
-	networkAdapters *rqlite.NetworkAdapterRepository
+	nodes                        *rqlite.NodeRepository
+	instances                    *rqlite.InstanceRepository
+	volumes                      *rqlite.VolumeRepository
+	networks                     *rqlite.NetworkRepository
+	vnis                         *rqlite.VniRepository
+	networkAdapters              *rqlite.NetworkAdapterRepository
+	instanceReconciliationStates *rqlite.InstanceReconciliationStateRespository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -86,6 +88,14 @@ func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 	}
 
 	return t.networkAdapters
+}
+
+func (t *Context) InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository {
+	if t.instanceReconciliationStates == nil {
+		t.instanceReconciliationStates = rqlite.NewRqliteInstanceReconciliationStateRepository(t.client, t.changeTracker, instanceReconciliationStatesType)
+	}
+
+	return t.instanceReconciliationStates
 }
 
 func (t *Context) SaveChanges(ctx context.Context) error {
