@@ -19,22 +19,27 @@ type Volume struct {
 	Base
 	change.List[VolumeChange]
 
+	serial string
+
 	attachedInstanceId *uuid.UUID
 	sizeBytes          uint64
 }
 
 func NewVolume(
 	id uuid.UUID,
+	serial string,
 	sizeBytes uint64,
 ) *Volume {
 	return &Volume{
 		Base:      NewBaseWithId(id),
 		List:      change.NewChanges[VolumeChange](),
+		serial:    serial,
 		sizeBytes: sizeBytes,
 	}
 }
 
 func NewVolumeFromDB(
+	serial string,
 	attachedInstanceId *uuid.UUID,
 	sizeBytes uint64,
 	base Base,
@@ -42,9 +47,14 @@ func NewVolumeFromDB(
 	return &Volume{
 		Base:               base,
 		List:               change.NewChanges[VolumeChange](),
+		serial:             serial,
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          sizeBytes,
 	}
+}
+
+func (v *Volume) GetSerial() string {
+	return v.serial
 }
 
 func (v *Volume) GetAttachedInstanceId() *uuid.UUID {

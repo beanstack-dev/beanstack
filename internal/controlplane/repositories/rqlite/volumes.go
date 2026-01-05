@@ -18,6 +18,7 @@ import (
 
 type volume struct {
 	base
+	serial             string
 	attachedInstanceId *string
 	sizeBytes          uint64
 }
@@ -31,6 +32,8 @@ func scanVolume(values []any) (*volume, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
+
+	serial := values[idx.Next()].(string)
 
 	attachedInstanceValue := values[idx.Next()]
 	var attachedInstanceId *string
@@ -48,6 +51,7 @@ func scanVolume(values []any) (*volume, error) {
 			id:      id,
 			version: int(version),
 		},
+		serial:             serial,
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          uint64(sizeBytes),
 	}, nil
@@ -61,6 +65,7 @@ func mapVolume(v *repositories.Volume) *volume {
 
 	return &volume{
 		base:               mapBase(v.Base),
+		serial:             v.GetSerial(),
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          v.GetSizeBytes(),
 	}
@@ -73,6 +78,7 @@ func (v *volume) Map() *repositories.Volume {
 	}
 
 	return repositories.NewVolumeFromDB(
+		v.serial,
 		attachedInstanceId,
 		v.sizeBytes,
 		v.MapBase(),
@@ -97,6 +103,7 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 	s := sqlbuilder.Select(
 		"id",
 		"version",
+		"serial",
 		"attached_instance_id",
 		"size_bytes",
 	).From("volumes")
@@ -171,12 +178,14 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	s.Cols(
 		"id",
 		"version",
+		"serial",
 		"attached_instance_id",
 		"size_bytes",
 	)
 	s.Values(
 		mapped.id,
 		1,
+		mapped.serial,
 		mapped.attachedInstanceId,
 		mapped.sizeBytes,
 	)
