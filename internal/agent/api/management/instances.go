@@ -13,6 +13,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"time"
 
 	proto "beanstack/api/agent/management"
 
@@ -201,5 +202,8 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *prot
 
 	case <-ctx.Done():
 		return nil, ctx.Err()
+
+	case <-time.After(time.Second * 5):
+		return nil, fmt.Errorf("starting terminal server timed out")
 	}
 }
