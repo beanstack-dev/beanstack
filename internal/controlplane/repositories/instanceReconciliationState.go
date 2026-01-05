@@ -35,6 +35,10 @@ func (i *InstanceReconciliationState) GetLastReconciledVersion() any {
 	return i.lastReconciledVersion
 }
 
+func (i *InstanceReconciliationState) SetLastReconciledVersion(lastReconciledVersion any) {
+	i.lastReconciledVersion = lastReconciledVersion
+}
+
 type InstanceReconciliationStateFilter struct {
 	instanceId *uuid.UUID
 }

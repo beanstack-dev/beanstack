@@ -137,6 +137,41 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("calling agent: %w", err)
 	}
 
+	err = r.updateReconciliationState(ctx, instance)
+	if err != nil {
+		return fmt.Errorf("updating instance reconciliation state: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) updateReconciliationState(ctx context.Context, instance *repositories.Instance) error {
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	instanceReconciliationStateFilter := repositories.NewInstanceReconciliationStateFilter().WithInstanceId(instance.GetId())
+	instanceReconciliationState, err := dbContext.InstanceReconciliationStates().FirstOrNil(ctx, instanceReconciliationStateFilter)
+	if err != nil {
+		return fmt.Errorf("getting instance reconciliation state: %w", err)
+	}
+
+	if instanceReconciliationState == nil {
+		instanceReconciliationState = repositories.NewInstanceReconciliationState(
+			instance.GetId(),
+			instance.GetVersion(),
+		)
+	} else {
+		instanceReconciliationState.SetLastReconciledVersion(instance.GetVersion())
+	}
+
+	dbContext.InstanceReconciliationStates().Upsert(instanceReconciliationState)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
 	return nil
 }
 
