@@ -13,23 +13,26 @@ type NetworkAdapter struct {
 	instanceId uuid.UUID
 	networkId  uuid.UUID
 	macAddress string
+	networkVni uint32
 }
 
-func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID, macAddress string) *NetworkAdapter {
+func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID, macAddress string, networkVni uint32) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       NewBase(),
 		instanceId: instanceId,
 		networkId:  networkId,
 		macAddress: macAddress,
+		networkVni: networkVni,
 	}
 }
 
-func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string) *NetworkAdapter {
+func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string, networkVni uint32) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       base,
 		instanceId: instanceId,
 		networkId:  networkId,
 		macAddress: macAddress,
+		networkVni: networkVni,
 	}
 }
 
@@ -43,6 +46,10 @@ func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
 
 func (a *NetworkAdapter) GetMacAddress() string {
 	return a.macAddress
+}
+
+func (a *NetworkAdapter) GetNetworkVni() uint32 {
+	return a.networkVni
 }
 
 type NetworkAdapterFilter struct {
