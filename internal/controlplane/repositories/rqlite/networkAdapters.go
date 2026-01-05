@@ -159,6 +159,40 @@ func (r *NetworkAdapterRepository) Find(ctx context.Context, id uuid.UUID) (*rep
 	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithId(id))
 }
 
+func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositories.NetworkAdapterFilter) ([]*repositories.NetworkAdapter, error) {
+	s := r.selectQuery(filter)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	var adapters []*repositories.NetworkAdapter
+	for _, values := range result.Values {
+		n, err := scanNetworkAdapter(values)
+		if err != nil {
+			return nil, fmt.Errorf("scanning network adapter: %w", err)
+		}
+
+		adapters = append(adapters, n.Map())
+	}
+
+	return adapters, nil
+}
+
 func (r *NetworkAdapterRepository) Insert(networkAdapter *repositories.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, networkAdapter))
 }

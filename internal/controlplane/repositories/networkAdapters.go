@@ -108,6 +108,7 @@ type NetworkAdapterRepository interface {
 	Any(ctx context.Context, filter *NetworkAdapterFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
 	First(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
+	List(ctx context.Context, filter *NetworkAdapterFilter) ([]*NetworkAdapter, error)
 	Insert(networkAdapter *NetworkAdapter)
 	Delete(networkAdapter *NetworkAdapter)
 }
