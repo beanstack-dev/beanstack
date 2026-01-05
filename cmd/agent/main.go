@@ -3,6 +3,7 @@ package main
 import (
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
+	"beanstack/internal/agent/api/qemu"
 	"beanstack/internal/agent/api/terminal"
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
@@ -98,10 +99,15 @@ func main() {
 		logging.Logger.Panicf("failed to start terminal grpc server: %s", err)
 	}
 
-	/*err = qemu.StartGrpc(ctx, dp, config.C.Server.QemuApi)
+	qemuListener, err := network.ListenerForUrl(config.C.Server.QemuApi)
+	if err != nil {
+		logging.Logger.Panicf("failed to create listener: %s", err)
+	}
+
+	err = qemu.StartGrpc(ctx, dp, qemuListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start qemu grpc server: %s", err)
-	}*/
+	}
 
 	if config.C.Metrics.Address != "" {
 		metrics.StartMetricsServer(config.C.Metrics.Address)
