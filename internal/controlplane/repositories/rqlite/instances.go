@@ -22,6 +22,9 @@ type instance struct {
 	nodeId            string
 	reservationStatus string
 
+	imageUrl  string
+	imageHash string
+
 	nodePool        string
 	arch            string
 	schedulingGroup string
@@ -47,6 +50,9 @@ func scanInstance(values []any) (*instance, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
+
+	imageUrl := values[idx.GetAndIncrement()]
+	imageHash := values[idx.GetAndIncrement()]
 
 	nodeId := values[idx.GetAndIncrement()].(string)
 	reservationStatus := values[idx.GetAndIncrement()].(string)
@@ -81,6 +87,8 @@ func scanInstance(values []any) (*instance, error) {
 			id:      id,
 			version: int(version),
 		},
+		imageUrl:               imageUrl.(string),
+		imageHash:              imageHash.(string),
 		nodeId:                 nodeId,
 		reservationStatus:      reservationStatus,
 		nodePool:               nodePool,
@@ -109,6 +117,8 @@ func mapInstance(i *repositories.Instance) *instance {
 		base:                   mapBase(i.Base),
 		nodeId:                 i.GetNodeId().String(),
 		reservationStatus:      i.GetReservationStatus(),
+		imageUrl:               i.GetImageUrl(),
+		imageHash:              i.GetImageHash(),
 		nodePool:               i.GetNodePool(),
 		arch:                   i.GetArch(),
 		schedulingGroup:        i.GetSchedulingGroup(),
@@ -133,6 +143,8 @@ func (i *instance) Map() *repositories.Instance {
 	return repositories.NewInstanceFromDb(
 		uuid.MustParse(i.nodeId),
 		i.reservationStatus,
+		i.imageUrl,
+		i.imageHash,
 		i.nodePool,
 		i.arch,
 		i.schedulingGroup,
@@ -168,6 +180,8 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"version",
 		"node_id",
 		"reservation_status",
+		"image_url",
+		"image_hash",
 		"node_pool",
 		"arch",
 		"scheduling_group",
@@ -257,6 +271,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"version",
 		"node_id",
 		"reservation_status",
+		"image_url",
+		"image_hash",
 		"node_pool",
 		"arch",
 		"scheduling_group",
@@ -274,6 +290,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		1,
 		mapped.nodeId,
 		mapped.reservationStatus,
+		mapped.imageUrl,
+		mapped.imageHash,
 		mapped.nodePool,
 		mapped.arch,
 		mapped.schedulingGroup,

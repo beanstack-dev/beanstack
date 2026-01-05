@@ -22,6 +22,9 @@ type Instance struct {
 	nodeId            uuid.UUID
 	reservationStatus string
 
+	imageUrl  string
+	imageHash string
+
 	nodePool        string
 	arch            string
 	schedulingGroup string
@@ -41,6 +44,8 @@ type Instance struct {
 func NewInstance(
 	id uuid.UUID,
 	nodeId uuid.UUID,
+	imageUrl string,
+	imageHash string,
 	nodePool string,
 	arch string,
 	schedulingGroup string,
@@ -58,6 +63,8 @@ func NewInstance(
 		List:                   change.NewChanges[InstanceChange](),
 		nodeId:                 nodeId,
 		reservationStatus:      "pending",
+		imageUrl:               imageUrl,
+		imageHash:              imageHash,
 		nodePool:               nodePool,
 		arch:                   arch,
 		schedulingGroup:        schedulingGroup,
@@ -75,6 +82,8 @@ func NewInstance(
 func NewInstanceFromDb(
 	nodeId uuid.UUID,
 	reservationStatus string,
+	imageUrl string,
+	imageHash string,
 	nodePool string,
 	arch string,
 	schedulingGroup string,
@@ -93,6 +102,8 @@ func NewInstanceFromDb(
 		List:                   change.NewChanges[InstanceChange](),
 		nodeId:                 nodeId,
 		reservationStatus:      reservationStatus,
+		imageUrl:               imageUrl,
+		imageHash:              imageHash,
 		nodePool:               nodePool,
 		arch:                   arch,
 		schedulingGroup:        schedulingGroup,
@@ -122,6 +133,14 @@ func (i *Instance) SetReservationStatus(reservationStatus string) {
 
 	i.reservationStatus = reservationStatus
 	i.TrackChange(InstanceReservationStatusChange)
+}
+
+func (i *Instance) GetImageUrl() string {
+	return i.imageUrl
+}
+
+func (i *Instance) GetImageHash() string {
+	return i.imageHash
 }
 
 func (i *Instance) GetNodePool() string {
