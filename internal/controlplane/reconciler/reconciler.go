@@ -101,6 +101,21 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
+	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithAttachedInstanceId(id))
+	if err != nil {
+		return fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	volumeInfos := make([]*agent.VolumeInfo, 0, len(volumes))
+	for _, volume := range volumes {
+		volumeInfos = append(volumeInfos, &agent.VolumeInfo{
+			Id:     volume.GetId().String(),
+			Serial: volume.GetSerial(),
+			Pool:   "dev",
+			Name:   volume.GetId().String(),
+		})
+	}
+
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {
 		return fmt.Errorf("getting node: %w", err)
@@ -126,6 +141,7 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 			DiskBytes: instance.GetDiskBytes(),
 		},
 		Networks: networkInfos,
+		Volumes:  volumeInfos,
 		CloudInit: &types.CloudInitData{
 			Vendor:  instance.GetCloudInitVendorData(),
 			Meta:    instance.GetCloudInitMetaData(),

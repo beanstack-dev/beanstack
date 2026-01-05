@@ -38,23 +38,23 @@ message ReconcileInstanceRequest {
   ImageInfo image_info = 3;
   MachineSpec machine_spec = 4;
   repeated NetworkInfo networks = 5;
-  CloudInitData cloud_init = 6;
+  repeated VolumeInfo volumes = 6;
+  CloudInitData cloud_init = 7;
 }
 
 message ReconcileInstanceResponse{
 }
 
-message CreateInstanceRequest {
-  string instance_id = 1;
-  ImageInfo image_info = 2;
-  MachineSpec machine_spec = 3;
-  repeated NetworkInfo networks = 4;
-  CloudInitData cloud_init = 5;
-}
-
 message NetworkInfo {
   uint32 vni = 1;
   string mac_address = 2;
+}
+
+message VolumeInfo {
+  string id = 1;
+  string serial = 2;
+  string pool = 3;
+  string name = 4;
 }
 
 message OpenSerialConsoleRequest {

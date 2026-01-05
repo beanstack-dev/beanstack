@@ -6,6 +6,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/images"
+	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -104,6 +105,20 @@ loop:
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
+	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithInstanceId(instance.GetId()))
+	if err != nil {
+		return fmt.Errorf("querying volumes: %w", err)
+	}
+
+	volumes := make([]*qemu.VolumeInfo, 0, len(volumeModels))
+	for _, model := range volumeModels {
+		volumes = append(volumes, &qemu.VolumeInfo{
+			Serial: model.GetSerial(),
+			Pool:   model.GetRdbPool(),
+			Name:   model.GetRdbName(),
+		})
+	}
+
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(instance.GetNetworkOrder()))
 
 	for _, adapterId := range instance.GetNetworkOrder() {
@@ -158,6 +173,7 @@ loop:
 		},
 		ImageId:  instance.GetImageHash(),
 		Networks: networkAdapters,
+		Volumes:  volumes,
 		State:    string(instance.GetState()),
 		CloudInit: &types.CloudInitData{
 			Meta:    instance.GetCloudInitMetaData(),

@@ -15,14 +15,21 @@ message ReconcileVMRequest {
   MachineSpec spec = 2;
   string image_id = 3;
   repeated NetworkAdapterInfo networks = 4;
-  string state = 5;
-  CloudInitData cloud_init = 6;
+  repeated VolumeInfo volumes = 5;
+  string state = 6;
+  CloudInitData cloud_init = 7;
 }
 
 message NetworkAdapterInfo {
   string adapter_name = 1;
   string mac_address = 2;
   string bridge_name = 3;
+}
+
+message VolumeInfo {
+  string serial = 1;
+  string pool = 2;
+  string name = 3;
 }
 
 message ReconcileVMResponse {}

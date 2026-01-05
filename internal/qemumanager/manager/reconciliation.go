@@ -21,6 +21,7 @@ type ReconcileInstanceRequest struct {
 	DiskBytes uint64
 	ImageHash string
 	Networks  []ReconcileInstanceRequestNetwork
+	Volumes   []ReconcileInstanceRequestVolume
 	State     types.InstanceState
 
 	CloudInitMeta    string
@@ -33,6 +34,12 @@ type ReconcileInstanceRequestNetwork struct {
 	AdapterName string
 	MacAddress  net.HardwareAddr
 	BridgeName  string
+}
+
+type ReconcileInstanceRequestVolume struct {
+	Serial string
+	Pool   string
+	Name   string
 }
 
 func (o *manager) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
@@ -206,6 +213,11 @@ func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest
 		networkInterfaces = append(networkInterfaces, driver.NewTapNetworkInterface(network.AdapterName, network.MacAddress))
 	}
 
+	volumes := make([]driver.Volume, 0, len(request.Volumes))
+	for _, volume := range request.Volumes {
+		volumes = append(volumes, driver.NewCephVolume(volume.Serial, volume.Pool, volume.Name))
+	}
+
 	machineConfig := driver.MachineConfiguration{
 		Id:                 request.Id,
 		StorageDirectory:   path.Join(o.instanceStorageDirectory, request.Id.String()),
@@ -217,7 +229,7 @@ func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest
 		MemorySize:         request.RamBytes,
 		DiskSize:           request.DiskBytes,
 		NetworkInterfaces:  networkInterfaces,
-		Volumes:            nil,
+		Volumes:            volumes,
 		CloudInit: driver.CloudInitData{
 			Meta:    request.CloudInitMeta,
 			Network: request.CloudInitNetwork,

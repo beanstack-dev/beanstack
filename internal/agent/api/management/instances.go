@@ -89,6 +89,11 @@ func (s *InstanceServiceServer) createInstance(ctx context.Context, dbContext db
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
 	}
 
+	for _, volumeInfo := range req.GetVolumes() {
+		volume := repositories.NewVolume(uuid.MustParse(volumeInfo.GetId()), instanceId, volumeInfo.GetSerial(), volumeInfo.GetPool(), volumeInfo.GetName())
+		dbContext.Volumes().Insert(volume)
+	}
+
 	instance := repositories.NewInstance(
 		instanceId,
 		req.GetMachineSpec().GetCpuCores(),

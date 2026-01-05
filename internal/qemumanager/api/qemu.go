@@ -34,6 +34,15 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		})
 	}
 
+	volumes := make([]manager.ReconcileInstanceRequestVolume, 0, len(req.Volumes))
+	for _, volume := range req.Volumes {
+		volumes = append(volumes, manager.ReconcileInstanceRequestVolume{
+			Serial: volume.GetSerial(),
+			Pool:   volume.GetPool(),
+			Name:   volume.GetName(),
+		})
+	}
+
 	err := manager.Instance.ScheduleInstance(manager.ReconcileInstanceRequest{
 		Id:               uuid.MustParse(req.GetId()),
 		CpuCores:         req.GetSpec().GetCpuCores(),
@@ -41,6 +50,7 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		DiskBytes:        req.GetSpec().GetDiskBytes(),
 		ImageHash:        req.GetImageId(),
 		Networks:         networks,
+		Volumes:          volumes,
 		State:            types.InstanceState(req.GetState()),
 		CloudInitMeta:    req.GetCloudInit().GetMeta(),
 		CloudInitNetwork: req.GetCloudInit().GetNetwork(),

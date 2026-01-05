@@ -25,8 +25,9 @@ type ReconcileVMRequest struct {
 	Spec          *types.MachineSpec     `protobuf:"bytes,2,opt,name=spec,proto3" json:"spec,omitempty"`
 	ImageId       string                 `protobuf:"bytes,3,opt,name=image_id,json=imageId,proto3" json:"image_id,omitempty"`
 	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
-	State         string                 `protobuf:"bytes,5,opt,name=state,proto3" json:"state,omitempty"`
-	CloudInit     *types.CloudInitData   `protobuf:"bytes,6,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	Volumes       []*VolumeInfo          `protobuf:"bytes,5,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	State         string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -85,6 +86,13 @@ func (x *ReconcileVMRequest) GetImageId() string {
 func (x *ReconcileVMRequest) GetNetworks() []*NetworkAdapterInfo {
 	if x != nil {
 		return x.Networks
+	}
+	return nil
+}
+
+func (x *ReconcileVMRequest) GetVolumes() []*VolumeInfo {
+	if x != nil {
+		return x.Volumes
 	}
 	return nil
 }
@@ -163,6 +171,66 @@ func (x *NetworkAdapterInfo) GetBridgeName() string {
 	return ""
 }
 
+type VolumeInfo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Serial        string                 `protobuf:"bytes,1,opt,name=serial,proto3" json:"serial,omitempty"`
+	Pool          string                 `protobuf:"bytes,2,opt,name=pool,proto3" json:"pool,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VolumeInfo) Reset() {
+	*x = VolumeInfo{}
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VolumeInfo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VolumeInfo) ProtoMessage() {}
+
+func (x *VolumeInfo) ProtoReflect() protoreflect.Message {
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VolumeInfo.ProtoReflect.Descriptor instead.
+func (*VolumeInfo) Descriptor() ([]byte, []int) {
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *VolumeInfo) GetSerial() string {
+	if x != nil {
+		return x.Serial
+	}
+	return ""
+}
+
+func (x *VolumeInfo) GetPool() string {
+	if x != nil {
+		return x.Pool
+	}
+	return ""
+}
+
+func (x *VolumeInfo) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type ReconcileVMResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -171,7 +239,7 @@ type ReconcileVMResponse struct {
 
 func (x *ReconcileVMResponse) Reset() {
 	*x = ReconcileVMResponse{}
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -183,7 +251,7 @@ func (x *ReconcileVMResponse) String() string {
 func (*ReconcileVMResponse) ProtoMessage() {}
 
 func (x *ReconcileVMResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[2]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -196,7 +264,7 @@ func (x *ReconcileVMResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileVMResponse.ProtoReflect.Descriptor instead.
 func (*ReconcileVMResponse) Descriptor() ([]byte, []int) {
-	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{2}
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{3}
 }
 
 type StartTerminalServerRequest struct {
@@ -208,7 +276,7 @@ type StartTerminalServerRequest struct {
 
 func (x *StartTerminalServerRequest) Reset() {
 	*x = StartTerminalServerRequest{}
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -220,7 +288,7 @@ func (x *StartTerminalServerRequest) String() string {
 func (*StartTerminalServerRequest) ProtoMessage() {}
 
 func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[3]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -233,7 +301,7 @@ func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTerminalServerRequest.ProtoReflect.Descriptor instead.
 func (*StartTerminalServerRequest) Descriptor() ([]byte, []int) {
-	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{3}
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *StartTerminalServerRequest) GetInstanceId() string {
@@ -251,7 +319,7 @@ type StartTerminalServerResponse struct {
 
 func (x *StartTerminalServerResponse) Reset() {
 	*x = StartTerminalServerResponse{}
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[4]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -263,7 +331,7 @@ func (x *StartTerminalServerResponse) String() string {
 func (*StartTerminalServerResponse) ProtoMessage() {}
 
 func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_qemumanager_qemumanager_proto_msgTypes[4]
+	mi := &file_qemumanager_qemumanager_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -276,28 +344,34 @@ func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTerminalServerResponse.ProtoReflect.Descriptor instead.
 func (*StartTerminalServerResponse) Descriptor() ([]byte, []int) {
-	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{4}
+	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{5}
 }
 
 var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\n" +
-	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xe3\x01\n" +
+	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\x96\x02\n" +
 	"\x12ReconcileVMRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12\x19\n" +
 	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12;\n" +
-	"\bnetworks\x18\x04 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x12\x14\n" +
-	"\x05state\x18\x05 \x01(\tR\x05state\x12-\n" +
+	"\bnetworks\x18\x04 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x121\n" +
+	"\avolumes\x18\x05 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\x12\x14\n" +
+	"\x05state\x18\x06 \x01(\tR\x05state\x12-\n" +
 	"\n" +
-	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
+	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
 	"macAddress\x12\x1f\n" +
 	"\vbridge_name\x18\x03 \x01(\tR\n" +
-	"bridgeName\"\x15\n" +
+	"bridgeName\"L\n" +
+	"\n" +
+	"VolumeInfo\x12\x16\n" +
+	"\x06serial\x18\x01 \x01(\tR\x06serial\x12\x12\n" +
+	"\x04pool\x18\x02 \x01(\tR\x04pool\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\"\x15\n" +
 	"\x13ReconcileVMResponse\"=\n" +
 	"\x1aStartTerminalServerRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
@@ -319,29 +393,31 @@ func file_qemumanager_qemumanager_proto_rawDescGZIP() []byte {
 	return file_qemumanager_qemumanager_proto_rawDescData
 }
 
-var file_qemumanager_qemumanager_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_qemumanager_qemumanager_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_qemumanager_qemumanager_proto_goTypes = []any{
 	(*ReconcileVMRequest)(nil),          // 0: qemumanager.ReconcileVMRequest
 	(*NetworkAdapterInfo)(nil),          // 1: qemumanager.NetworkAdapterInfo
-	(*ReconcileVMResponse)(nil),         // 2: qemumanager.ReconcileVMResponse
-	(*StartTerminalServerRequest)(nil),  // 3: qemumanager.StartTerminalServerRequest
-	(*StartTerminalServerResponse)(nil), // 4: qemumanager.StartTerminalServerResponse
-	(*types.MachineSpec)(nil),           // 5: MachineSpec
-	(*types.CloudInitData)(nil),         // 6: CloudInitData
+	(*VolumeInfo)(nil),                  // 2: qemumanager.VolumeInfo
+	(*ReconcileVMResponse)(nil),         // 3: qemumanager.ReconcileVMResponse
+	(*StartTerminalServerRequest)(nil),  // 4: qemumanager.StartTerminalServerRequest
+	(*StartTerminalServerResponse)(nil), // 5: qemumanager.StartTerminalServerResponse
+	(*types.MachineSpec)(nil),           // 6: MachineSpec
+	(*types.CloudInitData)(nil),         // 7: CloudInitData
 }
 var file_qemumanager_qemumanager_proto_depIdxs = []int32{
-	5, // 0: qemumanager.ReconcileVMRequest.spec:type_name -> MachineSpec
+	6, // 0: qemumanager.ReconcileVMRequest.spec:type_name -> MachineSpec
 	1, // 1: qemumanager.ReconcileVMRequest.networks:type_name -> qemumanager.NetworkAdapterInfo
-	6, // 2: qemumanager.ReconcileVMRequest.cloud_init:type_name -> CloudInitData
-	0, // 3: qemumanager.QemuService.ReconcileVM:input_type -> qemumanager.ReconcileVMRequest
-	3, // 4: qemumanager.QemuService.StartTerminalServer:input_type -> qemumanager.StartTerminalServerRequest
-	2, // 5: qemumanager.QemuService.ReconcileVM:output_type -> qemumanager.ReconcileVMResponse
-	4, // 6: qemumanager.QemuService.StartTerminalServer:output_type -> qemumanager.StartTerminalServerResponse
-	5, // [5:7] is the sub-list for method output_type
-	3, // [3:5] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	2, // 2: qemumanager.ReconcileVMRequest.volumes:type_name -> qemumanager.VolumeInfo
+	7, // 3: qemumanager.ReconcileVMRequest.cloud_init:type_name -> CloudInitData
+	0, // 4: qemumanager.QemuService.ReconcileVM:input_type -> qemumanager.ReconcileVMRequest
+	4, // 5: qemumanager.QemuService.StartTerminalServer:input_type -> qemumanager.StartTerminalServerRequest
+	3, // 6: qemumanager.QemuService.ReconcileVM:output_type -> qemumanager.ReconcileVMResponse
+	5, // 7: qemumanager.QemuService.StartTerminalServer:output_type -> qemumanager.StartTerminalServerResponse
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_qemumanager_qemumanager_proto_init() }
@@ -355,7 +431,7 @@ func file_qemumanager_qemumanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_qemumanager_qemumanager_proto_rawDesc), len(file_qemumanager_qemumanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
