@@ -18,6 +18,7 @@ type Config struct {
 	SocketPath                   string
 	ImageStorageDirectory        string
 	InstanceStorageDirectory     string
+	InstanceRuntimeDirectory     string
 	OvmfFirmwarePath             string
 	OvmfVarsPath                 string
 	VxlanSourceAddress           string
@@ -53,6 +54,10 @@ func setDefaults() error {
 
 	if C.InstanceStorageDirectory == "" {
 		return fmt.Errorf("InstanceStorageDirectory must be set")
+	}
+
+	if C.InstanceRuntimeDirectory == "" {
+		return fmt.Errorf("InstanceRuntimeDirectory must be set")
 	}
 
 	if C.ImageStorageDirectory == "" {

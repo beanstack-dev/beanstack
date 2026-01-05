@@ -208,7 +208,8 @@ func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest
 
 	machineConfig := driver.MachineConfiguration{
 		Id:                 request.Id,
-		StoragePath:        path.Join(o.instanceStorageDirectory, request.Id.String()),
+		StorageDirectory:   path.Join(o.instanceStorageDirectory, request.Id.String()),
+		RuntimeDirectory:   path.Join(o.instanceRuntimeDirectory, request.Id.String()),
 		ImageSourcePath:    path.Join(o.imageStorageDirectory, request.ImageHash+".qcow2"),
 		FirmwareSourcePath: o.ovmfFirmwarePath,
 		NvramSourcePath:    o.ovmfVarsPath,
@@ -226,6 +227,11 @@ func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest
 		VsockCid: 3,
 	}
 
+	err := os.MkdirAll(path.Join(o.instanceRuntimeDirectory, request.Id.String()), os.ModePerm)
+	if err != nil {
+		return nil, fmt.Errorf("creating instance runtime directory: %w", err)
+	}
+
 	o.mu.Lock()
 	defer o.mu.Unlock()
 
@@ -234,7 +240,7 @@ func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest
 		return d, nil
 	}
 
-	d, err := driver.New(o.qemuPath, machineConfig)
+	d, err = driver.New(o.qemuPath, machineConfig)
 	if err != nil {
 		return d, fmt.Errorf("creating driver: %w", err)
 	}
