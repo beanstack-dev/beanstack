@@ -44,6 +44,10 @@ func main() {
 		logging.Logger.Panicf("failed to setup database: %s", err)
 	}
 
+	setup.Reconciler(dc)
+
+	dp := dc.BuildProvider()
+
 	quorum.RunLeaderElector(ctx, dbConnection, func(isLeader bool) {
 		if isLeader {
 			logging.Logger.Info("elected as leader")
@@ -64,8 +68,6 @@ func main() {
 			}
 		}
 	})
-
-	dp := dc.BuildProvider()
 
 	northboundListener, err := network.ListenerForUrl(config.C.Server.Northbound)
 	if err != nil {

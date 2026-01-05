@@ -1,0 +1,113 @@
+package reconciler
+
+import (
+	agent "beanstack/api/agent/management"
+	"beanstack/api/types"
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+type Reconciler interface {
+	ReconcileVM(id uuid.UUID)
+}
+
+type reconciler struct {
+	dbFactory db.Factory
+}
+
+func New(
+	dbFactory db.Factory,
+) Reconciler {
+	return &reconciler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (r *reconciler) ReconcileVM(id uuid.UUID) {
+	go func() {
+		err := r.reconcileVm(context.TODO(), id)
+		if err != nil {
+			// TODO: proper logging and reporting to upstream
+			logging.Logger.Errorf("reconciling vm: %s", err)
+		}
+	}()
+}
+
+func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
+	logging.Logger.Infof("reconciling vm %s", id)
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		logging.Logger.Panicf("creating db context: %v", err)
+	}
+
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
+	if err != nil {
+		return fmt.Errorf("getting instance: %w", err)
+	}
+
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(id))
+	if err != nil {
+		return fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	networkOrder := instance.GetNetworkOrder()
+	networkInfos := make([]*agent.NetworkInfo, 0, len(adapters))
+
+	for _, networkId := range networkOrder {
+		for _, adapter := range adapters {
+			if adapter.GetNetworkId() != networkId {
+				continue
+			}
+
+			networkInfos = append(networkInfos, &agent.NetworkInfo{
+				Vni:        adapter.GetNetworkVni(),
+				MacAddress: adapter.GetMacAddress(),
+			})
+		}
+	}
+
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
+	if err != nil {
+		return fmt.Errorf("getting node: %w", err)
+	}
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewInstanceServiceClient(conn)
+
+	_, err = agentClient.ReconcileInstance(ctx, &agent.ReconcileInstanceRequest{
+		State:      agent.InstanceState_Running, // TODO: set this properly from a value from the db
+		InstanceId: instance.GetId().String(),
+		ImageInfo: &types.ImageInfo{
+			Url:    instance.GetImageUrl(),
+			Digest: instance.GetImageHash(),
+		},
+		MachineSpec: &types.MachineSpec{
+			CpuCores:  instance.GetCpuCount(),
+			RamBytes:  instance.GetRamBytes(),
+			DiskBytes: instance.GetDiskBytes(),
+		},
+		Networks: networkInfos,
+		CloudInit: &types.CloudInitData{
+			Vendor:  instance.GetCloudInitVendorData(),
+			Meta:    instance.GetCloudInitMetaData(),
+			User:    instance.GetCloudInitUserData(),
+			Network: instance.GetCloudInitNetworkConfig(),
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("calling agent: %w", err)
+	}
+
+	return nil
+}
