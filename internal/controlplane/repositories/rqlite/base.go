@@ -11,15 +11,23 @@ type base struct {
 	version int
 }
 
-func mapBase(b repositories.Base) base {
-	version := 0
-	if b.GetVersion() != nil {
-		version = b.GetVersion().(int)
+func mapVersion(version any) int {
+	if version != nil {
+		result, ok := version.(int)
+		if !ok {
+			panic("version is not an int")
+		}
+
+		return result
 	}
 
+	return 0
+}
+
+func mapBase(b repositories.Base) base {
 	return base{
 		id:      b.GetId().String(),
-		version: version,
+		version: mapVersion(b.GetVersion()),
 	}
 }
 
