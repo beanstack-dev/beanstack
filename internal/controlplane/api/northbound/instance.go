@@ -65,8 +65,9 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	agentClient := agent.NewInstanceServiceClient(conn)
 
-	_, err = agentClient.DeleteInstance(ctx, &agent.DeleteInstanceRequest{
+	_, err = agentClient.ReconcileInstance(ctx, &agent.ReconcileInstanceRequest{
 		InstanceId: req.InstanceId,
+		State:      agent.InstanceState_Stopped,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent: %w", err)
@@ -141,7 +142,8 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		})
 	}
 
-	_, err = agentClient.CreateInstance(ctx, &agent.CreateInstanceRequest{
+	_, err = agentClient.ReconcileInstance(ctx, &agent.ReconcileInstanceRequest{
+		State:       agent.InstanceState_Running,
 		InstanceId:  req.InstanceId,
 		ImageInfo:   req.GetImageInfo(),
 		MachineSpec: req.GetMachineSpec(),

@@ -118,10 +118,7 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	InstanceService_CreateInstance_FullMethodName    = "/agent.InstanceService/CreateInstance"
-	InstanceService_DeleteInstance_FullMethodName    = "/agent.InstanceService/DeleteInstance"
-	InstanceService_StartInstance_FullMethodName     = "/agent.InstanceService/StartInstance"
-	InstanceService_StopInstance_FullMethodName      = "/agent.InstanceService/StopInstance"
+	InstanceService_ReconcileInstance_FullMethodName = "/agent.InstanceService/ReconcileInstance"
 	InstanceService_OpenSerialConsole_FullMethodName = "/agent.InstanceService/OpenSerialConsole"
 )
 
@@ -129,10 +126,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InstanceServiceClient interface {
-	CreateInstance(ctx context.Context, in *CreateInstanceRequest, opts ...grpc.CallOption) (*CreateInstanceResponse, error)
-	DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error)
-	StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error)
-	StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error)
+	ReconcileInstance(ctx context.Context, in *ReconcileInstanceRequest, opts ...grpc.CallOption) (*ReconcileInstanceResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
 }
 
@@ -144,40 +138,10 @@ func NewInstanceServiceClient(cc grpc.ClientConnInterface) InstanceServiceClient
 	return &instanceServiceClient{cc}
 }
 
-func (c *instanceServiceClient) CreateInstance(ctx context.Context, in *CreateInstanceRequest, opts ...grpc.CallOption) (*CreateInstanceResponse, error) {
+func (c *instanceServiceClient) ReconcileInstance(ctx context.Context, in *ReconcileInstanceRequest, opts ...grpc.CallOption) (*ReconcileInstanceResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateInstanceResponse)
-	err := c.cc.Invoke(ctx, InstanceService_CreateInstance_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *instanceServiceClient) DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeleteInstanceResponse)
-	err := c.cc.Invoke(ctx, InstanceService_DeleteInstance_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *instanceServiceClient) StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StartInstanceResponse)
-	err := c.cc.Invoke(ctx, InstanceService_StartInstance_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *instanceServiceClient) StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StopInstanceResponse)
-	err := c.cc.Invoke(ctx, InstanceService_StopInstance_FullMethodName, in, out, cOpts...)
+	out := new(ReconcileInstanceResponse)
+	err := c.cc.Invoke(ctx, InstanceService_ReconcileInstance_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -198,10 +162,7 @@ func (c *instanceServiceClient) OpenSerialConsole(ctx context.Context, in *OpenS
 // All implementations must embed UnimplementedInstanceServiceServer
 // for forward compatibility.
 type InstanceServiceServer interface {
-	CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error)
-	DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error)
-	StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error)
-	StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error)
+	ReconcileInstance(context.Context, *ReconcileInstanceRequest) (*ReconcileInstanceResponse, error)
 	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
@@ -213,17 +174,8 @@ type InstanceServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedInstanceServiceServer struct{}
 
-func (UnimplementedInstanceServiceServer) CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateInstance not implemented")
-}
-func (UnimplementedInstanceServiceServer) DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteInstance not implemented")
-}
-func (UnimplementedInstanceServiceServer) StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StartInstance not implemented")
-}
-func (UnimplementedInstanceServiceServer) StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StopInstance not implemented")
+func (UnimplementedInstanceServiceServer) ReconcileInstance(context.Context, *ReconcileInstanceRequest) (*ReconcileInstanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReconcileInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
@@ -249,74 +201,20 @@ func RegisterInstanceServiceServer(s grpc.ServiceRegistrar, srv InstanceServiceS
 	s.RegisterService(&InstanceService_ServiceDesc, srv)
 }
 
-func _InstanceService_CreateInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateInstanceRequest)
+func _InstanceService_ReconcileInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconcileInstanceRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(InstanceServiceServer).CreateInstance(ctx, in)
+		return srv.(InstanceServiceServer).ReconcileInstance(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: InstanceService_CreateInstance_FullMethodName,
+		FullMethod: InstanceService_ReconcileInstance_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).CreateInstance(ctx, req.(*CreateInstanceRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _InstanceService_DeleteInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteInstanceRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(InstanceServiceServer).DeleteInstance(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: InstanceService_DeleteInstance_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).DeleteInstance(ctx, req.(*DeleteInstanceRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _InstanceService_StartInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StartInstanceRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(InstanceServiceServer).StartInstance(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: InstanceService_StartInstance_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).StartInstance(ctx, req.(*StartInstanceRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
-func _InstanceService_StopInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StopInstanceRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(InstanceServiceServer).StopInstance(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: InstanceService_StopInstance_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).StopInstance(ctx, req.(*StopInstanceRequest))
+		return srv.(InstanceServiceServer).ReconcileInstance(ctx, req.(*ReconcileInstanceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -347,20 +245,8 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*InstanceServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "CreateInstance",
-			Handler:    _InstanceService_CreateInstance_Handler,
-		},
-		{
-			MethodName: "DeleteInstance",
-			Handler:    _InstanceService_DeleteInstance_Handler,
-		},
-		{
-			MethodName: "StartInstance",
-			Handler:    _InstanceService_StartInstance_Handler,
-		},
-		{
-			MethodName: "StopInstance",
-			Handler:    _InstanceService_StopInstance_Handler,
+			MethodName: "ReconcileInstance",
+			Handler:    _InstanceService_ReconcileInstance_Handler,
 		},
 		{
 			MethodName: "OpenSerialConsole",

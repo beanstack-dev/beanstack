@@ -22,12 +22,26 @@ message JoinClusterResponse {
 }
 
 service InstanceService {
-  rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
-  rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
-  rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
-  rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
-
+  rpc ReconcileInstance(ReconcileInstanceRequest) returns (ReconcileInstanceResponse);
   rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
+}
+
+enum InstanceState {
+  Running = 0;
+  Stopped = 1;
+  Deleted = 2;
+}
+
+message ReconcileInstanceRequest {
+  InstanceState state = 1;
+  string instance_id = 2;
+  ImageInfo image_info = 3;
+  MachineSpec machine_spec = 4;
+  repeated NetworkInfo networks = 5;
+  CloudInitData cloud_init = 6;
+}
+
+message ReconcileInstanceResponse{
 }
 
 message CreateInstanceRequest {
@@ -42,26 +56,6 @@ message NetworkInfo {
   uint32 vni = 1;
   string mac_address = 2;
 }
-
-message CreateInstanceResponse {}
-
-message DeleteInstanceRequest {
-  string instance_id = 1;
-}
-
-message DeleteInstanceResponse {}
-
-message StartInstanceRequest {
-  string instance_id = 1;
-}
-
-message StartInstanceResponse {}
-
-message StopInstanceRequest {
-  string instance_id = 1;
-}
-
-message StopInstanceResponse {}
 
 message OpenSerialConsoleRequest {
   string instance_id = 1;

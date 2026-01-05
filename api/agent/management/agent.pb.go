@@ -19,6 +19,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type InstanceState int32
+
+const (
+	InstanceState_Running InstanceState = 0
+	InstanceState_Stopped InstanceState = 1
+	InstanceState_Deleted InstanceState = 2
+)
+
+// Enum value maps for InstanceState.
+var (
+	InstanceState_name = map[int32]string{
+		0: "Running",
+		1: "Stopped",
+		2: "Deleted",
+	}
+	InstanceState_value = map[string]int32{
+		"Running": 0,
+		"Stopped": 1,
+		"Deleted": 2,
+	}
+)
+
+func (x InstanceState) Enum() *InstanceState {
+	p := new(InstanceState)
+	*p = x
+	return p
+}
+
+func (x InstanceState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (InstanceState) Descriptor() protoreflect.EnumDescriptor {
+	return file_agent_management_agent_proto_enumTypes[0].Descriptor()
+}
+
+func (InstanceState) Type() protoreflect.EnumType {
+	return &file_agent_management_agent_proto_enumTypes[0]
+}
+
+func (x InstanceState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use InstanceState.Descriptor instead.
+func (InstanceState) EnumDescriptor() ([]byte, []int) {
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{0}
+}
+
 type JoinClusterRequest struct {
 	state               protoimpl.MessageState `protogen:"open.v1"`
 	ControlPlaneAddress string                 `protobuf:"bytes,1,opt,name=control_plane_address,json=controlPlaneAddress,proto3" json:"control_plane_address,omitempty"`
@@ -123,6 +172,126 @@ func (x *JoinClusterResponse) GetArch() string {
 	return ""
 }
 
+type ReconcileInstanceRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	State         InstanceState          `protobuf:"varint,1,opt,name=state,proto3,enum=agent.InstanceState" json:"state,omitempty"`
+	InstanceId    string                 `protobuf:"bytes,2,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	ImageInfo     *types.ImageInfo       `protobuf:"bytes,3,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
+	MachineSpec   *types.MachineSpec     `protobuf:"bytes,4,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	Networks      []*NetworkInfo         `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,6,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconcileInstanceRequest) Reset() {
+	*x = ReconcileInstanceRequest{}
+	mi := &file_agent_management_agent_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconcileInstanceRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconcileInstanceRequest) ProtoMessage() {}
+
+func (x *ReconcileInstanceRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_agent_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconcileInstanceRequest.ProtoReflect.Descriptor instead.
+func (*ReconcileInstanceRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ReconcileInstanceRequest) GetState() InstanceState {
+	if x != nil {
+		return x.State
+	}
+	return InstanceState_Running
+}
+
+func (x *ReconcileInstanceRequest) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *ReconcileInstanceRequest) GetImageInfo() *types.ImageInfo {
+	if x != nil {
+		return x.ImageInfo
+	}
+	return nil
+}
+
+func (x *ReconcileInstanceRequest) GetMachineSpec() *types.MachineSpec {
+	if x != nil {
+		return x.MachineSpec
+	}
+	return nil
+}
+
+func (x *ReconcileInstanceRequest) GetNetworks() []*NetworkInfo {
+	if x != nil {
+		return x.Networks
+	}
+	return nil
+}
+
+func (x *ReconcileInstanceRequest) GetCloudInit() *types.CloudInitData {
+	if x != nil {
+		return x.CloudInit
+	}
+	return nil
+}
+
+type ReconcileInstanceResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ReconcileInstanceResponse) Reset() {
+	*x = ReconcileInstanceResponse{}
+	mi := &file_agent_management_agent_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ReconcileInstanceResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ReconcileInstanceResponse) ProtoMessage() {}
+
+func (x *ReconcileInstanceResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_agent_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ReconcileInstanceResponse.ProtoReflect.Descriptor instead.
+func (*ReconcileInstanceResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{3}
+}
+
 type CreateInstanceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
@@ -136,7 +305,7 @@ type CreateInstanceRequest struct {
 
 func (x *CreateInstanceRequest) Reset() {
 	*x = CreateInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[2]
+	mi := &file_agent_management_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -148,7 +317,7 @@ func (x *CreateInstanceRequest) String() string {
 func (*CreateInstanceRequest) ProtoMessage() {}
 
 func (x *CreateInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[2]
+	mi := &file_agent_management_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -161,7 +330,7 @@ func (x *CreateInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInstanceRequest.ProtoReflect.Descriptor instead.
 func (*CreateInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{2}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateInstanceRequest) GetInstanceId() string {
@@ -209,7 +378,7 @@ type NetworkInfo struct {
 
 func (x *NetworkInfo) Reset() {
 	*x = NetworkInfo{}
-	mi := &file_agent_management_agent_proto_msgTypes[3]
+	mi := &file_agent_management_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -221,7 +390,7 @@ func (x *NetworkInfo) String() string {
 func (*NetworkInfo) ProtoMessage() {}
 
 func (x *NetworkInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[3]
+	mi := &file_agent_management_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -234,7 +403,7 @@ func (x *NetworkInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetworkInfo.ProtoReflect.Descriptor instead.
 func (*NetworkInfo) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{3}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *NetworkInfo) GetVni() uint32 {
@@ -251,282 +420,6 @@ func (x *NetworkInfo) GetMacAddress() string {
 	return ""
 }
 
-type CreateInstanceResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *CreateInstanceResponse) Reset() {
-	*x = CreateInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *CreateInstanceResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*CreateInstanceResponse) ProtoMessage() {}
-
-func (x *CreateInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use CreateInstanceResponse.ProtoReflect.Descriptor instead.
-func (*CreateInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{4}
-}
-
-type DeleteInstanceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteInstanceRequest) Reset() {
-	*x = DeleteInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteInstanceRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteInstanceRequest) ProtoMessage() {}
-
-func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteInstanceRequest.ProtoReflect.Descriptor instead.
-func (*DeleteInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *DeleteInstanceRequest) GetInstanceId() string {
-	if x != nil {
-		return x.InstanceId
-	}
-	return ""
-}
-
-type DeleteInstanceResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DeleteInstanceResponse) Reset() {
-	*x = DeleteInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DeleteInstanceResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DeleteInstanceResponse) ProtoMessage() {}
-
-func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DeleteInstanceResponse.ProtoReflect.Descriptor instead.
-func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{6}
-}
-
-type StartInstanceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartInstanceRequest) Reset() {
-	*x = StartInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartInstanceRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartInstanceRequest) ProtoMessage() {}
-
-func (x *StartInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartInstanceRequest.ProtoReflect.Descriptor instead.
-func (*StartInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *StartInstanceRequest) GetInstanceId() string {
-	if x != nil {
-		return x.InstanceId
-	}
-	return ""
-}
-
-type StartInstanceResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StartInstanceResponse) Reset() {
-	*x = StartInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StartInstanceResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StartInstanceResponse) ProtoMessage() {}
-
-func (x *StartInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StartInstanceResponse.ProtoReflect.Descriptor instead.
-func (*StartInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{8}
-}
-
-type StopInstanceRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopInstanceRequest) Reset() {
-	*x = StopInstanceRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[9]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopInstanceRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopInstanceRequest) ProtoMessage() {}
-
-func (x *StopInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[9]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopInstanceRequest.ProtoReflect.Descriptor instead.
-func (*StopInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{9}
-}
-
-func (x *StopInstanceRequest) GetInstanceId() string {
-	if x != nil {
-		return x.InstanceId
-	}
-	return ""
-}
-
-type StopInstanceResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *StopInstanceResponse) Reset() {
-	*x = StopInstanceResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[10]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *StopInstanceResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*StopInstanceResponse) ProtoMessage() {}
-
-func (x *StopInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[10]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use StopInstanceResponse.ProtoReflect.Descriptor instead.
-func (*StopInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{10}
-}
-
 type OpenSerialConsoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
@@ -536,7 +429,7 @@ type OpenSerialConsoleRequest struct {
 
 func (x *OpenSerialConsoleRequest) Reset() {
 	*x = OpenSerialConsoleRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[11]
+	mi := &file_agent_management_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -548,7 +441,7 @@ func (x *OpenSerialConsoleRequest) String() string {
 func (*OpenSerialConsoleRequest) ProtoMessage() {}
 
 func (x *OpenSerialConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[11]
+	mi := &file_agent_management_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -561,7 +454,7 @@ func (x *OpenSerialConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSerialConsoleRequest.ProtoReflect.Descriptor instead.
 func (*OpenSerialConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{11}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *OpenSerialConsoleRequest) GetInstanceId() string {
@@ -580,7 +473,7 @@ type OpenSerialConsoleResponse struct {
 
 func (x *OpenSerialConsoleResponse) Reset() {
 	*x = OpenSerialConsoleResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[12]
+	mi := &file_agent_management_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -592,7 +485,7 @@ func (x *OpenSerialConsoleResponse) String() string {
 func (*OpenSerialConsoleResponse) ProtoMessage() {}
 
 func (x *OpenSerialConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[12]
+	mi := &file_agent_management_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -605,7 +498,7 @@ func (x *OpenSerialConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSerialConsoleResponse.ProtoReflect.Descriptor instead.
 func (*OpenSerialConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{12}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *OpenSerialConsoleResponse) GetPort() int32 {
@@ -626,7 +519,19 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xf3\x01\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xa2\x02\n" +
+	"\x18ReconcileInstanceRequest\x12*\n" +
+	"\x05state\x18\x01 \x01(\x0e2\x14.agent.InstanceStateR\x05state\x12\x1f\n" +
+	"\vinstance_id\x18\x02 \x01(\tR\n" +
+	"instanceId\x12)\n" +
+	"\n" +
+	"image_info\x18\x03 \x01(\v2\n" +
+	".ImageInfoR\timageInfo\x12/\n" +
+	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\x12.\n" +
+	"\bnetworks\x18\x05 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\x12-\n" +
+	"\n" +
+	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x1b\n" +
+	"\x19ReconcileInstanceResponse\"\xf3\x01\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -640,32 +545,20 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\vNetworkInfo\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddress\"\x18\n" +
-	"\x16CreateInstanceResponse\"8\n" +
-	"\x15DeleteInstanceRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"\x18\n" +
-	"\x16DeleteInstanceResponse\"7\n" +
-	"\x14StartInstanceRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"\x17\n" +
-	"\x15StartInstanceResponse\"6\n" +
-	"\x13StopInstanceRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"\x16\n" +
-	"\x14StopInstanceResponse\";\n" +
+	"macAddress\";\n" +
 	"\x18OpenSerialConsoleRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"/\n" +
 	"\x19OpenSerialConsoleResponse\x12\x12\n" +
-	"\x04port\x18\x01 \x01(\x05R\x04port2S\n" +
+	"\x04port\x18\x01 \x01(\x05R\x04port*6\n" +
+	"\rInstanceState\x12\v\n" +
+	"\aRunning\x10\x00\x12\v\n" +
+	"\aStopped\x10\x01\x12\v\n" +
+	"\aDeleted\x10\x022S\n" +
 	"\vNodeService\x12D\n" +
-	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\x9c\x03\n" +
-	"\x0fInstanceService\x12M\n" +
-	"\x0eCreateInstance\x12\x1c.agent.CreateInstanceRequest\x1a\x1d.agent.CreateInstanceResponse\x12M\n" +
-	"\x0eDeleteInstance\x12\x1c.agent.DeleteInstanceRequest\x1a\x1d.agent.DeleteInstanceResponse\x12J\n" +
-	"\rStartInstance\x12\x1b.agent.StartInstanceRequest\x1a\x1c.agent.StartInstanceResponse\x12G\n" +
-	"\fStopInstance\x12\x1a.agent.StopInstanceRequest\x1a\x1b.agent.StopInstanceResponse\x12V\n" +
+	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\xc1\x01\n" +
+	"\x0fInstanceService\x12V\n" +
+	"\x11ReconcileInstance\x12\x1f.agent.ReconcileInstanceRequest\x1a .agent.ReconcileInstanceResponse\x12V\n" +
 	"\x11OpenSerialConsole\x12\x1f.agent.OpenSerialConsoleRequest\x1a .agent.OpenSerialConsoleResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
@@ -680,48 +573,44 @@ func file_agent_management_agent_proto_rawDescGZIP() []byte {
 	return file_agent_management_agent_proto_rawDescData
 }
 
-var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_agent_management_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_agent_management_agent_proto_goTypes = []any{
-	(*JoinClusterRequest)(nil),        // 0: agent.JoinClusterRequest
-	(*JoinClusterResponse)(nil),       // 1: agent.JoinClusterResponse
-	(*CreateInstanceRequest)(nil),     // 2: agent.CreateInstanceRequest
-	(*NetworkInfo)(nil),               // 3: agent.NetworkInfo
-	(*CreateInstanceResponse)(nil),    // 4: agent.CreateInstanceResponse
-	(*DeleteInstanceRequest)(nil),     // 5: agent.DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil),    // 6: agent.DeleteInstanceResponse
-	(*StartInstanceRequest)(nil),      // 7: agent.StartInstanceRequest
-	(*StartInstanceResponse)(nil),     // 8: agent.StartInstanceResponse
-	(*StopInstanceRequest)(nil),       // 9: agent.StopInstanceRequest
-	(*StopInstanceResponse)(nil),      // 10: agent.StopInstanceResponse
-	(*OpenSerialConsoleRequest)(nil),  // 11: agent.OpenSerialConsoleRequest
-	(*OpenSerialConsoleResponse)(nil), // 12: agent.OpenSerialConsoleResponse
-	(*types.MachineSpec)(nil),         // 13: MachineSpec
-	(*types.ImageInfo)(nil),           // 14: ImageInfo
-	(*types.CloudInitData)(nil),       // 15: CloudInitData
+	(InstanceState)(0),                // 0: agent.InstanceState
+	(*JoinClusterRequest)(nil),        // 1: agent.JoinClusterRequest
+	(*JoinClusterResponse)(nil),       // 2: agent.JoinClusterResponse
+	(*ReconcileInstanceRequest)(nil),  // 3: agent.ReconcileInstanceRequest
+	(*ReconcileInstanceResponse)(nil), // 4: agent.ReconcileInstanceResponse
+	(*CreateInstanceRequest)(nil),     // 5: agent.CreateInstanceRequest
+	(*NetworkInfo)(nil),               // 6: agent.NetworkInfo
+	(*OpenSerialConsoleRequest)(nil),  // 7: agent.OpenSerialConsoleRequest
+	(*OpenSerialConsoleResponse)(nil), // 8: agent.OpenSerialConsoleResponse
+	(*types.MachineSpec)(nil),         // 9: MachineSpec
+	(*types.ImageInfo)(nil),           // 10: ImageInfo
+	(*types.CloudInitData)(nil),       // 11: CloudInitData
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
-	13, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
-	14, // 1: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
-	13, // 2: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	3,  // 3: agent.CreateInstanceRequest.networks:type_name -> agent.NetworkInfo
-	15, // 4: agent.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
-	0,  // 5: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	2,  // 6: agent.InstanceService.CreateInstance:input_type -> agent.CreateInstanceRequest
-	5,  // 7: agent.InstanceService.DeleteInstance:input_type -> agent.DeleteInstanceRequest
-	7,  // 8: agent.InstanceService.StartInstance:input_type -> agent.StartInstanceRequest
-	9,  // 9: agent.InstanceService.StopInstance:input_type -> agent.StopInstanceRequest
-	11, // 10: agent.InstanceService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	1,  // 11: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	4,  // 12: agent.InstanceService.CreateInstance:output_type -> agent.CreateInstanceResponse
-	6,  // 13: agent.InstanceService.DeleteInstance:output_type -> agent.DeleteInstanceResponse
-	8,  // 14: agent.InstanceService.StartInstance:output_type -> agent.StartInstanceResponse
-	10, // 15: agent.InstanceService.StopInstance:output_type -> agent.StopInstanceResponse
-	12, // 16: agent.InstanceService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	9,  // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
+	0,  // 1: agent.ReconcileInstanceRequest.state:type_name -> agent.InstanceState
+	10, // 2: agent.ReconcileInstanceRequest.image_info:type_name -> ImageInfo
+	9,  // 3: agent.ReconcileInstanceRequest.machine_spec:type_name -> MachineSpec
+	6,  // 4: agent.ReconcileInstanceRequest.networks:type_name -> agent.NetworkInfo
+	11, // 5: agent.ReconcileInstanceRequest.cloud_init:type_name -> CloudInitData
+	10, // 6: agent.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	9,  // 7: agent.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	6,  // 8: agent.CreateInstanceRequest.networks:type_name -> agent.NetworkInfo
+	11, // 9: agent.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
+	1,  // 10: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
+	3,  // 11: agent.InstanceService.ReconcileInstance:input_type -> agent.ReconcileInstanceRequest
+	7,  // 12: agent.InstanceService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	2,  // 13: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	4,  // 14: agent.InstanceService.ReconcileInstance:output_type -> agent.ReconcileInstanceResponse
+	8,  // 15: agent.InstanceService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_agent_proto_init() }
@@ -734,13 +623,14 @@ func file_agent_management_agent_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_agent_proto_rawDesc), len(file_agent_management_agent_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   13,
+			NumEnums:      1,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   2,
 		},
 		GoTypes:           file_agent_management_agent_proto_goTypes,
 		DependencyIndexes: file_agent_management_agent_proto_depIdxs,
+		EnumInfos:         file_agent_management_agent_proto_enumTypes,
 		MessageInfos:      file_agent_management_agent_proto_msgTypes,
 	}.Build()
 	File_agent_management_agent_proto = out.File

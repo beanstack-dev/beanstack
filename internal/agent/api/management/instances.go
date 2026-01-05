@@ -11,7 +11,6 @@ import (
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
-	"errors"
 	"fmt"
 	"time"
 
@@ -31,9 +30,7 @@ func NewInstanceServiceServer() *InstanceServiceServer {
 	return &InstanceServiceServer{}
 }
 
-func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.CreateInstanceRequest) (*proto.CreateInstanceResponse, error) {
-	// TODO: check if we have the resources required
-
+func (s *InstanceServiceServer) ReconcileInstance(ctx context.Context, req *proto.ReconcileInstanceRequest) (*proto.ReconcileInstanceResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -43,6 +40,33 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 	}
 
 	instanceId := uuid.MustParse(req.GetInstanceId())
+	instance, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithId(instanceId))
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	if instance == nil {
+		err := s.createInstance(ctx, dbContext, req)
+		if err != nil {
+			return nil, fmt.Errorf("creating instance: %w", err)
+		}
+	} else {
+		// TODO: sync instance state, networks, size etc
+	}
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcileVM(instanceId)
+
+	return &proto.ReconcileInstanceResponse{}, nil
+}
+
+func (s *InstanceServiceServer) createInstance(ctx context.Context, dbContext db.Context, req *proto.ReconcileInstanceRequest) error {
+	instanceId := uuid.MustParse(req.GetInstanceId())
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
@@ -50,7 +74,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		vni := int(networkInfo.GetVni())
 		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithVni(vni))
 		if err != nil {
-			return nil, fmt.Errorf("getting network %d from database: %w", vni, err)
+			return fmt.Errorf("getting network %d from database: %w", vni, err)
 		}
 
 		if network == nil {
@@ -79,99 +103,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *proto.C
 		req.GetCloudInit().Network,
 		types.InstanceStateRunning,
 	)
+
 	dbContext.Instances().Insert(instance)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
-	r.ReconcileVM(instanceId)
-
-	return &proto.CreateInstanceResponse{}, nil
-}
-
-func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *proto.DeleteInstanceRequest) (*proto.DeleteInstanceResponse, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	instance, err := dbContext.Instances().Find(ctx, uuid.MustParse(req.GetInstanceId()))
-	if errors.Is(err, repositories.ErrInstanceNotFound) {
-		return &proto.DeleteInstanceResponse{}, nil
-	} else if err != nil {
-		return nil, fmt.Errorf("getting instance: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
-	r.ReconcileVM(instance.GetId())
-
-	return &proto.DeleteInstanceResponse{}, nil
-}
-
-func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *proto.StartInstanceRequest) (*proto.StartInstanceResponse, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	instance, err := dbContext.Instances().Find(ctx, uuid.MustParse(req.GetInstanceId()))
-	if err != nil {
-		return nil, fmt.Errorf("getting instance: %w", err)
-	}
-
-	instance.SetState(types.InstanceStateRunning)
-	dbContext.Instances().Update(instance)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving instance: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
-	r.ReconcileVM(instance.GetId())
-
-	return &proto.StartInstanceResponse{}, nil
-}
-
-func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *proto.StopInstanceRequest) (*proto.StopInstanceResponse, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	instance, err := dbContext.Instances().Find(ctx, uuid.MustParse(req.GetInstanceId()))
-	if err != nil {
-		return nil, fmt.Errorf("getting instance: %w", err)
-	}
-
-	instance.SetState(types.InstanceStateStopped)
-	dbContext.Instances().Update(instance)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving dbcontext: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
-	r.ReconcileVM(instance.GetId())
-
-	return &proto.StopInstanceResponse{}, nil
+	return nil
 }
 
 func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
