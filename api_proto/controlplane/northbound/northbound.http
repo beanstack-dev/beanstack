@@ -34,3 +34,11 @@ GRPC localhost:4546/northbound.InstanceService/CreateInstance
     }
   ]
 }
+
+###
+GRPC localhost:4546/northbound.VolumeService/CreateVolume
+
+{
+  "volume_id": "33333333-549a-42d3-87c9-090451088b24",
+  "disk_bytes": "21474836480"
+}
