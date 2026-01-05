@@ -10,6 +10,7 @@ const (
 	InstanceType
 	NetworkType
 	NetworkAdapterType
+	VolumeType
 )
 
 type Context interface {
@@ -17,6 +18,7 @@ type Context interface {
 	Instances() repositories.InstanceRepository
 	Networks() repositories.NetworkRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository
+	Volumes() repositories.VolumeRepository
 
 	SaveChanges(ctx context.Context) error
 }

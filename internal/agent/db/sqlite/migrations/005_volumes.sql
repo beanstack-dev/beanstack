@@ -12,7 +12,8 @@ create table volumes
     rbd_pool    text not null,
     rbd_name    text not null,
 
-    foreign key (instance_id) references instances (id)
+    foreign key (instance_id) references instances (id),
+    unique (serial, instance_id)
 );
 
 
