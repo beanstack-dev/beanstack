@@ -75,7 +75,8 @@ func (v *Volume) GetSizeBytes() uint64 {
 }
 
 type VolumeFilter struct {
-	Id *uuid.UUID
+	Id                 *uuid.UUID
+	AttachedInstanceId *uuid.UUID
 }
 
 func NewVolumeFilter() *VolumeFilter {
@@ -99,6 +100,20 @@ func (f *VolumeFilter) HasId() bool {
 
 func (f *VolumeFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.Id)
+}
+
+func (f *VolumeFilter) WithAttachedInstanceId(attachedInstanceId uuid.UUID) *VolumeFilter {
+	result := f.clone()
+	result.AttachedInstanceId = &attachedInstanceId
+	return result
+}
+
+func (f *VolumeFilter) HasAttachedInstanceId() bool {
+	return f.AttachedInstanceId != nil
+}
+
+func (f *VolumeFilter) GetAttachedInstanceId() uuid.UUID {
+	return pointer.DerefOrZero(f.AttachedInstanceId)
 }
 
 var ErrVolumeNotFound = errors.New("volume not found")

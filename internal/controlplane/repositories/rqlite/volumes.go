@@ -112,6 +112,10 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 		s.Where(s.Equal("id", filter.GetId()))
 	}
 
+	if filter.HasAttachedInstanceId() {
+		s.Where(s.Equal("attached_instance_id", filter.GetAttachedInstanceId().String()))
+	}
+
 	return s
 }
 
