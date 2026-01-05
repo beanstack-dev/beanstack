@@ -45,7 +45,7 @@ func (r *runnerThingie) ReconcileVM(id uuid.UUID) {
 		err := r.reconcileVM(context.TODO(), id)
 		if err != nil {
 			// TODO: proper logging and reporting to control plane
-			fmt.Printf("reconciling VM: %v", err)
+			logging.Logger.Errorf("reconciling VM: %v", err)
 		}
 	}()
 }
