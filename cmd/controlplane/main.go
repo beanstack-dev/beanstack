@@ -1,11 +1,13 @@
 package main
 
 import (
+	"beanstack/internal/controlplane/api/cluster"
 	"beanstack/internal/controlplane/api/northbound"
 	"beanstack/internal/controlplane/api/southbound"
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/quorum"
+	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/setup"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
@@ -49,6 +51,8 @@ func main() {
 	dp := dc.BuildProvider()
 
 	quorum.RunLeaderElector(ctx, dbConnection, func(isLeader bool) {
+		r := ioc.GetDependency[reconciler.Reconciler](dp)
+
 		if isLeader {
 			logging.Logger.Info("elected as leader")
 
@@ -66,6 +70,10 @@ func main() {
 			if err != nil {
 				logging.Logger.Panicf("giving up migrating database: %s", err)
 			}
+
+			r.SetMode(reconciler.ModeLeader)
+		} else {
+			r.SetMode(reconciler.ModeReplica)
 		}
 	})
 
@@ -87,6 +95,16 @@ func main() {
 	err = southbound.StartGrpc(ctx, dp, southboundListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start southbound grpc server: %s", err)
+	}
+
+	clusterListener, err := network.ListenerForUrl(config.C.Server.Cluster)
+	if err != nil {
+		logging.Logger.Panicf("failed to create cluster listener: %s", err)
+	}
+
+	err = cluster.StartGrpc(ctx, dp, clusterListener)
+	if err != nil {
+		logging.Logger.Panicf("failed to start cluster grpc server: %s", err)
 	}
 
 	if config.C.Metrics.Address != "" {

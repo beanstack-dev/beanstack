@@ -14,12 +14,21 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
+type reconcilerMode string
+
+const (
+	ModeLeader  reconcilerMode = "leader"
+	ModeReplica reconcilerMode = "replica"
+)
+
 type Reconciler interface {
 	ReconcileVM(id uuid.UUID)
+	SetMode(mode reconcilerMode)
 }
 
 type reconciler struct {
 	dbFactory db.Factory
+	mode      reconcilerMode
 }
 
 func New(
@@ -27,15 +36,33 @@ func New(
 ) Reconciler {
 	return &reconciler{
 		dbFactory: dbFactory,
+		mode:      ModeReplica,
 	}
+}
+
+func (r *reconciler) SetMode(mode reconcilerMode) {
+	r.mode = mode
 }
 
 func (r *reconciler) ReconcileVM(id uuid.UUID) {
 	go func() {
-		err := r.reconcileVm(context.TODO(), id)
+		var err error
+
+		switch r.mode {
+		case ModeLeader:
+			err = r.reconcileVm(context.TODO(), id)
+
+		case ModeReplica:
+			err = r.forwardReconcileCallToLeader(id)
+
+		default:
+
+			err = fmt.Errorf("unsupported reconciler mode: %s", r.mode)
+		}
+
 		if err != nil {
-			// TODO: proper logging and reporting to upstream
-			logging.Logger.Errorf("reconciling vm: %s", err)
+			// TODO: proper error handling
+			logging.Logger.Errorf("reconciling vm %s failed: %v", id, err)
 		}
 	}()
 }
@@ -110,4 +137,8 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 	}
 
 	return nil
+}
+
+func (r *reconciler) forwardReconcileCallToLeader(id uuid.UUID) error {
+	return fmt.Errorf("not implemented")
 }

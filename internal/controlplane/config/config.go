@@ -21,6 +21,7 @@ type Config struct {
 type ServerConfig struct {
 	Northbound string
 	Southbound string
+	Cluster    string
 }
 
 type ClusterConfig struct {
