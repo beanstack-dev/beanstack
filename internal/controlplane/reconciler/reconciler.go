@@ -41,6 +41,7 @@ func New(
 }
 
 func (r *reconciler) SetMode(mode reconcilerMode) {
+	logging.Logger.Infof("setting reconciler mode to %s", mode)
 	r.mode = mode
 }
 
