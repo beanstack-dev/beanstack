@@ -34,39 +34,39 @@ type node struct {
 func scanNode(values []any) (*node, error) {
 	idx := utils.NewCounter()
 
-	id := values[idx.GetAndIncrement()].(string)
+	id := values[idx.Next()].(string)
 
-	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	version, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	machineId := values[idx.GetAndIncrement()].(string)
-	address := values[idx.GetAndIncrement()].(string)
-	nodePool := values[idx.GetAndIncrement()].(string)
-	arch := values[idx.GetAndIncrement()].(string)
+	machineId := values[idx.Next()].(string)
+	address := values[idx.Next()].(string)
+	nodePool := values[idx.Next()].(string)
+	arch := values[idx.Next()].(string)
 
-	cpuCount, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	cpuCount, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	ramBytes, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	diskBytes, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
-	cpuCountReserved, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	cpuCountReserved, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count reserved: %w", err)
 	}
 
-	ramBytesReserved, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	ramBytesReserved, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes reserved: %w", err)
 	}

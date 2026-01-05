@@ -44,43 +44,43 @@ type instance struct {
 func scanInstance(values []any) (*instance, error) {
 	idx := utils.NewCounter()
 
-	id := values[idx.GetAndIncrement()].(string)
+	id := values[idx.Next()].(string)
 
-	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	version, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	imageUrl := values[idx.GetAndIncrement()]
-	imageHash := values[idx.GetAndIncrement()]
+	imageUrl := values[idx.Next()]
+	imageHash := values[idx.Next()]
 
-	nodeId := values[idx.GetAndIncrement()].(string)
-	reservationStatus := values[idx.GetAndIncrement()].(string)
-	nodePool := values[idx.GetAndIncrement()].(string)
-	arch := values[idx.GetAndIncrement()].(string)
-	schedulingGroup := values[idx.GetAndIncrement()].(string)
+	nodeId := values[idx.Next()].(string)
+	reservationStatus := values[idx.Next()].(string)
+	nodePool := values[idx.Next()].(string)
+	arch := values[idx.Next()].(string)
+	schedulingGroup := values[idx.Next()].(string)
 
-	cpuCount, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	cpuCount, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	ramBytes, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	diskBytes, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
-	networkOrder := values[idx.GetAndIncrement()].(string)
+	networkOrder := values[idx.Next()].(string)
 
-	cloudInitMetaData := values[idx.GetAndIncrement()].(string)
-	cloudInitVendorData := values[idx.GetAndIncrement()].(string)
-	cloudInitUserData := values[idx.GetAndIncrement()].(string)
-	cloudInitNetworkConfig := values[idx.GetAndIncrement()].(string)
+	cloudInitMetaData := values[idx.Next()].(string)
+	cloudInitVendorData := values[idx.Next()].(string)
+	cloudInitUserData := values[idx.Next()].(string)
+	cloudInitNetworkConfig := values[idx.Next()].(string)
 
 	return &instance{
 		base: base{

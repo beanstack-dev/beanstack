@@ -26,18 +26,18 @@ type networkAdapter struct {
 func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 	idx := utils.NewCounter()
 
-	id := values[idx.GetAndIncrement()].(string)
+	id := values[idx.Next()].(string)
 
-	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	version, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	networkId := values[idx.GetAndIncrement()].(string)
-	instanceId := values[idx.GetAndIncrement()].(string)
-	macAddress := values[idx.GetAndIncrement()].(string)
+	networkId := values[idx.Next()].(string)
+	instanceId := values[idx.Next()].(string)
+	macAddress := values[idx.Next()].(string)
 
-	networkVni, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	networkVni, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing network vni: %w", err)
 	}

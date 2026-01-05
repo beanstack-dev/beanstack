@@ -24,14 +24,14 @@ type network struct {
 func scanNetwork(values []any) (*network, error) {
 	idx := utils.NewCounter()
 
-	id := values[idx.GetAndIncrement()].(string)
+	id := values[idx.Next()].(string)
 
-	version, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	version, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	vniValue, err := values[idx.GetAndIncrement()].(json.Number).Int64()
+	vniValue, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing vni: %w", err)
 	}

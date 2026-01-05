@@ -8,7 +8,7 @@ func NewCounter() *Counter {
 	return &Counter{0}
 }
 
-func (c *Counter) GetAndIncrement() int {
+func (c *Counter) Next() int {
 	currenCount := c.count
 	c.count++
 	return currenCount
