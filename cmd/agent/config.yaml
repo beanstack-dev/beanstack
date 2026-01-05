@@ -1,14 +1,14 @@
-imageStorageDirectory: /tmp/beanstack/images
-imageTempStorageDirectory: /tmp/beanstack/images/temp
+imageStorageDirectory: /var/beanstack/images
+imageTempStorageDirectory: /var/beanstack/images/temp
 
-qemuManagerApi: unix:///tmp/beanstack/qemumanager.sock
-networkManagerApi: unix:///tmp/beanstack/networkmanager.sock
+qemuManagerApi: unix:///var/beanstack/qemumanager.sock
+networkManagerApi: unix:///var/beanstack/networkmanager.sock
 
 server:
   managementApi: tcp://0.0.0.0:4545
-  qemuApi: unix:///tmp/beanstack/agent-qemu.sock
-  metadataApi: unix:///tmp/beanstack/agent-metadata.sock
-  terminalApi: unix:///tmp/beanstack/agent-terminal.sock
+  qemuApi: unix:///var/beanstack/agent-qemu.sock
+  metadataApi: unix:///var/beanstack/agent-metadata.sock
+  terminalApi: unix:///var/beanstack/agent-terminal.sock
 
 db:
   mode: sqlite

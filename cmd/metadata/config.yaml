@@ -1,2 +1,2 @@
 metadataEndpoint: 0.0.0.0:8080
-agentMetadataSocket: unix:///tmp/beanstack/agent-metadata.sock
+agentMetadataSocket: unix:///var/beanstack/agent-metadata.sock
