@@ -41,7 +41,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 				if !remainedLeader {
 					logging.Logger.Debugf("lost leader lock")
 
-					callback(false)
+					go callback(false)
 					isLeader = false
 				}
 			} else {
@@ -55,7 +55,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, callback Leader
 				if becameLeader {
 					logging.Logger.Debugf("acquired leader lock")
 
-					callback(true)
+					go callback(true)
 					isLeader = true
 				}
 			}
