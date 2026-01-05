@@ -167,6 +167,39 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 	return v.Map(), nil
 }
 
+func (r *VolumeRepository) List(ctx context.Context, filter *repositories.VolumeFilter) ([]*repositories.Volume, error) {
+	s := r.selectQuery(filter)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	volumes := make([]*repositories.Volume, 0, len(result.Values))
+	for _, row := range result.Values {
+		v, err := scanVolume(row)
+		if err != nil {
+			return nil, fmt.Errorf("scanning volume: %w", err)
+		}
+		volumes = append(volumes, v.Map())
+	}
+
+	return volumes, nil
+}
+
 func (r *VolumeRepository) Insert(volume *repositories.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, volume))
 }
