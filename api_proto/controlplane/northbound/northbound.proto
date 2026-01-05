@@ -26,6 +26,7 @@ service VolumeService {
 
 message CreateVolumeRequest {
   string volume_id = 1;
+  string serial = 2;
   uint64 disk_bytes = 3;
 }
 

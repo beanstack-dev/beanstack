@@ -110,6 +110,7 @@ func (*JoinWorkerNodeResponse) Descriptor() ([]byte, []int) {
 type CreateVolumeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
+	Serial        string                 `protobuf:"bytes,2,opt,name=serial,proto3" json:"serial,omitempty"`
 	DiskBytes     uint64                 `protobuf:"varint,3,opt,name=disk_bytes,json=diskBytes,proto3" json:"disk_bytes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -148,6 +149,13 @@ func (*CreateVolumeRequest) Descriptor() ([]byte, []int) {
 func (x *CreateVolumeRequest) GetVolumeId() string {
 	if x != nil {
 		return x.VolumeId
+	}
+	return ""
+}
+
+func (x *CreateVolumeRequest) GetSerial() string {
+	if x != nil {
+		return x.Serial
 	}
 	return ""
 }
@@ -632,9 +640,10 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x15JoinWorkerNodeRequest\x12\x17\n" +
 	"\anode_ip\x18\x01 \x01(\tR\x06nodeIp\x12\x1b\n" +
 	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
-	"\x16JoinWorkerNodeResponse\"Q\n" +
+	"\x16JoinWorkerNodeResponse\"i\n" +
 	"\x13CreateVolumeRequest\x12\x1b\n" +
-	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x1d\n" +
+	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x16\n" +
+	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x1d\n" +
 	"\n" +
 	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\"\x16\n" +
 	"\x14CreateVolumeResponse\"\xc6\x02\n" +
