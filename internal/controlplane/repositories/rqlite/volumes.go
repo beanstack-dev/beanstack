@@ -97,7 +97,6 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 	s := sqlbuilder.Select(
 		"id",
 		"version",
-		"ceph_id",
 		"attached_instance_id",
 		"size_bytes",
 	).From("volumes")
