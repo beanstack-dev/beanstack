@@ -8,10 +8,11 @@ require (
 	github.com/avast/retry-go v3.0.0+incompatible
 	github.com/ceph/go-ceph v0.36.0
 	github.com/cilium/ebpf v0.20.0
-	github.com/godbus/dbus/v5 v5.2.2
+	github.com/coreos/go-systemd/v22 v22.6.0
+	github.com/godbus/dbus/v5 v5.1.0
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.0
-	github.com/gwenya/qemu-driver v0.0.0-20260103213702-d2336854f76b
+	github.com/gwenya/qemu-driver v0.0.0-20260105113211-632d78b19ad0
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/knadh/koanf/parsers/yaml v1.1.0
 	github.com/knadh/koanf/providers/env/v2 v2.0.0
@@ -28,8 +29,6 @@ require (
 	google.golang.org/grpc v1.77.0
 	google.golang.org/protobuf v1.36.10
 )
-
-replace github.com/rqlite/rqlite-go-http => github.com/the127/rqlite-go-http v0.0.0-20251202004948-3df50cd85682
 
 require (
 	github.com/beorn7/perks v1.0.1 // indirect
@@ -57,5 +56,7 @@ require (
 	golang.org/x/text v0.30.0 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251022142026-3a174f9686a8 // indirect
 )
+
+replace github.com/rqlite/rqlite-go-http => github.com/the127/rqlite-go-http v0.0.0-20251202004948-3df50cd85682
 
 tool github.com/cilium/ebpf/cmd/bpf2go

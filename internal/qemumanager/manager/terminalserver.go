@@ -1,10 +1,12 @@
 package manager
 
 import (
+	"context"
 	"errors"
 	"fmt"
 	"path"
 
+	sd "github.com/coreos/go-systemd/v22/dbus"
 	"github.com/godbus/dbus/v5"
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
@@ -12,6 +14,12 @@ import (
 
 func (o *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service" // TODO: prefix from config
+}
+
+type ExecStartEx struct {
+	Path  string
+	Args  []string
+	Flags []string
 }
 
 func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
@@ -24,45 +32,51 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	}
 
 	unitName := o.terminalServerUnitName(instanceId)
+	instanceSocketPath := path.Join(o.instanceRuntimeDirectory, instanceId.String(), string(driver.ConsoleSocketFileName))
 
-	conn, err := dbus.ConnectSystemBus()
+	ctx := context.TODO()
+
+	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {
 		return fmt.Errorf("connecting to dbus: %w", err)
 	}
 
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
-
-	sd := conn.Object("org.freedesktop.systemd1", "/org/freedesktop/systemd1")
-
-	var unitPath string
-
-	err = sd.Call("org.freedesktop.systemd1.Manager.GetUnit", 0, unitName).Store(&unitPath)
-	if err == nil {
-		fmt.Printf("unit path: %s\n", unitPath)
-		// unit is running already, send signal to it
-		panic("todo")
-	}
-
+	resultCh := make(chan string)
 	var dbusErr dbus.Error
-	if !errors.As(err, &dbusErr) || dbusErr.Name != "org.freedesktop.systemd1.NoSuchUnit" {
-		return fmt.Errorf("getting unit: %w", err)
+
+	_, err = conn.ReloadUnitContext(ctx, unitName, "replace", resultCh)
+	if errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit" {
+		// the unit does not exist, so we can just create it
+	} else if err != nil {
+		return fmt.Errorf("reloading terminalserver unit: %w", err)
 	}
 
-	instanceSocketPath := path.Join(o.instanceStorageDirectory, instanceId.String(), driver.ConsoleSocketFileName)
+	if err == nil {
+		result := <-resultCh
+		if result == "done" {
+			return nil
+		} else if result != "invalid" {
+			return fmt.Errorf("unexpected result %q from terminalserver unit reload", result)
+		}
 
-	err = sd.Call("org.freedesktop.systemd1.Manager.StartTransientUnit", 0, unitName, "replace", []SdProperty{
+		err := conn.ResetFailedUnitContext(ctx, unitName)
+		if err != nil {
+			return fmt.Errorf("removing failed terminalserver unit: %w", err)
+		}
+	}
+
+	_, err = conn.StartTransientUnitContext(ctx, unitName, "replace", []sd.Property{
 		{
 			Name:  "Description",
 			Value: dbus.MakeVariant(fmt.Sprintf("Beanstack terminal server for instance %s", instanceId)),
 		},
 		{
 			Name:  "Type",
-			Value: dbus.MakeVariant("notify"),
+			Value: dbus.MakeVariant("notify-reload"),
 		},
 		{
 			Name: "ExecStartEx",
-			Value: dbus.MakeVariant([]SdExecEx{
+			Value: dbus.MakeVariant([]ExecStartEx{
 				{
 					Path: o.terminalServerExecutablePath,
 					Args: []string{
@@ -136,31 +150,18 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 			Name:  "ReadWritePaths",
 			Value: dbus.MakeVariant([]string{instanceSocketPath}),
 		},
-	}, []SdAuxiliaryService{}).Err
+	}, resultCh)
 	if err != nil {
-		return fmt.Errorf("starting systemd unit: %w", err)
+		return fmt.Errorf("starting terminalserver unit: %w", err)
 	}
 
-	return nil // TODO: maybe ask systemd for unit status to see if it successfully started?
-}
+	result := <-resultCh
+	if result == "failed" {
+		return fmt.Errorf("terminalserver unit failed before ready")
+	} else if result != "done" {
+		return fmt.Errorf("unexpected result %q from terminalserver unit start", result)
+	}
 
-type SdProperty struct {
-	Name  string
-	Value dbus.Variant
-}
+	return nil
 
-type SdExecEx struct {
-	Path  string
-	Args  []string // NOTE: includes arg 0
-	Flags []string
-}
-
-type SdAuxiliaryService struct {
-	Name       string
-	Properties []SdProperty
-}
-
-type SdSocketListen struct {
-	Type    string
-	Address string
 }
