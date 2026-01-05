@@ -22,6 +22,8 @@ message JoinWorkerNodeResponse {
 
 service VolumeService {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
+  rpc AttachVolume(AttachVolumeRequest) returns (AttachVolumeResponse);
+  rpc DetachVolume(DetachVolumeRequest) returns (DetachVolumeResponse);
 }
 
 message CreateVolumeRequest {
@@ -31,6 +33,21 @@ message CreateVolumeRequest {
 }
 
 message CreateVolumeResponse {
+}
+
+message AttachVolumeRequest {
+  string volume_id = 1;
+  string instance_id = 2;
+}
+
+message AttachVolumeResponse {
+}
+
+message DetachVolumeRequest {
+  string volume_id = 1;
+}
+
+message DetachVolumeResponse {
 }
 
 service InstanceService {

@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
@@ -91,4 +92,84 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	defer utils.IgnoreError(image.Close)
 
 	return &northbound.CreateVolumeResponse{}, nil
+}
+
+func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.AttachVolumeRequest) (*northbound.AttachVolumeResponse, error) {
+	volumeId := uuid.MustParse(req.VolumeId)
+	err := s.volumeLocks.TryLock(volumeId)
+	if err != nil {
+		return nil, fmt.Errorf("locking volume: %w", err)
+	}
+	defer s.volumeLocks.Unlock(volumeId)
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	volume, err := dbContext.Volumes().First(ctx, repositories.NewVolumeFilter().WithId(volumeId))
+	if err != nil {
+		return nil, fmt.Errorf("getting volume: %w", err)
+	}
+
+	if volume.GetAttachedInstanceId() != nil {
+		return nil, fmt.Errorf("volume already attached")
+	}
+
+	instanceId := uuid.MustParse(req.InstanceId)
+	volume.SetAttachedInstanceId(&instanceId)
+
+	dbContext.Volumes().Update(volume)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcileVM(instanceId)
+
+	return &northbound.AttachVolumeResponse{}, nil
+}
+
+func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.DetachVolumeRequest) (*northbound.DetachVolumeResponse, error) {
+	volumeId := uuid.MustParse(req.VolumeId)
+	err := s.volumeLocks.TryLock(volumeId)
+	if err != nil {
+		return nil, fmt.Errorf("locking volume: %w", err)
+	}
+	defer s.volumeLocks.Unlock(volumeId)
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	volume, err := dbContext.Volumes().First(ctx, repositories.NewVolumeFilter().WithId(volumeId))
+	if err != nil {
+		return nil, fmt.Errorf("getting volume: %w", err)
+	}
+
+	if volume.GetAttachedInstanceId() != nil {
+		instanceId := *volume.GetAttachedInstanceId()
+		volume.SetAttachedInstanceId(nil)
+
+		dbContext.Volumes().Update(volume)
+
+		err := dbContext.SaveChanges(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("saving changes: %w", err)
+		}
+
+		r := ioc.GetDependency[reconciler.Reconciler](scope)
+		r.ReconcileVM(instanceId)
+	}
+
+	return &northbound.DetachVolumeResponse{}, nil
 }
