@@ -53,7 +53,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("volume already exists")
 	}
 
-	volume := repositories.NewVolume(volumeId, req.DiskBytes)
+	volume := repositories.NewVolume(volumeId, req.Serial, req.DiskBytes)
 	dbContext.Volumes().Insert(volume)
 
 	radosConn, err := rados.NewConn()
