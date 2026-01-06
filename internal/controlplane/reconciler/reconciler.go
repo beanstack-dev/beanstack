@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
+	"sync"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -29,6 +30,8 @@ type Reconciler interface {
 type reconciler struct {
 	dbFactory db.Factory
 	mode      reconcilerMode
+
+	mu sync.Mutex
 }
 
 func New(
@@ -42,14 +45,23 @@ func New(
 
 func (r *reconciler) SetMode(mode reconcilerMode) {
 	logging.Logger.Infof("setting reconciler mode to %s", mode)
+
+	r.mu.Lock()
+	defer r.mu.Unlock()
+
 	r.mode = mode
 }
 
 func (r *reconciler) ReconcileVM(id uuid.UUID) {
+	r.mu.Lock()
+	mode := r.mode
+	r.mu.Unlock()
+
 	go func() {
+
 		var err error
 
-		switch r.mode {
+		switch mode {
 		case ModeLeader:
 			err = r.reconcileVm(context.TODO(), id)
 
@@ -58,7 +70,7 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 
 		default:
 
-			err = fmt.Errorf("unsupported reconciler mode: %s", r.mode)
+			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
 		}
 
 		if err != nil {
