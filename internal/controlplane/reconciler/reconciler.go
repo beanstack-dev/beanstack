@@ -9,6 +9,7 @@ import (
 	"context"
 	"fmt"
 	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -31,7 +32,8 @@ type reconciler struct {
 	dbFactory db.Factory
 	mode      reconcilerMode
 
-	mu sync.Mutex
+	mu           sync.Mutex
+	pickUpCancel context.CancelFunc
 }
 
 func New(
@@ -49,7 +51,71 @@ func (r *reconciler) SetMode(mode reconcilerMode) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
+	if r.mode == mode {
+		return
+	}
+
 	r.mode = mode
+
+	if mode == ModeLeader {
+		if r.pickUpCancel != nil {
+			logging.Logger.Panic("pick up cancel already set")
+		}
+
+		ctx, cancel := context.WithCancel(context.Background())
+		r.pickUpCancel = cancel
+
+		go r.runPickupMissedReconciliationLoop(ctx)
+
+	} else {
+		if r.pickUpCancel == nil {
+			return
+		}
+
+		r.pickUpCancel()
+		r.pickUpCancel = nil
+	}
+}
+
+func (r *reconciler) runPickupMissedReconciliationLoop(ctx context.Context) {
+	for {
+		logging.Logger.Info("picking up missed reconciliations...")
+
+		err := r.pickupMissedReconciliations(ctx)
+		if err != nil {
+			logging.Logger.Errorf("pickup missed reconciliations failed: %v", err)
+		}
+
+		select {
+		case <-time.After(time.Minute):
+			continue
+		case <-ctx.Done():
+			return
+		}
+	}
+}
+
+func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	missedReconciliations, err := dbContext.InstanceReconciliationStates().ListMissedReconciliations(ctx)
+	if err != nil {
+		return fmt.Errorf("getting missed reconciliations: %w", err)
+	}
+
+	for _, missedReconciliation := range missedReconciliations {
+		// if context is done, we break
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		r.ReconcileVM(missedReconciliation.GetInstanceId())
+	}
+
+	return nil
 }
 
 func (r *reconciler) ReconcileVM(id uuid.UUID) {
