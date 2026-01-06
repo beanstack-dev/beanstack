@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/shared/confighelper"
 	"beanstack/internal/utils/files"
 	"fmt"
-	"net"
 
 	"github.com/knadh/koanf/v2"
 )
@@ -21,8 +20,6 @@ type Config struct {
 	InstanceRuntimeDirectory     string
 	OvmfFirmwarePath             string
 	OvmfVarsPath                 string
-	VxlanSourceAddress           string
-	VxlanPort                    int
 }
 
 var C Config
@@ -75,19 +72,6 @@ func setDefaults() error {
 
 	if exists {
 		return fmt.Errorf("socket path %s exists already", C.SocketPath)
-	}
-
-	if C.VxlanPort == 0 {
-		return fmt.Errorf("VxlanPort must be set")
-	}
-
-	if C.VxlanSourceAddress == "" {
-		return fmt.Errorf("VxlanSourceAddress must be set")
-	}
-
-	ip := net.ParseIP(C.VxlanSourceAddress)
-	if ip == nil {
-		return fmt.Errorf("VxlanSourceAddress must be a valid IP address")
 	}
 
 	if C.TerminalServerExecutablePath == "" {

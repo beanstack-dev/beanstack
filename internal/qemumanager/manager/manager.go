@@ -1,7 +1,6 @@
 package manager
 
 import (
-	"net"
 	"sync"
 
 	"beanstack/internal/agent/db"
@@ -31,8 +30,6 @@ type manager struct {
 	qemuPath                     string
 	ovmfFirmwarePath             string
 	ovmfVarsPath                 string
-	vxlanSourceAddress           net.IP
-	vxlanPort                    int
 
 	mu sync.RWMutex
 }
@@ -52,7 +49,5 @@ func Init(config config.Config) {
 		drivers:                      make(map[uuid.UUID]driver.Driver),
 		activeReconciliations:        make(map[uuid.UUID]*reconciliation),
 		scheduledReconciliations:     make(map[uuid.UUID]ReconcileInstanceRequest),
-		vxlanPort:                    config.VxlanPort,
-		vxlanSourceAddress:           net.ParseIP(config.VxlanSourceAddress),
 	}
 }
