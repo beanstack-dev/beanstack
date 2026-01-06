@@ -112,7 +112,14 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 			return nil
 		}
 
-		r.ReconcileVM(missedReconciliation.GetInstanceId())
+		instanceId := missedReconciliation.GetInstanceId()
+		go func() {
+			err := r.reconcileVm(ctx, instanceId)
+			if err != nil {
+				// TODO: proper error handling
+				logging.Logger.Errorf("reconciling vm %s failed: %v", instanceId, err)
+			}
+		}()
 	}
 
 	return nil
@@ -135,7 +142,6 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 			err = r.forwardReconcileCallToLeader(id)
 
 		default:
-
 			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
 		}
 
