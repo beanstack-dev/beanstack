@@ -72,5 +72,6 @@ type InstanceReconciliationStateRepository interface {
 	Any(ctx context.Context, filter *InstanceReconciliationStateFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *InstanceReconciliationStateFilter) (*InstanceReconciliationState, error)
 	First(ctx context.Context, filter *InstanceReconciliationStateFilter) (*InstanceReconciliationState, error)
+	ListMissedReconciliations(ctx context.Context) ([]*InstanceReconciliationState, error)
 	Upsert(instanceReconciliationState *InstanceReconciliationState)
 }

@@ -129,6 +129,41 @@ func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filt
 	return state.Map(), nil
 }
 
+func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx context.Context) ([]*repositories.InstanceReconciliationState, error) {
+	s := r.selectQuery(repositories.NewInstanceReconciliationStateFilter())
+	// TODO: join instances
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	var states []*repositories.InstanceReconciliationState
+	for _, values := range result.Values {
+		state, err := scanInstanceReconciliationState(values)
+		if err != nil {
+			return nil, fmt.Errorf("scanning instance reconciliation state: %w", err)
+		}
+
+		states = append(states, state.Map())
+	}
+
+	return states, nil
+}
+
 func (r *InstanceReconciliationStateRespository) Upsert(state *repositories.InstanceReconciliationState) {
 	// -1 for the non-normal change type, it's the only possible operation on this repository
 	r.changeTracker.Add(change.NewEntry(-1, r.itemType, mapInstanceReconciliationState(state)))
