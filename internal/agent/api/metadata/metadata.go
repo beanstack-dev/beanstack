@@ -12,6 +12,7 @@ import (
 	"github.com/The127/ioc"
 )
 
+//goland:noinspection GoNameStartsWithPackageName
 type MetadataServiceServer struct {
 	proto.UnimplementedMetadataServiceServer
 }
