@@ -21,7 +21,7 @@ func NewQemuServiceServer() *QemuServiceServer {
 	return &QemuServiceServer{}
 }
 
-func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, req *proto.QemuManagerRestartedRequest) (*proto.QemuManagerRestartedResponse, error) {
+func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, _ *proto.QemuManagerRestartedRequest) (*proto.QemuManagerRestartedResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
