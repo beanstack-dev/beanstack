@@ -131,7 +131,9 @@ func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filt
 
 func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx context.Context) ([]*repositories.InstanceReconciliationState, error) {
 	s := r.selectQuery(repositories.NewInstanceReconciliationStateFilter())
-	// TODO: join instances
+
+	s.Join("instances", "instance_reconciliation_states.instance_id = instances.id")
+	s.Where("instance_reconciliation_states.last_reconciled_version < instances.version")
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
 	logging.Logger.Debugf("executing query: %s", query)
