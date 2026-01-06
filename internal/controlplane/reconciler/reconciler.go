@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/lock"
 	"context"
 	"fmt"
 	"sync"
@@ -34,14 +35,17 @@ type reconciler struct {
 
 	mu           sync.Mutex
 	pickUpCancel context.CancelFunc
+
+	instanceLocks *lock.Manager
 }
 
 func New(
 	dbFactory db.Factory,
 ) Reconciler {
 	return &reconciler{
-		dbFactory: dbFactory,
-		mode:      ModeReplica,
+		dbFactory:     dbFactory,
+		mode:          ModeReplica,
+		instanceLocks: lock.NewManager(),
 	}
 }
 
@@ -153,6 +157,15 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 }
 
 func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
+	err := r.instanceLocks.TryLock(id)
+	if err != nil { // an error here means that we did not get the lock
+		// for now we just log and return, later we could queue a pending reconciliation for the instance
+		// for now it will just get picked up by the next reconciliation loop
+		logging.Logger.Infof("instance %s is already being reconciled, retrying later", id)
+		return nil
+	}
+	defer r.instanceLocks.Unlock(id)
+
 	logging.Logger.Infof("reconciling vm %s", id)
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
