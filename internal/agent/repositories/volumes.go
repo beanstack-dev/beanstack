@@ -15,27 +15,27 @@ type Volume struct {
 
 	serial string
 
-	rdbPool string
-	rdbName string
+	rbdPool string
+	rbdName string
 }
 
-func NewVolume(id uuid.UUID, instanceId uuid.UUID, serial string, rdbPool string, rdbName string) *Volume {
+func NewVolume(id uuid.UUID, instanceId uuid.UUID, serial string, rbdPool string, rbdName string) *Volume {
 	return &Volume{
 		Base:       NewBaseWithId(id),
 		instanceId: instanceId,
 		serial:     serial,
-		rdbPool:    rdbPool,
-		rdbName:    rdbName,
+		rbdPool:    rbdPool,
+		rbdName:    rbdName,
 	}
 }
 
-func NewVolumeFromDB(base Base, instanceId uuid.UUID, serial string, rdbPool string, rdbName string) *Volume {
+func NewVolumeFromDB(base Base, instanceId uuid.UUID, serial string, rbdPool string, rbdName string) *Volume {
 	return &Volume{
 		Base:       base,
 		instanceId: instanceId,
 		serial:     serial,
-		rdbPool:    rdbPool,
-		rdbName:    rdbName,
+		rbdPool:    rbdPool,
+		rbdName:    rbdName,
 	}
 }
 
@@ -47,12 +47,12 @@ func (v *Volume) GetSerial() string {
 	return v.serial
 }
 
-func (v *Volume) GetRdbPool() string {
-	return v.rdbPool
+func (v *Volume) GetRbdPool() string {
+	return v.rbdPool
 }
 
-func (v *Volume) GetRdbName() string {
-	return v.rdbName
+func (v *Volume) GetRbdName() string {
+	return v.rbdName
 }
 
 type VolumeFilter struct {

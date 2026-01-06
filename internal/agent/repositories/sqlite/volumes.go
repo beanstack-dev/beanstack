@@ -20,8 +20,8 @@ type volume struct {
 	instanceId string
 	serial     string
 
-	rdbPool string
-	rdbName string
+	rbdPool string
+	rbdName string
 }
 
 func (v *volume) scan(row scan.Row) error {
@@ -30,8 +30,8 @@ func (v *volume) scan(row scan.Row) error {
 		&v.version,
 		&v.instanceId,
 		&v.serial,
-		&v.rdbPool,
-		&v.rdbName,
+		&v.rbdPool,
+		&v.rbdName,
 	)
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
@@ -45,8 +45,8 @@ func mapVolume(v *repositories.Volume) *volume {
 		sqliteBase: mapBase(v.Base),
 		instanceId: v.GetInstanceId().String(),
 		serial:     v.GetSerial(),
-		rdbPool:    v.GetRdbPool(),
-		rdbName:    v.GetRdbName(),
+		rbdPool:    v.GetRbdPool(),
+		rbdName:    v.GetRbdName(),
 	}
 }
 
@@ -55,8 +55,8 @@ func (v *volume) Map() *repositories.Volume {
 		v.sqliteBase.MapBase(),
 		uuid.MustParse(v.instanceId),
 		v.serial,
-		v.rdbPool,
-		v.rdbName,
+		v.rbdPool,
+		v.rbdName,
 	)
 }
 
@@ -80,8 +80,8 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 		"version",
 		"instance_id",
 		"serial",
-		"rdb_pool",
-		"rdb_name",
+		"rbd_pool",
+		"rbd_name",
 	).From("volumes")
 
 	if filter.HasInstanceId() {
@@ -140,7 +140,7 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 	logging.Logger.Debugf("executing query: %s", query)
 	rows, err := r.db.QueryContext(ctx, query, args...)
 	if err != nil {
-		return nil, fmt.Errorf("querying rqlite: %w", err)
+		return nil, fmt.Errorf("querying sqlite: %w", err)
 	}
 	defer rows.Close()
 
@@ -170,16 +170,16 @@ func (r *VolumeRepository) ExecuteInsert(tx *sql.Tx, volume *repositories.Volume
 		"version",
 		"instance_id",
 		"serial",
-		"rdb_pool",
-		"rdb_name",
+		"rbd_pool",
+		"rbd_name",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.instanceId,
 		mapped.serial,
-		mapped.rdbPool,
-		mapped.rdbName,
+		mapped.rbdPool,
+		mapped.rbdName,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

@@ -114,8 +114,8 @@ loop:
 	for _, model := range volumeModels {
 		volumes = append(volumes, &qemu.VolumeInfo{
 			Serial: model.GetSerial(),
-			Pool:   model.GetRdbPool(),
-			Name:   model.GetRdbName(),
+			Pool:   model.GetRbdPool(),
+			Name:   model.GetRbdName(),
 		})
 	}
 
