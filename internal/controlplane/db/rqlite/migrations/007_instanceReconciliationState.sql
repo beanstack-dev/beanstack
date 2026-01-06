@@ -1,6 +1,6 @@
 -- +migrate Up
 
-create table dirty_instances
+create table instance_reconciliation_state
 (
     instance_id         text primary key,
     last_reconciled_version    int     not null,
