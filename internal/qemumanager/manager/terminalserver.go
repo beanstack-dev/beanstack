@@ -66,30 +66,16 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	}
 
 	_, err = conn.StartTransientUnitContext(ctx, unitName, "replace", []sd.Property{
-		{
-			Name:  "Description",
-			Value: dbus.MakeVariant(fmt.Sprintf("Beanstack terminal server for instance %s", instanceId)),
-		},
-		{
-			Name:  "Type",
-			Value: dbus.MakeVariant("notify-reload"),
-		},
-		{
-			Name: "ExecStartEx",
-			Value: dbus.MakeVariant([]ExecStartEx{
-				{
-					Path: o.terminalServerExecutablePath,
-					Args: []string{
-						o.terminalServerExecutablePath,
-						"--environment=DEVELOPMENT",
-						fmt.Sprintf("--instance-id=%s", instanceId),
-						"--agent-terminal-api=" + o.terminalServerAgentApi,
-						"--terminal-socket-path=" + instanceSocketPath,
-						"--idle-timeout=0",
-					},
-				},
-			}),
-		},
+		sd.PropDescription(fmt.Sprintf("Beanstack terminal server for instance %s", instanceId)),
+		sd.PropType("notify-reload"),
+		sd.PropExecStart([]string{
+			o.terminalServerExecutablePath,
+			"--environment=DEVELOPMENT",
+			fmt.Sprintf("--instance-id=%s", instanceId),
+			"--agent-terminal-api=" + o.terminalServerAgentApi,
+			"--terminal-socket-path=" + instanceSocketPath,
+			"--idle-timeout=0",
+		}, false),
 		{
 			Name:  "DynamicUser",
 			Value: dbus.MakeVariant(true),
