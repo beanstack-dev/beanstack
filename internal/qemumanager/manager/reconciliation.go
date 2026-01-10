@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"context"
 	"errors"
@@ -8,6 +9,7 @@ import (
 	"net"
 	"os"
 	"path"
+	"slices"
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
@@ -127,136 +129,323 @@ func (o *manager) ScheduleInstance(request ReconcileInstanceRequest) error {
 }
 
 func (o *manager) runReconciliation(ctx context.Context, request ReconcileInstanceRequest) error {
-	o.mu.RLock()
-	d, ok := o.drivers[request.Id]
-	o.mu.RUnlock()
+	d, err := o.getDriver(ctx, request.Id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
 
-	var err error
-	if !ok {
-		d, err = o.makeDriver(ctx, request)
+	err = o.ensureNoErrorState(d)
+	if err != nil {
+		return err
+	}
+
+	err = o.ensureInstanceCreated(d, request)
+	if err != nil {
+		return err
+	}
+
+	switch request.State {
+	case types.InstanceStateRunning:
+		err := o.ensureInstanceRunning(d, request)
 		if err != nil {
-			return fmt.Errorf("making driver: %w", err)
+			return err
+		}
+
+	case types.InstanceStateStopped:
+		err := o.ensureInstanceStopped(d, request)
+		if err != nil {
+			return err
+		}
+
+	case types.InstanceStateDeleted:
+		err := o.ensureInstanceDeleted(d, request)
+		if err != nil {
+			return err
+		}
+
+	default:
+		return fmt.Errorf("unsupported state: %s", request.State)
+	}
+
+	return nil
+}
+
+func (o *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstanceRequest) error {
+	instanceState := d.GetStatus()
+
+	var volumes []driver.Volume
+	for _, v := range request.Volumes {
+		volumes = append(volumes, driver.NewCephVolume(driver.DiskId(v.Serial), v.Pool, v.Name))
+	}
+
+	var networks []driver.NetworkAdapter
+	for _, n := range request.Networks {
+		networks = append(networks, driver.NewTapNetworkAdapter(n.AdapterName, n.MacAddress))
+	}
+
+	switch instanceState {
+	case driver.Running:
+		var errs []error
+		err := d.SetCPUs(request.CpuCores)
+		if err != nil {
+			errs = append(errs, err)
+		}
+		err = d.SetMemory(request.RamBytes)
+		if err != nil {
+			errs = append(errs, err)
+		}
+
+		volumeErrs := o.ensureVolumes(d, volumes)
+		errs = append(errs, volumeErrs...)
+
+		networkErrs := o.ensureNetworks(d, networks)
+		errs = append(errs, networkErrs...)
+
+		if len(errs) > 0 {
+			return fmt.Errorf("configuring instance resources: %w", errors.Join(errs...))
+		}
+
+	case driver.Stopped, driver.Paused:
+		err := d.Start(driver.StartOptions{
+			CpuCount:   request.CpuCores,
+			MemorySize: request.RamBytes,
+			DiskSize:   request.DiskBytes,
+			CloudInit: driver.CloudInit{
+				Meta:    request.CloudInitMeta,
+				Network: request.CloudInitNetwork,
+				Vendor:  request.CloudInitVendor,
+				User:    request.CloudInitUser,
+			},
+			Volumes:         volumes,
+			NetworkAdapters: networks,
+			VsockCid:        0,
+		})
+		if err != nil {
+			return fmt.Errorf("starting instance: %w", err)
+		}
+
+	default:
+		return fmt.Errorf("instance in unexpected state: %s", instanceState)
+	}
+
+	return nil
+}
+
+func (o *manager) ensureNetworks(d driver.Driver, networks []driver.NetworkAdapter) []error {
+	var errs []error
+
+	networkAdapterNames, err := d.GetNetworkAdapterNames()
+	if err != nil {
+		errs = append(errs, err)
+		return errs
+	}
+
+	for _, network := range networkAdapterNames {
+		if slices.ContainsFunc(networks, func(desiredNetwork driver.NetworkAdapter) bool {
+			return desiredNetwork.Name() == network
+		}) {
+			continue
+		}
+
+		err := d.DetachNetworkAdapter(network)
+		if err != nil {
+			errs = append(errs, err)
 		}
 	}
 
+	for _, network := range networks {
+		if slices.Contains(networkAdapterNames, network.Name()) {
+			continue
+		}
+
+		err := d.AttachNetworkAdapter(network)
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errs
+}
+
+func (o *manager) ensureVolumes(d driver.Driver, volumes []driver.Volume) []error {
+	var errs []error
+
+	volumeIdentifiers, err := d.GetVolumeIdentifiers()
+	if err != nil {
+		errs = append(errs, err)
+		return errs
+	}
+
+	for _, diskIdentifier := range volumeIdentifiers {
+		if slices.ContainsFunc(volumes, func(desiredVolume driver.Volume) bool {
+			return desiredVolume.Id() == diskIdentifier
+		}) {
+			continue
+		}
+
+		err := d.DetachVolume(diskIdentifier)
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	for _, volume := range volumes {
+		if slices.Contains(volumeIdentifiers, volume.Id()) {
+			continue
+		}
+
+		err := d.AttachVolume(volume)
+		if err != nil {
+			errs = append(errs, err)
+		}
+	}
+
+	return errs
+}
+
+func (o *manager) ensureInstanceStopped(d driver.Driver, request ReconcileInstanceRequest) error {
+	instanceState := d.GetStatus()
+
+	switch instanceState {
+	case driver.Stopped:
+		return nil
+
+	case driver.Running, driver.Paused:
+		err := d.Stop()
+		if err != nil {
+			return fmt.Errorf("stopping instance: %w", err)
+		}
+
+	default:
+		return fmt.Errorf("instance in unexpected state: %s", instanceState)
+	}
+
+	return nil
+}
+
+func (o *manager) ensureInstanceDeleted(d driver.Driver, request ReconcileInstanceRequest) error {
+	switch d.GetStatus() {
+	case driver.Uninitialized:
+		return nil
+
+	case driver.Running, driver.Paused:
+		err := o.ensureInstanceStopped(d, request)
+		if err != nil {
+			return fmt.Errorf("stopping instance: %w", err)
+		}
+
+	case driver.Stopped:
+		break
+
+	default:
+		return fmt.Errorf("instance in unexpected state: %s", d.GetStatus())
+	}
+
+	if d.GetStatus() != driver.Stopped {
+		return fmt.Errorf("instance in unexpected state, expected it to be stopped: %s", d.GetStatus())
+	}
+
+	// stop serial proxy if running
+	err := o.StopTerminalServer(request.Id)
+	if err != nil {
+		return fmt.Errorf("stopping serial proxy: %w", err)
+	}
+
+	// delete storage and runtime directories
+	var deleteErrors []error
+
+	err = os.RemoveAll(o.getStorageDirectory(request.Id))
+	if err != nil {
+		deleteErrors = append(deleteErrors, fmt.Errorf("deleting storage directory: %w", err))
+	}
+
+	err = os.RemoveAll(o.getRuntimeDirectory(request.Id))
+	if err != nil {
+		deleteErrors = append(deleteErrors, fmt.Errorf("deleting runtime directory: %w", err))
+	}
+
+	if len(deleteErrors) > 0 {
+		return errors.Join(deleteErrors...)
+	}
+
+	return nil
+}
+
+func (o *manager) ensureNoErrorState(d driver.Driver) error {
+	instanceState := d.GetStatus()
+
+	if instanceState == driver.Error {
+		return fmt.Errorf("instance in error state")
+	}
+
+	if instanceState == driver.Unknown {
+		return fmt.Errorf("instance in unknown state")
+	}
+
+	return nil
+}
+
+func (o *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstanceRequest) error {
 	if request.State == types.InstanceStateDeleted {
-		// TODO: delete instance
-		// remove the TAP adapters of the instance
-		// remove the bridges of those adapters if they are now empty?
+		return nil
 	}
 
-	for _, network := range request.Networks {
-		err := o.configureNetworkAdapter(network, request.Id)
-		if err != nil {
-			return fmt.Errorf("configuring network adapter: %w", err)
-		}
-	}
-
-	if request.State != types.InstanceStateDeleted && d.GetState() == driver.Uninitialized {
-
-		// TODO: ensure the bridge exists, and the tap adapter exists and is joined on the bridge
-		// or do that every time? unsure
-		// if any of them don't exist but the driver state isn't uninitialised then that should be a bug, or someone fucked around with the networks manually?
-		// actually no, a reboot would also do that
-		// so we do it every time presumably
-		// or perhaps on driver creation after all?
-		// or in a separate step
-		// hmmmmm
-		// how do we recover on restart/reboot anyways?
-
-		err = os.MkdirAll(path.Join(o.instanceStorageDirectory, request.Id.String()), os.ModePerm)
-		if err != nil {
-			return fmt.Errorf("creating instance storage directory: %w", err)
-		}
-
-		err = d.Create()
+	if d.GetStatus() == driver.Uninitialized {
+		err := d.Create(driver.CreateOptions{
+			ImageSourcePath:   path.Join(o.imageStorageDirectory, request.ImageHash+".qcow2"),
+			ImageSourceFormat: "qcow2",
+		})
 		if err != nil {
 			return fmt.Errorf("creating instance: %w", err)
 		}
 	}
 
-	if request.State == types.InstanceStateRunning {
-		switch {
-		case d.GetState() == driver.Running:
-			return nil
-		case d.GetState() == driver.Stopped:
-			err = d.Start()
-			if err != nil {
-				return fmt.Errorf("starting instance: %w", err)
-			}
-			return nil
-		default:
-			return nil
-		}
-	} else if request.State == types.InstanceStateStopped {
-		switch {
-		case d.GetState() == driver.Running:
-			err := d.Stop()
-			if err != nil {
-				return fmt.Errorf("stopping instance: %w", err)
-			}
-			return nil
-		case d.GetState() == driver.Stopped:
-			return nil
-		default:
-			return nil
-		}
-	} else {
-		// TODO: figure out what to do
-		return nil
-	}
+	return nil
 }
 
-func (o *manager) makeDriver(_ context.Context, request ReconcileInstanceRequest) (driver.Driver, error) {
-	networkInterfaces := make([]driver.NetworkInterface, 0, len(request.Networks))
-	for _, network := range request.Networks {
-		networkInterfaces = append(networkInterfaces, driver.NewTapNetworkInterface(network.AdapterName, network.MacAddress))
-	}
+func (o *manager) getStorageDirectory(instanceId uuid.UUID) string {
+	return path.Join(o.instanceStorageDirectory, instanceId.String())
+}
 
-	volumes := make([]driver.Volume, 0, len(request.Volumes))
-	for _, volume := range request.Volumes {
-		volumes = append(volumes, driver.NewCephVolume(volume.Serial, volume.Pool, volume.Name))
-	}
+func (o *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
+	return path.Join(o.instanceRuntimeDirectory, instanceId.String())
+}
 
-	machineConfig := driver.MachineConfiguration{
-		Id:                 request.Id,
-		StorageDirectory:   path.Join(o.instanceStorageDirectory, request.Id.String()),
-		RuntimeDirectory:   path.Join(o.instanceRuntimeDirectory, request.Id.String()),
-		ImageSourcePath:    path.Join(o.imageStorageDirectory, request.ImageHash+".qcow2"),
-		FirmwareSourcePath: o.ovmfFirmwarePath,
-		NvramSourcePath:    o.ovmfVarsPath,
-		CpuCount:           request.CpuCores,
-		MemorySize:         request.RamBytes,
-		DiskSize:           request.DiskBytes,
-		NetworkInterfaces:  networkInterfaces,
-		Volumes:            volumes,
-		CloudInit: driver.CloudInitData{
-			Meta:    request.CloudInitMeta,
-			Network: request.CloudInitNetwork,
-			Vendor:  request.CloudInitVendor,
-			User:    request.CloudInitUser,
-		},
-		VsockCid: 3,
-	}
+func (o *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {
+	o.mu.RLock()
+	d, ok := o.drivers[instanceId]
+	o.mu.RUnlock()
 
-	err := os.MkdirAll(path.Join(o.instanceRuntimeDirectory, request.Id.String()), os.ModePerm)
-	if err != nil {
-		return nil, fmt.Errorf("creating instance runtime directory: %w", err)
+	if ok {
+		return d, nil
 	}
 
 	o.mu.Lock()
 	defer o.mu.Unlock()
 
-	d, ok := o.drivers[request.Id]
+	d, ok = o.drivers[instanceId]
 	if ok {
 		return d, nil
 	}
 
-	d, err = driver.New(o.qemuPath, machineConfig)
+	d, err := driver.New(driver.Options{
+		SystemId:         instanceId,
+		StorageDirectory: o.getStorageDirectory(instanceId),
+		RuntimeDirectory: o.getRuntimeDirectory(instanceId),
+		QemuPath:         "/usr/bin/qemu-system-x86_64",
+		Logger:           &logger{},
+		PidFdWaiter:      o.pidfdWaiter,
+	})
 	if err != nil {
-		return d, fmt.Errorf("creating driver: %w", err)
+		return nil, fmt.Errorf("creating driver: %w", err)
 	}
 
-	o.drivers[request.Id] = d
+	o.drivers[instanceId] = d
 	return d, nil
+}
+
+type logger struct{}
+
+func (l *logger) Logf(format string, v ...interface{}) {
+	logging.Logger.Infof(format, v...)
 }

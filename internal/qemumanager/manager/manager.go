@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"fmt"
 	"sync"
 
 	"beanstack/internal/agent/db"
@@ -8,6 +9,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
+	"github.com/gwenya/qemu-driver/pidfd"
 )
 
 type Manager interface {
@@ -18,6 +20,7 @@ type Manager interface {
 type manager struct {
 	dbContextFactory db.Factory
 	drivers          map[uuid.UUID]driver.Driver
+	pidfdWaiter      pidfd.Waiter
 
 	activeReconciliations    map[uuid.UUID]*reconciliation
 	scheduledReconciliations map[uuid.UUID]ReconcileInstanceRequest
@@ -37,6 +40,11 @@ type manager struct {
 var Instance Manager
 
 func Init(config config.Config) {
+	waiter, err := pidfd.NewWaiter()
+	if err != nil {
+		panic(fmt.Errorf("failed to create pidfd waiter: %w", err))
+	}
+
 	Instance = &manager{
 		terminalServerAgentApi:       config.TerminalServerAgentApi,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
@@ -49,5 +57,6 @@ func Init(config config.Config) {
 		drivers:                      make(map[uuid.UUID]driver.Driver),
 		activeReconciliations:        make(map[uuid.UUID]*reconciliation),
 		scheduledReconciliations:     make(map[uuid.UUID]ReconcileInstanceRequest),
+		pidfdWaiter:                  waiter,
 	}
 }

@@ -27,7 +27,7 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	d, ok := o.drivers[instanceId]
 	o.mu.RUnlock()
 
-	if !ok || d.GetState() != driver.Running {
+	if !ok || d.GetStatus() != driver.Running {
 		return errors.New("instance is not running")
 	}
 
@@ -150,4 +150,43 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 
 	return nil
 
+}
+
+func (o *manager) StopTerminalServer(instanceId uuid.UUID) error {
+	unitName := o.terminalServerUnitName(instanceId)
+
+	ctx := context.TODO()
+
+	conn, err := sd.NewSystemConnectionContext(ctx)
+	if err != nil {
+		return fmt.Errorf("connecting to dbus: %w", err)
+	}
+
+	resultCh := make(chan string)
+	var dbusErr dbus.Error
+
+	_, err = conn.StopUnitContext(ctx, unitName, "replace", resultCh)
+	if errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit" {
+		// the unit does not exist, so we can just return here
+		return nil
+	} else if err != nil {
+		return fmt.Errorf("stopping terminalserver unit: %w", err)
+	}
+
+	result := <-resultCh
+	if result == "failed" {
+		return fmt.Errorf("terminalserver unit failed to stop")
+	} else if result != "done" {
+		return fmt.Errorf("unexpected result %q from terminalserver unit start", result)
+	}
+
+	err = conn.ResetFailedUnitContext(ctx, unitName)
+	if errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit" {
+		// the unit does not exist, so we can just return here
+		return nil
+	} else if err != nil {
+		return fmt.Errorf("resetting failed unit context: %w", err)
+	}
+
+	return nil
 }
