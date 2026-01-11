@@ -2,7 +2,11 @@ package api
 
 import (
 	"beanstack/api/containermanager"
+	"beanstack/internal/containermanager/manager"
 	"context"
+	"fmt"
+
+	"github.com/google/uuid"
 )
 
 type ContainerServiceServer struct {
@@ -13,6 +17,13 @@ func NewContainerServiceServer() *ContainerServiceServer {
 	return &ContainerServiceServer{}
 }
 
-func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *containermanager.ReconcileContainerRequest) (*containermanager.ReconcileContainerResponse, error) {
-	return nil, nil
+func (s *ContainerServiceServer) ReconcileContainer(_ context.Context, req *containermanager.ReconcileContainerRequest) (*containermanager.ReconcileContainerResponse, error) {
+	err := manager.Instance.ScheduleContainer(manager.ReconcileContainerRequest{
+		Id: uuid.MustParse(req.GetId()),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("scheduling reconciliation: %w", err)
+	}
+
+	return &containermanager.ReconcileContainerResponse{}, nil
 }
