@@ -12,7 +12,7 @@ import (
 	"github.com/gwenya/qemu-driver/driver"
 )
 
-func (o *manager) terminalServerUnitName(id uuid.UUID) string {
+func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service" // TODO: prefix from config
 }
 
@@ -22,17 +22,17 @@ type ExecStartEx struct {
 	Flags []string
 }
 
-func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
-	o.mu.RLock()
-	d, ok := o.drivers[instanceId]
-	o.mu.RUnlock()
+func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
+	m.mu.RLock()
+	d, ok := m.drivers[instanceId]
+	m.mu.RUnlock()
 
 	if !ok || d.GetStatus() != driver.Running {
 		return errors.New("instance is not running")
 	}
 
-	unitName := o.terminalServerUnitName(instanceId)
-	instanceSocketPath := path.Join(o.instanceRuntimeDirectory, instanceId.String(), string(driver.ConsoleSocketFileName))
+	unitName := m.terminalServerUnitName(instanceId)
+	instanceSocketPath := path.Join(m.instanceRuntimeDirectory, instanceId.String(), string(driver.ConsoleSocketFileName))
 
 	ctx := context.TODO()
 
@@ -69,10 +69,10 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 		sd.PropDescription(fmt.Sprintf("Beanstack terminal server for instance %s", instanceId)),
 		sd.PropType("notify-reload"),
 		sd.PropExecStart([]string{
-			o.terminalServerExecutablePath,
+			m.terminalServerExecutablePath,
 			"--environment=DEVELOPMENT",
 			fmt.Sprintf("--instance-id=%s", instanceId),
-			"--agent-terminal-api=" + o.terminalServerAgentApi,
+			"--agent-terminal-api=" + m.terminalServerAgentApi,
 			"--terminal-socket-path=" + instanceSocketPath,
 			"--idle-timeout=0",
 		}, false),
@@ -152,8 +152,8 @@ func (o *manager) StartTerminalServer(instanceId uuid.UUID) error {
 
 }
 
-func (o *manager) StopTerminalServer(instanceId uuid.UUID) error {
-	unitName := o.terminalServerUnitName(instanceId)
+func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {
+	unitName := m.terminalServerUnitName(instanceId)
 
 	ctx := context.TODO()
 

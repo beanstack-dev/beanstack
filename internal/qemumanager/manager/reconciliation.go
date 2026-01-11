@@ -44,7 +44,7 @@ type ReconcileInstanceRequestVolume struct {
 	Name   string
 }
 
-func (o *manager) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
+func (m *manager) configureNetworkAdapter(network ReconcileInstanceRequestNetwork, instanceId uuid.UUID) error {
 
 	_, err := netlink.LinkByName(network.AdapterName)
 	if err != nil {
@@ -97,27 +97,27 @@ type reconciliation struct {
 	cancel  context.CancelFunc
 }
 
-func (o *manager) ScheduleInstance(request ReconcileInstanceRequest) error {
-	o.mu.Lock()
-	defer o.mu.Unlock()
+func (m *manager) ScheduleInstance(request ReconcileInstanceRequest) error {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
-	activeReconciliation, hasActive := o.activeReconciliations[request.Id]
+	activeReconciliation, hasActive := m.activeReconciliations[request.Id]
 	if hasActive {
 		// TODO: under certain circumstances (e.g. delete, maybe force stop, maybe even others), the active reconciliation should be cancelled and the new one started immediately
 		_ = activeReconciliation
-		o.scheduledReconciliations[request.Id] = request
+		m.scheduledReconciliations[request.Id] = request
 	} else {
 		ctx, cancel := context.WithCancel(context.Background())
 		r := &reconciliation{
 			cancel: cancel,
 		}
 
-		o.activeReconciliations[request.Id] = r
+		m.activeReconciliations[request.Id] = r
 
 		go func() {
 			// ensure that the context is cleaned up
 			defer r.cancel()
-			err := o.runReconciliation(ctx, request)
+			err := m.runReconciliation(ctx, request)
 			if err != nil {
 				// TODO: proper logging and signalling to the agent
 				fmt.Printf("reconciliation failed: %v", err)
@@ -128,37 +128,37 @@ func (o *manager) ScheduleInstance(request ReconcileInstanceRequest) error {
 	return nil
 }
 
-func (o *manager) runReconciliation(ctx context.Context, request ReconcileInstanceRequest) error {
-	d, err := o.getDriver(ctx, request.Id)
+func (m *manager) runReconciliation(ctx context.Context, request ReconcileInstanceRequest) error {
+	d, err := m.getDriver(ctx, request.Id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	err = o.ensureNoErrorState(d)
+	err = m.ensureNoErrorState(d)
 	if err != nil {
 		return err
 	}
 
-	err = o.ensureInstanceCreated(d, request)
+	err = m.ensureInstanceCreated(d, request)
 	if err != nil {
 		return err
 	}
 
 	switch request.State {
 	case types.InstanceStateRunning:
-		err := o.ensureInstanceRunning(d, request)
+		err := m.ensureInstanceRunning(d, request)
 		if err != nil {
 			return err
 		}
 
 	case types.InstanceStateStopped:
-		err := o.ensureInstanceStopped(d, request)
+		err := m.ensureInstanceStopped(d, request)
 		if err != nil {
 			return err
 		}
 
 	case types.InstanceStateDeleted:
-		err := o.ensureInstanceDeleted(d, request)
+		err := m.ensureInstanceDeleted(d, request)
 		if err != nil {
 			return err
 		}
@@ -170,7 +170,7 @@ func (o *manager) runReconciliation(ctx context.Context, request ReconcileInstan
 	return nil
 }
 
-func (o *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstanceRequest) error {
+func (m *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstanceRequest) error {
 	instanceState := d.GetStatus()
 
 	var volumes []driver.Volume
@@ -195,10 +195,10 @@ func (o *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstan
 			errs = append(errs, err)
 		}
 
-		volumeErrs := o.ensureVolumes(d, volumes)
+		volumeErrs := m.ensureVolumes(d, volumes)
 		errs = append(errs, volumeErrs...)
 
-		networkErrs := o.ensureNetworks(d, networks)
+		networkErrs := m.ensureNetworks(d, networks)
 		errs = append(errs, networkErrs...)
 
 		if len(errs) > 0 {
@@ -231,7 +231,7 @@ func (o *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstan
 	return nil
 }
 
-func (o *manager) ensureNetworks(d driver.Driver, networks []driver.NetworkAdapter) []error {
+func (m *manager) ensureNetworks(d driver.Driver, networks []driver.NetworkAdapter) []error {
 	var errs []error
 
 	networkAdapterNames, err := d.GetNetworkAdapterNames()
@@ -267,7 +267,7 @@ func (o *manager) ensureNetworks(d driver.Driver, networks []driver.NetworkAdapt
 	return errs
 }
 
-func (o *manager) ensureVolumes(d driver.Driver, volumes []driver.Volume) []error {
+func (m *manager) ensureVolumes(d driver.Driver, volumes []driver.Volume) []error {
 	var errs []error
 
 	volumeIdentifiers, err := d.GetVolumeIdentifiers()
@@ -303,7 +303,7 @@ func (o *manager) ensureVolumes(d driver.Driver, volumes []driver.Volume) []erro
 	return errs
 }
 
-func (o *manager) ensureInstanceStopped(d driver.Driver, request ReconcileInstanceRequest) error {
+func (m *manager) ensureInstanceStopped(d driver.Driver, request ReconcileInstanceRequest) error {
 	instanceState := d.GetStatus()
 
 	switch instanceState {
@@ -323,13 +323,13 @@ func (o *manager) ensureInstanceStopped(d driver.Driver, request ReconcileInstan
 	return nil
 }
 
-func (o *manager) ensureInstanceDeleted(d driver.Driver, request ReconcileInstanceRequest) error {
+func (m *manager) ensureInstanceDeleted(d driver.Driver, request ReconcileInstanceRequest) error {
 	switch d.GetStatus() {
 	case driver.Uninitialized:
 		return nil
 
 	case driver.Running, driver.Paused:
-		err := o.ensureInstanceStopped(d, request)
+		err := m.ensureInstanceStopped(d, request)
 		if err != nil {
 			return fmt.Errorf("stopping instance: %w", err)
 		}
@@ -346,7 +346,7 @@ func (o *manager) ensureInstanceDeleted(d driver.Driver, request ReconcileInstan
 	}
 
 	// stop serial proxy if running
-	err := o.StopTerminalServer(request.Id)
+	err := m.StopTerminalServer(request.Id)
 	if err != nil {
 		return fmt.Errorf("stopping serial proxy: %w", err)
 	}
@@ -354,12 +354,12 @@ func (o *manager) ensureInstanceDeleted(d driver.Driver, request ReconcileInstan
 	// delete storage and runtime directories
 	var deleteErrors []error
 
-	err = os.RemoveAll(o.getStorageDirectory(request.Id))
+	err = os.RemoveAll(m.getStorageDirectory(request.Id))
 	if err != nil {
 		deleteErrors = append(deleteErrors, fmt.Errorf("deleting storage directory: %w", err))
 	}
 
-	err = os.RemoveAll(o.getRuntimeDirectory(request.Id))
+	err = os.RemoveAll(m.getRuntimeDirectory(request.Id))
 	if err != nil {
 		deleteErrors = append(deleteErrors, fmt.Errorf("deleting runtime directory: %w", err))
 	}
@@ -371,7 +371,7 @@ func (o *manager) ensureInstanceDeleted(d driver.Driver, request ReconcileInstan
 	return nil
 }
 
-func (o *manager) ensureNoErrorState(d driver.Driver) error {
+func (m *manager) ensureNoErrorState(d driver.Driver) error {
 	instanceState := d.GetStatus()
 
 	if instanceState == driver.Error {
@@ -385,14 +385,14 @@ func (o *manager) ensureNoErrorState(d driver.Driver) error {
 	return nil
 }
 
-func (o *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstanceRequest) error {
+func (m *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstanceRequest) error {
 	if request.State == types.InstanceStateDeleted {
 		return nil
 	}
 
 	if d.GetStatus() == driver.Uninitialized {
 		err := d.Create(driver.CreateOptions{
-			ImageSourcePath:   path.Join(o.imageStorageDirectory, request.ImageHash+".qcow2"),
+			ImageSourcePath:   path.Join(m.imageStorageDirectory, request.ImageHash+".qcow2"),
 			ImageSourceFormat: "qcow2",
 		})
 		if err != nil {
@@ -403,44 +403,44 @@ func (o *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstan
 	return nil
 }
 
-func (o *manager) getStorageDirectory(instanceId uuid.UUID) string {
-	return path.Join(o.instanceStorageDirectory, instanceId.String())
+func (m *manager) getStorageDirectory(instanceId uuid.UUID) string {
+	return path.Join(m.instanceStorageDirectory, instanceId.String())
 }
 
-func (o *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
-	return path.Join(o.instanceRuntimeDirectory, instanceId.String())
+func (m *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
+	return path.Join(m.instanceRuntimeDirectory, instanceId.String())
 }
 
-func (o *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {
-	o.mu.RLock()
-	d, ok := o.drivers[instanceId]
-	o.mu.RUnlock()
+func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {
+	m.mu.RLock()
+	d, ok := m.drivers[instanceId]
+	m.mu.RUnlock()
 
 	if ok {
 		return d, nil
 	}
 
-	o.mu.Lock()
-	defer o.mu.Unlock()
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
-	d, ok = o.drivers[instanceId]
+	d, ok = m.drivers[instanceId]
 	if ok {
 		return d, nil
 	}
 
 	d, err := driver.New(driver.Options{
 		SystemId:         instanceId,
-		StorageDirectory: o.getStorageDirectory(instanceId),
-		RuntimeDirectory: o.getRuntimeDirectory(instanceId),
+		StorageDirectory: m.getStorageDirectory(instanceId),
+		RuntimeDirectory: m.getRuntimeDirectory(instanceId),
 		QemuPath:         "/usr/bin/qemu-system-x86_64",
 		Logger:           &logger{},
-		PidFdWaiter:      o.pidfdWaiter,
+		PidFdWaiter:      m.pidfdWaiter,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating driver: %w", err)
 	}
 
-	o.drivers[instanceId] = d
+	m.drivers[instanceId] = d
 	return d, nil
 }
 
