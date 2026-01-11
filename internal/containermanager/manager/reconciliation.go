@@ -9,7 +9,8 @@ import (
 )
 
 type ReconcileContainerRequest struct {
-	Id uuid.UUID
+	Id      uuid.UUID
+	ImageId string
 }
 
 func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
