@@ -22,6 +22,10 @@ import (
 )
 
 func main() {
+	runtime := oci.NewRuncRuntime("crun")
+	_ = runtime.Kill("foobar", syscall.SIGKILL)
+	_ = runtime.Delete("foobar")
+
 	slog.Info("creating root fs")
 	err := createRootFs("foobar", "test")
 	if err != nil {
@@ -40,10 +44,14 @@ func main() {
 		panic(err)
 	}
 
-	runtime := oci.NewRuncRuntime("crun")
-
 	slog.Info("creating container")
 	err = runtime.Create("foobar", fmt.Sprintf("/run/beanstack/bundles/%s", "foobar"))
+	if err != nil {
+		panic(err)
+	}
+
+	slog.Info("starting container")
+	err = runtime.Start("foobar")
 	if err != nil {
 		panic(err)
 	}
