@@ -9,6 +9,7 @@ WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 go build ./cmd/networkmanager && \
     CGO_ENABLED=0 go build ./cmd/qemumanager && \
+    CGO_ENABLED=0 go build ./cmd/containermanager && \
     CGO_ENABLED=0 go build ./cmd/metadata && \
     CGO_ENABLED=0 go build ./cmd/terminalserver && \
     go build ./cmd/agent
