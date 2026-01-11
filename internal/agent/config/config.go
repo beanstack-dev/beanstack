@@ -14,8 +14,9 @@ type Config struct {
 	ImageTempStorageDirectory string
 	OciStorageDirectory       string
 
-	QemuManagerApi    string
-	NetworkManagerApi string
+	ContainerManagerApi string
+	QemuManagerApi      string
+	NetworkManagerApi   string
 
 	Server ServerConfig
 
@@ -98,6 +99,10 @@ func setDefaults() error {
 
 	if C.QemuManagerApi == "" {
 		return fmt.Errorf("QemuManagerApi must be set")
+	}
+
+	if C.ContainerManagerApi == "" {
+		return fmt.Errorf("ContainerManagerApi must be set")
 	}
 
 	err := setServerDefaults()
