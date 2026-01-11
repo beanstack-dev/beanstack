@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
 
@@ -53,7 +54,21 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 }
 
 func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext db.Context, req *proto.ReconcileContainerRequest) error {
-	//containerId := uuid.MustParse(req.GetContainerId())
-	// TODO: implement
+	containerId := uuid.MustParse(req.GetContainerId())
+
+	// TODO: networks
+	// TODO: volumes
+
+	container := repositories.NewContainer(
+		containerId,
+		req.GetContainerSpec().GetCpuQuotaUs(),
+		req.GetContainerSpec().GetCpuPeriodUs(),
+		req.GetContainerSpec().GetMemoryLimitBytes(),
+		req.GetImageUrl(),
+		[]uuid.UUID{},
+		types.ContainerStateRunning,
+	)
+	dbContext.Containers().Insert(container)
+
 	return nil
 }
