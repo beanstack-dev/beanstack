@@ -63,7 +63,10 @@ GRPC localhost:4545/agent.ContainerService/ReconcileContainer
     "cpu_quota_us": 1000000,
     "memory_limit_bytes": 100000000
   },
-  "image_url": "asd",
+  "image_info": {
+    "digest": "test",
+    "url": "foobar"
+  },
   "networks": [
     {
       "vni": 123,
