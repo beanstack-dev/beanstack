@@ -21,6 +21,7 @@ type Context struct {
 	networks        *sqlite.NetworkRepository
 	networkAdapters *sqlite.NetworkAdapterRepository
 	volumes         *sqlite.VolumeRepository
+	containers      *sqlite.ContainerRepository
 }
 
 func newContext(db *sql.DB) db.Context {
@@ -68,6 +69,14 @@ func (c *Context) Volumes() repositories.VolumeRepository {
 	}
 
 	return c.volumes
+}
+
+func (c *Context) Containers() repositories.ContainerRepository {
+	if c.containers == nil {
+		c.containers = sqlite.NewSqliteContainerRepository(c.db, c.changeTracker, db.ContainerType)
+	}
+
+	return c.containers
 }
 
 func (c *Context) SaveChanges(_ context.Context) error {
