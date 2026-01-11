@@ -18,6 +18,7 @@ import (
 
 type Reconciler interface {
 	ReconcileVM(id uuid.UUID)
+	ReconcileContainer(id uuid.UUID)
 }
 
 type reconciler struct {
@@ -39,6 +40,38 @@ func New(
 		qemuManagerApi:    qemuManagerApi,
 		networkManagerApi: networkManagerApi,
 	}
+}
+
+func (r *reconciler) ReconcileContainer(id uuid.UUID) {
+	go func() {
+		err := r.reconcileContainer(context.TODO(), id)
+		if err != nil {
+			// TODO: proper logging and reporting to control plane
+			logging.Logger.Errorf("reconciling container: %v", err)
+		}
+	}()
+}
+
+func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error {
+	logging.Logger.Infof("Reconciling container: %v", id)
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	container, err := dbContext.Containers().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting container %s from db: %w", id, err)
+	}
+
+	_ = container
+
+	// download image
+	// call network manager
+	// prepare volumes
+	// call container manager
+
+	return nil
 }
 
 func (r *reconciler) ReconcileVM(id uuid.UUID) {
