@@ -1,5 +1,9 @@
 FROM golang:1.25.5-trixie AS builder
 
+RUN --mount=type=cache,target=/var/cache/apt \
+    apt-get update && \
+    apt-get -y install libbtrfs-dev libgpgme-dev pkg-config
+
 COPY . /src
 WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
