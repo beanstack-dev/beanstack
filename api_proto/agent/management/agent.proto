@@ -6,6 +6,7 @@ package agent;
 import "types/machinespec.proto";
 import "types/imageinfo.proto";
 import "types/cloudinit.proto";
+import "types/containerspec.proto";
 
 service NodeService {
   rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
@@ -21,15 +22,37 @@ message JoinClusterResponse {
   string arch = 3;
 }
 
+service ContainerService {
+  rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+}
+
+enum ContainerState {
+  ContainerRunning = 0;
+  ContainerStopped = 1;
+  ContainerDeleted = 2;
+}
+
+message ReconcileContainerRequest {
+  ContainerState state = 1;
+  string container_id = 2;
+  string image_url = 3;
+  ContainerSpec container_spec = 4;
+  repeated NetworkInfo networks = 5;
+  repeated VolumeInfo volumes = 6;
+}
+
+message ReconcileContainerResponse {
+}
+
 service InstanceService {
   rpc ReconcileInstance(ReconcileInstanceRequest) returns (ReconcileInstanceResponse);
   rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
 }
 
 enum InstanceState {
-  Running = 0;
-  Stopped = 1;
-  Deleted = 2;
+  InstanceRunning = 0;
+  InstanceStopped = 1;
+  InstanceDeleted = 2;
 }
 
 message ReconcileInstanceRequest {

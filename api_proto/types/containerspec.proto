@@ -1,0 +1,9 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+
+message ContainerSpec {
+  uint32 cpu_quota_us = 1;
+  uint32 cpu_period_us = 2;
+  uint64 memory_limit_bytes = 3;
+}
