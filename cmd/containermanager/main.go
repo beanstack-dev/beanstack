@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/api/agent/container"
 	"beanstack/internal/containermanager/api"
 	"beanstack/internal/containermanager/args"
 	"beanstack/internal/containermanager/config"
@@ -8,6 +9,10 @@ import (
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
+	"fmt"
+
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -34,7 +39,26 @@ func main() {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
-	// TODO: request current container szates
+	err = requestCurrentContainerStates(ctx)
+	if err != nil {
+		logging.Logger.Panicf("failed to request current container states: %s", err)
+	}
 
 	shutdown.Wait(cancel)
+}
+
+func requestCurrentContainerStates(ctx context.Context) error {
+	conn, err := grpc.NewClient(config.C.ContainerServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := container.NewContainerServiceClient(conn)
+
+	_, err = agentClient.NotifyAboutContainerManagerRestart(ctx, &container.ContainerManagerRestartedRequest{})
+	if err != nil {
+		return fmt.Errorf("notifying agent about restart: %w", err)
+	}
+
+	return nil
 }
