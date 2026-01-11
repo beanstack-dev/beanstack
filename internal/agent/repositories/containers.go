@@ -24,7 +24,8 @@ type Container struct {
 	cpuPeriodUs      uint32
 	memoryLimitBytes uint64
 
-	imageUrl string
+	imageUrl  string
+	imageHash string
 
 	networkOrder []uuid.UUID
 
@@ -37,6 +38,7 @@ func NewContainer(
 	cpuPeriodUs uint32,
 	memoryLimitBytes uint64,
 	imageUrl string,
+	imageHash string,
 	networkOrder []uuid.UUID,
 	state types.ContainerState,
 ) *Container {
@@ -47,6 +49,7 @@ func NewContainer(
 		cpuPeriodUs:      cpuPeriodUs,
 		memoryLimitBytes: memoryLimitBytes,
 		imageUrl:         imageUrl,
+		imageHash:        imageHash,
 		networkOrder:     networkOrder,
 		state:            state,
 	}
@@ -57,6 +60,7 @@ func NewContainerFromDB(
 	cpuPeriodUs uint32,
 	memoryLimitBytes uint64,
 	imageUrl string,
+	imageHash string,
 	networkOrder []uuid.UUID,
 	state types.ContainerState,
 	base Base,
@@ -68,6 +72,7 @@ func NewContainerFromDB(
 		cpuPeriodUs:      cpuPeriodUs,
 		memoryLimitBytes: memoryLimitBytes,
 		imageUrl:         imageUrl,
+		imageHash:        imageHash,
 		networkOrder:     networkOrder,
 		state:            state,
 	}
@@ -87,6 +92,10 @@ func (c *Container) GetMemoryLimitBytes() uint64 {
 
 func (c *Container) GetImageUrl() string {
 	return c.imageUrl
+}
+
+func (c *Container) GetImageHash() string {
+	return c.imageHash
 }
 
 func (c *Container) GetNetworkOrder() []uuid.UUID {

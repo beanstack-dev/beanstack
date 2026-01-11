@@ -35,7 +35,7 @@ enum ContainerState {
 message ReconcileContainerRequest {
   ContainerState state = 1;
   string container_id = 2;
-  string image_url = 3;
+  ImageInfo image_info = 3;
   ContainerSpec container_spec = 4;
   repeated NetworkInfo networks = 5;
   repeated VolumeInfo volumes = 6;

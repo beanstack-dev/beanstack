@@ -225,7 +225,7 @@ type ReconcileContainerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	State         ContainerState         `protobuf:"varint,1,opt,name=state,proto3,enum=agent.ContainerState" json:"state,omitempty"`
 	ContainerId   string                 `protobuf:"bytes,2,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
-	ImageUrl      string                 `protobuf:"bytes,3,opt,name=image_url,json=imageUrl,proto3" json:"image_url,omitempty"`
+	ImageInfo     *types.ImageInfo       `protobuf:"bytes,3,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	ContainerSpec *types.ContainerSpec   `protobuf:"bytes,4,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
 	Networks      []*NetworkInfo         `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
 	Volumes       []*VolumeInfo          `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
@@ -277,11 +277,11 @@ func (x *ReconcileContainerRequest) GetContainerId() string {
 	return ""
 }
 
-func (x *ReconcileContainerRequest) GetImageUrl() string {
+func (x *ReconcileContainerRequest) GetImageInfo() *types.ImageInfo {
 	if x != nil {
-		return x.ImageUrl
+		return x.ImageInfo
 	}
-	return ""
+	return nil
 }
 
 func (x *ReconcileContainerRequest) GetContainerSpec() *types.ContainerSpec {
@@ -688,11 +688,13 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\x9c\x02\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xaa\x02\n" +
 	"\x19ReconcileContainerRequest\x12+\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x15.agent.ContainerStateR\x05state\x12!\n" +
-	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12\x1b\n" +
-	"\timage_url\x18\x03 \x01(\tR\bimageUrl\x125\n" +
+	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12)\n" +
+	"\n" +
+	"image_info\x18\x03 \x01(\v2\n" +
+	".ImageInfoR\timageInfo\x125\n" +
 	"\x0econtainer_spec\x18\x04 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12.\n" +
 	"\bnetworks\x18\x05 \x03(\v2\x12.agent.NetworkInfoR\bnetworks\x12+\n" +
 	"\avolumes\x18\x06 \x03(\v2\x11.agent.VolumeInfoR\avolumes\"\x1c\n" +
@@ -769,35 +771,36 @@ var file_agent_management_agent_proto_goTypes = []any{
 	(*OpenSerialConsoleRequest)(nil),   // 10: agent.OpenSerialConsoleRequest
 	(*OpenSerialConsoleResponse)(nil),  // 11: agent.OpenSerialConsoleResponse
 	(*types.MachineSpec)(nil),          // 12: MachineSpec
-	(*types.ContainerSpec)(nil),        // 13: ContainerSpec
-	(*types.ImageInfo)(nil),            // 14: ImageInfo
+	(*types.ImageInfo)(nil),            // 13: ImageInfo
+	(*types.ContainerSpec)(nil),        // 14: ContainerSpec
 	(*types.CloudInitData)(nil),        // 15: CloudInitData
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
 	12, // 0: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
 	0,  // 1: agent.ReconcileContainerRequest.state:type_name -> agent.ContainerState
-	13, // 2: agent.ReconcileContainerRequest.container_spec:type_name -> ContainerSpec
-	8,  // 3: agent.ReconcileContainerRequest.networks:type_name -> agent.NetworkInfo
-	9,  // 4: agent.ReconcileContainerRequest.volumes:type_name -> agent.VolumeInfo
-	1,  // 5: agent.ReconcileInstanceRequest.state:type_name -> agent.InstanceState
-	14, // 6: agent.ReconcileInstanceRequest.image_info:type_name -> ImageInfo
-	12, // 7: agent.ReconcileInstanceRequest.machine_spec:type_name -> MachineSpec
-	8,  // 8: agent.ReconcileInstanceRequest.networks:type_name -> agent.NetworkInfo
-	9,  // 9: agent.ReconcileInstanceRequest.volumes:type_name -> agent.VolumeInfo
-	15, // 10: agent.ReconcileInstanceRequest.cloud_init:type_name -> CloudInitData
-	2,  // 11: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	4,  // 12: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
-	6,  // 13: agent.InstanceService.ReconcileInstance:input_type -> agent.ReconcileInstanceRequest
-	10, // 14: agent.InstanceService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	3,  // 15: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	5,  // 16: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
-	7,  // 17: agent.InstanceService.ReconcileInstance:output_type -> agent.ReconcileInstanceResponse
-	11, // 18: agent.InstanceService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	15, // [15:19] is the sub-list for method output_type
-	11, // [11:15] is the sub-list for method input_type
-	11, // [11:11] is the sub-list for extension type_name
-	11, // [11:11] is the sub-list for extension extendee
-	0,  // [0:11] is the sub-list for field type_name
+	13, // 2: agent.ReconcileContainerRequest.image_info:type_name -> ImageInfo
+	14, // 3: agent.ReconcileContainerRequest.container_spec:type_name -> ContainerSpec
+	8,  // 4: agent.ReconcileContainerRequest.networks:type_name -> agent.NetworkInfo
+	9,  // 5: agent.ReconcileContainerRequest.volumes:type_name -> agent.VolumeInfo
+	1,  // 6: agent.ReconcileInstanceRequest.state:type_name -> agent.InstanceState
+	13, // 7: agent.ReconcileInstanceRequest.image_info:type_name -> ImageInfo
+	12, // 8: agent.ReconcileInstanceRequest.machine_spec:type_name -> MachineSpec
+	8,  // 9: agent.ReconcileInstanceRequest.networks:type_name -> agent.NetworkInfo
+	9,  // 10: agent.ReconcileInstanceRequest.volumes:type_name -> agent.VolumeInfo
+	15, // 11: agent.ReconcileInstanceRequest.cloud_init:type_name -> CloudInitData
+	2,  // 12: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
+	4,  // 13: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
+	6,  // 14: agent.InstanceService.ReconcileInstance:input_type -> agent.ReconcileInstanceRequest
+	10, // 15: agent.InstanceService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	3,  // 16: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	5,  // 17: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
+	7,  // 18: agent.InstanceService.ReconcileInstance:output_type -> agent.ReconcileInstanceResponse
+	11, // 19: agent.InstanceService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	16, // [16:20] is the sub-list for method output_type
+	12, // [12:16] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_agent_proto_init() }

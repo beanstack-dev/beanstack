@@ -10,6 +10,7 @@ create table containers
     memory_limit_bytes bigint not null,
 
     image_url text not null,
+    image_hash text not null,
 
     network_order text not null,
 

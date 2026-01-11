@@ -23,7 +23,8 @@ type container struct {
 	cpuPeriodUs      uint32
 	memoryLimitBytes uint64
 
-	imageUrl string
+	imageUrl  string
+	imageHash string
 
 	networkOrder string
 
@@ -38,6 +39,7 @@ func (c *container) scan(row scan.Row) error {
 		&c.cpuPeriodUs,
 		&c.memoryLimitBytes,
 		&c.imageUrl,
+		&c.imageHash,
 		&c.networkOrder,
 		&c.state,
 	)
@@ -63,6 +65,7 @@ func mapContainer(c *repositories.Container) *container {
 		cpuPeriodUs:      c.GetCpuPeriodUs(),
 		memoryLimitBytes: c.GetMemoryLimitBytes(),
 		imageUrl:         c.GetImageUrl(),
+		imageHash:        c.GetImageHash(),
 		networkOrder:     networkOrder,
 		state:            string(c.GetState()),
 	}
@@ -85,6 +88,7 @@ func (c *container) Map() *repositories.Container {
 		c.cpuPeriodUs,
 		c.memoryLimitBytes,
 		c.imageUrl,
+		c.imageHash,
 		networkOrder,
 		types.ContainerState(c.state),
 		c.MapBase(),
@@ -113,6 +117,7 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"cpu_period_us",
 		"memory_limit_bytes",
 		"image_url",
+		"image_hash",
 		"network_order",
 		"state",
 	).From("containers")
