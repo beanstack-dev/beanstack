@@ -51,3 +51,25 @@ GRPC beansnack:4545/agent.InstanceService/OpenSerialConsole
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"
 }
+
+###
+
+GRPC localhost:4545/agent.ContainerService/ReconcileContainer
+
+{
+  "container_id": "2b00b135-c001-1337-a7f0-914d87e50337",
+  "container_spec": {
+    "cpu_period_us": 1000000,
+    "cpu_quota_us": 1000000,
+    "memory_limit_bytes": 100000000
+  },
+  "image_url": "asd",
+  "networks": [
+    {
+      "vni": 123,
+      "mac_address": "ca:a0:b6:26:be:57"
+    }
+  ],
+  "state": "ContainerRunning"
+}
+
