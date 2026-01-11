@@ -129,6 +129,9 @@ func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 	case db.VolumeType:
 		return c.applyVolumeChange(tx, ch)
 
+	case db.ContainerType:
+		return c.applyContainerChange(tx, ch)
+
 	default:
 		return fmt.Errorf("unknown change type: %d", ch.GetItemType())
 	}
@@ -184,6 +187,19 @@ func (c *Context) applyVolumeChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
 		return c.volumes.ExecuteInsert(tx, ch.GetItem().(*repositories.Volume))
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
+	}
+}
+
+func (c *Context) applyContainerChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
+	case change.Added:
+		return c.containers.ExecuteInsert(tx, ch.GetItem().(*repositories.Container))
+
+	case change.Updated:
+		return c.containers.ExecuteUpdate(tx, ch.GetItem().(*repositories.Container))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
