@@ -210,6 +210,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		"cpu_period_us",
 		"memory_limit_bytes",
 		"image_url",
+		"image_hash",
 		"network_order",
 		"state",
 	)
@@ -220,6 +221,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		mapped.cpuPeriodUs,
 		mapped.memoryLimitBytes,
 		mapped.imageUrl,
+		mapped.imageHash,
 		mapped.networkOrder,
 		mapped.state,
 	)
