@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
@@ -15,8 +16,6 @@ const (
 	ContainerStatusChange ContainerChange = iota
 )
 
-type ContainerState string
-
 type Container struct {
 	Base
 	change.List[ContainerChange]
@@ -29,7 +28,7 @@ type Container struct {
 
 	networkOrder []uuid.UUID
 
-	state ContainerState
+	state types.ContainerState
 }
 
 func NewContainer(
@@ -39,7 +38,7 @@ func NewContainer(
 	memoryLimitBytes uint64,
 	imageUrl string,
 	networkOrder []uuid.UUID,
-	state ContainerState,
+	state types.ContainerState,
 ) *Container {
 	return &Container{
 		Base:             NewBaseWithId(id),
@@ -59,7 +58,7 @@ func NewContainerFromDB(
 	memoryLimitBytes uint64,
 	imageUrl string,
 	networkOrder []uuid.UUID,
-	state ContainerState,
+	state types.ContainerState,
 	base Base,
 ) *Container {
 	return &Container{
@@ -94,11 +93,11 @@ func (c *Container) GetNetworkOrder() []uuid.UUID {
 	return c.networkOrder
 }
 
-func (c *Container) GetState() ContainerState {
+func (c *Container) GetState() types.ContainerState {
 	return c.state
 }
 
-func (c *Container) SetState(newState ContainerState) {
+func (c *Container) SetState(newState types.ContainerState) {
 	if newState == c.state {
 		return
 	}

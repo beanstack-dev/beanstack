@@ -3,6 +3,7 @@ package sqlite
 import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/scan"
 	"context"
@@ -81,7 +82,7 @@ func (c *container) Map() *repositories.Container {
 		c.memoryLimitBytes,
 		c.imageUrl,
 		networkOrder,
-		repositories.ContainerState(c.state),
+		types.ContainerState(c.state),
 		c.MapBase(),
 	)
 }
