@@ -20,7 +20,7 @@ type Reconciler interface {
 	ReconcileVM(id uuid.UUID)
 }
 
-type runnerThingie struct {
+type reconciler struct {
 	dbFactory         db.Factory
 	downloader        images.ImageDownloader
 	qemuManagerApi    string
@@ -33,7 +33,7 @@ func New(
 	qemuManagerApi string,
 	networkManagerApi string,
 ) Reconciler {
-	return &runnerThingie{
+	return &reconciler{
 		dbFactory:         dbFactory,
 		downloader:        downloader,
 		qemuManagerApi:    qemuManagerApi,
@@ -41,7 +41,7 @@ func New(
 	}
 }
 
-func (r *runnerThingie) ReconcileVM(id uuid.UUID) {
+func (r *reconciler) ReconcileVM(id uuid.UUID) {
 	go func() {
 		err := r.reconcileVM(context.TODO(), id)
 		if err != nil {
@@ -51,7 +51,7 @@ func (r *runnerThingie) ReconcileVM(id uuid.UUID) {
 	}()
 }
 
-func (r *runnerThingie) reconcileVM(ctx context.Context, id uuid.UUID) error {
+func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 	logging.Logger.Infof("Reconciling VM: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
