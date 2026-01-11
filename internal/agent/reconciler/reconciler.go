@@ -4,16 +4,22 @@ import (
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
+	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/images"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
+	"path"
 
 	"github.com/google/uuid"
+	"go.podman.io/image/v5/signature"
+	"go.podman.io/image/v5/transports/alltransports"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+
+	"go.podman.io/image/v5/copy"
 )
 
 type Reconciler interface {
@@ -64,9 +70,33 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("getting container %s from db: %w", id, err)
 	}
 
-	_ = container
-
 	// download image
+	logging.Logger.Infof("Downloading image")
+	defaultPolicy, err := signature.DefaultPolicy(nil)
+	if err != nil {
+		return fmt.Errorf("getting default policy: %w", err)
+	}
+
+	policyContext, err := signature.NewPolicyContext(defaultPolicy)
+	if err != nil {
+		return fmt.Errorf("creating policy context: %w", err)
+	}
+
+	srcRef, err := alltransports.ParseImageName("docker://quay.io/podman/stable:latest")
+	if err != nil {
+		return fmt.Errorf("parsing image name: %w", err)
+	}
+
+	destRef, err := alltransports.ParseImageName(fmt.Sprintf("oci:%s", path.Join(config.C.OciStorageDirectory, container.GetId().String())))
+	if err != nil {
+		return fmt.Errorf("parsing destination: %w", err)
+	}
+
+	_, err = copy.Image(ctx, policyContext, destRef, srcRef, nil)
+	if err != nil {
+		return fmt.Errorf("downloading oci image: %w", err)
+	}
+
 	// call network manager
 	// prepare volumes
 	// call container manager
