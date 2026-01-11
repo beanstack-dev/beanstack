@@ -141,6 +141,7 @@ type ContainerRepository interface {
 	FirstOrNil(ctx context.Context, filter *ContainerFilter) (*Container, error)
 	First(ctx context.Context, filter *ContainerFilter) (*Container, error)
 	Find(ctx context.Context, id uuid.UUID) (*Container, error)
+	List(ctx context.Context, filter *ContainerFilter) ([]*Container, error)
 	Insert(container *Container)
 	Update(container *Container)
 }

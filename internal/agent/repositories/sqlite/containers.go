@@ -161,6 +161,30 @@ func (r *ContainerRepository) Find(ctx context.Context, id uuid.UUID) (*reposito
 	return r.First(ctx, repositories.NewContainerFilter().WithId(id))
 }
 
+func (r *ContainerRepository) List(ctx context.Context, filter *repositories.ContainerFilter) ([]*repositories.Container, error) {
+	s := r.selectQuery(filter)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	rows, err := r.db.QueryContext(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying database: %w", err)
+	}
+	defer rows.Close()
+
+	containers := make([]*repositories.Container, 0)
+	for rows.Next() {
+		c := &container{}
+		err := c.scan(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scanning row: %w", err)
+		}
+		containers = append(containers, c.Map())
+	}
+
+	return containers, nil
+}
+
 func (r *ContainerRepository) Insert(c *repositories.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, c))
 }
