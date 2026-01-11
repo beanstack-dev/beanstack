@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/containermanager/api"
 	"beanstack/internal/containermanager/args"
 	"beanstack/internal/containermanager/config"
+	"beanstack/internal/containermanager/manager"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
@@ -28,6 +29,8 @@ func main() {
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
+
+	err = manager.Init(config.C)
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {
