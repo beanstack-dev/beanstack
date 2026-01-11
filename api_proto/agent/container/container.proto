@@ -1,0 +1,14 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/container";
+package container;
+
+service ContainerService {
+  rpc NotifyAboutContainerManagerRestart(ContainerManagerRestartedRequest) returns (ContainerManagerRestartedResponse);
+}
+
+message ContainerManagerRestartedRequest {
+}
+
+message ContainerManagerRestartedResponse {
+}
