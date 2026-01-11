@@ -12,6 +12,7 @@ import (
 type Config struct {
 	ImageStorageDirectory     string
 	ImageTempStorageDirectory string
+	OciStorageDirectory       string
 
 	QemuManagerApi    string
 	NetworkManagerApi string
@@ -70,15 +71,24 @@ func setDefaults() error {
 		return fmt.Errorf("ImageTempStorageDirectory must be set")
 	}
 
+	if C.OciStorageDirectory == "" {
+		return fmt.Errorf("OciStorageDirectory must be set")
+	}
+
 	if args.IsDevelopment() {
 		err := os.MkdirAll(C.ImageStorageDirectory, 0755)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to create image storage directory: %w", err)
 		}
 
 		err = os.MkdirAll(C.ImageTempStorageDirectory, 0755)
 		if err != nil {
-			return err
+			return fmt.Errorf("failed to create image temp storage directory: %w", err)
+		}
+
+		err = os.MkdirAll(C.OciStorageDirectory, 0755)
+		if err != nil {
+			return fmt.Errorf("failed to create oci storage directory: %w", err)
 		}
 	}
 

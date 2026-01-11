@@ -1,5 +1,6 @@
 imageStorageDirectory: /var/beanstack/images
 imageTempStorageDirectory: /var/beanstack/images/temp
+ociStorageDirectory: /var/beanstack/oci
 
 qemuManagerApi: unix:///run/beanstack/qemumanager.sock
 networkManagerApi: unix:///run/beanstack/networkmanager.sock
