@@ -45,7 +45,7 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 }
 
 func (c *RuncRuntime) Create(id string, bundlePath string) error {
-	cmd := exec.Command(c.executablePath, "create", fmt.Sprintf("--bundle=\"%s\"", bundlePath), id)
+	cmd := exec.Command(c.executablePath, "create", fmt.Sprintf("--bundle=%s", bundlePath), id)
 	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("creating container %s: %w", id, err)
