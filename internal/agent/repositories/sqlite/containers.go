@@ -73,6 +73,10 @@ func (c *container) Map() *repositories.Container {
 
 	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
 	for _, part := range networkOrderParts {
+		if part == "" {
+			continue
+		}
+
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
