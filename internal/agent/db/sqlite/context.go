@@ -87,7 +87,7 @@ func (c *Context) SaveChanges(_ context.Context) error {
 
 	defer func() {
 		err := tx.Rollback()
-		if !errors.Is(err, sql.ErrTxDone) {
+		if err != nil && !errors.Is(err, sql.ErrTxDone) {
 			logging.Logger.Errorf("failed to rollback transaction: %v", err)
 		}
 	}()
