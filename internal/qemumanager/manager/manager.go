@@ -4,7 +4,6 @@ import (
 	"fmt"
 	"sync"
 
-	"beanstack/internal/agent/db"
 	"beanstack/internal/qemumanager/config"
 
 	"github.com/google/uuid"
@@ -18,9 +17,8 @@ type Manager interface {
 }
 
 type manager struct {
-	dbContextFactory db.Factory
-	drivers          map[uuid.UUID]driver.Driver
-	pidfdWaiter      pidfd.Waiter
+	drivers     map[uuid.UUID]driver.Driver
+	pidfdWaiter pidfd.Waiter
 
 	activeReconciliations    map[uuid.UUID]*reconciliation
 	scheduledReconciliations map[uuid.UUID]ReconcileInstanceRequest
