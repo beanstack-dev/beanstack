@@ -3,6 +3,7 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
@@ -49,6 +50,9 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcileContainer(containerId)
 
 	return nil, nil
 }
