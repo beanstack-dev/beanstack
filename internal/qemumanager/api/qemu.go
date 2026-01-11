@@ -58,7 +58,7 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		CloudInitUser:    req.GetCloudInit().GetUser(),
 	})
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("scheduling reconciliation: %w", err)
 	}
 
 	return &qemumanager.ReconcileVMResponse{}, nil
