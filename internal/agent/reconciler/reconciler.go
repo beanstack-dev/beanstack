@@ -1,6 +1,7 @@
 package reconciler
 
 import (
+	"beanstack/api/containermanager"
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
@@ -28,23 +29,26 @@ type Reconciler interface {
 }
 
 type reconciler struct {
-	dbFactory         db.Factory
-	downloader        images.ImageDownloader
-	qemuManagerApi    string
-	networkManagerApi string
+	dbFactory           db.Factory
+	downloader          images.ImageDownloader
+	qemuManagerApi      string
+	containerManagerApi string
+	networkManagerApi   string
 }
 
 func New(
 	dbFactory db.Factory,
 	downloader images.ImageDownloader,
 	qemuManagerApi string,
+	containerManagerApi string,
 	networkManagerApi string,
 ) Reconciler {
 	return &reconciler{
-		dbFactory:         dbFactory,
-		downloader:        downloader,
-		qemuManagerApi:    qemuManagerApi,
-		networkManagerApi: networkManagerApi,
+		dbFactory:           dbFactory,
+		downloader:          downloader,
+		qemuManagerApi:      qemuManagerApi,
+		containerManagerApi: containerManagerApi,
+		networkManagerApi:   networkManagerApi,
 	}
 }
 
@@ -99,7 +103,24 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 
 	// call network manager
 	// prepare volumes
+
 	// call container manager
+	containerManagerConn, err := grpc.NewClient(r.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+	}
+
+	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
+
+	logging.Logger.Infof("Calling container manager to start container")
+	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
+		Id:      container.GetId().String(),
+		ImageId: container.GetId().String(),
+		State:   string(container.GetState()),
+	})
+	if err != nil {
+		return fmt.Errorf("calling container manager: %w", err)
+	}
 
 	return nil
 }
@@ -245,9 +266,8 @@ loop:
 			User:    instance.GetCloudInitUserData(),
 		},
 	})
-
 	if err != nil {
-		return err
+		return fmt.Errorf("calling qemu manager: %w", err)
 	}
 
 	return nil
