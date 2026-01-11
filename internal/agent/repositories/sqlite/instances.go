@@ -184,6 +184,10 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	return i.Map(), nil
 }
 
+func (r *InstanceRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Instance, error) {
+	return r.First(ctx, repositories.NewInstanceFilter().WithId(id))
+}
+
 func (r *InstanceRepository) List(ctx context.Context, filter *repositories.InstanceFilter) ([]*repositories.Instance, error) {
 	s := r.selectQuery(filter)
 
@@ -308,8 +312,4 @@ func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.In
 	instance.SetVersion(newVersion)
 	instance.ClearChanges()
 	return nil
-}
-
-func (r *InstanceRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Instance, error) {
-	return r.First(ctx, repositories.NewInstanceFilter().WithId(id))
 }

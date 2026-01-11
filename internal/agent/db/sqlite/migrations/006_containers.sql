@@ -1,0 +1,21 @@
+-- +migrate Up
+
+create table containers
+(
+    id      text not null primary key,
+    version int  not null,
+
+    cpu_quota_us int not null,
+    cpu_period_us bigint not null,
+    memory_limit_bytes bigint not null,
+
+    image_url text not null,
+
+    network_order text not null,
+
+    state text not null
+);
+
+-- +migrate Down
+
+drop table containers;
