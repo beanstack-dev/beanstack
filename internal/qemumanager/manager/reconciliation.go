@@ -93,8 +93,7 @@ func (m *manager) configureNetworkAdapter(network ReconcileInstanceRequestNetwor
 }
 
 type reconciliation struct {
-	request ReconcileInstanceRequest
-	cancel  context.CancelFunc
+	cancel context.CancelFunc
 }
 
 func (m *manager) ScheduleInstance(request ReconcileInstanceRequest) error {
