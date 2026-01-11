@@ -6,6 +6,7 @@ networkManagerApi: unix:///run/beanstack/networkmanager.sock
 
 server:
   managementApi: tcp://0.0.0.0:4545
+  containerApi: unix:///run/beanstack/agent-container.sock
   qemuApi: unix:///run/beanstack/agent-qemu.sock
   metadataApi: unix:///run/beanstack/agent-metadata.sock
   terminalApi: unix:///run/beanstack/agent-terminal.sock

@@ -26,6 +26,7 @@ type Config struct {
 
 type ServerConfig struct {
 	ManagementApi string
+	ContainerApi  string
 	QemuApi       string
 	MetadataApi   string
 	TerminalApi   string
@@ -105,6 +106,10 @@ func setDefaults() error {
 func setServerDefaults() error {
 	if C.Server.ManagementApi == "" {
 		return fmt.Errorf("ManagementApi must be set")
+	}
+
+	if C.Server.ContainerApi == "" {
+		return fmt.Errorf("ContainerApi must be set")
 	}
 
 	if C.Server.QemuApi == "" {
