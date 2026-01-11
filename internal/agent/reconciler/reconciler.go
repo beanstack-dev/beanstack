@@ -91,7 +91,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("parsing image name: %w", err)
 	}
 
-	destRef, err := alltransports.ParseImageName(fmt.Sprintf("oci:%s", path.Join(config.C.OciStorageDirectory, container.GetId().String())))
+	destRef, err := alltransports.ParseImageName(fmt.Sprintf("oci:%s", path.Join(config.C.OciStorageDirectory, container.GetImageHash())))
 	if err != nil {
 		return fmt.Errorf("parsing destination: %w", err)
 	}
@@ -100,6 +100,8 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 	if err != nil {
 		return fmt.Errorf("downloading oci image: %w", err)
 	}
+
+	// TODO: verify the image hash
 
 	// call network manager
 	// prepare volumes
@@ -115,7 +117,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 	logging.Logger.Infof("Calling container manager to start container")
 	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
 		Id:      container.GetId().String(),
-		ImageId: container.GetId().String(),
+		ImageId: container.GetImageHash(),
 		State:   string(container.GetState()),
 	})
 	if err != nil {
