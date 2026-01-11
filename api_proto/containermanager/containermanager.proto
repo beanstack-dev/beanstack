@@ -1,0 +1,19 @@
+syntax = 'proto3';
+import "types/containerspec.proto";
+import "types/cloudinit.proto";
+
+option go_package="beanstack/api/containermanager";
+package containermanager;
+
+service ContainerService {
+  rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+}
+
+message ReconcileContainerRequest {
+  string id = 1;
+  string image_id = 3;
+  string state = 6;
+}
+
+message ReconcileContainerResponse {
+}
