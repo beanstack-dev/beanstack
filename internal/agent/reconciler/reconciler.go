@@ -12,11 +12,12 @@ import (
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
-	"path"
 
 	"github.com/google/uuid"
 	"go.podman.io/image/v5/signature"
+	imageStorage "go.podman.io/image/v5/storage"
 	"go.podman.io/image/v5/transports/alltransports"
+	"go.podman.io/storage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 
@@ -86,17 +87,28 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("creating policy context: %w", err)
 	}
 
-	srcRef, err := alltransports.ParseImageName("docker://quay.io/podman/stable:latest")
+	image := "docker://quay.io/podman/stable:latest"
+	srcRef, err := alltransports.ParseImageName(image)
 	if err != nil {
 		return fmt.Errorf("parsing image name: %w", err)
 	}
 
-	destRef, err := alltransports.ParseImageName(fmt.Sprintf("oci:%s", path.Join(config.C.OciStorageDirectory, container.GetImageHash())))
-	if err != nil {
-		return fmt.Errorf("parsing destination: %w", err)
+	storeOpts := storage.StoreOptions{
+		GraphRoot: config.C.OciStorageDirectory + "/graph", // e.g. /var/lib/containers/storage
+		RunRoot:   config.C.OciStorageDirectory + "/run",   // e.g. /run/containers/storage
 	}
 
-	_, err = copy.Image(ctx, policyContext, destRef, srcRef, nil)
+	store, err := storage.GetStore(storeOpts)
+	if err != nil {
+		return fmt.Errorf("opening storage: %w", err)
+	}
+
+	destRef, err := imageStorage.Transport.ParseStoreReference(store, image)
+	if err != nil {
+		return fmt.Errorf("parsing storage reference: %w", err)
+	}
+
+	_, err = copy.Image(ctx, policyContext, destRef, srcRef, &copy.Options{})
 	if err != nil {
 		return fmt.Errorf("downloading oci image: %w", err)
 	}
