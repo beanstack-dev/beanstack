@@ -13,7 +13,9 @@ func Wait(cancel context.CancelFunc) {
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGKILL)
 
 	<-sigs
-	cancel()
+	if cancel != nil {
+		cancel()
+	}
 
 	// wait for a graceful shutdown
 	time.Sleep(1 * time.Second)
