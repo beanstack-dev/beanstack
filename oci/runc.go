@@ -54,8 +54,13 @@ func (c *RuncRuntime) Create(id string, bundlePath string) error {
 	return nil
 }
 
-func (c *RuncRuntime) Start(id string) error {
+func (c *RuncRuntime) Start(id string, detached bool) error {
 	cmd := exec.Command(c.executablePath, "start", id)
+
+	if detached {
+		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
+	}
+
 	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("starting container %s: %w", id, err)

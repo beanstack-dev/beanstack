@@ -94,7 +94,7 @@ func main() {
 	}
 
 	slog.Info("starting container")
-	err = runtime.Start("foobar")
+	err = runtime.Start("foobar", true)
 	if err != nil {
 		panic(err)
 	}
