@@ -4,7 +4,6 @@
 package containermanager
 
 import (
-	_ "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -22,7 +21,7 @@ const (
 type ReconcileContainerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ImageId       string                 `protobuf:"bytes,3,opt,name=image_id,json=imageId,proto3" json:"image_id,omitempty"`
+	Image         string                 `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
 	State         string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -65,9 +64,9 @@ func (x *ReconcileContainerRequest) GetId() string {
 	return ""
 }
 
-func (x *ReconcileContainerRequest) GetImageId() string {
+func (x *ReconcileContainerRequest) GetImage() string {
 	if x != nil {
-		return x.ImageId
+		return x.Image
 	}
 	return ""
 }
@@ -119,10 +118,10 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x15types/cloudinit.proto\"\\\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\"W\n" +
 	"\x19ReconcileContainerRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12\x19\n" +
-	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12\x14\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05image\x18\x03 \x01(\tR\x05image\x12\x14\n" +
 	"\x05state\x18\x06 \x01(\tR\x05state\"\x1c\n" +
 	"\x1aReconcileContainerResponse2\x83\x01\n" +
 	"\x10ContainerService\x12o\n" +

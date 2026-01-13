@@ -1,6 +1,4 @@
 syntax = 'proto3';
-import "types/containerspec.proto";
-import "types/cloudinit.proto";
 
 option go_package="beanstack/api/containermanager";
 package containermanager;
@@ -11,7 +9,7 @@ service ContainerService {
 
 message ReconcileContainerRequest {
   string id = 1;
-  string image_id = 3;
+  string image = 3;
   string state = 6;
 }
 
