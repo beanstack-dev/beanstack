@@ -5,7 +5,6 @@ import (
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
-	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/images"
 	"beanstack/internal/agent/repositories"
@@ -14,14 +13,8 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
-	"go.podman.io/image/v5/signature"
-	imageStorage "go.podman.io/image/v5/storage"
-	"go.podman.io/image/v5/transports/alltransports"
-	"go.podman.io/storage"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
-
-	"go.podman.io/image/v5/copy"
 )
 
 type Reconciler interface {
@@ -77,43 +70,39 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 
 	// download image
 	logging.Logger.Infof("Downloading image")
-	defaultPolicy, err := signature.DefaultPolicy(nil)
-	if err != nil {
-		return fmt.Errorf("getting default policy: %w", err)
+	progress, result := r.downloader.EnsureOciImageIsDownloaded(container.GetImageUrl())
+
+	lastProgress := -1
+
+loop:
+	for {
+		select {
+		case p := <-progress:
+			{
+				// TODO: report image download progress to controlplane
+				percent := int(p.Current * 100 / p.Total)
+				step := percent / 10 * 10 // 0, 10, 20, ...
+
+				if step > lastProgress {
+					lastProgress = step
+					fmt.Printf(
+						"download progress: %d/%d (%d%%)\n",
+						p.Current, p.Total, step,
+					)
+				}
+			}
+		case err := <-result:
+			{
+				if err != nil {
+					return fmt.Errorf("downloading image: %w", err)
+				}
+
+				break loop
+			}
+		}
 	}
 
-	policyContext, err := signature.NewPolicyContext(defaultPolicy)
-	if err != nil {
-		return fmt.Errorf("creating policy context: %w", err)
-	}
-
-	image := "docker://quay.io/podman/stable:latest"
-	srcRef, err := alltransports.ParseImageName(image)
-	if err != nil {
-		return fmt.Errorf("parsing image name: %w", err)
-	}
-
-	storeOpts := storage.StoreOptions{
-		GraphRoot: config.C.OciStorageDirectory + "/graph", // e.g. /var/lib/containers/storage
-		RunRoot:   config.C.OciStorageDirectory + "/run",   // e.g. /run/containers/storage
-	}
-
-	store, err := storage.GetStore(storeOpts)
-	if err != nil {
-		return fmt.Errorf("opening storage: %w", err)
-	}
-
-	destRef, err := imageStorage.Transport.ParseStoreReference(store, image)
-	if err != nil {
-		return fmt.Errorf("parsing storage reference: %w", err)
-	}
-
-	_, err = copy.Image(ctx, policyContext, destRef, srcRef, &copy.Options{})
-	if err != nil {
-		return fmt.Errorf("downloading oci image: %w", err)
-	}
-
-	// TODO: verify the image hash
+	logging.Logger.Infof("Finished downloading image")
 
 	// call network manager
 	// prepare volumes
