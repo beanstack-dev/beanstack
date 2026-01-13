@@ -1,6 +1,7 @@
 package images
 
 import (
+	"beanstack/internal/shared/logging"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
@@ -105,7 +106,7 @@ func NewDownloader(
 
 	store, err := storage.GetStore(storeOpts)
 	if err != nil {
-		panic(fmt.Errorf("opening oci storage: %w", err))
+		logging.Logger.Panicf("opening oci storage: %v", err)
 	}
 
 	return &imageDownloader{
