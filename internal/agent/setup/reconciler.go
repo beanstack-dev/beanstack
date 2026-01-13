@@ -9,7 +9,7 @@ import (
 	"github.com/The127/ioc"
 )
 
-func Reconciler(dc *ioc.DependencyCollection, c config.Config) error {
+func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) reconciler.Reconciler {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 		imageDownloader := images.NewDownloader(
@@ -25,6 +25,4 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) error {
 			c.NetworkManagerApi,
 		)
 	})
-
-	return nil
 }

@@ -47,10 +47,7 @@ func main() {
 		return clock.NewSystemClock()
 	})
 
-	err = setup.Reconciler(dc, config.C)
-	if err != nil {
-		logging.Logger.Panicf("failed to setup reconciler: %v", err)
-	}
+	setup.Reconciler(dc, config.C)
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
