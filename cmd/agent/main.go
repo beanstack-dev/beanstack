@@ -19,9 +19,15 @@ import (
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
+	"go.podman.io/storage/pkg/reexec"
 )
 
 func main() {
+	// required for oci image download
+	if reexec.Init() {
+		return
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 

@@ -1,6 +1,7 @@
 package images
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"errors"
@@ -13,6 +14,12 @@ import (
 	"sync"
 
 	"beanstack/internal/utils/files"
+
+	"go.podman.io/image/v5/copy"
+	"go.podman.io/image/v5/signature"
+	imageStorage "go.podman.io/image/v5/storage"
+	"go.podman.io/image/v5/transports/alltransports"
+	"go.podman.io/storage"
 )
 
 type ImageDownloader interface {
@@ -36,6 +43,8 @@ type DownloadProgress struct {
 type imageDownloader struct {
 	storageDirectory     string
 	tempStorageDirectory string
+
+	ociStore storage.Store
 
 	currentDownloads    map[string]*ongoingDownload
 	currentOciDownloads map[string]*ongoingDownload
@@ -84,10 +93,25 @@ func newOngoingDownload(type_ downloadType, url string, hash string) *ongoingDow
 	}
 }
 
-func NewDownloader(storageDirectory string, tempDirectory string) ImageDownloader {
+func NewDownloader(
+	storageDirectory string,
+	tempDirectory string,
+	ociStorageDirectory string,
+) ImageDownloader {
+	storeOpts := storage.StoreOptions{
+		GraphRoot: path.Join(ociStorageDirectory, "graph"),
+		RunRoot:   path.Join(ociStorageDirectory, "run"),
+	}
+
+	store, err := storage.GetStore(storeOpts)
+	if err != nil {
+		panic(fmt.Errorf("opening oci storage: %w", err))
+	}
+
 	return &imageDownloader{
 		storageDirectory:     storageDirectory,
 		tempStorageDirectory: tempDirectory,
+		ociStore:             store,
 		currentDownloads:     make(map[string]*ongoingDownload),
 	}
 }
@@ -241,6 +265,31 @@ func (d *ongoingDownload) execute(imageDownloader *imageDownloader) error {
 }
 
 func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) error {
+	defaultPolicy, err := signature.DefaultPolicy(nil)
+	if err != nil {
+		panic(fmt.Errorf("getting default policy: %w", err))
+	}
+
+	policyContext, err := signature.NewPolicyContext(defaultPolicy)
+	if err != nil {
+		panic(fmt.Errorf("creating policy context: %w", err))
+	}
+
+	srcRef, err := alltransports.ParseImageName(d.url)
+	if err != nil {
+		panic(fmt.Errorf("parsing image name: %w", err))
+	}
+
+	destRef, err := imageStorage.Transport.ParseStoreReference(imageDownloader.ociStore, d.url)
+	if err != nil {
+		panic(fmt.Errorf("parsing storage reference: %w", err))
+	}
+
+	_, err = copy.Image(context.TODO(), policyContext, destRef, srcRef, &copy.Options{})
+	if err != nil {
+		panic(fmt.Errorf("downloading oci image: %w", err))
+	}
+
 	return nil
 }
 

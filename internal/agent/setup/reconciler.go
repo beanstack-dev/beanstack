@@ -12,7 +12,11 @@ import (
 func Reconciler(dc *ioc.DependencyCollection, c config.Config) error {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) reconciler.Reconciler {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
-		imageDownloader := images.NewDownloader(c.ImageStorageDirectory, c.ImageTempStorageDirectory)
+		imageDownloader := images.NewDownloader(
+			c.ImageStorageDirectory,
+			c.ImageTempStorageDirectory,
+			c.OciStorageDirectory,
+		)
 		return reconciler.New(
 			dbFactory,
 			imageDownloader,
