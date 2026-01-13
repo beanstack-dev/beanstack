@@ -12,11 +12,17 @@ import (
 	"context"
 	"fmt"
 
+	"go.podman.io/storage/pkg/reexec"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
+	// required for oci image stuff
+	if reexec.Init() {
+		return
+	}
+
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 

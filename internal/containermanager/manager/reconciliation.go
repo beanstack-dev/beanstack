@@ -1,16 +1,23 @@
 package manager
 
 import (
+	"beanstack/internal/shared/types"
 	"beanstack/oci"
 	"context"
+	"encoding/json"
 	"fmt"
+	"os"
+	"path/filepath"
 
 	"github.com/google/uuid"
+	"github.com/opencontainers/runtime-spec/specs-go"
+	"go.podman.io/storage"
 )
 
 type ReconcileContainerRequest struct {
-	Id      uuid.UUID
-	ImageId string
+	Id    uuid.UUID
+	Image string
+	State types.ContainerState
 }
 
 func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
@@ -46,23 +53,148 @@ func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
 func (m *manager) runReconciliation(ctx context.Context, request ReconcileContainerRequest) error {
 	// check if container exists
 	runtime := oci.NewRuncRuntime(m.ociRuntimeExecutable)
-	_, err := runtime.State(request.Id.String())
+	containerId := request.Id.String()
+
+	_, err := runtime.State(containerId)
 	exists := err == nil // we assume it does not exist if our call to state fails
 
 	if !exists {
-		return nil
+		if request.State == types.ContainerStateDeleted {
+			return nil
+		}
+
+		mountPoint, _, err := createRootFs(m.ociStore, containerId, request.Image)
+		if err != nil {
+			return fmt.Errorf("creating rootfs: %w", err)
+		}
+
+		err = createBundle(containerId, mountPoint)
+		if err != nil {
+			return fmt.Errorf("creating bundle: %w", err)
+		}
+
+		err = runtime.Create(containerId, request.Image)
+		if err != nil {
+			return fmt.Errorf("creating container: %w", err)
+		}
 	}
 
-	// if we want to delete it return
-	// if we want to create it create it
-	// create fs
-	// create bundle
-	// call ocu runtime
-	// if it is already running we might have to update it
+	switch request.State {
+	case types.ContainerStateRunning:
+		err := m.ensureContainerRunning(runtime, request)
+		if err != nil {
+			return err
+		}
+
+	case types.ContainerStateStopped:
+		err := m.ensureContainerStopped(runtime, request)
+		if err != nil {
+			return err
+		}
+
+	case types.ContainerStateDeleted:
+		err := m.ensureContainerDeleted(runtime, request)
+		if err != nil {
+			return err
+		}
+
+	default:
+		return fmt.Errorf("unsupported state: %s", request.State)
+	}
 
 	return nil
 }
 
-func (m *manager) createComposeFs(ctx context.Context, request ReconcileContainerRequest) error {
+func (m *manager) ensureContainerRunning(runtime oci.Runtime, request ReconcileContainerRequest) error {
+	containerId := request.Id.String()
+	state, err := runtime.State(containerId)
+	if err != nil {
+		return fmt.Errorf("getting container state: %w", err)
+	}
+
+	_ = state
+
 	return nil
+}
+
+func (m *manager) ensureContainerStopped(runtime oci.Runtime, request ReconcileContainerRequest) error {
+	return nil
+}
+
+func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileContainerRequest) error {
+	return nil
+}
+
+func createRootFs(store storage.Store, containerID, imageName string) (string, string, error) {
+	img, err := store.Image(imageName)
+	if err != nil {
+		return "", "", err
+	}
+
+	layer, err := store.CreateLayer(
+		containerID,
+		img.TopLayer,
+		nil,
+		"",
+		false,
+		nil,
+	)
+	if err != nil {
+		return "", "", fmt.Errorf("creating editable layer: %w", err)
+	}
+
+	mountPoint, err := store.Mount(layer.ID, "")
+	if err != nil {
+		return "", "", fmt.Errorf("creating mount point: %w", err)
+	}
+
+	// we don't do anything with the layerid yet, but we need to unmount it if we delete the container and delete it via the store
+	return mountPoint, layer.ID, nil
+}
+
+func createBundle(containerId, rootfs string) error {
+	bundlePath := fmt.Sprintf("/run/beanstack/bundles/%s", containerId)
+	if err := os.MkdirAll(bundlePath, 0755); err != nil {
+		return err
+	}
+
+	spec := &specs.Spec{
+		Version: specs.Version,
+
+		Root: &specs.Root{
+			Path:     rootfs, // ← storage mount
+			Readonly: false,
+		},
+
+		Process: &specs.Process{
+			Args: []string{"sleep", "infinity"},
+			Cwd:  "/",
+			Env: []string{
+				"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
+			},
+		},
+
+		Linux: &specs.Linux{
+			Namespaces: []specs.LinuxNamespace{
+				{Type: specs.PIDNamespace},
+				{Type: specs.MountNamespace},
+				{Type: specs.NetworkNamespace},
+				{Type: specs.UTSNamespace},
+				{Type: specs.IPCNamespace},
+			},
+		},
+
+		Mounts: []specs.Mount{
+			{Destination: "/proc", Type: "proc", Source: "proc"},
+			{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"ro"}},
+		},
+	}
+
+	f, err := os.Create(filepath.Join(bundlePath, "config.json"))
+	if err != nil {
+		return err
+	}
+	defer f.Close()
+
+	return json.NewEncoder(f).Encode(spec)
 }
