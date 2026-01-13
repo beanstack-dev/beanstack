@@ -21,6 +21,9 @@ type ImageDownloader interface {
 	// The second returned channel only reports a single result, either an error value or nil.
 	// after the second channel reports the result, both channels are closed and the goroutines exit.
 	EnsureImageIsDownloaded(imageUrl string, imageHash string) (<-chan DownloadProgress, <-chan error)
+
+	EnsureOciImageIsDownloaded(ociImageUrl string) (<-chan DownloadProgress, <-chan error)
+
 	// CleanupTempDirectory empties the temporary storage directory without deleting the directory itself
 	CleanupTempDirectory() error
 }
@@ -34,8 +37,9 @@ type imageDownloader struct {
 	storageDirectory     string
 	tempStorageDirectory string
 
-	currentDownloads map[string]*ongoingDownload
-	mu               sync.Mutex
+	currentDownloads    map[string]*ongoingDownload
+	currentOciDownloads map[string]*ongoingDownload
+	mu                  sync.Mutex
 }
 
 type downloadListener struct {
@@ -43,13 +47,41 @@ type downloadListener struct {
 	result   chan error
 }
 
+type downloadType string
+
+const (
+	OciDownload   downloadType = "oci"
+	ImageDownload downloadType = "image"
+)
+
 type ongoingDownload struct {
+	type_ downloadType
+
 	url  string
 	hash string
 
 	addListenerChannel chan downloadListener
 	progressChannel    chan DownloadProgress
 	resultChannel      chan error
+}
+
+func newOciDownload(url string) *ongoingDownload {
+	return newOngoingDownload(OciDownload, url, "")
+}
+
+func newImageDownload(url string, hash string) *ongoingDownload {
+	return newOngoingDownload(ImageDownload, url, hash)
+}
+
+func newOngoingDownload(type_ downloadType, url string, hash string) *ongoingDownload {
+	return &ongoingDownload{
+		type_:              type_,
+		url:                url,
+		hash:               hash,
+		addListenerChannel: make(chan downloadListener),
+		progressChannel:    make(chan DownloadProgress, 1),
+		resultChannel:      make(chan error, 1),
+	}
 }
 
 func NewDownloader(storageDirectory string, tempDirectory string) ImageDownloader {
@@ -91,6 +123,30 @@ func (d *imageDownloader) CleanupTempDirectory() error {
 	return nil
 }
 
+func (d *imageDownloader) EnsureOciImageIsDownloaded(ociImageUrl string) (<-chan DownloadProgress, <-chan error) {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	progressChannel := make(chan DownloadProgress, 1)
+	resultChannel := make(chan error, 1)
+
+	download, ok := d.currentOciDownloads[ociImageUrl]
+
+	if !ok {
+		download = newOciDownload(ociImageUrl)
+		d.currentDownloads[ociImageUrl] = download
+		go d.fanout(download.addListenerChannel, download.progressChannel, download.resultChannel)
+		go d.execute(download)
+	}
+
+	download.addListenerChannel <- downloadListener{
+		progress: progressChannel,
+		result:   resultChannel,
+	}
+
+	return progressChannel, resultChannel
+}
+
 func (d *imageDownloader) EnsureImageIsDownloaded(imageUrl string, imageHash string) (<-chan DownloadProgress, <-chan error) {
 	d.mu.Lock()
 	defer d.mu.Unlock()
@@ -101,14 +157,7 @@ func (d *imageDownloader) EnsureImageIsDownloaded(imageUrl string, imageHash str
 	download, ok := d.currentDownloads[imageHash]
 
 	if !ok {
-		download = &ongoingDownload{
-			url:                imageUrl,
-			hash:               imageHash,
-			addListenerChannel: make(chan downloadListener),
-			progressChannel:    make(chan DownloadProgress, 1),
-			resultChannel:      make(chan error, 1),
-		}
-
+		download = newImageDownload(imageUrl, imageHash)
 		d.currentDownloads[imageHash] = download
 		go d.fanout(download.addListenerChannel, download.progressChannel, download.resultChannel)
 		go d.execute(download)
@@ -160,66 +209,7 @@ loop:
 }
 
 func (d *imageDownloader) execute(download *ongoingDownload) {
-	err := func() error {
-		outputPath := path.Join(d.storageDirectory, download.hash+".qcow2")
-
-		exists, err := files.Exists(outputPath)
-		if err != nil {
-			return fmt.Errorf("checking if image exists: %w", err)
-		}
-
-		if exists {
-			return nil
-		}
-
-		tempFile, err := os.CreateTemp(d.tempStorageDirectory, "*.qcow2")
-		if err != nil {
-			return fmt.Errorf("creating temp file: %w", err)
-		}
-
-		//goland:noinspection GoUnhandledErrorResult
-		defer tempFile.Close()
-
-		resp, err := http.Get(download.url)
-		if err != nil {
-			return fmt.Errorf("requesting image url: %w", err)
-		}
-
-		//goland:noinspection GoUnhandledErrorResult
-		defer resp.Body.Close()
-
-		hasher := sha256.New()
-
-		progress := &progressWriter{
-			total:    resp.ContentLength,
-			download: download,
-		}
-
-		output := io.MultiWriter(tempFile, hasher, progress)
-
-		_, err = io.Copy(output, resp.Body)
-		if err != nil {
-			return fmt.Errorf("downloading image: %w", err)
-		}
-
-		calculatedHash := hex.EncodeToString(hasher.Sum(nil))
-
-		if !strings.EqualFold(calculatedHash, download.hash) {
-			return fmt.Errorf("downloaded image hash doesn't match expected hash, got %s but expected %s", calculatedHash, download.hash)
-		}
-
-		err = tempFile.Close()
-		if err != nil {
-			return fmt.Errorf("closing temp file: %w", err)
-		}
-
-		err = os.Rename(tempFile.Name(), outputPath)
-		if err != nil {
-			return fmt.Errorf("renaming temp file: %w", err)
-		}
-
-		return nil
-	}()
+	err := download.execute(d)
 
 	// writing to the result channel is synchronized to ensure that it doesn't happen in the middle of adding a new listener
 	d.mu.Lock()
@@ -227,4 +217,90 @@ func (d *imageDownloader) execute(download *ongoingDownload) {
 
 	download.resultChannel <- err
 	delete(d.currentDownloads, download.hash)
+}
+
+func (d *ongoingDownload) execute(imageDownloader *imageDownloader) error {
+	switch d.type_ {
+	case OciDownload:
+		if err := d.downloadOciImage(imageDownloader); err != nil {
+			return fmt.Errorf("downloading oci image: %w", err)
+		}
+
+		return nil
+
+	case ImageDownload:
+		if err := d.downloadImage(imageDownloader); err != nil {
+			return fmt.Errorf("downloading image: %w", err)
+		}
+
+		return nil
+
+	default:
+		return fmt.Errorf("unknown download type: %s", d.type_)
+	}
+}
+
+func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) error {
+	return nil
+}
+
+func (d *ongoingDownload) downloadImage(imageDownloader *imageDownloader) error {
+	outputPath := path.Join(imageDownloader.storageDirectory, d.hash+".qcow2")
+
+	exists, err := files.Exists(outputPath)
+	if err != nil {
+		return fmt.Errorf("checking if image exists: %w", err)
+	}
+
+	if exists {
+		return nil
+	}
+
+	tempFile, err := os.CreateTemp(imageDownloader.tempStorageDirectory, "*.qcow2")
+	if err != nil {
+		return fmt.Errorf("creating temp file: %w", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer tempFile.Close()
+
+	resp, err := http.Get(d.url)
+	if err != nil {
+		return fmt.Errorf("requesting image url: %w", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer resp.Body.Close()
+
+	hasher := sha256.New()
+
+	progress := &progressWriter{
+		total:    resp.ContentLength,
+		download: d,
+	}
+
+	output := io.MultiWriter(tempFile, hasher, progress)
+
+	_, err = io.Copy(output, resp.Body)
+	if err != nil {
+		return fmt.Errorf("downloading image: %w", err)
+	}
+
+	calculatedHash := hex.EncodeToString(hasher.Sum(nil))
+
+	if !strings.EqualFold(calculatedHash, d.hash) {
+		return fmt.Errorf("downloaded image hash doesn't match expected hash, got %s but expected %s", calculatedHash, d.hash)
+	}
+
+	err = tempFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing temp file: %w", err)
+	}
+
+	err = os.Rename(tempFile.Name(), outputPath)
+	if err != nil {
+		return fmt.Errorf("renaming temp file: %w", err)
+	}
+
+	return nil
 }
