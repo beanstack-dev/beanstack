@@ -276,7 +276,7 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		panic(fmt.Errorf("creating policy context: %w", err))
 	}
 
-	srcRef, err := alltransports.ParseImageName(d.url)
+	srcRef, err := alltransports.ParseImageName("docker://" + d.url)
 	if err != nil {
 		panic(fmt.Errorf("parsing image name: %w", err))
 	}
