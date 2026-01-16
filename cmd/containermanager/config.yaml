@@ -1,5 +1,5 @@
 containerServerAgentApi: "unix:///run/beanstack/agent-container.sock"
 ociRuntimeExecutable: "~/.nix-profile/bin/crun"
-socketPath: "/var/run/beanstack/containermanager.sock"
+socketPath: "unix:///run/beanstack/containermanager.sock"
 ociImageStorageDirectory: "/var/beanstack/oci"
 ociRuntimeStorageDirectory: "/run/beanstack/oci"
