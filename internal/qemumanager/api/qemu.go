@@ -65,9 +65,9 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 }
 
 func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumanager.StartTerminalServerRequest) (*qemumanager.StartTerminalServerResponse, error) {
-	id := uuid.MustParse(req.GetInstanceId())
+	vmId := uuid.MustParse(req.GetVmId())
 
-	err := manager.Instance.StartTerminalServer(id)
+	err := manager.Instance.StartTerminalServer(vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

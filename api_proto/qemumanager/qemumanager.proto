@@ -35,7 +35,7 @@ message VolumeInfo {
 message ReconcileVMResponse {}
 
 message StartTerminalServerRequest {
-  string instance_id = 1;
+  string vm_id = 1;
 }
 
 message StartTerminalServerResponse {}

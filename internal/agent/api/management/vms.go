@@ -127,7 +127,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
 	_, err = qemuManager.StartTerminalServer(ctx, &qemu.StartTerminalServerRequest{
-		InstanceId: req.GetVmId(),
+		VmId: req.GetVmId(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)

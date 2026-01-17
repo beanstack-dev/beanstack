@@ -269,7 +269,7 @@ func (*ReconcileVMResponse) Descriptor() ([]byte, []int) {
 
 type StartTerminalServerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -304,9 +304,9 @@ func (*StartTerminalServerRequest) Descriptor() ([]byte, []int) {
 	return file_qemumanager_qemumanager_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *StartTerminalServerRequest) GetInstanceId() string {
+func (x *StartTerminalServerRequest) GetVmId() string {
 	if x != nil {
-		return x.InstanceId
+		return x.VmId
 	}
 	return ""
 }
@@ -372,10 +372,9 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\x06serial\x18\x01 \x01(\tR\x06serial\x12\x12\n" +
 	"\x04pool\x18\x02 \x01(\tR\x04pool\x12\x12\n" +
 	"\x04name\x18\x03 \x01(\tR\x04name\"\x15\n" +
-	"\x13ReconcileVMResponse\"=\n" +
-	"\x1aStartTerminalServerRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"\x1d\n" +
+	"\x13ReconcileVMResponse\"1\n" +
+	"\x1aStartTerminalServerRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x1d\n" +
 	"\x1bStartTerminalServerResponse2\xc9\x01\n" +
 	"\vQemuService\x12P\n" +
 	"\vReconcileVM\x12\x1f.qemumanager.ReconcileVMRequest\x1a .qemumanager.ReconcileVMResponse\x12h\n" +
