@@ -145,13 +145,13 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := dbContext.Vms().Find(ctx, id)
+	vm, err := dbContext.Vms().Find(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting vm %s from db: %w", id, err)
 	}
 
 	logging.Logger.Infof("Downloading image")
-	progress, result := r.downloader.EnsureImageIsDownloaded(instance.GetImageUrl(), instance.GetImageHash())
+	progress, result := r.downloader.EnsureImageIsDownloaded(vm.GetImageUrl(), vm.GetImageHash())
 
 	lastProgress := -1
 
@@ -192,7 +192,7 @@ loop:
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
-	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(instance.GetId()))
+	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
 	if err != nil {
 		return fmt.Errorf("querying volumes: %w", err)
 	}
@@ -206,9 +206,9 @@ loop:
 		})
 	}
 
-	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(instance.GetNetworkOrder()))
+	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
-	for _, adapterId := range instance.GetNetworkOrder() {
+	for _, adapterId := range vm.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
 		if err != nil {
 			return fmt.Errorf("getting network adapter %s from db: %w", adapterId, err)
@@ -250,23 +250,23 @@ loop:
 
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
-	logging.Logger.Infof("Calling qemu manager to reconcile instance")
+	logging.Logger.Infof("Calling qemu manager to reconcile vm")
 	_, err = qemuManager.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
-		Id: instance.GetId().String(),
+		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
-			CpuCores:  instance.GetCpuCount(),
-			RamBytes:  instance.GetRamBytes(),
-			DiskBytes: instance.GetDiskBytes(),
+			CpuCores:  vm.GetCpuCount(),
+			RamBytes:  vm.GetRamBytes(),
+			DiskBytes: vm.GetDiskBytes(),
 		},
-		ImageId:  instance.GetImageHash(),
+		ImageId:  vm.GetImageHash(),
 		Networks: networkAdapters,
 		Volumes:  volumes,
-		State:    string(instance.GetState()),
+		State:    string(vm.GetState()),
 		CloudInit: &types.CloudInitData{
-			Meta:    instance.GetCloudInitMetaData(),
-			Network: instance.GetCloudInitNetworkConfig(),
-			Vendor:  instance.GetCloudInitVendorData(),
-			User:    instance.GetCloudInitUserData(),
+			Meta:    vm.GetCloudInitMetaData(),
+			Network: vm.GetCloudInitNetworkConfig(),
+			Vendor:  vm.GetCloudInitVendorData(),
+			User:    vm.GetCloudInitUserData(),
 		},
 	})
 	if err != nil {
