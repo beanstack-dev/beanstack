@@ -10,7 +10,8 @@ import (
 func main() {
 	ctx := context.Background()
 
-	logging.Init(false)
+	productionLogging := os.Getenv("BEANSTACK_CLI_DEBUG") != "true"
+	logging.Init(productionLogging)
 
 	app := cli.NewApp()
 

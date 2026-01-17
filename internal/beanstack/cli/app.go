@@ -10,8 +10,11 @@ import (
 
 func NewApp() *cli.Command {
 	return &cli.Command{
-		Name:    "beanstack",
-		Usage:   "Beanstack control plane CLI",
+		Name:  "beanstack",
+		Usage: "Beanstack control plane CLI",
+		Description: `Beanstack is a lightweight Kubernetes cluster orchestrator.
+
+Set the environment variable BEANSTACK_CLI_DEBUG to "true" to enable debug logging.`,
 		Suggest: true,
 
 		Flags: []cli.Flag{
