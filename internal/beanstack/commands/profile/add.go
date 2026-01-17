@@ -57,6 +57,5 @@ func addCmd(_ context.Context, _ *cli.Command) error {
 	}
 
 	logging.Logger.Debugf("added profile %q", AddCommandOptions.Name)
-
 	return nil
 }

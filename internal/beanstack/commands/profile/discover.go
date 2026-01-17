@@ -1,0 +1,105 @@
+package profile
+
+import (
+	"beanstack/internal/beanstack/config"
+	cpConfig "beanstack/internal/controlplane/config"
+	"beanstack/internal/shared/logging"
+	"context"
+	"fmt"
+	"os"
+	"path"
+
+	"github.com/urfave/cli/v3"
+	"gopkg.in/yaml.v3"
+)
+
+var DiscoverCommandOptions struct {
+	Name string
+	Path string
+}
+
+func DiscoverCommand() *cli.Command {
+	return &cli.Command{
+		Name:  "discover",
+		Usage: "try to discover the local beanstack installation and add it as a profile",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "path",
+				Destination: &DiscoverCommandOptions.Path,
+				Usage:       "path to the beanstack installation to discover",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				OnlyOnce: true,
+			},
+		},
+		Action:  discoverCmd,
+		Suggest: true,
+		Arguments: []cli.Argument{
+			&cli.StringArg{
+				Name:        "name",
+				Destination: &DiscoverCommandOptions.Name,
+				UsageText:   "name of the profile to add",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+			},
+		},
+		ArgsUsage: "<name>",
+	}
+}
+
+var defaultDiscoverPaths = []string{
+	"/etc/beanstack",
+}
+
+func discoverCmd(_ context.Context, _ *cli.Command) error {
+	configFilePath := ""
+
+	discoverPaths := defaultDiscoverPaths
+	if DiscoverCommandOptions.Path != "" {
+		logging.Logger.Debugf("using custom path for beanstack installation discovery: %q", DiscoverCommandOptions.Path)
+		discoverPaths = []string{
+			DiscoverCommandOptions.Path,
+		}
+	}
+
+	for _, discoverPath := range discoverPaths {
+		logging.Logger.Debugf("discovering beanstack installation at %q", discoverPath)
+		filePath := path.Join(discoverPath, "config.yaml")
+		stat, err := os.Stat(filePath)
+		if err == nil && !stat.IsDir() {
+			logging.Logger.Debugf("beanstack installation found at %q", filePath)
+			configFilePath = filePath
+			break
+		}
+	}
+
+	if configFilePath == "" {
+		return fmt.Errorf("beanstack installation not found")
+	}
+
+	var c cpConfig.Config
+	yamlFile, err := os.ReadFile(configFilePath)
+	if err != nil {
+		return fmt.Errorf("reading config file: %w", err)
+	}
+
+	err = yaml.Unmarshal(yamlFile, &c)
+	if err != nil {
+		return fmt.Errorf("unmarshaling config file: %w", err)
+	}
+
+	if c.Server.Northbound == "" {
+		return fmt.Errorf("northbound address not configured in discovered controlplane config at %q", configFilePath)
+	}
+
+	configManager := config.NewManager()
+	err = configManager.AddProfile(DiscoverCommandOptions.Name, config.NewProfile(c.Server.Northbound))
+	if err != nil {
+		return fmt.Errorf("adding profile: %w", err)
+	}
+
+	logging.Logger.Debugf("adding profile %q", DiscoverCommandOptions.Name)
+	return nil
+}

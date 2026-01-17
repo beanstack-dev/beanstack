@@ -7,6 +7,7 @@ func Command() *cli.Command {
 		Name:  "profile",
 		Usage: "manage beanstack profiles",
 		Commands: []*cli.Command{
+			DiscoverCommand(),
 			AddCommand(),
 			ListCommand(),
 			RemoveCommand(),
