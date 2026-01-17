@@ -52,6 +52,7 @@ message DetachVolumeResponse {
 
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
+  rpc ListInstances(ListInstanceRequest) returns (stream ListInstanceResponse);
   rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
   rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
 }
@@ -72,6 +73,14 @@ message NetworkInfo {
 }
 
 message CreateInstanceResponse {
+}
+
+message ListInstanceRequest {
+
+}
+
+message ListInstanceResponse {
+  string instance_id = 1;
 }
 
 message DeleteInstanceRequest {

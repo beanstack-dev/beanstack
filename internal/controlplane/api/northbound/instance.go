@@ -178,6 +178,32 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	return nil
 }
 
+func (s *InstanceServiceServer) ListInstances(req *northbound.ListInstanceRequest, stream grpc.ServerStreamingServer[northbound.ListInstanceResponse]) error {
+	scope := interceptors.GetScope(context.Background())
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(context.Background())
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	instances, err := dbContext.Instances().List(stream.Context(), repositories.NewInstanceFilter())
+	if err != nil {
+		return fmt.Errorf("getting instances: %w", err)
+	}
+
+	for _, instance := range instances {
+		err = stream.Send(&northbound.ListInstanceResponse{
+			InstanceId: instance.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("sending instance: %w", err)
+		}
+	}
+
+	return nil
+}
+
 func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *northbound.OpenSerialConsoleRequest) (*northbound.OpenSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)

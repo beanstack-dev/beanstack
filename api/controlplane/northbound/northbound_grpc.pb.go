@@ -297,6 +297,7 @@ var VolumeService_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	InstanceService_CreateInstance_FullMethodName    = "/northbound.InstanceService/CreateInstance"
+	InstanceService_ListInstances_FullMethodName     = "/northbound.InstanceService/ListInstances"
 	InstanceService_DeleteInstance_FullMethodName    = "/northbound.InstanceService/DeleteInstance"
 	InstanceService_OpenSerialConsole_FullMethodName = "/northbound.InstanceService/OpenSerialConsole"
 )
@@ -306,6 +307,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InstanceServiceClient interface {
 	CreateInstance(ctx context.Context, in *CreateInstanceRequest, opts ...grpc.CallOption) (*CreateInstanceResponse, error)
+	ListInstances(ctx context.Context, in *ListInstanceRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListInstanceResponse], error)
 	DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
 }
@@ -327,6 +329,25 @@ func (c *instanceServiceClient) CreateInstance(ctx context.Context, in *CreateIn
 	}
 	return out, nil
 }
+
+func (c *instanceServiceClient) ListInstances(ctx context.Context, in *ListInstanceRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListInstanceResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &InstanceService_ServiceDesc.Streams[0], InstanceService_ListInstances_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListInstanceRequest, ListInstanceResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type InstanceService_ListInstancesClient = grpc.ServerStreamingClient[ListInstanceResponse]
 
 func (c *instanceServiceClient) DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -353,6 +374,7 @@ func (c *instanceServiceClient) OpenSerialConsole(ctx context.Context, in *OpenS
 // for forward compatibility.
 type InstanceServiceServer interface {
 	CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error)
+	ListInstances(*ListInstanceRequest, grpc.ServerStreamingServer[ListInstanceResponse]) error
 	DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error)
 	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
@@ -367,6 +389,9 @@ type UnimplementedInstanceServiceServer struct{}
 
 func (UnimplementedInstanceServiceServer) CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateInstance not implemented")
+}
+func (UnimplementedInstanceServiceServer) ListInstances(*ListInstanceRequest, grpc.ServerStreamingServer[ListInstanceResponse]) error {
+	return status.Error(codes.Unimplemented, "method ListInstances not implemented")
 }
 func (UnimplementedInstanceServiceServer) DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteInstance not implemented")
@@ -412,6 +437,17 @@ func _InstanceService_CreateInstance_Handler(srv interface{}, ctx context.Contex
 	}
 	return interceptor(ctx, in, info, handler)
 }
+
+func _InstanceService_ListInstances_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListInstanceRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(InstanceServiceServer).ListInstances(m, &grpc.GenericServerStream[ListInstanceRequest, ListInstanceResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type InstanceService_ListInstancesServer = grpc.ServerStreamingServer[ListInstanceResponse]
 
 func _InstanceService_DeleteInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteInstanceRequest)
@@ -469,7 +505,13 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstanceService_OpenSerialConsole_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ListInstances",
+			Handler:       _InstanceService_ListInstances_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "controlplane/northbound/northbound.proto",
 }
 
