@@ -1,0 +1,68 @@
+package profile
+
+import (
+	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
+	"beanstack/internal/shared/logging"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"github.com/urfave/cli/v3"
+	"gopkg.in/yaml.v3"
+)
+
+type CurrentProfileOutput struct {
+	Name     string `json:"name" yaml:"name"`
+	Endpoint string `json:"endpoint" yaml:"endpoint"`
+}
+
+func (c CurrentProfileOutput) FormatPlain(writer io.Writer) error {
+	_, err := fmt.Fprintf(writer, "%q at %q", c.Name, c.Endpoint)
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
+	return nil
+}
+
+func (c CurrentProfileOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(c)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (c CurrentProfileOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(c)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func CurrentCommand() *cli.Command {
+	return &cli.Command{
+		Name:    "current",
+		Usage:   "get the current beanstack profile",
+		Action:  currentCmd,
+		Suggest: true,
+	}
+}
+
+func currentCmd(_ context.Context, _ *cli.Command) error {
+	configManager := config.NewManager()
+
+	logging.Logger.Debugf("getting current profile")
+
+	name, profile := configManager.GetCurrentProfile()
+	currentPfrofile := CurrentProfileOutput{
+		Name:     name,
+		Endpoint: profile.Endpoint,
+	}
+
+	output.WriteOutput(currentPfrofile)
+
+	return nil
+}

@@ -1,0 +1,49 @@
+package profile
+
+import (
+	"beanstack/internal/beanstack/config"
+	"beanstack/internal/shared/logging"
+	"context"
+	"fmt"
+
+	"github.com/urfave/cli/v3"
+)
+
+var UseCommandOptions struct {
+	Name string
+}
+
+func UseCommand() *cli.Command {
+	return &cli.Command{
+		Name:    "use",
+		Usage:   "set the current beanstack profile",
+		Action:  useCmd,
+		Suggest: true,
+		Arguments: []cli.Argument{
+			&cli.StringArg{
+				Name:        "name",
+				Destination: &UseCommandOptions.Name,
+				UsageText:   "name of the profile to use",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+			},
+		},
+		ArgsUsage: "<name>",
+	}
+}
+
+func useCmd(_ context.Context, _ *cli.Command) error {
+	configManager := config.NewManager()
+
+	logging.Logger.Debugf("setting current profile to %q", UseCommandOptions.Name)
+
+	err := configManager.SetCurrentProfile(UseCommandOptions.Name)
+	if err != nil {
+		return fmt.Errorf("setting current profile: %w", err)
+	}
+
+	logging.Logger.Infof("current profile set to %q", UseCommandOptions.Name)
+
+	return nil
+}
