@@ -1,0 +1,97 @@
+package nodepool
+
+import (
+	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+
+	"github.com/jedib0t/go-pretty/v6/table"
+	"github.com/urfave/cli/v3"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+type ListCommandOutput struct {
+	NodePools []string `json:"nodePools" yaml:"nodePools"`
+}
+
+func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
+	tw := table.NewWriter()
+
+	tw.AppendHeader(table.Row{"NAME"})
+	for _, nodePool := range l.NodePools {
+		tw.AppendRow(table.Row{nodePool})
+	}
+
+	render := tw.Render()
+	_, err := writer.Write([]byte(render))
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
+	return nil
+}
+
+func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(l)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(l)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func ListCommand() *cli.Command {
+	return &cli.Command{
+		Name:   "list",
+		Usage:  "list beanstack cluster agents",
+		Action: listCmd,
+	}
+}
+
+func listCmd(ctx context.Context, _ *cli.Command) error {
+	configManager := config.NewManager()
+	_, profile := configManager.GetCurrentProfile()
+
+	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	defer conn.Close()
+
+	client := northbound.NewClusterServiceClient(conn)
+
+	stream, err := client.ListNodePools(ctx, &northbound.ListNodePoolsRequest{})
+	if err != nil {
+		return fmt.Errorf("calling northbound list node pools endpoint: %w", err)
+	}
+
+	listOutput := ListCommandOutput{
+		NodePools: make([]string, 0),
+	}
+
+	for {
+		resp, err := stream.Recv()
+		if errors.Is(err, io.EOF) {
+			break
+		} else if err != nil {
+			return fmt.Errorf("receiving northbound list node pools response: %w", err)
+		}
+
+		listOutput.NodePools = append(listOutput.NodePools, resp.Name)
+	}
+
+	output.WriteOutput(listOutput)
+	return nil
+}
