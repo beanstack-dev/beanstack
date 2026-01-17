@@ -17,8 +17,8 @@ import (
 type networkAdapter struct {
 	sqliteBase
 
-	instanceId string
-	networkId  string
+	vmId      string
+	networkId string
 
 	adapterName string
 	macAddress  string
@@ -28,7 +28,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 	err := row.Scan(
 		&a.id,
 		&a.version,
-		&a.instanceId,
+		&a.vmId,
 		&a.networkId,
 		&a.adapterName,
 		&a.macAddress,
@@ -43,7 +43,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 	return &networkAdapter{
 		sqliteBase:  mapBase(a.Base),
-		instanceId:  a.GetInstanceId().String(),
+		vmId:        a.GetVmId().String(),
 		networkId:   a.GetNetworkId().String(),
 		adapterName: a.GetAdapterName(),
 		macAddress:  a.GetMacAddress(),
@@ -52,7 +52,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 
 func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 	return repositories.NewNetworkAdapterFromDB(
-		uuid.MustParse(a.instanceId),
+		uuid.MustParse(a.vmId),
 		uuid.MustParse(a.networkId),
 		a.adapterName,
 		a.macAddress,
@@ -78,7 +78,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 	s := sqlbuilder.Select(
 		"id",
 		"version",
-		"instance_id",
+		"vm_id",
 		"network_id",
 		"adapter_name",
 		"mac_address",
@@ -88,8 +88,8 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		s.Where(s.Equal("id", filter.GetId()))
 	}
 
-	if filter.HasInstanceId() {
-		s.Where(s.Equal("instance_id", filter.GetInstanceId()))
+	if filter.HasVmId() {
+		s.Where(s.Equal("vm_id", filter.GetVmId()))
 	}
 
 	if filter.HasNetworkId() {
@@ -153,7 +153,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 	s.Cols(
 		"id",
 		"version",
-		"instance_id",
+		"vm_id",
 		"network_id",
 		"adapter_name",
 		"mac_address",
@@ -161,7 +161,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 	s.Values(
 		mapped.id,
 		1,
-		mapped.instanceId,
+		mapped.vmId,
 		mapped.networkId,
 		mapped.adapterName,
 		mapped.macAddress,

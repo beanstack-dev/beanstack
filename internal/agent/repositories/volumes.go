@@ -11,7 +11,7 @@ import (
 type Volume struct {
 	Base
 
-	instanceId uuid.UUID
+	vmId uuid.UUID
 
 	serial string
 
@@ -19,28 +19,28 @@ type Volume struct {
 	rbdName string
 }
 
-func NewVolume(id uuid.UUID, instanceId uuid.UUID, serial string, rbdPool string, rbdName string) *Volume {
+func NewVolume(id uuid.UUID, vmId uuid.UUID, serial string, rbdPool string, rbdName string) *Volume {
 	return &Volume{
-		Base:       NewBaseWithId(id),
-		instanceId: instanceId,
-		serial:     serial,
-		rbdPool:    rbdPool,
-		rbdName:    rbdName,
+		Base:    NewBaseWithId(id),
+		vmId:    vmId,
+		serial:  serial,
+		rbdPool: rbdPool,
+		rbdName: rbdName,
 	}
 }
 
-func NewVolumeFromDB(base Base, instanceId uuid.UUID, serial string, rbdPool string, rbdName string) *Volume {
+func NewVolumeFromDB(base Base, vmId uuid.UUID, serial string, rbdPool string, rbdName string) *Volume {
 	return &Volume{
-		Base:       base,
-		instanceId: instanceId,
-		serial:     serial,
-		rbdPool:    rbdPool,
-		rbdName:    rbdName,
+		Base:    base,
+		vmId:    vmId,
+		serial:  serial,
+		rbdPool: rbdPool,
+		rbdName: rbdName,
 	}
 }
 
-func (v *Volume) GetInstanceId() uuid.UUID {
-	return v.instanceId
+func (v *Volume) GetVmId() uuid.UUID {
+	return v.vmId
 }
 
 func (v *Volume) GetSerial() string {
@@ -56,8 +56,8 @@ func (v *Volume) GetRbdName() string {
 }
 
 type VolumeFilter struct {
-	Id         *uuid.UUID
-	InstanceId *uuid.UUID
+	Id   *uuid.UUID
+	VmId *uuid.UUID
 }
 
 func NewVolumeFilter() *VolumeFilter {
@@ -83,18 +83,18 @@ func (f *VolumeFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.Id)
 }
 
-func (f *VolumeFilter) WithInstanceId(id uuid.UUID) *VolumeFilter {
+func (f *VolumeFilter) WithVmId(id uuid.UUID) *VolumeFilter {
 	result := f.clone()
-	result.InstanceId = &id
+	result.VmId = &id
 	return result
 }
 
-func (f *VolumeFilter) HasInstanceId() bool {
-	return f.InstanceId != nil
+func (f *VolumeFilter) HasVmId() bool {
+	return f.VmId != nil
 }
 
-func (f *VolumeFilter) GetInstanceId() uuid.UUID {
-	return pointer.DerefOrZero(f.InstanceId)
+func (f *VolumeFilter) GetVmId() uuid.UUID {
+	return pointer.DerefOrZero(f.VmId)
 }
 
 var ErrVolumeNotFound = errors.New("volume not found")

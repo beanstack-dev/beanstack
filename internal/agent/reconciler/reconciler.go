@@ -192,7 +192,7 @@ loop:
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
-	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithInstanceId(instance.GetId()))
+	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(instance.GetId()))
 	if err != nil {
 		return fmt.Errorf("querying volumes: %w", err)
 	}

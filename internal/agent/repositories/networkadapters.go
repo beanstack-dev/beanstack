@@ -11,22 +11,22 @@ import (
 type NetworkAdapter struct {
 	Base
 
-	instanceId uuid.UUID
-	networkId  uuid.UUID
+	vmId      uuid.UUID
+	networkId uuid.UUID
 
 	adapterName string
 	macAddress  string
 }
 
 func NewNetworkAdapter(
-	instanceId uuid.UUID,
+	vmId uuid.UUID,
 	networkId uuid.UUID,
 	adapterName string,
 	macAddress string,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:        NewBase(),
-		instanceId:  instanceId,
+		vmId:        vmId,
 		networkId:   networkId,
 		adapterName: adapterName,
 		macAddress:  macAddress,
@@ -34,7 +34,7 @@ func NewNetworkAdapter(
 }
 
 func NewNetworkAdapterFromDB(
-	instanceId uuid.UUID,
+	vmId uuid.UUID,
 	networkId uuid.UUID,
 	adapterName string,
 	macAddress string,
@@ -42,15 +42,15 @@ func NewNetworkAdapterFromDB(
 ) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:        base,
-		instanceId:  instanceId,
+		vmId:        vmId,
 		networkId:   networkId,
 		adapterName: adapterName,
 		macAddress:  macAddress,
 	}
 }
 
-func (a *NetworkAdapter) GetInstanceId() uuid.UUID {
-	return a.instanceId
+func (a *NetworkAdapter) GetVmId() uuid.UUID {
+	return a.vmId
 }
 
 func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
@@ -66,9 +66,9 @@ func (a *NetworkAdapter) GetMacAddress() string {
 }
 
 type NetworkAdapterFilter struct {
-	id         *uuid.UUID
-	instanceId *uuid.UUID
-	networkId  *uuid.UUID
+	id        *uuid.UUID
+	vmId      *uuid.UUID
+	networkId *uuid.UUID
 }
 
 func NewNetworkAdapterFilter() *NetworkAdapterFilter {
@@ -94,18 +94,18 @@ func (f *NetworkAdapterFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-func (f *NetworkAdapterFilter) WithInstanceId(instanceId uuid.UUID) *NetworkAdapterFilter {
+func (f *NetworkAdapterFilter) WithVmId(vmId uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
-	result.instanceId = &instanceId
+	result.vmId = &vmId
 	return result
 }
 
-func (f *NetworkAdapterFilter) HasInstanceId() bool {
-	return f.instanceId != nil
+func (f *NetworkAdapterFilter) HasVmId() bool {
+	return f.vmId != nil
 }
 
-func (f *NetworkAdapterFilter) GetInstanceId() uuid.UUID {
-	return pointer.DerefOrZero(f.instanceId)
+func (f *NetworkAdapterFilter) GetVmId() uuid.UUID {
+	return pointer.DerefOrZero(f.vmId)
 }
 
 func (f *NetworkAdapterFilter) WithNetworkId(networkId uuid.UUID) *NetworkAdapterFilter {

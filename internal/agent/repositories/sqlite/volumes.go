@@ -17,8 +17,8 @@ import (
 type volume struct {
 	sqliteBase
 
-	instanceId string
-	serial     string
+	vmId   string
+	serial string
 
 	rbdPool string
 	rbdName string
@@ -28,7 +28,7 @@ func (v *volume) scan(row scan.Row) error {
 	err := row.Scan(
 		&v.id,
 		&v.version,
-		&v.instanceId,
+		&v.vmId,
 		&v.serial,
 		&v.rbdPool,
 		&v.rbdName,
@@ -43,7 +43,7 @@ func (v *volume) scan(row scan.Row) error {
 func mapVolume(v *repositories.Volume) *volume {
 	return &volume{
 		sqliteBase: mapBase(v.Base),
-		instanceId: v.GetInstanceId().String(),
+		vmId:       v.GetVmId().String(),
 		serial:     v.GetSerial(),
 		rbdPool:    v.GetRbdPool(),
 		rbdName:    v.GetRbdName(),
@@ -53,7 +53,7 @@ func mapVolume(v *repositories.Volume) *volume {
 func (v *volume) Map() *repositories.Volume {
 	return repositories.NewVolumeFromDB(
 		v.sqliteBase.MapBase(),
-		uuid.MustParse(v.instanceId),
+		uuid.MustParse(v.vmId),
 		v.serial,
 		v.rbdPool,
 		v.rbdName,
@@ -78,14 +78,14 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 	s := sqlbuilder.Select(
 		"id",
 		"version",
-		"instance_id",
+		"vm_id",
 		"serial",
 		"rbd_pool",
 		"rbd_name",
 	).From("volumes")
 
-	if filter.HasInstanceId() {
-		s.Where(s.Equal("instance_id", filter.GetInstanceId().String()))
+	if filter.HasVmId() {
+		s.Where(s.Equal("vm_id", filter.GetVmId().String()))
 	}
 
 	return s
@@ -130,7 +130,7 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 }
 
 func (r *VolumeRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Volume, error) {
-	return r.First(ctx, repositories.NewVolumeFilter().WithInstanceId(id))
+	return r.First(ctx, repositories.NewVolumeFilter().WithVmId(id))
 }
 
 func (r *VolumeRepository) List(ctx context.Context, filter *repositories.VolumeFilter) ([]*repositories.Volume, error) {
@@ -168,7 +168,7 @@ func (r *VolumeRepository) ExecuteInsert(tx *sql.Tx, volume *repositories.Volume
 	s.Cols(
 		"id",
 		"version",
-		"instance_id",
+		"vm_id",
 		"serial",
 		"rbd_pool",
 		"rbd_name",
@@ -176,7 +176,7 @@ func (r *VolumeRepository) ExecuteInsert(tx *sql.Tx, volume *repositories.Volume
 	s.Values(
 		mapped.id,
 		1,
-		mapped.instanceId,
+		mapped.vmId,
 		mapped.serial,
 		mapped.rbdPool,
 		mapped.rbdName,
