@@ -31,17 +31,17 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 	}
 
 	//TODO: somehow identify the vm
-	instance, err := dbContext.Vms().First(ctx, repositories.NewVmFilter())
+	vm, err := dbContext.Vms().First(ctx, repositories.NewVmFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
 
 	return &proto.GetMetadataResponse{
 		CloudInit: &types.CloudInitData{
-			Meta:    instance.GetCloudInitMetaData(),
-			Vendor:  instance.GetCloudInitVendorData(),
-			User:    instance.GetCloudInitUserData(),
-			Network: instance.GetCloudInitNetworkConfig(),
+			Meta:    vm.GetCloudInitMetaData(),
+			Vendor:  vm.GetCloudInitVendorData(),
+			User:    vm.GetCloudInitUserData(),
+			Network: vm.GetCloudInitNetworkConfig(),
 		},
 	}, nil
 }

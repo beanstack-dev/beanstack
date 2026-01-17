@@ -32,7 +32,7 @@ func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.
 
 	containers, err := dbContext.Containers().List(ctx, repositories.NewContainerFilter())
 	if err != nil {
-		return nil, fmt.Errorf("getting instances: %w", err)
+		return nil, fmt.Errorf("getting containers: %w", err)
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
