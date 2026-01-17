@@ -60,7 +60,7 @@ func joinCmd(ctx context.Context, _ *cli.Command) error {
 	client := northbound.NewClusterServiceClient(conn)
 
 	_, err = client.JoinWorkerNode(ctx, &northbound.JoinWorkerNodeRequest{
-		NodeIp:   AddCommandOptions.Host,
+		NodeHost: AddCommandOptions.Host,
 		NodePool: AddCommandOptions.NodePool,
 	})
 	if err != nil {

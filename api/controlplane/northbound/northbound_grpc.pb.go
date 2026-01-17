@@ -16,7 +16,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ClusterService_JoinWorkerNode_FullMethodName = "/northbound.ClusterService/JoinWorkerNode"
+	ClusterService_JoinWorkerNode_FullMethodName  = "/northbound.ClusterService/JoinWorkerNode"
+	ClusterService_ListWorkerNodes_FullMethodName = "/northbound.ClusterService/ListWorkerNodes"
 )
 
 // ClusterServiceClient is the client API for ClusterService service.
@@ -24,6 +25,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ClusterServiceClient interface {
 	JoinWorkerNode(ctx context.Context, in *JoinWorkerNodeRequest, opts ...grpc.CallOption) (*JoinWorkerNodeResponse, error)
+	ListWorkerNodes(ctx context.Context, in *ListWorkerNodesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListWorkerNodesResponse], error)
 }
 
 type clusterServiceClient struct {
@@ -44,11 +46,31 @@ func (c *clusterServiceClient) JoinWorkerNode(ctx context.Context, in *JoinWorke
 	return out, nil
 }
 
+func (c *clusterServiceClient) ListWorkerNodes(ctx context.Context, in *ListWorkerNodesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListWorkerNodesResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ClusterService_ServiceDesc.Streams[0], ClusterService_ListWorkerNodes_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListWorkerNodesRequest, ListWorkerNodesResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ClusterService_ListWorkerNodesClient = grpc.ServerStreamingClient[ListWorkerNodesResponse]
+
 // ClusterServiceServer is the server API for ClusterService service.
 // All implementations must embed UnimplementedClusterServiceServer
 // for forward compatibility.
 type ClusterServiceServer interface {
 	JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error)
+	ListWorkerNodes(*ListWorkerNodesRequest, grpc.ServerStreamingServer[ListWorkerNodesResponse]) error
 	mustEmbedUnimplementedClusterServiceServer()
 }
 
@@ -61,6 +83,9 @@ type UnimplementedClusterServiceServer struct{}
 
 func (UnimplementedClusterServiceServer) JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method JoinWorkerNode not implemented")
+}
+func (UnimplementedClusterServiceServer) ListWorkerNodes(*ListWorkerNodesRequest, grpc.ServerStreamingServer[ListWorkerNodesResponse]) error {
+	return status.Error(codes.Unimplemented, "method ListWorkerNodes not implemented")
 }
 func (UnimplementedClusterServiceServer) mustEmbedUnimplementedClusterServiceServer() {}
 func (UnimplementedClusterServiceServer) testEmbeddedByValue()                        {}
@@ -101,6 +126,17 @@ func _ClusterService_JoinWorkerNode_Handler(srv interface{}, ctx context.Context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ClusterService_ListWorkerNodes_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListWorkerNodesRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ClusterServiceServer).ListWorkerNodes(m, &grpc.GenericServerStream[ListWorkerNodesRequest, ListWorkerNodesResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ClusterService_ListWorkerNodesServer = grpc.ServerStreamingServer[ListWorkerNodesResponse]
+
 // ClusterService_ServiceDesc is the grpc.ServiceDesc for ClusterService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -113,7 +149,13 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ClusterService_JoinWorkerNode_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ListWorkerNodes",
+			Handler:       _ClusterService_ListWorkerNodes_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "controlplane/northbound/northbound.proto",
 }
 

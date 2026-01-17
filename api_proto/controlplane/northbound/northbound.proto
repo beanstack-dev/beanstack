@@ -10,14 +10,29 @@ import "types/cloudinit.proto";
 
 service ClusterService {
   rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
+  rpc ListWorkerNodes(ListWorkerNodesRequest) returns (stream ListWorkerNodesResponse);
 }
 
 message JoinWorkerNodeRequest {
-  string node_ip = 1;
+  string node_host = 1;
   string node_pool = 2;
 }
 
 message JoinWorkerNodeResponse {
+}
+
+message ListWorkerNodesRequest {
+  string node_pool = 1;
+}
+
+message ListWorkerNodesResponse {
+  string node_host = 1;
+  string node_pool = 2;
+  MachineSpec resources = 3;
+  MachineSpec usage = 4;
+  string arch = 5;
+  string node_id = 6;
+  string machine_id = 7;
 }
 
 service VolumeService {

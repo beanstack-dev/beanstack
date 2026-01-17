@@ -3,9 +3,11 @@ package northbound
 import (
 	agent "beanstack/api/agent/management"
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
@@ -25,7 +27,7 @@ func NewClusterServiceServer() *ClusterServiceServer {
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbound.JoinWorkerNodeRequest) (*northbound.JoinWorkerNodeResponse, error) {
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
 
-	nodeAddress := fmt.Sprintf("%s:4545", req.NodeIp)
+	nodeAddress := fmt.Sprintf("%s:4545", req.NodeHost)
 	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -77,4 +79,51 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	}
 
 	return &northbound.JoinWorkerNodeResponse{}, nil
+}
+
+func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRequest, stream northbound.ClusterService_ListWorkerNodesServer) error {
+	ctx := stream.Context()
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	nodeFilter := repositories.NewNodeFilter()
+	if req.NodePool != "" {
+		nodeFilter.WithNodePool(req.NodePool)
+	}
+
+	nodes, err := dbContext.Nodes().List(ctx, nodeFilter)
+	if err != nil {
+		return fmt.Errorf("getting nodes: %w", err)
+	}
+
+	for _, node := range nodes {
+		err = stream.Send(&northbound.ListWorkerNodesResponse{
+			NodeHost: node.GetAddress(),
+			NodePool: node.GetNodePool(),
+			Resources: &types.MachineSpec{
+				CpuCores:  node.GetCpuCount(),
+				RamBytes:  node.GetRamBytes(),
+				DiskBytes: node.GetDiskBytes(),
+			},
+			Usage: &types.MachineSpec{
+				CpuCores:  node.GetCpuCountReserved(),
+				RamBytes:  node.GetRamBytesReserved(),
+				DiskBytes: node.GetDiskBytesReserved(),
+			},
+			Arch:      node.GetArch(),
+			NodeId:    node.GetId().String(),
+			MachineId: node.GetMachineId(),
+		})
+		node.GetMachineId()
+		if err != nil {
+			return fmt.Errorf("sending node: %w", err)
+		}
+	}
+
+	return nil
 }
