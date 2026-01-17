@@ -43,7 +43,7 @@ func useCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("setting current profile: %w", err)
 	}
 
-	logging.Logger.Infof("current profile set to %q", UseCommandOptions.Name)
+	logging.Logger.Debugf("current profile set to %q", UseCommandOptions.Name)
 
 	return nil
 }
