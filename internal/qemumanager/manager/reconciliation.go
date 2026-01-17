@@ -413,6 +413,9 @@ func (m *manager) ensureNoErrorState(d driver.Driver) error {
 }
 
 func (m *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstanceRequest) error {
+	_ = os.MkdirAll(m.getStorageDirectory(request.Id), 0o755)
+	_ = os.MkdirAll(m.getRuntimeDirectory(request.Id), 0755)
+
 	if request.State == types.VmStateDeleted {
 		return nil
 	}
