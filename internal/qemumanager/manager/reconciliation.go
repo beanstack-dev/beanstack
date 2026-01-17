@@ -144,19 +144,19 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileInstan
 	}
 
 	switch request.State {
-	case types.InstanceStateRunning:
+	case types.VmStateRunning:
 		err := m.ensureInstanceRunning(d, request)
 		if err != nil {
 			return err
 		}
 
-	case types.InstanceStateStopped:
+	case types.VmStateStopped:
 		err := m.ensureInstanceStopped(d, request)
 		if err != nil {
 			return err
 		}
 
-	case types.InstanceStateDeleted:
+	case types.VmStateDeleted:
 		err := m.ensureInstanceDeleted(d, request)
 		if err != nil {
 			return err
@@ -385,7 +385,7 @@ func (m *manager) ensureNoErrorState(d driver.Driver) error {
 }
 
 func (m *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstanceRequest) error {
-	if request.State == types.InstanceStateDeleted {
+	if request.State == types.VmStateDeleted {
 		return nil
 	}
 

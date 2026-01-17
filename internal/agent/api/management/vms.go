@@ -106,7 +106,7 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 		req.GetCloudInit().Vendor,
 		req.GetCloudInit().User,
 		req.GetCloudInit().Network,
-		types.InstanceStateRunning,
+		types.VmStateRunning,
 	)
 
 	dbContext.Vms().Insert(vm)
