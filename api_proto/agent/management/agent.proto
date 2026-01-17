@@ -37,43 +37,43 @@ message ReconcileContainerRequest {
   string container_id = 2;
   string image = 3;
   ContainerSpec container_spec = 4;
-  repeated NetworkInfo networks = 5;
-  repeated VolumeInfo volumes = 6;
+  repeated VmNetworkInfo networks = 5;
+  repeated VmVolumeInfo volumes = 6;
 }
 
 message ReconcileContainerResponse {
 }
 
-service InstanceService {
-  rpc ReconcileInstance(ReconcileInstanceRequest) returns (ReconcileInstanceResponse);
+service VmService {
+  rpc ReconcileVm(ReconcileVmRequest) returns (ReconcileVmResponse);
   rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
 }
 
-enum InstanceState {
-  InstanceRunning = 0;
-  InstanceStopped = 1;
-  InstanceDeleted = 2;
+enum VmState {
+  VmRunning = 0;
+  VmStopped = 1;
+  VmDeleted = 2;
 }
 
-message ReconcileInstanceRequest {
-  InstanceState state = 1;
-  string instance_id = 2;
+message ReconcileVmRequest {
+  VmState state = 1;
+  string vm_id = 2;
   ImageInfo image_info = 3;
   MachineSpec machine_spec = 4;
-  repeated NetworkInfo networks = 5;
-  repeated VolumeInfo volumes = 6;
+  repeated VmNetworkInfo networks = 5;
+  repeated VmVolumeInfo volumes = 6;
   CloudInitData cloud_init = 7;
 }
 
-message ReconcileInstanceResponse{
+message ReconcileVmResponse{
 }
 
-message NetworkInfo {
+message VmNetworkInfo {
   uint32 vni = 1;
   string mac_address = 2;
 }
 
-message VolumeInfo {
+message VmVolumeInfo {
   string id = 1;
   string serial = 2;
   string pool = 3;
@@ -81,7 +81,7 @@ message VolumeInfo {
 }
 
 message OpenSerialConsoleRequest {
-  string instance_id = 1;
+  string vm_id = 1;
 }
 
 message OpenSerialConsoleResponse {

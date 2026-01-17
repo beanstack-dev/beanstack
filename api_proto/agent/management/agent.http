@@ -18,7 +18,7 @@ runcmd:
     request.variables.set('ciMeta', JSON.stringify(ciMeta))
 %}
 
-GRPC beansnack:4545/agent.InstanceService/ReconcileInstance
+GRPC beansnack:4545/agent.VmService/ReconcileVm
 
 {
   "instance_id": "{{id}}",
@@ -46,7 +46,7 @@ GRPC beansnack:4545/agent.InstanceService/ReconcileInstance
 
 ###
 
-GRPC beansnack:4545/agent.InstanceService/OpenSerialConsole
+GRPC beansnack:4545/agent.VmService/OpenSerialConsole
 
 {
   "instance_id": "55b51a9e-c458-4f61-a7f0-914d87e50337"

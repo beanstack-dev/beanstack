@@ -220,139 +220,139 @@ var ContainerService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
-	InstanceService_ReconcileInstance_FullMethodName = "/agent.InstanceService/ReconcileInstance"
-	InstanceService_OpenSerialConsole_FullMethodName = "/agent.InstanceService/OpenSerialConsole"
+	VmService_ReconcileVm_FullMethodName       = "/agent.VmService/ReconcileVm"
+	VmService_OpenSerialConsole_FullMethodName = "/agent.VmService/OpenSerialConsole"
 )
 
-// InstanceServiceClient is the client API for InstanceService service.
+// VmServiceClient is the client API for VmService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
-type InstanceServiceClient interface {
-	ReconcileInstance(ctx context.Context, in *ReconcileInstanceRequest, opts ...grpc.CallOption) (*ReconcileInstanceResponse, error)
+type VmServiceClient interface {
+	ReconcileVm(ctx context.Context, in *ReconcileVmRequest, opts ...grpc.CallOption) (*ReconcileVmResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
 }
 
-type instanceServiceClient struct {
+type vmServiceClient struct {
 	cc grpc.ClientConnInterface
 }
 
-func NewInstanceServiceClient(cc grpc.ClientConnInterface) InstanceServiceClient {
-	return &instanceServiceClient{cc}
+func NewVmServiceClient(cc grpc.ClientConnInterface) VmServiceClient {
+	return &vmServiceClient{cc}
 }
 
-func (c *instanceServiceClient) ReconcileInstance(ctx context.Context, in *ReconcileInstanceRequest, opts ...grpc.CallOption) (*ReconcileInstanceResponse, error) {
+func (c *vmServiceClient) ReconcileVm(ctx context.Context, in *ReconcileVmRequest, opts ...grpc.CallOption) (*ReconcileVmResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReconcileInstanceResponse)
-	err := c.cc.Invoke(ctx, InstanceService_ReconcileInstance_FullMethodName, in, out, cOpts...)
+	out := new(ReconcileVmResponse)
+	err := c.cc.Invoke(ctx, VmService_ReconcileVm_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *instanceServiceClient) OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error) {
+func (c *vmServiceClient) OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(OpenSerialConsoleResponse)
-	err := c.cc.Invoke(ctx, InstanceService_OpenSerialConsole_FullMethodName, in, out, cOpts...)
+	err := c.cc.Invoke(ctx, VmService_OpenSerialConsole_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-// InstanceServiceServer is the server API for InstanceService service.
-// All implementations must embed UnimplementedInstanceServiceServer
+// VmServiceServer is the server API for VmService service.
+// All implementations must embed UnimplementedVmServiceServer
 // for forward compatibility.
-type InstanceServiceServer interface {
-	ReconcileInstance(context.Context, *ReconcileInstanceRequest) (*ReconcileInstanceResponse, error)
+type VmServiceServer interface {
+	ReconcileVm(context.Context, *ReconcileVmRequest) (*ReconcileVmResponse, error)
 	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
-	mustEmbedUnimplementedInstanceServiceServer()
+	mustEmbedUnimplementedVmServiceServer()
 }
 
-// UnimplementedInstanceServiceServer must be embedded to have
+// UnimplementedVmServiceServer must be embedded to have
 // forward compatible implementations.
 //
 // NOTE: this should be embedded by value instead of pointer to avoid a nil
 // pointer dereference when methods are called.
-type UnimplementedInstanceServiceServer struct{}
+type UnimplementedVmServiceServer struct{}
 
-func (UnimplementedInstanceServiceServer) ReconcileInstance(context.Context, *ReconcileInstanceRequest) (*ReconcileInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReconcileInstance not implemented")
+func (UnimplementedVmServiceServer) ReconcileVm(context.Context, *ReconcileVmRequest) (*ReconcileVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReconcileVm not implemented")
 }
-func (UnimplementedInstanceServiceServer) OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error) {
+func (UnimplementedVmServiceServer) OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
 }
-func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
-func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
+func (UnimplementedVmServiceServer) mustEmbedUnimplementedVmServiceServer() {}
+func (UnimplementedVmServiceServer) testEmbeddedByValue()                   {}
 
-// UnsafeInstanceServiceServer may be embedded to opt out of forward compatibility for this service.
-// Use of this interface is not recommended, as added methods to InstanceServiceServer will
+// UnsafeVmServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to VmServiceServer will
 // result in compilation errors.
-type UnsafeInstanceServiceServer interface {
-	mustEmbedUnimplementedInstanceServiceServer()
+type UnsafeVmServiceServer interface {
+	mustEmbedUnimplementedVmServiceServer()
 }
 
-func RegisterInstanceServiceServer(s grpc.ServiceRegistrar, srv InstanceServiceServer) {
-	// If the following call panics, it indicates UnimplementedInstanceServiceServer was
+func RegisterVmServiceServer(s grpc.ServiceRegistrar, srv VmServiceServer) {
+	// If the following call panics, it indicates UnimplementedVmServiceServer was
 	// embedded by pointer and is nil.  This will cause panics if an
 	// unimplemented method is ever invoked, so we test this at initialization
 	// time to prevent it from happening at runtime later due to I/O.
 	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
 		t.testEmbeddedByValue()
 	}
-	s.RegisterService(&InstanceService_ServiceDesc, srv)
+	s.RegisterService(&VmService_ServiceDesc, srv)
 }
 
-func _InstanceService_ReconcileInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReconcileInstanceRequest)
+func _VmService_ReconcileVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconcileVmRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(InstanceServiceServer).ReconcileInstance(ctx, in)
+		return srv.(VmServiceServer).ReconcileVm(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: InstanceService_ReconcileInstance_FullMethodName,
+		FullMethod: VmService_ReconcileVm_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).ReconcileInstance(ctx, req.(*ReconcileInstanceRequest))
+		return srv.(VmServiceServer).ReconcileVm(ctx, req.(*ReconcileVmRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _InstanceService_OpenSerialConsole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+func _VmService_OpenSerialConsole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(OpenSerialConsoleRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(InstanceServiceServer).OpenSerialConsole(ctx, in)
+		return srv.(VmServiceServer).OpenSerialConsole(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: InstanceService_OpenSerialConsole_FullMethodName,
+		FullMethod: VmService_OpenSerialConsole_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).OpenSerialConsole(ctx, req.(*OpenSerialConsoleRequest))
+		return srv.(VmServiceServer).OpenSerialConsole(ctx, req.(*OpenSerialConsoleRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-// InstanceService_ServiceDesc is the grpc.ServiceDesc for InstanceService service.
+// VmService_ServiceDesc is the grpc.ServiceDesc for VmService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
-var InstanceService_ServiceDesc = grpc.ServiceDesc{
-	ServiceName: "agent.InstanceService",
-	HandlerType: (*InstanceServiceServer)(nil),
+var VmService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "agent.VmService",
+	HandlerType: (*VmServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "ReconcileInstance",
-			Handler:    _InstanceService_ReconcileInstance_Handler,
+			MethodName: "ReconcileVm",
+			Handler:    _VmService_ReconcileVm_Handler,
 		},
 		{
 			MethodName: "OpenSerialConsole",
-			Handler:    _InstanceService_OpenSerialConsole_Handler,
+			Handler:    _VmService_OpenSerialConsole_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

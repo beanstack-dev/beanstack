@@ -54,11 +54,11 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewInstanceServiceClient(conn)
+	agentClient := agent.NewVmServiceClient(conn)
 
-	_, err = agentClient.ReconcileInstance(ctx, &agent.ReconcileInstanceRequest{
-		InstanceId: req.InstanceId,
-		State:      agent.InstanceState_Stopped,
+	_, err = agentClient.ReconcileVm(ctx, &agent.ReconcileVmRequest{
+		VmId:  req.InstanceId,
+		State: agent.VmState_VmStopped,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent: %w", err)
@@ -204,7 +204,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewInstanceServiceClient(conn)
+	agentClient := agent.NewVmServiceClient(conn)
 
 	agentResponse, err := agentClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{})
 	if err != nil {

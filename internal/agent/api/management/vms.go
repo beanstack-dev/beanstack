@@ -22,15 +22,15 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-type InstanceServiceServer struct {
-	proto.UnimplementedInstanceServiceServer
+type VmServiceServer struct {
+	proto.UnimplementedVmServiceServer
 }
 
-func NewInstanceServiceServer() *InstanceServiceServer {
-	return &InstanceServiceServer{}
+func NewVmServiceServer() *VmServiceServer {
+	return &VmServiceServer{}
 }
 
-func (s *InstanceServiceServer) ReconcileInstance(ctx context.Context, req *proto.ReconcileInstanceRequest) (*proto.ReconcileInstanceResponse, error) {
+func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileVmRequest) (*proto.ReconcileVmResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -39,19 +39,19 @@ func (s *InstanceServiceServer) ReconcileInstance(ctx context.Context, req *prot
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceId := uuid.MustParse(req.GetInstanceId())
-	instance, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithId(instanceId))
+	vmId := uuid.MustParse(req.GetVmId())
+	vm, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithId(vmId))
 	if err != nil {
-		return nil, fmt.Errorf("getting instance: %w", err)
+		return nil, fmt.Errorf("getting vm: %w", err)
 	}
 
-	if instance == nil {
-		err := s.createInstance(ctx, dbContext, req)
+	if vm == nil {
+		err := s.createVm(ctx, dbContext, req)
 		if err != nil {
-			return nil, fmt.Errorf("creating instance: %w", err)
+			return nil, fmt.Errorf("creating vm: %w", err)
 		}
 	} else {
-		// TODO: sync instance state, networks, size etc
+		// TODO: sync vm state, networks, size etc
 	}
 
 	err = dbContext.SaveChanges(ctx)
@@ -60,13 +60,13 @@ func (s *InstanceServiceServer) ReconcileInstance(ctx context.Context, req *prot
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVM(instanceId)
+	r.ReconcileVM(vmId)
 
-	return &proto.ReconcileInstanceResponse{}, nil
+	return &proto.ReconcileVmResponse{}, nil
 }
 
-func (s *InstanceServiceServer) createInstance(ctx context.Context, dbContext db.Context, req *proto.ReconcileInstanceRequest) error {
-	instanceId := uuid.MustParse(req.GetInstanceId())
+func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, req *proto.ReconcileVmRequest) error {
+	vmId := uuid.MustParse(req.GetVmId())
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
@@ -83,19 +83,19 @@ func (s *InstanceServiceServer) createInstance(ctx context.Context, dbContext db
 		}
 
 		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
-		networkAdapter := repositories.NewNetworkAdapter(instanceId, network.GetId(), adapterName, networkInfo.GetMacAddress())
+		networkAdapter := repositories.NewNetworkAdapter(vmId, network.GetId(), adapterName, networkInfo.GetMacAddress())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
 	}
 
 	for _, volumeInfo := range req.GetVolumes() {
-		volume := repositories.NewVolume(uuid.MustParse(volumeInfo.GetId()), instanceId, volumeInfo.GetSerial(), volumeInfo.GetPool(), volumeInfo.GetName())
+		volume := repositories.NewVolume(uuid.MustParse(volumeInfo.GetId()), vmId, volumeInfo.GetSerial(), volumeInfo.GetPool(), volumeInfo.GetName())
 		dbContext.Volumes().Insert(volume)
 	}
 
-	instance := repositories.NewInstance(
-		instanceId,
+	vm := repositories.NewInstance(
+		vmId,
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
@@ -109,15 +109,15 @@ func (s *InstanceServiceServer) createInstance(ctx context.Context, dbContext db
 		types.InstanceStateRunning,
 	)
 
-	dbContext.Instances().Insert(instance)
+	dbContext.Instances().Insert(vm)
 	return nil
 }
 
-func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
+func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
-	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.InstanceId))
+	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetVmId()))
 
 	qemuManagerConn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -127,7 +127,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *prot
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
 	_, err = qemuManager.StartTerminalServer(ctx, &qemu.StartTerminalServerRequest{
-		InstanceId: req.InstanceId,
+		InstanceId: req.GetVmId(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)

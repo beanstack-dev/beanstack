@@ -33,7 +33,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	grpcprometheus.EnableHandlingTimeHistogram()
 
 	proto.RegisterContainerServiceServer(grpcServer, NewContainerServiceServer())
-	proto.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
+	proto.RegisterVmServiceServer(grpcServer, NewVmServiceServer())
 	proto.RegisterNodeServiceServer(grpcServer, NewNodeServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "management", listener)
