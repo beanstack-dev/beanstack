@@ -3,6 +3,7 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
 	"context"
 	"encoding/json"
 	"errors"
@@ -117,5 +118,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		})
 	}
 
+	output.WriteOutput(listOutput)
 	return nil
 }
