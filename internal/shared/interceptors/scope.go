@@ -1,6 +1,7 @@
 package interceptors
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"context"
 
@@ -45,5 +46,15 @@ func StreamScopeInterceptor(dp *ioc.DependencyProvider) grpc.StreamServerInterce
 }
 
 func GetScope(context context.Context) *ioc.DependencyProvider {
-	return context.Value(scopeKey).(*ioc.DependencyProvider)
+	providerRaw := context.Value(scopeKey)
+	if providerRaw == nil {
+		logging.Logger.Panic("scope not found")
+	}
+
+	provider, ok := providerRaw.(*ioc.DependencyProvider)
+	if !ok {
+		logging.Logger.Panic("invalid scope type")
+	}
+
+	return provider
 }
