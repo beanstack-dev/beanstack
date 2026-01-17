@@ -235,6 +235,7 @@ type InstanceRepository interface {
 	Any(ctx context.Context, filter *InstanceFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *InstanceFilter) (*Instance, error)
 	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
+	List(ctx context.Context, filter *InstanceFilter) ([]*Instance, error)
 	Insert(instance *Instance)
 	Update(instance *Instance)
 	Delete(instance *Instance)

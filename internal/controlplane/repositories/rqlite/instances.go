@@ -258,6 +258,44 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	return i.Map(), nil
 }
 
+func (r *InstanceRepository) List(ctx context.Context, filter *repositories.InstanceFilter) ([]*repositories.Instance, error) {
+	s := r.selectQuery(filter)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, nil
+	}
+
+	instances := make([]*repositories.Instance, 0, len(result.Values))
+	for _, row := range result.Values {
+		i, err := scanInstance(row)
+		if err != nil {
+			return nil, fmt.Errorf("scanning instance: %w", err)
+		}
+
+		instances = append(instances, i.Map())
+	}
+
+	return instances, nil
+}
+
 func (r *InstanceRepository) Insert(instance *repositories.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
 }
