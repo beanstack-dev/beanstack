@@ -27,8 +27,8 @@ type CreateCommandOptions struct {
 
 type CreateSpec struct {
 	CpuCores        uint32        `yaml:"cpuCores" validate:"gt=0"`
-	DiskBytes       string        `yaml:"diskBytes"`
-	RamBytes        string        `yaml:"ramBytes"`
+	Disk            string        `yaml:"disk"`
+	Ram             string        `yaml:"ram"`
 	Arch            string        `yaml:"arch"`
 	NodePool        string        `yaml:"nodePool"`
 	SchedulingGroup string        `yaml:"schedulingGroup"`
@@ -75,12 +75,12 @@ func (c CreateCommandOptions) EffectiveSpec() (CreateSpec, error) {
 		spec.CpuCores = c.flagSpec.CpuCores
 	}
 
-	if c.flagSpec.DiskBytes != "" {
-		spec.DiskBytes = c.flagSpec.DiskBytes
+	if c.flagSpec.Disk != "" {
+		spec.Disk = c.flagSpec.Disk
 	}
 
-	if c.flagSpec.RamBytes != "" {
-		spec.RamBytes = c.flagSpec.RamBytes
+	if c.flagSpec.Ram != "" {
+		spec.Ram = c.flagSpec.Ram
 	}
 
 	if c.flagSpec.Arch != "" {
@@ -128,13 +128,13 @@ func CreateCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "ram",
 				Usage:       "amount of ram to allocate to the instance, specify like 1024M or 1G (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.RamBytes,
+				Destination: &createCommandOptions.flagSpec.Ram,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "disk",
 				Usage:       "amount of disk to allocate to the instance, specify like 1024M or 1G (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.DiskBytes,
+				Destination: &createCommandOptions.flagSpec.Disk,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
@@ -206,12 +206,12 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewInstanceServiceClient(conn)
 
-	ramBytes, err := humanize.ParseBytes(spec.RamBytes)
+	ramBytes, err := humanize.ParseBytes(spec.Ram)
 	if err != nil {
 		return fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := humanize.ParseBytes(spec.DiskBytes)
+	diskBytes, err := humanize.ParseBytes(spec.Disk)
 	if err != nil {
 		return fmt.Errorf("parsing disk bytes: %w", err)
 	}
