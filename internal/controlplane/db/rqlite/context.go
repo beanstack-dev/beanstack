@@ -154,6 +154,9 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 	case networkAdaptersType:
 		return t.getNetworkAdapterChange(c)
 
+	case instanceReconciliationStatesType:
+		return t.getInstanceReconciliationStateChange(c)
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -238,4 +241,8 @@ func (t *Context) getNetworkAdapterChange(c *change.Entry) (*rqlitehttp.SQLState
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
 	}
+}
+
+func (t *Context) getInstanceReconciliationStateChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	return t.instanceReconciliationStates.CreateUpsertStatement(c.GetItem().(*repositories.InstanceReconciliationState)), nil
 }
