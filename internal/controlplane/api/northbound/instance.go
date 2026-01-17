@@ -12,6 +12,8 @@ import (
 	"fmt"
 	"net"
 	"net/url"
+	"strconv"
+	"strings"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -240,7 +242,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
 	}
 
-	terminalAddress, err := replacePort(node.GetAddress(), string(agentResponse.GetPort()))
+	terminalAddress, err := replacePort(node.GetAddress(), strconv.Itoa(int(agentResponse.GetPort())))
 	if err != nil {
 		return nil, fmt.Errorf("replacing port in address: %w", err)
 	}
@@ -250,17 +252,28 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	}, nil
 }
 
-func replacePort(rawURL string, newPort string) (string, error) {
-	u, err := url.Parse(rawURL)
+func replacePort(addr string, newPort string) (string, error) {
+	// Case 1: proper URL (tcp://, http://, unix://, …)
+	if strings.Contains(addr, "://") {
+		u, err := url.Parse(addr)
+		if err != nil {
+			return "", fmt.Errorf("parsing url: %w", err)
+		}
+
+		host := u.Hostname()
+		if host == "" {
+			return "", fmt.Errorf("url has no host")
+		}
+
+		u.Host = net.JoinHostPort(host, newPort)
+		return u.String(), nil
+	}
+
+	// Case 2: bare host:port
+	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("parsing address: %w", err)
 	}
 
-	host := u.Hostname()
-	if host == "" {
-		return "", fmt.Errorf("url has no host")
-	}
-
-	u.Host = net.JoinHostPort(host, newPort)
-	return u.String(), nil
+	return net.JoinHostPort(host, newPort), nil
 }
