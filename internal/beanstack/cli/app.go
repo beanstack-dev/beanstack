@@ -12,7 +12,7 @@ func NewApp() *cli.Command {
 	return &cli.Command{
 		Name:  "beanstack",
 		Usage: "Beanstack control plane CLI",
-		Description: `Beanstack is a lightweight Kubernetes cluster orchestrator.
+		Description: `Beanstack is a lightweight cloud infrastructure substrate.
 
 Set the environment variable BEANSTACK_CLI_DEBUG to "true" to enable debug logging.`,
 		Suggest: true,
