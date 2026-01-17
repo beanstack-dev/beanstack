@@ -2,6 +2,7 @@ package cli
 
 import (
 	"beanstack/internal/beanstack/commands"
+	"beanstack/internal/beanstack/commands/cluster"
 	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/commands/profile"
 	"fmt"
@@ -49,6 +50,7 @@ Set the environment variable BEANSTACK_CLI_DEBUG to "true" to enable debug loggi
 
 		Commands: []*cli.Command{
 			profile.Command(),
+			cluster.Command(),
 			instance.Command(),
 		},
 	}
