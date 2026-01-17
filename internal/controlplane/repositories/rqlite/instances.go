@@ -137,6 +137,10 @@ func (i *instance) Map() *repositories.Instance {
 	splitNetworkOrder := strings.Split(i.networkOrder, ",")
 	networkOrder := make([]uuid.UUID, 0, len(splitNetworkOrder))
 	for _, part := range splitNetworkOrder {
+		if part == "" {
+			continue
+		}
+
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
