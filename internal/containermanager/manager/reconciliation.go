@@ -28,26 +28,53 @@ func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
 	if hasActive {
 		// TODO: under certain circumstances (e.g. delete, maybe force stop, maybe even others), the active reconciliation should be cancelled and the new one started immediately
 		_ = activeReconciliation
-		m.scheduledReconciliations[request.Id] = request
+
+		// it is fine to overwrite whatever reconciliation was queued previously, since it has not started yet
+		m.queuedReconciliations[request.Id] = request
 	} else {
-		ctx, cancel := context.WithCancel(context.Background())
-		r := &reconciliation{
-			cancel: cancel,
-		}
-
-		m.activeReconciliations[request.Id] = r
-
-		go func() {
-			// ensure that the context is cleaned up
-			defer r.cancel()
-			err := m.runReconciliation(ctx, request)
-			if err != nil {
-				fmt.Printf("reonciliation failed: %v", err)
-			}
-		}()
+		m.startReconciliation(request)
 	}
 
 	return nil
+}
+
+func (m *manager) startReconciliation(request ReconcileContainerRequest) {
+	ctx, cancel := context.WithCancel(context.Background())
+	r := &reconciliation{
+		cancel: cancel,
+	}
+
+	m.activeReconciliations[request.Id] = r
+
+	go func() {
+		// ensure that the context is cleaned up
+		defer r.cancel()
+
+		err := m.runReconciliation(ctx, request)
+		if err != nil {
+			fmt.Printf("reonciliation failed: %v", err)
+		}
+
+		// check if there is another reconciliation queued for the same instance and run it
+		m.mu.RLock()
+		_, ok := m.queuedReconciliations[request.Id]
+		m.mu.RUnlock()
+
+		if !ok {
+			return
+		}
+
+		m.mu.Lock()
+		defer m.mu.Unlock()
+
+		scheduled, ok := m.queuedReconciliations[request.Id]
+		if !ok {
+			return
+		}
+
+		delete(m.queuedReconciliations, request.Id)
+		m.startReconciliation(scheduled)
+	}()
 }
 
 func (m *manager) runReconciliation(ctx context.Context, request ReconcileContainerRequest) error {

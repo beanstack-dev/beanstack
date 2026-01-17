@@ -16,15 +16,15 @@ type Manager interface {
 }
 
 type manager struct {
-	activeReconciliations    map[uuid.UUID]*reconciliation
-	scheduledReconciliations map[uuid.UUID]ReconcileContainerRequest
+	activeReconciliations map[uuid.UUID]*reconciliation
+	queuedReconciliations map[uuid.UUID]ReconcileContainerRequest
 
 	ociRuntimeExecutable string
 
 	ociStore                   storage.Store
 	ociRuntimeStorageDirectory string
 
-	mu sync.Mutex
+	mu sync.RWMutex
 }
 
 type reconciliation struct {
@@ -46,7 +46,7 @@ func Init(config config.Config) error {
 
 	Instance = &manager{
 		activeReconciliations:      make(map[uuid.UUID]*reconciliation),
-		scheduledReconciliations:   make(map[uuid.UUID]ReconcileContainerRequest),
+		queuedReconciliations:      make(map[uuid.UUID]ReconcileContainerRequest),
 		ociStore:                   store,
 		ociRuntimeStorageDirectory: config.OciRuntimeStorageDirectory,
 		ociRuntimeExecutable:       config.OciRuntimeExecutable,

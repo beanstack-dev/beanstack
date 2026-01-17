@@ -20,8 +20,8 @@ type manager struct {
 	drivers     map[uuid.UUID]driver.Driver
 	pidfdWaiter pidfd.Waiter
 
-	activeReconciliations    map[uuid.UUID]*reconciliation
-	scheduledReconciliations map[uuid.UUID]ReconcileInstanceRequest
+	activeReconciliations map[uuid.UUID]*reconciliation
+	queuedReconciliations map[uuid.UUID]ReconcileInstanceRequest
 
 	terminalServerAgentApi       string
 	terminalServerExecutablePath string
@@ -54,7 +54,7 @@ func Init(config config.Config) {
 		ovmfVarsPath:                 config.OvmfVarsPath,
 		drivers:                      make(map[uuid.UUID]driver.Driver),
 		activeReconciliations:        make(map[uuid.UUID]*reconciliation),
-		scheduledReconciliations:     make(map[uuid.UUID]ReconcileInstanceRequest),
+		queuedReconciliations:        make(map[uuid.UUID]ReconcileInstanceRequest),
 		pidfdWaiter:                  waiter,
 	}
 }
