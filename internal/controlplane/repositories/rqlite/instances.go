@@ -51,11 +51,12 @@ func scanInstance(values []any) (*instance, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
+	nodeId := values[idx.Next()].(string)
+	reservationStatus := values[idx.Next()].(string)
+
 	imageUrl := values[idx.Next()]
 	imageHash := values[idx.Next()]
 
-	nodeId := values[idx.Next()].(string)
-	reservationStatus := values[idx.Next()].(string)
 	nodePool := values[idx.Next()].(string)
 	arch := values[idx.Next()].(string)
 	schedulingGroup := values[idx.Next()].(string)

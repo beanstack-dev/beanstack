@@ -8,6 +8,7 @@ func Command() *cli.Command {
 		Aliases: []string{"instances"},
 		Usage:   "manage beanstack instances",
 		Commands: []*cli.Command{
+			CreateCommand(),
 			ListCommand(),
 		},
 	}
