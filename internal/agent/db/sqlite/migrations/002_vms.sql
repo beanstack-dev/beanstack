@@ -1,6 +1,6 @@
 -- +migrate Up
 
-create table instances
+create table vms
 (
     id      text not null primary key,
     version int  not null,
@@ -24,4 +24,4 @@ create table instances
 
 -- +migrate Down
 
-drop table instances;
+drop table vms;

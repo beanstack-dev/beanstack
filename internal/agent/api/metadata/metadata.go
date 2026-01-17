@@ -31,7 +31,7 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 	}
 
 	//TODO: somehow identify the instance
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter())
+	instance, err := dbContext.Instances().First(ctx, repositories.NewVmFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}

@@ -40,7 +40,7 @@ func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileV
 	}
 
 	vmId := uuid.MustParse(req.GetVmId())
-	vm, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithId(vmId))
+	vm, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewVmFilter().WithId(vmId))
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
@@ -94,7 +94,7 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 		dbContext.Volumes().Insert(volume)
 	}
 
-	vm := repositories.NewInstance(
+	vm := repositories.NewVm(
 		vmId,
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),

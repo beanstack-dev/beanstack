@@ -17,7 +17,7 @@ type Context struct {
 	changeTracker *change.Tracker
 
 	cluster         *sqlite.ClusterRepository
-	instances       *sqlite.InstanceRepository
+	instances       *sqlite.VmRepository
 	networks        *sqlite.NetworkRepository
 	networkAdapters *sqlite.NetworkAdapterRepository
 	volumes         *sqlite.VolumeRepository
@@ -39,9 +39,9 @@ func (c *Context) Cluster() repositories.ClusterRepository {
 	return c.cluster
 }
 
-func (c *Context) Instances() repositories.InstanceRepository {
+func (c *Context) Instances() repositories.VmRepository {
 	if c.instances == nil {
-		c.instances = sqlite.NewSqliteInstanceRepository(c.db, c.changeTracker, db.InstanceType)
+		c.instances = sqlite.NewSqliteVmRepository(c.db, c.changeTracker, db.InstanceType)
 	}
 
 	return c.instances
@@ -153,10 +153,10 @@ func (c *Context) applyClusterChange(tx *sql.Tx, ch *change.Entry) error {
 func (c *Context) applyInstanceChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.instances.ExecuteInsert(tx, ch.GetItem().(*repositories.Instance))
+		return c.instances.ExecuteInsert(tx, ch.GetItem().(*repositories.Vm))
 
 	case change.Updated:
-		return c.instances.ExecuteUpdate(tx, ch.GetItem().(*repositories.Instance))
+		return c.instances.ExecuteUpdate(tx, ch.GetItem().(*repositories.Vm))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

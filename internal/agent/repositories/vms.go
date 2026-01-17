@@ -10,15 +10,15 @@ import (
 	"github.com/google/uuid"
 )
 
-type InstanceChange int
+type VmChange int
 
 const (
-	InstanceStateChange InstanceChange = iota
+	VmStateChange VmChange = iota
 )
 
-type Instance struct {
+type Vm struct {
 	Base
-	change.List[InstanceChange]
+	change.List[VmChange]
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -37,7 +37,7 @@ type Instance struct {
 	state types.InstanceState
 }
 
-func NewInstance(
+func NewVm(
 	id uuid.UUID,
 	cpuCount uint32,
 	ramBytes uint64,
@@ -50,10 +50,10 @@ func NewInstance(
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
 	state types.InstanceState,
-) *Instance {
-	return &Instance{
+) *Vm {
+	return &Vm{
 		Base:                   NewBaseWithId(id),
-		List:                   change.NewChanges[InstanceChange](),
+		List:                   change.NewChanges[VmChange](),
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
@@ -68,7 +68,7 @@ func NewInstance(
 	}
 }
 
-func NewInstanceFromDB(
+func NewVmFromDB(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
@@ -81,10 +81,10 @@ func NewInstanceFromDB(
 	cloudInitNetworkConfig string,
 	state types.InstanceState,
 	base Base,
-) *Instance {
-	return &Instance{
+) *Vm {
+	return &Vm{
 		Base:                   base,
-		List:                   change.NewChanges[InstanceChange](),
+		List:                   change.NewChanges[VmChange](),
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
@@ -99,94 +99,94 @@ func NewInstanceFromDB(
 	}
 }
 
-func (i *Instance) GetCpuCount() uint32 {
+func (i *Vm) GetCpuCount() uint32 {
 	return i.cpuCount
 }
 
-func (i *Instance) GetRamBytes() uint64 {
+func (i *Vm) GetRamBytes() uint64 {
 	return i.ramBytes
 }
 
-func (i *Instance) GetDiskBytes() uint64 {
+func (i *Vm) GetDiskBytes() uint64 {
 	return i.diskBytes
 }
 
-func (i *Instance) GetImageUrl() string {
+func (i *Vm) GetImageUrl() string {
 	return i.imageUrl
 }
 
-func (i *Instance) GetImageHash() string {
+func (i *Vm) GetImageHash() string {
 	return i.imageHash
 }
 
-func (i *Instance) GetNetworkOrder() []uuid.UUID {
+func (i *Vm) GetNetworkOrder() []uuid.UUID {
 	return i.networkOrder
 }
 
-func (i *Instance) GetCloudInitMetaData() string {
+func (i *Vm) GetCloudInitMetaData() string {
 	return i.cloudInitMetaData
 }
 
-func (i *Instance) GetCloudInitVendorData() string {
+func (i *Vm) GetCloudInitVendorData() string {
 	return i.cloudInitVendorData
 }
 
-func (i *Instance) GetCloudInitUserData() string {
+func (i *Vm) GetCloudInitUserData() string {
 	return i.cloudInitUserData
 }
 
-func (i *Instance) GetCloudInitNetworkConfig() string {
+func (i *Vm) GetCloudInitNetworkConfig() string {
 	return i.cloudInitNetworkConfig
 }
 
-func (i *Instance) GetState() types.InstanceState {
+func (i *Vm) GetState() types.InstanceState {
 	return i.state
 }
 
-func (i *Instance) SetState(state types.InstanceState) {
+func (i *Vm) SetState(state types.InstanceState) {
 	if state == i.state {
 		return
 	}
 
 	i.state = state
-	i.TrackChange(InstanceStateChange)
+	i.TrackChange(VmStateChange)
 }
 
-type InstanceFilter struct {
+type VmFilter struct {
 	id *uuid.UUID
 }
 
-func NewInstanceFilter() *InstanceFilter {
-	return &InstanceFilter{}
+func NewVmFilter() *VmFilter {
+	return &VmFilter{}
 }
 
-func (f *InstanceFilter) clone() *InstanceFilter {
+func (f *VmFilter) clone() *VmFilter {
 	clone := *f
 	return &clone
 }
 
-func (f *InstanceFilter) WithId(id uuid.UUID) *InstanceFilter {
+func (f *VmFilter) WithId(id uuid.UUID) *VmFilter {
 	result := f.clone()
 	result.id = &id
 	return result
 }
 
-func (f *InstanceFilter) HasId() bool {
+func (f *VmFilter) HasId() bool {
 	return f.id != nil
 }
 
-func (f *InstanceFilter) GetId() uuid.UUID {
+func (f *VmFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-var ErrInstanceNotFound = errors.New("instance not found")
+var ErrVmNotFound = errors.New("vm not found")
 
-type InstanceRepository interface {
-	Any(ctx context.Context, filter *InstanceFilter) (bool, error)
-	FirstOrNil(ctx context.Context, filter *InstanceFilter) (*Instance, error)
-	First(ctx context.Context, filter *InstanceFilter) (*Instance, error)
-	Find(ctx context.Context, id uuid.UUID) (*Instance, error)
-	List(ctx context.Context, filter *InstanceFilter) ([]*Instance, error)
-	Insert(instance *Instance)
-	Update(instance *Instance)
+type VmRepository interface {
+	Any(ctx context.Context, filter *VmFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *VmFilter) (*Vm, error)
+	First(ctx context.Context, filter *VmFilter) (*Vm, error)
+	Find(ctx context.Context, id uuid.UUID) (*Vm, error)
+	List(ctx context.Context, filter *VmFilter) ([]*Vm, error)
+	Insert(vm *Vm)
+	Update(vm *Vm)
 }

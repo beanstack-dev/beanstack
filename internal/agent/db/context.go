@@ -16,7 +16,7 @@ const (
 
 type Context interface {
 	Cluster() repositories.ClusterRepository
-	Instances() repositories.InstanceRepository
+	Instances() repositories.VmRepository
 	Networks() repositories.NetworkRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository
 	Volumes() repositories.VolumeRepository

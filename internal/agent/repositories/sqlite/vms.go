@@ -16,7 +16,7 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-type instance struct {
+type vm struct {
 	sqliteBase
 
 	cpuCount  uint32
@@ -36,7 +36,7 @@ type instance struct {
 	state string
 }
 
-func (i *instance) scan(row scan.Row) error {
+func (i *vm) scan(row scan.Row) error {
 	err := row.Scan(
 		&i.id,
 		&i.version,
@@ -60,7 +60,7 @@ func (i *instance) scan(row scan.Row) error {
 	return nil
 }
 
-func mapInstance(i *repositories.Instance) *instance {
+func mapVm(i *repositories.Vm) *vm {
 	networkOrderIds := make([]string, 0, len(i.GetNetworkOrder()))
 	for _, id := range i.GetNetworkOrder() {
 		networkOrderIds = append(networkOrderIds, id.String())
@@ -68,7 +68,7 @@ func mapInstance(i *repositories.Instance) *instance {
 
 	networkOrder := strings.Join(networkOrderIds, ",")
 
-	return &instance{
+	return &vm{
 		sqliteBase:             mapBase(i.Base),
 		cpuCount:               i.GetCpuCount(),
 		ramBytes:               i.GetRamBytes(),
@@ -84,7 +84,7 @@ func mapInstance(i *repositories.Instance) *instance {
 	}
 }
 
-func (i *instance) Map() *repositories.Instance {
+func (i *vm) Map() *repositories.Vm {
 	networkOrderParts := strings.Split(i.networkOrder, ",")
 
 	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
@@ -96,7 +96,7 @@ func (i *instance) Map() *repositories.Instance {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
-	return repositories.NewInstanceFromDB(
+	return repositories.NewVmFromDB(
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
@@ -112,21 +112,21 @@ func (i *instance) Map() *repositories.Instance {
 	)
 }
 
-type InstanceRepository struct {
+type VmRepository struct {
 	db            *sql.DB
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteInstanceRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *InstanceRepository {
-	return &InstanceRepository{
+func NewSqliteVmRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *VmRepository {
+	return &VmRepository{
 		db:            db,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
 }
 
-func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *sqlbuilder.SelectBuilder {
+func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 		"version",
@@ -141,7 +141,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"cloud_init_user_data",
 		"cloud_init_network_config",
 		"state",
-	).From("instances")
+	).From("vms")
 
 	if filter.HasId() {
 		s.Where(s.Equal("id", filter.GetId()))
@@ -150,25 +150,25 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 	return s
 }
 
-func (r *InstanceRepository) Any(ctx context.Context, filter *repositories.InstanceFilter) (bool, error) {
+func (r *VmRepository) Any(ctx context.Context, filter *repositories.VmFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrInstanceNotFound) {
+	if errors.Is(err, repositories.ErrVmNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *InstanceRepository) FirstOrNil(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+func (r *VmRepository) FirstOrNil(ctx context.Context, filter *repositories.VmFilter) (*repositories.Vm, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrInstanceNotFound) {
+	if errors.Is(err, repositories.ErrVmNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *InstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+func (r *VmRepository) First(ctx context.Context, filter *repositories.VmFilter) (*repositories.Vm, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -176,11 +176,11 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	logging.Logger.Debugf("executing query: %s", query)
 	row := r.db.QueryRowContext(ctx, query, args...)
 
-	i := &instance{}
+	i := &vm{}
 	err := i.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrInstanceNotFound
+		return nil, repositories.ErrVmNotFound
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
@@ -188,11 +188,11 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	return i.Map(), nil
 }
 
-func (r *InstanceRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Instance, error) {
-	return r.First(ctx, repositories.NewInstanceFilter().WithId(id))
+func (r *VmRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Vm, error) {
+	return r.First(ctx, repositories.NewVmFilter().WithId(id))
 }
 
-func (r *InstanceRepository) List(ctx context.Context, filter *repositories.InstanceFilter) ([]*repositories.Instance, error) {
+func (r *VmRepository) List(ctx context.Context, filter *repositories.VmFilter) ([]*repositories.Vm, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -203,27 +203,27 @@ func (r *InstanceRepository) List(ctx context.Context, filter *repositories.Inst
 	}
 	defer rows.Close()
 
-	instances := make([]*repositories.Instance, 0)
+	vms := make([]*repositories.Vm, 0)
 	for rows.Next() {
-		i := &instance{}
+		i := &vm{}
 		err := i.scan(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
 		}
-		instances = append(instances, i.Map())
+		vms = append(vms, i.Map())
 	}
 
-	return instances, nil
+	return vms, nil
 }
 
-func (r *InstanceRepository) Insert(instance *repositories.Instance) {
-	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
+func (r *VmRepository) Insert(vm *repositories.Vm) {
+	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vm))
 }
 
-func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance) error {
-	mapped := mapInstance(i)
+func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
+	mapped := mapVm(i)
 
-	s := sqlbuilder.InsertInto("instances")
+	s := sqlbuilder.InsertInto("vms")
 	s.Cols(
 		"id",
 		"version",
@@ -268,24 +268,24 @@ func (r *InstanceRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Instance)
 	return nil
 }
 
-func (r *InstanceRepository) Update(instance *repositories.Instance) {
-	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, instance))
+func (r *VmRepository) Update(vm *repositories.Vm) {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vm))
 }
 
-func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.Instance) error {
-	if !instance.HasChanges() {
+func (r *VmRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.Vm) error {
+	if !vm.HasChanges() {
 		return nil
 	}
 
-	newVersion := instance.GetVersion().(int) + 1
-	mapped := mapInstance(instance)
+	newVersion := vm.GetVersion().(int) + 1
+	mapped := mapVm(vm)
 
-	s := sqlbuilder.Update("instances")
+	s := sqlbuilder.Update("vms")
 	s.Where(s.Equal("id", mapped.id))
 
-	for _, field := range instance.GetChanges() {
+	for _, field := range vm.GetChanges() {
 		switch field {
-		case repositories.InstanceStateChange:
+		case repositories.VmStateChange:
 			s.SetMore(s.Assign("state", mapped.state))
 
 		default:
@@ -313,7 +313,7 @@ func (r *InstanceRepository) ExecuteUpdate(tx *sql.Tx, instance *repositories.In
 		return repositories.ErrConcurrentUpdate
 	}
 
-	instance.SetVersion(newVersion)
-	instance.ClearChanges()
+	vm.SetVersion(newVersion)
+	vm.ClearChanges()
 	return nil
 }

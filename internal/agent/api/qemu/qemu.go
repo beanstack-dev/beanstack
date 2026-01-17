@@ -30,7 +30,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, _
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instances, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter())
+	instances, err := dbContext.Instances().List(ctx, repositories.NewVmFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting instances: %w", err)
 	}
