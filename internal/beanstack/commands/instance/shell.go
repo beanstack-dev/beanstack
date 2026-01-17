@@ -65,6 +65,8 @@ func shellCmd(ctx context.Context, _ *cli.Command) error {
 		return fmt.Errorf("calling northbound open serial console endpoint: %w", err)
 	}
 
+	println("Opening serial console...")
+
 	oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
 	if err != nil {
 		return err
