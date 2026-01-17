@@ -1,6 +1,6 @@
 -- +migrate Up
 
-create table instance_reconciliation_state
+create table instance_reconciliation_states
 (
     instance_id         text primary key,
     last_reconciled_version    int     not null,
