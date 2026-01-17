@@ -26,7 +26,10 @@ func (l ListProfilesOutput) FormatPlain(writer io.Writer) error {
 	}
 	render := tw.Render()
 	_, err := writer.Write([]byte(render))
-	return err
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
+	return nil
 }
 
 func (l ListProfilesOutput) FormatJson(writer io.Writer) error {
