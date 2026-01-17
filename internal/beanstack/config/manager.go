@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"strings"
 
 	"gopkg.in/yaml.v3"
 )
@@ -24,6 +25,10 @@ type Profile struct {
 }
 
 func NewProfile(endpoint string) Profile {
+	if strings.HasPrefix(endpoint, "tcp://") {
+		endpoint = strings.TrimPrefix(endpoint, "tcp://")
+	}
+
 	return Profile{Endpoint: endpoint}
 }
 
