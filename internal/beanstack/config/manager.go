@@ -33,16 +33,6 @@ type Manager struct {
 
 func NewManager() *Manager {
 	c := readConfig()
-
-	c.Profiles.Profiles["local"] = Profile{
-		Endpoint: "unix:///run/beanstack/controlplane_northbound.sock",
-	}
-
-	_, ok := c.Profiles.Profiles[c.Profiles.Current]
-	if c.Profiles.Current == "" || !ok {
-		c.Profiles.Current = "local"
-	}
-
 	return &Manager{
 		config: c,
 	}
@@ -58,6 +48,10 @@ func (m *Manager) GetCurrentProfile() (string, Profile) {
 		currentProfile = commands.GlobalFlags.Profile
 	}
 
+	if currentProfile == "" {
+		logging.Logger.Panicf("no current profile set")
+	}
+
 	profile, ok := m.config.Profiles.Profiles[currentProfile]
 	if !ok {
 		logging.Logger.Panicf("current profile %q not found", currentProfile)
@@ -69,10 +63,6 @@ func (m *Manager) GetCurrentProfile() (string, Profile) {
 func (m *Manager) AddProfile(name string, profile Profile) error {
 	if name == "" {
 		return fmt.Errorf("profile name cannot be empty")
-	}
-
-	if name == "local" {
-		return fmt.Errorf("profile name %q is reserved", name)
 	}
 
 	_, ok := m.config.Profiles.Profiles[name]
@@ -93,10 +83,6 @@ func (m *Manager) AddProfile(name string, profile Profile) error {
 func (m *Manager) RemoveProfile(name string) error {
 	if name == "" {
 		return fmt.Errorf("profile name cannot be empty")
-	}
-
-	if name == "local" {
-		return fmt.Errorf("profile name %q is reserved", name)
 	}
 
 	_, ok := m.config.Profiles.Profiles[name]

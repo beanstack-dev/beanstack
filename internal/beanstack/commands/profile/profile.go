@@ -6,7 +6,6 @@ func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "profile",
 		Usage: "manage beanstack profiles",
-
 		Commands: []*cli.Command{
 			AddCommand(),
 			ListCommand(),
