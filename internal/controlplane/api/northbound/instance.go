@@ -179,10 +179,11 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 }
 
 func (s *InstanceServiceServer) ListInstances(req *northbound.ListInstanceRequest, stream grpc.ServerStreamingServer[northbound.ListInstanceResponse]) error {
-	scope := interceptors.GetScope(context.Background())
+	ctx := stream.Context()
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	dbContext, err := dbFactory.NewContext(context.Background())
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
