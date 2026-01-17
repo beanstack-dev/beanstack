@@ -30,15 +30,15 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, _
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instances, err := dbContext.Vms().List(ctx, repositories.NewVmFilter())
+	vms, err := dbContext.Vms().List(ctx, repositories.NewVmFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting vms: %w", err)
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
-	for _, instance := range instances {
-		r.ReconcileVM(instance.GetId())
+	for _, vm := range vms {
+		r.ReconcileVM(vm.GetId())
 	}
 
 	return &proto.QemuManagerRestartedResponse{}, nil
