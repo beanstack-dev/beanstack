@@ -284,6 +284,7 @@ type NodeRepository interface {
 	FirstOrNil(ctx context.Context, filter *NodeFilter) (*Node, error)
 	First(ctx context.Context, filter *NodeFilter) (*Node, error)
 	FindNodeForScheduling(ctx context.Context, filter SchedulingFilter) (*Node, error)
+	List(ctx context.Context, filter *NodeFilter) ([]*Node, error)
 	Insert(node *Node)
 	Update(node *Node)
 }

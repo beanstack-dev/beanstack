@@ -295,6 +295,44 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 	return n.Map(), nil
 }
 
+func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilter) ([]*repositories.Node, error) {
+	s := r.selectQuery(filter)
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, nil
+	}
+
+	nodes := make([]*repositories.Node, 0, len(result.Values))
+	for _, values := range result.Values {
+		n, err := scanNode(values)
+		if err != nil {
+			return nil, fmt.Errorf("scanning node: %w", err)
+		}
+
+		nodes = append(nodes, n.Map())
+	}
+
+	return nodes, nil
+}
+
 func (r *NodeRepository) Insert(node *repositories.Node) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, node))
 }
