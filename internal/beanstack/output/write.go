@@ -38,4 +38,6 @@ func WriteOutput(output Formattable) {
 	if err != nil {
 		logging.Logger.Panicf("formatting output: %v", err)
 	}
+
+	print("\n")
 }
