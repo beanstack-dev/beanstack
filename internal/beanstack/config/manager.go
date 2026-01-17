@@ -74,6 +74,11 @@ func (m *Manager) AddProfile(name string, profile Profile) error {
 		return fmt.Errorf("profile name %q is reserved", name)
 	}
 
+	_, ok := m.config.Profiles.Profiles[name]
+	if ok {
+		return fmt.Errorf("profile %q already exists", name)
+	}
+
 	m.config.Profiles.Profiles[name] = profile
 
 	err := m.Save()
