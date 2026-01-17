@@ -183,7 +183,7 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 	}
 
 	networkOrder := instance.GetNetworkOrder()
-	networkInfos := make([]*agent.NetworkInfo, 0, len(adapters))
+	networkInfos := make([]*agent.VmNetworkInfo, 0, len(adapters))
 
 	for _, networkId := range networkOrder {
 		for _, adapter := range adapters {
@@ -191,7 +191,7 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 				continue
 			}
 
-			networkInfos = append(networkInfos, &agent.NetworkInfo{
+			networkInfos = append(networkInfos, &agent.VmNetworkInfo{
 				Vni:        adapter.GetNetworkVni(),
 				MacAddress: adapter.GetMacAddress(),
 			})
@@ -203,9 +203,9 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting network adapters: %w", err)
 	}
 
-	volumeInfos := make([]*agent.VolumeInfo, 0, len(volumes))
+	volumeInfos := make([]*agent.VmVolumeInfo, 0, len(volumes))
 	for _, volume := range volumes {
-		volumeInfos = append(volumeInfos, &agent.VolumeInfo{
+		volumeInfos = append(volumeInfos, &agent.VmVolumeInfo{
 			Id:     volume.GetId().String(),
 			Serial: volume.GetSerial(),
 			Pool:   "dev",
@@ -223,11 +223,11 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewInstanceServiceClient(conn)
+	agentClient := agent.NewVmServiceClient(conn)
 
-	_, err = agentClient.ReconcileInstance(ctx, &agent.ReconcileInstanceRequest{
-		State:      agent.InstanceState_Running, // TODO: set this properly from a value from the db
-		InstanceId: instance.GetId().String(),
+	_, err = agentClient.ReconcileVm(ctx, &agent.ReconcileVmRequest{
+		State: agent.VmState_VmRunning, // TODO: set this properly from a value from the db
+		VmId:  instance.GetId().String(),
 		ImageInfo: &types.ImageInfo{
 			Url:    instance.GetImageUrl(),
 			Digest: instance.GetImageHash(),
