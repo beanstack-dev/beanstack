@@ -57,22 +57,20 @@ GRPC beansnack:4545/agent.InstanceService/OpenSerialConsole
 GRPC localhost:4545/agent.ContainerService/ReconcileContainer
 
 {
-  "container_id": "2b00b135-c001-1337-a7f0-914d87e50337",
+  "container_id": "faaa9a11-0829-42aa-b5fd-b945a7b02a22",
   "container_spec": {
     "cpu_period_us": 1000000,
     "cpu_quota_us": 1000000,
     "memory_limit_bytes": 100000000
   },
-  "image_info": {
-    "digest": "test",
-    "url": "foobar"
-  },
+  "image": "quay.io/podman/stable:latest",
   "networks": [
     {
       "vni": 123,
       "mac_address": "ca:a0:b6:26:be:57"
     }
   ],
+  "volumes": [],
   "state": "ContainerRunning"
 }
 
