@@ -81,6 +81,33 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	return &northbound.JoinWorkerNodeResponse{}, nil
 }
 
+func (s *ClusterServiceServer) ListNodePools(req *northbound.ListNodePoolsRequest, stream northbound.ClusterService_ListNodePoolsServer) error {
+	ctx := stream.Context()
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	nodePools, err := dbContext.Nodes().ListNodePools(ctx)
+	if err != nil {
+		return fmt.Errorf("getting node pools: %w", err)
+	}
+
+	for _, nodePool := range nodePools {
+		err = stream.Send(&northbound.ListNodePoolsResponse{
+			Name: nodePool,
+		})
+		if err != nil {
+			return fmt.Errorf("sending node pool: %w", err)
+		}
+	}
+
+	return nil
+}
+
 func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRequest, stream northbound.ClusterService_ListWorkerNodesServer) error {
 	ctx := stream.Context()
 	scope := interceptors.GetScope(ctx)

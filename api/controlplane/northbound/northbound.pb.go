@@ -243,6 +243,86 @@ func (x *ListWorkerNodesResponse) GetMachineId() string {
 	return ""
 }
 
+type ListNodePoolsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNodePoolsRequest) Reset() {
+	*x = ListNodePoolsRequest{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNodePoolsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNodePoolsRequest) ProtoMessage() {}
+
+func (x *ListNodePoolsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNodePoolsRequest.ProtoReflect.Descriptor instead.
+func (*ListNodePoolsRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{4}
+}
+
+type ListNodePoolsResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNodePoolsResponse) Reset() {
+	*x = ListNodePoolsResponse{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNodePoolsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNodePoolsResponse) ProtoMessage() {}
+
+func (x *ListNodePoolsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNodePoolsResponse.ProtoReflect.Descriptor instead.
+func (*ListNodePoolsResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ListNodePoolsResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type CreateVolumeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
@@ -254,7 +334,7 @@ type CreateVolumeRequest struct {
 
 func (x *CreateVolumeRequest) Reset() {
 	*x = CreateVolumeRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[4]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -266,7 +346,7 @@ func (x *CreateVolumeRequest) String() string {
 func (*CreateVolumeRequest) ProtoMessage() {}
 
 func (x *CreateVolumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[4]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -279,7 +359,7 @@ func (x *CreateVolumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVolumeRequest.ProtoReflect.Descriptor instead.
 func (*CreateVolumeRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{4}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateVolumeRequest) GetVolumeId() string {
@@ -311,7 +391,7 @@ type CreateVolumeResponse struct {
 
 func (x *CreateVolumeResponse) Reset() {
 	*x = CreateVolumeResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[5]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -323,7 +403,7 @@ func (x *CreateVolumeResponse) String() string {
 func (*CreateVolumeResponse) ProtoMessage() {}
 
 func (x *CreateVolumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[5]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -336,7 +416,7 @@ func (x *CreateVolumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVolumeResponse.ProtoReflect.Descriptor instead.
 func (*CreateVolumeResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{5}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{7}
 }
 
 type AttachVolumeRequest struct {
@@ -349,7 +429,7 @@ type AttachVolumeRequest struct {
 
 func (x *AttachVolumeRequest) Reset() {
 	*x = AttachVolumeRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[6]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -361,7 +441,7 @@ func (x *AttachVolumeRequest) String() string {
 func (*AttachVolumeRequest) ProtoMessage() {}
 
 func (x *AttachVolumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[6]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -374,7 +454,7 @@ func (x *AttachVolumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachVolumeRequest.ProtoReflect.Descriptor instead.
 func (*AttachVolumeRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{6}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *AttachVolumeRequest) GetVolumeId() string {
@@ -399,7 +479,7 @@ type AttachVolumeResponse struct {
 
 func (x *AttachVolumeResponse) Reset() {
 	*x = AttachVolumeResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[7]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -411,7 +491,7 @@ func (x *AttachVolumeResponse) String() string {
 func (*AttachVolumeResponse) ProtoMessage() {}
 
 func (x *AttachVolumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[7]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -424,7 +504,7 @@ func (x *AttachVolumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use AttachVolumeResponse.ProtoReflect.Descriptor instead.
 func (*AttachVolumeResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{7}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{9}
 }
 
 type DetachVolumeRequest struct {
@@ -436,7 +516,7 @@ type DetachVolumeRequest struct {
 
 func (x *DetachVolumeRequest) Reset() {
 	*x = DetachVolumeRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[8]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -448,7 +528,7 @@ func (x *DetachVolumeRequest) String() string {
 func (*DetachVolumeRequest) ProtoMessage() {}
 
 func (x *DetachVolumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[8]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -461,7 +541,7 @@ func (x *DetachVolumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachVolumeRequest.ProtoReflect.Descriptor instead.
 func (*DetachVolumeRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{8}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DetachVolumeRequest) GetVolumeId() string {
@@ -479,7 +559,7 @@ type DetachVolumeResponse struct {
 
 func (x *DetachVolumeResponse) Reset() {
 	*x = DetachVolumeResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -491,7 +571,7 @@ func (x *DetachVolumeResponse) String() string {
 func (*DetachVolumeResponse) ProtoMessage() {}
 
 func (x *DetachVolumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[9]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -504,7 +584,7 @@ func (x *DetachVolumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DetachVolumeResponse.ProtoReflect.Descriptor instead.
 func (*DetachVolumeResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{9}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{11}
 }
 
 type CreateInstanceRequest struct {
@@ -522,7 +602,7 @@ type CreateInstanceRequest struct {
 
 func (x *CreateInstanceRequest) Reset() {
 	*x = CreateInstanceRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -534,7 +614,7 @@ func (x *CreateInstanceRequest) String() string {
 func (*CreateInstanceRequest) ProtoMessage() {}
 
 func (x *CreateInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[10]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -547,7 +627,7 @@ func (x *CreateInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInstanceRequest.ProtoReflect.Descriptor instead.
 func (*CreateInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{10}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *CreateInstanceRequest) GetInstanceId() string {
@@ -609,7 +689,7 @@ type NetworkInfo struct {
 
 func (x *NetworkInfo) Reset() {
 	*x = NetworkInfo{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[11]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -621,7 +701,7 @@ func (x *NetworkInfo) String() string {
 func (*NetworkInfo) ProtoMessage() {}
 
 func (x *NetworkInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[11]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -634,7 +714,7 @@ func (x *NetworkInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetworkInfo.ProtoReflect.Descriptor instead.
 func (*NetworkInfo) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{11}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *NetworkInfo) GetNetworkId() string {
@@ -659,7 +739,7 @@ type CreateInstanceResponse struct {
 
 func (x *CreateInstanceResponse) Reset() {
 	*x = CreateInstanceResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[12]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -671,7 +751,7 @@ func (x *CreateInstanceResponse) String() string {
 func (*CreateInstanceResponse) ProtoMessage() {}
 
 func (x *CreateInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[12]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -684,7 +764,7 @@ func (x *CreateInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateInstanceResponse.ProtoReflect.Descriptor instead.
 func (*CreateInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{12}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{14}
 }
 
 type ListInstanceRequest struct {
@@ -695,7 +775,7 @@ type ListInstanceRequest struct {
 
 func (x *ListInstanceRequest) Reset() {
 	*x = ListInstanceRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[13]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -707,7 +787,7 @@ func (x *ListInstanceRequest) String() string {
 func (*ListInstanceRequest) ProtoMessage() {}
 
 func (x *ListInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[13]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -720,7 +800,7 @@ func (x *ListInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstanceRequest.ProtoReflect.Descriptor instead.
 func (*ListInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{13}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{15}
 }
 
 type ListInstanceResponse struct {
@@ -732,7 +812,7 @@ type ListInstanceResponse struct {
 
 func (x *ListInstanceResponse) Reset() {
 	*x = ListInstanceResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[14]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -744,7 +824,7 @@ func (x *ListInstanceResponse) String() string {
 func (*ListInstanceResponse) ProtoMessage() {}
 
 func (x *ListInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[14]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -757,7 +837,7 @@ func (x *ListInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstanceResponse.ProtoReflect.Descriptor instead.
 func (*ListInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{14}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *ListInstanceResponse) GetInstanceId() string {
@@ -776,7 +856,7 @@ type DeleteInstanceRequest struct {
 
 func (x *DeleteInstanceRequest) Reset() {
 	*x = DeleteInstanceRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[15]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -788,7 +868,7 @@ func (x *DeleteInstanceRequest) String() string {
 func (*DeleteInstanceRequest) ProtoMessage() {}
 
 func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[15]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -801,7 +881,7 @@ func (x *DeleteInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstanceRequest.ProtoReflect.Descriptor instead.
 func (*DeleteInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{15}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *DeleteInstanceRequest) GetInstanceId() string {
@@ -819,7 +899,7 @@ type DeleteInstanceResponse struct {
 
 func (x *DeleteInstanceResponse) Reset() {
 	*x = DeleteInstanceResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[16]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -831,7 +911,7 @@ func (x *DeleteInstanceResponse) String() string {
 func (*DeleteInstanceResponse) ProtoMessage() {}
 
 func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[16]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -844,7 +924,7 @@ func (x *DeleteInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteInstanceResponse.ProtoReflect.Descriptor instead.
 func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{16}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{18}
 }
 
 type OpenSerialConsoleRequest struct {
@@ -856,7 +936,7 @@ type OpenSerialConsoleRequest struct {
 
 func (x *OpenSerialConsoleRequest) Reset() {
 	*x = OpenSerialConsoleRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[17]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -868,7 +948,7 @@ func (x *OpenSerialConsoleRequest) String() string {
 func (*OpenSerialConsoleRequest) ProtoMessage() {}
 
 func (x *OpenSerialConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[17]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -881,7 +961,7 @@ func (x *OpenSerialConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSerialConsoleRequest.ProtoReflect.Descriptor instead.
 func (*OpenSerialConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{17}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{19}
 }
 
 func (x *OpenSerialConsoleRequest) GetInstanceId() string {
@@ -900,7 +980,7 @@ type OpenSerialConsoleResponse struct {
 
 func (x *OpenSerialConsoleResponse) Reset() {
 	*x = OpenSerialConsoleResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[18]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -912,7 +992,7 @@ func (x *OpenSerialConsoleResponse) String() string {
 func (*OpenSerialConsoleResponse) ProtoMessage() {}
 
 func (x *OpenSerialConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[18]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -925,7 +1005,7 @@ func (x *OpenSerialConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSerialConsoleResponse.ProtoReflect.Descriptor instead.
 func (*OpenSerialConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{18}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *OpenSerialConsoleResponse) GetAddress() string {
@@ -944,7 +1024,7 @@ type CreateNetworkRequest struct {
 
 func (x *CreateNetworkRequest) Reset() {
 	*x = CreateNetworkRequest{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[19]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -956,7 +1036,7 @@ func (x *CreateNetworkRequest) String() string {
 func (*CreateNetworkRequest) ProtoMessage() {}
 
 func (x *CreateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[19]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -969,7 +1049,7 @@ func (x *CreateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*CreateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{19}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{21}
 }
 
 func (x *CreateNetworkRequest) GetNetworkId() string {
@@ -987,7 +1067,7 @@ type CreateNetworkResponse struct {
 
 func (x *CreateNetworkResponse) Reset() {
 	*x = CreateNetworkResponse{}
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[20]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -999,7 +1079,7 @@ func (x *CreateNetworkResponse) String() string {
 func (*CreateNetworkResponse) ProtoMessage() {}
 
 func (x *CreateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_northbound_proto_msgTypes[20]
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1012,7 +1092,7 @@ func (x *CreateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*CreateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{20}
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{22}
 }
 
 var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
@@ -1035,7 +1115,10 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\x12\x17\n" +
 	"\anode_id\x18\x06 \x01(\tR\x06nodeId\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\a \x01(\tR\tmachineId\"i\n" +
+	"machine_id\x18\a \x01(\tR\tmachineId\"\x16\n" +
+	"\x14ListNodePoolsRequest\"+\n" +
+	"\x15ListNodePoolsResponse\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"i\n" +
 	"\x13CreateVolumeRequest\x12\x1b\n" +
 	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x16\n" +
 	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x1d\n" +
@@ -1084,10 +1167,11 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x14CreateNetworkRequest\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\"\x17\n" +
-	"\x15CreateNetworkResponse2\xc7\x01\n" +
+	"\x15CreateNetworkResponse2\x9f\x02\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse\x12\\\n" +
-	"\x0fListWorkerNodes\x12\".northbound.ListWorkerNodesRequest\x1a#.northbound.ListWorkerNodesResponse0\x012\x88\x02\n" +
+	"\x0fListWorkerNodes\x12\".northbound.ListWorkerNodesRequest\x1a#.northbound.ListWorkerNodesResponse0\x01\x12V\n" +
+	"\rListNodePools\x12 .northbound.ListNodePoolsRequest\x1a!.northbound.ListNodePoolsResponse0\x012\x88\x02\n" +
 	"\rVolumeService\x12Q\n" +
 	"\fCreateVolume\x12\x1f.northbound.CreateVolumeRequest\x1a .northbound.CreateVolumeResponse\x12Q\n" +
 	"\fAttachVolume\x12\x1f.northbound.AttachVolumeRequest\x1a .northbound.AttachVolumeResponse\x12Q\n" +
@@ -1112,64 +1196,68 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_northbound_proto_rawDescData
 }
 
-var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 21)
+var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 23)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*JoinWorkerNodeRequest)(nil),     // 0: northbound.JoinWorkerNodeRequest
 	(*JoinWorkerNodeResponse)(nil),    // 1: northbound.JoinWorkerNodeResponse
 	(*ListWorkerNodesRequest)(nil),    // 2: northbound.ListWorkerNodesRequest
 	(*ListWorkerNodesResponse)(nil),   // 3: northbound.ListWorkerNodesResponse
-	(*CreateVolumeRequest)(nil),       // 4: northbound.CreateVolumeRequest
-	(*CreateVolumeResponse)(nil),      // 5: northbound.CreateVolumeResponse
-	(*AttachVolumeRequest)(nil),       // 6: northbound.AttachVolumeRequest
-	(*AttachVolumeResponse)(nil),      // 7: northbound.AttachVolumeResponse
-	(*DetachVolumeRequest)(nil),       // 8: northbound.DetachVolumeRequest
-	(*DetachVolumeResponse)(nil),      // 9: northbound.DetachVolumeResponse
-	(*CreateInstanceRequest)(nil),     // 10: northbound.CreateInstanceRequest
-	(*NetworkInfo)(nil),               // 11: northbound.NetworkInfo
-	(*CreateInstanceResponse)(nil),    // 12: northbound.CreateInstanceResponse
-	(*ListInstanceRequest)(nil),       // 13: northbound.ListInstanceRequest
-	(*ListInstanceResponse)(nil),      // 14: northbound.ListInstanceResponse
-	(*DeleteInstanceRequest)(nil),     // 15: northbound.DeleteInstanceRequest
-	(*DeleteInstanceResponse)(nil),    // 16: northbound.DeleteInstanceResponse
-	(*OpenSerialConsoleRequest)(nil),  // 17: northbound.OpenSerialConsoleRequest
-	(*OpenSerialConsoleResponse)(nil), // 18: northbound.OpenSerialConsoleResponse
-	(*CreateNetworkRequest)(nil),      // 19: northbound.CreateNetworkRequest
-	(*CreateNetworkResponse)(nil),     // 20: northbound.CreateNetworkResponse
-	(*types.MachineSpec)(nil),         // 21: MachineSpec
-	(*types.ImageInfo)(nil),           // 22: ImageInfo
-	(*types.SchedulingInfo)(nil),      // 23: SchedulingInfo
-	(*types.CloudInitData)(nil),       // 24: CloudInitData
+	(*ListNodePoolsRequest)(nil),      // 4: northbound.ListNodePoolsRequest
+	(*ListNodePoolsResponse)(nil),     // 5: northbound.ListNodePoolsResponse
+	(*CreateVolumeRequest)(nil),       // 6: northbound.CreateVolumeRequest
+	(*CreateVolumeResponse)(nil),      // 7: northbound.CreateVolumeResponse
+	(*AttachVolumeRequest)(nil),       // 8: northbound.AttachVolumeRequest
+	(*AttachVolumeResponse)(nil),      // 9: northbound.AttachVolumeResponse
+	(*DetachVolumeRequest)(nil),       // 10: northbound.DetachVolumeRequest
+	(*DetachVolumeResponse)(nil),      // 11: northbound.DetachVolumeResponse
+	(*CreateInstanceRequest)(nil),     // 12: northbound.CreateInstanceRequest
+	(*NetworkInfo)(nil),               // 13: northbound.NetworkInfo
+	(*CreateInstanceResponse)(nil),    // 14: northbound.CreateInstanceResponse
+	(*ListInstanceRequest)(nil),       // 15: northbound.ListInstanceRequest
+	(*ListInstanceResponse)(nil),      // 16: northbound.ListInstanceResponse
+	(*DeleteInstanceRequest)(nil),     // 17: northbound.DeleteInstanceRequest
+	(*DeleteInstanceResponse)(nil),    // 18: northbound.DeleteInstanceResponse
+	(*OpenSerialConsoleRequest)(nil),  // 19: northbound.OpenSerialConsoleRequest
+	(*OpenSerialConsoleResponse)(nil), // 20: northbound.OpenSerialConsoleResponse
+	(*CreateNetworkRequest)(nil),      // 21: northbound.CreateNetworkRequest
+	(*CreateNetworkResponse)(nil),     // 22: northbound.CreateNetworkResponse
+	(*types.MachineSpec)(nil),         // 23: MachineSpec
+	(*types.ImageInfo)(nil),           // 24: ImageInfo
+	(*types.SchedulingInfo)(nil),      // 25: SchedulingInfo
+	(*types.CloudInitData)(nil),       // 26: CloudInitData
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	21, // 0: northbound.ListWorkerNodesResponse.resources:type_name -> MachineSpec
-	21, // 1: northbound.ListWorkerNodesResponse.usage:type_name -> MachineSpec
-	22, // 2: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
-	21, // 3: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	23, // 4: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
-	11, // 5: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
-	24, // 6: northbound.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
+	23, // 0: northbound.ListWorkerNodesResponse.resources:type_name -> MachineSpec
+	23, // 1: northbound.ListWorkerNodesResponse.usage:type_name -> MachineSpec
+	24, // 2: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	23, // 3: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	25, // 4: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	13, // 5: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
+	26, // 6: northbound.CreateInstanceRequest.cloud_init:type_name -> CloudInitData
 	0,  // 7: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
 	2,  // 8: northbound.ClusterService.ListWorkerNodes:input_type -> northbound.ListWorkerNodesRequest
-	4,  // 9: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
-	6,  // 10: northbound.VolumeService.AttachVolume:input_type -> northbound.AttachVolumeRequest
-	8,  // 11: northbound.VolumeService.DetachVolume:input_type -> northbound.DetachVolumeRequest
-	10, // 12: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	13, // 13: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
-	15, // 14: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	17, // 15: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
-	19, // 16: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	1,  // 17: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 18: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
-	5,  // 19: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	7,  // 20: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
-	9,  // 21: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
-	12, // 22: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	14, // 23: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
-	16, // 24: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	18, // 25: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
-	20, // 26: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	17, // [17:27] is the sub-list for method output_type
-	7,  // [7:17] is the sub-list for method input_type
+	4,  // 9: northbound.ClusterService.ListNodePools:input_type -> northbound.ListNodePoolsRequest
+	6,  // 10: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
+	8,  // 11: northbound.VolumeService.AttachVolume:input_type -> northbound.AttachVolumeRequest
+	10, // 12: northbound.VolumeService.DetachVolume:input_type -> northbound.DetachVolumeRequest
+	12, // 13: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	15, // 14: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
+	17, // 15: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	19, // 16: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
+	21, // 17: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	1,  // 18: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 19: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
+	5,  // 20: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
+	7,  // 21: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	9,  // 22: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
+	11, // 23: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
+	14, // 24: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	16, // 25: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
+	18, // 26: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	20, // 27: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
+	22, // 28: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	18, // [18:29] is the sub-list for method output_type
+	7,  // [7:18] is the sub-list for method input_type
 	7,  // [7:7] is the sub-list for extension type_name
 	7,  // [7:7] is the sub-list for extension extendee
 	0,  // [0:7] is the sub-list for field type_name
@@ -1186,7 +1274,7 @@ func file_controlplane_northbound_northbound_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_northbound_proto_rawDesc), len(file_controlplane_northbound_northbound_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   21,
+			NumMessages:   23,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

@@ -18,6 +18,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	ClusterService_JoinWorkerNode_FullMethodName  = "/northbound.ClusterService/JoinWorkerNode"
 	ClusterService_ListWorkerNodes_FullMethodName = "/northbound.ClusterService/ListWorkerNodes"
+	ClusterService_ListNodePools_FullMethodName   = "/northbound.ClusterService/ListNodePools"
 )
 
 // ClusterServiceClient is the client API for ClusterService service.
@@ -26,6 +27,7 @@ const (
 type ClusterServiceClient interface {
 	JoinWorkerNode(ctx context.Context, in *JoinWorkerNodeRequest, opts ...grpc.CallOption) (*JoinWorkerNodeResponse, error)
 	ListWorkerNodes(ctx context.Context, in *ListWorkerNodesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListWorkerNodesResponse], error)
+	ListNodePools(ctx context.Context, in *ListNodePoolsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNodePoolsResponse], error)
 }
 
 type clusterServiceClient struct {
@@ -65,12 +67,32 @@ func (c *clusterServiceClient) ListWorkerNodes(ctx context.Context, in *ListWork
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ClusterService_ListWorkerNodesClient = grpc.ServerStreamingClient[ListWorkerNodesResponse]
 
+func (c *clusterServiceClient) ListNodePools(ctx context.Context, in *ListNodePoolsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNodePoolsResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &ClusterService_ServiceDesc.Streams[1], ClusterService_ListNodePools_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListNodePoolsRequest, ListNodePoolsResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ClusterService_ListNodePoolsClient = grpc.ServerStreamingClient[ListNodePoolsResponse]
+
 // ClusterServiceServer is the server API for ClusterService service.
 // All implementations must embed UnimplementedClusterServiceServer
 // for forward compatibility.
 type ClusterServiceServer interface {
 	JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error)
 	ListWorkerNodes(*ListWorkerNodesRequest, grpc.ServerStreamingServer[ListWorkerNodesResponse]) error
+	ListNodePools(*ListNodePoolsRequest, grpc.ServerStreamingServer[ListNodePoolsResponse]) error
 	mustEmbedUnimplementedClusterServiceServer()
 }
 
@@ -86,6 +108,9 @@ func (UnimplementedClusterServiceServer) JoinWorkerNode(context.Context, *JoinWo
 }
 func (UnimplementedClusterServiceServer) ListWorkerNodes(*ListWorkerNodesRequest, grpc.ServerStreamingServer[ListWorkerNodesResponse]) error {
 	return status.Error(codes.Unimplemented, "method ListWorkerNodes not implemented")
+}
+func (UnimplementedClusterServiceServer) ListNodePools(*ListNodePoolsRequest, grpc.ServerStreamingServer[ListNodePoolsResponse]) error {
+	return status.Error(codes.Unimplemented, "method ListNodePools not implemented")
 }
 func (UnimplementedClusterServiceServer) mustEmbedUnimplementedClusterServiceServer() {}
 func (UnimplementedClusterServiceServer) testEmbeddedByValue()                        {}
@@ -137,6 +162,17 @@ func _ClusterService_ListWorkerNodes_Handler(srv interface{}, stream grpc.Server
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ClusterService_ListWorkerNodesServer = grpc.ServerStreamingServer[ListWorkerNodesResponse]
 
+func _ClusterService_ListNodePools_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListNodePoolsRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(ClusterServiceServer).ListNodePools(m, &grpc.GenericServerStream[ListNodePoolsRequest, ListNodePoolsResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type ClusterService_ListNodePoolsServer = grpc.ServerStreamingServer[ListNodePoolsResponse]
+
 // ClusterService_ServiceDesc is the grpc.ServiceDesc for ClusterService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -153,6 +189,11 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 		{
 			StreamName:    "ListWorkerNodes",
 			Handler:       _ClusterService_ListWorkerNodes_Handler,
+			ServerStreams: true,
+		},
+		{
+			StreamName:    "ListNodePools",
+			Handler:       _ClusterService_ListNodePools_Handler,
 			ServerStreams: true,
 		},
 	},
