@@ -34,7 +34,7 @@ type Vm struct {
 	cloudInitUserData      string
 	cloudInitNetworkConfig string
 
-	state types.InstanceState
+	state types.VmState
 }
 
 func NewVm(
@@ -49,7 +49,7 @@ func NewVm(
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-	state types.InstanceState,
+	state types.VmState,
 ) *Vm {
 	return &Vm{
 		Base:                   NewBaseWithId(id),
@@ -79,7 +79,7 @@ func NewVmFromDB(
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-	state types.InstanceState,
+	state types.VmState,
 	base Base,
 ) *Vm {
 	return &Vm{
@@ -139,11 +139,11 @@ func (i *Vm) GetCloudInitNetworkConfig() string {
 	return i.cloudInitNetworkConfig
 }
 
-func (i *Vm) GetState() types.InstanceState {
+func (i *Vm) GetState() types.VmState {
 	return i.state
 }
 
-func (i *Vm) SetState(state types.InstanceState) {
+func (i *Vm) SetState(state types.VmState) {
 	if state == i.state {
 		return
 	}

@@ -24,7 +24,7 @@ type ReconcileInstanceRequest struct {
 	ImageHash string
 	Networks  []ReconcileInstanceRequestNetwork
 	Volumes   []ReconcileInstanceRequestVolume
-	State     types.InstanceState
+	State     types.VmState
 
 	CloudInitMeta    string
 	CloudInitNetwork string

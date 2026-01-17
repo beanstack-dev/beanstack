@@ -51,7 +51,7 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		ImageHash:        req.GetImageId(),
 		Networks:         networks,
 		Volumes:          volumes,
-		State:            types.InstanceState(req.GetState()),
+		State:            types.VmState(req.GetState()),
 		CloudInitMeta:    req.GetCloudInit().GetMeta(),
 		CloudInitNetwork: req.GetCloudInit().GetNetwork(),
 		CloudInitVendor:  req.GetCloudInit().GetVendor(),

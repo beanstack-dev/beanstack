@@ -107,7 +107,7 @@ func (i *vm) Map() *repositories.Vm {
 		i.cloudInitVendorData,
 		i.cloudInitUserData,
 		i.cloudInitNetworkConfig,
-		types.InstanceState(i.state),
+		types.VmState(i.state),
 		i.MapBase(),
 	)
 }

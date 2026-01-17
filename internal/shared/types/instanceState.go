@@ -1,10 +1,10 @@
 package types
 
-type InstanceState string
+type VmState string
 
 const (
-	InstanceStateRunning  InstanceState = "running"
-	InstanceStateStopped  InstanceState = "stopped"
-	InstanceStateDeleted  InstanceState = "deleted"
-	InstanceStateRebooted InstanceState = "rebooted"
+	InstanceStateRunning  VmState = "running"
+	InstanceStateStopped  VmState = "stopped"
+	InstanceStateDeleted  VmState = "deleted"
+	InstanceStateRebooted VmState = "rebooted"
 )
