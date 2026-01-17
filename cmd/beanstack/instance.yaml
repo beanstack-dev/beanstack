@@ -16,8 +16,12 @@ cloudInit:
       - name: root
         lock_passwd: false
         hashed_passwd: "$6$rounds=4096$nqxzsCUB62RiUjKp$YX0V8FDfz/9LdV6d5s0UGKBT8tAH2svzBILoS9Z/rWXjcny9Z9.ANt5XI6PU87268UrJrWeqtmH1lupgZtKZI/"
+        environment:
+          TERM: xterm-256color
       - name: arch
         lock_passwd: false
         hashed_passwd: "$6$ekjadUze3yUXluSP$KTBA960c5FiFQIVHz7WQ8/9paorVjLWbnQ./NpUG8sE99ehX4SELqrMPEFq/yFKCB55i9gw6xbg.75i49WRlh/"
+        environment:
+          TERM: xterm-256color
     runcmd:
       - echo 'PermitRootLogin yes' >> /etc/ssh/sshd_config
