@@ -168,7 +168,7 @@ func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx c
 
 func (r *InstanceReconciliationStateRespository) Upsert(state *repositories.InstanceReconciliationState) {
 	// -1 for the non-normal change type, it's the only possible operation on this repository
-	r.changeTracker.Add(change.NewEntry(-1, r.itemType, mapInstanceReconciliationState(state)))
+	r.changeTracker.Add(change.NewEntry(-1, r.itemType, state))
 }
 
 func (r *InstanceReconciliationStateRespository) CreateUpsertStatement(state *repositories.InstanceReconciliationState) *rqlitehttp.SQLStatement {
