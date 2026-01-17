@@ -333,6 +333,40 @@ func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilt
 	return nodes, nil
 }
 
+func (r *NodeRepository) ListNodePools(ctx context.Context) ([]string, error) {
+	s := sqlbuilder.Select("node_pool").Distinct().From("nodes")
+
+	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+	response, err := r.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("querying rqlite: %w", err)
+	}
+
+	hasError, _, message := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("querying rqlite: %s", message)
+	}
+
+	results := response.GetQueryResults()
+	if len(results) == 0 {
+		return nil, nil
+	}
+
+	result := results[0]
+	if len(result.Values) == 0 {
+		return nil, nil
+	}
+
+	nodePools := make([]string, 0, len(result.Values))
+	for _, values := range result.Values {
+		nodePools = append(nodePools, values[0].(string))
+	}
+
+	return nodePools, nil
+
+}
+
 func (r *NodeRepository) Insert(node *repositories.Node) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, node))
 }
