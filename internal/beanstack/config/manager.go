@@ -90,6 +90,14 @@ func (m *Manager) AddProfile(name string, profile Profile) error {
 }
 
 func (m *Manager) RemoveProfile(name string) error {
+	if name == "" {
+		return fmt.Errorf("profile name cannot be empty")
+	}
+
+	if name == "local" {
+		return fmt.Errorf("profile name %q is reserved", name)
+	}
+
 	_, ok := m.config.Profiles.Profiles[name]
 	if !ok {
 		return nil
