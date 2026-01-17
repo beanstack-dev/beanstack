@@ -93,7 +93,7 @@ func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRe
 
 	nodeFilter := repositories.NewNodeFilter()
 	if req.NodePool != "" {
-		nodeFilter.WithNodePool(req.NodePool)
+		nodeFilter = nodeFilter.WithNodePool(req.NodePool)
 	}
 
 	nodes, err := dbContext.Nodes().List(ctx, nodeFilter)
