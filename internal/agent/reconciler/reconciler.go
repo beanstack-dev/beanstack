@@ -145,9 +145,9 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := dbContext.Instances().Find(ctx, id)
+	instance, err := dbContext.Vms().Find(ctx, id)
 	if err != nil {
-		return fmt.Errorf("getting instance %s from db: %w", id, err)
+		return fmt.Errorf("getting vm %s from db: %w", id, err)
 	}
 
 	logging.Logger.Infof("Downloading image")

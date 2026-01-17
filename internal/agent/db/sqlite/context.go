@@ -39,7 +39,7 @@ func (c *Context) Cluster() repositories.ClusterRepository {
 	return c.cluster
 }
 
-func (c *Context) Instances() repositories.VmRepository {
+func (c *Context) Vms() repositories.VmRepository {
 	if c.instances == nil {
 		c.instances = sqlite.NewSqliteVmRepository(c.db, c.changeTracker, db.InstanceType)
 	}

@@ -30,10 +30,10 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	//TODO: somehow identify the instance
-	instance, err := dbContext.Instances().First(ctx, repositories.NewVmFilter())
+	//TODO: somehow identify the vm
+	instance, err := dbContext.Vms().First(ctx, repositories.NewVmFilter())
 	if err != nil {
-		return nil, fmt.Errorf("getting instance: %w", err)
+		return nil, fmt.Errorf("getting vm: %w", err)
 	}
 
 	return &proto.GetMetadataResponse{
