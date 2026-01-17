@@ -38,7 +38,8 @@ func NewManager() *Manager {
 		Endpoint: "unix:///run/beanstack/controlplane_northbound.sock",
 	}
 
-	if c.Profiles.Current == "" {
+	_, ok := c.Profiles.Profiles[c.Profiles.Current]
+	if c.Profiles.Current == "" || !ok {
 		c.Profiles.Current = "local"
 	}
 
