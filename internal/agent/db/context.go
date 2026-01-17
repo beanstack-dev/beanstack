@@ -7,7 +7,7 @@ import (
 
 const (
 	ClusterType = iota
-	InstanceType
+	VmType
 	NetworkType
 	NetworkAdapterType
 	VolumeType
