@@ -2,10 +2,14 @@ package main
 
 import (
 	"beanstack/internal/beanstack/cli"
+	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/shared/logging"
 	"context"
+	"errors"
+	"fmt"
 	"os"
 
+	cli2 "github.com/urfave/cli/v3"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -34,7 +38,20 @@ func main() {
 	app := cli.NewApp()
 
 	err := app.Run(ctx, os.Args)
+
 	if err != nil {
-		logging.Logger.Fatal(err)
+		logging.Logger.Error(err)
+	}
+
+	var usageError cliError.UsageError
+	if errors.As(err, &usageError) {
+		err := cli2.ShowSubcommandHelp(usageError.Command())
+		if err != nil {
+			logging.Logger.Panic(fmt.Errorf("failed to show subcommand help: %w", err))
+		}
+	}
+
+	if err != nil {
+		os.Exit(1)
 	}
 }
