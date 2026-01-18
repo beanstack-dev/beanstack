@@ -48,7 +48,7 @@ start-dev:
 
 stop-dev:
     systemctl stop beanstack.target
-    sudo pkill beanstack-terminalserver
+    sudo pkill beanstack-term
     podman-compose stop
 
 grpc-generate:
