@@ -59,7 +59,7 @@ func shellCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewInstanceServiceClient(conn)
 	openSerialConsoleResponse, err := client.OpenSerialConsole(ctx, &northbound.OpenSerialConsoleRequest{
-		InstanceId: ShellCommandOptions.Identifier,
+		Identifier: ShellCommandOptions.Identifier,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound open serial console endpoint: %w", err)

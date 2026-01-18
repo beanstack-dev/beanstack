@@ -39,7 +39,7 @@ type CreateSpec struct {
 }
 
 type NetworkSpec struct {
-	Id         string `yaml:"id"`
+	Identifier string `yaml:"identiier"`
 	MacAddress string `yaml:"macAddress"`
 }
 
@@ -219,8 +219,8 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	var networks []*northbound.NetworkInfo
 	for _, n := range spec.Networks {
 		networks = append(networks, &northbound.NetworkInfo{
-			NetworkId:  n.Id,
-			MacAddress: n.MacAddress,
+			NetworkIdentifier: n.Identifier,
+			MacAddress:        n.MacAddress,
 		})
 	}
 

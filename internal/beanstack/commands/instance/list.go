@@ -23,9 +23,9 @@ type ListCommandOutput struct {
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
-	tw.AppendHeader(table.Row{"ID"})
+	tw.AppendHeader(table.Row{"ID", "NAME"})
 	for _, instance := range l.Instances {
-		tw.AppendRow(table.Row{instance.Id})
+		tw.AppendRow(table.Row{instance.Id, instance.Name})
 	}
 	render := tw.Render()
 	_, err := writer.Write([]byte(render))
@@ -52,7 +52,8 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id string `json:"id" yaml:"id"`
+	Id   string `json:"id" yaml:"id"`
+	Name string `json:"name" yaml:"name"`
 }
 
 var ListCommandOptions struct {
