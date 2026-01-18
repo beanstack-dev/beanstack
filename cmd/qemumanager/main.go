@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/mdlayher/sdnotify"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -25,7 +26,15 @@ func main() {
 
 	logging.Logger.Info("starting beanstack qemu manager")
 
-	err := config.Init()
+	sdNotifier, err := sdnotify.New()
+	if err != nil {
+		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer sdNotifier.Close()
+
+	err = config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
@@ -45,6 +54,12 @@ func main() {
 	err = requestCurrentInstanceStates(ctx)
 	if err != nil {
 		logging.Logger.Panicf("failed to request current instance states: %s", err)
+	}
+
+	logging.Logger.Info("ready")
+	err = sdNotifier.Notify(sdnotify.Ready)
+	if err != nil {
+		logging.Logger.Panicf("failed to notify systemd")
 	}
 
 	shutdown.Wait(cancel)

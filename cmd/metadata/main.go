@@ -7,6 +7,8 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
+
+	"github.com/mdlayher/sdnotify"
 )
 
 func main() {
@@ -18,12 +20,26 @@ func main() {
 
 	logging.Logger.Info("starting beanstack metadata service")
 
-	err := config.Init()
+	sdNotifier, err := sdnotify.New()
+	if err != nil {
+		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer sdNotifier.Close()
+
+	err = config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
 	api.StartMetadataServer(config.C.MetadataEndpoint)
+
+	logging.Logger.Info("ready")
+	err = sdNotifier.Notify(sdnotify.Ready)
+	if err != nil {
+		logging.Logger.Panicf("failed to notify systemd")
+	}
 
 	shutdown.Wait(cancel)
 }

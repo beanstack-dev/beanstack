@@ -1,22 +1,22 @@
-imageStorageDirectory: /var/beanstack/images
-imageTempStorageDirectory: /var/beanstack/images/temp
-ociStorageDirectory: /var/beanstack/oci
+imageStorageDirectory: /var/lib/beanstack/images
+imageTempStorageDirectory: /var/lib/beanstack/images/temp
+ociStorageDirectory: /var/lib/beanstack/oci
 
-containerManagerApi: unix:///run/beanstack/containermanager.sock
-qemuManagerApi: unix:///run/beanstack/qemumanager.sock
-networkManagerApi: unix:///run/beanstack/networkmanager.sock
+containerManagerApi: unix:///run/beanstack/containermanager/containermanager.sock
+qemuManagerApi: unix:///run/beanstack/qemumanager/qemumanager.sock
+networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
 
 server:
   managementApi: tcp://0.0.0.0:4545
-  containerApi: unix:///run/beanstack/agent-container.sock
-  qemuApi: unix:///run/beanstack/agent-qemu.sock
-  metadataApi: unix:///run/beanstack/agent-metadata.sock
-  terminalApi: unix:///run/beanstack/agent-terminal.sock
+  containerApi: unix:///run/beanstack/agent/agent-container.sock
+  qemuApi: unix:///run/beanstack/agent/agent-qemu.sock
+  metadataApi: unix:///run/beanstack/agent/agent-metadata.sock
+  terminalApi: unix:///run/beanstack/agent/agent-terminal.sock
 
 db:
   mode: sqlite
   sqlite:
-    file: ":memory:"
+    file: /var/lib/beanstack/agent.db
 
 metrics:
   address: "0.0.0.0:9090"

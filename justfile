@@ -21,6 +21,25 @@ install-requirements:
 bpf:
     go generate ./internal/networkmanager/bpf
 
+install:
+    sudo mkdir -p /usr/local/bin
+    sudo cp build/* /usr/local/bin/
+    sudo mkdir -p /usr/local/lib/systemd/system
+    sudo cp systemd/beanstack* /usr/local/lib/systemd/system/
+    sudo mkdir -p /usr/local/lib/tmpfiles.d
+    sudo cp systemd/tmpfiles.d/beanstack.conf /usr/local/lib/tmpfiles.d/
+    sudo systemctl daemon-reload
+
+install-dev: install
+    sudo systemd-tmpfiles --create
+    sudo mkdir -p /etc/beanstack
+    sudo cp ./cmd/agent/config.yaml /etc/beanstack/agent.yaml
+    sudo cp ./cmd/containermanager/config.yaml /etc/beanstack/containermanager.yaml
+    sudo cp ./cmd/qemumanager/config.yaml /etc/beanstack/qemumanager.yaml
+    sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
+    sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
+
+
 grpc-generate:
     rm -rf ./api/*
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/qemumanager -name '*.proto') $(find ./api_proto/types -name '*.proto')

@@ -1,0 +1,10 @@
+[Unit]
+Description=The controlplane of the beanstack virtualization platform
+PartOf=beanstack.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-controlplane --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/controlplane
+StateDirectory=beanstack

@@ -19,6 +19,7 @@ import (
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
+	"github.com/mdlayher/sdnotify"
 	"go.podman.io/storage/pkg/reexec"
 )
 
@@ -36,7 +37,15 @@ func main() {
 
 	logging.Logger.Info("starting beanstack agent")
 
-	err := config.Init()
+	sdNotifier, err := sdnotify.New()
+	if err != nil {
+		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
+	}
+
+	//goland:noinspection GoUnhandledErrorResult
+	defer sdNotifier.Close()
+
+	err = config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
@@ -125,6 +134,12 @@ func main() {
 
 	if config.C.Metrics.Address != "" {
 		metrics.StartMetricsServer(config.C.Metrics.Address)
+	}
+
+	logging.Logger.Info("ready")
+	err = sdNotifier.Notify(sdnotify.Ready)
+	if err != nil {
+		logging.Logger.Panicf("failed to notify systemd")
 	}
 
 	shutdown.Wait(cancel)

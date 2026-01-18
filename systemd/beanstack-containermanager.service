@@ -1,0 +1,11 @@
+[Unit]
+Description=The container manager service of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-agent.service beanstack-networkmanager.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-containermanager --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/containermanager
+StateDirectory=beanstack

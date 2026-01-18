@@ -1,4 +1,4 @@
-cephConfigPath: "/var/home/karo/repos/beanstack/cmd/controlplane/ceph.conf"
+cephConfigPath: "/etc/ceph/ceph.conf"
 
 server:
   northbound: "tcp://0.0.0.0:4546"

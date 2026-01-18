@@ -1,0 +1,11 @@
+[Unit]
+Description=The vmhost agent of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-controlplane.service
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-agent --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/agent
+StateDirectory=beanstack

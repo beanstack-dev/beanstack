@@ -4,7 +4,6 @@ import (
 	"beanstack/internal/containermanager/config"
 	"beanstack/internal/shared/logging"
 	"context"
-	"path"
 	"sync"
 
 	"github.com/google/uuid"
@@ -35,8 +34,8 @@ var Instance Manager
 
 func Init(config config.Config) error {
 	storeOpts := storage.StoreOptions{
-		GraphRoot: path.Join(config.OciImageStorageDirectory, "graph"),
-		RunRoot:   path.Join(config.OciImageStorageDirectory, "run"),
+		GraphRoot: config.OciImageStorageDirectory,
+		RunRoot:   config.OciRuntimeStorageDirectory,
 	}
 
 	store, err := storage.GetStore(storeOpts)
