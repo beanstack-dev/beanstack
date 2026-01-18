@@ -48,8 +48,8 @@ start-dev:
 
 stop-dev:
     systemctl stop beanstack.target
-    sudo pkill beanstack-term
-    podman-compose stop
+    sudo pkill beanstack-term 2> /dev/null || true
+    podman-compose stop 2> /dev/null || true
 
 grpc-generate:
     rm -rf ./api/*
