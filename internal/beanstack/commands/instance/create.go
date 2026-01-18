@@ -4,17 +4,52 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 	"os"
 
 	"github.com/dustin/go-humanize"
+	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 	"gopkg.in/yaml.v3"
 )
+
+type CreateOutput struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (c CreateOutput) FormatPlain(writer io.Writer) error {
+	tw := table.NewWriter()
+	tw.AppendHeader(table.Row{"ID"})
+	tw.AppendRow(table.Row{c.Id})
+	render := tw.Render()
+	_, err := writer.Write([]byte(render))
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
+	return nil
+}
+
+func (c CreateOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(c)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (c CreateOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(c)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
 
 var createCommandOptions CreateCommandOptions
 
@@ -220,7 +255,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		})
 	}
 
-	_, err = client.CreateInstance(ctx, &northbound.CreateInstanceRequest{
+	createResponse, err := client.CreateInstance(ctx, &northbound.CreateInstanceRequest{
 		Id:   spec.Id,
 		Name: spec.Name,
 		ImageInfo: &types.ImageInfo{
@@ -248,6 +283,11 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("calling agent to create instance: %w", err)
 	}
+
+	createOutput := CreateOutput{
+		Id: createResponse.GetId(),
+	}
+	output.WriteOutput(createOutput)
 
 	return nil
 }

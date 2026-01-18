@@ -3,13 +3,50 @@ package network
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 
+	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"gopkg.in/yaml.v3"
 )
+
+type CreateOutput struct {
+	Id string `json:"id" yaml:"id"`
+}
+
+func (c CreateOutput) FormatPlain(writer io.Writer) error {
+	tw := table.NewWriter()
+	tw.AppendHeader(table.Row{"ID"})
+	tw.AppendRow(table.Row{c.Id})
+	render := tw.Render()
+	_, err := writer.Write([]byte(render))
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
+	return nil
+}
+
+func (c CreateOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(c)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (c CreateOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(c)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
 
 var CreateCommandOptions struct {
 	Id   string
@@ -52,10 +89,18 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewNetworkServiceClient(conn)
 
-	_, err = client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
+	createResponse, err := client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
 		Id:   CreateCommandOptions.Id,
 		Name: CreateCommandOptions.Name,
 	})
+	if err != nil {
+		return fmt.Errorf("calling northbound create network endpoint: %w", err)
+	}
+
+	createOutput := CreateOutput{
+		Id: createResponse.GetId(),
+	}
+	output.WriteOutput(createOutput)
 
 	return nil
 }
