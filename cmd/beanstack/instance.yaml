@@ -1,6 +1,6 @@
-ram: "2GB"
+memory: "2GB"
 disk: "0GB"
-cpuCores: 2
+cpu: 2
 
 arch: "x86_64"
 

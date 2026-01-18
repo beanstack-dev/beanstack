@@ -26,9 +26,9 @@ type CreateCommandOptions struct {
 }
 
 type CreateSpec struct {
-	CpuCores        uint32        `yaml:"cpuCores" validate:"gt=0"`
+	Cpu             uint32        `yaml:"cpu"`
 	Disk            string        `yaml:"disk"`
-	Ram             string        `yaml:"ram"`
+	Memory          string        `yaml:"memory"`
 	Arch            string        `yaml:"arch"`
 	NodePool        string        `yaml:"nodePool"`
 	SchedulingGroup string        `yaml:"schedulingGroup"`
@@ -71,16 +71,16 @@ func (c CreateCommandOptions) EffectiveSpec() (CreateSpec, error) {
 		}
 	}
 
-	if c.flagSpec.CpuCores != 0 {
-		spec.CpuCores = c.flagSpec.CpuCores
+	if c.flagSpec.Cpu != 0 {
+		spec.Cpu = c.flagSpec.Cpu
 	}
 
 	if c.flagSpec.Disk != "" {
 		spec.Disk = c.flagSpec.Disk
 	}
 
-	if c.flagSpec.Ram != "" {
-		spec.Ram = c.flagSpec.Ram
+	if c.flagSpec.Memory != "" {
+		spec.Memory = c.flagSpec.Memory
 	}
 
 	if c.flagSpec.Arch != "" {
@@ -120,15 +120,15 @@ func CreateCommand() *cli.Command {
 				OnlyOnce:    true,
 			},
 			&cli.Uint32Flag{
-				Name:        "cpu-cores",
+				Name:        "cpu",
 				Usage:       "number of cpu cores to allocate to the instance (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.CpuCores,
+				Destination: &createCommandOptions.flagSpec.Cpu,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
-				Name:        "ram",
+				Name:        "memory",
 				Usage:       "amount of ram to allocate to the instance, specify like 1024M or 1G (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.Ram,
+				Destination: &createCommandOptions.flagSpec.Memory,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
@@ -206,9 +206,9 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewInstanceServiceClient(conn)
 
-	ramBytes, err := humanize.ParseBytes(spec.Ram)
+	ramBytes, err := humanize.ParseBytes(spec.Memory)
 	if err != nil {
-		return fmt.Errorf("parsing ram bytes: %w", err)
+		return fmt.Errorf("parsing memory bytes: %w", err)
 	}
 
 	diskBytes, err := humanize.ParseBytes(spec.Disk)
@@ -231,7 +231,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 			Digest: spec.ImageHash,
 		},
 		MachineSpec: &types.MachineSpec{
-			CpuCores:  spec.CpuCores,
+			CpuCores:  spec.Cpu,
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
