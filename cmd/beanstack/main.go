@@ -9,7 +9,7 @@ import (
 	"fmt"
 	"os"
 
-	cli2 "github.com/urfave/cli/v3"
+	urfave "github.com/urfave/cli/v3"
 	"go.uber.org/zap"
 	"go.uber.org/zap/zapcore"
 )
@@ -45,7 +45,7 @@ func main() {
 
 	var usageError cliError.UsageError
 	if errors.As(err, &usageError) {
-		err := cli2.ShowSubcommandHelp(usageError.Command())
+		err := urfave.ShowSubcommandHelp(usageError.Command())
 		if err != nil {
 			logging.Logger.Panic(fmt.Errorf("failed to show subcommand help: %w", err))
 		}
