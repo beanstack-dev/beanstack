@@ -5,13 +5,31 @@ import (
 	"beanstack/internal/shared/logging"
 	"context"
 	"os"
+
+	"go.uber.org/zap"
+	"go.uber.org/zap/zapcore"
 )
 
 func main() {
 	ctx := context.Background()
 
 	productionLogging := os.Getenv("BEANSTACK_CLI_DEBUG") != "true"
-	logging.Init(productionLogging)
+	var logOptions []logging.Option
+
+	if productionLogging {
+		logOptions = append(logOptions, func(cfg *zap.Config) {
+			cfg.Level = zap.NewAtomicLevelAt(zap.ErrorLevel)
+			cfg.EncoderConfig.StacktraceKey = ""
+		})
+	}
+
+	logOptions = append(logOptions, func(cfg *zap.Config) {
+		cfg.EncoderConfig.EncodeLevel = zapcore.CapitalColorLevelEncoder
+		cfg.EncoderConfig.CallerKey = ""
+		cfg.EncoderConfig.TimeKey = ""
+	})
+
+	logging.Init(false, logOptions...)
 
 	app := cli.NewApp()
 
