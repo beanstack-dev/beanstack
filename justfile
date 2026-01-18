@@ -40,16 +40,21 @@ install-dev: install
     sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
 
 start-dev:
-    podman-compose up -d
-    systemctl start beanstack.target
+    podman compose up -d
+    sleep 2
+    sudo systemctl start beanstack.target
+    sleep 2
     beanstack profile discover local --force
-    sleep 5
     beanstack cluster agent join localhost 2> /dev/null || true
 
 stop-dev:
-    systemctl stop beanstack.target
+    sudo systemctl stop beanstack.target
     sudo pkill beanstack-term 2> /dev/null || true
-    podman-compose stop 2> /dev/null || true
+    podman compose stop 2> /dev/null || true
+
+down-dev: stop-dev
+    sudo pkill qemu 2> /dev/null || true
+    podman compose down 2> /dev/null || true
 
 grpc-generate:
     rm -rf ./api/*
