@@ -328,6 +328,7 @@ type CreateVolumeRequest struct {
 	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
 	Serial        string                 `protobuf:"bytes,2,opt,name=serial,proto3" json:"serial,omitempty"`
 	DiskBytes     uint64                 `protobuf:"varint,3,opt,name=disk_bytes,json=diskBytes,proto3" json:"disk_bytes,omitempty"`
+	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -383,6 +384,13 @@ func (x *CreateVolumeRequest) GetDiskBytes() uint64 {
 	return 0
 }
 
+func (x *CreateVolumeRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type CreateVolumeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -420,11 +428,11 @@ func (*CreateVolumeResponse) Descriptor() ([]byte, []int) {
 }
 
 type AttachVolumeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
-	InstanceId    string                 `protobuf:"bytes,2,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state              protoimpl.MessageState `protogen:"open.v1"`
+	VolumeIdentifier   string                 `protobuf:"bytes,1,opt,name=volume_identifier,json=volumeIdentifier,proto3" json:"volume_identifier,omitempty"`
+	InstanceIdentifier string                 `protobuf:"bytes,2,opt,name=instance_identifier,json=instanceIdentifier,proto3" json:"instance_identifier,omitempty"`
+	unknownFields      protoimpl.UnknownFields
+	sizeCache          protoimpl.SizeCache
 }
 
 func (x *AttachVolumeRequest) Reset() {
@@ -457,16 +465,16 @@ func (*AttachVolumeRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *AttachVolumeRequest) GetVolumeId() string {
+func (x *AttachVolumeRequest) GetVolumeIdentifier() string {
 	if x != nil {
-		return x.VolumeId
+		return x.VolumeIdentifier
 	}
 	return ""
 }
 
-func (x *AttachVolumeRequest) GetInstanceId() string {
+func (x *AttachVolumeRequest) GetInstanceIdentifier() string {
 	if x != nil {
-		return x.InstanceId
+		return x.InstanceIdentifier
 	}
 	return ""
 }
@@ -508,10 +516,10 @@ func (*AttachVolumeResponse) Descriptor() ([]byte, []int) {
 }
 
 type DetachVolumeRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	VolumeIdentifier string                 `protobuf:"bytes,1,opt,name=volume_identifier,json=volumeIdentifier,proto3" json:"volume_identifier,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *DetachVolumeRequest) Reset() {
@@ -544,9 +552,9 @@ func (*DetachVolumeRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *DetachVolumeRequest) GetVolumeId() string {
+func (x *DetachVolumeRequest) GetVolumeIdentifier() string {
 	if x != nil {
-		return x.VolumeId
+		return x.VolumeIdentifier
 	}
 	return ""
 }
@@ -596,6 +604,7 @@ type CreateInstanceRequest struct {
 	Arch           string                 `protobuf:"bytes,5,opt,name=arch,proto3" json:"arch,omitempty"`
 	Networks       []*NetworkInfo         `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
 	CloudInit      *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	Name           string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -679,12 +688,19 @@ func (x *CreateInstanceRequest) GetCloudInit() *types.CloudInitData {
 	return nil
 }
 
+func (x *CreateInstanceRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 type NetworkInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	NetworkId     string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
-	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	NetworkIdentifier string                 `protobuf:"bytes,1,opt,name=network_identifier,json=networkIdentifier,proto3" json:"network_identifier,omitempty"`
+	MacAddress        string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *NetworkInfo) Reset() {
@@ -717,9 +733,9 @@ func (*NetworkInfo) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{13}
 }
 
-func (x *NetworkInfo) GetNetworkId() string {
+func (x *NetworkInfo) GetNetworkIdentifier() string {
 	if x != nil {
-		return x.NetworkId
+		return x.NetworkIdentifier
 	}
 	return ""
 }
@@ -806,6 +822,7 @@ func (*ListInstanceRequest) Descriptor() ([]byte, []int) {
 type ListInstanceResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -843,6 +860,13 @@ func (*ListInstanceResponse) Descriptor() ([]byte, []int) {
 func (x *ListInstanceResponse) GetInstanceId() string {
 	if x != nil {
 		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *ListInstanceResponse) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -929,7 +953,7 @@ func (*DeleteInstanceResponse) Descriptor() ([]byte, []int) {
 
 type OpenSerialConsoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -964,9 +988,9 @@ func (*OpenSerialConsoleRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{19}
 }
 
-func (x *OpenSerialConsoleRequest) GetInstanceId() string {
+func (x *OpenSerialConsoleRequest) GetIdentifier() string {
 	if x != nil {
-		return x.InstanceId
+		return x.Identifier
 	}
 	return ""
 }
@@ -1018,6 +1042,7 @@ func (x *OpenSerialConsoleResponse) GetAddress() string {
 type CreateNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NetworkId     string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1055,6 +1080,13 @@ func (*CreateNetworkRequest) Descriptor() ([]byte, []int) {
 func (x *CreateNetworkRequest) GetNetworkId() string {
 	if x != nil {
 		return x.NetworkId
+	}
+	return ""
+}
+
+func (x *CreateNetworkRequest) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -1118,21 +1150,21 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"machine_id\x18\a \x01(\tR\tmachineId\"\x16\n" +
 	"\x14ListNodePoolsRequest\"+\n" +
 	"\x15ListNodePoolsResponse\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"i\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"}\n" +
 	"\x13CreateVolumeRequest\x12\x1b\n" +
 	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x16\n" +
 	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x1d\n" +
 	"\n" +
-	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\"\x16\n" +
-	"\x14CreateVolumeResponse\"S\n" +
-	"\x13AttachVolumeRequest\x12\x1b\n" +
-	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x1f\n" +
-	"\vinstance_id\x18\x02 \x01(\tR\n" +
-	"instanceId\"\x16\n" +
-	"\x14AttachVolumeResponse\"2\n" +
-	"\x13DetachVolumeRequest\x12\x1b\n" +
-	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\"\x16\n" +
-	"\x14DetachVolumeResponse\"\xc6\x02\n" +
+	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\x12\x12\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\"\x16\n" +
+	"\x14CreateVolumeResponse\"s\n" +
+	"\x13AttachVolumeRequest\x12+\n" +
+	"\x11volume_identifier\x18\x01 \x01(\tR\x10volumeIdentifier\x12/\n" +
+	"\x13instance_identifier\x18\x02 \x01(\tR\x12instanceIdentifier\"\x16\n" +
+	"\x14AttachVolumeResponse\"B\n" +
+	"\x13DetachVolumeRequest\x12+\n" +
+	"\x11volume_identifier\x18\x01 \x01(\tR\x10volumeIdentifier\"\x16\n" +
+	"\x14DetachVolumeResponse\"\xda\x02\n" +
 	"\x15CreateInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12)\n" +
@@ -1144,29 +1176,32 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x04arch\x18\x05 \x01(\tR\x04arch\x123\n" +
 	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x12-\n" +
 	"\n" +
-	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\"M\n" +
-	"\vNetworkInfo\x12\x1d\n" +
-	"\n" +
-	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
+	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12\x12\n" +
+	"\x04name\x18\b \x01(\tR\x04name\"]\n" +
+	"\vNetworkInfo\x12-\n" +
+	"\x12network_identifier\x18\x01 \x01(\tR\x11networkIdentifier\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
 	"macAddress\"\x18\n" +
 	"\x16CreateInstanceResponse\"\x15\n" +
-	"\x13ListInstanceRequest\"7\n" +
+	"\x13ListInstanceRequest\"K\n" +
 	"\x14ListInstanceResponse\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"8\n" +
+	"instanceId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"8\n" +
 	"\x15DeleteInstanceRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x18\n" +
-	"\x16DeleteInstanceResponse\";\n" +
-	"\x18OpenSerialConsoleRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"5\n" +
+	"\x16DeleteInstanceResponse\":\n" +
+	"\x18OpenSerialConsoleRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\"5\n" +
 	"\x19OpenSerialConsoleResponse\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\"5\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\"I\n" +
 	"\x14CreateNetworkRequest\x12\x1d\n" +
 	"\n" +
-	"network_id\x18\x01 \x01(\tR\tnetworkId\"\x17\n" +
+	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"\x17\n" +
 	"\x15CreateNetworkResponse2\x9f\x02\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse\x12\\\n" +

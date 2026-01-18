@@ -53,21 +53,22 @@ message CreateVolumeRequest {
   string volume_id = 1;
   string serial = 2;
   uint64 disk_bytes = 3;
+  string name = 4;
 }
 
 message CreateVolumeResponse {
 }
 
 message AttachVolumeRequest {
-  string volume_id = 1;
-  string instance_id = 2;
+  string volume_identifier = 1;
+  string instance_identifier = 2;
 }
 
 message AttachVolumeResponse {
 }
 
 message DetachVolumeRequest {
-  string volume_id = 1;
+  string volume_identifier = 1;
 }
 
 message DetachVolumeResponse {
@@ -88,10 +89,11 @@ message CreateInstanceRequest {
   string arch = 5;
   repeated NetworkInfo networks = 6;
   CloudInitData cloud_init = 7;
+  string name = 8;
 }
 
 message NetworkInfo {
-  string network_id = 1;
+  string network_identifier = 1;
   string mac_address = 2;
 }
 
@@ -104,6 +106,7 @@ message ListInstanceRequest {
 
 message ListInstanceResponse {
   string instance_id = 1;
+  string name = 2;
 }
 
 message DeleteInstanceRequest {
@@ -114,7 +117,7 @@ message DeleteInstanceResponse {
 }
 
 message OpenSerialConsoleRequest {
-  string instance_id = 1;
+  string identifier = 1;
 }
 
 message OpenSerialConsoleResponse {
@@ -127,6 +130,7 @@ service NetworkService {
 
 message CreateNetworkRequest {
   string network_id = 1;
+  string name = 2;
 }
 
 message CreateNetworkResponse {
