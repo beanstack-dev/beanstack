@@ -95,7 +95,7 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierCache](scope)
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 	volumeId, err := identifierCache.VolumeId(ctx, req.VolumeIdentifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
@@ -139,7 +139,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierCache](scope)
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 	volumeId, err := identifierCache.VolumeId(ctx, req.VolumeIdentifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)

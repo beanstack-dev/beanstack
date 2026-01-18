@@ -124,7 +124,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierCache](innerScope)
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
 
 	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 	for _, networkInfo := range req.GetNetworks() {
@@ -227,7 +227,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierCache](scope)
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)

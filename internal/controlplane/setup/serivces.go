@@ -10,7 +10,7 @@ import (
 )
 
 func Services(dc *ioc.DependencyCollection) {
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) services.IdentifierCache {
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) services.IdentifierLookup {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 
 		dbContext, err := dbFactory.NewContext(context.TODO())
@@ -18,6 +18,6 @@ func Services(dc *ioc.DependencyCollection) {
 			logging.Logger.Panicf("failed to create db context for identifier cache: %s", err)
 		}
 
-		return services.NewIdentifierCache(dbContext)
+		return services.NewIdentifierLookup(dbContext)
 	})
 }
