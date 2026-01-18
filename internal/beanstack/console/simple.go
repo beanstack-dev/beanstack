@@ -13,7 +13,6 @@ var escapeChars = map[string]byte{}
 
 func init() {
 	escapeChars["@"] = 0x0
-	escapeChars["["] = 0x1B
 	escapeChars["/"] = 0x1C
 	escapeChars["]"] = 0x1D
 	escapeChars["^"] = 0x1E
