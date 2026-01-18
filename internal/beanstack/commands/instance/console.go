@@ -10,7 +10,6 @@ import (
 	"net"
 	"strings"
 
-	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -50,9 +49,8 @@ func ConsoleCommand() *cli.Command {
 }
 
 func consoleCmd(ctx context.Context, _ *cli.Command) error {
-	_, err := uuid.Parse(ConsoleCommandOptions.Identifier)
-	if err != nil {
-		return fmt.Errorf("invalid identifier, must be a uuid: %w", err)
+	if ConsoleCommandOptions.Identifier == "" {
+		return fmt.Errorf("identifier is required")
 	}
 
 	configManager := config.NewManager()
