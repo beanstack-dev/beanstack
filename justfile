@@ -39,6 +39,13 @@ install-dev: install
     sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
     sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
 
+start-dev:
+    podman-compose up -d
+    systemctl start beanstack.target
+
+stop-dev:
+    systemctl stop beanstack.target
+    podman-compose stop
 
 grpc-generate:
     rm -rf ./api/*
