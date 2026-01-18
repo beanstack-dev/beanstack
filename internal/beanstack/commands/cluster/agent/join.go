@@ -2,6 +2,7 @@ package agent
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
 	"context"
 	"fmt"
@@ -47,9 +48,9 @@ func JoinCommand() *cli.Command {
 	}
 }
 
-func joinCmd(ctx context.Context, _ *cli.Command) error {
+func joinCmd(ctx context.Context, cmd *cli.Command) error {
 	if AddCommandOptions.Host == "" {
-		return fmt.Errorf("host is required")
+		return cliError.NewUsageError(cmd, "host is required")
 	}
 
 	configManager := config.NewManager()
