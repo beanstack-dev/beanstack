@@ -10,7 +10,6 @@ import (
 	"os"
 
 	"github.com/dustin/go-humanize"
-	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -20,12 +19,13 @@ import (
 var createCommandOptions CreateCommandOptions
 
 type CreateCommandOptions struct {
-	identifier   string
 	specFilePath string
 	flagSpec     CreateSpec
 }
 
 type CreateSpec struct {
+	Id              string        `yaml:"id"`
+	Name            string        `yaml:"name"`
 	Cpu             uint32        `yaml:"cpu"`
 	Disk            string        `yaml:"disk"`
 	Memory          string        `yaml:"memory"`
@@ -113,6 +113,18 @@ func CreateCommand() *cli.Command {
 		Usage:   "create a new instance",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
+				Name:        "id",
+				Usage:       "id of the instance to create (uuid format)",
+				Destination: &createCommandOptions.flagSpec.Id,
+				OnlyOnce:    true,
+			},
+			&cli.StringFlag{
+				Name:        "name",
+				Usage:       "name of the instance to create",
+				Destination: &createCommandOptions.flagSpec.Name,
+				OnlyOnce:    true,
+			},
+			&cli.StringFlag{
 				Name:        "spec-file",
 				Usage:       "path to the instance spec file",
 				Destination: &createCommandOptions.specFilePath,
@@ -170,26 +182,10 @@ func CreateCommand() *cli.Command {
 		},
 		Action:  createCmd,
 		Suggest: true,
-		Arguments: []cli.Argument{
-			&cli.StringArg{
-				Name:        "identifier",
-				Destination: &createCommandOptions.identifier,
-				UsageText:   "id of the instance to create",
-				Config: cli.StringConfig{
-					TrimSpace: true,
-				},
-			},
-		},
-		ArgsUsage: "<identifier>",
 	}
 }
 
 func createCmd(ctx context.Context, _ *cli.Command) error {
-	_, err := uuid.Parse(createCommandOptions.identifier)
-	if err != nil {
-		return fmt.Errorf("invalid identifier, must be a uuid: %w", err)
-	}
-
 	spec, err := createCommandOptions.EffectiveSpec()
 	if err != nil {
 		return fmt.Errorf("reading spec: %w", err)
@@ -225,7 +221,8 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	_, err = client.CreateInstance(ctx, &northbound.CreateInstanceRequest{
-		InstanceId: createCommandOptions.identifier,
+		InstanceId: spec.Id,
+		Name:       spec.Name,
 		ImageInfo: &types.ImageInfo{
 			Url:    spec.ImageUrl,
 			Digest: spec.ImageHash,
