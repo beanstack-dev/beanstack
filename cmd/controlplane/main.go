@@ -47,6 +47,7 @@ func main() {
 	}
 
 	setup.Reconciler(dc)
+	setup.Services(dc)
 
 	dp := dc.BuildProvider()
 
