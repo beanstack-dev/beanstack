@@ -137,6 +137,27 @@ func (m *Manager) Save() error {
 	return nil
 }
 
+func (m *Manager) Rename(currentName string, newName string) error {
+	if newName == "" {
+		return fmt.Errorf("profile name cannot be empty")
+	}
+
+	_, ok := m.config.Profiles.Profiles[currentName]
+	if !ok {
+		return fmt.Errorf("profile %q not found", currentName)
+	}
+
+	m.config.Profiles.Profiles[newName] = m.config.Profiles.Profiles[currentName]
+	delete(m.config.Profiles.Profiles, currentName)
+
+	err := m.Save()
+	if err != nil {
+		return fmt.Errorf("saving config: %w", err)
+	}
+
+	return nil
+}
+
 func readConfig() config {
 	c := config{
 		Profiles: profiles{
