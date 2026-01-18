@@ -15,9 +15,11 @@ import (
 func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) error {
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
+			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
 		),
 		grpc.ChainStreamInterceptor(
+			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
 		),
 	)
