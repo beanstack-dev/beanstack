@@ -17,8 +17,12 @@ func NewApp() *cli.Command {
 		Usage: "Beanstack control plane CLI",
 		Description: `Beanstack is a lightweight cloud infrastructure substrate.
 
-Set the environment variable BEANSTACK_CLI_DEBUG to "true" to enable debug logging.`,
-		Suggest: true,
+To enable auto completion run: 'source <(beanstack completion <shell>)' in your shell or add it to your shell startup file.
+Supported shells are: bash, fish, pwsh and zsh.
+
+To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "true".`,
+		EnableShellCompletion: true,
+		Suggest:               true,
 
 		Flags: []cli.Flag{
 			&cli.StringFlag{
