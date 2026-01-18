@@ -5,9 +5,12 @@ create table networks
     id                   text primary key,
     version              int    not null,
 
+    name                 text   not null,
+
     vni                  int    not null,
 
-    unique (vni)
+    unique (vni),
+    unique (name)
 );
 
 create trigger network_version_check

@@ -18,6 +18,7 @@ import (
 
 type volume struct {
 	base
+	name               string
 	serial             string
 	attachedInstanceId *string
 	sizeBytes          uint64
@@ -32,6 +33,8 @@ func scanVolume(values []any) (*volume, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
+
+	name := values[idx.Next()].(string)
 
 	serial := values[idx.Next()].(string)
 
@@ -51,6 +54,7 @@ func scanVolume(values []any) (*volume, error) {
 			id:      id,
 			version: int(version),
 		},
+		name:               name,
 		serial:             serial,
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          uint64(sizeBytes),
@@ -65,6 +69,7 @@ func mapVolume(v *repositories.Volume) *volume {
 
 	return &volume{
 		base:               mapBase(v.Base),
+		name:               v.GetName(),
 		serial:             v.GetSerial(),
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          v.GetSizeBytes(),
@@ -78,6 +83,7 @@ func (v *volume) Map() *repositories.Volume {
 	}
 
 	return repositories.NewVolumeFromDB(
+		v.name,
 		v.serial,
 		attachedInstanceId,
 		v.sizeBytes,
@@ -103,6 +109,7 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 	s := sqlbuilder.Select(
 		"id",
 		"version",
+		"name",
 		"serial",
 		"attached_instance_id",
 		"size_bytes",
@@ -114,6 +121,10 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 
 	if filter.HasAttachedInstanceId() {
 		s.Where(s.Equal("attached_instance_id", filter.GetAttachedInstanceId().String()))
+	}
+
+	if filter.HasName() {
+		s.Where(s.Equal("name", filter.GetName()))
 	}
 
 	return s
@@ -215,6 +226,7 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	s.Cols(
 		"id",
 		"version",
+		"name",
 		"serial",
 		"attached_instance_id",
 		"size_bytes",
@@ -222,6 +234,7 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	s.Values(
 		mapped.id,
 		1,
+		mapped.name,
 		mapped.serial,
 		mapped.attachedInstanceId,
 		mapped.sizeBytes,

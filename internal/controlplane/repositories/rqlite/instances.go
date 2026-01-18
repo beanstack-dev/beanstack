@@ -19,6 +19,8 @@ import (
 type instance struct {
 	base
 
+	name string
+
 	nodeId            string
 	reservationStatus string
 
@@ -50,6 +52,8 @@ func scanInstance(values []any) (*instance, error) {
 	if err != nil {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
+
+	name := values[idx.Next()].(string)
 
 	nodeId := values[idx.Next()].(string)
 	reservationStatus := values[idx.Next()].(string)
@@ -88,6 +92,7 @@ func scanInstance(values []any) (*instance, error) {
 			id:      id,
 			version: int(version),
 		},
+		name:                   name,
 		imageUrl:               imageUrl.(string),
 		imageHash:              imageHash.(string),
 		nodeId:                 nodeId,
@@ -116,6 +121,7 @@ func mapInstance(i *repositories.Instance) *instance {
 
 	return &instance{
 		base:                   mapBase(i.Base),
+		name:                   i.GetName(),
 		nodeId:                 i.GetNodeId().String(),
 		reservationStatus:      i.GetReservationStatus(),
 		imageUrl:               i.GetImageUrl(),
@@ -146,6 +152,7 @@ func (i *instance) Map() *repositories.Instance {
 	}
 
 	return repositories.NewInstanceFromDb(
+		i.name,
 		uuid.MustParse(i.nodeId),
 		i.reservationStatus,
 		i.imageUrl,
@@ -183,6 +190,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 	s := sqlbuilder.Select(
 		"id",
 		"version",
+		"name",
 		"node_id",
 		"reservation_status",
 		"image_url",
@@ -206,6 +214,10 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 
 	if filter.HasNodeId() {
 		s.Where(s.Equal("node_id", filter.GetNodeId().String()))
+	}
+
+	if filter.HasName() {
+		s.Where(s.Equal("name", filter.GetName()))
 	}
 
 	return s
@@ -312,6 +324,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	s.Cols(
 		"id",
 		"version",
+		"name",
 		"node_id",
 		"reservation_status",
 		"image_url",
@@ -331,6 +344,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	s.Values(
 		mapped.id,
 		1,
+		mapped.name,
 		mapped.nodeId,
 		mapped.reservationStatus,
 		mapped.imageUrl,

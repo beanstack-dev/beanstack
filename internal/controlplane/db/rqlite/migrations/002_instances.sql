@@ -4,6 +4,8 @@ create table instances(
     id text primary key,
     version int not null,
 
+    name text not null,
+
     node_id text not null,
     reservation_status text not null,
 
@@ -25,7 +27,8 @@ create table instances(
     cloud_init_user_data text not null,
     cloud_init_network_config text not null,
 
-    foreign key (node_id) references nodes (id)
+    foreign key (node_id) references nodes (id),
+    unique (name)
 );
 
 create trigger instances_version_check

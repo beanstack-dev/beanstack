@@ -19,6 +19,8 @@ type Instance struct {
 	Base
 	change.List[InstanceChange]
 
+	name string
+
 	nodeId            uuid.UUID
 	reservationStatus string
 
@@ -43,6 +45,7 @@ type Instance struct {
 
 func NewInstance(
 	id uuid.UUID,
+	name string,
 	nodeId uuid.UUID,
 	imageUrl string,
 	imageHash string,
@@ -61,6 +64,7 @@ func NewInstance(
 	return &Instance{
 		Base:                   NewBaseWithId(id),
 		List:                   change.NewChanges[InstanceChange](),
+		name:                   name,
 		nodeId:                 nodeId,
 		reservationStatus:      "pending",
 		imageUrl:               imageUrl,
@@ -80,6 +84,7 @@ func NewInstance(
 }
 
 func NewInstanceFromDb(
+	name string,
 	nodeId uuid.UUID,
 	reservationStatus string,
 	imageUrl string,
@@ -100,6 +105,7 @@ func NewInstanceFromDb(
 	return &Instance{
 		Base:                   base,
 		List:                   change.NewChanges[InstanceChange](),
+		name:                   name,
 		nodeId:                 nodeId,
 		reservationStatus:      reservationStatus,
 		imageUrl:               imageUrl,
@@ -116,6 +122,10 @@ func NewInstanceFromDb(
 		cloudInitUserData:      cloudInitUserData,
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
 	}
+}
+
+func (i *Instance) GetName() string {
+	return i.name
 }
 
 func (i *Instance) GetNodeId() uuid.UUID {
@@ -189,6 +199,7 @@ func (i *Instance) GetCloudInitNetworkConfig() string {
 
 type InstanceFilter struct {
 	id     *uuid.UUID
+	name   *string
 	nodeId *uuid.UUID
 }
 
@@ -213,6 +224,20 @@ func (f *InstanceFilter) HasId() bool {
 
 func (f *InstanceFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
+}
+
+func (f *InstanceFilter) WithName(name string) *InstanceFilter {
+	result := f.Clone()
+	result.name = &name
+	return result
+}
+
+func (f *InstanceFilter) HasName() bool {
+	return f.name != nil
+}
+
+func (f *InstanceFilter) GetName() string {
+	return pointer.DerefOrZero(f.name)
 }
 
 func (f *InstanceFilter) WithNodeId(nodeId uuid.UUID) *InstanceFilter {

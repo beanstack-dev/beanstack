@@ -17,8 +17,8 @@ import (
 
 type network struct {
 	base
-
-	vni uint32
+	name string
+	vni  uint32
 }
 
 func scanNetwork(values []any) (*network, error) {
@@ -31,6 +31,8 @@ func scanNetwork(values []any) (*network, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
+	name := values[idx.Next()].(string)
+
 	vniValue, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing vni: %w", err)
@@ -41,19 +43,22 @@ func scanNetwork(values []any) (*network, error) {
 			id:      id,
 			version: int(version),
 		},
-		vni: uint32(vniValue),
+		name: name,
+		vni:  uint32(vniValue),
 	}, nil
 }
 
 func mapNetwork(n *repositories.Network) *network {
 	return &network{
 		base: mapBase(n.Base),
+		name: n.GetName(),
 		vni:  n.GetVni(),
 	}
 }
 
 func (n *network) Map() *repositories.Network {
 	return repositories.NewNetworkFromDB(
+		n.name,
 		n.vni,
 		n.base.MapBase(),
 	)
@@ -76,6 +81,7 @@ func NewRqliteNetworkRepository(client *rqlitehttp.Client, tracker *change.Track
 func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
+		"name",
 		"version",
 		"vni",
 	).From("networks")
@@ -91,6 +97,10 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 
 	if filter.HasVni() {
 		s.Where(s.Equal("vni", filter.GetVni()))
+	}
+
+	if filter.HasName() {
+		s.Where(s.Equal("name", filter.GetName()))
 	}
 
 	return s
@@ -197,11 +207,13 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 	s.Cols(
 		"id",
 		"version",
+		"name",
 		"vni",
 	)
 	s.Values(
 		mapped.id,
 		1,
+		mapped.name,
 		mapped.vni,
 	)
 

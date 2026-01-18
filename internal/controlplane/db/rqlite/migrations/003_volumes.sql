@@ -5,10 +5,14 @@ create table volumes
     id                   text primary key,
     version              int    not null,
 
+    name text not null,
+
     serial               text   not null,
 
     attached_instance_id text   references instances (id) on delete set null,
-    size_bytes           bigint not null
+    size_bytes           bigint not null,
+
+    unique (name)
 );
 
 create trigger volumes_version_check

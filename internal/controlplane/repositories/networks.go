@@ -10,22 +10,28 @@ import (
 
 type Network struct {
 	Base
-
-	vni uint32
+	name string
+	vni  uint32
 }
 
-func NewNetwork(id uuid.UUID, vni uint32) *Network {
+func NewNetwork(id uuid.UUID, name string, vni uint32) *Network {
 	return &Network{
 		Base: NewBaseWithId(id),
+		name: name,
 		vni:  vni,
 	}
 }
 
-func NewNetworkFromDB(vni uint32, base Base) *Network {
+func NewNetworkFromDB(name string, vni uint32, base Base) *Network {
 	return &Network{
 		Base: base,
+		name: name,
 		vni:  vni,
 	}
+}
+
+func (n *Network) GetName() string {
+	return n.name
 }
 
 func (n *Network) GetVni() uint32 {
@@ -33,8 +39,9 @@ func (n *Network) GetVni() uint32 {
 }
 
 type NetworkFilter struct {
-	ids *[]uuid.UUID
-	vni *uint32
+	ids  *[]uuid.UUID
+	vni  *uint32
+	name *string
 }
 
 func NewNetworkFilter() *NetworkFilter {
@@ -78,6 +85,20 @@ func (f *NetworkFilter) HasVni() bool {
 
 func (f *NetworkFilter) GetVni() uint32 {
 	return pointer.DerefOrZero(f.vni)
+}
+
+func (f *NetworkFilter) WithName(name string) *NetworkFilter {
+	result := f.Clone()
+	result.name = &name
+	return result
+}
+
+func (f *NetworkFilter) HasName() bool {
+	return f.name != nil
+}
+
+func (f *NetworkFilter) GetName() string {
+	return pointer.DerefOrZero(f.name)
 }
 
 var ErrNetworkNotFound = errors.New("network not found")

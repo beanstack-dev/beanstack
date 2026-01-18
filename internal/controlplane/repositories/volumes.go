@@ -19,6 +19,7 @@ type Volume struct {
 	Base
 	change.List[VolumeChange]
 
+	name   string
 	serial string
 
 	attachedInstanceId *uuid.UUID
@@ -27,18 +28,21 @@ type Volume struct {
 
 func NewVolume(
 	id uuid.UUID,
+	name string,
 	serial string,
 	sizeBytes uint64,
 ) *Volume {
 	return &Volume{
 		Base:      NewBaseWithId(id),
 		List:      change.NewChanges[VolumeChange](),
+		name:      name,
 		serial:    serial,
 		sizeBytes: sizeBytes,
 	}
 }
 
 func NewVolumeFromDB(
+	name string,
 	serial string,
 	attachedInstanceId *uuid.UUID,
 	sizeBytes uint64,
@@ -47,10 +51,15 @@ func NewVolumeFromDB(
 	return &Volume{
 		Base:               base,
 		List:               change.NewChanges[VolumeChange](),
+		name:               name,
 		serial:             serial,
 		attachedInstanceId: attachedInstanceId,
 		sizeBytes:          sizeBytes,
 	}
+}
+
+func (v *Volume) GetName() string {
+	return v.name
 }
 
 func (v *Volume) GetSerial() string {
@@ -75,8 +84,9 @@ func (v *Volume) GetSizeBytes() uint64 {
 }
 
 type VolumeFilter struct {
-	Id                 *uuid.UUID
-	AttachedInstanceId *uuid.UUID
+	id                 *uuid.UUID
+	attachedInstanceId *uuid.UUID
+	name               *string
 }
 
 func NewVolumeFilter() *VolumeFilter {
@@ -90,30 +100,44 @@ func (f *VolumeFilter) clone() *VolumeFilter {
 
 func (f *VolumeFilter) WithId(id uuid.UUID) *VolumeFilter {
 	result := f.clone()
-	result.Id = &id
+	result.id = &id
 	return result
 }
 
 func (f *VolumeFilter) HasId() bool {
-	return f.Id != nil
+	return f.id != nil
 }
 
 func (f *VolumeFilter) GetId() uuid.UUID {
-	return pointer.DerefOrZero(f.Id)
+	return pointer.DerefOrZero(f.id)
 }
 
 func (f *VolumeFilter) WithAttachedInstanceId(attachedInstanceId uuid.UUID) *VolumeFilter {
 	result := f.clone()
-	result.AttachedInstanceId = &attachedInstanceId
+	result.attachedInstanceId = &attachedInstanceId
 	return result
 }
 
 func (f *VolumeFilter) HasAttachedInstanceId() bool {
-	return f.AttachedInstanceId != nil
+	return f.attachedInstanceId != nil
 }
 
 func (f *VolumeFilter) GetAttachedInstanceId() uuid.UUID {
-	return pointer.DerefOrZero(f.AttachedInstanceId)
+	return pointer.DerefOrZero(f.attachedInstanceId)
+}
+
+func (f *VolumeFilter) WithName(name string) *VolumeFilter {
+	result := f.clone()
+	result.name = &name
+	return result
+}
+
+func (f *VolumeFilter) HasName() bool {
+	return f.name != nil
+}
+
+func (f *VolumeFilter) GetName() string {
+	return pointer.DerefOrZero(f.name)
 }
 
 var ErrVolumeNotFound = errors.New("volume not found")
