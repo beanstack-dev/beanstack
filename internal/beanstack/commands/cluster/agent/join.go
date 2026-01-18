@@ -47,9 +47,9 @@ func JoinCommand() *cli.Command {
 	}
 }
 
-func joinCmd(ctx context.Context, cmd *cli.Command) error {
-	if cmd.NArg() != 1 {
-		return fmt.Errorf("invalid number of arguments, expected 1, got %d", cmd.NArg())
+func joinCmd(ctx context.Context, _ *cli.Command) error {
+	if AddCommandOptions.Host == "" {
+		return fmt.Errorf("host is required")
 	}
 
 	configManager := config.NewManager()
