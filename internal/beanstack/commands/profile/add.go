@@ -12,6 +12,7 @@ import (
 var AddCommandOptions struct {
 	Name     string
 	Endpoint string
+	Force    bool
 }
 
 func AddCommand() *cli.Command {
@@ -28,6 +29,12 @@ func AddCommand() *cli.Command {
 					TrimSpace: true,
 				},
 				OnlyOnce: true,
+			},
+			&cli.BoolFlag{
+				Name:        "force",
+				Usage:       "force overwrite existing profile",
+				Destination: &AddCommandOptions.Force,
+				OnlyOnce:    true,
 			},
 		},
 		Action:  addCmd,
@@ -51,7 +58,7 @@ func addCmd(_ context.Context, _ *cli.Command) error {
 
 	logging.Logger.Debugf("adding profile %q", AddCommandOptions.Name)
 
-	err := configManager.AddProfile(AddCommandOptions.Name, config.NewProfile(AddCommandOptions.Endpoint))
+	err := configManager.AddProfile(AddCommandOptions.Name, config.NewProfile(AddCommandOptions.Endpoint), AddCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("adding profile: %w", err)
 	}

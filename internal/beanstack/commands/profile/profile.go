@@ -15,6 +15,7 @@ func Command() *cli.Command {
 			UseCommand(),
 			CurrentCommand(),
 			RenameCommand(),
+			EditCommand(),
 		},
 	}
 }

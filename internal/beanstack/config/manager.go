@@ -47,6 +47,11 @@ func (m *Manager) ListProfiles() map[string]Profile {
 	return m.config.Profiles.Profiles
 }
 
+func (m *Manager) GetProfile(name string) (Profile, bool) {
+	profile, ok := m.config.Profiles.Profiles[name]
+	return profile, ok
+}
+
 func (m *Manager) GetCurrentProfile() (string, Profile) {
 	currentProfile := m.config.Profiles.Current
 	if commands.GlobalFlags.Profile != "" {
@@ -57,7 +62,7 @@ func (m *Manager) GetCurrentProfile() (string, Profile) {
 		logging.Logger.Panicf("no current profile set")
 	}
 
-	profile, ok := m.config.Profiles.Profiles[currentProfile]
+	profile, ok := m.GetProfile(currentProfile)
 	if !ok {
 		logging.Logger.Panicf("current profile %q not found", currentProfile)
 	}
@@ -65,13 +70,13 @@ func (m *Manager) GetCurrentProfile() (string, Profile) {
 	return currentProfile, profile
 }
 
-func (m *Manager) AddProfile(name string, profile Profile) error {
+func (m *Manager) AddProfile(name string, profile Profile, force bool) error {
 	if name == "" {
 		return fmt.Errorf("profile name cannot be empty")
 	}
 
 	_, ok := m.config.Profiles.Profiles[name]
-	if ok {
+	if ok && !force {
 		return fmt.Errorf("profile %q already exists", name)
 	}
 

@@ -14,8 +14,9 @@ import (
 )
 
 var DiscoverCommandOptions struct {
-	Name string
-	Path string
+	Name  string
+	Path  string
+	Force bool
 }
 
 func DiscoverCommand() *cli.Command {
@@ -31,6 +32,12 @@ func DiscoverCommand() *cli.Command {
 					TrimSpace: true,
 				},
 				OnlyOnce: true,
+			},
+			&cli.BoolFlag{
+				Name:        "force",
+				Usage:       "force overwrite existing profile",
+				Destination: &DiscoverCommandOptions.Force,
+				OnlyOnce:    true,
 			},
 		},
 		Action:  discoverCmd,
@@ -95,7 +102,7 @@ func discoverCmd(_ context.Context, _ *cli.Command) error {
 	}
 
 	configManager := config.NewManager()
-	err = configManager.AddProfile(DiscoverCommandOptions.Name, config.NewProfile(c.Server.Northbound))
+	err = configManager.AddProfile(DiscoverCommandOptions.Name, config.NewProfile(c.Server.Northbound), DiscoverCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("adding profile: %w", err)
 	}
