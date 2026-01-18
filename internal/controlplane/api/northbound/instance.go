@@ -170,6 +170,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
+		req.GetReadonlyDisk(),
 		networkIds,
 		req.GetCloudInit().Meta,
 		req.GetCloudInit().Vendor,

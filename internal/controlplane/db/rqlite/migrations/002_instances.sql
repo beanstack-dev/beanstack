@@ -20,6 +20,8 @@ create table instances(
     ram_bytes bigint not null,
     disk_bytes bigint not null,
 
+    readonly_disk boolean not null,
+
     network_order text not null,
 
     cloud_init_meta_data text not null,

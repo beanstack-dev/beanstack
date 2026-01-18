@@ -9,6 +9,8 @@ create table vms
     ram_bytes bigint not null,
     disk_bytes bigint not null,
 
+    readonly_disk boolean not null,
+
     image_url text not null,
     image_hash text not null,
 

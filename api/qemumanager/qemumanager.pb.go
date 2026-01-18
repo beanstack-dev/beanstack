@@ -23,11 +23,12 @@ type ReconcileVMRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Spec          *types.MachineSpec     `protobuf:"bytes,2,opt,name=spec,proto3" json:"spec,omitempty"`
-	ImageId       string                 `protobuf:"bytes,3,opt,name=image_id,json=imageId,proto3" json:"image_id,omitempty"`
-	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes       []*VolumeInfo          `protobuf:"bytes,5,rep,name=volumes,proto3" json:"volumes,omitempty"`
-	State         string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
-	CloudInit     *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	ReadonlyDisk  bool                   `protobuf:"varint,3,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
+	ImageId       string                 `protobuf:"bytes,4,opt,name=image_id,json=imageId,proto3" json:"image_id,omitempty"`
+	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes       []*VolumeInfo          `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	State         string                 `protobuf:"bytes,7,opt,name=state,proto3" json:"state,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,8,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -74,6 +75,13 @@ func (x *ReconcileVMRequest) GetSpec() *types.MachineSpec {
 		return x.Spec
 	}
 	return nil
+}
+
+func (x *ReconcileVMRequest) GetReadonlyDisk() bool {
+	if x != nil {
+		return x.ReadonlyDisk
+	}
+	return false
 }
 
 func (x *ReconcileVMRequest) GetImageId() string {
@@ -351,16 +359,17 @@ var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\n" +
-	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\x96\x02\n" +
+	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xbb\x02\n" +
 	"\x12ReconcileVMRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
-	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12\x19\n" +
-	"\bimage_id\x18\x03 \x01(\tR\aimageId\x12;\n" +
-	"\bnetworks\x18\x04 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x121\n" +
-	"\avolumes\x18\x05 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\x12\x14\n" +
-	"\x05state\x18\x06 \x01(\tR\x05state\x12-\n" +
+	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12#\n" +
+	"\rreadonly_disk\x18\x03 \x01(\bR\freadonlyDisk\x12\x19\n" +
+	"\bimage_id\x18\x04 \x01(\tR\aimageId\x12;\n" +
+	"\bnetworks\x18\x05 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x121\n" +
+	"\avolumes\x18\x06 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\x12\x14\n" +
+	"\x05state\x18\a \x01(\tR\x05state\x12-\n" +
 	"\n" +
-	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
+	"cloud_init\x18\b \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +

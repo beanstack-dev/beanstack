@@ -35,6 +35,8 @@ type Instance struct {
 	ramBytes  uint64
 	diskBytes uint64
 
+	readonlyDisk bool
+
 	cloudInitMetaData      string
 	cloudInitVendorData    string
 	cloudInitUserData      string
@@ -55,6 +57,7 @@ func NewInstance(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	readonlyDisk bool,
 	networkOrder []uuid.UUID,
 	cloudInitMetaData string,
 	cloudInitVendorData string,
@@ -75,6 +78,7 @@ func NewInstance(
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
+		readonlyDisk:           readonlyDisk,
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      cloudInitMetaData,
 		cloudInitVendorData:    cloudInitVendorData,
@@ -95,6 +99,7 @@ func NewInstanceFromDb(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	readonlyDisk bool,
 	networkOrder []uuid.UUID,
 	cloudInitMetaData string,
 	cloudInitVendorData string,
@@ -116,6 +121,7 @@ func NewInstanceFromDb(
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
+		readonlyDisk:           readonlyDisk,
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      cloudInitMetaData,
 		cloudInitVendorData:    cloudInitVendorData,
@@ -175,6 +181,10 @@ func (i *Instance) GetRamBytes() uint64 {
 
 func (i *Instance) GetDiskBytes() uint64 {
 	return i.diskBytes
+}
+
+func (i *Instance) GetReadonlyDisk() bool {
+	return i.readonlyDisk
 }
 
 func (i *Instance) GetNetworkOrder() []uuid.UUID {

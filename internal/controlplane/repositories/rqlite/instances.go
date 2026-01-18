@@ -35,6 +35,8 @@ type instance struct {
 	ramBytes  uint64
 	diskBytes uint64
 
+	readonlyDisk bool
+
 	networkOrder string
 
 	cloudInitMetaData      string
@@ -80,6 +82,8 @@ func scanInstance(values []any) (*instance, error) {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
+	readonlyDisk := values[idx.Next()].(bool)
+
 	networkOrder := values[idx.Next()].(string)
 
 	cloudInitMetaData := values[idx.Next()].(string)
@@ -103,6 +107,7 @@ func scanInstance(values []any) (*instance, error) {
 		cpuCount:               uint32(cpuCount),
 		ramBytes:               uint64(ramBytes),
 		diskBytes:              uint64(diskBytes),
+		readonlyDisk:           readonlyDisk,
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      cloudInitMetaData,
 		cloudInitVendorData:    cloudInitVendorData,
@@ -132,6 +137,7 @@ func mapInstance(i *repositories.Instance) *instance {
 		cpuCount:               i.GetCpuCount(),
 		ramBytes:               i.GetRamBytes(),
 		diskBytes:              i.GetDiskBytes(),
+		readonlyDisk:           i.GetReadonlyDisk(),
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      i.GetCloudInitMetaData(),
 		cloudInitVendorData:    i.GetCloudInitVendorData(),
@@ -163,6 +169,7 @@ func (i *instance) Map() *repositories.Instance {
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
+		i.readonlyDisk,
 		networkOrder,
 		i.cloudInitMetaData,
 		i.cloudInitVendorData,
@@ -201,6 +208,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"readonly_disk",
 		"network_order",
 		"cloud_init_meta_data",
 		"cloud_init_vendor_data",
@@ -335,6 +343,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"readonly_disk",
 		"network_order",
 		"cloud_init_meta_data",
 		"cloud_init_vendor_data",
@@ -355,6 +364,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.cpuCount,
 		mapped.ramBytes,
 		mapped.diskBytes,
+		mapped.readonlyDisk,
 		mapped.networkOrder,
 		mapped.cloudInitMetaData,
 		mapped.cloudInitVendorData,

@@ -23,6 +23,8 @@ type vm struct {
 	ramBytes  uint64
 	diskBytes uint64
 
+	readonlyDisk bool
+
 	imageUrl  string
 	imageHash string
 
@@ -43,6 +45,7 @@ func (i *vm) scan(row scan.Row) error {
 		&i.cpuCount,
 		&i.ramBytes,
 		&i.diskBytes,
+		&i.readonlyDisk,
 		&i.imageUrl,
 		&i.imageHash,
 		&i.networkOrder,
@@ -73,6 +76,7 @@ func mapVm(i *repositories.Vm) *vm {
 		cpuCount:               i.GetCpuCount(),
 		ramBytes:               i.GetRamBytes(),
 		diskBytes:              i.GetDiskBytes(),
+		readonlyDisk:           i.GetReadonlyDisk(),
 		imageUrl:               i.GetImageUrl(),
 		imageHash:              i.GetImageHash(),
 		networkOrder:           networkOrder,
@@ -100,6 +104,7 @@ func (i *vm) Map() *repositories.Vm {
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
+		i.readonlyDisk,
 		i.imageUrl,
 		i.imageHash,
 		networkOrder,
@@ -133,6 +138,7 @@ func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.Se
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"readonly_disk",
 		"image_url",
 		"image_hash",
 		"network_order",
@@ -230,6 +236,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		"cpu_count",
 		"ram_bytes",
 		"disk_bytes",
+		"readonly_disk",
 		"image_url",
 		"image_hash",
 		"network_order",
@@ -245,6 +252,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		mapped.cpuCount,
 		mapped.ramBytes,
 		mapped.diskBytes,
+		mapped.readonlyDisk,
 		mapped.imageUrl,
 		mapped.imageHash,
 		mapped.networkOrder,

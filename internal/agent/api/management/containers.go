@@ -68,6 +68,7 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 		req.GetContainerSpec().GetCpuQuotaUs(),
 		req.GetContainerSpec().GetCpuPeriodUs(),
 		req.GetContainerSpec().GetMemoryLimitBytes(),
+		req.GetReadonlyRoot(),
 		req.GetImage(),
 		"",
 		[]uuid.UUID{},

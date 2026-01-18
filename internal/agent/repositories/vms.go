@@ -24,6 +24,8 @@ type Vm struct {
 	ramBytes  uint64
 	diskBytes uint64
 
+	readonlyDisk bool
+
 	imageUrl  string
 	imageHash string
 
@@ -42,6 +44,7 @@ func NewVm(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	readonlyDisk bool,
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
@@ -57,6 +60,7 @@ func NewVm(
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
+		readonlyDisk:           readonlyDisk,
 		imageUrl:               imageUrl,
 		imageHash:              imageHash,
 		networkOrder:           networkOrder,
@@ -72,6 +76,7 @@ func NewVmFromDB(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
+	readonlyDisk bool,
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
@@ -88,6 +93,7 @@ func NewVmFromDB(
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
+		readonlyDisk:           readonlyDisk,
 		imageUrl:               imageUrl,
 		imageHash:              imageHash,
 		networkOrder:           networkOrder,
@@ -99,57 +105,61 @@ func NewVmFromDB(
 	}
 }
 
-func (i *Vm) GetCpuCount() uint32 {
-	return i.cpuCount
+func (v *Vm) GetCpuCount() uint32 {
+	return v.cpuCount
 }
 
-func (i *Vm) GetRamBytes() uint64 {
-	return i.ramBytes
+func (v *Vm) GetRamBytes() uint64 {
+	return v.ramBytes
 }
 
-func (i *Vm) GetDiskBytes() uint64 {
-	return i.diskBytes
+func (v *Vm) GetDiskBytes() uint64 {
+	return v.diskBytes
 }
 
-func (i *Vm) GetImageUrl() string {
-	return i.imageUrl
+func (v *Vm) GetReadonlyDisk() bool {
+	return v.readonlyDisk
 }
 
-func (i *Vm) GetImageHash() string {
-	return i.imageHash
+func (v *Vm) GetImageUrl() string {
+	return v.imageUrl
 }
 
-func (i *Vm) GetNetworkOrder() []uuid.UUID {
-	return i.networkOrder
+func (v *Vm) GetImageHash() string {
+	return v.imageHash
 }
 
-func (i *Vm) GetCloudInitMetaData() string {
-	return i.cloudInitMetaData
+func (v *Vm) GetNetworkOrder() []uuid.UUID {
+	return v.networkOrder
 }
 
-func (i *Vm) GetCloudInitVendorData() string {
-	return i.cloudInitVendorData
+func (v *Vm) GetCloudInitMetaData() string {
+	return v.cloudInitMetaData
 }
 
-func (i *Vm) GetCloudInitUserData() string {
-	return i.cloudInitUserData
+func (v *Vm) GetCloudInitVendorData() string {
+	return v.cloudInitVendorData
 }
 
-func (i *Vm) GetCloudInitNetworkConfig() string {
-	return i.cloudInitNetworkConfig
+func (v *Vm) GetCloudInitUserData() string {
+	return v.cloudInitUserData
 }
 
-func (i *Vm) GetState() types.VmState {
-	return i.state
+func (v *Vm) GetCloudInitNetworkConfig() string {
+	return v.cloudInitNetworkConfig
 }
 
-func (i *Vm) SetState(state types.VmState) {
-	if state == i.state {
+func (v *Vm) GetState() types.VmState {
+	return v.state
+}
+
+func (v *Vm) SetState(state types.VmState) {
+	if state == v.state {
 		return
 	}
 
-	i.state = state
-	i.TrackChange(VmStateChange)
+	v.state = state
+	v.TrackChange(VmStateChange)
 }
 
 type VmFilter struct {

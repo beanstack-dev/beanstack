@@ -227,8 +227,9 @@ type ReconcileContainerRequest struct {
 	ContainerId   string                 `protobuf:"bytes,2,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
 	Image         string                 `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
 	ContainerSpec *types.ContainerSpec   `protobuf:"bytes,4,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
-	Networks      []*VmNetworkInfo       `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes       []*VmVolumeInfo        `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	ReadonlyRoot  bool                   `protobuf:"varint,5,opt,name=readonly_root,json=readonlyRoot,proto3" json:"readonly_root,omitempty"`
+	Networks      []*VmNetworkInfo       `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes       []*VmVolumeInfo        `protobuf:"bytes,7,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -291,6 +292,13 @@ func (x *ReconcileContainerRequest) GetContainerSpec() *types.ContainerSpec {
 	return nil
 }
 
+func (x *ReconcileContainerRequest) GetReadonlyRoot() bool {
+	if x != nil {
+		return x.ReadonlyRoot
+	}
+	return false
+}
+
 func (x *ReconcileContainerRequest) GetNetworks() []*VmNetworkInfo {
 	if x != nil {
 		return x.Networks
@@ -347,9 +355,10 @@ type ReconcileVmRequest struct {
 	VmId          string                 `protobuf:"bytes,2,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
 	ImageInfo     *types.ImageInfo       `protobuf:"bytes,3,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,4,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	Networks      []*VmNetworkInfo       `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes       []*VmVolumeInfo        `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
-	CloudInit     *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	ReadonlyDisk  bool                   `protobuf:"varint,5,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
+	Networks      []*VmNetworkInfo       `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes       []*VmVolumeInfo        `protobuf:"bytes,7,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,8,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -410,6 +419,13 @@ func (x *ReconcileVmRequest) GetMachineSpec() *types.MachineSpec {
 		return x.MachineSpec
 	}
 	return nil
+}
+
+func (x *ReconcileVmRequest) GetReadonlyDisk() bool {
+	if x != nil {
+		return x.ReadonlyDisk
+	}
+	return false
 }
 
 func (x *ReconcileVmRequest) GetNetworks() []*VmNetworkInfo {
@@ -688,26 +704,28 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\x99\x02\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xbe\x02\n" +
 	"\x19ReconcileContainerRequest\x12+\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x15.agent.ContainerStateR\x05state\x12!\n" +
 	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12\x14\n" +
 	"\x05image\x18\x03 \x01(\tR\x05image\x125\n" +
-	"\x0econtainer_spec\x18\x04 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x120\n" +
-	"\bnetworks\x18\x05 \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12-\n" +
-	"\avolumes\x18\x06 \x03(\v2\x13.agent.VmVolumeInfoR\avolumes\"\x1c\n" +
-	"\x1aReconcileContainerResponse\"\xbb\x02\n" +
+	"\x0econtainer_spec\x18\x04 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12#\n" +
+	"\rreadonly_root\x18\x05 \x01(\bR\freadonlyRoot\x120\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12-\n" +
+	"\avolumes\x18\a \x03(\v2\x13.agent.VmVolumeInfoR\avolumes\"\x1c\n" +
+	"\x1aReconcileContainerResponse\"\xe0\x02\n" +
 	"\x12ReconcileVmRequest\x12$\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x0e.agent.VmStateR\x05state\x12\x13\n" +
 	"\x05vm_id\x18\x02 \x01(\tR\x04vmId\x12)\n" +
 	"\n" +
 	"image_info\x18\x03 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
-	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\x120\n" +
-	"\bnetworks\x18\x05 \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12-\n" +
-	"\avolumes\x18\x06 \x03(\v2\x13.agent.VmVolumeInfoR\avolumes\x12-\n" +
+	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
+	"\rreadonly_disk\x18\x05 \x01(\bR\freadonlyDisk\x120\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12-\n" +
+	"\avolumes\x18\a \x03(\v2\x13.agent.VmVolumeInfoR\avolumes\x12-\n" +
 	"\n" +
-	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x15\n" +
+	"cloud_init\x18\b \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x15\n" +
 	"\x13ReconcileVmResponse\"B\n" +
 	"\rVmNetworkInfo\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +

@@ -17,14 +17,15 @@ import (
 )
 
 type ReconcileInstanceRequest struct {
-	Id        uuid.UUID
-	CpuCores  uint32
-	RamBytes  uint64
-	DiskBytes uint64
-	ImageHash string
-	Networks  []ReconcileInstanceRequestNetwork
-	Volumes   []ReconcileInstanceRequestVolume
-	State     types.VmState
+	Id           uuid.UUID
+	CpuCores     uint32
+	RamBytes     uint64
+	DiskBytes    uint64
+	ReadonlyDisk bool
+	ImageHash    string
+	Networks     []ReconcileInstanceRequestNetwork
+	Volumes      []ReconcileInstanceRequestVolume
+	State        types.VmState
 
 	CloudInitMeta    string
 	CloudInitNetwork string
@@ -234,9 +235,10 @@ func (m *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstan
 
 	case driver.Stopped, driver.Paused:
 		err := d.Start(driver.StartOptions{
-			CpuCount:   request.CpuCores,
-			MemorySize: request.RamBytes,
-			DiskSize:   request.DiskBytes,
+			CpuCount:     request.CpuCores,
+			MemorySize:   request.RamBytes,
+			DiskSize:     request.DiskBytes,
+			ReadonlyDisk: request.ReadonlyDisk,
 			CloudInit: driver.CloudInit{
 				Meta:    request.CloudInitMeta,
 				Network: request.CloudInitNetwork,

@@ -37,8 +37,9 @@ message ReconcileContainerRequest {
   string container_id = 2;
   string image = 3;
   ContainerSpec container_spec = 4;
-  repeated VmNetworkInfo networks = 5;
-  repeated VmVolumeInfo volumes = 6;
+  bool readonly_root = 5;
+  repeated VmNetworkInfo networks = 6;
+  repeated VmVolumeInfo volumes = 7;
 }
 
 message ReconcileContainerResponse {
@@ -60,9 +61,10 @@ message ReconcileVmRequest {
   string vm_id = 2;
   ImageInfo image_info = 3;
   MachineSpec machine_spec = 4;
-  repeated VmNetworkInfo networks = 5;
-  repeated VmVolumeInfo volumes = 6;
-  CloudInitData cloud_init = 7;
+  bool readonly_disk = 5;
+  repeated VmNetworkInfo networks = 6;
+  repeated VmVolumeInfo volumes = 7;
+  CloudInitData cloud_init = 8;
 }
 
 message ReconcileVmResponse{

@@ -9,6 +9,8 @@ create table containers
     cpu_period_us bigint not null,
     memory_limit_bytes bigint not null,
 
+    readonly_root boolean not null,
+
     image_url text not null,
     image_hash text not null,
 

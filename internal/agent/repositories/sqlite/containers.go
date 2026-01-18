@@ -23,6 +23,8 @@ type container struct {
 	cpuPeriodUs      uint32
 	memoryLimitBytes uint64
 
+	readonlyRoot bool
+
 	imageUrl  string
 	imageHash string
 
@@ -38,6 +40,7 @@ func (c *container) scan(row scan.Row) error {
 		&c.cpuQuotaUs,
 		&c.cpuPeriodUs,
 		&c.memoryLimitBytes,
+		&c.readonlyRoot,
 		&c.imageUrl,
 		&c.imageHash,
 		&c.networkOrder,
@@ -64,6 +67,7 @@ func mapContainer(c *repositories.Container) *container {
 		cpuQuotaUs:       c.GetCpuQuotaUs(),
 		cpuPeriodUs:      c.GetCpuPeriodUs(),
 		memoryLimitBytes: c.GetMemoryLimitBytes(),
+		readonlyRoot:     c.GetReadonlyRoot(),
 		imageUrl:         c.GetImageUrl(),
 		imageHash:        c.GetImageHash(),
 		networkOrder:     networkOrder,
@@ -87,6 +91,7 @@ func (c *container) Map() *repositories.Container {
 		c.cpuQuotaUs,
 		c.cpuPeriodUs,
 		c.memoryLimitBytes,
+		c.readonlyRoot,
 		c.imageUrl,
 		c.imageHash,
 		networkOrder,
@@ -116,6 +121,7 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"cpu_quota_us",
 		"cpu_period_us",
 		"memory_limit_bytes",
+		"readonly_root",
 		"image_url",
 		"image_hash",
 		"network_order",
@@ -209,6 +215,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		"cpu_quota_us",
 		"cpu_period_us",
 		"memory_limit_bytes",
+		"readonly_root",
 		"image_url",
 		"image_hash",
 		"network_order",
@@ -220,6 +227,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		mapped.cpuQuotaUs,
 		mapped.cpuPeriodUs,
 		mapped.memoryLimitBytes,
+		mapped.readonlyRoot,
 		mapped.imageUrl,
 		mapped.imageHash,
 		mapped.networkOrder,

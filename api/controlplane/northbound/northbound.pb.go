@@ -608,11 +608,12 @@ type CreateInstanceRequest struct {
 	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	ImageInfo      *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
-	Arch           string                 `protobuf:"bytes,5,opt,name=arch,proto3" json:"arch,omitempty"`
-	Networks       []*NetworkInfo         `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
-	CloudInit      *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
-	Name           string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
+	ReadonlyDisk   bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
+	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,5,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
+	Arch           string                 `protobuf:"bytes,6,opt,name=arch,proto3" json:"arch,omitempty"`
+	Networks       []*NetworkInfo         `protobuf:"bytes,7,rep,name=networks,proto3" json:"networks,omitempty"`
+	CloudInit      *types.CloudInitData   `protobuf:"bytes,8,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	Name           string                 `protobuf:"bytes,9,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -666,6 +667,13 @@ func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
 		return x.MachineSpec
 	}
 	return nil
+}
+
+func (x *CreateInstanceRequest) GetReadonlyDisk() bool {
+	if x != nil {
+		return x.ReadonlyDisk
+	}
+	return false
 }
 
 func (x *CreateInstanceRequest) GetSchedulingInfo() *types.SchedulingInfo {
@@ -1189,19 +1197,20 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x14AttachVolumeResponse\"B\n" +
 	"\x13DetachVolumeRequest\x12+\n" +
 	"\x11volume_identifier\x18\x01 \x01(\tR\x10volumeIdentifier\"\x16\n" +
-	"\x14DetachVolumeResponse\"\xc9\x02\n" +
+	"\x14DetachVolumeResponse\"\xee\x02\n" +
 	"\x15CreateInstanceRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\n" +
 	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
-	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x128\n" +
-	"\x0fscheduling_info\x18\x04 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
-	"\x04arch\x18\x05 \x01(\tR\x04arch\x123\n" +
-	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x12-\n" +
+	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
+	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x128\n" +
+	"\x0fscheduling_info\x18\x05 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
+	"\x04arch\x18\x06 \x01(\tR\x04arch\x123\n" +
+	"\bnetworks\x18\a \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x12-\n" +
 	"\n" +
-	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12\x12\n" +
-	"\x04name\x18\b \x01(\tR\x04name\"]\n" +
+	"cloud_init\x18\b \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12\x12\n" +
+	"\x04name\x18\t \x01(\tR\x04name\"]\n" +
 	"\vNetworkInfo\x12-\n" +
 	"\x12network_identifier\x18\x01 \x01(\tR\x11networkIdentifier\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +

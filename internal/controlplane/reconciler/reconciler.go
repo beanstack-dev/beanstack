@@ -237,8 +237,9 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 			RamBytes:  instance.GetRamBytes(),
 			DiskBytes: instance.GetDiskBytes(),
 		},
-		Networks: networkInfos,
-		Volumes:  volumeInfos,
+		ReadonlyDisk: instance.GetReadonlyDisk(),
+		Networks:     networkInfos,
+		Volumes:      volumeInfos,
 		CloudInit: &types.CloudInitData{
 			Vendor:  instance.GetCloudInitVendorData(),
 			Meta:    instance.GetCloudInitMetaData(),

@@ -1,8 +1,7 @@
 [Unit]
 Description=The beanstack virtualization platform
 AllowIsolate=no
-Wants=beanstack-agent.service beanstack-containermanager.service beanstack-qemumanager.service beanstack-networkmanager.service
-Wants=beanstack-controlplane.service
+Requires=beanstack-agent.service beanstack-containermanager.service beanstack-qemumanager.service beanstack-networkmanager.service beanstack-controlplane.service
 
 [Install]
 WantedBy=multi-user.target

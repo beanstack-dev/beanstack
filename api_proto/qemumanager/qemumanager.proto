@@ -13,11 +13,12 @@ service QemuService {
 message ReconcileVMRequest {
   string id = 1;
   MachineSpec spec = 2;
-  string image_id = 3;
-  repeated NetworkAdapterInfo networks = 4;
-  repeated VolumeInfo volumes = 5;
-  string state = 6;
-  CloudInitData cloud_init = 7;
+  bool readonly_disk = 3;
+  string image_id = 4;
+  repeated NetworkAdapterInfo networks = 5;
+  repeated VolumeInfo volumes = 6;
+  string state = 7;
+  CloudInitData cloud_init = 8;
 }
 
 message NetworkAdapterInfo {

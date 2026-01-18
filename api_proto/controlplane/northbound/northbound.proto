@@ -86,11 +86,12 @@ message CreateInstanceRequest {
   string id = 1;
   ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
-  SchedulingInfo scheduling_info = 4;
-  string arch = 5;
-  repeated NetworkInfo networks = 6;
-  CloudInitData cloud_init = 7;
-  string name = 8;
+  bool readonly_disk = 4;
+  SchedulingInfo scheduling_info = 5;
+  string arch = 6;
+  repeated NetworkInfo networks = 7;
+  CloudInitData cloud_init = 8;
+  string name = 9;
 }
 
 message NetworkInfo {

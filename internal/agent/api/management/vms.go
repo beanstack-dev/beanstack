@@ -99,6 +99,7 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
+		req.GetReadonlyDisk(),
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
 		networkAdapterIds,

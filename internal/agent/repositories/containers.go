@@ -24,6 +24,8 @@ type Container struct {
 	cpuPeriodUs      uint32
 	memoryLimitBytes uint64
 
+	readonlyRoot bool
+
 	imageUrl  string
 	imageHash string
 
@@ -37,6 +39,7 @@ func NewContainer(
 	cpuQuotaUs uint32,
 	cpuPeriodUs uint32,
 	memoryLimitBytes uint64,
+	readonlyRoot bool,
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
@@ -48,6 +51,7 @@ func NewContainer(
 		cpuQuotaUs:       cpuQuotaUs,
 		cpuPeriodUs:      cpuPeriodUs,
 		memoryLimitBytes: memoryLimitBytes,
+		readonlyRoot:     readonlyRoot,
 		imageUrl:         imageUrl,
 		imageHash:        imageHash,
 		networkOrder:     networkOrder,
@@ -59,6 +63,7 @@ func NewContainerFromDB(
 	cpuQuotaUs uint32,
 	cpuPeriodUs uint32,
 	memoryLimitBytes uint64,
+	readonlyRoot bool,
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
@@ -71,6 +76,7 @@ func NewContainerFromDB(
 		cpuQuotaUs:       cpuQuotaUs,
 		cpuPeriodUs:      cpuPeriodUs,
 		memoryLimitBytes: memoryLimitBytes,
+		readonlyRoot:     readonlyRoot,
 		imageUrl:         imageUrl,
 		imageHash:        imageHash,
 		networkOrder:     networkOrder,
@@ -88,6 +94,10 @@ func (c *Container) GetCpuPeriodUs() uint32 {
 
 func (c *Container) GetMemoryLimitBytes() uint64 {
 	return c.memoryLimitBytes
+}
+
+func (c *Container) GetReadonlyRoot() bool {
+	return c.readonlyRoot
 }
 
 func (c *Container) GetImageUrl() string {

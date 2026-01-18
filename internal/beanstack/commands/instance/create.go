@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/output"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -64,6 +65,7 @@ type CreateSpec struct {
 	Cpu             uint32        `yaml:"cpu"`
 	Disk            string        `yaml:"disk"`
 	Memory          string        `yaml:"memory"`
+	Readonly        *bool         `yaml:"readonly"`
 	Arch            string        `yaml:"arch"`
 	NodePool        string        `yaml:"nodePool"`
 	SchedulingGroup string        `yaml:"schedulingGroup"`
@@ -74,7 +76,7 @@ type CreateSpec struct {
 }
 
 type NetworkSpec struct {
-	Identifier string `yaml:"identiier"`
+	Identifier string `yaml:"identifier"`
 	MacAddress string `yaml:"macAddress"`
 }
 
@@ -116,6 +118,10 @@ func (c CreateCommandOptions) EffectiveSpec() (CreateSpec, error) {
 
 	if c.flagSpec.Memory != "" {
 		spec.Memory = c.flagSpec.Memory
+	}
+
+	if c.flagSpec.Readonly != nil {
+		spec.Readonly = c.flagSpec.Readonly
 	}
 
 	if c.flagSpec.Arch != "" {
@@ -184,6 +190,15 @@ func CreateCommand() *cli.Command {
 				Destination: &createCommandOptions.flagSpec.Disk,
 				OnlyOnce:    true,
 			},
+			&cli.BoolFlag{
+				Name:     "readonly",
+				Usage:    "make the root disk of the instance readonly",
+				OnlyOnce: true,
+				Action: func(_ context.Context, _ *cli.Command, b bool) error {
+					createCommandOptions.flagSpec.Readonly = &b
+					return nil
+				},
+			},
 			&cli.StringFlag{
 				Name:        "arch",
 				Usage:       "architecture of the instance (overrides spec file)",
@@ -221,6 +236,7 @@ func CreateCommand() *cli.Command {
 }
 
 func createCmd(ctx context.Context, _ *cli.Command) error {
+
 	spec, err := createCommandOptions.EffectiveSpec()
 	if err != nil {
 		return fmt.Errorf("reading spec: %w", err)
@@ -267,6 +283,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
+		ReadonlyDisk: pointer.DerefOrZero(spec.Readonly),
 		SchedulingInfo: &types.SchedulingInfo{
 			Group:    spec.SchedulingGroup,
 			NodePool: spec.NodePool,
