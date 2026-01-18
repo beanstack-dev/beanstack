@@ -3,36 +3,43 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/console"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
-	"io"
 	"net"
-	"os"
 	"strings"
 
 	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
-	"golang.org/x/term"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-var ShellCommandOptions struct {
+var ConsoleCommandOptions struct {
 	Identifier string
+	EscapeChar string
 }
 
-func ShellCommand() *cli.Command {
+func ConsoleCommand() *cli.Command {
 	return &cli.Command{
-		Name:    "shell",
-		Usage:   "open a shell on an instance",
-		Action:  shellCmd,
+		Name:  "console",
+		Usage: "connect to the console on an instance (serial console on VMs, pty on containers)",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "escape",
+				Destination: &ConsoleCommandOptions.EscapeChar,
+				Usage:       "escape character, use e.g. 'a' or 'A' for Ctrl+A",
+				Value:       "]",
+			},
+		},
+		Action:  consoleCmd,
 		Suggest: true,
 		Arguments: []cli.Argument{
 			&cli.StringArg{
 				Name:        "identifier",
-				Destination: &ShellCommandOptions.Identifier,
-				UsageText:   "identifier of the instance to open a shell on",
+				Destination: &ConsoleCommandOptions.Identifier,
+				UsageText:   "identifier of the instance to connect to",
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -42,8 +49,8 @@ func ShellCommand() *cli.Command {
 	}
 }
 
-func shellCmd(ctx context.Context, _ *cli.Command) error {
-	_, err := uuid.Parse(ShellCommandOptions.Identifier)
+func consoleCmd(ctx context.Context, _ *cli.Command) error {
+	_, err := uuid.Parse(ConsoleCommandOptions.Identifier)
 	if err != nil {
 		return fmt.Errorf("invalid identifier, must be a uuid: %w", err)
 	}
@@ -59,40 +66,19 @@ func shellCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewInstanceServiceClient(conn)
 	openSerialConsoleResponse, err := client.OpenSerialConsole(ctx, &northbound.OpenSerialConsoleRequest{
-		Identifier: ShellCommandOptions.Identifier,
+		Identifier: ConsoleCommandOptions.Identifier,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound open serial console endpoint: %w", err)
 	}
 
-	println("Opening serial console...")
-
-	oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
-	if err != nil {
-		return err
-	}
-	defer term.Restore(int(os.Stdin.Fd()), oldState)
-
 	terminalConnection, err := dial(openSerialConsoleResponse.Address)
 	if err != nil {
-		return err
+		return fmt.Errorf("connecting: %w", err)
 	}
 	defer terminalConnection.Close()
 
-	done := make(chan struct{}, 2)
-
-	go func() {
-		_, _ = io.Copy(terminalConnection, os.Stdin)
-		done <- struct{}{}
-	}()
-
-	go func() {
-		_, _ = io.Copy(os.Stdout, terminalConnection)
-		done <- struct{}{}
-	}()
-
-	<-done
-	return nil
+	return console.NewSimple(terminalConnection, ConsoleCommandOptions.EscapeChar).Run()
 }
 
 func dial(endpoint string) (net.Conn, error) {
