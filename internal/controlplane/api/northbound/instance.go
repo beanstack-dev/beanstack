@@ -100,7 +100,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId)))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.Id)))
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
@@ -111,7 +111,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcileVM(instance.GetId())
 
-	return &northbound.CreateInstanceResponse{}, nil
+	return &northbound.CreateInstanceResponse{
+		Id: instance.GetId().String(),
+	}, nil
 }
 
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
@@ -151,7 +153,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	dbContext.Nodes().Update(node)
 
-	id, name, err := ParseIdAndName(req.InstanceId, req.Name)
+	id, name, err := ParseIdAndName(req.Id, req.Name)
 	if err != nil {
 		return fmt.Errorf("parsing id and name: %w", err)
 	}

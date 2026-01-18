@@ -50,13 +50,14 @@ service VolumeService {
 }
 
 message CreateVolumeRequest {
-  string volume_id = 1;
+  string id = 1;
   string serial = 2;
   uint64 disk_bytes = 3;
   string name = 4;
 }
 
 message CreateVolumeResponse {
+  string id = 1;
 }
 
 message AttachVolumeRequest {
@@ -82,7 +83,7 @@ service InstanceService {
 }
 
 message CreateInstanceRequest {
-  string instance_id = 1;
+  string id = 1;
   ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
   SchedulingInfo scheduling_info = 4;
@@ -98,10 +99,10 @@ message NetworkInfo {
 }
 
 message CreateInstanceResponse {
+  string id = 1;
 }
 
 message ListInstanceRequest {
-
 }
 
 message ListInstanceResponse {
@@ -129,9 +130,10 @@ service NetworkService {
 }
 
 message CreateNetworkRequest {
-  string network_id = 1;
+  string id = 1;
   string name = 2;
 }
 
 message CreateNetworkResponse {
+  string id = 1;
 }

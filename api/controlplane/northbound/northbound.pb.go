@@ -325,7 +325,7 @@ func (x *ListNodePoolsResponse) GetName() string {
 
 type CreateVolumeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	VolumeId      string                 `protobuf:"bytes,1,opt,name=volume_id,json=volumeId,proto3" json:"volume_id,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Serial        string                 `protobuf:"bytes,2,opt,name=serial,proto3" json:"serial,omitempty"`
 	DiskBytes     uint64                 `protobuf:"varint,3,opt,name=disk_bytes,json=diskBytes,proto3" json:"disk_bytes,omitempty"`
 	Name          string                 `protobuf:"bytes,4,opt,name=name,proto3" json:"name,omitempty"`
@@ -363,9 +363,9 @@ func (*CreateVolumeRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *CreateVolumeRequest) GetVolumeId() string {
+func (x *CreateVolumeRequest) GetId() string {
 	if x != nil {
-		return x.VolumeId
+		return x.Id
 	}
 	return ""
 }
@@ -393,6 +393,7 @@ func (x *CreateVolumeRequest) GetName() string {
 
 type CreateVolumeResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -425,6 +426,13 @@ func (x *CreateVolumeResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CreateVolumeResponse.ProtoReflect.Descriptor instead.
 func (*CreateVolumeResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *CreateVolumeResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
 }
 
 type AttachVolumeRequest struct {
@@ -597,7 +605,7 @@ func (*DetachVolumeResponse) Descriptor() ([]byte, []int) {
 
 type CreateInstanceRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId     string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	ImageInfo      *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,4,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
@@ -639,9 +647,9 @@ func (*CreateInstanceRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *CreateInstanceRequest) GetInstanceId() string {
+func (x *CreateInstanceRequest) GetId() string {
 	if x != nil {
-		return x.InstanceId
+		return x.Id
 	}
 	return ""
 }
@@ -749,6 +757,7 @@ func (x *NetworkInfo) GetMacAddress() string {
 
 type CreateInstanceResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -781,6 +790,13 @@ func (x *CreateInstanceResponse) ProtoReflect() protoreflect.Message {
 // Deprecated: Use CreateInstanceResponse.ProtoReflect.Descriptor instead.
 func (*CreateInstanceResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *CreateInstanceResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
 }
 
 type ListInstanceRequest struct {
@@ -1041,7 +1057,7 @@ func (x *OpenSerialConsoleResponse) GetAddress() string {
 
 type CreateNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	NetworkId     string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1077,9 +1093,9 @@ func (*CreateNetworkRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{21}
 }
 
-func (x *CreateNetworkRequest) GetNetworkId() string {
+func (x *CreateNetworkRequest) GetId() string {
 	if x != nil {
-		return x.NetworkId
+		return x.Id
 	}
 	return ""
 }
@@ -1093,6 +1109,7 @@ func (x *CreateNetworkRequest) GetName() string {
 
 type CreateNetworkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1127,6 +1144,13 @@ func (*CreateNetworkResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{22}
 }
 
+func (x *CreateNetworkResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
@@ -1150,24 +1174,24 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"machine_id\x18\a \x01(\tR\tmachineId\"\x16\n" +
 	"\x14ListNodePoolsRequest\"+\n" +
 	"\x15ListNodePoolsResponse\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"}\n" +
-	"\x13CreateVolumeRequest\x12\x1b\n" +
-	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x16\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"p\n" +
+	"\x13CreateVolumeRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x1d\n" +
 	"\n" +
 	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytes\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\"\x16\n" +
-	"\x14CreateVolumeResponse\"s\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\"&\n" +
+	"\x14CreateVolumeResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"s\n" +
 	"\x13AttachVolumeRequest\x12+\n" +
 	"\x11volume_identifier\x18\x01 \x01(\tR\x10volumeIdentifier\x12/\n" +
 	"\x13instance_identifier\x18\x02 \x01(\tR\x12instanceIdentifier\"\x16\n" +
 	"\x14AttachVolumeResponse\"B\n" +
 	"\x13DetachVolumeRequest\x12+\n" +
 	"\x11volume_identifier\x18\x01 \x01(\tR\x10volumeIdentifier\"\x16\n" +
-	"\x14DetachVolumeResponse\"\xda\x02\n" +
-	"\x15CreateInstanceRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\x12)\n" +
+	"\x14DetachVolumeResponse\"\xc9\x02\n" +
+	"\x15CreateInstanceRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\n" +
 	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
@@ -1181,8 +1205,9 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\vNetworkInfo\x12-\n" +
 	"\x12network_identifier\x18\x01 \x01(\tR\x11networkIdentifier\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddress\"\x18\n" +
-	"\x16CreateInstanceResponse\"\x15\n" +
+	"macAddress\"(\n" +
+	"\x16CreateInstanceResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
 	"\x13ListInstanceRequest\"K\n" +
 	"\x14ListInstanceResponse\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
@@ -1197,12 +1222,12 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"5\n" +
 	"\x19OpenSerialConsoleResponse\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress\"I\n" +
-	"\x14CreateNetworkRequest\x12\x1d\n" +
-	"\n" +
-	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name\"\x17\n" +
-	"\x15CreateNetworkResponse2\x9f\x02\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\":\n" +
+	"\x14CreateNetworkRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\"'\n" +
+	"\x15CreateNetworkResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id2\x9f\x02\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse\x12\\\n" +
 	"\x0fListWorkerNodes\x12\".northbound.ListWorkerNodesRequest\x1a#.northbound.ListWorkerNodesResponse0\x01\x12V\n" +

@@ -53,8 +53,8 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	client := northbound.NewNetworkServiceClient(conn)
 
 	_, err = client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
-		NetworkId: CreateCommandOptions.Id,
-		Name:      CreateCommandOptions.Name,
+		Id:   CreateCommandOptions.Id,
+		Name: CreateCommandOptions.Name,
 	})
 
 	return nil

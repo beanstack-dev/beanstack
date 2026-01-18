@@ -221,8 +221,8 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	_, err = client.CreateInstance(ctx, &northbound.CreateInstanceRequest{
-		InstanceId: spec.Id,
-		Name:       spec.Name,
+		Id:   spec.Id,
+		Name: spec.Name,
 		ImageInfo: &types.ImageInfo{
 			Url:    spec.ImageUrl,
 			Digest: spec.ImageHash,

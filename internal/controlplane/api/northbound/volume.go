@@ -15,7 +15,6 @@ import (
 	"github.com/The127/ioc"
 	"github.com/ceph/go-ceph/rados"
 	"github.com/ceph/go-ceph/rbd"
-	"github.com/google/uuid"
 )
 
 type VolumeServiceServer struct {
@@ -35,17 +34,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	volumeId := uuid.MustParse(req.VolumeId)
-	exists, err := dbContext.Volumes().Any(ctx, repositories.NewVolumeFilter().WithId(volumeId))
-	if err != nil {
-		return nil, fmt.Errorf("checking if volume exists: %w", err)
-	}
-
-	if exists {
-		return nil, fmt.Errorf("volume already exists")
-	}
-
-	id, name, err := ParseIdAndName(req.VolumeId, req.Name)
+	id, name, err := ParseIdAndName(req.Id, req.Name)
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
@@ -80,14 +69,16 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	}
 
 	//goland:noinspection GoResourceLeak rbd.Create does not open the image it returns
-	image, err := rbd.Create(ioContext, req.VolumeId, req.DiskBytes, 0)
+	image, err := rbd.Create(ioContext, req.Id, req.DiskBytes, 0)
 	if err != nil {
 		return nil, fmt.Errorf("creating volume: %w", err)
 	}
 
 	defer utils.IgnoreError(image.Close)
 
-	return &northbound.CreateVolumeResponse{}, nil
+	return &northbound.CreateVolumeResponse{
+		Id: volume.GetId().String(),
+	}, nil
 }
 
 func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.AttachVolumeRequest) (*northbound.AttachVolumeResponse, error) {

@@ -34,7 +34,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("reserving vni: %w", err)
 	}
 
-	id, name, err := ParseIdAndName(req.NetworkId, req.Name)
+	id, name, err := ParseIdAndName(req.Id, req.Name)
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
@@ -54,7 +54,9 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.CreateNetworkResponse{}, nil
+	return &northbound.CreateNetworkResponse{
+		Id: network.GetId().String(),
+	}, nil
 }
 
 func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositories.Vni, error) {
