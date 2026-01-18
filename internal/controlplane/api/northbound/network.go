@@ -10,7 +10,6 @@ import (
 	"fmt"
 
 	"github.com/The127/ioc"
-	"github.com/google/uuid"
 )
 
 type NetworkServiceServer struct {
@@ -35,9 +34,10 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("reserving vni: %w", err)
 	}
 
-	networkId := uuid.MustParse(req.NetworkId)
+	id, name := ParseIdAndName(req.NetworkId, req.Name)
 	network := repositories.NewNetwork(
-		networkId,
+		id,
+		name,
 		vni.GetVni(),
 	)
 	dbContext.Networks().Insert(network)

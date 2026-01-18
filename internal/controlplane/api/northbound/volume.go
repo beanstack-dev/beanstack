@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
 	"context"
@@ -44,7 +45,8 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("volume already exists")
 	}
 
-	volume := repositories.NewVolume(volumeId, req.Serial, req.DiskBytes)
+	id, name := ParseIdAndName(req.VolumeId, req.Name)
+	volume := repositories.NewVolume(id, name, req.Serial, req.DiskBytes)
 	dbContext.Volumes().Insert(volume)
 
 	radosConn, err := rados.NewConn()
@@ -93,7 +95,12 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	volumeId := uuid.MustParse(req.VolumeId)
+	identifierCache := ioc.GetDependency[services.IdentifierCache](scope)
+	volumeId, err := identifierCache.VolumeId(ctx, req.VolumeIdentifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting volume id: %w", err)
+	}
+
 	volume, err := dbContext.Volumes().First(ctx, repositories.NewVolumeFilter().WithId(volumeId))
 	if err != nil {
 		return nil, fmt.Errorf("getting volume: %w", err)
@@ -103,7 +110,11 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("volume already attached")
 	}
 
-	instanceId := uuid.MustParse(req.InstanceId)
+	instanceId, err := identifierCache.InstanceId(ctx, req.InstanceIdentifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
 	volume.SetAttachedInstanceId(&instanceId)
 
 	dbContext.Volumes().Update(volume)
@@ -128,7 +139,12 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	volumeId := uuid.MustParse(req.VolumeId)
+	identifierCache := ioc.GetDependency[services.IdentifierCache](scope)
+	volumeId, err := identifierCache.VolumeId(ctx, req.VolumeIdentifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting volume id: %w", err)
+	}
+
 	volume, err := dbContext.Volumes().First(ctx, repositories.NewVolumeFilter().WithId(volumeId))
 	if err != nil {
 		return nil, fmt.Errorf("getting volume: %w", err)

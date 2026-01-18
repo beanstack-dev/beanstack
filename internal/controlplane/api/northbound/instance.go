@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
 	"context"
@@ -123,9 +124,16 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
+	identifierCache := ioc.GetDependency[services.IdentifierCache](innerScope)
+
 	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 	for _, networkInfo := range req.GetNetworks() {
-		networkIds = append(networkIds, uuid.MustParse(networkInfo.GetNetworkId()))
+		networkId, err := identifierCache.NetworkId(ctx, networkInfo.NetworkIdentifier)
+		if err != nil {
+			return fmt.Errorf("getting network id: %w", err)
+		}
+
+		networkIds = append(networkIds, networkId)
 	}
 
 	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIds(networkIds))
@@ -143,8 +151,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	dbContext.Nodes().Update(node)
 
+	id, name := ParseIdAndName(req.InstanceId, req.Name)
 	instance := repositories.NewInstance(
-		uuid.MustParse(req.InstanceId),
+		id,
+		name,
 		node.GetId(),
 		req.ImageInfo.Url,
 		req.ImageInfo.Digest,
@@ -180,7 +190,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	return nil
 }
 
-func (s *InstanceServiceServer) ListInstances(req *northbound.ListInstanceRequest, stream grpc.ServerStreamingServer[northbound.ListInstanceResponse]) error {
+func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest, stream grpc.ServerStreamingServer[northbound.ListInstanceResponse]) error {
 	ctx := stream.Context()
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -198,6 +208,7 @@ func (s *InstanceServiceServer) ListInstances(req *northbound.ListInstanceReques
 	for _, instance := range instances {
 		err = stream.Send(&northbound.ListInstanceResponse{
 			InstanceId: instance.GetId().String(),
+			Name:       instance.GetName(),
 		})
 		if err != nil {
 			return fmt.Errorf("sending instance: %w", err)
@@ -216,7 +227,12 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceId := uuid.MustParse(req.InstanceId)
+	identifierCache := ioc.GetDependency[services.IdentifierCache](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
