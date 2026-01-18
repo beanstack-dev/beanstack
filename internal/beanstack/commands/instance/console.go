@@ -2,6 +2,7 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/console"
 	"beanstack/internal/shared/logging"
@@ -48,9 +49,9 @@ func ConsoleCommand() *cli.Command {
 	}
 }
 
-func consoleCmd(ctx context.Context, _ *cli.Command) error {
+func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 	if ConsoleCommandOptions.Identifier == "" {
-		return fmt.Errorf("identifier is required")
+		return cliError.NewUsageError(cmd, "identifier is required")
 	}
 
 	configManager := config.NewManager()
