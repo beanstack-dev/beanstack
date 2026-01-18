@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"os"
 	"path"
+	"strings"
 
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -73,7 +74,11 @@ func discoverCmd(_ context.Context, _ *cli.Command) error {
 
 	for _, discoverPath := range discoverPaths {
 		logging.Logger.Debugf("discovering beanstack installation at %q", discoverPath)
-		filePath := path.Join(discoverPath, "config.yaml")
+		filePath := discoverPath
+		if !strings.HasSuffix(filePath, ".yaml") {
+			filePath = path.Join(filePath, "controlplane.yaml")
+		}
+
 		stat, err := os.Stat(filePath)
 		if err == nil && !stat.IsDir() {
 			logging.Logger.Debugf("beanstack installation found at %q", filePath)
