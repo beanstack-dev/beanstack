@@ -151,7 +151,11 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	dbContext.Nodes().Update(node)
 
-	id, name := ParseIdAndName(req.InstanceId, req.Name)
+	id, name, err := ParseIdAndName(req.InstanceId, req.Name)
+	if err != nil {
+		return fmt.Errorf("parsing id and name: %w", err)
+	}
+
 	instance := repositories.NewInstance(
 		id,
 		name,

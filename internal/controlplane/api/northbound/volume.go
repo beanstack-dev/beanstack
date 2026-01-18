@@ -45,7 +45,11 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("volume already exists")
 	}
 
-	id, name := ParseIdAndName(req.VolumeId, req.Name)
+	id, name, err := ParseIdAndName(req.VolumeId, req.Name)
+	if err != nil {
+		return nil, fmt.Errorf("parsing id and name: %w", err)
+	}
+
 	volume := repositories.NewVolume(id, name, req.Serial, req.DiskBytes)
 	dbContext.Volumes().Insert(volume)
 

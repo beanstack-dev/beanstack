@@ -34,7 +34,11 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("reserving vni: %w", err)
 	}
 
-	id, name := ParseIdAndName(req.NetworkId, req.Name)
+	id, name, err := ParseIdAndName(req.NetworkId, req.Name)
+	if err != nil {
+		return nil, fmt.Errorf("parsing id and name: %w", err)
+	}
+
 	network := repositories.NewNetwork(
 		id,
 		name,
