@@ -112,6 +112,6 @@ func discoverCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("adding profile: %w", err)
 	}
 
-	logging.Logger.Debugf("adding profile %q", DiscoverCommandOptions.Name)
+	fmt.Printf("adding profile %q with endpoint %q, found at %q\n", DiscoverCommandOptions.Name, c.Server.Northbound, configFilePath)
 	return nil
 }
