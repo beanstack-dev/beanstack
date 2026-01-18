@@ -42,6 +42,9 @@ install-dev: install
 start-dev:
     podman-compose up -d
     systemctl start beanstack.target
+    beanstack profile discover local --force
+    sleep 5
+    beanstack cluster agent join localhost 2> /dev/null || true
 
 stop-dev:
     systemctl stop beanstack.target
