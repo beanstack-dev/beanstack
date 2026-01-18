@@ -6,14 +6,14 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/google/uuid"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
 var CreateCommandOptions struct {
-	Identifier string
+	Id   string
+	Name string
 }
 
 func CreateCommand() *cli.Command {
@@ -21,28 +21,26 @@ func CreateCommand() *cli.Command {
 		Name:    "create",
 		Aliases: []string{"new"},
 		Usage:   "create a new network",
-		Action:  createCmd,
-		Suggest: true,
-		Arguments: []cli.Argument{
-			&cli.StringArg{
-				Name:        "identifier",
-				Destination: &CreateCommandOptions.Identifier,
-				UsageText:   "name of the network to create",
-				Config: cli.StringConfig{
-					TrimSpace: true,
-				},
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "id",
+				Usage:       "id of the network to create (uuid format)",
+				Destination: &CreateCommandOptions.Id,
+				OnlyOnce:    true,
+			},
+			&cli.StringFlag{
+				Name:        "name",
+				Usage:       "name of the network to create",
+				Destination: &CreateCommandOptions.Name,
+				OnlyOnce:    true,
 			},
 		},
-		ArgsUsage: "<identifier>",
+		Action:  createCmd,
+		Suggest: true,
 	}
 }
 
 func createCmd(ctx context.Context, _ *cli.Command) error {
-	_, err := uuid.Parse(CreateCommandOptions.Identifier)
-	if err != nil {
-		return fmt.Errorf("invalid identifier, must be a uuid: %w", err)
-	}
-
 	configManager := config.NewManager()
 	_, profile := configManager.GetCurrentProfile()
 
@@ -55,7 +53,8 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	client := northbound.NewNetworkServiceClient(conn)
 
 	_, err = client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
-		NetworkId: CreateCommandOptions.Identifier,
+		NetworkId: CreateCommandOptions.Id,
+		Name:      CreateCommandOptions.Name,
 	})
 
 	return nil
