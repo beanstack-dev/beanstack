@@ -106,12 +106,15 @@ func discoverCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("northbound address not configured in discovered controlplane config at %q", configFilePath)
 	}
 
+	endpoint := c.Server.Northbound
+	endpoint = strings.Replace(endpoint, "0.0.0.0", "localhost", 1)
+
 	configManager := config.NewManager()
-	err = configManager.AddProfile(DiscoverCommandOptions.Name, config.NewProfile(c.Server.Northbound), DiscoverCommandOptions.Force)
+	err = configManager.AddProfile(DiscoverCommandOptions.Name, config.NewProfile(endpoint), DiscoverCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("adding profile: %w", err)
 	}
 
-	fmt.Printf("adding profile %q with endpoint %q, found at %q\n", DiscoverCommandOptions.Name, c.Server.Northbound, configFilePath)
+	fmt.Printf("adding profile %q with endpoint %q, found at %q\n", DiscoverCommandOptions.Name, endpoint, configFilePath)
 	return nil
 }
