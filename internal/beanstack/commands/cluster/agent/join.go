@@ -47,7 +47,11 @@ func JoinCommand() *cli.Command {
 	}
 }
 
-func joinCmd(ctx context.Context, _ *cli.Command) error {
+func joinCmd(ctx context.Context, cmd *cli.Command) error {
+	if cmd.NArg() != 1 {
+		return fmt.Errorf("invalid number of arguments, expected 1, got %d", cmd.NArg())
+	}
+
 	configManager := config.NewManager()
 	_, profile := configManager.GetCurrentProfile()
 
