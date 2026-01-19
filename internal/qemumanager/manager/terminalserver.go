@@ -35,6 +35,8 @@ func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 		return fmt.Errorf("connecting to dbus: %w", err)
 	}
 
+	defer conn.Close()
+
 	resultCh := make(chan string)
 	var dbusErr dbus.Error
 
@@ -154,6 +156,8 @@ func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("connecting to dbus: %w", err)
 	}
+
+	defer conn.Close()
 
 	resultCh := make(chan string)
 	var dbusErr dbus.Error
