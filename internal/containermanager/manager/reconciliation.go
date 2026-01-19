@@ -1,11 +1,13 @@
 package manager
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/oci"
 	"context"
 	"encoding/json"
 	"fmt"
+	"net"
 	"os"
 	"path"
 	"path/filepath"
@@ -89,6 +91,16 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 
 	if !exists {
 		if request.State == types.ContainerStateDeleted {
+			err := m.sdNotifier.Notify("FDSTOREREMOVE=1", fmt.Sprintf("FDNAME=pty-%s", containerId))
+			if err != nil {
+				return fmt.Errorf("notifying systemd: %w", err)
+			}
+
+			err = runtime.Delete(containerId)
+			if err != nil {
+				return fmt.Errorf("deleting container: %w", err)
+			}
+
 			return nil
 		}
 
@@ -102,9 +114,43 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return fmt.Errorf("creating bundle: %w", err)
 		}
 
-		err = runtime.Create(containerId, request.Image)
+		socketPath := filepath.Join("/tmp/beanstack", fmt.Sprintf("%s-receive-tty.sock", containerId))
+		_ = os.Remove(socketPath)
+		ttyListener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
+		if err != nil {
+			return fmt.Errorf("creating tty listener: %w", err)
+		}
+		defer ttyListener.Close()
+
+		receiveChannel := make(chan *os.File)
+		go func() {
+			conn, err := ttyListener.Accept()
+			if err != nil {
+				logging.Logger.Errorf("failed accepting tty connection: %v", err)
+				return
+			}
+			defer conn.Close()
+
+			fd, err := recvFD(conn.(*net.UnixConn))
+			if err != nil {
+				logging.Logger.Errorf("failed receiving tty fd: %v", err)
+				return
+			}
+
+			receiveChannel <- fd
+		}()
+
+		err = runtime.Create(containerId, request.Image, &oci.CreateOpts{
+			ConsoleSocket: "",
+		})
 		if err != nil {
 			return fmt.Errorf("creating container: %w", err)
+		}
+
+		fd := <-receiveChannel
+		err = StoreFdInSystemd(fmt.Sprintf("pty-%s", containerId), int(fd.Fd()))
+		if err != nil {
+			return fmt.Errorf("storing tty fd in systemd: %w", err)
 		}
 	}
 
@@ -129,6 +175,59 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 
 	default:
 		return fmt.Errorf("unsupported state: %s", request.State)
+	}
+
+	return nil
+}
+
+func recvFD(conn *net.UnixConn) (*os.File, error) {
+	buf := make([]byte, 1)                 // normal data
+	oob := make([]byte, unix.CmsgSpace(4)) // space for 1 FD
+
+	n, oobn, _, _, err := conn.ReadMsgUnix(buf, oob)
+	if err != nil {
+		return nil, err
+	}
+	if n == 0 || oobn == 0 {
+		return nil, fmt.Errorf("no FD received")
+	}
+
+	cms, err := unix.ParseSocketControlMessage(oob[:oobn])
+	if err != nil {
+		return nil, err
+	}
+
+	for _, cm := range cms {
+		fds, err := unix.ParseUnixRights(&cm)
+		if err != nil {
+			continue
+		}
+		if len(fds) > 0 {
+			return os.NewFile(uintptr(fds[0]), "pty-master"), nil
+		}
+	}
+	return nil, fmt.Errorf("no FD found in control messages")
+}
+
+func StoreFdInSystemd(name string, fd int) error {
+	if len(name) > 255 {
+		return fmt.Errorf("fd name too long")
+	}
+
+	socketAddr := &net.UnixAddr{
+		Name: os.Getenv("NOTIFY_SOCKET"),
+		Net:  "unixgram",
+	}
+
+	conn, err := net.DialUnix(socketAddr.Net, nil, socketAddr)
+	// Error connecting to NOTIFY_SOCKET
+	if err != nil {
+		return err
+	}
+	defer conn.Close()
+
+	if _, _, err = conn.WriteMsgUnix([]byte(fmt.Sprintf("FDSTORE=1\nFDNAME=%s", name)), unix.UnixRights(fd), nil); err != nil {
+		return err
 	}
 
 	return nil

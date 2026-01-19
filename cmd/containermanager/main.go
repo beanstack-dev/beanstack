@@ -45,7 +45,7 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
-	err = manager.Init(config.C)
+	err = manager.Init(config.C, sdNotifier)
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {

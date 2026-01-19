@@ -7,6 +7,7 @@ import (
 	"sync"
 
 	"github.com/google/uuid"
+	"github.com/mdlayher/sdnotify"
 	"go.podman.io/storage"
 )
 
@@ -23,6 +24,8 @@ type manager struct {
 	ociStore                   storage.Store
 	ociRuntimeStorageDirectory string
 
+	sdNotifier *sdnotify.Notifier
+
 	mu sync.RWMutex
 }
 
@@ -32,7 +35,7 @@ type reconciliation struct {
 
 var Instance Manager
 
-func Init(config config.Config) error {
+func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 	storeOpts := storage.StoreOptions{
 		GraphRoot: config.OciImageStorageDirectory,
 		RunRoot:   config.OciRuntimeStorageDirectory,
@@ -49,6 +52,7 @@ func Init(config config.Config) error {
 		ociStore:                   store,
 		ociRuntimeStorageDirectory: config.OciRuntimeStorageDirectory,
 		ociRuntimeExecutable:       config.OciRuntimeExecutable,
+		sdNotifier:                 sdNotifier,
 	}
 	return nil
 }
