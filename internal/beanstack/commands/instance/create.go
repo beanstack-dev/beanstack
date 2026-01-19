@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/output"
 	"beanstack/internal/utils/pointer"
+	"beanstack/specs"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -52,99 +53,9 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
-var createCommandOptions CreateCommandOptions
-
-type CreateCommandOptions struct {
+var CreateCommandOptions struct {
 	specFilePath string
-	flagSpec     CreateSpec
-}
-
-type CreateSpec struct {
-	Id              string        `yaml:"id"`
-	Name            string        `yaml:"name"`
-	Cpu             uint32        `yaml:"cpu"`
-	Disk            string        `yaml:"disk"`
-	Memory          string        `yaml:"memory"`
-	Readonly        *bool         `yaml:"readonly"`
-	Arch            string        `yaml:"arch"`
-	NodePool        string        `yaml:"nodePool"`
-	SchedulingGroup string        `yaml:"schedulingGroup"`
-	ImageUrl        string        `yaml:"imageUrl"`
-	ImageHash       string        `yaml:"imageHash"`
-	Networks        []NetworkSpec `yaml:"networks"`
-	CloudInit       CloudInit     `yaml:"cloudInit"`
-}
-
-type NetworkSpec struct {
-	Identifier string `yaml:"identifier"`
-	MacAddress string `yaml:"macAddress"`
-}
-
-type CloudInit struct {
-	Metadata string `yaml:"metadata"`
-	Vendor   string `yaml:"vendor"`
-	User     string `yaml:"user"`
-	Network  string `yaml:"network"`
-}
-
-func (c CreateCommandOptions) EffectiveSpec() (CreateSpec, error) {
-	var spec CreateSpec
-	if c.specFilePath != "" {
-		var source io.Reader
-		if c.specFilePath == "-" {
-			source = os.Stdin
-		} else {
-			specFile, err := os.Open(c.specFilePath)
-			if err != nil {
-				return spec, fmt.Errorf("opening spec file: %w", err)
-			}
-			defer specFile.Close()
-			source = specFile
-		}
-
-		err := yaml.NewDecoder(source).Decode(&spec)
-		if err != nil {
-			return spec, fmt.Errorf("decoding spec file: %w", err)
-		}
-	}
-
-	if c.flagSpec.Cpu != 0 {
-		spec.Cpu = c.flagSpec.Cpu
-	}
-
-	if c.flagSpec.Disk != "" {
-		spec.Disk = c.flagSpec.Disk
-	}
-
-	if c.flagSpec.Memory != "" {
-		spec.Memory = c.flagSpec.Memory
-	}
-
-	if c.flagSpec.Readonly != nil {
-		spec.Readonly = c.flagSpec.Readonly
-	}
-
-	if c.flagSpec.Arch != "" {
-		spec.Arch = c.flagSpec.Arch
-	}
-
-	if c.flagSpec.NodePool != "" {
-		spec.NodePool = c.flagSpec.NodePool
-	}
-
-	if c.flagSpec.SchedulingGroup != "" {
-		spec.SchedulingGroup = c.flagSpec.SchedulingGroup
-	}
-
-	if c.flagSpec.ImageUrl != "" {
-		spec.ImageUrl = c.flagSpec.ImageUrl
-	}
-
-	if c.flagSpec.ImageHash != "" {
-		spec.ImageHash = c.flagSpec.ImageHash
-	}
-
-	return spec, nil
+	flagSpec     specs.InstanceSpec
 }
 
 func CreateCommand() *cli.Command {
@@ -156,38 +67,38 @@ func CreateCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "id",
 				Usage:       "id of the instance to create (uuid format)",
-				Destination: &createCommandOptions.flagSpec.Id,
+				Destination: CreateCommandOptions.flagSpec.Id,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "name",
 				Usage:       "name of the instance to create",
-				Destination: &createCommandOptions.flagSpec.Name,
+				Destination: CreateCommandOptions.flagSpec.Name,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "spec-file",
 				Usage:       "path to the instance spec file",
-				Destination: &createCommandOptions.specFilePath,
+				Destination: &CreateCommandOptions.specFilePath,
 				TakesFile:   true,
 				OnlyOnce:    true,
 			},
 			&cli.Uint32Flag{
 				Name:        "cpu",
 				Usage:       "number of cpu cores to allocate to the instance (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.Cpu,
+				Destination: CreateCommandOptions.flagSpec.Resources.Cpu,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "memory",
 				Usage:       "amount of ram to allocate to the instance, specify like 1024M or 1G (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.Memory,
+				Destination: CreateCommandOptions.flagSpec.Resources.Memory,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "disk",
 				Usage:       "amount of disk to allocate to the instance, specify like 1024M or 1G (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.Disk,
+				Destination: CreateCommandOptions.flagSpec.Resources.Memory,
 				OnlyOnce:    true,
 			},
 			&cli.BoolFlag{
@@ -195,38 +106,38 @@ func CreateCommand() *cli.Command {
 				Usage:    "make the root disk of the instance readonly",
 				OnlyOnce: true,
 				Action: func(_ context.Context, _ *cli.Command, b bool) error {
-					createCommandOptions.flagSpec.Readonly = &b
+					CreateCommandOptions.flagSpec.RootFs.Readonly = &b
 					return nil
 				},
 			},
 			&cli.StringFlag{
 				Name:        "arch",
 				Usage:       "architecture of the instance (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.Arch,
+				Destination: CreateCommandOptions.flagSpec.Scheduling.Arch,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "node-pool",
 				Usage:       "node pool to schedule the instance on (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.NodePool,
+				Destination: CreateCommandOptions.flagSpec.Scheduling.NodePool,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "scheduling-group",
 				Usage:       "scheduling group to schedule the instance on (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.SchedulingGroup,
+				Destination: CreateCommandOptions.flagSpec.Scheduling.SchedulingGroup,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "image-url",
 				Usage:       "url of the image to use for the instance (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.ImageUrl,
+				Destination: &CreateCommandOptions.flagSpec.Image.Url,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "image-hash",
 				Usage:       "hash of the image to use for the instance (overrides spec file)",
-				Destination: &createCommandOptions.flagSpec.ImageHash,
+				Destination: CreateCommandOptions.flagSpec.Image.Hash,
 				OnlyOnce:    true,
 			},
 		},
@@ -236,10 +147,29 @@ func CreateCommand() *cli.Command {
 }
 
 func createCmd(ctx context.Context, _ *cli.Command) error {
+	var spec specs.InstanceSpec
+	if CreateCommandOptions.specFilePath != "" {
+		var source io.Reader
+		if CreateCommandOptions.specFilePath == "-" {
+			source = os.Stdin
+		} else {
+			specFile, err := os.Open(CreateCommandOptions.specFilePath)
+			if err != nil {
+				return fmt.Errorf("opening spec file: %w", err)
+			}
+			defer specFile.Close()
+			source = specFile
+		}
 
-	spec, err := createCommandOptions.EffectiveSpec()
+		err := yaml.NewDecoder(source).Decode(&spec)
+		if err != nil {
+			return fmt.Errorf("decoding spec file: %w", err)
+		}
+	}
+
+	spec, err := spec.Merge(CreateCommandOptions.flagSpec)
 	if err != nil {
-		return fmt.Errorf("reading spec: %w", err)
+		return fmt.Errorf("merging spec with flags: %w", err)
 	}
 
 	configManager := config.NewManager()
@@ -253,54 +183,71 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewInstanceServiceClient(conn)
 
-	ramBytes, err := humanize.ParseBytes(spec.Memory)
-	if err != nil {
-		return fmt.Errorf("parsing memory bytes: %w", err)
+	var ramBytes uint64 = 0
+	if spec.Resources.Memory != nil {
+		ramBytes, err = humanize.ParseBytes(*spec.Resources.Memory)
+		if err != nil {
+			return fmt.Errorf("parsing memory bytes: %w", err)
+		}
 	}
 
-	diskBytes, err := humanize.ParseBytes(spec.Disk)
-	if err != nil {
-		return fmt.Errorf("parsing disk bytes: %w", err)
+	var diskBytes uint64 = 0
+	if spec.Resources.Disk != nil {
+		diskBytes, err = humanize.ParseBytes(*spec.Resources.Disk)
+		if err != nil {
+			return fmt.Errorf("parsing disk bytes: %w", err)
+		}
 	}
 
 	var networks []*northbound.NetworkInfo
-	for _, n := range spec.Networks {
-		networks = append(networks, &northbound.NetworkInfo{
-			NetworkIdentifier: n.Identifier,
-			MacAddress:        n.MacAddress,
-		})
-	}
 
-	createResponse, err := client.CreateInstance(ctx, &northbound.CreateInstanceRequest{
-		Id:   spec.Id,
-		Name: spec.Name,
+	createInstanceRequest := &northbound.CreateInstanceRequest{
+		Id:   pointer.DerefOrZero(spec.Id),
+		Name: pointer.DerefOrZero(spec.Name),
 		ImageInfo: &types.ImageInfo{
-			Url:    spec.ImageUrl,
-			Digest: spec.ImageHash,
+			Url:    spec.Image.Url,
+			Digest: pointer.DerefOrZero(spec.Image.Hash),
 		},
 		MachineSpec: &types.MachineSpec{
-			CpuCores:  spec.Cpu,
+			CpuCores:  pointer.DerefOrZero(spec.Resources.Cpu),
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
-		ReadonlyDisk: pointer.DerefOrZero(spec.Readonly),
+		ReadonlyDisk: pointer.DerefOrZero(spec.RootFs.Readonly),
 		SchedulingInfo: &types.SchedulingInfo{
-			Group:    spec.SchedulingGroup,
-			NodePool: spec.NodePool,
+			Group:    pointer.DerefOrZero(spec.Scheduling.SchedulingGroup),
+			NodePool: pointer.DerefOrZero(spec.Scheduling.NodePool),
 		},
-		Arch:     spec.Arch,
+		Arch:     pointer.DerefOrZero(spec.Scheduling.Arch),
 		Networks: networks,
-		Details: &northbound.CreateInstanceRequest_VmDetails{
+	}
+
+	switch spec.Kind {
+	case specs.InstanceKindVM:
+		var cloudInit *types.CloudInitData
+		if spec.VmDetails.CloudInit != nil {
+			cloudInit = &types.CloudInitData{
+				Vendor:  pointer.DerefOrZero(spec.VmDetails.CloudInit.Vendor),
+				Meta:    pointer.DerefOrZero(spec.VmDetails.CloudInit.Metadata),
+				User:    pointer.DerefOrZero(spec.VmDetails.CloudInit.User),
+				Network: pointer.DerefOrZero(spec.VmDetails.CloudInit.Network),
+			}
+		}
+
+		createInstanceRequest.Details = &northbound.CreateInstanceRequest_VmDetails{
 			VmDetails: &northbound.VmDetails{
-				CloudInit: &types.CloudInitData{
-					Vendor:  spec.CloudInit.Vendor,
-					Meta:    spec.CloudInit.Metadata,
-					User:    spec.CloudInit.User,
-					Network: spec.CloudInit.Network,
-				},
+				CloudInit: cloudInit,
 			},
-		},
-	})
+		}
+
+	case specs.InstanceKindContainer:
+		createInstanceRequest.Details = &northbound.CreateInstanceRequest_ContainerDetails{}
+
+	default:
+		return fmt.Errorf("unknown instance kind: %q", spec.Kind)
+	}
+
+	createResponse, err := client.CreateInstance(ctx, createInstanceRequest)
 	if err != nil {
 		return fmt.Errorf("calling agent to create instance: %w", err)
 	}
