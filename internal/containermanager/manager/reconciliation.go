@@ -12,6 +12,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"go.podman.io/storage"
+	"golang.org/x/sys/unix"
 )
 
 type ReconcileContainerRequest struct {
@@ -139,16 +140,57 @@ func (m *manager) ensureContainerRunning(runtime oci.Runtime, request ReconcileC
 		return fmt.Errorf("getting container state: %w", err)
 	}
 
-	_ = state
+	switch state.Status {
+	case specs.StateRunning:
+		return nil
 
-	return nil
+	case specs.StateCreated, specs.StateStopped:
+		err := runtime.Start(containerId, true)
+		if err != nil {
+			return fmt.Errorf("starting container: %w", err)
+		}
+		return nil
+
+	default:
+		return fmt.Errorf("unsupported container state: %s", state.Status)
+	}
 }
 
 func (m *manager) ensureContainerStopped(runtime oci.Runtime, request ReconcileContainerRequest) error {
-	return nil
+	containerId := request.Id.String()
+	state, err := runtime.State(containerId)
+	if err != nil {
+		return fmt.Errorf("getting container state: %w", err)
+	}
+
+	switch state.Status {
+	case specs.StateStopped, specs.StateCreated:
+		return nil
+
+	case specs.StateRunning:
+		err := runtime.Kill(containerId, unix.SIGKILL)
+		if err != nil {
+			return fmt.Errorf("starting container: %w", err)
+		}
+		return nil
+
+	default:
+		return fmt.Errorf("unsupported container state: %s", state.Status)
+	}
 }
 
 func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileContainerRequest) error {
+	err := m.ensureContainerStopped(runtime, request)
+	if err != nil {
+		return fmt.Errorf("stopping container: %w", err)
+	}
+
+	containerId := request.Id.String()
+	err = runtime.Delete(containerId)
+	if err != nil {
+		return fmt.Errorf("deleting container: %w", err)
+	}
+
 	return nil
 }
 
