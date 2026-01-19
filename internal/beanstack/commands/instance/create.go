@@ -290,11 +290,15 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		},
 		Arch:     spec.Arch,
 		Networks: networks,
-		CloudInit: &types.CloudInitData{
-			Vendor:  spec.CloudInit.Vendor,
-			Meta:    spec.CloudInit.Metadata,
-			User:    spec.CloudInit.User,
-			Network: spec.CloudInit.Network,
+		Details: &northbound.CreateInstanceRequest_VmDetails{
+			VmDetails: &northbound.VmDetails{
+				CloudInit: &types.CloudInitData{
+					Vendor:  spec.CloudInit.Vendor,
+					Meta:    spec.CloudInit.Metadata,
+					User:    spec.CloudInit.User,
+					Network: spec.CloudInit.Network,
+				},
+			},
 		},
 	})
 	if err != nil {
