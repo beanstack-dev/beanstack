@@ -55,7 +55,7 @@ stop-dev:
 down-dev: stop-dev
     sudo pkill qemu 2> /dev/null || true
     podman compose down 2> /dev/null || true
-    sudo rm /var/lib/beanstack/agent.db
+    sudo rm /var/lib/beanstack/agent.db 2> /dev/null || true
 
 grpc-generate:
     rm -rf ./api/*
