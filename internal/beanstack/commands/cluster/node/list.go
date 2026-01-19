@@ -1,4 +1,4 @@
-package agent
+package node
 
 import (
 	"beanstack/api/controlplane/northbound"
@@ -19,23 +19,23 @@ import (
 )
 
 type ListCommandOutput struct {
-	Agents []*ListCommandOutputItem `json:"agents" yaml:"agents"`
+	Nodes []*ListCommandOutputItem `json:"nodes" yaml:"nodes"`
 }
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
 
 	tw.AppendHeader(table.Row{"ID", "MACHINE ID", "ADDRESS", "NODE POOL", "ARCH", "CPU", "RAM", "DISK"})
-	for _, agent := range l.Agents {
+	for _, node := range l.Nodes {
 		tw.AppendRow(table.Row{
-			agent.Id,
-			agent.MachineId,
-			agent.Address,
-			agent.NodePool,
-			agent.Arch,
-			fmt.Sprintf("%d / %d", agent.Usage.CpuCount, agent.Resources.CpuCount),
-			fmt.Sprintf("%s / %s", humanize.Bytes(agent.Usage.RamBytes), humanize.Bytes(agent.Resources.RamBytes)),
-			fmt.Sprintf("%s / %s", humanize.Bytes(agent.Usage.DiskBytes), humanize.Bytes(agent.Resources.DiskBytes)),
+			node.Id,
+			node.MachineId,
+			node.Address,
+			node.NodePool,
+			node.Arch,
+			fmt.Sprintf("%d / %d", node.Usage.CpuCount, node.Resources.CpuCount),
+			fmt.Sprintf("%s / %s", humanize.Bytes(node.Usage.RamBytes), humanize.Bytes(node.Resources.RamBytes)),
+			fmt.Sprintf("%s / %s", humanize.Bytes(node.Usage.DiskBytes), humanize.Bytes(node.Resources.DiskBytes)),
 		})
 	}
 
@@ -86,11 +86,11 @@ var ListCommandOptions struct {
 func ListCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "list",
-		Usage: "list beanstack cluster agents",
+		Usage: "list cluster nodes",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "node-pool",
-				Usage:       "node pool of the agents to list",
+				Usage:       "filter by node pool",
 				Destination: &ListCommandOptions.NodePool,
 				Config: cli.StringConfig{
 					TrimSpace: true,
@@ -122,7 +122,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	listOutput := ListCommandOutput{
-		Agents: make([]*ListCommandOutputItem, 0),
+		Nodes: make([]*ListCommandOutputItem, 0),
 	}
 
 	for {
@@ -133,7 +133,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return fmt.Errorf("receiving northbound list worker nodes response: %w", err)
 		}
 
-		listOutput.Agents = append(listOutput.Agents, &ListCommandOutputItem{
+		listOutput.Nodes = append(listOutput.Nodes, &ListCommandOutputItem{
 			Id:        resp.NodeId,
 			MachineId: resp.MachineId,
 			Address:   resp.NodeHost,

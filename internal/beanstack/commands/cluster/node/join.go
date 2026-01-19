@@ -1,4 +1,4 @@
-package agent
+package node
 
 import (
 	"beanstack/api/controlplane/northbound"
@@ -20,11 +20,11 @@ var AddCommandOptions struct {
 func JoinCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "join",
-		Usage: "join an agent to the cluster",
+		Usage: "join a node to the cluster",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "node-pool",
-				Usage:       "node pool of the agent to join",
+				Usage:       "node pool of the node to join",
 				Destination: &AddCommandOptions.NodePool,
 				Config: cli.StringConfig{
 					TrimSpace: true,
