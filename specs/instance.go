@@ -1,0 +1,201 @@
+package specs
+
+import (
+	"fmt"
+)
+
+type InstanceKind string
+
+const (
+	InstanceKindContainer InstanceKind = "container"
+	InstanceKindVM        InstanceKind = "vm"
+)
+
+type SchedulingInfo struct {
+	NodePool        *string `yaml:"nodePool"`
+	SchedulingGroup *string `yaml:"schedulingGroup"`
+	Arch            *string `yaml:"arch"`
+}
+
+func (s SchedulingInfo) Merge(other SchedulingInfo) SchedulingInfo {
+	if other.NodePool != nil {
+		s.NodePool = other.NodePool
+	}
+
+	if other.SchedulingGroup != nil {
+		s.SchedulingGroup = other.SchedulingGroup
+	}
+
+	if other.Arch != nil {
+		s.Arch = other.Arch
+	}
+
+	return s
+}
+
+type Resources struct {
+	Cpu    *uint32 `yaml:"cpu,omitempty"`
+	Memory *string `yaml:"memory,omitempty"`
+	Disk   *string `yaml:"disk,omitempty"`
+}
+
+func (r Resources) Merge(other Resources) Resources {
+	if other.Cpu != nil {
+		r.Cpu = other.Cpu
+	}
+
+	if other.Memory != nil {
+		r.Memory = other.Memory
+	}
+
+	if other.Disk != nil {
+		r.Disk = other.Disk
+	}
+
+	return r
+}
+
+type ImageInfo struct {
+	Url  string  `yaml:"url"`
+	Hash *string `yaml:"hash,omitempty"`
+}
+
+func (i ImageInfo) Merge(other ImageInfo) ImageInfo {
+	if other.Url != "" {
+		i.Url = other.Url
+	}
+
+	if other.Hash != nil {
+		i.Hash = other.Hash
+	}
+
+	return i
+}
+
+type RootFs struct {
+	Readonly *bool `yaml:"readonly,omitempty"`
+}
+
+func (r RootFs) Merge(other RootFs) RootFs {
+	if other.Readonly != nil {
+		r.Readonly = other.Readonly
+	}
+
+	return r
+}
+
+type InstanceSpec struct {
+	Id   *string      `yaml:"id,omitempty"`
+	Name *string      `yaml:"name,omitempty"`
+	Kind InstanceKind `yaml:"kind"`
+
+	Image      ImageInfo      `yaml:"image"`
+	Scheduling SchedulingInfo `yaml:"scheduling"`
+
+	Resources Resources `yaml:"resources"`
+	RootFs    RootFs    `yaml:"rootfs"`
+
+	VmDetails        *Vmspec        `yaml:"vm,omitempty"`
+	ContainerDetails *ContainerSpec `yaml:"container,omitempty"`
+}
+
+func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
+	if other.Id != nil {
+		i.Id = other.Id
+	}
+
+	if other.Name != nil {
+		i.Name = other.Name
+	}
+
+	if other.Kind != i.Kind {
+		return i, fmt.Errorf("cannot merge instances with different kinds")
+	}
+
+	i.Image = i.Image.Merge(other.Image)
+	i.Scheduling = i.Scheduling.Merge(other.Scheduling)
+
+	i.Resources = i.Resources.Merge(other.Resources)
+	i.RootFs = i.RootFs.Merge(other.RootFs)
+
+	switch i.Kind {
+	case InstanceKindVM:
+		i.VmDetails = i.VmDetails.Merge(other.VmDetails)
+
+	case InstanceKindContainer:
+		i.ContainerDetails = i.ContainerDetails.Merge(other.ContainerDetails)
+
+	default:
+		return i, fmt.Errorf("unknown instance kind: %q", i.Kind)
+	}
+
+	return i, nil
+}
+
+type Vmspec struct {
+	CloudInit *CloudInit `yaml:"cloudInit,omitempty"`
+}
+
+func (v *Vmspec) Merge(other *Vmspec) *Vmspec {
+	if v == nil {
+		return other
+	}
+
+	if other == nil {
+		return v
+	}
+
+	v.CloudInit = v.CloudInit.Merge(other.CloudInit)
+
+	return v
+}
+
+type CloudInit struct {
+	Metadata *string `yaml:"metadata"`
+	Vendor   *string `yaml:"vendor"`
+	User     *string `yaml:"user"`
+	Network  *string `yaml:"network"`
+}
+
+func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
+	if c == nil {
+		return other
+	}
+
+	if other == nil {
+		return c
+	}
+
+	if other.Metadata != nil {
+		c.Metadata = other.Metadata
+	}
+
+	if other.Vendor != nil {
+		c.Vendor = other.Vendor
+	}
+
+	if other.User != nil {
+		c.User = other.User
+	}
+
+	if other.Network != nil {
+		c.Network = other.Network
+	}
+
+	return c
+}
+
+type ContainerSpec struct {
+}
+
+func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
+	if c == nil {
+		return other
+	}
+
+	if other == nil {
+		return c
+	}
+
+	return c
+}
