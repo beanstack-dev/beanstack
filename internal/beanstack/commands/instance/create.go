@@ -3,6 +3,7 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
+	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/output"
 	"beanstack/internal/utils/pointer"
@@ -54,6 +55,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
+	kindFlag     string
 	specFilePath string
 	flagSpec     specs.InstanceSpec
 }
@@ -64,6 +66,18 @@ func CreateCommand() *cli.Command {
 		Aliases: []string{"new"},
 		Usage:   "create a new instance",
 		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "kind",
+				Usage:       "kind of the instance to create (vm, container)",
+				Destination: &CreateCommandOptions.kindFlag,
+				OnlyOnce:    true,
+				Validator: func(s string) error {
+					if s != "vm" && s != "container" {
+						return fmt.Errorf("invalid instance kind: %q", s)
+					}
+					return nil
+				},
+			},
 			&cli.StringFlag{
 				Name:        "id",
 				Usage:       "id of the instance to create (uuid format)",
@@ -146,7 +160,7 @@ func CreateCommand() *cli.Command {
 	}
 }
 
-func createCmd(ctx context.Context, _ *cli.Command) error {
+func createCmd(ctx context.Context, cmd *cli.Command) error {
 	var spec specs.InstanceSpec
 	if CreateCommandOptions.specFilePath != "" {
 		var source io.Reader
@@ -165,6 +179,16 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		if err != nil {
 			return fmt.Errorf("decoding spec file: %w", err)
 		}
+	}
+
+	if CreateCommandOptions.kindFlag == "" && spec.Kind == "" {
+		return cliError.NewUsageError(cmd, "instance kind is required either via flag or spec file")
+	}
+
+	if CreateCommandOptions.kindFlag == "" {
+		CreateCommandOptions.flagSpec.Kind = spec.Kind
+	} else {
+		CreateCommandOptions.flagSpec.Kind = specs.InstanceKind(CreateCommandOptions.kindFlag)
 	}
 
 	spec, err := spec.Merge(CreateCommandOptions.flagSpec)
