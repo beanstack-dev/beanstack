@@ -23,7 +23,7 @@ func (s *ReconcilerServiceServer) ReconcileVm(ctx context.Context, req *cluster.
 	instanceId := uuid.MustParse(req.InstanceId)
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVM(instanceId)
+	r.ReconcileInstance(instanceId)
 
 	return &cluster.ReconcileVmResponse{}, nil
 }

@@ -109,7 +109,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	dbContext.Instances().Update(instance)
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVM(instance.GetId())
+	r.ReconcileInstance(instance.GetId())
 
 	return &northbound.CreateInstanceResponse{
 		Id: instance.GetId().String(),

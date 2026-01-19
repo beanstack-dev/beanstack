@@ -120,7 +120,7 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVM(instanceId)
+	r.ReconcileInstance(instanceId)
 
 	return &northbound.AttachVolumeResponse{}, nil
 }
@@ -157,7 +157,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 		}
 
 		r := ioc.GetDependency[reconciler.Reconciler](scope)
-		r.ReconcileVM(instanceId)
+		r.ReconcileInstance(instanceId)
 	}
 
 	return &northbound.DetachVolumeResponse{}, nil

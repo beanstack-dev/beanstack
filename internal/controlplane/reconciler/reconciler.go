@@ -25,7 +25,7 @@ const (
 )
 
 type Reconciler interface {
-	ReconcileVM(id uuid.UUID)
+	ReconcileInstance(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 }
 
@@ -118,7 +118,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 
 		instanceId := missedReconciliation.GetInstanceId()
 		go func() {
-			err := r.reconcileVm(ctx, instanceId)
+			err := r.reconcileInstance(ctx, instanceId)
 			if err != nil {
 				// TODO: proper error handling
 				logging.Logger.Errorf("reconciling vm %s failed: %v", instanceId, err)
@@ -129,7 +129,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 	return nil
 }
 
-func (r *reconciler) ReconcileVM(id uuid.UUID) {
+func (r *reconciler) ReconcileInstance(id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
@@ -140,7 +140,7 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 
 		switch mode {
 		case ModeLeader:
-			err = r.reconcileVm(context.TODO(), id)
+			err = r.reconcileInstance(context.TODO(), id)
 
 		case ModeReplica:
 			err = r.forwardReconcileCallToLeader(id)
@@ -156,7 +156,7 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
+func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error {
 	err := r.instanceLocks.TryLock(id)
 	if err != nil { // an error here means that we did not get the lock
 		// for now we just log and return, later we could queue a pending reconciliation for the instance
@@ -225,30 +225,40 @@ func (r *reconciler) reconcileVm(ctx context.Context, id uuid.UUID) error {
 
 	agentClient := agent.NewVmServiceClient(conn)
 
-	_, err = agentClient.ReconcileVm(ctx, &agent.ReconcileVmRequest{
-		State: agent.VmState_VmRunning, // TODO: set this properly from a value from the db
-		VmId:  instance.GetId().String(),
-		ImageInfo: &types.ImageInfo{
-			Url:    instance.GetImageUrl(),
-			Digest: instance.GetImageHash(),
-		},
-		MachineSpec: &types.MachineSpec{
-			CpuCores:  instance.GetCpuCount(),
-			RamBytes:  instance.GetRamBytes(),
-			DiskBytes: instance.GetDiskBytes(),
-		},
-		ReadonlyDisk: instance.GetReadonlyDisk(),
-		Networks:     networkInfos,
-		Volumes:      volumeInfos,
-		CloudInit: &types.CloudInitData{
-			Vendor:  instance.GetCloudInitVendorData(),
-			Meta:    instance.GetCloudInitMetaData(),
-			User:    instance.GetCloudInitUserData(),
-			Network: instance.GetCloudInitNetworkConfig(),
-		},
-	})
-	if err != nil {
-		return fmt.Errorf("calling agent: %w", err)
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		vmDetails := instance.GetDetails().(*repositories.VmDetails)
+
+		_, err = agentClient.ReconcileVm(ctx, &agent.ReconcileVmRequest{
+			State: agent.VmState_VmRunning, // TODO: set this properly from a value from the db
+			VmId:  instance.GetId().String(),
+			ImageInfo: &types.ImageInfo{
+				Url:    instance.GetImageUrl(),
+				Digest: instance.GetImageHash(),
+			},
+			MachineSpec: &types.MachineSpec{
+				CpuCores:  instance.GetCpuCount(),
+				RamBytes:  instance.GetRamBytes(),
+				DiskBytes: instance.GetDiskBytes(),
+			},
+			ReadonlyDisk: instance.GetReadonlyDisk(),
+			Networks:     networkInfos,
+			Volumes:      volumeInfos,
+			CloudInit: &types.CloudInitData{
+				Vendor:  vmDetails.GetCloudInitVendorData(),
+				Meta:    vmDetails.GetCloudInitMetaData(),
+				User:    vmDetails.GetCloudInitUserData(),
+				Network: vmDetails.GetCloudInitNetworkConfig(),
+			},
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent: %w", err)
+		}
+
+	case repositories.InstanceKindContainer:
+		return fmt.Errorf("containers not yet supported")
+	default:
+		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
 	err = r.updateReconciliationState(ctx, instance)
