@@ -1,0 +1,15 @@
+id: "11e1af3e-0a48-4d48-8687-028357cb7c18"
+name: "example-container"
+kind: "container"
+
+resources:
+  cpu: 2
+  memory: "2GB"
+
+scheduling:
+  arch: "x86_64"
+
+image:
+  url: "quay.io/podman/stable:latest"
+
+container:
