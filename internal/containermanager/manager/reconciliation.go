@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"os"
+	"path"
 	"path/filepath"
 
 	"github.com/google/uuid"
@@ -96,7 +97,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return fmt.Errorf("creating rootfs: %w", err)
 		}
 
-		err = createBundle(containerId, mountPoint)
+		err = createBundle(m.ociRuntimeStorageDirectory, containerId, mountPoint)
 		if err != nil {
 			return fmt.Errorf("creating bundle: %w", err)
 		}
@@ -221,8 +222,8 @@ func createRootFs(store storage.Store, containerID, imageName string) (string, s
 	return mountPoint, layer.ID, nil
 }
 
-func createBundle(containerId, rootfs string) error {
-	bundlePath := fmt.Sprintf("/run/beanstack/bundles/%s", containerId)
+func createBundle(storagePath, containerId, rootfs string) error {
+	bundlePath := path.Join(storagePath, containerId)
 	if err := os.MkdirAll(bundlePath, 0755); err != nil {
 		return err
 	}
