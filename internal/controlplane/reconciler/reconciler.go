@@ -222,14 +222,14 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-
-	agentClient := agent.NewVmServiceClient(conn)
+	defer conn.Close()
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
+		vmClient := agent.NewVmServiceClient(conn)
 		vmDetails := instance.GetDetails().(*repositories.VmDetails)
 
-		_, err = agentClient.ReconcileVm(ctx, &agent.ReconcileVmRequest{
+		createVmRequest := &agent.ReconcileVmRequest{
 			State: agent.VmState_VmRunning, // TODO: set this properly from a value from the db
 			VmId:  instance.GetId().String(),
 			ImageInfo: &types.ImageInfo{
@@ -250,12 +250,37 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 				User:    vmDetails.GetCloudInitUserData(),
 				Network: vmDetails.GetCloudInitNetworkConfig(),
 			},
-		})
+		}
+
+		_, err = vmClient.ReconcileVm(ctx, createVmRequest)
 		if err != nil {
 			return fmt.Errorf("calling agent: %w", err)
 		}
 
 	case repositories.InstanceKindContainer:
+		containerClient := agent.NewContainerServiceClient(conn)
+		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
+		_ = containerDetails
+
+		createContainerRequest := &agent.ReconcileContainerRequest{
+			State:       agent.ContainerState_ContainerRunning,
+			ContainerId: instance.GetId().String(),
+			Image:       instance.GetImageUrl(),
+			ContainerSpec: &types.ContainerSpec{
+				CpuQuotaUs:       0,
+				CpuPeriodUs:      0,
+				MemoryLimitBytes: 0,
+			},
+			ReadonlyRoot: false,
+			Networks:     nil,
+			Volumes:      nil,
+		}
+
+		_, err = containerClient.ReconcileContainer(ctx, createContainerRequest)
+		if err != nil {
+			return fmt.Errorf("calling agent: %w", err)
+		}
+
 		return fmt.Errorf("containers not yet supported")
 	default:
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
