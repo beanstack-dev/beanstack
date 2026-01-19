@@ -35,6 +35,20 @@ type VmDetails struct {
 	CloudInitNetworkConfig string `json:"cloudInitNetworkConfig"`
 }
 
+func NewVmDetails(
+	cloudInitMetaData string,
+	cloudInitVendorData string,
+	cloudInitUserData string,
+	cloudInitNetworkConfig string,
+) *VmDetails {
+	return &VmDetails{
+		CloudInitMetaData:      cloudInitMetaData,
+		CloudInitVendorData:    cloudInitVendorData,
+		CloudInitUserData:      cloudInitUserData,
+		CloudInitNetworkConfig: cloudInitNetworkConfig,
+	}
+}
+
 func (d *VmDetails) IsDirty() bool {
 	return false
 }

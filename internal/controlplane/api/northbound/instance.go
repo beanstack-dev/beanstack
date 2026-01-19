@@ -172,10 +172,12 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetDiskBytes(),
 		req.GetReadonlyDisk(),
 		networkIds,
-		req.GetCloudInit().Meta,
-		req.GetCloudInit().Vendor,
-		req.GetCloudInit().User,
-		req.GetCloudInit().Network,
+		repositories.NewVmDetails(
+			req.GetCloudInit().Meta,
+			req.GetCloudInit().Vendor,
+			req.GetCloudInit().User,
+			req.GetCloudInit().Network,
+		),
 	)
 	dbContext.Instances().Insert(instance)
 
