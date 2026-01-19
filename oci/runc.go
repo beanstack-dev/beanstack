@@ -44,8 +44,17 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 	return result, nil
 }
 
-func (c *RuncRuntime) Create(id string, bundlePath string) error {
-	cmd := exec.Command(c.executablePath, "create", fmt.Sprintf("--bundle=%s", bundlePath), id)
+func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) error {
+	args := []string{"create"}
+
+	if opts != nil && opts.ConsoleSocket != "" {
+		args = append(args, fmt.Sprintf("--console-socket=%s", opts.ConsoleSocket))
+	}
+
+	args = append(args, fmt.Sprintf("--bundle=%s", bundlePath))
+	args = append(args, id)
+
+	cmd := exec.Command(c.executablePath, args...)
 	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("creating container %s: %w", id, err)
