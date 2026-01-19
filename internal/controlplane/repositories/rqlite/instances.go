@@ -426,7 +426,7 @@ func (r *InstanceRepository) Delete(instance *repositories.Instance) {
 }
 
 func (r *InstanceRepository) CreateDeleteStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
-	s := sqlbuilder.DeleteFrom("isntances")
+	s := sqlbuilder.DeleteFrom("instances")
 	s.Where(s.Equal("id", instance.GetId()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
