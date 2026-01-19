@@ -1,12 +1,21 @@
 package repositories
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
+	"reflect"
 
 	"github.com/google/uuid"
+)
+
+type InstanceKind string
+
+const (
+	InstanceKindVm        InstanceKind = "vm"
+	InstanceKindContainer InstanceKind = "container"
 )
 
 type InstanceChange int
@@ -15,9 +24,49 @@ const (
 	InstanceReservationStatusChange InstanceChange = iota
 )
 
+type InstanceDetails interface {
+	IsDirty() bool
+}
+
+type VmDetails struct {
+	CloudInitMetaData      string `json:"cloudInitMetaData"`
+	CloudInitVendorData    string `json:"cloudInitVendorData"`
+	CloudInitUserData      string `json:"cloudInitUserData"`
+	CloudInitNetworkConfig string `json:"cloudInitNetworkConfig"`
+}
+
+func (d *VmDetails) IsDirty() bool {
+	return false
+}
+
+func (d *VmDetails) GetCloudInitMetaData() string {
+	return d.CloudInitMetaData
+}
+
+func (d *VmDetails) GetCloudInitVendorData() string {
+	return d.CloudInitVendorData
+}
+
+func (d *VmDetails) GetCloudInitUserData() string {
+	return d.CloudInitUserData
+}
+
+func (d *VmDetails) GetCloudInitNetworkConfig() string {
+	return d.CloudInitNetworkConfig
+}
+
+type ContainerDetails struct {
+}
+
+func (d *ContainerDetails) IsDirty() bool {
+	return false
+}
+
 type Instance struct {
 	Base
 	change.List[InstanceChange]
+
+	kind InstanceKind
 
 	name string
 
@@ -37,10 +86,7 @@ type Instance struct {
 
 	readonlyDisk bool
 
-	cloudInitMetaData      string
-	cloudInitVendorData    string
-	cloudInitUserData      string
-	cloudInitNetworkConfig string
+	details InstanceDetails
 
 	networkOrder []uuid.UUID
 }
@@ -59,31 +105,36 @@ func NewInstance(
 	diskBytes uint64,
 	readonlyDisk bool,
 	networkOrder []uuid.UUID,
-	cloudInitMetaData string,
-	cloudInitVendorData string,
-	cloudInitUserData string,
-	cloudInitNetworkConfig string,
+	details InstanceDetails,
 ) *Instance {
+	var kind InstanceKind
+	switch details.(type) {
+	case *VmDetails:
+		kind = InstanceKindVm
+	case *ContainerDetails:
+		kind = InstanceKindContainer
+	default:
+		logging.Logger.Panicf("unsupported instance details: %q", reflect.TypeOf(details).Name())
+	}
+
 	return &Instance{
-		Base:                   NewBaseWithId(id),
-		List:                   change.NewChanges[InstanceChange](),
-		name:                   name,
-		nodeId:                 nodeId,
-		reservationStatus:      "pending",
-		imageUrl:               imageUrl,
-		imageHash:              imageHash,
-		nodePool:               nodePool,
-		arch:                   arch,
-		schedulingGroup:        schedulingGroup,
-		cpuCount:               cpuCount,
-		ramBytes:               ramBytes,
-		diskBytes:              diskBytes,
-		readonlyDisk:           readonlyDisk,
-		networkOrder:           networkOrder,
-		cloudInitMetaData:      cloudInitMetaData,
-		cloudInitVendorData:    cloudInitVendorData,
-		cloudInitUserData:      cloudInitUserData,
-		cloudInitNetworkConfig: cloudInitNetworkConfig,
+		Base:              NewBaseWithId(id),
+		List:              change.NewChanges[InstanceChange](),
+		kind:              kind,
+		name:              name,
+		nodeId:            nodeId,
+		reservationStatus: "pending",
+		imageUrl:          imageUrl,
+		imageHash:         imageHash,
+		nodePool:          nodePool,
+		arch:              arch,
+		schedulingGroup:   schedulingGroup,
+		cpuCount:          cpuCount,
+		ramBytes:          ramBytes,
+		diskBytes:         diskBytes,
+		readonlyDisk:      readonlyDisk,
+		networkOrder:      networkOrder,
+		details:           details,
 	}
 }
 
@@ -101,32 +152,37 @@ func NewInstanceFromDb(
 	diskBytes uint64,
 	readonlyDisk bool,
 	networkOrder []uuid.UUID,
-	cloudInitMetaData string,
-	cloudInitVendorData string,
-	cloudInitUserData string,
-	cloudInitNetworkConfig string,
+	details InstanceDetails,
 	base Base,
 ) *Instance {
+	var kind InstanceKind
+	switch details.(type) {
+	case *VmDetails:
+		kind = InstanceKindVm
+	case *ContainerDetails:
+		kind = InstanceKindContainer
+	default:
+		logging.Logger.Panicf("unsupported instance details: %q", reflect.TypeOf(details).Name())
+	}
+
 	return &Instance{
-		Base:                   base,
-		List:                   change.NewChanges[InstanceChange](),
-		name:                   name,
-		nodeId:                 nodeId,
-		reservationStatus:      reservationStatus,
-		imageUrl:               imageUrl,
-		imageHash:              imageHash,
-		nodePool:               nodePool,
-		arch:                   arch,
-		schedulingGroup:        schedulingGroup,
-		cpuCount:               cpuCount,
-		ramBytes:               ramBytes,
-		diskBytes:              diskBytes,
-		readonlyDisk:           readonlyDisk,
-		networkOrder:           networkOrder,
-		cloudInitMetaData:      cloudInitMetaData,
-		cloudInitVendorData:    cloudInitVendorData,
-		cloudInitUserData:      cloudInitUserData,
-		cloudInitNetworkConfig: cloudInitNetworkConfig,
+		Base:              base,
+		List:              change.NewChanges[InstanceChange](),
+		kind:              kind,
+		name:              name,
+		nodeId:            nodeId,
+		reservationStatus: reservationStatus,
+		imageUrl:          imageUrl,
+		imageHash:         imageHash,
+		nodePool:          nodePool,
+		arch:              arch,
+		schedulingGroup:   schedulingGroup,
+		cpuCount:          cpuCount,
+		ramBytes:          ramBytes,
+		diskBytes:         diskBytes,
+		readonlyDisk:      readonlyDisk,
+		networkOrder:      networkOrder,
+		details:           details,
 	}
 }
 
@@ -191,20 +247,12 @@ func (i *Instance) GetNetworkOrder() []uuid.UUID {
 	return i.networkOrder
 }
 
-func (i *Instance) GetCloudInitMetaData() string {
-	return i.cloudInitMetaData
+func (i *Instance) GetKind() InstanceKind {
+	return i.kind
 }
 
-func (i *Instance) GetCloudInitVendorData() string {
-	return i.cloudInitVendorData
-}
-
-func (i *Instance) GetCloudInitUserData() string {
-	return i.cloudInitUserData
-}
-
-func (i *Instance) GetCloudInitNetworkConfig() string {
-	return i.cloudInitNetworkConfig
+func (i *Instance) GetDetails() InstanceDetails {
+	return i.details
 }
 
 type InstanceFilter struct {

@@ -4,6 +4,8 @@ create table instances(
     id text primary key,
     version int not null,
 
+    kind text not null,
+
     name text not null,
 
     node_id text not null,
@@ -24,10 +26,7 @@ create table instances(
 
     network_order text not null,
 
-    cloud_init_meta_data text not null,
-    cloud_init_vendor_data text not null,
-    cloud_init_user_data text not null,
-    cloud_init_network_config text not null,
+    details text not null,
 
     foreign key (node_id) references nodes (id),
     unique (name)
