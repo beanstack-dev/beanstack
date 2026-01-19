@@ -147,10 +147,15 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return fmt.Errorf("creating container: %w", err)
 		}
 
-		fd := <-receiveChannel
-		err = StoreFdInSystemd(fmt.Sprintf("pty-%s", containerId), int(fd.Fd()))
-		if err != nil {
-			return fmt.Errorf("storing tty fd in systemd: %w", err)
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+
+		case fd := <-receiveChannel:
+			err = StoreFdInSystemd(fmt.Sprintf("pty-%s", containerId), int(fd.Fd()))
+			if err != nil {
+				return fmt.Errorf("storing tty fd in systemd: %w", err)
+			}
 		}
 	}
 
