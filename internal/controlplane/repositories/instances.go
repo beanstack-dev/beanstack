@@ -72,6 +72,10 @@ func (d *VmDetails) GetCloudInitNetworkConfig() string {
 type ContainerDetails struct {
 }
 
+func NewContainerDetails() *ContainerDetails {
+	return &ContainerDetails{}
+}
+
 func (d *ContainerDetails) IsDirty() bool {
 	return false
 }

@@ -90,8 +90,18 @@ message CreateInstanceRequest {
   SchedulingInfo scheduling_info = 5;
   string arch = 6;
   repeated NetworkInfo networks = 7;
-  CloudInitData cloud_init = 8;
-  string name = 9;
+  string name = 8;
+  oneof details{
+    VmDetails vm_details = 9;
+    ContainerDetails container_details = 10;
+  }
+}
+
+message VmDetails {
+  CloudInitData cloud_init = 1;
+}
+
+message ContainerDetails {
 }
 
 message NetworkInfo {

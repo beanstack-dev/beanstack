@@ -158,6 +158,23 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		return fmt.Errorf("parsing id and name: %w", err)
 	}
 
+	var details repositories.InstanceDetails
+	switch d := req.GetDetails().(type) {
+	case *northbound.CreateInstanceRequest_VmDetails:
+		details = repositories.NewVmDetails(
+			d.VmDetails.GetCloudInit().Meta,
+			d.VmDetails.GetCloudInit().Vendor,
+			d.VmDetails.GetCloudInit().User,
+			d.VmDetails.GetCloudInit().Network,
+		)
+
+	case *northbound.CreateInstanceRequest_ContainerDetails:
+		details = repositories.NewContainerDetails()
+
+	default:
+		return fmt.Errorf("unsupported instance details type: %T", req.GetDetails())
+	}
+
 	instance := repositories.NewInstance(
 		id,
 		name,
@@ -172,12 +189,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetDiskBytes(),
 		req.GetReadonlyDisk(),
 		networkIds,
-		repositories.NewVmDetails(
-			req.GetCloudInit().Meta,
-			req.GetCloudInit().Vendor,
-			req.GetCloudInit().User,
-			req.GetCloudInit().Network,
-		),
+		details,
 	)
 	dbContext.Instances().Insert(instance)
 
