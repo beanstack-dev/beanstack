@@ -230,6 +230,7 @@ func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest,
 		err = stream.Send(&northbound.ListInstanceResponse{
 			InstanceId: instance.GetId().String(),
 			Name:       instance.GetName(),
+			Kind:       string(instance.GetKind()),
 		})
 		if err != nil {
 			return fmt.Errorf("sending instance: %w", err)

@@ -119,6 +119,7 @@ message ListInstanceRequest {
 message ListInstanceResponse {
   string instance_id = 1;
   string name = 2;
+  string kind = 3;
 }
 
 message DeleteInstanceRequest {
