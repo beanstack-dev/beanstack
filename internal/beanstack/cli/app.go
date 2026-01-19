@@ -3,9 +3,11 @@ package cli
 import (
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/commands/cluster"
+	"beanstack/internal/beanstack/commands/container"
 	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/commands/network"
 	"beanstack/internal/beanstack/commands/profile"
+	"beanstack/internal/beanstack/commands/vm"
 	"fmt"
 
 	"github.com/urfave/cli/v3"
@@ -58,6 +60,8 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 			cluster.Command(),
 			network.Command(),
 			instance.Command(),
+			vm.Command(),
+			container.Command(),
 		},
 	}
 }
