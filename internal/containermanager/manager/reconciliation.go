@@ -11,7 +11,6 @@ import (
 	"os"
 	"path"
 	"path/filepath"
-	"time"
 
 	"github.com/google/uuid"
 	"github.com/opencontainers/runtime-spec/specs-go"
@@ -120,41 +119,43 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return fmt.Errorf("creating bundle: %w", err)
 		}
 
-		logging.Logger.Infof("Creating tty listener for container: %v", request.Id)
-		socketPath := filepath.Join("/tmp", fmt.Sprintf("beanstack-%s-receive-tty.sock", containerId))
-		_ = os.Remove(socketPath)
-		ttyListener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
-		if err != nil {
-			return fmt.Errorf("creating tty listener: %w", err)
-		}
-		defer ttyListener.Close()
-
-		logging.Logger.Infof("Setting deadline for tty listener: %v", request.Id)
-		err = ttyListener.SetDeadline(time.Now().Add(5 * time.Second))
-		if err != nil {
-			return fmt.Errorf("setting tty listener deadline: %w", err)
-		}
-
-		logging.Logger.Infof("Starting go routine for tty connection: %v", request.Id)
-		receiveChannel := make(chan *os.File)
-		go func() {
-			logging.Logger.Infof("Waiting for tty connection: %v", request.Id)
-			conn, err := ttyListener.Accept()
+		/*
+			logging.Logger.Infof("Creating tty listener for container: %v", request.Id)
+			socketPath := filepath.Join("/tmp", fmt.Sprintf("beanstack-%s-receive-tty.sock", containerId))
+			_ = os.Remove(socketPath)
+			ttyListener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
 			if err != nil {
-				logging.Logger.Errorf("failed accepting tty connection: %v", err)
-				return
+				return fmt.Errorf("creating tty listener: %w", err)
 			}
-			defer conn.Close()
+			defer ttyListener.Close()
 
-			fd, err := recvFD(conn.(*net.UnixConn))
+			logging.Logger.Infof("Setting deadline for tty listener: %v", request.Id)
+			err = ttyListener.SetDeadline(time.Now().Add(5 * time.Second))
 			if err != nil {
-				logging.Logger.Errorf("failed receiving tty fd: %v", err)
-				return
+				return fmt.Errorf("setting tty listener deadline: %w", err)
 			}
 
-			logging.Logger.Infof("Received tty fd: %v", request.Id)
-			receiveChannel <- fd
-		}()
+			logging.Logger.Infof("Starting go routine for tty connection: %v", request.Id)
+			receiveChannel := make(chan *os.File)
+			go func() {
+				logging.Logger.Infof("Waiting for tty connection: %v", request.Id)
+				conn, err := ttyListener.Accept()
+				if err != nil {
+					logging.Logger.Errorf("failed accepting tty connection: %v", err)
+					return
+				}
+				defer conn.Close()
+
+				fd, err := recvFD(conn.(*net.UnixConn))
+				if err != nil {
+					logging.Logger.Errorf("failed receiving tty fd: %v", err)
+					return
+				}
+
+				logging.Logger.Infof("Received tty fd: %v", request.Id)
+				receiveChannel <- fd
+			}()
+		*/
 
 		logging.Logger.Infof("Creating container: %v", request.Id)
 		err = runtime.Create(containerId, request.Image, &oci.CreateOpts{
@@ -164,7 +165,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return fmt.Errorf("creating container: %w", err)
 		}
 
-		logging.Logger.Infof("Waiting for tty fd: %v", request.Id)
+		/*logging.Logger.Infof("Waiting for tty fd: %v", request.Id)
 		select {
 		case <-ctx.Done():
 			logging.Logger.Infof("Context cancelled: %v", request.Id)
@@ -176,6 +177,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 				return fmt.Errorf("storing tty fd in systemd: %w", err)
 			}
 		}
+		*/
 	}
 
 	switch request.State {
