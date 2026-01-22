@@ -37,8 +37,8 @@ var Instance Manager
 
 func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 	storeOpts := storage.StoreOptions{
-		GraphRoot: config.OciImageStorageDirectory,
-		RunRoot:   config.OciRuntimeStorageDirectory,
+		GraphRoot: config.OciImageStorageDirectory + "/graph",
+		RunRoot:   config.OciImageStorageDirectory + "/run",
 	}
 
 	store, err := storage.GetStore(storeOpts)

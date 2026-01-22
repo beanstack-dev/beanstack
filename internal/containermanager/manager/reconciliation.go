@@ -11,6 +11,7 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/opencontainers/runtime-spec/specs-go"
@@ -82,6 +83,8 @@ func (m *manager) startReconciliation(request ReconcileContainerRequest) {
 }
 
 func (m *manager) runReconciliation(ctx context.Context, request ReconcileContainerRequest) error {
+	logging.Logger.Infof("Reconciling container: %v", request.Id)
+
 	// check if container exists
 	runtime := oci.NewRuncRuntime(m.ociRuntimeExecutable)
 	containerId := request.Id.String()
@@ -90,6 +93,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 	exists := err == nil // we assume it does not exist if our call to state fails
 
 	if !exists {
+		logging.Logger.Infof("Container does not exist, creating it: %v", request.Id)
 		if request.State == types.ContainerStateDeleted {
 			err := m.sdNotifier.Notify("FDSTOREREMOVE=1", fmt.Sprintf("FDNAME=pty-%s", containerId))
 			if err != nil {
@@ -104,17 +108,20 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return nil
 		}
 
+		logging.Logger.Infof("storage directory: %s", m.ociRuntimeStorageDirectory)
 		mountPoint, _, err := createRootFs(m.ociStore, containerId, request.Image)
 		if err != nil {
 			return fmt.Errorf("creating rootfs: %w", err)
 		}
 
+		logging.Logger.Infof("Creating bundle for container: %v", request.Id)
 		err = createBundle(m.ociRuntimeStorageDirectory, containerId, mountPoint)
 		if err != nil {
 			return fmt.Errorf("creating bundle: %w", err)
 		}
 
-		socketPath := filepath.Join("/tmp/beanstack", fmt.Sprintf("%s-receive-tty.sock", containerId))
+		logging.Logger.Infof("Creating tty listener for container: %v", request.Id)
+		socketPath := filepath.Join("/tmp", fmt.Sprintf("beanstack-%s-receive-tty.sock", containerId))
 		_ = os.Remove(socketPath)
 		ttyListener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
 		if err != nil {
@@ -122,8 +129,16 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		}
 		defer ttyListener.Close()
 
+		logging.Logger.Infof("Setting deadline for tty listener: %v", request.Id)
+		err = ttyListener.SetDeadline(time.Now().Add(5 * time.Second))
+		if err != nil {
+			return fmt.Errorf("setting tty listener deadline: %w", err)
+		}
+
+		logging.Logger.Infof("Starting go routine for tty connection: %v", request.Id)
 		receiveChannel := make(chan *os.File)
 		go func() {
+			logging.Logger.Infof("Waiting for tty connection: %v", request.Id)
 			conn, err := ttyListener.Accept()
 			if err != nil {
 				logging.Logger.Errorf("failed accepting tty connection: %v", err)
@@ -137,9 +152,11 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 				return
 			}
 
+			logging.Logger.Infof("Received tty fd: %v", request.Id)
 			receiveChannel <- fd
 		}()
 
+		logging.Logger.Infof("Creating container: %v", request.Id)
 		err = runtime.Create(containerId, request.Image, &oci.CreateOpts{
 			ConsoleSocket: "",
 		})
@@ -147,8 +164,10 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 			return fmt.Errorf("creating container: %w", err)
 		}
 
+		logging.Logger.Infof("Waiting for tty fd: %v", request.Id)
 		select {
 		case <-ctx.Done():
+			logging.Logger.Infof("Context cancelled: %v", request.Id)
 			return ctx.Err()
 
 		case fd := <-receiveChannel:
@@ -300,11 +319,13 @@ func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileC
 }
 
 func createRootFs(store storage.Store, containerID, imageName string) (string, string, error) {
+	logging.Logger.Infof("Creating rootfs for container: %v, image: %s", containerID, imageName)
 	img, err := store.Image(imageName)
 	if err != nil {
-		return "", "", err
+		return "", "", fmt.Errorf("getting image %s from store: %w", imageName, err)
 	}
 
+	logging.Logger.Infof("Creating editable layer for container: %v", containerID)
 	layer, err := store.CreateLayer(
 		containerID,
 		img.TopLayer,
@@ -317,11 +338,13 @@ func createRootFs(store storage.Store, containerID, imageName string) (string, s
 		return "", "", fmt.Errorf("creating editable layer: %w", err)
 	}
 
+	logging.Logger.Infof("Mounting layer for container: %v", containerID)
 	mountPoint, err := store.Mount(layer.ID, "")
 	if err != nil {
 		return "", "", fmt.Errorf("creating mount point: %w", err)
 	}
 
+	logging.Logger.Infof("Created rootfs for container: %v, image: %s", containerID, imageName)
 	// we don't do anything with the layerid yet, but we need to unmount it if we delete the container and delete it via the store
 	return mountPoint, layer.ID, nil
 }

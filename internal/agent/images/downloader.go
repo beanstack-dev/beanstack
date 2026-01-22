@@ -271,26 +271,31 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		panic(fmt.Errorf("getting default policy: %w", err))
 	}
 
+	logging.Logger.Infof("Downloading image %s", d.url)
 	policyContext, err := signature.NewPolicyContext(defaultPolicy)
 	if err != nil {
 		panic(fmt.Errorf("creating policy context: %w", err))
 	}
 
+	logging.Logger.Infof("Downloading image %s", d.url)
 	srcRef, err := alltransports.ParseImageName("docker://" + d.url)
 	if err != nil {
 		panic(fmt.Errorf("parsing image name: %w", err))
 	}
 
+	logging.Logger.Infof("Downloading image %s", d.url)
 	destRef, err := imageStorage.Transport.ParseStoreReference(imageDownloader.ociStore, d.url)
 	if err != nil {
 		panic(fmt.Errorf("parsing storage reference: %w", err))
 	}
 
+	logging.Logger.Infof("Downloading image %s, dest: %s, src: %s", d.url, destRef.StringWithinTransport(), srcRef.StringWithinTransport())
 	_, err = copy.Image(context.TODO(), policyContext, destRef, srcRef, &copy.Options{})
 	if err != nil {
 		panic(fmt.Errorf("downloading oci image: %w", err))
 	}
 
+	logging.Logger.Infof("Downloaded image %s", d.url)
 	return nil
 }
 
