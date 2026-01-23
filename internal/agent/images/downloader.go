@@ -294,7 +294,6 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 	if err != nil {
 		panic(fmt.Errorf("downloading oci image: %w", err))
 	}
-
 	logging.Logger.Infof("Downloaded image %s", d.url)
 	return nil
 }

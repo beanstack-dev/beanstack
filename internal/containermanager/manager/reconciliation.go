@@ -14,7 +14,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opencontainers/runtime-spec/specs-go"
-	"go.podman.io/storage"
 	"golang.org/x/sys/unix"
 )
 
@@ -108,13 +107,13 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		}
 
 		logging.Logger.Infof("storage directory: %s", m.ociRuntimeStorageDirectory)
-		mountPoint, _, err := createRootFs(m.ociStore, containerId, request.Image, true)
+		mountPoint, _, err := m.createRootFs(containerId, request.Image, true)
 		if err != nil {
 			return fmt.Errorf("creating rootfs: %w", err)
 		}
 
 		logging.Logger.Infof("Creating bundle for container: %v", request.Id)
-		err = createBundle(m.ociRuntimeStorageDirectory, containerId, mountPoint)
+		err = m.createBundle(containerId, mountPoint)
 		if err != nil {
 			return fmt.Errorf("creating bundle: %w", err)
 		}
@@ -320,15 +319,15 @@ func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileC
 	return nil
 }
 
-func createRootFs(store storage.Store, containerID, imageName string, editable bool) (string, string, error) {
+func (m *manager) createRootFs(containerID, imageName string, editable bool) (string, string, error) {
 	logging.Logger.Infof("Creating rootfs for container: %v, image: %s", containerID, imageName)
-	img, err := store.Image(imageName)
+	img, err := m.ociStore.Image(imageName)
 	if err != nil {
 		return "", "", fmt.Errorf("getting image %s from store: %w", imageName, err)
 	}
 
 	logging.Logger.Infof("Creating editable layer for container: %v", containerID)
-	layer, err := store.CreateLayer(
+	layer, err := m.ociStore.CreateLayer(
 		containerID,
 		img.TopLayer,
 		nil,
@@ -341,7 +340,7 @@ func createRootFs(store storage.Store, containerID, imageName string, editable b
 	}
 
 	logging.Logger.Infof("Mounting layer for container: %v", containerID)
-	mountPoint, err := store.Mount(layer.ID, "")
+	mountPoint, err := m.ociStore.Mount(layer.ID, "")
 	if err != nil {
 		return "", "", fmt.Errorf("creating mount point: %w", err)
 	}
@@ -351,8 +350,8 @@ func createRootFs(store storage.Store, containerID, imageName string, editable b
 	return mountPoint, layer.ID, nil
 }
 
-func createBundle(storagePath, containerId, rootfs string) error {
-	bundlePath := path.Join(storagePath, containerId)
+func (m *manager) createBundle(containerId string, rootfs string) error {
+	bundlePath := path.Join(m.ociRuntimeStorageDirectory, containerId)
 	if err := os.MkdirAll(bundlePath, 0755); err != nil {
 		return err
 	}
