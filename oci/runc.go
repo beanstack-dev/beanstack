@@ -36,6 +36,10 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 		return result, fmt.Errorf("getting container %s state: %s: %w", id, stderr.String(), err)
 	}
 
+	if cmd.Err != nil {
+		return result, fmt.Errorf("getting container %s state: %s: %s", id, stderr.String(), cmd.Err.Error())
+	}
+
 	err = json.Unmarshal(stdout.Bytes(), &result)
 	if err != nil {
 		return result, fmt.Errorf("deserializing container %s state: %w", id, err)
@@ -60,6 +64,10 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 		return fmt.Errorf("creating container %s: %w", id, err)
 	}
 
+	if cmd.Err != nil {
+		return fmt.Errorf("creating container %s: %s", id, cmd.Err.Error())
+	}
+
 	return nil
 }
 
@@ -75,6 +83,10 @@ func (c *RuncRuntime) Start(id string, detached bool) error {
 		return fmt.Errorf("starting container %s: %w", id, err)
 	}
 
+	if cmd.Err != nil {
+		return fmt.Errorf("starting container %s: %s", id, cmd.Err.Error())
+	}
+
 	return nil
 }
 
@@ -85,6 +97,10 @@ func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
 		return fmt.Errorf("killing container %s, %w", id, err)
 	}
 
+	if cmd.Err != nil {
+		return fmt.Errorf("killing container %s: %s", id, cmd.Err.Error())
+	}
+
 	return nil
 }
 
@@ -93,6 +109,10 @@ func (c *RuncRuntime) Delete(id string) error {
 	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("deleting container %s: %w", id, err)
+	}
+
+	if cmd.Err != nil {
+		return fmt.Errorf("deleting container %s: %s", id, cmd.Err.Error())
 	}
 
 	return nil

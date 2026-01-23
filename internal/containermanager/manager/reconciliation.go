@@ -14,6 +14,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/opencontainers/runtime-spec/specs-go"
+	imageStorage "go.podman.io/image/v5/storage"
 	"golang.org/x/sys/unix"
 )
 
@@ -90,6 +91,8 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 	_, err := runtime.State(containerId)
 	exists := err == nil // we assume it does not exist if our call to state fails
 
+	logging.Logger.Infof("Container exists: %v", exists)
+
 	if !exists {
 		logging.Logger.Infof("Container does not exist, creating it: %v", request.Id)
 		if request.State == types.ContainerStateDeleted {
@@ -113,7 +116,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		}
 
 		logging.Logger.Infof("Creating bundle for container: %v", request.Id)
-		err = m.createBundle(containerId, mountPoint)
+		err = m.createBundle(containerId, mountPoint, request.Image)
 		if err != nil {
 			return fmt.Errorf("creating bundle: %w", err)
 		}
@@ -157,12 +160,12 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		*/
 
 		logging.Logger.Infof("Creating container: %v", request.Id)
-		err = runtime.Create(containerId, request.Image, &oci.CreateOpts{
-			ConsoleSocket: "",
-		})
+		err = runtime.Create(containerId, path.Join(m.ociRuntimeStorageDirectory, containerId), nil)
 		if err != nil {
 			return fmt.Errorf("creating container: %w", err)
 		}
+
+		logging.Logger.Infof("Container created: %v", request.Id)
 
 		/*logging.Logger.Infof("Waiting for tty fd: %v", request.Id)
 		select {
@@ -179,6 +182,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		*/
 	}
 
+	logging.Logger.Infof("Reconciling: %v", request.Id)
 	switch request.State {
 	case types.ContainerStateRunning:
 		err := m.ensureContainerRunning(runtime, request)
@@ -202,6 +206,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		return fmt.Errorf("unsupported state: %s", request.State)
 	}
 
+	logging.Logger.Infof("Reconciled: %v", request.Id)
 	return nil
 }
 
@@ -265,15 +270,20 @@ func (m *manager) ensureContainerRunning(runtime oci.Runtime, request ReconcileC
 		return fmt.Errorf("getting container state: %w", err)
 	}
 
+	logging.Logger.Infof("Container state: %+v", state)
+
 	switch state.Status {
 	case specs.StateRunning:
+		logging.Logger.Infof("Container already running: %v", request.Id)
 		return nil
 
 	case specs.StateCreated, specs.StateStopped:
+		logging.Logger.Infof("Starting container: %v", request.Id)
 		err := runtime.Start(containerId, true)
 		if err != nil {
 			return fmt.Errorf("starting container: %w", err)
 		}
+
 		return nil
 
 	default:
@@ -350,7 +360,24 @@ func (m *manager) createRootFs(containerID, imageName string, editable bool) (st
 	return mountPoint, layer.ID, nil
 }
 
-func (m *manager) createBundle(containerId string, rootfs string) error {
+func (m *manager) createBundle(containerId string, rootfs string, imageName string) error {
+	imageRef, err := imageStorage.Transport.ParseStoreReference(m.ociStore, imageName)
+	if err != nil {
+		panic(fmt.Errorf("parsing storage reference: %w", err))
+	}
+
+	image, err := imageRef.NewImage(context.TODO(), nil)
+	if err != nil {
+		panic(fmt.Errorf("reading image: %w", err))
+	}
+
+	cfg, err := image.OCIConfig(context.TODO())
+	if err != nil {
+		return fmt.Errorf("reading image config: %w", err)
+	}
+
+	fmt.Printf("cfg: %+v\n", cfg)
+
 	bundlePath := path.Join(m.ociRuntimeStorageDirectory, containerId)
 	if err := os.MkdirAll(bundlePath, 0755); err != nil {
 		return err
@@ -365,11 +392,9 @@ func (m *manager) createBundle(containerId string, rootfs string) error {
 		},
 
 		Process: &specs.Process{
-			Args: []string{"sleep", "infinity"},
-			Cwd:  "/",
-			Env: []string{
-				"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-			},
+			Args: cfg.Config.Entrypoint,
+			Cwd:  cfg.Config.WorkingDir,
+			Env:  cfg.Config.Env,
 		},
 
 		Linux: &specs.Linux{
