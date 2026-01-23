@@ -108,7 +108,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		}
 
 		logging.Logger.Infof("storage directory: %s", m.ociRuntimeStorageDirectory)
-		mountPoint, _, err := createRootFs(m.ociStore, containerId, request.Image)
+		mountPoint, _, err := createRootFs(m.ociStore, containerId, request.Image, true)
 		if err != nil {
 			return fmt.Errorf("creating rootfs: %w", err)
 		}
@@ -320,7 +320,7 @@ func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileC
 	return nil
 }
 
-func createRootFs(store storage.Store, containerID, imageName string) (string, string, error) {
+func createRootFs(store storage.Store, containerID, imageName string, editable bool) (string, string, error) {
 	logging.Logger.Infof("Creating rootfs for container: %v, image: %s", containerID, imageName)
 	img, err := store.Image(imageName)
 	if err != nil {
@@ -333,7 +333,7 @@ func createRootFs(store storage.Store, containerID, imageName string) (string, s
 		img.TopLayer,
 		nil,
 		"",
-		false,
+		editable,
 		nil,
 	)
 	if err != nil {
