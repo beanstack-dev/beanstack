@@ -406,6 +406,12 @@ func Untar(dst string, r io.Reader) error {
 				}
 			}
 
+		case tar.TypeSymlink:
+			err := os.Symlink(header.Linkname, target)
+			if err != nil {
+				return err
+			}
+
 		// if it's a file create it
 		case tar.TypeReg:
 			f, err := os.OpenFile(target, os.O_CREATE|os.O_RDWR, os.FileMode(header.Mode))
@@ -421,6 +427,15 @@ func Untar(dst string, r io.Reader) error {
 			// manually close here after each file operation; defering would cause each file close
 			// to wait until all operations have completed.
 			_ = f.Close()
+
+		case tar.TypeLink:
+			err := os.Link(filepath.Join(dst, header.Linkname), target)
+			if err != nil {
+				return err
+			}
+
+		default:
+			fmt.Printf("unknown file type %v in tar header\n", header.Typeflag)
 		}
 	}
 }
