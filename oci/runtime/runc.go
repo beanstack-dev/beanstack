@@ -57,9 +57,14 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 
 	args = append(args, fmt.Sprintf("--bundle=%s", bundlePath))
 	args = append(args, id)
-
 	cmd := exec.Command(c.executablePath, args...)
+
+	cmd.Stdin = nil
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+
 	err := cmd.Run()
+
 	if err != nil {
 		return fmt.Errorf("creating container %s: %w", id, err)
 	}
@@ -78,7 +83,12 @@ func (c *RuncRuntime) Start(id string, detached bool) error {
 		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	}
 
+	cmd.Stdin = nil
+	cmd.Stdout = nil
+	cmd.Stderr = nil
+
 	err := cmd.Run()
+
 	if err != nil {
 		return fmt.Errorf("starting container %s: %w", id, err)
 	}
