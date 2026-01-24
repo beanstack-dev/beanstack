@@ -3,6 +3,7 @@ package main
 import (
 	"beanstack/internal/utils/files"
 	"beanstack/oci/download"
+	"beanstack/oci/runtime"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -10,8 +11,12 @@ import (
 	"os"
 	"path"
 	"path/filepath"
+	"slices"
+	"strings"
 
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
+	"github.com/opencontainers/runtime-spec/specs-go"
+	"golang.org/x/sys/unix"
 
 	"archive/tar"
 )
@@ -98,11 +103,11 @@ func main() {
 	for _, layer := range manifest.Layers {
 		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest, layer.MediaType)
 		if err != nil {
-			panic(fmt.Errorf("fetching layer %q: %w", layer.Digest.String(), err))
+			panic(fmt.Errorf("fetching layer %q: %w", layer.Digest.Hex(), err))
 		}
 		defer layerReadCloser.Close()
 
-		layerPath := path.Join(ociStorageDirectory, hash, layer.Digest.String())
+		layerPath := path.Join(ociStorageDirectory, hash, layer.Digest.Hex())
 		err = os.MkdirAll(path.Dir(layerPath), 0755)
 		if err != nil {
 			panic(fmt.Errorf("creating layer directory: %w", err))
@@ -130,8 +135,152 @@ func main() {
 	// #######################################################
 
 	prepareContainerDir(url, "test")
+	startContainer("test")
 
 	return
+}
+
+func startContainer(name string) {
+	ociContainerDirectory := "containers"
+	ociRuntimeDirectory := "runtime"
+
+	_ = unix.Unmount(path.Join(ociRuntimeDirectory, name, "rootfs", "merged"), 0)
+
+	var manifest v1.Manifest
+	manifestFile, err := os.Open(path.Join(ociContainerDirectory, name, "manifest.json"))
+	if err != nil {
+		panic(fmt.Errorf("opening manifest file: %w", err))
+	}
+	defer manifestFile.Close()
+
+	err = json.NewDecoder(manifestFile).Decode(&manifest)
+	if err != nil {
+		panic(fmt.Errorf("decoding manifest file: %w", err))
+	}
+
+	var config v1.Image
+	configFile, err := os.Open(path.Join(ociContainerDirectory, name, "config.json"))
+	if err != nil {
+		panic(fmt.Errorf("opening config file: %w", err))
+	}
+	defer configFile.Close()
+
+	err = json.NewDecoder(configFile).Decode(&config)
+	if err != nil {
+		panic(fmt.Errorf("decoding config file: %w", err))
+	}
+
+	err = os.RemoveAll(path.Join(ociRuntimeDirectory, name))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		panic(fmt.Errorf("removing existing container runtime directory: %w", err))
+	}
+	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name), 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container runtime directory: %w", err))
+	}
+
+	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs"), 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container rootfs directory: %w", err))
+	}
+	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs", "work"), 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container work directory: %w", err))
+	}
+	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs", "upper"), 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container upper directory: %w", err))
+	}
+	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs", "merged"), 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container merged directory: %w", err))
+	}
+
+	var lowerDirs []string
+	for _, layer := range manifest.Layers {
+		lowerDirs = append(lowerDirs, path.Join(ociContainerDirectory, name, "layers", layer.Digest.Hex()))
+	}
+	slices.Reverse(lowerDirs)
+
+	opts := fmt.Sprintf(
+		"lowerdir=%s,upperdir=%s,workdir=%s",
+		strings.Join(lowerDirs, ":"),
+		path.Join(ociRuntimeDirectory, name, "rootfs", "upper"),
+		path.Join(ociRuntimeDirectory, name, "rootfs", "work"),
+	)
+
+	err = unix.Mount("overlay", path.Join(ociRuntimeDirectory, name, "rootfs", "merged"), "overlay", 0, opts)
+	if err != nil {
+		panic(fmt.Errorf("mounting overlay: %w", err))
+	}
+
+	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "bundle"), 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container bundle directory: %w", err))
+	}
+
+	err = unix.Symlink(path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "rootfs", "merged"), path.Join(ociRuntimeDirectory, name, "bundle", "rootfs"))
+	if err != nil {
+		panic(fmt.Errorf("creating container rootfs symlink: %w", err))
+	}
+
+	spec := &specs.Spec{
+		Version: specs.Version,
+
+		Root: &specs.Root{
+			Path:     path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle", "rootfs"),
+			Readonly: false,
+		},
+
+		Process: &specs.Process{
+			Args: config.Config.Entrypoint,
+			Cwd:  config.Config.WorkingDir,
+			Env:  config.Config.Env,
+		},
+
+		Linux: &specs.Linux{
+			Namespaces: []specs.LinuxNamespace{
+				{Type: specs.PIDNamespace},
+				{Type: specs.MountNamespace},
+				{Type: specs.NetworkNamespace},
+				{Type: specs.UTSNamespace},
+				{Type: specs.IPCNamespace},
+			},
+		},
+
+		Mounts: []specs.Mount{
+			{Destination: "/proc", Type: "proc", Source: "proc"},
+			{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"ro"}},
+		},
+	}
+
+	bundleFile, err := os.Create(path.Join(ociRuntimeDirectory, name, "bundle", "config.json"))
+	if err != nil {
+		panic(fmt.Errorf("creating container config file: %w", err))
+	}
+	defer bundleFile.Close()
+
+	err = json.NewEncoder(bundleFile).Encode(spec)
+	if err != nil {
+		panic(fmt.Errorf("encoding container spec: %w", err))
+	}
+
+	crun := runtime.NewRuncRuntime("crun")
+	_ = crun.Delete(name)
+
+	fmt.Println("Creating container...")
+	err = crun.Create(name, path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle"), nil)
+	if err != nil {
+		panic(fmt.Errorf("creating container with crun: %w", err))
+	}
+
+	fmt.Println("Starting container...")
+	err = crun.Start(name, false)
+	if err != nil {
+		panic(fmt.Errorf("starting container with crun: %w", err))
+	}
+
+	fmt.Println("Container started successfully")
 }
 
 func prepareContainerDir(url string, name string) {
@@ -143,10 +292,10 @@ func prepareContainerDir(url string, name string) {
 	hash := imageRef.Hash()
 
 	ociStorageDirectory := "storage"
-	ociRunDirectory := "containers"
+	ociContainerDirectory := "containers"
 
 	storagePath := path.Join(ociStorageDirectory, hash)
-	containerPath := path.Join(ociRunDirectory, name)
+	containerPath := path.Join(ociContainerDirectory, name)
 
 	err = os.RemoveAll(containerPath)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
@@ -175,13 +324,13 @@ func prepareContainerDir(url string, name string) {
 	}
 
 	for _, layer := range manifest.Layers {
-		layerDirPath := path.Join(containerPath, "layers", layer.Digest.String())
+		layerDirPath := path.Join(containerPath, "layers", layer.Digest.Hex())
 		err = os.MkdirAll(layerDirPath, 0755)
 		if err != nil {
 			panic(fmt.Errorf("creating layer directory: %w", err))
 		}
 
-		tarFile, err := os.Open(path.Join(containerPath, layer.Digest.String()))
+		tarFile, err := os.Open(path.Join(containerPath, layer.Digest.Hex()))
 		if err != nil {
 			panic(fmt.Errorf("opening layer tar file: %w", err))
 		}
@@ -192,7 +341,7 @@ func prepareContainerDir(url string, name string) {
 			panic(fmt.Errorf("untarring layer tar file: %w", err))
 		}
 
-		err = os.Remove(path.Join(containerPath, layer.Digest.String()))
+		err = os.Remove(path.Join(containerPath, layer.Digest.Hex()))
 		if err != nil {
 			panic(fmt.Errorf("removing layer tar file: %w", err))
 		}

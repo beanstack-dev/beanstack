@@ -321,11 +321,11 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 	for _, layer := range manifest.Layers {
 		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest, layer.MediaType)
 		if err != nil {
-			return fmt.Errorf("fetching layer %q: %w", layer.Digest.String(), err)
+			return fmt.Errorf("fetching layer %q: %w", layer.Digest.Hex(), err)
 		}
 		defer layerReadCloser.Close()
 
-		layerPath := path.Join(imageDownloader.ociStorageDirectory, hash, layer.Digest.String())
+		layerPath := path.Join(imageDownloader.ociStorageDirectory, hash, layer.Digest.Hex())
 		err = os.MkdirAll(path.Dir(layerPath), 0755)
 		if err != nil {
 			return fmt.Errorf("creating layer directory: %w", err)
