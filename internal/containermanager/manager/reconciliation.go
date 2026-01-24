@@ -3,7 +3,7 @@ package manager
 import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
-	"beanstack/oci"
+	"beanstack/oci/runtime"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -88,7 +88,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 	logging.Logger.Infof("Reconciling container: %v", request.Id)
 
 	// check if container exists
-	runtime := oci.NewRuncRuntime(m.ociRuntimeExecutable)
+	runtime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
 	containerId := request.Id.String()
 
 	_, err := runtime.State(containerId)
@@ -266,7 +266,7 @@ func StoreFdInSystemd(name string, fd int) error {
 	return nil
 }
 
-func (m *manager) ensureContainerRunning(runtime oci.Runtime, request ReconcileContainerRequest) error {
+func (m *manager) ensureContainerRunning(runtime runtime.Runtime, request ReconcileContainerRequest) error {
 	containerId := request.Id.String()
 	state, err := runtime.State(containerId)
 	if err != nil {
@@ -294,7 +294,7 @@ func (m *manager) ensureContainerRunning(runtime oci.Runtime, request ReconcileC
 	}
 }
 
-func (m *manager) ensureContainerStopped(runtime oci.Runtime, request ReconcileContainerRequest) error {
+func (m *manager) ensureContainerStopped(runtime runtime.Runtime, request ReconcileContainerRequest) error {
 	containerId := request.Id.String()
 	state, err := runtime.State(containerId)
 	if err != nil {
@@ -317,7 +317,7 @@ func (m *manager) ensureContainerStopped(runtime oci.Runtime, request ReconcileC
 	}
 }
 
-func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileContainerRequest) error {
+func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, request ReconcileContainerRequest) error {
 	err := m.ensureContainerStopped(runtime, request)
 	if err != nil {
 		return fmt.Errorf("stopping container: %w", err)
