@@ -24,7 +24,7 @@ import (
 func main() {
 	redownload := true
 	ociStorageDirectory := "storage"
-	url := "nginx"
+	url := "docker.io/nginxdemos/hello"
 
 	imageRef, err := download.ParseImageRef(url)
 	if err != nil {
@@ -247,7 +247,7 @@ func startContainer(name string) {
 		Version: specs.Version,
 
 		Root: &specs.Root{
-			Path:     path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle", "rootfs"),
+			Path:     path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "rootfs", "merged"),
 			Readonly: false,
 		},
 
@@ -255,6 +255,11 @@ func startContainer(name string) {
 			Args: args,
 			Cwd:  cwd,
 			Env:  config.Config.Env,
+			Capabilities: &specs.LinuxCapabilities{
+				Bounding:  []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
+				Effective: []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
+				Permitted: []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
+			},
 		},
 
 		Linux: &specs.Linux{
@@ -264,6 +269,14 @@ func startContainer(name string) {
 				{Type: specs.NetworkNamespace},
 				{Type: specs.UTSNamespace},
 				{Type: specs.IPCNamespace},
+				{Type: specs.TimeNamespace},
+			},
+
+			UIDMappings: []specs.LinuxIDMapping{
+				{ContainerID: 0, HostID: 100000, Size: 65536},
+			},
+			GIDMappings: []specs.LinuxIDMapping{
+				{ContainerID: 0, HostID: 100000, Size: 65536},
 			},
 		},
 
