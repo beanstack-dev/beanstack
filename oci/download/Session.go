@@ -1,0 +1,232 @@
+package download
+
+import (
+	"compress/gzip"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+
+	"github.com/opencontainers/go-digest"
+	ociSpecs "github.com/opencontainers/image-spec/specs-go/v1"
+)
+
+type Session struct {
+	client   *http.Client
+	imageRef OciImageRef
+	token    string
+	os       string
+	arch     string
+}
+
+type SessionOptions struct {
+	client *http.Client
+	os     string
+	arch   string
+}
+
+type SessionOption func(*SessionOptions)
+
+func WithClient(client *http.Client) SessionOption {
+	return func(opts *SessionOptions) {
+		opts.client = client
+	}
+}
+
+func WithOsArch(os string, arch string) SessionOption {
+	return func(opts *SessionOptions) {
+		opts.os = os
+		opts.arch = arch
+	}
+}
+
+func NewSession(imageRef OciImageRef, opts ...SessionOption) (*Session, error) {
+	options := SessionOptions{
+		client: http.DefaultClient,
+		os:     "linux",
+		arch:   "amd64",
+	}
+
+	for _, opt := range opts {
+		opt(&options)
+	}
+
+	session := &Session{
+		client:   options.client,
+		imageRef: imageRef,
+		os:       options.os,
+		arch:     options.arch,
+	}
+
+	v2Endpoint := fmt.Sprintf("%s://%s/v2/", imageRef.GetScheme(), imageRef.GetRegistry())
+
+	resp, err := session.client.Head(v2Endpoint)
+	if err != nil {
+		return nil, fmt.Errorf("authenticating to registry: %w", err)
+	}
+
+	if resp.StatusCode == http.StatusUnauthorized {
+		authHeader, err := ParseAuthenticateHeader(resp.Header.Get("WWW-Authenticate"))
+		if err != nil {
+			return nil, fmt.Errorf("parsing www-authenticate header: %w", err)
+		}
+
+		authHeader.scope = fmt.Sprintf("repository:%s:pull", imageRef.GetRepository())
+
+		tokenUrl, err := authHeader.TokenUrl()
+		if err != nil {
+			return nil, fmt.Errorf("generating token url: %w", err)
+		}
+
+		tokenRequest, err := http.NewRequest("GET", tokenUrl, nil)
+		if err != nil {
+			return nil, fmt.Errorf("creating token request: %w", err)
+		}
+
+		tokenRequest.Header.Set("Accept", "application/json")
+
+		tokenResponse, err := session.client.Do(tokenRequest)
+		if err != nil {
+			return nil, fmt.Errorf("requesting token: %w", err)
+		}
+		defer tokenResponse.Body.Close()
+
+		if tokenResponse.StatusCode != http.StatusOK {
+			return nil, fmt.Errorf("requesting token: unexpected status code %d", tokenResponse.StatusCode)
+		}
+
+		var token struct {
+			Token string `json:"token"`
+		}
+
+		if err := json.NewDecoder(tokenResponse.Body).Decode(&token); err != nil {
+			return nil, fmt.Errorf("decoding token response: %w", err)
+		}
+
+		session.token = token.Token
+	}
+
+	return session, nil
+}
+
+func (s *Session) do(req *http.Request) (*http.Response, error) {
+	if s.token != "" {
+		req.Header.Set("Authorization", fmt.Sprintf("Bearer %s", s.token))
+	}
+
+	resp, err := s.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+
+	if resp.StatusCode != http.StatusOK {
+		var msg string
+		if resp.ContentLength > 0 {
+			buf := make([]byte, resp.ContentLength)
+			if _, err := resp.Body.Read(buf); err != nil {
+				return nil, fmt.Errorf("reading response body: %w", err)
+			}
+			msg = string(buf)
+		}
+		resp.Body.Close()
+
+		return nil, fmt.Errorf("request failed with status code %d: %s", resp.StatusCode, msg)
+	}
+
+	return resp, nil
+}
+
+func (s *Session) FetchLayer(digest digest.Digest) (io.ReadCloser, error) {
+	layerUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
+	req, err := http.NewRequest("GET", layerUrl, nil)
+	if err != nil {
+		return nil, fmt.Errorf("creating layer request: %w", err)
+	}
+
+	resp, err := s.do(req)
+	if err != nil {
+		return nil, fmt.Errorf("requesting layer url: %w", err)
+	}
+
+	result := resp.Body
+	if resp.Header.Get("Content-Encoding") == "gzip" {
+		result, err = gzip.NewReader(result)
+		if err != nil {
+			return nil, fmt.Errorf("creating gzip reader: %w", err)
+		}
+	}
+
+	return result, nil
+}
+
+func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
+	configUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
+	req, err := http.NewRequest("GET", configUrl, nil)
+	if err != nil {
+		return nil, fmt.Errorf("creating config request: %w", err)
+	}
+
+	resp, err := s.do(req)
+	if err != nil {
+		return nil, fmt.Errorf("requesting config url: %w", err)
+	}
+	defer resp.Body.Close()
+
+	var config ociSpecs.Image
+	if err := json.NewDecoder(resp.Body).Decode(&config); err != nil {
+		return nil, fmt.Errorf("decoding config response: %w", err)
+	}
+
+	return &config, nil
+}
+
+func (s *Session) FetchManifest() (*ociSpecs.Manifest, error) {
+	manifestUrl := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), s.imageRef.GetTag())
+	return s.fetchManifestInternal(manifestUrl)
+}
+
+func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest, error) {
+	req, err := http.NewRequest("GET", manifestUrl, nil)
+	if err != nil {
+		return nil, fmt.Errorf("creating manifest request: %w", err)
+	}
+
+	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json")
+	req.Header.Add("Accept", "application/vnd.docker.distribution.manifest.v2+json")
+	req.Header.Add("Accept", "application/vnd.oci.image.index.v1+json")
+
+	resp, err := s.do(req)
+	if err != nil {
+		return nil, fmt.Errorf("requesting manifest url: %w", err)
+	}
+	defer resp.Body.Close()
+
+	contentType := resp.Header.Get("Content-Type")
+	switch contentType {
+	case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
+		var manifest ociSpecs.Manifest
+		if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
+			return nil, fmt.Errorf("decoding manifest response: %w", err)
+		}
+
+		return &manifest, nil
+
+	case "application/vnd.oci.image.index.v1+json":
+		var index ociSpecs.Index
+		if err := json.NewDecoder(resp.Body).Decode(&index); err != nil {
+			return nil, fmt.Errorf("decoding index response: %w", err)
+		}
+
+		for _, manifest := range index.Manifests {
+			if manifest.Platform.OS == s.os && manifest.Platform.Architecture == s.arch {
+				subManifestUrl := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), manifest.Digest.String())
+				return s.fetchManifestInternal(subManifestUrl)
+			}
+		}
+
+		return nil, fmt.Errorf("no matching manifest found for os=%s arch=%s", s.os, s.arch)
+
+	default:
+		return nil, fmt.Errorf("unsupported manifest content type: %s", contentType)
+	}
+}
