@@ -59,6 +59,10 @@ func ParseImageRef(ref string) (OciImageRef, error) {
 		result.repository = parts[1]
 	}
 
+	if result.registry == "docker.io" {
+		result.registry = "registry-1.docker.io"
+	}
+
 	if i := strings.Index(result.repository, ":"); i != -1 {
 		result.tag = result.repository[i+1:]
 		result.repository = result.repository[:i]
