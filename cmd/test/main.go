@@ -9,6 +9,11 @@ import (
 	"io"
 	"os"
 	"path"
+	"path/filepath"
+
+	v1 "github.com/opencontainers/image-spec/specs-go/v1"
+
+	"archive/tar"
 )
 
 func main() {
@@ -121,5 +126,133 @@ func main() {
 	}
 
 	fmt.Println("Image downloaded successfully")
+
+	// #######################################################
+
+	startContainer(url)
+
 	return
+}
+
+func startContainer(url string) {
+	imageRef, err := download.ParseImageRef(url)
+	if err != nil {
+		panic(fmt.Errorf("parsing oci image ref: %w", err))
+	}
+
+	hash := imageRef.Hash()
+
+	ociStorageDirectory := "storage"
+	ociRunDirectory := "containers"
+
+	storagePath := path.Join(ociStorageDirectory, hash)
+	containerPath := path.Join(ociRunDirectory, "test")
+
+	err = os.RemoveAll(containerPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		panic(fmt.Errorf("removing existing container directory: %w", err))
+	}
+	err = os.MkdirAll(containerPath, 0755)
+	if err != nil {
+		panic(fmt.Errorf("creating container directory: %w", err))
+	}
+
+	err = os.CopyFS(containerPath, os.DirFS(storagePath))
+	if err != nil {
+		panic(fmt.Errorf("copying image to container directory: %w", err))
+	}
+
+	manifestFile, err := os.Open(path.Join(storagePath, "manifest.json"))
+	if err != nil {
+		panic(fmt.Errorf("opening manifest file: %w", err))
+	}
+	defer manifestFile.Close()
+
+	var manifest v1.Manifest
+	err = json.NewDecoder(manifestFile).Decode(&manifest)
+	if err != nil {
+		panic(fmt.Errorf("decoding manifest: %w", err))
+	}
+
+	for _, layer := range manifest.Layers {
+		layerDirPath := path.Join(containerPath, "layers", layer.Digest.String())
+		err = os.MkdirAll(layerDirPath, 0755)
+		if err != nil {
+			panic(fmt.Errorf("creating layer directory: %w", err))
+		}
+
+		tarFile, err := os.Open(path.Join(containerPath, layer.Digest.String()))
+		if err != nil {
+			panic(fmt.Errorf("opening layer tar file: %w", err))
+		}
+		defer tarFile.Close()
+
+		err = Untar(layerDirPath, tarFile)
+		if err != nil {
+			panic(fmt.Errorf("untarring layer tar file: %w", err))
+		}
+
+		err = os.Remove(path.Join(containerPath, layer.Digest.String()))
+		if err != nil {
+			panic(fmt.Errorf("removing layer tar file: %w", err))
+		}
+	}
+}
+
+func Untar(dst string, r io.Reader) error {
+	tr := tar.NewReader(r)
+
+	for {
+		header, err := tr.Next()
+
+		switch {
+
+		// if no more files are found return
+		case err == io.EOF:
+			return nil
+
+		// return any other error
+		case err != nil:
+			return err
+
+		// if the header is nil, just skip it (not sure how this happens)
+		case header == nil:
+			continue
+		}
+
+		// the target location where the dir/file should be created
+		target := filepath.Join(dst, header.Name)
+
+		// the following switch could also be done using fi.Mode(), not sure if there
+		// a benefit of using one vs. the other.
+		// fi := header.FileInfo()
+
+		// check the file type
+		switch header.Typeflag {
+
+		// if its a dir and it doesn't exist create it
+		case tar.TypeDir:
+			if _, err := os.Stat(target); err != nil {
+				if err := os.MkdirAll(target, 0755); err != nil {
+					return err
+				}
+			}
+
+		// if it's a file create it
+		case tar.TypeReg:
+			f, err := os.OpenFile(target, os.O_CREATE|os.O_RDWR, os.FileMode(header.Mode))
+			if err != nil {
+				return err
+			}
+
+			// copy over contents
+			if _, err := io.Copy(f, tr); err != nil {
+				return err
+			}
+
+			// manually close here after each file operation; defering would cause each file close
+			// to wait until all operations have completed.
+			_ = f.Close()
+		}
+	}
 }
