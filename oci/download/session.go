@@ -136,7 +136,7 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-func (s *Session) FetchLayer(digest digest.Digest) (io.ReadCloser, error) {
+func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadCloser, error) {
 	layerUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
 	req, err := http.NewRequest("GET", layerUrl, nil)
 	if err != nil {
@@ -149,7 +149,7 @@ func (s *Session) FetchLayer(digest digest.Digest) (io.ReadCloser, error) {
 	}
 
 	result := resp.Body
-	if resp.Header.Get("Content-Encoding") == "gzip" {
+	if mediaType == "application/vnd.oci.image.layer.v1.tar+gzip" {
 		result, err = gzip.NewReader(result)
 		if err != nil {
 			return nil, fmt.Errorf("creating gzip reader: %w", err)

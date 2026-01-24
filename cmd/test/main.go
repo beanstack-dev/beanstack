@@ -14,7 +14,7 @@ import (
 func main() {
 	redownload := true
 	ociStorageDirectory := "storage"
-	url := os.Args[1]
+	url := "docker.io/library/alpine:latest"
 
 	imageRef, err := download.ParseImageRef(url)
 	if err != nil {
@@ -91,7 +91,7 @@ func main() {
 	}
 
 	for _, layer := range manifest.Layers {
-		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest)
+		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest, layer.MediaType)
 		if err != nil {
 			panic(fmt.Errorf("fetching layer %q: %w", layer.Digest.String(), err))
 		}

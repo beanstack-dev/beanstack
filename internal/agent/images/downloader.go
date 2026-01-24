@@ -319,7 +319,7 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 	}
 
 	for _, layer := range manifest.Layers {
-		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest)
+		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest, layer.MediaType)
 		if err != nil {
 			return fmt.Errorf("fetching layer %q: %w", layer.Digest.String(), err)
 		}
