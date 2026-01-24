@@ -10,6 +10,6 @@ scheduling:
   arch: "x86_64"
 
 image:
-  url: "quay.io/podman/stable:latest"
+  url: "quay.io/redhattraining/hello-world-nginx"
 
 container:
