@@ -24,7 +24,7 @@ import (
 func main() {
 	redownload := true
 	ociStorageDirectory := "storage"
-	url := "docker.io/library/alpine:latest"
+	url := "nginx"
 
 	imageRef, err := download.ParseImageRef(url)
 	if err != nil {
@@ -238,6 +238,11 @@ func startContainer(name string) {
 		panic(fmt.Errorf("no entrypoint or cmd specified in container config"))
 	}
 
+	cwd := config.Config.WorkingDir
+	if cwd == "" {
+		cwd = "/"
+	}
+
 	spec := &specs.Spec{
 		Version: specs.Version,
 
@@ -248,7 +253,7 @@ func startContainer(name string) {
 
 		Process: &specs.Process{
 			Args: args,
-			Cwd:  config.Config.WorkingDir,
+			Cwd:  cwd,
 			Env:  config.Config.Env,
 		},
 
