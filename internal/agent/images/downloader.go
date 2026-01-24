@@ -1,10 +1,10 @@
 package images
 
 import (
-	"beanstack/internal/shared/logging"
-	"context"
+	"beanstack/oci/download"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -15,12 +15,6 @@ import (
 	"sync"
 
 	"beanstack/internal/utils/files"
-
-	"go.podman.io/image/v5/copy"
-	"go.podman.io/image/v5/signature"
-	imageStorage "go.podman.io/image/v5/storage"
-	"go.podman.io/image/v5/transports/alltransports"
-	"go.podman.io/storage"
 )
 
 type ImageDownloader interface {
@@ -44,11 +38,11 @@ type DownloadProgress struct {
 type imageDownloader struct {
 	storageDirectory     string
 	tempStorageDirectory string
+	ociStorageDirectory  string
 
 	currentDownloads    map[string]*ongoingDownload
 	currentOciDownloads map[string]*ongoingDownload
 	mu                  sync.Mutex
-	storeOpts           storage.StoreOptions
 }
 
 type downloadListener struct {
@@ -98,15 +92,10 @@ func NewDownloader(
 	tempDirectory string,
 	ociStorageDirectory string,
 ) ImageDownloader {
-	storeOpts := storage.StoreOptions{
-		GraphRoot: path.Join(ociStorageDirectory, "graph"),
-		RunRoot:   path.Join(ociStorageDirectory, "run"),
-	}
-
 	return &imageDownloader{
 		storageDirectory:     storageDirectory,
 		tempStorageDirectory: tempDirectory,
-		storeOpts:            storeOpts,
+		ociStorageDirectory:  ociStorageDirectory,
 		currentDownloads:     make(map[string]*ongoingDownload),
 	}
 }
@@ -260,46 +249,105 @@ func (d *ongoingDownload) execute(imageDownloader *imageDownloader) error {
 }
 
 func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) error {
-	defaultPolicy, err := signature.DefaultPolicy(nil)
+	imageRef, err := download.ParseImageRef(d.url)
 	if err != nil {
-		panic(fmt.Errorf("getting default policy: %w", err))
+		panic(fmt.Errorf("parsing oci image ref: %w", err))
 	}
 
-	logging.Logger.Infof("Downloading image %s", d.url)
-	policyContext, err := signature.NewPolicyContext(defaultPolicy)
+	fmt.Printf("Downloading image %q\n", imageRef.String())
+
+	hash := imageRef.Hash()
+
+	completedMarkerPath := path.Join(imageDownloader.ociStorageDirectory, hash, "completed")
+	exists, err := files.Exists(completedMarkerPath)
 	if err != nil {
-		panic(fmt.Errorf("creating policy context: %w", err))
+		panic(fmt.Errorf("checking if image directory exists: %w", err))
 	}
 
-	logging.Logger.Infof("Downloading image %s", d.url)
-	srcRef, err := alltransports.ParseImageName("docker://" + d.url)
-	if err != nil {
-		panic(fmt.Errorf("parsing image name: %w", err))
+	if exists {
+		return nil
 	}
 
-	store, err := storage.GetStore(imageDownloader.storeOpts)
-	if err != nil {
-		logging.Logger.Panicf("opening oci storage: %v", err)
+	err = os.RemoveAll(path.Join(imageDownloader.ociStorageDirectory, hash))
+	if errors.Is(err, os.ErrNotExist) {
+		err = nil
 	}
-	defer func() {
-		_, shutdownErr := store.Shutdown(false)
-		if shutdownErr != nil {
-			logging.Logger.Errorf("shutdown oci storage: %v", shutdownErr)
+	if err != nil {
+		return fmt.Errorf("removing existing image directory: %w", err)
+	}
+
+	err = os.MkdirAll(path.Join(imageDownloader.ociStorageDirectory, hash), 0755)
+	if err != nil {
+		return fmt.Errorf("creating image directory: %w", err)
+	}
+
+	downloadSession, err := download.NewSession(imageRef)
+	if err != nil {
+		return fmt.Errorf("creating download session: %w", err)
+	}
+
+	manifest, err := downloadSession.FetchManifest()
+	if err != nil {
+		return fmt.Errorf("fetching manifest: %w", err)
+	}
+
+	manifestFile, err := os.Create(path.Join(imageDownloader.ociStorageDirectory, hash, "manifest.json"))
+	if err != nil {
+		return fmt.Errorf("creating manifest file: %w", err)
+	}
+	defer manifestFile.Close()
+
+	err = json.NewEncoder(manifestFile).Encode(manifest)
+	if err != nil {
+		return fmt.Errorf("encoding manifest: %w", err)
+	}
+
+	config, err := downloadSession.FetchConfig(manifest.Config.Digest)
+	if err != nil {
+		return fmt.Errorf("fetching config: %w", err)
+	}
+
+	configFile, err := os.Create(path.Join(imageDownloader.ociStorageDirectory, hash, "config.json"))
+	if err != nil {
+		return fmt.Errorf("creating config file: %w", err)
+	}
+	defer configFile.Close()
+
+	err = json.NewEncoder(configFile).Encode(config)
+	if err != nil {
+		return fmt.Errorf("encoding config: %w", err)
+	}
+
+	for _, layer := range manifest.Layers {
+		layerReadCloser, err := downloadSession.FetchLayer(layer.Digest)
+		if err != nil {
+			return fmt.Errorf("fetching layer %q: %w", layer.Digest.String(), err)
 		}
-	}()
+		defer layerReadCloser.Close()
 
-	logging.Logger.Infof("Downloading image %s", d.url)
-	destRef, err := imageStorage.Transport.ParseStoreReference(store, d.url)
-	if err != nil {
-		panic(fmt.Errorf("parsing storage reference: %w", err))
+		layerPath := path.Join(imageDownloader.ociStorageDirectory, hash, layer.Digest.String())
+		err = os.MkdirAll(path.Dir(layerPath), 0755)
+		if err != nil {
+			return fmt.Errorf("creating layer directory: %w", err)
+		}
+
+		layerFile, err := os.Create(layerPath)
+		if err != nil {
+			return fmt.Errorf("creating layer file: %w", err)
+		}
+		defer layerFile.Close()
+
+		_, err = io.Copy(layerFile, layerReadCloser)
+		if err != nil {
+			return fmt.Errorf("copying layer data: %w", err)
+		}
 	}
 
-	logging.Logger.Infof("Downloading image %s, dest: %s, src: %s", d.url, destRef.StringWithinTransport(), srcRef.StringWithinTransport())
-	_, err = copy.Image(context.TODO(), policyContext, destRef, srcRef, &copy.Options{})
+	err = os.WriteFile(completedMarkerPath, []byte{}, 0644)
 	if err != nil {
-		panic(fmt.Errorf("downloading oci image: %w", err))
+		return fmt.Errorf("writing completed marker: %w", err)
 	}
-	logging.Logger.Infof("Downloaded image %s", d.url)
+
 	return nil
 }
 
