@@ -129,12 +129,12 @@ func main() {
 
 	// #######################################################
 
-	startContainer(url)
+	prepareContainerDir(url, "test")
 
 	return
 }
 
-func startContainer(url string) {
+func prepareContainerDir(url string, name string) {
 	imageRef, err := download.ParseImageRef(url)
 	if err != nil {
 		panic(fmt.Errorf("parsing oci image ref: %w", err))
@@ -146,7 +146,7 @@ func startContainer(url string) {
 	ociRunDirectory := "containers"
 
 	storagePath := path.Join(ociStorageDirectory, hash)
-	containerPath := path.Join(ociRunDirectory, "test")
+	containerPath := path.Join(ociRunDirectory, name)
 
 	err = os.RemoveAll(containerPath)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
