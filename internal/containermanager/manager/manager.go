@@ -2,7 +2,6 @@ package manager
 
 import (
 	"beanstack/internal/containermanager/config"
-	"beanstack/internal/shared/logging"
 	"context"
 	"sync"
 
@@ -21,12 +20,12 @@ type manager struct {
 
 	ociRuntimeExecutable string
 
-	ociStore                   storage.Store
 	ociRuntimeStorageDirectory string
 
 	sdNotifier *sdnotify.Notifier
 
-	mu sync.RWMutex
+	mu        sync.RWMutex
+	storeOpts storage.StoreOptions
 }
 
 type reconciliation struct {
@@ -41,18 +40,13 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 		RunRoot:   config.OciImageStorageDirectory + "/run",
 	}
 
-	store, err := storage.GetStore(storeOpts)
-	if err != nil {
-		logging.Logger.Panicf("opening oci storage: %v", err)
-	}
-
 	Instance = &manager{
 		activeReconciliations:      make(map[uuid.UUID]*reconciliation),
 		queuedReconciliations:      make(map[uuid.UUID]ReconcileContainerRequest),
-		ociStore:                   store,
 		ociRuntimeStorageDirectory: config.OciRuntimeStorageDirectory,
 		ociRuntimeExecutable:       config.OciRuntimeExecutable,
 		sdNotifier:                 sdNotifier,
+		storeOpts:                  storeOpts,
 	}
 	return nil
 }

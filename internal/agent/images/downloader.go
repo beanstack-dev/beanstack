@@ -45,11 +45,10 @@ type imageDownloader struct {
 	storageDirectory     string
 	tempStorageDirectory string
 
-	ociStore storage.Store
-
 	currentDownloads    map[string]*ongoingDownload
 	currentOciDownloads map[string]*ongoingDownload
 	mu                  sync.Mutex
+	storeOpts           storage.StoreOptions
 }
 
 type downloadListener struct {
@@ -104,15 +103,10 @@ func NewDownloader(
 		RunRoot:   path.Join(ociStorageDirectory, "run"),
 	}
 
-	store, err := storage.GetStore(storeOpts)
-	if err != nil {
-		logging.Logger.Panicf("opening oci storage: %v", err)
-	}
-
 	return &imageDownloader{
 		storageDirectory:     storageDirectory,
 		tempStorageDirectory: tempDirectory,
-		ociStore:             store,
+		storeOpts:            storeOpts,
 		currentDownloads:     make(map[string]*ongoingDownload),
 	}
 }
@@ -283,8 +277,19 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		panic(fmt.Errorf("parsing image name: %w", err))
 	}
 
+	store, err := storage.GetStore(imageDownloader.storeOpts)
+	if err != nil {
+		logging.Logger.Panicf("opening oci storage: %v", err)
+	}
+	defer func() {
+		_, shutdownErr := store.Shutdown(false)
+		if shutdownErr != nil {
+			logging.Logger.Errorf("shutdown oci storage: %v", shutdownErr)
+		}
+	}()
+
 	logging.Logger.Infof("Downloading image %s", d.url)
-	destRef, err := imageStorage.Transport.ParseStoreReference(imageDownloader.ociStore, d.url)
+	destRef, err := imageStorage.Transport.ParseStoreReference(store, d.url)
 	if err != nil {
 		panic(fmt.Errorf("parsing storage reference: %w", err))
 	}

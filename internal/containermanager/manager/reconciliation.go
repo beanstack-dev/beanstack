@@ -13,8 +13,10 @@ import (
 	"path/filepath"
 
 	"github.com/google/uuid"
+	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	imageStorage "go.podman.io/image/v5/storage"
+	"go.podman.io/storage"
 	"golang.org/x/sys/unix"
 )
 
@@ -111,13 +113,13 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		}
 
 		logging.Logger.Infof("storage directory: %s", m.ociRuntimeStorageDirectory)
-		mountPoint, _, err := m.createRootFs(containerId, request.Image, request.ReadonlyRootFs)
+		mountPoint, _, cfg, err := m.createRootFs(containerId, request.Image, request.ReadonlyRootFs)
 		if err != nil {
 			return fmt.Errorf("creating rootfs: %w", err)
 		}
 
 		logging.Logger.Infof("Creating bundle for container: %v", request.Id)
-		err = m.createBundle(containerId, mountPoint, request.Image)
+		err = m.createBundle(containerId, mountPoint, cfg)
 		if err != nil {
 			return fmt.Errorf("creating bundle: %w", err)
 		}
@@ -330,15 +332,26 @@ func (m *manager) ensureContainerDeleted(runtime oci.Runtime, request ReconcileC
 	return nil
 }
 
-func (m *manager) createRootFs(containerID, imageName string, editable bool) (string, string, error) {
-	logging.Logger.Infof("Creating rootfs for container: %v, image: %s", containerID, imageName)
-	img, err := m.ociStore.Image(imageName)
+func (m *manager) createRootFs(containerID, imageName string, editable bool) (string, string, v1.ImageConfig, error) {
+	store, err := storage.GetStore(m.storeOpts)
 	if err != nil {
-		return "", "", fmt.Errorf("getting image %s from store: %w", imageName, err)
+		logging.Logger.Panicf("opening oci storage: %v", err)
+	}
+	defer func() {
+		_, shutdownErr := store.Shutdown(false)
+		if shutdownErr != nil {
+			logging.Logger.Panicf("shutdown oci storage: %v", shutdownErr)
+		}
+	}()
+
+	logging.Logger.Infof("Creating rootfs for container: %v, image: %s", containerID, imageName)
+	img, err := store.Image(imageName)
+	if err != nil {
+		return "", "", v1.ImageConfig{}, fmt.Errorf("getting image %s from store: %w", imageName, err)
 	}
 
 	logging.Logger.Infof("Creating editable layer for container: %v", containerID)
-	layer, err := m.ociStore.CreateLayer(
+	layer, err := store.CreateLayer(
 		containerID,
 		img.TopLayer,
 		nil,
@@ -347,36 +360,42 @@ func (m *manager) createRootFs(containerID, imageName string, editable bool) (st
 		nil,
 	)
 	if err != nil {
-		return "", "", fmt.Errorf("creating editable layer: %w", err)
+		return "", "", v1.ImageConfig{}, fmt.Errorf("creating editable layer: %w", err)
 	}
 
 	logging.Logger.Infof("Mounting layer for container: %v", containerID)
-	mountPoint, err := m.ociStore.Mount(layer.ID, "")
+	mountPoint, err := store.Mount(layer.ID, "")
 	if err != nil {
-		return "", "", fmt.Errorf("creating mount point: %w", err)
+		return "", "", v1.ImageConfig{}, fmt.Errorf("creating mount point: %w", err)
 	}
 
 	logging.Logger.Infof("Created rootfs for container: %v, image: %s", containerID, imageName)
 	// we don't do anything with the layerid yet, but we need to unmount it if we delete the container and delete it via the store
-	return mountPoint, layer.ID, nil
-}
 
-func (m *manager) createBundle(containerId string, rootfs string, imageName string) error {
-	imageRef, err := imageStorage.Transport.ParseStoreReference(m.ociStore, imageName)
+	imageRef, err := imageStorage.Transport.ParseStoreReference(store, imageName)
 	if err != nil {
 		panic(fmt.Errorf("parsing storage reference: %w", err))
 	}
 
-	image, err := imageRef.NewImage(context.TODO(), nil)
+	i, err := imageRef.NewImage(context.TODO(), nil)
 	if err != nil {
-		panic(fmt.Errorf("reading image: %w", err))
+		return "", "", v1.ImageConfig{}, fmt.Errorf("opening image: %w", err)
 	}
 
-	cfg, err := image.OCIConfig(context.TODO())
+	cfg, err := i.OCIConfig(context.TODO())
 	if err != nil {
-		return fmt.Errorf("reading image config: %w", err)
+		return "", "", v1.ImageConfig{}, fmt.Errorf("reading image config: %w", err)
 	}
 
+	err = i.Close()
+	if err != nil {
+		return "", "", v1.ImageConfig{}, fmt.Errorf("closing image: %w", err)
+	}
+
+	return mountPoint, layer.ID, cfg.Config, nil
+}
+
+func (m *manager) createBundle(containerId string, rootfs string, cfg v1.ImageConfig) error {
 	fmt.Printf("cfg: %+v\n", cfg)
 
 	bundlePath := path.Join(m.ociRuntimeStorageDirectory, containerId)
@@ -393,9 +412,9 @@ func (m *manager) createBundle(containerId string, rootfs string, imageName stri
 		},
 
 		Process: &specs.Process{
-			Args: cfg.Config.Entrypoint,
-			Cwd:  cfg.Config.WorkingDir,
-			Env:  cfg.Config.Env,
+			Args: cfg.Entrypoint,
+			Cwd:  cfg.WorkingDir,
+			Env:  cfg.Env,
 		},
 
 		Linux: &specs.Linux{
