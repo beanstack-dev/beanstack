@@ -224,6 +224,20 @@ func startContainer(name string) {
 		panic(fmt.Errorf("creating container rootfs symlink: %w", err))
 	}
 
+	var args []string
+
+	for _, entrypoint := range config.Config.Entrypoint {
+		args = append(args, entrypoint)
+	}
+
+	for _, cmd := range config.Config.Cmd {
+		args = append(args, cmd)
+	}
+
+	if len(args) == 0 {
+		panic(fmt.Errorf("no entrypoint or cmd specified in container config"))
+	}
+
 	spec := &specs.Spec{
 		Version: specs.Version,
 
@@ -233,7 +247,7 @@ func startContainer(name string) {
 		},
 
 		Process: &specs.Process{
-			Args: config.Config.Entrypoint,
+			Args: args,
 			Cwd:  config.Config.WorkingDir,
 			Env:  config.Config.Env,
 		},
