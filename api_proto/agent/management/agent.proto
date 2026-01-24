@@ -36,10 +36,11 @@ message ReconcileContainerRequest {
   ContainerState state = 1;
   string container_id = 2;
   string image = 3;
-  ContainerSpec container_spec = 4;
-  bool readonly_root = 5;
-  repeated VmNetworkInfo networks = 6;
-  repeated VmVolumeInfo volumes = 7;
+  bool readonly_rootfs = 4;
+  ContainerSpec container_spec = 5;
+  bool readonly_root = 6;
+  repeated VmNetworkInfo networks = 7;
+  repeated VmVolumeInfo volumes = 8;
 }
 
 message ReconcileContainerResponse {

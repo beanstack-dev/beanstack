@@ -117,9 +117,10 @@ loop:
 
 	logging.Logger.Infof("Calling container manager to start container")
 	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
-		Id:    container.GetId().String(),
-		Image: container.GetImageUrl(),
-		State: string(container.GetState()),
+		Id:             container.GetId().String(),
+		Image:          container.GetImageUrl(),
+		ReadonlyRootfs: container.GetReadonlyRoot(),
+		State:          string(container.GetState()),
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager: %w", err)

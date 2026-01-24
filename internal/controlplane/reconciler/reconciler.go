@@ -271,7 +271,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 				CpuPeriodUs:      0,
 				MemoryLimitBytes: 0,
 			},
-			ReadonlyRoot: false,
+			ReadonlyRoot: instance.GetReadonlyDisk(),
 			Networks:     nil,
 			Volumes:      nil,
 		}

@@ -19,12 +19,13 @@ const (
 )
 
 type ReconcileContainerRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Image         string                 `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
-	State         string                 `protobuf:"bytes,6,opt,name=state,proto3" json:"state,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Image          string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	ReadonlyRootfs bool                   `protobuf:"varint,3,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
+	State          string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ReconcileContainerRequest) Reset() {
@@ -69,6 +70,13 @@ func (x *ReconcileContainerRequest) GetImage() string {
 		return x.Image
 	}
 	return ""
+}
+
+func (x *ReconcileContainerRequest) GetReadonlyRootfs() bool {
+	if x != nil {
+		return x.ReadonlyRootfs
+	}
+	return false
 }
 
 func (x *ReconcileContainerRequest) GetState() string {
@@ -118,11 +126,12 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\"W\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\"\x80\x01\n" +
 	"\x19ReconcileContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
-	"\x05image\x18\x03 \x01(\tR\x05image\x12\x14\n" +
-	"\x05state\x18\x06 \x01(\tR\x05state\"\x1c\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
+	"\x0freadonly_rootfs\x18\x03 \x01(\bR\x0ereadonlyRootfs\x12\x14\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\"\x1c\n" +
 	"\x1aReconcileContainerResponse2\x83\x01\n" +
 	"\x10ContainerService\x12o\n" +
 	"\x12ReconcileContainer\x12+.containermanager.ReconcileContainerRequest\x1a,.containermanager.ReconcileContainerResponseB Z\x1ebeanstack/api/containermanagerb\x06proto3"

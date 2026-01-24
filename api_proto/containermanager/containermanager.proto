@@ -9,8 +9,9 @@ service ContainerService {
 
 message ReconcileContainerRequest {
   string id = 1;
-  string image = 3;
-  string state = 6;
+  string image = 2;
+  bool readonly_rootfs = 3;
+  string state = 4;
 }
 
 message ReconcileContainerResponse {

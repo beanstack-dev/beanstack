@@ -19,9 +19,10 @@ import (
 )
 
 type ReconcileContainerRequest struct {
-	Id    uuid.UUID
-	Image string
-	State types.ContainerState
+	Id             uuid.UUID
+	Image          string
+	ReadonlyRootFs bool
+	State          types.ContainerState
 }
 
 func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
@@ -110,7 +111,7 @@ func (m *manager) runReconciliation(ctx context.Context, request ReconcileContai
 		}
 
 		logging.Logger.Infof("storage directory: %s", m.ociRuntimeStorageDirectory)
-		mountPoint, _, err := m.createRootFs(containerId, request.Image, true)
+		mountPoint, _, err := m.createRootFs(containerId, request.Image, request.ReadonlyRootFs)
 		if err != nil {
 			return fmt.Errorf("creating rootfs: %w", err)
 		}

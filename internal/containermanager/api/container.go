@@ -20,9 +20,10 @@ func NewContainerServiceServer() *ContainerServiceServer {
 
 func (s *ContainerServiceServer) ReconcileContainer(_ context.Context, req *containermanager.ReconcileContainerRequest) (*containermanager.ReconcileContainerResponse, error) {
 	err := manager.Instance.ScheduleContainer(manager.ReconcileContainerRequest{
-		Id:    uuid.MustParse(req.GetId()),
-		Image: req.Image,
-		State: types.ContainerState(req.State),
+		Id:             uuid.MustParse(req.GetId()),
+		Image:          req.Image,
+		ReadonlyRootFs: req.ReadonlyRootfs,
+		State:          types.ContainerState(req.State),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("scheduling reconciliation: %w", err)
