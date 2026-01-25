@@ -19,6 +19,7 @@ import (
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/opencontainers/runtime-spec/specs-go"
 	"golang.org/x/sys/unix"
+	"golang.org/x/term"
 
 	"archive/tar"
 )
@@ -245,7 +246,7 @@ func startContainer(name string) {
 		cwd = "/"
 	}
 
-	args = []string{"/bin/sh", "-c", "while true; do sleep 1; echo foo; done"}
+	args = []string{"/bin/sh", "-i"}
 
 	spec := &specs.Spec{
 		Version: specs.Version,
@@ -288,6 +289,7 @@ func startContainer(name string) {
 		Mounts: []specs.Mount{
 			{Destination: "/proc", Type: "proc", Source: "proc"},
 			{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"ro"}},
+			{Destination: "/dev/pts", Type: "devpts", Source: "devpts", Options: []string{"nosuid", "noexec", "newinstance", "ptmxmode=0666", "mode=0620"}},
 		},
 	}
 
@@ -322,13 +324,19 @@ func startContainer(name string) {
 			panic(fmt.Errorf("ptmx receiver closed"))
 		}
 
-		fmt.Println("Container created successfully")
+		fmt.Println("ptmx connected")
+
+		oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
+		if err != nil {
+			panic(err)
+		}
+		defer term.Restore(int(os.Stdin.Fd()), oldState)
 
 		go func() {
-			_, _ = io.Copy(os.Stdout, ptmx) // read container output
+			_, _ = io.Copy(os.Stdout, ptmx) // container → host terminal
 		}()
 		go func() {
-			_, _ = io.Copy(ptmx, os.Stdin) // send input to container
+			_, _ = io.Copy(ptmx, os.Stdin) // host terminal → container
 		}()
 
 	case err := <-errCh:
@@ -346,6 +354,8 @@ func startContainer(name string) {
 
 	fmt.Println("Container started successfully")
 
+	// wait forever
+	select {}
 }
 
 func prepareContainerDir(url string, name string) {
