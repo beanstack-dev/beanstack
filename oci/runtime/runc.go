@@ -76,12 +76,8 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 	return nil
 }
 
-func (c *RuncRuntime) Start(id string, detached bool) error {
+func (c *RuncRuntime) Start(id string) error {
 	cmd := exec.Command(c.executablePath, "start", id)
-
-	if detached {
-		cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	}
 
 	cmd.Stdin = nil
 	cmd.Stdout = nil

@@ -375,7 +375,7 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	}
 
 	fmt.Println("Starting container...")
-	err = crun.Start(name, false)
+	err = crun.Start(name)
 	if err != nil {
 		return fmt.Errorf("starting container with crun: %w", err)
 	}
@@ -591,7 +591,7 @@ func (m *manager) ensureContainerRunning(runtime runtime.Runtime, request Reconc
 
 	case specs.StateCreated, specs.StateStopped:
 		logging.Logger.Infof("Starting container: %v", request.Id)
-		err := runtime.Start(containerId, true)
+		err := runtime.Start(containerId)
 		if err != nil {
 			return fmt.Errorf("starting container: %w", err)
 		}

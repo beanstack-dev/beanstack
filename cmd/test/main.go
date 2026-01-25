@@ -307,7 +307,7 @@ func startContainer(name string) {
 	}
 
 	fmt.Println("Starting container...")
-	err = crun.Start(name, false)
+	err = crun.Start(name)
 	if err != nil {
 		panic(fmt.Errorf("starting container with crun: %w", err))
 	}

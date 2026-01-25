@@ -13,7 +13,7 @@ type CreateOpts struct {
 type Runtime interface {
 	State(id string) (oci.State, error)
 	Create(id string, bundlePath string, opts *CreateOpts) error
-	Start(id string, detached bool) error
+	Start(id string) error
 	Kill(id string, signal syscall.Signal) error
 	Delete(id string) error
 }
