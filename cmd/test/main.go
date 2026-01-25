@@ -304,8 +304,15 @@ func startContainer(name string) {
 	_ = crun.Kill(name, syscall.SIGTERM)
 	_ = crun.Delete(name)
 
+	logFile, err := os.Create(path.Join(ociRuntimeDirectory, name, "bundle", "log.txt"))
+	if err != nil {
+		panic(fmt.Errorf("creating container log file: %w", err))
+	}
+
 	fmt.Println("Creating container...")
-	err = crun.Create(name, path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle"), nil)
+	err = crun.Create(name, path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle"), &runtime.CreateOpts{
+		IoOptions: runtime.PipeIo(nil, logFile, logFile),
+	})
 	if err != nil {
 		panic(fmt.Errorf("creating container with crun: %w", err))
 	}
