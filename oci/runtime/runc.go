@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"os"
 	"os/exec"
 	"syscall"
 
@@ -46,25 +45,24 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 }
 
 func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) error {
+	cmd := exec.Command(c.executablePath)
 	args := []string{"create"}
 
-	if opts != nil && opts.ConsoleSocket != "" {
-		args = append(args, fmt.Sprintf("--console-socket=%s", opts.ConsoleSocket))
+	if opts != nil && opts.IoOptions != nil {
+		extraArgs, err := opts.IoOptions.getExtraArgs(id, cmd)
+		if err != nil {
+			return fmt.Errorf("getting io args for container %s: %w", id, err)
+		}
+
+		args = append(args, extraArgs...)
 	}
 
 	args = append(args, fmt.Sprintf("--bundle=%s", bundlePath))
 	args = append(args, id)
-	cmd := exec.Command(c.executablePath, args...)
 
-	logFile, err := os.Create("log.txt")
-	if err != nil {
-		return fmt.Errorf("creating log file: %w", err)
-	}
+	cmd.Args = args
 
-	cmd.Stdout = logFile
-	cmd.Stderr = logFile
-
-	err = cmd.Run()
+	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("creating container %s: %s: %w", id, "stderr.String()", err)
 	}
