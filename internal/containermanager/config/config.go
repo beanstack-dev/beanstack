@@ -10,11 +10,12 @@ import (
 )
 
 type Config struct {
-	ContainerServerAgentApi    string
-	OciRuntimeExecutable       string
-	SocketPath                 string
-	OciImageStorageDirectory   string
-	OciRuntimeStorageDirectory string
+	ContainerServerAgentApi      string
+	OciRuntimeExecutable         string
+	SocketPath                   string
+	OciImageStorageDirectory     string
+	OciContainerStorageDirectory string
+	OciRuntimeStorageDirectory   string
 }
 
 var C Config
@@ -59,6 +60,10 @@ func setDefaults() error {
 
 	if C.OciImageStorageDirectory == "" {
 		return fmt.Errorf("OciImageStorageDirectory must be set")
+	}
+
+	if C.OciContainerStorageDirectory == "" {
+		return fmt.Errorf("OciContainerStorageDirectory must be set")
 	}
 
 	return nil
