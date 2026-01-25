@@ -260,7 +260,6 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 	case repositories.InstanceKindContainer:
 		containerClient := agent.NewContainerServiceClient(conn)
 		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
-		_ = containerDetails
 
 		var user *types.ContainerUser
 		if containerDetails.User != nil {
@@ -274,12 +273,12 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		if containerDetails.Process != nil {
 			var terminal *types.NullableBool
 			if containerDetails.Process.Terminal != nil {
-				terminal.Value = *containerDetails.Process.Terminal
+				terminal = &types.NullableBool{Value: *containerDetails.Process.Terminal}
 			}
 
 			var noNewPrivileges *types.NullableBool
 			if containerDetails.Process.NoNewPrivileges != nil {
-				noNewPrivileges.Value = *containerDetails.Process.NoNewPrivileges
+				noNewPrivileges = &types.NullableBool{Value: *containerDetails.Process.NoNewPrivileges}
 			}
 
 			process = &types.ContainerProcess{
@@ -313,8 +312,6 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		if err != nil {
 			return fmt.Errorf("calling agent: %w", err)
 		}
-
-		return fmt.Errorf("containers not yet supported")
 	default:
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
