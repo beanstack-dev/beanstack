@@ -147,6 +147,86 @@ func (*ReconcileContainerResponse) Descriptor() ([]byte, []int) {
 	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{1}
 }
 
+type StartTerminalServerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartTerminalServerRequest) Reset() {
+	*x = StartTerminalServerRequest{}
+	mi := &file_containermanager_containermanager_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTerminalServerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTerminalServerRequest) ProtoMessage() {}
+
+func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_containermanager_containermanager_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTerminalServerRequest.ProtoReflect.Descriptor instead.
+func (*StartTerminalServerRequest) Descriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *StartTerminalServerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+type StartTerminalServerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartTerminalServerResponse) Reset() {
+	*x = StartTerminalServerResponse{}
+	mi := &file_containermanager_containermanager_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartTerminalServerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartTerminalServerResponse) ProtoMessage() {}
+
+func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_containermanager_containermanager_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartTerminalServerResponse.ProtoReflect.Descriptor instead.
+func (*StartTerminalServerResponse) Descriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{3}
+}
+
 var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
@@ -160,9 +240,13 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\bhostname\x18\x05 \x01(\tR\bhostname\x12\"\n" +
 	"\x04user\x18\x06 \x01(\v2\x0e.ContainerUserR\x04user\x12+\n" +
 	"\aprocess\x18\a \x01(\v2\x11.ContainerProcessR\aprocess\"\x1c\n" +
-	"\x1aReconcileContainerResponse2\x83\x01\n" +
+	"\x1aReconcileContainerResponse\"?\n" +
+	"\x1aStartTerminalServerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x1d\n" +
+	"\x1bStartTerminalServerResponse2\xf7\x01\n" +
 	"\x10ContainerService\x12o\n" +
-	"\x12ReconcileContainer\x12+.containermanager.ReconcileContainerRequest\x1a,.containermanager.ReconcileContainerResponseB Z\x1ebeanstack/api/containermanagerb\x06proto3"
+	"\x12ReconcileContainer\x12+.containermanager.ReconcileContainerRequest\x1a,.containermanager.ReconcileContainerResponse\x12r\n" +
+	"\x13StartTerminalServer\x12,.containermanager.StartTerminalServerRequest\x1a-.containermanager.StartTerminalServerResponseB Z\x1ebeanstack/api/containermanagerb\x06proto3"
 
 var (
 	file_containermanager_containermanager_proto_rawDescOnce sync.Once
@@ -176,20 +260,24 @@ func file_containermanager_containermanager_proto_rawDescGZIP() []byte {
 	return file_containermanager_containermanager_proto_rawDescData
 }
 
-var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_containermanager_containermanager_proto_goTypes = []any{
-	(*ReconcileContainerRequest)(nil),  // 0: containermanager.ReconcileContainerRequest
-	(*ReconcileContainerResponse)(nil), // 1: containermanager.ReconcileContainerResponse
-	(*types.ContainerUser)(nil),        // 2: ContainerUser
-	(*types.ContainerProcess)(nil),     // 3: ContainerProcess
+	(*ReconcileContainerRequest)(nil),   // 0: containermanager.ReconcileContainerRequest
+	(*ReconcileContainerResponse)(nil),  // 1: containermanager.ReconcileContainerResponse
+	(*StartTerminalServerRequest)(nil),  // 2: containermanager.StartTerminalServerRequest
+	(*StartTerminalServerResponse)(nil), // 3: containermanager.StartTerminalServerResponse
+	(*types.ContainerUser)(nil),         // 4: ContainerUser
+	(*types.ContainerProcess)(nil),      // 5: ContainerProcess
 }
 var file_containermanager_containermanager_proto_depIdxs = []int32{
-	2, // 0: containermanager.ReconcileContainerRequest.user:type_name -> ContainerUser
-	3, // 1: containermanager.ReconcileContainerRequest.process:type_name -> ContainerProcess
+	4, // 0: containermanager.ReconcileContainerRequest.user:type_name -> ContainerUser
+	5, // 1: containermanager.ReconcileContainerRequest.process:type_name -> ContainerProcess
 	0, // 2: containermanager.ContainerService.ReconcileContainer:input_type -> containermanager.ReconcileContainerRequest
-	1, // 3: containermanager.ContainerService.ReconcileContainer:output_type -> containermanager.ReconcileContainerResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
+	2, // 3: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
+	1, // 4: containermanager.ContainerService.ReconcileContainer:output_type -> containermanager.ReconcileContainerResponse
+	3, // 5: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
+	4, // [4:6] is the sub-list for method output_type
+	2, // [2:4] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
 	2, // [2:2] is the sub-list for extension extendee
 	0, // [0:2] is the sub-list for field type_name
@@ -206,7 +294,7 @@ func file_containermanager_containermanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_containermanager_containermanager_proto_rawDesc), len(file_containermanager_containermanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

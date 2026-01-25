@@ -7,6 +7,7 @@ package containermanager;
 
 service ContainerService {
   rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+  rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
 message ReconcileContainerRequest {
@@ -21,3 +22,9 @@ message ReconcileContainerRequest {
 
 message ReconcileContainerResponse {
 }
+
+message StartTerminalServerRequest {
+  string container_id = 1;
+}
+
+message StartTerminalServerResponse {}

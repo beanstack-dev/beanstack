@@ -2,16 +2,22 @@ package management
 
 import (
 	proto "beanstack/api/agent/management"
+	"beanstack/api/containermanager"
+	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type ContainerServiceServer struct {
@@ -109,4 +115,38 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 	dbContext.Containers().Insert(container)
 
 	return nil
+}
+
+func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
+	scope := interceptors.GetScope(ctx)
+
+	terminalService := ioc.GetDependency[services.TerminalService](scope)
+	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetInstanceId()))
+
+	containerManagerConn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating container manager grpc client: %w", err)
+	}
+
+	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
+
+	_, err = containerManager.StartTerminalServer(ctx, &containermanager.StartTerminalServerRequest{
+		ContainerId: req.GetInstanceId(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("starting terminal server: %w", err)
+	}
+
+	select {
+	case terminalResponse := <-waitChannel:
+		return &proto.OpenSerialConsoleResponse{
+			Port: int32(terminalResponse.Port),
+		}, nil
+
+	case <-ctx.Done():
+		return nil, ctx.Err()
+
+	case <-time.After(time.Second * 5):
+		return nil, fmt.Errorf("starting terminal server timed out")
+	}
 }
