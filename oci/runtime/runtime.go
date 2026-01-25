@@ -68,12 +68,28 @@ func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string,
 		}
 		defer conn.Close()
 
-		ptyMaster, err := conn.File()
+		buf := make([]byte, 1)
+		oob := make([]byte, syscall.CmsgSpace(4))
+
+		_, oobn, _, _, err := conn.ReadMsgUnix(buf, oob)
 		if err != nil {
-			p.errorChannel <- fmt.Errorf("failed getting file from connection: %w", err)
+			p.errorChannel <- fmt.Errorf("failed reading from socket: %w", err)
 			return
 		}
 
+		cms, err := syscall.ParseSocketControlMessage(oob[:oobn])
+		if err != nil {
+			p.errorChannel <- fmt.Errorf("failed parsing socket control message: %w", err)
+			return
+		}
+
+		fds, err := syscall.ParseUnixRights(&cms[0])
+		if err != nil {
+			p.errorChannel <- fmt.Errorf("failed parsing unix rights: %w", err)
+			return
+		}
+
+		ptyMaster := os.NewFile(uintptr(fds[0]), "pty-master")
 		p.ptyReceiver <- ptyMaster
 	}()
 
