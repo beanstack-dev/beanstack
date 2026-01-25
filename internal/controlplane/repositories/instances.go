@@ -70,9 +70,9 @@ func (d *VmDetails) GetCloudInitNetworkConfig() string {
 }
 
 type ContainerDetails struct {
-	Hostname string                  `json:"hostname"`
-	Process  ContainerDetailsProcess `json:"process"`
-	User     ContainerDetailsUser    `json:"user"`
+	Hostname string                   `json:"hostname"`
+	Process  *ContainerDetailsProcess `json:"process"`
+	User     *ContainerDetailsUser    `json:"user"`
 }
 
 type ContainerDetailsUser struct {
@@ -90,8 +90,8 @@ type ContainerDetailsProcess struct {
 
 func NewContainerDetails(
 	hostname string,
-	process ContainerDetailsProcess,
-	user ContainerDetailsUser,
+	process *ContainerDetailsProcess,
+	user *ContainerDetailsUser,
 ) *ContainerDetails {
 	return &ContainerDetails{
 		Hostname: hostname,

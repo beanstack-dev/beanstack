@@ -262,6 +262,35 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
 		_ = containerDetails
 
+		var user *types.ContainerUser
+		if containerDetails.User != nil {
+			user = &types.ContainerUser{
+				Uid: containerDetails.User.Uid,
+				Gid: containerDetails.User.Gid,
+			}
+		}
+
+		var process *types.ContainerProcess
+		if containerDetails.Process != nil {
+			var terminal *types.NullableBool
+			if containerDetails.Process.Terminal != nil {
+				terminal.Value = *containerDetails.Process.Terminal
+			}
+
+			var noNewPrivileges *types.NullableBool
+			if containerDetails.Process.NoNewPrivileges != nil {
+				noNewPrivileges.Value = *containerDetails.Process.NoNewPrivileges
+			}
+
+			process = &types.ContainerProcess{
+				Args:            containerDetails.Process.Args,
+				Cwd:             containerDetails.Process.Cwd,
+				Env:             containerDetails.Process.Env,
+				Terminal:        terminal,
+				NoNewPrivileges: noNewPrivileges,
+			}
+		}
+
 		createContainerRequest := &agent.ReconcileContainerRequest{
 			State:          agent.ContainerState_ContainerRunning,
 			ContainerId:    instance.GetId().String(),
@@ -276,17 +305,8 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 			Networks:     nil,
 			Volumes:      nil,
 			Hostname:     containerDetails.Hostname,
-			Process: &types.ContainerProcess{
-				Args:            containerDetails.Process.Args,
-				Cwd:             containerDetails.Process.Cwd,
-				Env:             containerDetails.Process.Env,
-				Terminal:        containerDetails.Process.Terminal,
-				NoNewPrivileges: containerDetails.Process.NoNewPrivileges,
-			},
-			User: &types.ContainerUser{
-				Uid: containerDetails.User.Uid,
-				Gid: containerDetails.User.Gid,
-			},
+			User:         user,
+			Process:      process,
 		}
 
 		_, err = containerClient.ReconcileContainer(ctx, createContainerRequest)

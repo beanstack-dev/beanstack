@@ -795,8 +795,8 @@ func (x *VmDetails) GetCloudInit() *types.CloudInitData {
 
 type ContainerDetails struct {
 	state         protoimpl.MessageState  `protogen:"open.v1"`
-	Process       *types.ContainerProcess `protobuf:"bytes,1,opt,name=process,proto3" json:"process,omitempty"`
-	User          *types.ContainerUser    `protobuf:"bytes,2,opt,name=user,proto3" json:"user,omitempty"`
+	Process       *types.ContainerProcess `protobuf:"bytes,1,opt,name=process,proto3,oneof" json:"process,omitempty"`
+	User          *types.ContainerUser    `protobuf:"bytes,2,opt,name=user,proto3,oneof" json:"user,omitempty"`
 	Hostname      string                  `protobuf:"bytes,3,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -1454,11 +1454,14 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\adetails\":\n" +
 	"\tVmDetails\x12-\n" +
 	"\n" +
-	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x7f\n" +
-	"\x10ContainerDetails\x12+\n" +
-	"\aprocess\x18\x01 \x01(\v2\x11.ContainerProcessR\aprocess\x12\"\n" +
-	"\x04user\x18\x02 \x01(\v2\x0e.ContainerUserR\x04user\x12\x1a\n" +
-	"\bhostname\x18\x03 \x01(\tR\bhostname\"]\n" +
+	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x9e\x01\n" +
+	"\x10ContainerDetails\x120\n" +
+	"\aprocess\x18\x01 \x01(\v2\x11.ContainerProcessH\x00R\aprocess\x88\x01\x01\x12'\n" +
+	"\x04user\x18\x02 \x01(\v2\x0e.ContainerUserH\x01R\x04user\x88\x01\x01\x12\x1a\n" +
+	"\bhostname\x18\x03 \x01(\tR\bhostnameB\n" +
+	"\n" +
+	"\b_processB\a\n" +
+	"\x05_user\"]\n" +
 	"\vNetworkInfo\x12-\n" +
 	"\x12network_identifier\x18\x01 \x01(\tR\x11networkIdentifier\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
@@ -1607,6 +1610,7 @@ func file_controlplane_northbound_northbound_proto_init() {
 		(*CreateInstanceRequest_VmDetails)(nil),
 		(*CreateInstanceRequest_ContainerDetails)(nil),
 	}
+	file_controlplane_northbound_northbound_proto_msgTypes[14].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{

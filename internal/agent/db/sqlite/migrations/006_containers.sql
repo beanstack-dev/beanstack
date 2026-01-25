@@ -18,14 +18,8 @@ create table containers
 
     hostname text not null,
 
-    user_uid int not null,
-    user_gid int not null,
-
-    process_args text not null,
-    process_cwd text not null,
-    process_env text not null,
-    process_terminal boolean not null,
-    process_capabilities text not null,
+    user_json text,
+    process_json text,
 
     state text not null
 );

@@ -116,11 +116,43 @@ loop:
 	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
 	logging.Logger.Infof("Calling container manager to start container")
+	var user *types.ContainerUser
+	if container.GetUser() != nil {
+		user = &types.ContainerUser{
+			Uid: container.GetUser().Uid,
+			Gid: container.GetUser().Gid,
+		}
+	}
+
+	var process *types.ContainerProcess
+	if container.GetProcess() != nil {
+		var terminal *types.NullableBool
+		if container.GetProcess().Terminal != nil {
+			terminal.Value = *container.GetProcess().Terminal
+		}
+
+		var noNewPrivileges *types.NullableBool
+		if container.GetProcess().NoNewPrivileges != nil {
+			noNewPrivileges.Value = *container.GetProcess().NoNewPrivileges
+		}
+
+		process = &types.ContainerProcess{
+			Args:            container.GetProcess().Args,
+			Cwd:             container.GetProcess().Cwd,
+			Env:             container.GetProcess().Env,
+			Terminal:        terminal,
+			NoNewPrivileges: noNewPrivileges,
+		}
+	}
+
 	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
 		Id:             container.GetId().String(),
 		Image:          container.GetImageUrl(),
 		ReadonlyRootfs: container.GetReadonlyRoot(),
 		State:          string(container.GetState()),
+		Hostname:       container.GetHostName(),
+		User:           user,
+		Process:        process,
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager: %w", err)

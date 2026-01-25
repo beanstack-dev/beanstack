@@ -6,8 +6,12 @@ message ContainerProcess {
   repeated string args = 1;
   string cwd = 2;
   map<string, string> env = 3;
-  optional bool terminal = 4;
-  optional bool no_new_privileges = 5;
+  optional NullableBool terminal = 4;
+  optional NullableBool no_new_privileges = 5;
+}
+
+message NullableBool {
+  bool value = 1;
 }
 
 message ContainerUser {

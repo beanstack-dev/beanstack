@@ -17,61 +17,33 @@ const (
 )
 
 type ContainerUser struct {
-	uid uint32
-	gid uint32
+	Uid uint32 `json:"uid"`
+	Gid uint32 `json:"gid"`
 }
 
-func NewContainerUser(uid uint32, gid uint32) ContainerUser {
-	return ContainerUser{
-		uid: uid,
-		gid: gid,
+func NewContainerUser(uid uint32, gid uint32) *ContainerUser {
+	return &ContainerUser{
+		Uid: uid,
+		Gid: gid,
 	}
-}
-
-func (u ContainerUser) GetUid() uint32 {
-	return u.uid
-}
-
-func (u ContainerUser) GetGid() uint32 {
-	return u.gid
 }
 
 type ContainerProcess struct {
-	args            []string
-	cwd             string
-	env             map[string]string
-	terminal        bool
-	noNewPrivileges bool
+	Args            []string
+	Cwd             string
+	Env             map[string]string
+	Terminal        *bool
+	NoNewPrivileges *bool
 }
 
-func NewContainerProcess(args []string, cwd string, env map[string]string, terminal bool, noNewPrivileges bool) ContainerProcess {
-	return ContainerProcess{
-		args:            args,
-		cwd:             cwd,
-		env:             env,
-		terminal:        terminal,
-		noNewPrivileges: noNewPrivileges,
+func NewContainerProcess(args []string, cwd string, env map[string]string, terminal *bool, noNewPrivileges *bool) *ContainerProcess {
+	return &ContainerProcess{
+		Args:            args,
+		Cwd:             cwd,
+		Env:             env,
+		Terminal:        terminal,
+		NoNewPrivileges: noNewPrivileges,
 	}
-}
-
-func (p ContainerProcess) GetArgs() []string {
-	return p.args
-}
-
-func (p ContainerProcess) GetCwd() string {
-	return p.cwd
-}
-
-func (p ContainerProcess) GetEnv() map[string]string {
-	return p.env
-}
-
-func (p ContainerProcess) GetTerminal() bool {
-	return p.terminal
-}
-
-func (p ContainerProcess) GetNoNewPrivileges() bool {
-	return p.noNewPrivileges
 }
 
 type Container struct {
@@ -90,8 +62,8 @@ type Container struct {
 	networkOrder []uuid.UUID
 
 	hostName string
-	user     ContainerUser
-	process  ContainerProcess
+	user     *ContainerUser
+	process  *ContainerProcess
 
 	state types.ContainerState
 }
@@ -106,8 +78,8 @@ func NewContainer(
 	imageHash string,
 	networkOrder []uuid.UUID,
 	hostName string,
-	user ContainerUser,
-	process ContainerProcess,
+	user *ContainerUser,
+	process *ContainerProcess,
 	state types.ContainerState,
 ) *Container {
 	return &Container{
@@ -136,8 +108,8 @@ func NewContainerFromDB(
 	imageHash string,
 	networkOrder []uuid.UUID,
 	hostName string,
-	user ContainerUser,
-	process ContainerProcess,
+	user *ContainerUser,
+	process *ContainerProcess,
 	state types.ContainerState,
 	base Base,
 ) *Container {
@@ -190,11 +162,11 @@ func (c *Container) GetHostName() string {
 	return c.hostName
 }
 
-func (c *Container) GetUser() ContainerUser {
+func (c *Container) GetUser() *ContainerUser {
 	return c.user
 }
 
-func (c *Container) GetProcess() ContainerProcess {
+func (c *Container) GetProcess() *ContainerProcess {
 	return c.process
 }
 

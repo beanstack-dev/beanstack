@@ -103,8 +103,8 @@ message VmDetails {
 }
 
 message ContainerDetails {
-  ContainerProcess process = 1;
-  ContainerUser user = 2;
+  optional ContainerProcess process = 1;
+  optional ContainerUser user = 2;
   string hostname = 3;
 }
 

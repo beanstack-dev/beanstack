@@ -63,6 +63,35 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 	// TODO: networks
 	// TODO: volumes
 
+	var user *repositories.ContainerUser
+	if req.GetUser() != nil {
+		user = repositories.NewContainerUser(
+			req.GetUser().GetGid(),
+			req.GetUser().GetUid(),
+		)
+	}
+
+	var process *repositories.ContainerProcess
+	if req.GetProcess() != nil {
+		var terminal *bool
+		if req.GetProcess().GetTerminal() != nil {
+			terminal = &req.GetProcess().GetTerminal().Value
+		}
+
+		var noNewPrivileges *bool
+		if req.GetProcess().GetNoNewPrivileges() != nil {
+			noNewPrivileges = &req.GetProcess().GetNoNewPrivileges().Value
+		}
+
+		process = repositories.NewContainerProcess(
+			req.GetProcess().GetArgs(),
+			req.GetProcess().GetCwd(),
+			req.GetProcess().GetEnv(),
+			terminal,
+			noNewPrivileges,
+		)
+	}
+
 	container := repositories.NewContainer(
 		containerId,
 		req.GetContainerSpec().GetCpuQuotaUs(),
@@ -72,6 +101,9 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 		req.GetImage(),
 		"",
 		[]uuid.UUID{},
+		req.GetHostname(),
+		user,
+		process,
 		types.ContainerStateRunning,
 	)
 	dbContext.Containers().Insert(container)

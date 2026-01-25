@@ -169,14 +169,24 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		)
 
 	case *northbound.CreateInstanceRequest_ContainerDetails:
+		var terminal *bool
+		if d.ContainerDetails.Process.Terminal != nil {
+			terminal = &d.ContainerDetails.Process.Terminal.Value
+		}
+
+		var noNewPrivileges *bool
+		if d.ContainerDetails.Process.NoNewPrivileges != nil {
+			noNewPrivileges = &d.ContainerDetails.Process.NoNewPrivileges.Value
+		}
+
 		details = repositories.NewContainerDetails(
 			d.ContainerDetails.Hostname,
 			repositories.ContainerDetailsProcess{
 				Args:            d.ContainerDetails.Process.Args,
 				Cwd:             d.ContainerDetails.Process.Cwd,
 				Env:             d.ContainerDetails.Process.Env,
-				Terminal:        d.ContainerDetails.Process.Terminal,
-				NoNewPrivileges: d.ContainerDetails.Process.NoNewPrivileges,
+				Terminal:        terminal,
+				NoNewPrivileges: noNewPrivileges,
 			},
 			repositories.ContainerDetailsUser{
 				Uid: d.ContainerDetails.User.Uid,
