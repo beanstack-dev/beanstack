@@ -236,6 +236,9 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 	}
 
+	reconciliationState := repositories.NewInstanceReconciliationState(instance.GetId(), 0)
+	dbContext.InstanceReconciliationStates().Upsert(reconciliationState)
+
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return fmt.Errorf("saving changes: %w", err)
