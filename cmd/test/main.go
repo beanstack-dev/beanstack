@@ -26,7 +26,7 @@ import (
 func main() {
 	redownload := true
 	ociStorageDirectory := "storage"
-	url := "docker.io/nginxdemos/hello"
+	url := "alpine"
 
 	imageRef, err := download.ParseImageRef(url)
 	if err != nil {
