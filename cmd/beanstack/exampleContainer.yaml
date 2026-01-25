@@ -10,6 +10,9 @@ scheduling:
   arch: "x86_64"
 
 image:
-  url: "quay.io/redhattraining/hello-world-nginx"
+  url: "alpine"
 
 container:
+  process:
+    command: ["/bin/sh", "-i"]
+    terminal: true

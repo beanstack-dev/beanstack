@@ -265,7 +265,34 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		}
 
 	case specs.InstanceKindContainer:
-		createInstanceRequest.Details = &northbound.CreateInstanceRequest_ContainerDetails{}
+		var process *types.ContainerProcess
+		if spec.ContainerDetails.Process != nil {
+			var terminal *types.NullableBool
+			if spec.ContainerDetails.Process.Terminal != nil {
+				terminal = &types.NullableBool{Value: *spec.ContainerDetails.Process.Terminal}
+			}
+
+			var noNewPrivileges *types.NullableBool
+			if spec.ContainerDetails.Process.NoNewPrivileges != nil {
+				noNewPrivileges = &types.NullableBool{Value: *spec.ContainerDetails.Process.NoNewPrivileges}
+			}
+
+			process = &types.ContainerProcess{
+				Args:            spec.ContainerDetails.Process.Args,
+				Cwd:             spec.ContainerDetails.Process.Cwd,
+				Env:             spec.ContainerDetails.Process.Env,
+				Terminal:        terminal,
+				NoNewPrivileges: noNewPrivileges,
+			}
+		}
+
+		createInstanceRequest.Details = &northbound.CreateInstanceRequest_ContainerDetails{
+			ContainerDetails: &northbound.ContainerDetails{
+				Process:  process,
+				User:     nil,
+				Hostname: spec.ContainerDetails.Hostname,
+			},
+		}
 
 	default:
 		return fmt.Errorf("unknown instance kind: %q", spec.Kind)

@@ -186,6 +186,66 @@ func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
 }
 
 type ContainerSpec struct {
+	Hostname string   `yaml:"hostname"`
+	Process  *Process `yaml:"process,omitempty"`
+	User     *User    `yaml:"user,omitempty"`
+}
+
+type Process struct {
+	Args            []string          `yaml:"args"`
+	Env             map[string]string `yaml:"env"`
+	Cwd             string            `yaml:"cwd"`
+	Terminal        *bool             `yaml:"terminal"`
+	NoNewPrivileges *bool             `yaml:"noNewPrivileges"`
+}
+
+func (p *Process) Merge(other *Process) *Process {
+	if p == nil {
+		return other
+	}
+
+	if other == nil {
+		return p
+	}
+
+	if other.Args != nil {
+		p.Args = other.Args
+	}
+
+	if other.Env != nil {
+		p.Env = other.Env
+	}
+
+	if other.Cwd != "" {
+		p.Cwd = other.Cwd
+	}
+
+	if other.Terminal != nil {
+		p.Terminal = other.Terminal
+	}
+
+	if other.NoNewPrivileges != nil {
+		p.NoNewPrivileges = other.NoNewPrivileges
+	}
+
+	return p
+}
+
+type User struct {
+	Uid uint32 `yaml:"uid"`
+	Gid uint32 `yaml:"gid"`
+}
+
+func (u *User) Merge(other *User) *User {
+	if u == nil {
+		return other
+	}
+
+	if other == nil {
+		return u
+	}
+
+	return u
 }
 
 func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
@@ -196,6 +256,13 @@ func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
 	if other == nil {
 		return c
 	}
+
+	if other.Hostname != "" {
+		c.Hostname = other.Hostname
+	}
+
+	c.Process = c.Process.Merge(other.Process)
+	c.User = c.User.Merge(other.User)
 
 	return c
 }
