@@ -62,8 +62,6 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 
 	cmd.Args = args
 
-	fmt.Println(cmd.Args)
-
 	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("creating container %s: %s: %w", id, "stderr.String()", err)
