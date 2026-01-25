@@ -370,18 +370,28 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 		return fmt.Errorf("encoding container spec: %w", err)
 	}
 
-	_ = os.Remove(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
-	_ = crun.Delete(name, true)
+	var ioOptions runtime.IoOption
+	var recCh runtime.PtyReceiver
+	var errCh chan error
+	if spec.Process.Terminal {
+		ioOptions, recCh, errCh = runtime.PtyIo()
+	} else {
+		_ = os.Remove(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
 
-	fmt.Println("Creating container log file...")
-	logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
-	if err != nil {
-		return fmt.Errorf("creating container log file: %w", err)
+		fmt.Println("Creating container log file...")
+		logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
+		if err != nil {
+			return fmt.Errorf("creating container log file: %w", err)
+		}
+
+		ioOptions = runtime.PipeIo(nil, logFile, logFile)
 	}
+
+	_ = crun.Delete(name, true)
 
 	fmt.Println("Creating container...")
 	err = crun.Create(name, path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), &runtime.CreateOpts{
-		IoOptions: runtime.PipeIo(nil, logFile, logFile),
+		IoOptions: ioOptions,
 	})
 	if err != nil {
 		return fmt.Errorf("creating container with crun: %w", err)
@@ -395,9 +405,26 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 
 	fmt.Println("Container started successfully")
 
+	var ptmx *os.File
+	if spec.Process.Terminal {
+		select {
+		case err = <-errCh:
+			if err != nil {
+				return fmt.Errorf("pty io error: %w", err)
+			}
+
+		case ptmx = <-recCh:
+			/*err = StoreFdInSystemd(fmt.Sprintf("pty-%s", name), int(ptmx.Fd()))
+			if err != nil {
+				return fmt.Errorf("storing pty fd in systemd: %w", err)
+			}*/
+		}
+	}
+
 	m.knownContainers[request.Id] = knownContainer{
 		id:          request.Id,
 		hasTerminal: spec.Process.Terminal,
+		terminalFd:  ptmx,
 	}
 
 	return nil
