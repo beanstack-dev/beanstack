@@ -9,7 +9,6 @@ import (
 	"syscall"
 
 	oci "github.com/opencontainers/runtime-spec/specs-go"
-	"golang.org/x/sys/unix"
 )
 
 type IoOption interface {
@@ -44,9 +43,14 @@ type ptyIoOption struct {
 	errorChannel chan error
 }
 
-func (p *ptyIoOption) getExtraArgs(containerId string, _ *exec.Cmd) ([]string, error) {
+func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string, error) {
 	socketPath := "/tmp/container-pty-" + containerId + ".sock"
-	unixConn, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Name: socketPath, Net: "unixgram"})
+	_ = os.Remove(socketPath)
+
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	unixConn, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
 	if err != nil {
 		return nil, fmt.Errorf("failed to listen on socket: %w", err)
 	}
@@ -57,52 +61,19 @@ func (p *ptyIoOption) getExtraArgs(containerId string, _ *exec.Cmd) ([]string, e
 
 		defer unixConn.Close()
 
-		buf := make([]byte, 1)                 // normal data
-		oob := make([]byte, unix.CmsgSpace(4)) // space for 1 FD
-
-		n, oobn, _, _, err := unixConn.ReadMsgUnix(buf, oob)
+		conn, err := unixConn.AcceptUnix()
 		if err != nil {
-			p.errorChannel <- fmt.Errorf("reading from socket: %w", err)
+			p.errorChannel <- fmt.Errorf("failed accepting connection: %w", err)
 			return
 		}
-		if n == 0 || oobn == 0 {
-			p.errorChannel <- fmt.Errorf("no data received")
-			return
-		}
+		defer conn.Close()
 
-		cms, err := unix.ParseSocketControlMessage(oob[:oobn])
+		ptyMaster, err := conn.File()
 		if err != nil {
-			p.errorChannel <- fmt.Errorf("parsing socket control message: %w", err)
+			p.errorChannel <- fmt.Errorf("failed getting file from connection: %w", err)
 			return
 		}
 
-		if len(cms) == 0 {
-			p.errorChannel <- fmt.Errorf("no socket control message received")
-			return
-		}
-
-		if len(cms) > 1 {
-			p.errorChannel <- fmt.Errorf("multiple socket control messages received")
-			return
-		}
-
-		cm := cms[0]
-		fds, err := unix.ParseUnixRights(&cm)
-		if err != nil {
-			p.errorChannel <- fmt.Errorf("parsing unix rights: %w", err)
-			return
-		}
-
-		if len(fds) == 0 {
-			p.errorChannel <- fmt.Errorf("no file descriptors received")
-		}
-
-		if len(fds) > 0 {
-			p.errorChannel <- fmt.Errorf("multiple file descriptors received")
-			return
-		}
-
-		ptyMaster := os.NewFile(uintptr(fds[0]), "pty-master")
 		p.ptyReceiver <- ptyMaster
 	}()
 
