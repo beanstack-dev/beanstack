@@ -46,7 +46,7 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 
 func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) error {
 	cmd := exec.Command(c.executablePath)
-	args := []string{"create"}
+	args := []string{c.executablePath, "create"}
 
 	if opts != nil && opts.IoOptions != nil {
 		extraArgs, err := opts.IoOptions.getExtraArgs(id, cmd)
@@ -61,6 +61,8 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 	args = append(args, id)
 
 	cmd.Args = args
+
+	fmt.Println(cmd.Args)
 
 	err := cmd.Run()
 	if err != nil {
