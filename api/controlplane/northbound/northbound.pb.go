@@ -1285,6 +1285,94 @@ func (x *CreateNetworkResponse) GetId() string {
 	return ""
 }
 
+type ListNetworksRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNetworksRequest) Reset() {
+	*x = ListNetworksRequest{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[25]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNetworksRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNetworksRequest) ProtoMessage() {}
+
+func (x *ListNetworksRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[25]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNetworksRequest.ProtoReflect.Descriptor instead.
+func (*ListNetworksRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{25}
+}
+
+type ListNetworksResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListNetworksResponse) Reset() {
+	*x = ListNetworksResponse{}
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[26]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListNetworksResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListNetworksResponse) ProtoMessage() {}
+
+func (x *ListNetworksResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_northbound_proto_msgTypes[26]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListNetworksResponse.ProtoReflect.Descriptor instead.
+func (*ListNetworksResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{26}
+}
+
+func (x *ListNetworksResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ListNetworksResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
 var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
@@ -1370,7 +1458,11 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\"'\n" +
 	"\x15CreateNetworkResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id2\x9f\x02\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
+	"\x13ListNetworksRequest\":\n" +
+	"\x14ListNetworksResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name2\x9f\x02\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse\x12\\\n" +
 	"\x0fListWorkerNodes\x12\".northbound.ListWorkerNodesRequest\x1a#.northbound.ListWorkerNodesResponse0\x01\x12V\n" +
@@ -1383,9 +1475,10 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponse\x12T\n" +
 	"\rListInstances\x12\x1f.northbound.ListInstanceRequest\x1a .northbound.ListInstanceResponse0\x01\x12W\n" +
 	"\x0eDeleteInstance\x12!.northbound.DeleteInstanceRequest\x1a\".northbound.DeleteInstanceResponse\x12`\n" +
-	"\x11OpenSerialConsole\x12$.northbound.OpenSerialConsoleRequest\x1a%.northbound.OpenSerialConsoleResponse2f\n" +
+	"\x11OpenSerialConsole\x12$.northbound.OpenSerialConsoleRequest\x1a%.northbound.OpenSerialConsoleResponse2\xbb\x01\n" +
 	"\x0eNetworkService\x12T\n" +
-	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
+	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12S\n" +
+	"\fListNetworks\x12\x1f.northbound.ListNetworksRequest\x1a .northbound.ListNetworksResponse0\x01B'Z%beanstack/api/controlplane/northboundb\x06proto3"
 
 var (
 	file_controlplane_northbound_northbound_proto_rawDescOnce sync.Once
@@ -1399,7 +1492,7 @@ func file_controlplane_northbound_northbound_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_northbound_proto_rawDescData
 }
 
-var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 25)
+var file_controlplane_northbound_northbound_proto_msgTypes = make([]protoimpl.MessageInfo, 27)
 var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*JoinWorkerNodeRequest)(nil),     // 0: northbound.JoinWorkerNodeRequest
 	(*JoinWorkerNodeResponse)(nil),    // 1: northbound.JoinWorkerNodeResponse
@@ -1426,21 +1519,23 @@ var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*OpenSerialConsoleResponse)(nil), // 22: northbound.OpenSerialConsoleResponse
 	(*CreateNetworkRequest)(nil),      // 23: northbound.CreateNetworkRequest
 	(*CreateNetworkResponse)(nil),     // 24: northbound.CreateNetworkResponse
-	(*types.MachineSpec)(nil),         // 25: MachineSpec
-	(*types.ImageInfo)(nil),           // 26: ImageInfo
-	(*types.SchedulingInfo)(nil),      // 27: SchedulingInfo
-	(*types.CloudInitData)(nil),       // 28: CloudInitData
+	(*ListNetworksRequest)(nil),       // 25: northbound.ListNetworksRequest
+	(*ListNetworksResponse)(nil),      // 26: northbound.ListNetworksResponse
+	(*types.MachineSpec)(nil),         // 27: MachineSpec
+	(*types.ImageInfo)(nil),           // 28: ImageInfo
+	(*types.SchedulingInfo)(nil),      // 29: SchedulingInfo
+	(*types.CloudInitData)(nil),       // 30: CloudInitData
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
-	25, // 0: northbound.ListWorkerNodesResponse.resources:type_name -> MachineSpec
-	25, // 1: northbound.ListWorkerNodesResponse.usage:type_name -> MachineSpec
-	26, // 2: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
-	25, // 3: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	27, // 4: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	27, // 0: northbound.ListWorkerNodesResponse.resources:type_name -> MachineSpec
+	27, // 1: northbound.ListWorkerNodesResponse.usage:type_name -> MachineSpec
+	28, // 2: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
+	27, // 3: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	29, // 4: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
 	15, // 5: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
 	13, // 6: northbound.CreateInstanceRequest.vm_details:type_name -> northbound.VmDetails
 	14, // 7: northbound.CreateInstanceRequest.container_details:type_name -> northbound.ContainerDetails
-	28, // 8: northbound.VmDetails.cloud_init:type_name -> CloudInitData
+	30, // 8: northbound.VmDetails.cloud_init:type_name -> CloudInitData
 	0,  // 9: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
 	2,  // 10: northbound.ClusterService.ListWorkerNodes:input_type -> northbound.ListWorkerNodesRequest
 	4,  // 11: northbound.ClusterService.ListNodePools:input_type -> northbound.ListNodePoolsRequest
@@ -1452,19 +1547,21 @@ var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
 	19, // 17: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
 	21, // 18: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
 	23, // 19: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	1,  // 20: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 21: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
-	5,  // 22: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
-	7,  // 23: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	9,  // 24: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
-	11, // 25: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
-	16, // 26: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	18, // 27: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
-	20, // 28: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	22, // 29: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
-	24, // 30: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	20, // [20:31] is the sub-list for method output_type
-	9,  // [9:20] is the sub-list for method input_type
+	25, // 20: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
+	1,  // 21: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 22: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
+	5,  // 23: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
+	7,  // 24: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	9,  // 25: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
+	11, // 26: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
+	16, // 27: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	18, // 28: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
+	20, // 29: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	22, // 30: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
+	24, // 31: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	26, // 32: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
+	21, // [21:33] is the sub-list for method output_type
+	9,  // [9:21] is the sub-list for method input_type
 	9,  // [9:9] is the sub-list for extension type_name
 	9,  // [9:9] is the sub-list for extension extendee
 	0,  // [0:9] is the sub-list for field type_name
@@ -1485,7 +1582,7 @@ func file_controlplane_northbound_northbound_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_northbound_proto_rawDesc), len(file_controlplane_northbound_northbound_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   25,
+			NumMessages:   27,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

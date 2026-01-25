@@ -222,16 +222,17 @@ func (x *JoinClusterResponse) GetArch() string {
 }
 
 type ReconcileContainerRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	State         ContainerState         `protobuf:"varint,1,opt,name=state,proto3,enum=agent.ContainerState" json:"state,omitempty"`
-	ContainerId   string                 `protobuf:"bytes,2,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
-	Image         string                 `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
-	ContainerSpec *types.ContainerSpec   `protobuf:"bytes,4,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
-	ReadonlyRoot  bool                   `protobuf:"varint,5,opt,name=readonly_root,json=readonlyRoot,proto3" json:"readonly_root,omitempty"`
-	Networks      []*VmNetworkInfo       `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes       []*VmVolumeInfo        `protobuf:"bytes,7,rep,name=volumes,proto3" json:"volumes,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	State          ContainerState         `protobuf:"varint,1,opt,name=state,proto3,enum=agent.ContainerState" json:"state,omitempty"`
+	ContainerId    string                 `protobuf:"bytes,2,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	Image          string                 `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
+	ReadonlyRootfs bool                   `protobuf:"varint,4,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
+	ContainerSpec  *types.ContainerSpec   `protobuf:"bytes,5,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
+	ReadonlyRoot   bool                   `protobuf:"varint,6,opt,name=readonly_root,json=readonlyRoot,proto3" json:"readonly_root,omitempty"`
+	Networks       []*VmNetworkInfo       `protobuf:"bytes,7,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes        []*VmVolumeInfo        `protobuf:"bytes,8,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ReconcileContainerRequest) Reset() {
@@ -283,6 +284,13 @@ func (x *ReconcileContainerRequest) GetImage() string {
 		return x.Image
 	}
 	return ""
+}
+
+func (x *ReconcileContainerRequest) GetReadonlyRootfs() bool {
+	if x != nil {
+		return x.ReadonlyRootfs
+	}
+	return false
 }
 
 func (x *ReconcileContainerRequest) GetContainerSpec() *types.ContainerSpec {
@@ -704,15 +712,16 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
 	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
 	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xbe\x02\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xe7\x02\n" +
 	"\x19ReconcileContainerRequest\x12+\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x15.agent.ContainerStateR\x05state\x12!\n" +
 	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12\x14\n" +
-	"\x05image\x18\x03 \x01(\tR\x05image\x125\n" +
-	"\x0econtainer_spec\x18\x04 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12#\n" +
-	"\rreadonly_root\x18\x05 \x01(\bR\freadonlyRoot\x120\n" +
-	"\bnetworks\x18\x06 \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12-\n" +
-	"\avolumes\x18\a \x03(\v2\x13.agent.VmVolumeInfoR\avolumes\"\x1c\n" +
+	"\x05image\x18\x03 \x01(\tR\x05image\x12'\n" +
+	"\x0freadonly_rootfs\x18\x04 \x01(\bR\x0ereadonlyRootfs\x125\n" +
+	"\x0econtainer_spec\x18\x05 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12#\n" +
+	"\rreadonly_root\x18\x06 \x01(\bR\freadonlyRoot\x120\n" +
+	"\bnetworks\x18\a \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12-\n" +
+	"\avolumes\x18\b \x03(\v2\x13.agent.VmVolumeInfoR\avolumes\"\x1c\n" +
 	"\x1aReconcileContainerResponse\"\xe0\x02\n" +
 	"\x12ReconcileVmRequest\x12$\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x0e.agent.VmStateR\x05state\x12\x13\n" +

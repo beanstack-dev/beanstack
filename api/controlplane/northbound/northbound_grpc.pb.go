@@ -600,6 +600,7 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	NetworkService_CreateNetwork_FullMethodName = "/northbound.NetworkService/CreateNetwork"
+	NetworkService_ListNetworks_FullMethodName  = "/northbound.NetworkService/ListNetworks"
 )
 
 // NetworkServiceClient is the client API for NetworkService service.
@@ -607,6 +608,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NetworkServiceClient interface {
 	CreateNetwork(ctx context.Context, in *CreateNetworkRequest, opts ...grpc.CallOption) (*CreateNetworkResponse, error)
+	ListNetworks(ctx context.Context, in *ListNetworksRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNetworksResponse], error)
 }
 
 type networkServiceClient struct {
@@ -627,11 +629,31 @@ func (c *networkServiceClient) CreateNetwork(ctx context.Context, in *CreateNetw
 	return out, nil
 }
 
+func (c *networkServiceClient) ListNetworks(ctx context.Context, in *ListNetworksRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNetworksResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &NetworkService_ServiceDesc.Streams[0], NetworkService_ListNetworks_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListNetworksRequest, ListNetworksResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type NetworkService_ListNetworksClient = grpc.ServerStreamingClient[ListNetworksResponse]
+
 // NetworkServiceServer is the server API for NetworkService service.
 // All implementations must embed UnimplementedNetworkServiceServer
 // for forward compatibility.
 type NetworkServiceServer interface {
 	CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error)
+	ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error
 	mustEmbedUnimplementedNetworkServiceServer()
 }
 
@@ -644,6 +666,9 @@ type UnimplementedNetworkServiceServer struct{}
 
 func (UnimplementedNetworkServiceServer) CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateNetwork not implemented")
+}
+func (UnimplementedNetworkServiceServer) ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error {
+	return status.Error(codes.Unimplemented, "method ListNetworks not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -684,6 +709,17 @@ func _NetworkService_CreateNetwork_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NetworkService_ListNetworks_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListNetworksRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(NetworkServiceServer).ListNetworks(m, &grpc.GenericServerStream[ListNetworksRequest, ListNetworksResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type NetworkService_ListNetworksServer = grpc.ServerStreamingServer[ListNetworksResponse]
+
 // NetworkService_ServiceDesc is the grpc.ServiceDesc for NetworkService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -696,6 +732,12 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _NetworkService_CreateNetwork_Handler,
 		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ListNetworks",
+			Handler:       _NetworkService_ListNetworks_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "controlplane/northbound/northbound.proto",
 }

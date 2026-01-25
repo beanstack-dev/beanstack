@@ -139,6 +139,7 @@ message OpenSerialConsoleResponse {
 
 service NetworkService {
   rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
+  rpc ListNetworks(ListNetworksRequest) returns (stream ListNetworksResponse);
 }
 
 message CreateNetworkRequest {
@@ -148,4 +149,12 @@ message CreateNetworkRequest {
 
 message CreateNetworkResponse {
   string id = 1;
+}
+
+message ListNetworksRequest {
+}
+
+message ListNetworksResponse {
+  string id = 1;
+  string name = 2;
 }
