@@ -13,6 +13,7 @@ import (
 	"path/filepath"
 	"slices"
 	"strings"
+	"syscall"
 
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/opencontainers/runtime-spec/specs-go"
@@ -243,6 +244,8 @@ func startContainer(name string) {
 		cwd = "/"
 	}
 
+	args = []string{"/bin/sh", "-c", "while true; do sleep 1; echo foo; done"}
+
 	spec := &specs.Spec{
 		Version: specs.Version,
 
@@ -298,6 +301,7 @@ func startContainer(name string) {
 	}
 
 	crun := runtime.NewRuncRuntime("crun")
+	_ = crun.Kill(name, syscall.SIGTERM)
 	_ = crun.Delete(name)
 
 	fmt.Println("Creating container...")
