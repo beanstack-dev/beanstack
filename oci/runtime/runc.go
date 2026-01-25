@@ -49,6 +49,9 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 }
 
 func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) error {
+	var stdout bytes.Buffer
+	var stderr bytes.Buffer
+
 	args := []string{"create"}
 
 	if opts != nil && opts.ConsoleSocket != "" {
@@ -59,14 +62,13 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 	args = append(args, id)
 	cmd := exec.Command(c.executablePath, args...)
 
-	cmd.Stdin = nil
-	cmd.Stdout = nil
-	cmd.Stderr = nil
+	cmd.Stdout = &stdout
+	cmd.Stderr = &stderr
 
 	err := cmd.Run()
 
 	if err != nil {
-		return fmt.Errorf("creating container %s: %w", id, err)
+		return fmt.Errorf("creating container %s: %s: %w", id, stderr.String(), err)
 	}
 
 	if cmd.Err != nil {
