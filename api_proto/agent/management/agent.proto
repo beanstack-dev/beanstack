@@ -25,6 +25,7 @@ message JoinClusterResponse {
 
 service ContainerService {
   rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+  rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
 }
 
 enum ContainerState {
@@ -88,7 +89,7 @@ message VmVolumeInfo {
 }
 
 message OpenSerialConsoleRequest {
-  string vm_id = 1;
+  string instance_id = 1;
 }
 
 message OpenSerialConsoleResponse {

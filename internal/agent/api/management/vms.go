@@ -118,7 +118,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	scope := interceptors.GetScope(ctx)
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
-	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetVmId()))
+	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetInstanceId()))
 
 	qemuManagerConn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -128,7 +128,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
 	_, err = qemuManager.StartTerminalServer(ctx, &qemu.StartTerminalServerRequest{
-		VmId: req.GetVmId(),
+		VmId: req.GetInstanceId(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)

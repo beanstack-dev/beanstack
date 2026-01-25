@@ -310,7 +310,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	agentClient := agent.NewVmServiceClient(conn)
 
 	agentResponse, err := agentClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
-		VmId: instanceId.String(),
+		InstanceId: instanceId.String(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)

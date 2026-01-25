@@ -639,7 +639,7 @@ func (x *VmVolumeInfo) GetName() string {
 
 type OpenSerialConsoleRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -674,9 +674,9 @@ func (*OpenSerialConsoleRequest) Descriptor() ([]byte, []int) {
 	return file_agent_management_agent_proto_rawDescGZIP(), []int{8}
 }
 
-func (x *OpenSerialConsoleRequest) GetVmId() string {
+func (x *OpenSerialConsoleRequest) GetInstanceId() string {
 	if x != nil {
-		return x.VmId
+		return x.InstanceId
 	}
 	return ""
 }
@@ -772,9 +772,10 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x12\n" +
 	"\x04pool\x18\x03 \x01(\tR\x04pool\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04name\"/\n" +
-	"\x18OpenSerialConsoleRequest\x12\x13\n" +
-	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"/\n" +
+	"\x04name\x18\x04 \x01(\tR\x04name\";\n" +
+	"\x18OpenSerialConsoleRequest\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\"/\n" +
 	"\x19OpenSerialConsoleResponse\x12\x12\n" +
 	"\x04port\x18\x01 \x01(\x05R\x04port*R\n" +
 	"\x0eContainerState\x12\x14\n" +
@@ -786,9 +787,10 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\tVmStopped\x10\x01\x12\r\n" +
 	"\tVmDeleted\x10\x022S\n" +
 	"\vNodeService\x12D\n" +
-	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2m\n" +
+	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\xc5\x01\n" +
 	"\x10ContainerService\x12Y\n" +
-	"\x12ReconcileContainer\x12 .agent.ReconcileContainerRequest\x1a!.agent.ReconcileContainerResponse2\xa9\x01\n" +
+	"\x12ReconcileContainer\x12 .agent.ReconcileContainerRequest\x1a!.agent.ReconcileContainerResponse\x12V\n" +
+	"\x11OpenSerialConsole\x12\x1f.agent.OpenSerialConsoleRequest\x1a .agent.OpenSerialConsoleResponse2\xa9\x01\n" +
 	"\tVmService\x12D\n" +
 	"\vReconcileVm\x12\x19.agent.ReconcileVmRequest\x1a\x1a.agent.ReconcileVmResponse\x12V\n" +
 	"\x11OpenSerialConsole\x12\x1f.agent.OpenSerialConsoleRequest\x1a .agent.OpenSerialConsoleResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
@@ -843,14 +845,16 @@ var file_agent_management_agent_proto_depIdxs = []int32{
 	17, // 12: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
 	2,  // 13: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
 	4,  // 14: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
-	6,  // 15: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
-	10, // 16: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	3,  // 17: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	5,  // 18: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
-	7,  // 19: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
-	11, // 20: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	17, // [17:21] is the sub-list for method output_type
-	13, // [13:17] is the sub-list for method input_type
+	10, // 15: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	6,  // 16: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
+	10, // 17: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	3,  // 18: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	5,  // 19: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
+	11, // 20: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	7,  // 21: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
+	11, // 22: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	18, // [18:23] is the sub-list for method output_type
+	13, // [13:18] is the sub-list for method input_type
 	13, // [13:13] is the sub-list for extension type_name
 	13, // [13:13] is the sub-list for extension extendee
 	0,  // [0:13] is the sub-list for field type_name

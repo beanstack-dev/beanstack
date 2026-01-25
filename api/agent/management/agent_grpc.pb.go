@@ -119,6 +119,7 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	ContainerService_ReconcileContainer_FullMethodName = "/agent.ContainerService/ReconcileContainer"
+	ContainerService_OpenSerialConsole_FullMethodName  = "/agent.ContainerService/OpenSerialConsole"
 )
 
 // ContainerServiceClient is the client API for ContainerService service.
@@ -126,6 +127,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContainerServiceClient interface {
 	ReconcileContainer(ctx context.Context, in *ReconcileContainerRequest, opts ...grpc.CallOption) (*ReconcileContainerResponse, error)
+	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
 }
 
 type containerServiceClient struct {
@@ -146,11 +148,22 @@ func (c *containerServiceClient) ReconcileContainer(ctx context.Context, in *Rec
 	return out, nil
 }
 
+func (c *containerServiceClient) OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenSerialConsoleResponse)
+	err := c.cc.Invoke(ctx, ContainerService_OpenSerialConsole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ContainerServiceServer is the server API for ContainerService service.
 // All implementations must embed UnimplementedContainerServiceServer
 // for forward compatibility.
 type ContainerServiceServer interface {
 	ReconcileContainer(context.Context, *ReconcileContainerRequest) (*ReconcileContainerResponse, error)
+	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
 	mustEmbedUnimplementedContainerServiceServer()
 }
 
@@ -163,6 +176,9 @@ type UnimplementedContainerServiceServer struct{}
 
 func (UnimplementedContainerServiceServer) ReconcileContainer(context.Context, *ReconcileContainerRequest) (*ReconcileContainerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ReconcileContainer not implemented")
+}
+func (UnimplementedContainerServiceServer) OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
 }
 func (UnimplementedContainerServiceServer) mustEmbedUnimplementedContainerServiceServer() {}
 func (UnimplementedContainerServiceServer) testEmbeddedByValue()                          {}
@@ -203,6 +219,24 @@ func _ContainerService_ReconcileContainer_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContainerService_OpenSerialConsole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenSerialConsoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).OpenSerialConsole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_OpenSerialConsole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).OpenSerialConsole(ctx, req.(*OpenSerialConsoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContainerService_ServiceDesc is the grpc.ServiceDesc for ContainerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -213,6 +247,10 @@ var ContainerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ReconcileContainer",
 			Handler:    _ContainerService_ReconcileContainer_Handler,
+		},
+		{
+			MethodName: "OpenSerialConsole",
+			Handler:    _ContainerService_OpenSerialConsole_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
