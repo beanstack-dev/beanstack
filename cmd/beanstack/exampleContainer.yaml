@@ -14,5 +14,5 @@ image:
 
 container:
   process:
-    command: ["/bin/sh", "-i"]
+    args: ["/bin/sh", "-i"]
     terminal: true
