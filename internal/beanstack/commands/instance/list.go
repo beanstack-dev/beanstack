@@ -64,7 +64,7 @@ var ListCommandOptions struct {
 func ListCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "list",
-		Usage: "listjoin instances",
+		Usage: "list instances",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "type",
