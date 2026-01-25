@@ -11,9 +11,9 @@ import (
 )
 
 type proxy struct {
-	tcpListener        net.Listener
-	timeout            time.Duration
-	terminalSocketPath string
+	tcpListener  net.Listener
+	timeout      time.Duration
+	terminalConn io.ReadWriteCloser
 
 	currentConn net.Conn
 
@@ -24,13 +24,13 @@ type proxy struct {
 	connectionShutdownComplete chan struct{}
 }
 
-func newProxy(tcpListener net.Listener, timeout time.Duration, terminalSocketPath string) *proxy {
+func newProxy(tcpListener net.Listener, timeout time.Duration, terminalConn io.ReadWriteCloser) *proxy {
 	now := time.Now()
 	return &proxy{
-		lastClose:          &now,
-		tcpListener:        tcpListener,
-		timeout:            timeout,
-		terminalSocketPath: terminalSocketPath,
+		lastClose:    &now,
+		tcpListener:  tcpListener,
+		timeout:      timeout,
+		terminalConn: terminalConn,
 	}
 }
 
@@ -104,26 +104,20 @@ func (p *proxy) timeoutWatcher() {
 }
 
 func (p *proxy) handleConnection(c net.Conn) {
-	terminalConn, err := net.Dial("unix", p.terminalSocketPath)
-	if err != nil {
-		logging.Logger.Panicf("failed to connect to terminal socket: %s", err)
-	}
 	//goland:noinspection GoUnhandledErrorResult
-	defer terminalConn.Close()
-
 	logging.Logger.Infof("proxying client %s to terminal", c.RemoteAddr())
 
 	// Bidirectional copy
 	done := make(chan struct{}, 2)
 	go func() {
-		_, err := io.Copy(terminalConn, c)
+		_, err := io.Copy(p.terminalConn, c)
 		if err != nil {
 			logging.Logger.Infof("failed to copy from client to terminal: %s", err)
 		}
 		done <- struct{}{}
 	}()
 	go func() {
-		_, err := io.Copy(c, terminalConn)
+		_, err := io.Copy(c, p.terminalConn)
 		if err != nil {
 			logging.Logger.Infof("failed to copy from terminal to client: %s", err)
 		}

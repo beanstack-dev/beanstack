@@ -1,21 +1,18 @@
 package manager
 
 import (
-	"archive/tar"
 	rpcTypes "beanstack/api/types"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
+	"beanstack/oci/archive"
 	"beanstack/oci/download"
 	"beanstack/oci/runtime"
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
-	"io"
-	"net"
 	"os"
 	"path"
-	"path/filepath"
 	"slices"
 	"strings"
 
@@ -92,7 +89,7 @@ func (m *manager) startReconciliation(request ReconcileContainerRequest) {
 	}()
 }
 
-func (m *manager) runReconciliation(ctx context.Context, request ReconcileContainerRequest) error {
+func (m *manager) runReconciliation(_ context.Context, request ReconcileContainerRequest) error {
 	logging.Logger.Infof("Reconciling container: %v", request.Id)
 
 	// check if container exists
@@ -398,6 +395,11 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 
 	fmt.Println("Container started successfully")
 
+	m.knownContainers[request.Id] = knownContainer{
+		id:          request.Id,
+		hasTerminal: spec.Process.Terminal,
+	}
+
 	return nil
 }
 
@@ -488,7 +490,7 @@ func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) e
 		}
 		defer tarFile.Close()
 
-		err = Untar(layerDirPath, tarFile)
+		err = archive.Untar(layerDirPath, tarFile)
 		if err != nil {
 			return fmt.Errorf("untarring layer tar file: %w", err)
 		}
@@ -497,132 +499,6 @@ func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) e
 		if err != nil {
 			return fmt.Errorf("removing layer tar file: %w", err)
 		}
-	}
-
-	return nil
-}
-
-func Untar(dst string, r io.Reader) error {
-	tr := tar.NewReader(r)
-
-	for {
-		header, err := tr.Next()
-
-		switch {
-
-		// if no more files are found return
-		case err == io.EOF:
-			return nil
-
-		// return any other error
-		case err != nil:
-			return err
-
-		// if the header is nil, just skip it (not sure how this happens)
-		case header == nil:
-			continue
-		}
-
-		// the target location where the dir/file should be created
-		target := filepath.Join(dst, header.Name)
-
-		// the following switch could also be done using fi.Mode(), not sure if there
-		// a benefit of using one vs. the other.
-		// fi := header.FileInfo()
-
-		// check the file type
-		switch header.Typeflag {
-
-		// if its a dir and it doesn't exist create it
-		case tar.TypeDir:
-			if _, err := os.Stat(target); err != nil {
-				if err := os.MkdirAll(target, 0755); err != nil {
-					return err
-				}
-			}
-
-		case tar.TypeSymlink:
-			err := os.Symlink(header.Linkname, target)
-			if err != nil {
-				return err
-			}
-
-		// if it's a file create it
-		case tar.TypeReg:
-			f, err := os.OpenFile(target, os.O_CREATE|os.O_RDWR, os.FileMode(header.Mode))
-			if err != nil {
-				return err
-			}
-
-			// copy over contents
-			if _, err := io.Copy(f, tr); err != nil {
-				return err
-			}
-
-			// manually close here after each file operation; defering would cause each file close
-			// to wait until all operations have completed.
-			_ = f.Close()
-
-		case tar.TypeLink:
-			err := os.Link(filepath.Join(dst, header.Linkname), target)
-			if err != nil {
-				return err
-			}
-
-		default:
-			fmt.Printf("unknown file type %v in tar header\n", header.Typeflag)
-		}
-	}
-}
-
-func recvFD(conn *net.UnixConn) (*os.File, error) {
-	buf := make([]byte, 1)                 // normal data
-	oob := make([]byte, unix.CmsgSpace(4)) // space for 1 FD
-
-	n, oobn, _, _, err := conn.ReadMsgUnix(buf, oob)
-	if err != nil {
-		return nil, err
-	}
-	if n == 0 || oobn == 0 {
-		return nil, fmt.Errorf("no FD received")
-	}
-
-	cms, err := unix.ParseSocketControlMessage(oob[:oobn])
-	if err != nil {
-		return nil, err
-	}
-
-	for _, cm := range cms {
-		fds, err := unix.ParseUnixRights(&cm)
-		if err != nil {
-			continue
-		}
-		if len(fds) > 0 {
-			return os.NewFile(uintptr(fds[0]), "pty-master"), nil
-		}
-	}
-	return nil, fmt.Errorf("no FD found in control messages")
-}
-
-func StoreFdInSystemd(name string, fd int) error {
-	if len(name) > 255 {
-		return fmt.Errorf("fd name too long")
-	}
-
-	socketAddr := &net.UnixAddr{
-		Name: os.Getenv("NOTIFY_SOCKET"),
-		Net:  "unixgram",
-	}
-
-	conn, err := net.DialUnix(socketAddr.Net, nil, socketAddr)
-	// Error connecting to NOTIFY_SOCKET
-	if err != nil {
-		return err
-	}
-	defer conn.Close()
-
-	if _, _, err = conn.WriteMsgUnix([]byte(fmt.Sprintf("FDSTORE=1\nFDNAME=%s", name)), unix.UnixRights(fd), nil); err != nil {
-		return err
 	}
 
 	return nil
@@ -690,6 +566,8 @@ func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, request Reconc
 	if err != nil {
 		return fmt.Errorf("deleting container: %w", err)
 	}
+
+	delete(m.knownContainers, request.Id)
 
 	return nil
 }

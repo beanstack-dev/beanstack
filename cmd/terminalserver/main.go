@@ -6,10 +6,12 @@ import (
 	"beanstack/internal/terminalserver/args"
 	"context"
 	"fmt"
+	"io"
 	"net"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 	"unsafe"
 
 	"github.com/mdlayher/sdnotify"
@@ -52,7 +54,18 @@ func main() {
 		logging.Logger.Panicf("failed to notify systemd")
 	}
 
-	p := newProxy(tcpListener, args.GetIdleTimeout(), args.GetTerminalSocketPath())
+	var terminalConn io.ReadWriteCloser
+	if args.IsSocketPassing() {
+		terminalConn, err = handleSocketPassing(args.GetTerminalSocketPath())
+	} else {
+		terminalConn, err = net.DialUnix("unix", nil, &net.UnixAddr{Net: "unix", Name: args.GetTerminalSocketPath()})
+	}
+	if err != nil {
+		logging.Logger.Panicf("failed to create terminal listener: %s", err)
+	}
+	defer terminalConn.Close()
+
+	p := newProxy(tcpListener, args.GetIdleTimeout(), terminalConn)
 
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
@@ -79,6 +92,63 @@ loop:
 	// TODO: stop the proxy somehow and then wait for it?
 
 	os.Exit(0)
+}
+
+const SocketPassingClientReady = "requesting-fd"
+const SocketPassingServerSend = "sending-fd"
+
+func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
+	listener, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Net: "unixgram"})
+	if err != nil {
+		return nil, fmt.Errorf("creating socket listener: %w", err)
+	}
+	defer listener.Close()
+
+	err = listener.SetReadDeadline(time.Now().Add(5 * time.Second))
+	if err != nil {
+		return nil, fmt.Errorf("setting read deadline: %w", err)
+	}
+
+	_, _, err = listener.WriteMsgUnix([]byte(SocketPassingClientReady), nil, nil)
+	if err != nil {
+		return nil, fmt.Errorf("initiating socket passing: %w", err)
+	}
+
+	b := make([]byte, 128)
+	oob := make([]byte, unix.CmsgSpace(4*5)) // space for 5 FD, enough for these tests
+
+	n, oobn, _, _, err := listener.ReadMsgUnix(b, oob)
+	if err != nil {
+		return nil, fmt.Errorf("failed to read: %w", err)
+	}
+
+	responseMsg := string(b[:n])
+	if responseMsg != SocketPassingServerSend {
+		return nil, fmt.Errorf("unexpected response message: %s", responseMsg)
+	}
+
+	cms, err := unix.ParseSocketControlMessage(oob[:oobn])
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse socket control messages: %v", err)
+	}
+
+	var receivedFds []int
+	for _, cm := range cms {
+		fds, err := unix.ParseUnixRights(&cm)
+		if err != nil {
+			continue
+		}
+		if len(fds) > 0 {
+			receivedFds = append(receivedFds, fds...)
+		}
+	}
+
+	if len(receivedFds) != 1 {
+		return nil, fmt.Errorf("expected exactly one FD, got %d", len(receivedFds))
+	}
+
+	conn := os.NewFile(uintptr(receivedFds[0]), "terminal-socket")
+	return conn, nil
 }
 
 func notifyAgent(ctx context.Context, port int) {

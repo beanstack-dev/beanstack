@@ -34,3 +34,14 @@ func (s *ContainerServiceServer) ReconcileContainer(_ context.Context, req *cont
 
 	return &containermanager.ReconcileContainerResponse{}, nil
 }
+
+func (s *ContainerServiceServer) StartTerminalServer(_ context.Context, req *containermanager.StartTerminalServerRequest) (*containermanager.StartTerminalServerResponse, error) {
+	containerId := uuid.MustParse(req.ContainerId)
+
+	err := manager.Instance.StartTerminalServer(containerId)
+	if err != nil {
+		return nil, fmt.Errorf("starting terminal server: %w", err)
+	}
+
+	return &containermanager.StartTerminalServerResponse{}, nil
+}

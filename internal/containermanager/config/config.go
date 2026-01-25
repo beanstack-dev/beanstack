@@ -16,6 +16,8 @@ type Config struct {
 	OciImageStorageDirectory     string
 	OciContainerStorageDirectory string
 	OciRuntimeStorageDirectory   string
+	TerminalServerExecutablePath string
+	TerminalServerAgentApi       string
 }
 
 var C Config
@@ -64,6 +66,14 @@ func setDefaults() error {
 
 	if C.OciContainerStorageDirectory == "" {
 		return fmt.Errorf("OciContainerStorageDirectory must be set")
+	}
+
+	if C.TerminalServerExecutablePath == "" {
+		return fmt.Errorf("TerminalServerExecutablePath must be set")
+	}
+
+	if C.TerminalServerAgentApi == "" {
+		return fmt.Errorf("TerminalServerAgentApi must be set")
 	}
 
 	return nil

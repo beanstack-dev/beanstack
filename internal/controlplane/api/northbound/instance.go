@@ -307,16 +307,34 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewVmServiceClient(conn)
+	var port int32
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		vmClient := agent.NewVmServiceClient(conn)
 
-	agentResponse, err := agentClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
-		InstanceId: instanceId.String(),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
+		agentResponse, err := vmClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
+			InstanceId: instanceId.String(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
+		}
+
+		port = agentResponse.GetPort()
+
+	case repositories.InstanceKindContainer:
+		containerClient := agent.NewContainerServiceClient(conn)
+
+		agentResponse, err := containerClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
+			InstanceId: instanceId.String(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
+		}
+
+		port = agentResponse.GetPort()
 	}
 
-	terminalAddress, err := replacePort(node.GetAddress(), strconv.Itoa(int(agentResponse.GetPort())))
+	terminalAddress, err := replacePort(node.GetAddress(), strconv.Itoa(int(port)))
 	if err != nil {
 		return nil, fmt.Errorf("replacing port in address: %w", err)
 	}

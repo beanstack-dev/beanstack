@@ -16,12 +16,6 @@ func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service" // TODO: prefix from config
 }
 
-type ExecStartEx struct {
-	Path  string
-	Args  []string
-	Flags []string
-}
-
 func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	m.mu.RLock()
 	d, ok := m.drivers[instanceId]
@@ -149,7 +143,6 @@ func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	}
 
 	return nil
-
 }
 
 func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {

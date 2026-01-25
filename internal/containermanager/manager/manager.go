@@ -3,6 +3,7 @@ package manager
 import (
 	"beanstack/internal/containermanager/config"
 	"context"
+	"os"
 	"sync"
 
 	"github.com/google/uuid"
@@ -11,17 +12,28 @@ import (
 
 type Manager interface {
 	ScheduleContainer(container ReconcileContainerRequest) error
+	StartTerminalServer(containerId uuid.UUID) error
+}
+
+type knownContainer struct {
+	id          uuid.UUID
+	hasTerminal bool
+	terminalFd  *os.File
 }
 
 type manager struct {
 	activeReconciliations map[uuid.UUID]*reconciliation
 	queuedReconciliations map[uuid.UUID]ReconcileContainerRequest
+	knownContainers       map[uuid.UUID]knownContainer
 
 	ociRuntimeExecutable string
 
 	ociImageStorageDirectory     string
 	ociContainerStorageDirectory string
 	ociRuntimeStorageDirectory   string
+
+	terminalServerExecutablePath string
+	terminalServerAgentApi       string
 
 	sdNotifier *sdnotify.Notifier
 
@@ -38,12 +50,16 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 	Instance = &manager{
 		activeReconciliations: make(map[uuid.UUID]*reconciliation),
 		queuedReconciliations: make(map[uuid.UUID]ReconcileContainerRequest),
+		knownContainers:       make(map[uuid.UUID]knownContainer),
 
 		ociImageStorageDirectory:     config.OciImageStorageDirectory,
 		ociContainerStorageDirectory: config.OciContainerStorageDirectory,
 		ociRuntimeStorageDirectory:   config.OciRuntimeStorageDirectory,
 
 		ociRuntimeExecutable: config.OciRuntimeExecutable,
+
+		terminalServerAgentApi:       config.TerminalServerAgentApi,
+		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 
 		sdNotifier: sdNotifier,
 	}
