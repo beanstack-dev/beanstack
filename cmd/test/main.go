@@ -14,6 +14,7 @@ import (
 	"slices"
 	"strings"
 	"syscall"
+	"time"
 
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"github.com/opencontainers/runtime-spec/specs-go"
@@ -255,9 +256,10 @@ func startContainer(name string) {
 		},
 
 		Process: &specs.Process{
-			Args: args,
-			Cwd:  cwd,
-			Env:  config.Config.Env,
+			Terminal: true,
+			Args:     args,
+			Cwd:      cwd,
+			Env:      config.Config.Env,
 			Capabilities: &specs.LinuxCapabilities{
 				Bounding:  []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
 				Effective: []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
@@ -304,17 +306,36 @@ func startContainer(name string) {
 	_ = crun.Kill(name, syscall.SIGTERM)
 	_ = crun.Delete(name, false)
 
-	logFile, err := os.Create(path.Join(ociRuntimeDirectory, name, "bundle", "log.txt"))
-	if err != nil {
-		panic(fmt.Errorf("creating container log file: %w", err))
-	}
+	ptyIo, receiver, errCh := runtime.PtyIo()
 
 	fmt.Println("Creating container...")
 	err = crun.Create(name, path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle"), &runtime.CreateOpts{
-		IoOptions: runtime.PipeIo(nil, logFile, logFile),
+		IoOptions: ptyIo,
 	})
 	if err != nil {
 		panic(fmt.Errorf("creating container with crun: %w", err))
+	}
+
+	select {
+	case ptmx := <-receiver:
+		if ptmx == nil {
+			panic(fmt.Errorf("ptmx receiver closed"))
+		}
+
+		fmt.Println("Container created successfully")
+
+		go func() {
+			_, _ = io.Copy(os.Stdout, ptmx) // read container output
+		}()
+		go func() {
+			_, _ = io.Copy(ptmx, os.Stdin) // send input to container
+		}()
+
+	case err := <-errCh:
+		panic(fmt.Errorf("creating container with crun: %w", err))
+
+	case <-time.Tick(time.Second):
+		fmt.Printf("Waiting for container creation to complete...\n")
 	}
 
 	fmt.Println("Starting container...")
@@ -324,6 +345,7 @@ func startContainer(name string) {
 	}
 
 	fmt.Println("Container started successfully")
+
 }
 
 func prepareContainerDir(url string, name string) {
