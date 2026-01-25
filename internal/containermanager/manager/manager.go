@@ -7,7 +7,6 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/mdlayher/sdnotify"
-	"github.com/opencontainers/runtime-spec/specs-go"
 )
 
 type Manager interface {
