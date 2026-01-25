@@ -423,17 +423,21 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 		}
 	}
 
+	logging.Logger.Infof("Adding container to manager: %v", request.Id)
+	container := knownContainer{
+		id: request.Id,
+	}
+
+	if ptmx != nil {
+		container.ptmx = newDrainer(ptmx)
+	}
+
+	m.knownContainers[request.Id] = container
+
 	logging.Logger.Infof("Starting container: %v", request.Id)
 	err = crun.Start(name)
 	if err != nil {
 		return fmt.Errorf("starting container with crun: %w", err)
-	}
-
-	logging.Logger.Infof("Adding container to manager: %v", request.Id)
-	m.knownContainers[request.Id] = knownContainer{
-		id:          request.Id,
-		hasTerminal: spec.Process.Terminal,
-		terminalFd:  ptmx,
 	}
 
 	return nil

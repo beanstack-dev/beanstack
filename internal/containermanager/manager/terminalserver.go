@@ -27,13 +27,15 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 		return fmt.Errorf("container %s not found", containerId)
 	}
 
-	if !container.hasTerminal {
+	if container.ptmx == nil {
 		return fmt.Errorf("container %s does not have a terminal", containerId)
 	}
 
 	unitName := m.terminalServerUnitName(containerId)
 	instanceSocketPath := path.Join("/tmp/beanstack", containerId.String()+"-terminal-fdpass.sock")
 	_ = os.Remove(instanceSocketPath)
+
+	_, err := os.Create(instanceSocketPath)
 
 	errCh := make(chan error, 1)
 
@@ -57,7 +59,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 			return
 		}
 
-		oob := unix.UnixRights(int(container.terminalFd.Fd()))
+		oob := unix.UnixRights(int(container.ptmx.f.Fd()))
 
 		_, _, err = unixgram.WriteMsgUnix([]byte("sending-fd"), oob, addr)
 		if err != nil {
