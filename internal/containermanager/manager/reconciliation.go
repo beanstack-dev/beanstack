@@ -366,7 +366,7 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 		return fmt.Errorf("encoding container spec: %w", err)
 	}
 
-	_ = crun.Delete(name)
+	_ = crun.Delete(name, true)
 
 	fmt.Println("Creating container...")
 	err = crun.Create(name, path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), nil)
@@ -633,7 +633,7 @@ func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, request Reconc
 	}
 
 	containerId := request.Id.String()
-	err = runtime.Delete(containerId)
+	err = runtime.Delete(containerId, true)
 	if err != nil {
 		return fmt.Errorf("deleting container: %w", err)
 	}

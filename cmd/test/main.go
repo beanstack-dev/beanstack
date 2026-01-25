@@ -302,7 +302,7 @@ func startContainer(name string) {
 
 	crun := runtime.NewRuncRuntime("crun")
 	_ = crun.Kill(name, syscall.SIGTERM)
-	_ = crun.Delete(name)
+	_ = crun.Delete(name, false)
 
 	logFile, err := os.Create(path.Join(ociRuntimeDirectory, name, "bundle", "log.txt"))
 	if err != nil {

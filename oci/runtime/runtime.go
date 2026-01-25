@@ -128,5 +128,5 @@ type Runtime interface {
 	Create(id string, bundlePath string, opts *CreateOpts) error
 	Start(id string) error
 	Kill(id string, signal syscall.Signal) error
-	Delete(id string) error
+	Delete(id string, force bool) error
 }

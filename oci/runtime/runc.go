@@ -98,8 +98,13 @@ func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
 	return nil
 }
 
-func (c *RuncRuntime) Delete(id string) error {
+func (c *RuncRuntime) Delete(id string, force bool) error {
 	cmd := exec.Command(c.executablePath, "delete", id)
+
+	if force {
+		cmd.Args = append(cmd.Args, "--force")
+	}
+
 	err := cmd.Run()
 	if err != nil {
 		return fmt.Errorf("deleting container %s: %w", id, err)
