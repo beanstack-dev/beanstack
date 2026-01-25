@@ -15,6 +15,7 @@ import (
 	"path"
 	"slices"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
@@ -398,30 +399,37 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 		return fmt.Errorf("creating container with crun: %w", err)
 	}
 
-	fmt.Println("Starting container...")
-	err = crun.Start(name)
-	if err != nil {
-		return fmt.Errorf("starting container with crun: %w", err)
-	}
-
-	fmt.Println("Container started successfully")
-
 	var ptmx *os.File
 	if spec.Process.Terminal {
+		logging.Logger.Infof("Waiting for pty fd: %v", request.Id)
 		select {
 		case err = <-errCh:
 			if err != nil {
 				return fmt.Errorf("pty io error: %w", err)
 			}
 
-		case ptmx = <-recCh:
+		case recFile := <-recCh:
+			logging.Logger.Infof("Received pty fd: %v", request.Id)
 			/*err = StoreFdInSystemd(fmt.Sprintf("pty-%s", name), int(ptmx.Fd()))
 			if err != nil {
 				return fmt.Errorf("storing pty fd in systemd: %w", err)
 			}*/
+			ptmx = recFile
+
+		case <-time.Tick(time.Second * 10):
+			return fmt.Errorf(
+				"pty io timeout: container did not send a pty fd within 10 seconds",
+			)
 		}
 	}
 
+	logging.Logger.Infof("Starting container: %v", request.Id)
+	err = crun.Start(name)
+	if err != nil {
+		return fmt.Errorf("starting container with crun: %w", err)
+	}
+
+	logging.Logger.Infof("Adding container to manager: %v", request.Id)
 	m.knownContainers[request.Id] = knownContainer{
 		id:          request.Id,
 		hasTerminal: spec.Process.Terminal,
