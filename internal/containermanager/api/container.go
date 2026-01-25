@@ -24,6 +24,9 @@ func (s *ContainerServiceServer) ReconcileContainer(_ context.Context, req *cont
 		Image:          req.Image,
 		ReadonlyRootFs: req.ReadonlyRootfs,
 		State:          types.ContainerState(req.State),
+		Hostname:       req.GetHostname(),
+		User:           req.GetUser(),
+		Process:        req.GetProcess(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("scheduling reconciliation: %w", err)

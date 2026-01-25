@@ -2,6 +2,7 @@ package manager
 
 import (
 	"archive/tar"
+	rpcTypes "beanstack/api/types"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/oci/download"
@@ -29,6 +30,9 @@ type ReconcileContainerRequest struct {
 	Image          string
 	ReadonlyRootFs bool
 	State          types.ContainerState
+	Hostname       string
+	User           *rpcTypes.ContainerUser
+	Process        *rpcTypes.ContainerProcess
 }
 
 func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
@@ -313,7 +317,8 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	}
 
 	spec := &specs.Spec{
-		Version: specs.Version,
+		Version:  specs.Version,
+		Hostname: name,
 
 		Root: &specs.Root{
 			Path:     path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "rootfs"),
@@ -354,6 +359,8 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 			{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"ro"}},
 		},
 	}
+
+	m.applyBundleOverrides(spec, request)
 
 	bundleFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "config.json"))
 	if err != nil {

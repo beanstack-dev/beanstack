@@ -4,6 +4,7 @@
 package containermanager
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -19,11 +20,14 @@ const (
 )
 
 type ReconcileContainerRequest struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Image          string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
-	ReadonlyRootfs bool                   `protobuf:"varint,3,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
-	State          string                 `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	state          protoimpl.MessageState  `protogen:"open.v1"`
+	Id             string                  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Image          string                  `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	ReadonlyRootfs bool                    `protobuf:"varint,3,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
+	State          string                  `protobuf:"bytes,4,opt,name=state,proto3" json:"state,omitempty"`
+	Hostname       string                  `protobuf:"bytes,5,opt,name=hostname,proto3" json:"hostname,omitempty"`
+	User           *types.ContainerUser    `protobuf:"bytes,6,opt,name=user,proto3" json:"user,omitempty"`
+	Process        *types.ContainerProcess `protobuf:"bytes,7,opt,name=process,proto3" json:"process,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -86,6 +90,27 @@ func (x *ReconcileContainerRequest) GetState() string {
 	return ""
 }
 
+func (x *ReconcileContainerRequest) GetHostname() string {
+	if x != nil {
+		return x.Hostname
+	}
+	return ""
+}
+
+func (x *ReconcileContainerRequest) GetUser() *types.ContainerUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *ReconcileContainerRequest) GetProcess() *types.ContainerProcess {
+	if x != nil {
+		return x.Process
+	}
+	return nil
+}
+
 type ReconcileContainerResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -126,12 +151,15 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\"\x80\x01\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x1btypes/container_types.proto\"\xed\x01\n" +
 	"\x19ReconcileContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
 	"\x0freadonly_rootfs\x18\x03 \x01(\bR\x0ereadonlyRootfs\x12\x14\n" +
-	"\x05state\x18\x04 \x01(\tR\x05state\"\x1c\n" +
+	"\x05state\x18\x04 \x01(\tR\x05state\x12\x1a\n" +
+	"\bhostname\x18\x05 \x01(\tR\bhostname\x12\"\n" +
+	"\x04user\x18\x06 \x01(\v2\x0e.ContainerUserR\x04user\x12+\n" +
+	"\aprocess\x18\a \x01(\v2\x11.ContainerProcessR\aprocess\"\x1c\n" +
 	"\x1aReconcileContainerResponse2\x83\x01\n" +
 	"\x10ContainerService\x12o\n" +
 	"\x12ReconcileContainer\x12+.containermanager.ReconcileContainerRequest\x1a,.containermanager.ReconcileContainerResponseB Z\x1ebeanstack/api/containermanagerb\x06proto3"
@@ -152,15 +180,19 @@ var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.Mes
 var file_containermanager_containermanager_proto_goTypes = []any{
 	(*ReconcileContainerRequest)(nil),  // 0: containermanager.ReconcileContainerRequest
 	(*ReconcileContainerResponse)(nil), // 1: containermanager.ReconcileContainerResponse
+	(*types.ContainerUser)(nil),        // 2: ContainerUser
+	(*types.ContainerProcess)(nil),     // 3: ContainerProcess
 }
 var file_containermanager_containermanager_proto_depIdxs = []int32{
-	0, // 0: containermanager.ContainerService.ReconcileContainer:input_type -> containermanager.ReconcileContainerRequest
-	1, // 1: containermanager.ContainerService.ReconcileContainer:output_type -> containermanager.ReconcileContainerResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: containermanager.ReconcileContainerRequest.user:type_name -> ContainerUser
+	3, // 1: containermanager.ReconcileContainerRequest.process:type_name -> ContainerProcess
+	0, // 2: containermanager.ContainerService.ReconcileContainer:input_type -> containermanager.ReconcileContainerRequest
+	1, // 3: containermanager.ContainerService.ReconcileContainer:output_type -> containermanager.ReconcileContainerResponse
+	3, // [3:4] is the sub-list for method output_type
+	2, // [2:3] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_containermanager_containermanager_proto_init() }

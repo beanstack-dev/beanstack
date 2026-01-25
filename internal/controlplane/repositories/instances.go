@@ -84,8 +84,8 @@ type ContainerDetailsProcess struct {
 	Args            []string          `json:"args"`
 	Env             map[string]string `json:"env"`
 	Cwd             string            `json:"cwd"`
-	Terminal        bool              `json:"terminal"`
-	NoNewPrivileges bool              `json:"noNewPrivileges"`
+	Terminal        *bool             `json:"terminal"`
+	NoNewPrivileges *bool             `json:"noNewPrivileges"`
 }
 
 func NewContainerDetails(

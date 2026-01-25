@@ -1,5 +1,7 @@
 syntax = 'proto3';
 
+import "types/container_types.proto";
+
 option go_package="beanstack/api/containermanager";
 package containermanager;
 
@@ -12,6 +14,9 @@ message ReconcileContainerRequest {
   string image = 2;
   bool readonly_rootfs = 3;
   string state = 4;
+  string hostname = 5;
+  ContainerUser user = 6;
+  ContainerProcess process = 7;
 }
 
 message ReconcileContainerResponse {
