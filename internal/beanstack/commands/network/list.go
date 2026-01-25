@@ -27,7 +27,11 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	for _, network := range l.Networks {
 		tw.AppendRow(table.Row{network.Id, network.Name})
 	}
-	tw.Render()
+	render := tw.Render()
+	_, err := writer.Write([]byte(render))
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
 	return nil
 }
 
