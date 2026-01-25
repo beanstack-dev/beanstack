@@ -3,3 +3,6 @@
 /compose.yaml
 /.git
 Dockerfile
+runtime
+storage
+containers
