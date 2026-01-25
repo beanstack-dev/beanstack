@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"strings"
@@ -30,6 +31,17 @@ type container struct {
 
 	networkOrder string
 
+	hostname string
+
+	userUid uint32
+	userGid uint32
+
+	processArgs            string
+	processCwd             string
+	processEnv             string
+	processTerminal        bool
+	processNoNewPrivileges bool
+
 	state string
 }
 
@@ -44,6 +56,14 @@ func (c *container) scan(row scan.Row) error {
 		&c.imageUrl,
 		&c.imageHash,
 		&c.networkOrder,
+		&c.hostname,
+		&c.userUid,
+		&c.userGid,
+		&c.processArgs,
+		&c.processCwd,
+		&c.processEnv,
+		&c.processTerminal,
+		&c.processNoNewPrivileges,
 		&c.state,
 	)
 
@@ -62,16 +82,34 @@ func mapContainer(c *repositories.Container) *container {
 
 	networkOrder := strings.Join(networkOrderIds, ",")
 
+	processArgs, err := json.Marshal(c.GetProcess().GetArgs())
+	if err != nil {
+		panic(err)
+	}
+
+	processEnv, err := json.Marshal(c.GetProcess().GetEnv())
+	if err != nil {
+		panic(err)
+	}
+
 	return &container{
-		sqliteBase:       mapBase(c.Base),
-		cpuQuotaUs:       c.GetCpuQuotaUs(),
-		cpuPeriodUs:      c.GetCpuPeriodUs(),
-		memoryLimitBytes: c.GetMemoryLimitBytes(),
-		readonlyRoot:     c.GetReadonlyRoot(),
-		imageUrl:         c.GetImageUrl(),
-		imageHash:        c.GetImageHash(),
-		networkOrder:     networkOrder,
-		state:            string(c.GetState()),
+		sqliteBase:             mapBase(c.Base),
+		cpuQuotaUs:             c.GetCpuQuotaUs(),
+		cpuPeriodUs:            c.GetCpuPeriodUs(),
+		memoryLimitBytes:       c.GetMemoryLimitBytes(),
+		readonlyRoot:           c.GetReadonlyRoot(),
+		imageUrl:               c.GetImageUrl(),
+		imageHash:              c.GetImageHash(),
+		networkOrder:           networkOrder,
+		hostname:               c.GetHostName(),
+		userUid:                c.GetUser().GetUid(),
+		userGid:                c.GetUser().GetGid(),
+		processArgs:            string(processArgs),
+		processCwd:             c.GetProcess().GetCwd(),
+		processEnv:             string(processEnv),
+		processTerminal:        c.GetProcess().GetTerminal(),
+		processNoNewPrivileges: c.GetProcess().GetNoNewPrivileges(),
+		state:                  string(c.GetState()),
 	}
 }
 
@@ -87,6 +125,18 @@ func (c *container) Map() *repositories.Container {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
+	processArgs := make([]string, 0)
+	err := json.Unmarshal([]byte(c.processArgs), &processArgs)
+	if err != nil {
+		panic(err)
+	}
+
+	processEnv := make(map[string]string)
+	err = json.Unmarshal([]byte(c.processEnv), &processEnv)
+	if err != nil {
+		panic(err)
+	}
+
 	return repositories.NewContainerFromDB(
 		c.cpuQuotaUs,
 		c.cpuPeriodUs,
@@ -95,6 +145,9 @@ func (c *container) Map() *repositories.Container {
 		c.imageUrl,
 		c.imageHash,
 		networkOrder,
+		c.hostname,
+		repositories.NewContainerUser(c.userUid, c.userGid),
+		repositories.NewContainerProcess(processArgs, c.processCwd, processEnv, c.processTerminal, c.processNoNewPrivileges),
 		types.ContainerState(c.state),
 		c.MapBase(),
 	)
@@ -125,6 +178,14 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"image_url",
 		"image_hash",
 		"network_order",
+		"hostname",
+		"user_uid",
+		"user_gid",
+		"process_args",
+		"process_cwd",
+		"process_env",
+		"process_terminal",
+		"process_no_new_privileges",
 		"state",
 	).From("containers")
 
@@ -219,6 +280,14 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		"image_url",
 		"image_hash",
 		"network_order",
+		"hostname",
+		"user_uid",
+		"user_gid",
+		"process_args",
+		"process_cwd",
+		"process_env",
+		"process_terminal",
+		"process_no_new_privileges",
 		"state",
 	)
 	s.Values(
@@ -231,6 +300,14 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		mapped.imageUrl,
 		mapped.imageHash,
 		mapped.networkOrder,
+		mapped.hostname,
+		mapped.userUid,
+		mapped.userGid,
+		mapped.processArgs,
+		mapped.processCwd,
+		mapped.processEnv,
+		mapped.processTerminal,
+		mapped.processNoNewPrivileges,
 		mapped.state,
 	)
 

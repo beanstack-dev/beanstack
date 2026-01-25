@@ -7,6 +7,7 @@ import "types/machinespec.proto";
 import "types/schedulinginfo.proto";
 import "types/imageinfo.proto";
 import "types/cloudinit.proto";
+import "types/container_types.proto";
 
 service ClusterService {
   rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
@@ -102,6 +103,9 @@ message VmDetails {
 }
 
 message ContainerDetails {
+  ContainerProcess process = 1;
+  ContainerUser user = 2;
+  string hostname = 3;
 }
 
 message NetworkInfo {

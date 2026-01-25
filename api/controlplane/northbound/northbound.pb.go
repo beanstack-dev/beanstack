@@ -794,7 +794,10 @@ func (x *VmDetails) GetCloudInit() *types.CloudInitData {
 }
 
 type ContainerDetails struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state         protoimpl.MessageState  `protogen:"open.v1"`
+	Process       *types.ContainerProcess `protobuf:"bytes,1,opt,name=process,proto3" json:"process,omitempty"`
+	User          *types.ContainerUser    `protobuf:"bytes,2,opt,name=user,proto3" json:"user,omitempty"`
+	Hostname      string                  `protobuf:"bytes,3,opt,name=hostname,proto3" json:"hostname,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -827,6 +830,27 @@ func (x *ContainerDetails) ProtoReflect() protoreflect.Message {
 // Deprecated: Use ContainerDetails.ProtoReflect.Descriptor instead.
 func (*ContainerDetails) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *ContainerDetails) GetProcess() *types.ContainerProcess {
+	if x != nil {
+		return x.Process
+	}
+	return nil
+}
+
+func (x *ContainerDetails) GetUser() *types.ContainerUser {
+	if x != nil {
+		return x.User
+	}
+	return nil
+}
+
+func (x *ContainerDetails) GetHostname() string {
+	if x != nil {
+		return x.Hostname
+	}
+	return ""
 }
 
 type NetworkInfo struct {
@@ -1378,7 +1402,7 @@ var File_controlplane_northbound_northbound_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\n" +
 	"(controlplane/northbound/northbound.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\"Q\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\x1a\x1btypes/container_types.proto\"Q\n" +
 	"\x15JoinWorkerNodeRequest\x12\x1b\n" +
 	"\tnode_host\x18\x01 \x01(\tR\bnodeHost\x12\x1b\n" +
 	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\"\x18\n" +
@@ -1430,8 +1454,11 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\adetails\":\n" +
 	"\tVmDetails\x12-\n" +
 	"\n" +
-	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x12\n" +
-	"\x10ContainerDetails\"]\n" +
+	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x7f\n" +
+	"\x10ContainerDetails\x12+\n" +
+	"\aprocess\x18\x01 \x01(\v2\x11.ContainerProcessR\aprocess\x12\"\n" +
+	"\x04user\x18\x02 \x01(\v2\x0e.ContainerUserR\x04user\x12\x1a\n" +
+	"\bhostname\x18\x03 \x01(\tR\bhostname\"]\n" +
 	"\vNetworkInfo\x12-\n" +
 	"\x12network_identifier\x18\x01 \x01(\tR\x11networkIdentifier\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
@@ -1525,6 +1552,8 @@ var file_controlplane_northbound_northbound_proto_goTypes = []any{
 	(*types.ImageInfo)(nil),           // 28: ImageInfo
 	(*types.SchedulingInfo)(nil),      // 29: SchedulingInfo
 	(*types.CloudInitData)(nil),       // 30: CloudInitData
+	(*types.ContainerProcess)(nil),    // 31: ContainerProcess
+	(*types.ContainerUser)(nil),       // 32: ContainerUser
 }
 var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
 	27, // 0: northbound.ListWorkerNodesResponse.resources:type_name -> MachineSpec
@@ -1536,35 +1565,37 @@ var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
 	13, // 6: northbound.CreateInstanceRequest.vm_details:type_name -> northbound.VmDetails
 	14, // 7: northbound.CreateInstanceRequest.container_details:type_name -> northbound.ContainerDetails
 	30, // 8: northbound.VmDetails.cloud_init:type_name -> CloudInitData
-	0,  // 9: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
-	2,  // 10: northbound.ClusterService.ListWorkerNodes:input_type -> northbound.ListWorkerNodesRequest
-	4,  // 11: northbound.ClusterService.ListNodePools:input_type -> northbound.ListNodePoolsRequest
-	6,  // 12: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
-	8,  // 13: northbound.VolumeService.AttachVolume:input_type -> northbound.AttachVolumeRequest
-	10, // 14: northbound.VolumeService.DetachVolume:input_type -> northbound.DetachVolumeRequest
-	12, // 15: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	17, // 16: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
-	19, // 17: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	21, // 18: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
-	23, // 19: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	25, // 20: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
-	1,  // 21: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 22: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
-	5,  // 23: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
-	7,  // 24: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	9,  // 25: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
-	11, // 26: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
-	16, // 27: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	18, // 28: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
-	20, // 29: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	22, // 30: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
-	24, // 31: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	26, // 32: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
-	21, // [21:33] is the sub-list for method output_type
-	9,  // [9:21] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	31, // 9: northbound.ContainerDetails.process:type_name -> ContainerProcess
+	32, // 10: northbound.ContainerDetails.user:type_name -> ContainerUser
+	0,  // 11: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
+	2,  // 12: northbound.ClusterService.ListWorkerNodes:input_type -> northbound.ListWorkerNodesRequest
+	4,  // 13: northbound.ClusterService.ListNodePools:input_type -> northbound.ListNodePoolsRequest
+	6,  // 14: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
+	8,  // 15: northbound.VolumeService.AttachVolume:input_type -> northbound.AttachVolumeRequest
+	10, // 16: northbound.VolumeService.DetachVolume:input_type -> northbound.DetachVolumeRequest
+	12, // 17: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	17, // 18: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
+	19, // 19: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	21, // 20: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
+	23, // 21: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	25, // 22: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
+	1,  // 23: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 24: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
+	5,  // 25: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
+	7,  // 26: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	9,  // 27: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
+	11, // 28: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
+	16, // 29: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	18, // 30: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
+	20, // 31: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	22, // 32: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
+	24, // 33: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	26, // 34: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
+	23, // [23:35] is the sub-list for method output_type
+	11, // [11:23] is the sub-list for method input_type
+	11, // [11:11] is the sub-list for extension type_name
+	11, // [11:11] is the sub-list for extension extendee
+	0,  // [0:11] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_northbound_proto_init() }

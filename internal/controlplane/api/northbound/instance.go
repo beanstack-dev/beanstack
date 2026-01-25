@@ -169,7 +169,20 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		)
 
 	case *northbound.CreateInstanceRequest_ContainerDetails:
-		details = repositories.NewContainerDetails()
+		details = repositories.NewContainerDetails(
+			d.ContainerDetails.Hostname,
+			repositories.ContainerDetailsProcess{
+				Args:            d.ContainerDetails.Process.Args,
+				Cwd:             d.ContainerDetails.Process.Cwd,
+				Env:             d.ContainerDetails.Process.Env,
+				Terminal:        d.ContainerDetails.Process.Terminal,
+				NoNewPrivileges: d.ContainerDetails.Process.NoNewPrivileges,
+			},
+			repositories.ContainerDetailsUser{
+				Uid: d.ContainerDetails.User.Uid,
+				Gid: d.ContainerDetails.User.Gid,
+			},
+		)
 
 	default:
 		return fmt.Errorf("unsupported instance details type: %T", req.GetDetails())

@@ -263,9 +263,10 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		_ = containerDetails
 
 		createContainerRequest := &agent.ReconcileContainerRequest{
-			State:       agent.ContainerState_ContainerRunning,
-			ContainerId: instance.GetId().String(),
-			Image:       instance.GetImageUrl(),
+			State:          agent.ContainerState_ContainerRunning,
+			ContainerId:    instance.GetId().String(),
+			Image:          instance.GetImageUrl(),
+			ReadonlyRootfs: instance.GetReadonlyDisk(),
 			ContainerSpec: &types.ContainerSpec{
 				CpuQuotaUs:       0,
 				CpuPeriodUs:      0,
@@ -274,6 +275,18 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 			ReadonlyRoot: instance.GetReadonlyDisk(),
 			Networks:     nil,
 			Volumes:      nil,
+			Hostname:     containerDetails.Hostname,
+			Process: &types.ContainerProcess{
+				Args:            containerDetails.Process.Args,
+				Cwd:             containerDetails.Process.Cwd,
+				Env:             containerDetails.Process.Env,
+				Terminal:        containerDetails.Process.Terminal,
+				NoNewPrivileges: containerDetails.Process.NoNewPrivileges,
+			},
+			User: &types.ContainerUser{
+				Uid: containerDetails.User.Uid,
+				Gid: containerDetails.User.Gid,
+			},
 		}
 
 		_, err = containerClient.ReconcileContainer(ctx, createContainerRequest)

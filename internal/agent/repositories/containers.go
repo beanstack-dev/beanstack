@@ -16,6 +16,64 @@ const (
 	ContainerStatusChange ContainerChange = iota
 )
 
+type ContainerUser struct {
+	uid uint32
+	gid uint32
+}
+
+func NewContainerUser(uid uint32, gid uint32) ContainerUser {
+	return ContainerUser{
+		uid: uid,
+		gid: gid,
+	}
+}
+
+func (u ContainerUser) GetUid() uint32 {
+	return u.uid
+}
+
+func (u ContainerUser) GetGid() uint32 {
+	return u.gid
+}
+
+type ContainerProcess struct {
+	args            []string
+	cwd             string
+	env             map[string]string
+	terminal        bool
+	noNewPrivileges bool
+}
+
+func NewContainerProcess(args []string, cwd string, env map[string]string, terminal bool, noNewPrivileges bool) ContainerProcess {
+	return ContainerProcess{
+		args:            args,
+		cwd:             cwd,
+		env:             env,
+		terminal:        terminal,
+		noNewPrivileges: noNewPrivileges,
+	}
+}
+
+func (p ContainerProcess) GetArgs() []string {
+	return p.args
+}
+
+func (p ContainerProcess) GetCwd() string {
+	return p.cwd
+}
+
+func (p ContainerProcess) GetEnv() map[string]string {
+	return p.env
+}
+
+func (p ContainerProcess) GetTerminal() bool {
+	return p.terminal
+}
+
+func (p ContainerProcess) GetNoNewPrivileges() bool {
+	return p.noNewPrivileges
+}
+
 type Container struct {
 	Base
 	change.List[ContainerChange]
@@ -31,6 +89,10 @@ type Container struct {
 
 	networkOrder []uuid.UUID
 
+	hostName string
+	user     ContainerUser
+	process  ContainerProcess
+
 	state types.ContainerState
 }
 
@@ -43,6 +105,9 @@ func NewContainer(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
+	hostName string,
+	user ContainerUser,
+	process ContainerProcess,
 	state types.ContainerState,
 ) *Container {
 	return &Container{
@@ -55,6 +120,9 @@ func NewContainer(
 		imageUrl:         imageUrl,
 		imageHash:        imageHash,
 		networkOrder:     networkOrder,
+		hostName:         hostName,
+		user:             user,
+		process:          process,
 		state:            state,
 	}
 }
@@ -67,6 +135,9 @@ func NewContainerFromDB(
 	imageUrl string,
 	imageHash string,
 	networkOrder []uuid.UUID,
+	hostName string,
+	user ContainerUser,
+	process ContainerProcess,
 	state types.ContainerState,
 	base Base,
 ) *Container {
@@ -80,6 +151,9 @@ func NewContainerFromDB(
 		imageUrl:         imageUrl,
 		imageHash:        imageHash,
 		networkOrder:     networkOrder,
+		hostName:         hostName,
+		user:             user,
+		process:          process,
 		state:            state,
 	}
 }
@@ -110,6 +184,18 @@ func (c *Container) GetImageHash() string {
 
 func (c *Container) GetNetworkOrder() []uuid.UUID {
 	return c.networkOrder
+}
+
+func (c *Container) GetHostName() string {
+	return c.hostName
+}
+
+func (c *Container) GetUser() ContainerUser {
+	return c.user
+}
+
+func (c *Container) GetProcess() ContainerProcess {
+	return c.process
 }
 
 func (c *Container) GetState() types.ContainerState {

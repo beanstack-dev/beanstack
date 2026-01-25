@@ -7,6 +7,7 @@ import "types/machinespec.proto";
 import "types/imageinfo.proto";
 import "types/cloudinit.proto";
 import "types/containerspec.proto";
+import "types/container_types.proto";
 
 service NodeService {
   rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
@@ -41,6 +42,9 @@ message ReconcileContainerRequest {
   bool readonly_root = 6;
   repeated VmNetworkInfo networks = 7;
   repeated VmVolumeInfo volumes = 8;
+  string hostname = 9;
+  ContainerProcess process = 10;
+  ContainerUser user = 11;
 }
 
 message ReconcileContainerResponse {

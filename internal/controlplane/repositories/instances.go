@@ -70,10 +70,34 @@ func (d *VmDetails) GetCloudInitNetworkConfig() string {
 }
 
 type ContainerDetails struct {
+	Hostname string                  `json:"hostname"`
+	Process  ContainerDetailsProcess `json:"process"`
+	User     ContainerDetailsUser    `json:"user"`
 }
 
-func NewContainerDetails() *ContainerDetails {
-	return &ContainerDetails{}
+type ContainerDetailsUser struct {
+	Uid uint32 `json:"uid"`
+	Gid uint32 `json:"gid"`
+}
+
+type ContainerDetailsProcess struct {
+	Args            []string          `json:"args"`
+	Env             map[string]string `json:"env"`
+	Cwd             string            `json:"cwd"`
+	Terminal        bool              `json:"terminal"`
+	NoNewPrivileges bool              `json:"noNewPrivileges"`
+}
+
+func NewContainerDetails(
+	hostname string,
+	process ContainerDetailsProcess,
+	user ContainerDetailsUser,
+) *ContainerDetails {
+	return &ContainerDetails{
+		Hostname: hostname,
+		Process:  process,
+		User:     user,
+	}
 }
 
 func (d *ContainerDetails) IsDirty() bool {

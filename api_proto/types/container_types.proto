@@ -1,0 +1,16 @@
+syntax = "proto3";
+
+option go_package="beanstack/api/types";
+
+message ContainerProcess {
+  repeated string args = 1;
+  string cwd = 2;
+  map<string, string> env = 3;
+  bool terminal = 4;
+  bool no_new_privileges = 5;
+}
+
+message ContainerUser {
+  uint32 uid = 1;
+  uint32 gid = 2;
+}
