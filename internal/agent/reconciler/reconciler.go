@@ -128,12 +128,12 @@ loop:
 	if container.GetProcess() != nil {
 		var terminal *types.NullableBool
 		if container.GetProcess().Terminal != nil {
-			terminal.Value = *container.GetProcess().Terminal
+			terminal = &types.NullableBool{Value: *container.GetProcess().Terminal}
 		}
 
 		var noNewPrivileges *types.NullableBool
 		if container.GetProcess().NoNewPrivileges != nil {
-			noNewPrivileges.Value = *container.GetProcess().NoNewPrivileges
+			noNewPrivileges = &types.NullableBool{Value: *container.GetProcess().NoNewPrivileges}
 		}
 
 		process = &types.ContainerProcess{
