@@ -373,10 +373,19 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 		return fmt.Errorf("encoding container spec: %w", err)
 	}
 
+	_ = os.Remove(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
 	_ = crun.Delete(name, true)
 
+	fmt.Println("Creating container log file...")
+	logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
+	if err != nil {
+		return fmt.Errorf("creating container log file: %w", err)
+	}
+
 	fmt.Println("Creating container...")
-	err = crun.Create(name, path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), nil)
+	err = crun.Create(name, path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), &runtime.CreateOpts{
+		IoOptions: runtime.PipeIo(nil, logFile, logFile),
+	})
 	if err != nil {
 		return fmt.Errorf("creating container with crun: %w", err)
 	}

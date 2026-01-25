@@ -14,5 +14,4 @@ image:
 
 container:
   process:
-    args: ["/bin/sh", "-i"]
-    terminal: true
+    args: ["/bin/sh", "-c", "echo Hello World; sleep 10"]
