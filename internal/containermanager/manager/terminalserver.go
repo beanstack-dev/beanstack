@@ -23,7 +23,11 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	container, ok := m.knownContainers[containerId]
 	m.mu.RUnlock()
 
-	if !ok || !container.hasTerminal {
+	if !ok {
+		return fmt.Errorf("container %s not found", containerId)
+	}
+
+	if !container.hasTerminal {
 		return fmt.Errorf("container %s does not have a terminal", containerId)
 	}
 
