@@ -81,8 +81,8 @@ func NewRqliteNetworkRepository(client *rqlitehttp.Client, tracker *change.Track
 func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
-		"name",
 		"version",
+		"name",
 		"vni",
 	).From("networks")
 
