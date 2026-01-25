@@ -91,3 +91,31 @@ func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.Depend
 
 	return vni, nil
 }
+
+func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, stream northbound.NetworkService_ListNetworksServer) error {
+	ctx := stream.Context()
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter())
+	if err != nil {
+		return fmt.Errorf("getting networks: %w", err)
+	}
+
+	for _, network := range networks {
+		err = stream.Send(&northbound.ListNetworksResponse{
+			Id:   network.GetId().String(),
+			Name: network.GetName(),
+		})
+		if err != nil {
+			return fmt.Errorf("sending network: %w", err)
+		}
+	}
+
+	return nil
+}
