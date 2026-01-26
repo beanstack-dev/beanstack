@@ -40,6 +40,9 @@ func main() {
 	}
 
 	err = manager.Init(config.C, sdNotifier)
+	if err != nil {
+		logging.Logger.Panicf("failed to initialize container manager: %s", err)
+	}
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {

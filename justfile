@@ -35,6 +35,7 @@ install-dev: install
     sudo mkdir -p /etc/beanstack
     sudo cp ./cmd/agent/config.yaml /etc/beanstack/agent.yaml
     sudo cp ./cmd/containermanager/config.yaml /etc/beanstack/containermanager.yaml
+    sudo cp ./cmd/firecrackermanager/config.yaml /etc/beanstack/firecrackermanager.yaml
     sudo cp ./cmd/qemumanager/config.yaml /etc/beanstack/qemumanager.yaml
     sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
     sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
@@ -61,6 +62,7 @@ grpc-generate:
     rm -rf ./api/*
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/qemumanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/containermanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/firecrackermanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/networkmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/management -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/qemu -name '*.proto') $(find ./api_proto/types -name '*.proto')

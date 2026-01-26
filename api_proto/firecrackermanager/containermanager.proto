@@ -1,0 +1,27 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/firecrackermanager";
+
+package firecrackermanager;
+
+service FirecrackerService {
+  rpc ReconcileMicroVm(ReconcileMicroVmRequest) returns (ReconcileMicroVmResponse);
+  rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
+}
+
+message ReconcileMicroVmRequest {
+  string id = 1;
+  string kernel = 2;
+  string image = 3;
+  bool readonly_rootfs = 4;
+  string state = 5;
+}
+
+message ReconcileMicroVmResponse {
+}
+
+message StartTerminalServerRequest {
+  string micro_vm_id = 1;
+}
+
+message StartTerminalServerResponse {}
