@@ -22,6 +22,7 @@ type Context struct {
 	networkAdapters *sqlite.NetworkAdapterRepository
 	volumes         *sqlite.VolumeRepository
 	containers      *sqlite.ContainerRepository
+	microVms        *sqlite.MicroVmRepository
 }
 
 func newContext(db *sql.DB) db.Context {
@@ -79,6 +80,14 @@ func (c *Context) Containers() repositories.ContainerRepository {
 	return c.containers
 }
 
+func (c *Context) MicroVms() repositories.MicroVmRepository {
+	if c.microVms == nil {
+		c.microVms = sqlite.NewSqliteMicroVmRepository(c.db, c.changeTracker, db.MicroVmType)
+	}
+
+	return c.microVms
+}
+
 func (c *Context) SaveChanges(_ context.Context) error {
 	tx, err := c.db.Begin()
 	if err != nil {
@@ -131,6 +140,9 @@ func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 
 	case db.ContainerType:
 		return c.applyContainerChange(tx, ch)
+
+	case db.MicroVmType:
+		return c.applyMicroVmChange(tx, ch)
 
 	default:
 		return fmt.Errorf("unknown change type: %d", ch.GetItemType())
@@ -200,6 +212,19 @@ func (c *Context) applyContainerChange(tx *sql.Tx, ch *change.Entry) error {
 
 	case change.Updated:
 		return c.containers.ExecuteUpdate(tx, ch.GetItem().(*repositories.Container))
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
+	}
+}
+
+func (c *Context) applyMicroVmChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
+	case change.Added:
+		return c.microVms.ExecuteInsert(tx, ch.GetItem().(*repositories.MicroVm))
+
+	case change.Updated:
+		return c.microVms.ExecuteUpdate(tx, ch.GetItem().(*repositories.MicroVm))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

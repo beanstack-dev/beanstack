@@ -1,0 +1,24 @@
+-- +migrate Up
+
+create table microvms
+(
+    id      text not null primary key,
+    version int  not null,
+
+    cpu_count int not null,
+    ram_bytes bigint not null,
+    disk_bytes bigint not null,
+
+    readonly_root boolean not null,
+
+    image_url text not null,
+    image_hash text not null,
+
+    kernel text not null,
+
+    state text not null
+);
+
+-- +migrate Down
+
+drop table microvms;

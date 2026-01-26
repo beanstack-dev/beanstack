@@ -12,6 +12,7 @@ const (
 	NetworkAdapterType
 	VolumeType
 	ContainerType
+	MicroVmType
 )
 
 type Context interface {
@@ -21,6 +22,7 @@ type Context interface {
 	NetworkAdapters() repositories.NetworkAdapterRepository
 	Volumes() repositories.VolumeRepository
 	Containers() repositories.ContainerRepository
+	MicroVms() repositories.MicroVmRepository
 
 	SaveChanges(ctx context.Context) error
 }
