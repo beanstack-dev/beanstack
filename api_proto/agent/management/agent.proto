@@ -51,6 +51,29 @@ message ReconcileContainerRequest {
 message ReconcileContainerResponse {
 }
 
+service MicroVmService {
+  rpc ReconcileMicroVm(ReconcileMicroVmRequest) returns (ReconcileMicroVmResponse);
+  rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
+}
+
+enum MicroVmState {
+  MicroVmRunning = 0;
+  MicroVmStopped = 1;
+  MicroVmDeleted = 2;
+}
+
+message ReconcileMicroVmRequest {
+  MicroVmState state = 1;
+  string micro_vm_id = 2;
+  ImageInfo image_info = 3;
+  MachineSpec machine_spec = 4;
+  bool readonly_disk = 5;
+  string kernel = 6;
+}
+
+message ReconcileMicroVmResponse {
+}
+
 service VmService {
   rpc ReconcileVm(ReconcileVmRequest) returns (ReconcileVmResponse);
   rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);

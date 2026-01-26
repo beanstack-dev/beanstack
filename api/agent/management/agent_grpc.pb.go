@@ -258,6 +258,146 @@ var ContainerService_ServiceDesc = grpc.ServiceDesc{
 }
 
 const (
+	MicroVmService_ReconcileMicroVm_FullMethodName  = "/agent.MicroVmService/ReconcileMicroVm"
+	MicroVmService_OpenSerialConsole_FullMethodName = "/agent.MicroVmService/OpenSerialConsole"
+)
+
+// MicroVmServiceClient is the client API for MicroVmService service.
+//
+// For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
+type MicroVmServiceClient interface {
+	ReconcileMicroVm(ctx context.Context, in *ReconcileMicroVmRequest, opts ...grpc.CallOption) (*ReconcileMicroVmResponse, error)
+	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
+}
+
+type microVmServiceClient struct {
+	cc grpc.ClientConnInterface
+}
+
+func NewMicroVmServiceClient(cc grpc.ClientConnInterface) MicroVmServiceClient {
+	return &microVmServiceClient{cc}
+}
+
+func (c *microVmServiceClient) ReconcileMicroVm(ctx context.Context, in *ReconcileMicroVmRequest, opts ...grpc.CallOption) (*ReconcileMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ReconcileMicroVmResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_ReconcileMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *microVmServiceClient) OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(OpenSerialConsoleResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_OpenSerialConsole_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+// MicroVmServiceServer is the server API for MicroVmService service.
+// All implementations must embed UnimplementedMicroVmServiceServer
+// for forward compatibility.
+type MicroVmServiceServer interface {
+	ReconcileMicroVm(context.Context, *ReconcileMicroVmRequest) (*ReconcileMicroVmResponse, error)
+	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
+	mustEmbedUnimplementedMicroVmServiceServer()
+}
+
+// UnimplementedMicroVmServiceServer must be embedded to have
+// forward compatible implementations.
+//
+// NOTE: this should be embedded by value instead of pointer to avoid a nil
+// pointer dereference when methods are called.
+type UnimplementedMicroVmServiceServer struct{}
+
+func (UnimplementedMicroVmServiceServer) ReconcileMicroVm(context.Context, *ReconcileMicroVmRequest) (*ReconcileMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ReconcileMicroVm not implemented")
+}
+func (UnimplementedMicroVmServiceServer) OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
+}
+func (UnimplementedMicroVmServiceServer) mustEmbedUnimplementedMicroVmServiceServer() {}
+func (UnimplementedMicroVmServiceServer) testEmbeddedByValue()                        {}
+
+// UnsafeMicroVmServiceServer may be embedded to opt out of forward compatibility for this service.
+// Use of this interface is not recommended, as added methods to MicroVmServiceServer will
+// result in compilation errors.
+type UnsafeMicroVmServiceServer interface {
+	mustEmbedUnimplementedMicroVmServiceServer()
+}
+
+func RegisterMicroVmServiceServer(s grpc.ServiceRegistrar, srv MicroVmServiceServer) {
+	// If the following call panics, it indicates UnimplementedMicroVmServiceServer was
+	// embedded by pointer and is nil.  This will cause panics if an
+	// unimplemented method is ever invoked, so we test this at initialization
+	// time to prevent it from happening at runtime later due to I/O.
+	if t, ok := srv.(interface{ testEmbeddedByValue() }); ok {
+		t.testEmbeddedByValue()
+	}
+	s.RegisterService(&MicroVmService_ServiceDesc, srv)
+}
+
+func _MicroVmService_ReconcileMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ReconcileMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MicroVmServiceServer).ReconcileMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MicroVmService_ReconcileMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MicroVmServiceServer).ReconcileMicroVm(ctx, req.(*ReconcileMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MicroVmService_OpenSerialConsole_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(OpenSerialConsoleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MicroVmServiceServer).OpenSerialConsole(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MicroVmService_OpenSerialConsole_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MicroVmServiceServer).OpenSerialConsole(ctx, req.(*OpenSerialConsoleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+// MicroVmService_ServiceDesc is the grpc.ServiceDesc for MicroVmService service.
+// It's only intended for direct use with grpc.RegisterService,
+// and not to be introspected or modified (even as a copy)
+var MicroVmService_ServiceDesc = grpc.ServiceDesc{
+	ServiceName: "agent.MicroVmService",
+	HandlerType: (*MicroVmServiceServer)(nil),
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "ReconcileMicroVm",
+			Handler:    _MicroVmService_ReconcileMicroVm_Handler,
+		},
+		{
+			MethodName: "OpenSerialConsole",
+			Handler:    _MicroVmService_OpenSerialConsole_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "agent/management/agent.proto",
+}
+
+const (
 	VmService_ReconcileVm_FullMethodName       = "/agent.VmService/ReconcileVm"
 	VmService_OpenSerialConsole_FullMethodName = "/agent.VmService/OpenSerialConsole"
 )

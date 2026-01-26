@@ -168,6 +168,11 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 			d.VmDetails.GetCloudInit().Network,
 		)
 
+	case *northbound.CreateInstanceRequest_MicroVmDetails:
+		details = repositories.NewMicoVmDetails(
+			d.MicroVmDetails.Kernel,
+		)
+
 	case *northbound.CreateInstanceRequest_ContainerDetails:
 		var terminal *bool
 		if d.ContainerDetails.Process.Terminal != nil {
@@ -313,6 +318,18 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		vmClient := agent.NewVmServiceClient(conn)
 
 		agentResponse, err := vmClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
+			InstanceId: instanceId.String(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
+		}
+
+		port = agentResponse.GetPort()
+
+	case repositories.InstanceKindMicroVM:
+		microVmClient := agent.NewMicroVmServiceClient(conn)
+
+		agentResponse, err := microVmClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
 			InstanceId: instanceId.String(),
 		})
 		if err != nil {
