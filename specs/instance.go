@@ -188,6 +188,7 @@ func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
 }
 
 type MicroVmSpec struct {
+	kernel string `yaml:"kernel"`
 }
 
 func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
