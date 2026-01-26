@@ -10,9 +10,10 @@ import (
 )
 
 type Config struct {
+	TerminalServerAgentApi       string
+	MicroVmServerAgentApi        string
 	SocketPath                   string
 	TerminalServerExecutablePath string
-	TerminalServerAgentApi       string
 }
 
 var C Config
@@ -30,6 +31,14 @@ func Init() error {
 }
 
 func setDefaults() error {
+	if C.TerminalServerAgentApi == "" {
+		return fmt.Errorf("TerminalServerAgentApi must be set")
+	}
+
+	if C.MicroVmServerAgentApi == "" {
+		return fmt.Errorf("MicroVmServerAgentApi must be set")
+	}
+
 	if C.SocketPath == "" {
 		return fmt.Errorf("SocketPath must be set")
 	}
@@ -45,10 +54,6 @@ func setDefaults() error {
 
 	if C.TerminalServerExecutablePath == "" {
 		return fmt.Errorf("TerminalServerExecutablePath must be set")
-	}
-
-	if C.TerminalServerAgentApi == "" {
-		return fmt.Errorf("TerminalServerAgentApi must be set")
 	}
 
 	return nil
