@@ -15,6 +15,7 @@ type InstanceKind string
 
 const (
 	InstanceKindVm        InstanceKind = "vm"
+	InstanceKindMicroVM   InstanceKind = "microvm"
 	InstanceKindContainer InstanceKind = "container"
 )
 
@@ -53,20 +54,18 @@ func (d *VmDetails) IsDirty() bool {
 	return false
 }
 
-func (d *VmDetails) GetCloudInitMetaData() string {
-	return d.CloudInitMetaData
+type MicoVmDetails struct {
+	Kernel string `json:"kernel"`
 }
 
-func (d *VmDetails) GetCloudInitVendorData() string {
-	return d.CloudInitVendorData
+func NewMicoVmDetails(kernel string) *MicoVmDetails {
+	return &MicoVmDetails{
+		Kernel: kernel,
+	}
 }
 
-func (d *VmDetails) GetCloudInitUserData() string {
-	return d.CloudInitUserData
-}
-
-func (d *VmDetails) GetCloudInitNetworkConfig() string {
-	return d.CloudInitNetworkConfig
+func (d *MicoVmDetails) IsDirty() bool {
+	return false
 }
 
 type ContainerDetails struct {
@@ -153,6 +152,8 @@ func NewInstance(
 	switch details.(type) {
 	case *VmDetails:
 		kind = InstanceKindVm
+	case *MicoVmDetails:
+		kind = InstanceKindMicroVM
 	case *ContainerDetails:
 		kind = InstanceKindContainer
 	default:
@@ -201,6 +202,8 @@ func NewInstanceFromDb(
 	switch details.(type) {
 	case *VmDetails:
 		kind = InstanceKindVm
+	case *MicoVmDetails:
+		kind = InstanceKindMicroVM
 	case *ContainerDetails:
 		kind = InstanceKindContainer
 	default:
