@@ -95,11 +95,15 @@ message CreateInstanceRequest {
   oneof details{
     VmDetails vm_details = 9;
     ContainerDetails container_details = 10;
+    MicroVmDetails micro_vm_details = 11;
   }
 }
 
 message VmDetails {
   CloudInitData cloud_init = 1;
+}
+
+message MicroVmDetails {
 }
 
 message ContainerDetails {
