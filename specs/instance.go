@@ -8,6 +8,7 @@ type InstanceKind string
 
 const (
 	InstanceKindContainer InstanceKind = "container"
+	InstanceKindMicroVM   InstanceKind = "microvm"
 	InstanceKindVM        InstanceKind = "vm"
 )
 
@@ -95,7 +96,8 @@ type InstanceSpec struct {
 	Resources Resources `yaml:"resources"`
 	RootFs    RootFs    `yaml:"rootfs"`
 
-	VmDetails        *Vmspec        `yaml:"vm,omitempty"`
+	VmDetails        *VmSpec        `yaml:"vm,omitempty"`
+	MicroVmDetails   *MicroVmSpec   `yaml:"microvm,omitempty"`
 	ContainerDetails *ContainerSpec `yaml:"container,omitempty"`
 }
 
@@ -132,11 +134,11 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 	return i, nil
 }
 
-type Vmspec struct {
+type VmSpec struct {
 	CloudInit *CloudInit `yaml:"cloudInit,omitempty"`
 }
 
-func (v *Vmspec) Merge(other *Vmspec) *Vmspec {
+func (v *VmSpec) Merge(other *VmSpec) *VmSpec {
 	if v == nil {
 		return other
 	}
@@ -185,10 +187,44 @@ func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
 	return c
 }
 
+type MicroVmSpec struct {
+}
+
+func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
+	if m == nil {
+		return other
+	}
+
+	if other == nil {
+		return m
+	}
+
+	return m
+}
+
 type ContainerSpec struct {
 	Hostname string   `yaml:"hostname"`
 	Process  *Process `yaml:"process,omitempty"`
 	User     *User    `yaml:"user,omitempty"`
+}
+
+func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
+	if c == nil {
+		return other
+	}
+
+	if other == nil {
+		return c
+	}
+
+	if other.Hostname != "" {
+		c.Hostname = other.Hostname
+	}
+
+	c.Process = c.Process.Merge(other.Process)
+	c.User = c.User.Merge(other.User)
+
+	return c
 }
 
 type Process struct {
@@ -246,23 +282,4 @@ func (u *User) Merge(other *User) *User {
 	}
 
 	return u
-}
-
-func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
-	if c == nil {
-		return other
-	}
-
-	if other == nil {
-		return c
-	}
-
-	if other.Hostname != "" {
-		c.Hostname = other.Hostname
-	}
-
-	c.Process = c.Process.Merge(other.Process)
-	c.User = c.User.Merge(other.User)
-
-	return c
 }

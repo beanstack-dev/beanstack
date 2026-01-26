@@ -264,6 +264,11 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 			},
 		}
 
+	case specs.InstanceKindMicroVM:
+		createInstanceRequest.Details = &northbound.CreateInstanceRequest_MicroVmDetails{
+			MicroVmDetails: &northbound.MicroVmDetails{},
+		}
+
 	case specs.InstanceKindContainer:
 		var process *types.ContainerProcess
 		if spec.ContainerDetails.Process != nil {
