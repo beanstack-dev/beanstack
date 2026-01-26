@@ -811,6 +811,7 @@ func (x *VmDetails) GetCloudInit() *types.CloudInitData {
 
 type MicroVmDetails struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Kernel        string                 `protobuf:"bytes,1,opt,name=kernel,proto3" json:"kernel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -843,6 +844,13 @@ func (x *MicroVmDetails) ProtoReflect() protoreflect.Message {
 // Deprecated: Use MicroVmDetails.ProtoReflect.Descriptor instead.
 func (*MicroVmDetails) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_northbound_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *MicroVmDetails) GetKernel() string {
+	if x != nil {
+		return x.Kernel
+	}
+	return ""
 }
 
 type ContainerDetails struct {
@@ -1507,8 +1515,9 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\adetails\":\n" +
 	"\tVmDetails\x12-\n" +
 	"\n" +
-	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x10\n" +
-	"\x0eMicroVmDetails\"\x9e\x01\n" +
+	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"(\n" +
+	"\x0eMicroVmDetails\x12\x16\n" +
+	"\x06kernel\x18\x01 \x01(\tR\x06kernel\"\x9e\x01\n" +
 	"\x10ContainerDetails\x120\n" +
 	"\aprocess\x18\x01 \x01(\v2\x11.ContainerProcessH\x00R\aprocess\x88\x01\x01\x12'\n" +
 	"\x04user\x18\x02 \x01(\v2\x0e.ContainerUserH\x01R\x04user\x88\x01\x01\x12\x1a\n" +

@@ -266,7 +266,9 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 
 	case specs.InstanceKindMicroVM:
 		createInstanceRequest.Details = &northbound.CreateInstanceRequest_MicroVmDetails{
-			MicroVmDetails: &northbound.MicroVmDetails{},
+			MicroVmDetails: &northbound.MicroVmDetails{
+				Kernel: spec.MicroVmDetails.Kernel,
+			},
 		}
 
 	case specs.InstanceKindContainer:

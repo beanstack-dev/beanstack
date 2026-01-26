@@ -104,6 +104,7 @@ message VmDetails {
 }
 
 message MicroVmDetails {
+  string kernel = 1;
 }
 
 message ContainerDetails {
