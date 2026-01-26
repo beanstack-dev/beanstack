@@ -1,27 +1,27 @@
 package main
 
 import (
+	"archive/tar"
 	"beanstack/internal/utils/files"
+	"beanstack/internal/utils/pointer"
 	"beanstack/oci/download"
-	"beanstack/oci/runtime"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
+	"net/http"
 	"os"
+	"os/exec"
 	"path"
 	"path/filepath"
-	"slices"
-	"strings"
-	"syscall"
-	"time"
 
+	"github.com/dustin/go-humanize"
+	"github.com/firecracker-microvm/firecracker-go-sdk/client/models"
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
-	"github.com/opencontainers/runtime-spec/specs-go"
 	"golang.org/x/sys/unix"
-	"golang.org/x/term"
 
-	"archive/tar"
+	firecracker "github.com/firecracker-microvm/firecracker-go-sdk"
 )
 
 func main() {
@@ -137,228 +137,61 @@ func main() {
 
 	// #######################################################
 
-	prepareContainerDir(url, "test")
-	startContainer("test")
+	prepareMicroVmDirectory(url, "test")
+	startMicroVm("test")
 
 	return
 }
 
-func startContainer(name string) {
-	ociContainerDirectory := "containers"
-	ociRuntimeDirectory := "runtime"
+func startMicroVm(name string) {
+	fmt.Printf("Starting microvm %q\n", name)
 
-	_ = unix.Unmount(path.Join(ociRuntimeDirectory, name, "rootfs", "merged"), 0)
+	microVmDirectory := "microVms"
 
-	var manifest v1.Manifest
-	manifestFile, err := os.Open(path.Join(ociContainerDirectory, name, "manifest.json"))
-	if err != nil {
-		panic(fmt.Errorf("opening manifest file: %w", err))
-	}
-	defer manifestFile.Close()
+	microVmDir := path.Join(microVmDirectory, name)
+	firecrackerSocket := path.Join(microVmDir, "firecracker.sock")
 
-	err = json.NewDecoder(manifestFile).Decode(&manifest)
-	if err != nil {
-		panic(fmt.Errorf("decoding manifest file: %w", err))
-	}
+	_ = os.RemoveAll(firecrackerSocket)
 
-	var config v1.Image
-	configFile, err := os.Open(path.Join(ociContainerDirectory, name, "config.json"))
-	if err != nil {
-		panic(fmt.Errorf("opening config file: %w", err))
-	}
-	defer configFile.Close()
+	vcpu := int64(2)
+	mem := int64(2048)
 
-	err = json.NewDecoder(configFile).Decode(&config)
-	if err != nil {
-		panic(fmt.Errorf("decoding config file: %w", err))
-	}
-
-	err = os.RemoveAll(path.Join(ociRuntimeDirectory, name))
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		panic(fmt.Errorf("removing existing container runtime directory: %w", err))
-	}
-	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name), 0755)
-	if err != nil {
-		panic(fmt.Errorf("creating container runtime directory: %w", err))
-	}
-
-	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs"), 0755)
-	if err != nil {
-		panic(fmt.Errorf("creating container rootfs directory: %w", err))
-	}
-	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs", "work"), 0755)
-	if err != nil {
-		panic(fmt.Errorf("creating container work directory: %w", err))
-	}
-	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs", "upper"), 0755)
-	if err != nil {
-		panic(fmt.Errorf("creating container upper directory: %w", err))
-	}
-	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "rootfs", "merged"), 0755)
-	if err != nil {
-		panic(fmt.Errorf("creating container merged directory: %w", err))
-	}
-
-	var lowerDirs []string
-	for _, layer := range manifest.Layers {
-		lowerDirs = append(lowerDirs, path.Join(ociContainerDirectory, name, "layers", layer.Digest.Hex()))
-	}
-	slices.Reverse(lowerDirs)
-
-	opts := fmt.Sprintf(
-		"lowerdir=%s,upperdir=%s,workdir=%s",
-		strings.Join(lowerDirs, ":"),
-		path.Join(ociRuntimeDirectory, name, "rootfs", "upper"),
-		path.Join(ociRuntimeDirectory, name, "rootfs", "work"),
-	)
-
-	err = unix.Mount("overlay", path.Join(ociRuntimeDirectory, name, "rootfs", "merged"), "overlay", 0, opts)
-	if err != nil {
-		panic(fmt.Errorf("mounting overlay: %w", err))
-	}
-
-	err = os.MkdirAll(path.Join(ociRuntimeDirectory, name, "bundle"), 0755)
-	if err != nil {
-		panic(fmt.Errorf("creating container bundle directory: %w", err))
-	}
-
-	err = unix.Symlink(path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "rootfs", "merged"), path.Join(ociRuntimeDirectory, name, "bundle", "rootfs"))
-	if err != nil {
-		panic(fmt.Errorf("creating container rootfs symlink: %w", err))
-	}
-
-	var args []string
-
-	for _, entrypoint := range config.Config.Entrypoint {
-		args = append(args, entrypoint)
-	}
-
-	for _, cmd := range config.Config.Cmd {
-		args = append(args, cmd)
-	}
-
-	if len(args) == 0 {
-		panic(fmt.Errorf("no entrypoint or cmd specified in container config"))
-	}
-
-	cwd := config.Config.WorkingDir
-	if cwd == "" {
-		cwd = "/"
-	}
-
-	args = []string{"/bin/sh", "-i"}
-
-	spec := &specs.Spec{
-		Version: specs.Version,
-
-		Root: &specs.Root{
-			Path:     path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "rootfs", "merged"),
-			Readonly: false,
-		},
-
-		Process: &specs.Process{
-			Terminal: true,
-			Args:     args,
-			Cwd:      cwd,
-			Env:      config.Config.Env,
-			Capabilities: &specs.LinuxCapabilities{
-				Bounding:  []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
-				Effective: []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
-				Permitted: []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
+	cfg := firecracker.Config{
+		SocketPath:      firecrackerSocket,
+		KernelImagePath: filepath.Join(microVmDir, "kernel"),
+		KernelArgs:      "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda ro init=/bin/sh",
+		Drives: []models.Drive{
+			{
+				DriveID:      pointer.To("rootfs"),
+				PathOnHost:   pointer.To(filepath.Join(microVmDir, "ext4.img")),
+				IsRootDevice: pointer.To(true),
+				IsReadOnly:   pointer.To(true),
 			},
 		},
-
-		Linux: &specs.Linux{
-			Namespaces: []specs.LinuxNamespace{
-				{Type: specs.PIDNamespace},
-				{Type: specs.MountNamespace},
-				{Type: specs.NetworkNamespace},
-				{Type: specs.UTSNamespace},
-				{Type: specs.IPCNamespace},
-				{Type: specs.TimeNamespace},
-			},
-
-			UIDMappings: []specs.LinuxIDMapping{
-				{ContainerID: 0, HostID: 100000, Size: 65536},
-			},
-			GIDMappings: []specs.LinuxIDMapping{
-				{ContainerID: 0, HostID: 100000, Size: 65536},
-			},
-		},
-
-		Mounts: []specs.Mount{
-			{Destination: "/proc", Type: "proc", Source: "proc"},
-			{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"ro"}},
-			{Destination: "/dev/pts", Type: "devpts", Source: "devpts", Options: []string{"nosuid", "noexec", "newinstance", "ptmxmode=0666", "mode=0620"}},
+		MachineCfg: models.MachineConfiguration{
+			VcpuCount:       &vcpu,
+			MemSizeMib:      &mem,
+			Smt:             pointer.To(false),
+			TrackDirtyPages: false,
 		},
 	}
 
-	bundleFile, err := os.Create(path.Join(ociRuntimeDirectory, name, "bundle", "config.json"))
+	m, err := firecracker.NewMachine(context.Background(), cfg)
 	if err != nil {
-		panic(fmt.Errorf("creating container config file: %w", err))
+		panic(fmt.Errorf("creating microvm machine: %w", err))
 	}
-	defer bundleFile.Close()
 
-	err = json.NewEncoder(bundleFile).Encode(spec)
+	err = m.Start(context.Background())
 	if err != nil {
-		panic(fmt.Errorf("encoding container spec: %w", err))
+		panic(fmt.Errorf("starting microvm: %w", err))
 	}
-
-	crun := runtime.NewRuncRuntime("crun")
-	_ = crun.Kill(name, syscall.SIGTERM)
-	_ = crun.Delete(name, false)
-
-	ptyIo, receiver, errCh := runtime.PtyIo()
-
-	fmt.Println("Creating container...")
-	err = crun.Create(name, path.Join("/var/home/karo/repos/beanstack", ociRuntimeDirectory, name, "bundle"), &runtime.CreateOpts{
-		IoOptions: ptyIo,
-	})
-	if err != nil {
-		panic(fmt.Errorf("creating container with crun: %w", err))
-	}
-
-	select {
-	case ptmx := <-receiver:
-		if ptmx == nil {
-			panic(fmt.Errorf("ptmx receiver closed"))
-		}
-
-		fmt.Println("ptmx connected")
-
-		oldState, err := term.MakeRaw(int(os.Stdin.Fd()))
-		if err != nil {
-			panic(err)
-		}
-		defer term.Restore(int(os.Stdin.Fd()), oldState)
-
-		go func() {
-			_, _ = io.Copy(os.Stdout, ptmx) // container → host terminal
-		}()
-		go func() {
-			_, _ = io.Copy(ptmx, os.Stdin) // host terminal → container
-		}()
-
-	case err := <-errCh:
-		panic(fmt.Errorf("creating container with crun: %w", err))
-
-	case <-time.Tick(time.Second):
-		fmt.Printf("Waiting for container creation to complete...\n")
-	}
-
-	fmt.Println("Starting container...")
-	err = crun.Start(name)
-	if err != nil {
-		panic(fmt.Errorf("starting container with crun: %w", err))
-	}
-
-	fmt.Println("Container started successfully")
 
 	// wait forever
 	select {}
 }
 
-func prepareContainerDir(url string, name string) {
+func prepareMicroVmDirectory(url string, name string) {
+	fmt.Printf("Preparing microvm directory for %q\n", url)
 	imageRef, err := download.ParseImageRef(url)
 	if err != nil {
 		panic(fmt.Errorf("parsing oci image ref: %w", err))
@@ -367,24 +200,40 @@ func prepareContainerDir(url string, name string) {
 	hash := imageRef.Hash()
 
 	ociStorageDirectory := "storage"
-	ociContainerDirectory := "containers"
+	microVmDirectory := "microVms"
 
 	storagePath := path.Join(ociStorageDirectory, hash)
-	containerPath := path.Join(ociContainerDirectory, name)
+	microVmPath := path.Join(microVmDirectory, name)
 
-	err = os.RemoveAll(containerPath)
+	err = os.RemoveAll(microVmPath)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		panic(fmt.Errorf("removing existing container directory: %w", err))
+		panic(fmt.Errorf("removing existing microvm directory: %w", err))
 	}
-	err = os.MkdirAll(containerPath, 0755)
+	err = os.MkdirAll(microVmPath, 0755)
 	if err != nil {
-		panic(fmt.Errorf("creating container directory: %w", err))
+		panic(fmt.Errorf("creating microvm directory: %w", err))
 	}
 
-	err = os.CopyFS(containerPath, os.DirFS(storagePath))
+	err = os.CopyFS(microVmPath, os.DirFS(storagePath))
 	if err != nil {
-		panic(fmt.Errorf("copying image to container directory: %w", err))
+		panic(fmt.Errorf("copying image to microvm directory: %w", err))
 	}
+
+	kernel := "https://s3.amazonaws.com/spec.ccfc.min/firecracker-ci/v1.14/x86_64/vmlinux-6.1.155"
+	resp, err := http.Get(kernel)
+	if err != nil {
+		panic(fmt.Errorf("downloading kernel: %w", err))
+	}
+	defer resp.Body.Close()
+
+	kernelFilePath := path.Join(microVmPath, "kernel")
+	kernelFile, err := os.Create(kernelFilePath)
+	if err != nil {
+		panic(fmt.Errorf("creating kernel file: %w", err))
+	}
+	defer kernelFile.Close()
+
+	_, err = io.Copy(kernelFile, resp.Body)
 
 	manifestFile, err := os.Open(path.Join(storagePath, "manifest.json"))
 	if err != nil {
@@ -398,29 +247,86 @@ func prepareContainerDir(url string, name string) {
 		panic(fmt.Errorf("decoding manifest: %w", err))
 	}
 
-	for _, layer := range manifest.Layers {
-		layerDirPath := path.Join(containerPath, "layers", layer.Digest.Hex())
-		err = os.MkdirAll(layerDirPath, 0755)
-		if err != nil {
-			panic(fmt.Errorf("creating layer directory: %w", err))
-		}
+	mntPath := path.Join(microVmPath, "rootfs")
+	err = createAndMountExt4(microVmPath, mntPath)
+	if err != nil {
+		panic(fmt.Errorf("creating and mounting ext4 filesystem: %w", err))
+	}
 
-		tarFile, err := os.Open(path.Join(containerPath, layer.Digest.Hex()))
+	for _, layer := range manifest.Layers {
+		tarFile, err := os.Open(path.Join(microVmPath, layer.Digest.Hex()))
 		if err != nil {
 			panic(fmt.Errorf("opening layer tar file: %w", err))
 		}
 		defer tarFile.Close()
 
-		err = Untar(layerDirPath, tarFile)
+		err = Untar(mntPath, tarFile)
 		if err != nil {
 			panic(fmt.Errorf("untarring layer tar file: %w", err))
 		}
 
-		err = os.Remove(path.Join(containerPath, layer.Digest.Hex()))
+		err = os.Remove(path.Join(microVmPath, layer.Digest.Hex()))
 		if err != nil {
 			panic(fmt.Errorf("removing layer tar file: %w", err))
 		}
 	}
+
+	err = unix.Unmount(mntPath, 0)
+	if err != nil {
+		panic(fmt.Errorf("unmounting ext4 filesystem: %w", err))
+	}
+}
+
+func createAndMountExt4(storagePath string, mntPath string) error {
+	err := os.MkdirAll(storagePath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating rootfs directory: %w", err)
+	}
+
+	err = os.MkdirAll(mntPath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating mount directory: %w", err)
+	}
+
+	f, err := os.OpenFile(path.Join(storagePath, "ext4.img"), os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	if err != nil {
+		return fmt.Errorf("opening ext4 image file: %w", err)
+	}
+	bytes, _ := humanize.ParseBytes("1GiB")
+	err = f.Truncate(int64(bytes))
+	if err != nil {
+		return fmt.Errorf("truncating ext4 image file: %w", err)
+	}
+	err = f.Close()
+	if err != nil {
+		return fmt.Errorf("closing ext4 image file: %w", err)
+	}
+
+	err = run("mkfs.ext4", "-F", "-m", "0", path.Join(storagePath, "ext4.img"))
+	if err != nil {
+		return fmt.Errorf("creating ext4 filesystem: %w", err)
+	}
+
+	err = run("mount", "-o", "loop", path.Join(storagePath, "ext4.img"), mntPath)
+	if err != nil {
+		return fmt.Errorf("mounting ext4 filesystem: %w", err)
+	}
+
+	return nil
+}
+
+func run(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err := cmd.Run()
+	if err != nil {
+		return fmt.Errorf("running %s: %w", name, err)
+	}
+
+	return nil
 }
 
 func Untar(dst string, r io.Reader) error {
