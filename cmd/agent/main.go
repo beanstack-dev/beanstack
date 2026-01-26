@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/api/container"
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
+	"beanstack/internal/agent/api/microvm"
 	"beanstack/internal/agent/api/qemu"
 	"beanstack/internal/agent/api/terminal"
 	"beanstack/internal/agent/args"
@@ -124,6 +125,16 @@ func main() {
 	err = container.StartGrpc(ctx, dp, containerListener)
 	if err != nil {
 		logging.Logger.Panicf("failed to start container grpc server: %s", err)
+	}
+
+	microVmListener, err := network.ListenerForUrl(config.C.Server.MicroVmApi)
+	if err != nil {
+		logging.Logger.Panicf("failed to create listener: %s", err)
+	}
+
+	err = microvm.StartGrpc(ctx, dp, microVmListener)
+	if err != nil {
+		logging.Logger.Panicf("failed to start micro vm grpc server: %s", err)
 	}
 
 	if config.C.Metrics.Address != "" {

@@ -28,6 +28,7 @@ type Config struct {
 
 type ServerConfig struct {
 	ManagementApi string
+	MicroVmApi    string
 	ContainerApi  string
 	QemuApi       string
 	MetadataApi   string
@@ -121,6 +122,10 @@ func setDefaults() error {
 func setServerDefaults() error {
 	if C.Server.ManagementApi == "" {
 		return fmt.Errorf("ManagementApi must be set")
+	}
+
+	if C.Server.MicroVmApi == "" {
+		return fmt.Errorf("MicroVmApi must be set")
 	}
 
 	if C.Server.ContainerApi == "" {

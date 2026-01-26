@@ -1,0 +1,14 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/microvm";
+package microvm;
+
+service MicroVmService {
+  rpc NotifyAboutMicroVmManagerRestart(MicroVmManagerRestartedRequest) returns (MicroVmManagerRestartedResponse);
+}
+
+message MicroVmManagerRestartedRequest {
+}
+
+message MicroVmManagerRestartedResponse {
+}

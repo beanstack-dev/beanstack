@@ -20,6 +20,7 @@ import (
 type Reconciler interface {
 	ReconcileVM(id uuid.UUID)
 	ReconcileContainer(id uuid.UUID)
+	ReconcileMicroVm(id uuid.UUID)
 }
 
 type reconciler struct {
@@ -44,6 +45,10 @@ func New(
 		containerManagerApi: containerManagerApi,
 		networkManagerApi:   networkManagerApi,
 	}
+}
+
+func (r *reconciler) ReconcileMicroVm(id uuid.UUID) {
+	panic("implement me")
 }
 
 func (r *reconciler) ReconcileContainer(id uuid.UUID) {
