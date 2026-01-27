@@ -247,7 +247,7 @@ func (m *manager) ensureInstanceRunning(d driver.Driver, request ReconcileInstan
 			},
 			Volumes:         volumes,
 			NetworkAdapters: networks,
-			VsockCid:        0,
+			VsockCid:        3,
 		})
 		if err != nil {
 			return fmt.Errorf("starting instance: %w", err)

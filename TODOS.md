@@ -1,0 +1,7 @@
+ - create unified API for instances on the controlplane
+ - create container volumes table in agent
+ - create container networks table in agent
+ - implement container networks and volumes 
+ - implement container lifecycle management
+ - metadata agent ebpf stuff
+ - 

@@ -18,10 +18,10 @@ runcmd:
     request.variables.set('ciMeta', JSON.stringify(ciMeta))
 %}
 
-GRPC beansnack:4545/agent.VmService/ReconcileVm
+GRPC localhost:4545/agent.VmService/ReconcileVm
 
 {
-  "instance_id": "{{id}}",
+  "vm_id": "{{id}}",
   "image_info": {
     "url": "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2",
     "digest": "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
@@ -31,17 +31,21 @@ GRPC beansnack:4545/agent.VmService/ReconcileVm
     "ram_bytes": 1073741824,
     "disk_bytes": 10000000000
   },
+  "readonly_disk": false,
   "networks": [
     {
       "vni": 123,
       "mac_address": "ca:a0:b6:26:be:56"
     }
   ],
+  "volumes": [],
   "cloud_init": {
     "meta": {{ciMeta}},
-    "user": {{ciUser}}
+    "user": {{ciUser}},
+    "network": "",
+    "vendor": ""
   },
-  "state": "Running"
+  "state": "VmRunning"
 }
 
 ###

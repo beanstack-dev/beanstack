@@ -38,6 +38,7 @@ install-dev: install
     sudo cp ./cmd/firecrackermanager/config.yaml /etc/beanstack/firecrackermanager.yaml
     sudo cp ./cmd/qemumanager/config.yaml /etc/beanstack/qemumanager.yaml
     sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
+    sudo cp ./cmd/metadata/config.yaml /etc/beanstack/metadata.yaml
     sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
 
 start-dev:

@@ -3,3 +3,6 @@ bridgePrefix: br
 vxlanPrefix: vxlan
 vxlanSource: 192.168.2.183
 vxlanPort: 4789
+metadataInterface: bean-meta
+metadataSourceAddressBase: 3fff::1:0:0
+metadataDestinationAddressBase: 3fff::2:0:0

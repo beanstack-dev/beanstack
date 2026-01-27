@@ -9,7 +9,7 @@ service MetadataService {
 }
 
 message GetMetadataRequest {
-  // TODO: how do we identify the instance?
+  uint32 interface_index = 1;
 }
 
 message GetMetadataResponse {

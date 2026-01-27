@@ -8,9 +8,19 @@ import (
 	_ "embed"
 	"fmt"
 	"io"
+	"structs"
 
 	"github.com/cilium/ebpf"
 )
+
+type proxyMetaConfig struct {
+	_         structs.HostLayout
+	Iface     uint32
+	MacAddr   [6]uint8
+	SaddrBase [16]uint8
+	DaddrBase [16]uint8
+	_         [2]byte
+}
 
 // loadProxy returns the embedded CollectionSpec for proxy.
 func loadProxy() (*ebpf.CollectionSpec, error) {
@@ -54,21 +64,24 @@ type proxySpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyProgramSpecs struct {
-	InterceptMetadataService  *ebpf.ProgramSpec `ebpf:"intercept_metadata_service"`
-	RedirectToMetadataService *ebpf.ProgramSpec `ebpf:"redirect_to_metadata_service"`
+	InstanceAddrResponder       *ebpf.ProgramSpec `ebpf:"instance_addr_responder"`
+	NkPrimary                   *ebpf.ProgramSpec `ebpf:"nk_primary"`
+	RedirectFromMetadataService *ebpf.ProgramSpec `ebpf:"redirect_from_metadata_service"`
+	RedirectToMetadataService   *ebpf.ProgramSpec `ebpf:"redirect_to_metadata_service"`
 }
 
 // proxyMapSpecs contains maps before they are loaded into the kernel.
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyMapSpecs struct {
+	MacAddrMap            *ebpf.MapSpec `ebpf:"mac_addr_map"`
+	MetadataServiceConfig *ebpf.MapSpec `ebpf:"metadata_service_config"`
 }
 
 // proxyVariableSpecs contains global variables before they are loaded into the kernel.
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyVariableSpecs struct {
-	Marker *ebpf.VariableSpec `ebpf:"marker"`
 }
 
 // proxyObjects contains all objects after they have been loaded into the kernel.
@@ -91,30 +104,38 @@ func (o *proxyObjects) Close() error {
 //
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyMaps struct {
+	MacAddrMap            *ebpf.Map `ebpf:"mac_addr_map"`
+	MetadataServiceConfig *ebpf.Map `ebpf:"metadata_service_config"`
 }
 
 func (m *proxyMaps) Close() error {
-	return _ProxyClose()
+	return _ProxyClose(
+		m.MacAddrMap,
+		m.MetadataServiceConfig,
+	)
 }
 
 // proxyVariables contains all global variables after they have been loaded into the kernel.
 //
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyVariables struct {
-	Marker *ebpf.Variable `ebpf:"marker"`
 }
 
 // proxyPrograms contains all programs after they have been loaded into the kernel.
 //
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyPrograms struct {
-	InterceptMetadataService  *ebpf.Program `ebpf:"intercept_metadata_service"`
-	RedirectToMetadataService *ebpf.Program `ebpf:"redirect_to_metadata_service"`
+	InstanceAddrResponder       *ebpf.Program `ebpf:"instance_addr_responder"`
+	NkPrimary                   *ebpf.Program `ebpf:"nk_primary"`
+	RedirectFromMetadataService *ebpf.Program `ebpf:"redirect_from_metadata_service"`
+	RedirectToMetadataService   *ebpf.Program `ebpf:"redirect_to_metadata_service"`
 }
 
 func (p *proxyPrograms) Close() error {
 	return _ProxyClose(
-		p.InterceptMetadataService,
+		p.InstanceAddrResponder,
+		p.NkPrimary,
+		p.RedirectFromMetadataService,
 		p.RedirectToMetadataService,
 	)
 }

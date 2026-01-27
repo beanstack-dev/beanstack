@@ -1,0 +1,211 @@
+//go:build ignore
+
+#include <linux/bpf.h>
+#include <linux/if_ether.h>
+#include <linux/ip.h>
+#include <linux/ipv6.h>
+#include <linux/icmpv6.h>
+#include <linux/tcp.h>
+#include <linux/pkt_cls.h>
+#include <netinet/ip6.h>
+#include <bpf/bpf_helpers.h>
+#include <bpf/bpf_endian.h>
+
+struct arphdr
+{
+    __u16 ar_hrd; /* Format of hardware address.  */
+    __u16 ar_pro; /* Format of protocol address.  */
+    __u8 ar_hln;  /* Length of hardware address.  */
+    __u8 ar_pln;  /* Length of protocol address.  */
+    __u16 ar_op;  /* ARP opcode (command).  */
+} __attribute__((packed));
+
+struct arpdata {
+    __u8 sha[6];
+    __u32 spa;
+    __u8 tha[6];
+    __u32 tpa;
+} __attribute__((packed));
+
+struct ipv6ext {
+    struct ip6_hbh *hbh;
+    struct ip6_rthdr *rthdr;
+    struct ip6_frag *frag;
+    struct ip6_dest *dest;
+};
+
+#define NDISC_ROUTER_SOLICITATION	    133
+#define NDISC_ROUTER_ADVERTISEMENT	    134
+#define NDISC_NEIGHBOUR_SOLICITATION	135
+#define NDISC_NEIGHBOUR_ADVERTISEMENT	136
+#define NDISC_REDIRECT			        137
+
+#define NDISC_OPT_SOURCE_LL_ADDR 1
+#define NDISC_OPT_TARGET_LL_ADDR 2
+
+struct ndisc_nd_msg {
+    struct icmp6hdr	icmph;
+    struct in6_addr	target;
+};
+
+struct ndisc_tl {
+    __u8 type;
+    __u8 length;
+};
+
+struct ndisc_opt {
+    __u8 type;
+    __u8 length;
+    __u8 data[];
+};
+
+
+struct ndisc_opts {
+    struct ndisc_opt *ll_addr;
+};
+
+struct cursor {
+    void * cur;
+    void * end;
+};
+
+static void __always_inline cursor_from_xdp_md(struct cursor *c, struct xdp_md *ctx) {
+    c->cur = (void *)(long)ctx->data;
+    c->end = (void *)(long)ctx->data_end;
+}
+
+static void __always_inline cursor_from_skb(struct cursor *c, struct __sk_buff *skb) {
+    c->cur = (void *)(long)skb->data;
+    c->end = (void *)(long)skb->data_end;
+}
+
+#define PARSE_HDR(cursor, header) ({ \
+    header = (cursor)->cur; \
+    (cursor)->cur += sizeof(*header); \
+    if ((cursor)->cur > (cursor)->end) { \
+        return 0; \
+    } \
+})
+
+
+static int __always_inline parse_eth(struct cursor *c, struct ethhdr **hdr) {
+    PARSE_HDR(c, *hdr);
+    return 1;
+}
+
+static int __always_inline parse_arp(struct cursor *c, struct arphdr **hdr) {
+    PARSE_HDR(c, *hdr);
+    return 1;
+}
+
+static int __always_inline parse_arpdata(struct cursor *c, struct arpdata **data) {
+    PARSE_HDR(c, *data);
+    return 1;
+}
+
+static int __always_inline parse_ipv4(struct cursor *c, struct iphdr **hdr) {
+    PARSE_HDR(c, *hdr);
+
+    c->cur += (*hdr)->ihl * 4 - sizeof(**hdr);
+
+    if (c->cur > c->end) {
+        return 0;
+    }
+
+    return 1;
+}
+
+static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, int parse_ext, struct ipv6ext *ext, __u8 *nexthdr) {
+    PARSE_HDR(c, *hdr);
+
+    if (parse_ext == 0) {
+        return 1;
+    }
+
+    __u8 next = (*hdr)->nexthdr;
+
+    for (int i = 0; i < 4; i++) { // bounded loop to make the verifier happy
+        if (next == 0) {
+            struct ip6_hbh *hbh;
+            PARSE_HDR(c, hbh);
+
+            if (ext != NULL) {
+                ext->hbh = hbh;
+            }
+
+            next = hbh->ip6h_nxt;
+        } else if (next == 43) {
+            struct ip6_rthdr *rthdr;
+            PARSE_HDR(c, rthdr);
+
+            if (ext != NULL) {
+                ext->rthdr = rthdr;
+            }
+
+            next = rthdr->ip6r_nxt;
+        } else if (next == 44) {
+            struct ip6_frag *frag;
+            PARSE_HDR(c, frag);
+
+            if (ext != NULL) {
+                ext->frag = frag;
+            }
+
+            next = frag->ip6f_nxt;
+        } else if (next == 60) {
+            struct ip6_dest *dest;
+            PARSE_HDR(c, dest);
+
+            if (ext != NULL) {
+                ext->dest = dest;
+            }
+
+            next = dest->ip6d_nxt;
+        } else {
+            break;
+        }
+    }
+
+    if (nexthdr != NULL) {
+        *nexthdr = next;
+    }
+
+    return 1;
+}
+
+static int __always_inline parse_icmp6(struct cursor *c, struct icmp6hdr **hdr) {
+    PARSE_HDR(c, *hdr);
+    return 1;
+}
+
+static int __always_inline parse_ndisc_nd_msg(struct cursor *c, struct ndisc_nd_msg **msg, struct ndisc_opts *opts) {
+    PARSE_HDR(c, *msg);
+    if ((*msg)->icmph.icmp6_type != NDISC_NEIGHBOUR_SOLICITATION && (*msg)->icmph.icmp6_type != NDISC_NEIGHBOUR_ADVERTISEMENT) {
+        return 0;
+    }
+
+    if ((*msg)->icmph.icmp6_code != 0) {
+        return 0;
+    }
+
+    struct ndisc_tl *tl;
+
+    for (int i = 0; i < 5; i++) {
+        PARSE_HDR(c, tl);
+        c->cur += tl->length * 8;
+        if (c->cur > c->end) {
+            return 0;
+        }
+
+        if (
+            ((*msg)->icmph.icmp6_type == NDISC_NEIGHBOUR_SOLICITATION && tl->type == NDISC_OPT_SOURCE_LL_ADDR) ||
+            ((*msg)->icmph.icmp6_type == NDISC_NEIGHBOUR_ADVERTISEMENT && tl->type == NDISC_OPT_TARGET_LL_ADDR)
+        ) {
+            opts->ll_addr = (struct ndisc_opt*) tl;
+        }
+    }
+
+    return 0;
+}
+
+#undef PARSE_HDR

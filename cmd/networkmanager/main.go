@@ -3,13 +3,18 @@ package main
 import (
 	"beanstack/internal/networkmanager/api"
 	"beanstack/internal/networkmanager/args"
+	"beanstack/internal/networkmanager/bpf"
 	"beanstack/internal/networkmanager/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
+	"errors"
+	"net"
+	"os"
 
 	"github.com/mdlayher/sdnotify"
+	"github.com/vishvananda/netlink"
 )
 
 func main() {
@@ -22,7 +27,7 @@ func main() {
 	logging.Logger.Info("starting beanstack network manager")
 
 	sdNotifier, err := sdnotify.New()
-	if err != nil {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
 	}
 
@@ -32,6 +37,32 @@ func main() {
 	err = config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
+	}
+
+	bpf.Init()
+
+	metadataInterface, err := netlink.LinkByName(config.C.MetadataInterface)
+	if err != nil {
+		logging.Logger.Panicf("failed to get metadata interface %q: %v", config.C.MetadataInterface, err)
+	}
+
+	if _, ok := metadataInterface.(*netlink.Netkit); !ok {
+		logging.Logger.Panicf("metadata interface must be netkit")
+	}
+
+	mac, err := net.ParseMAC("00:00:5e:00:53:01")
+	if err != nil {
+		panic(err)
+	}
+
+	err = bpf.Instance.ConfigureMetadataAgentInterface(
+		uint32(metadataInterface.Attrs().Index),
+		mac,
+		config.C.MetadataSourceAddressBase,
+		config.C.MetadataDestinationAddressBase,
+	)
+	if err != nil {
+		logging.Logger.Panicf("failed to configure metadata interface in ebpf map: %v", err)
 	}
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)

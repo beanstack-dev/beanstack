@@ -42,7 +42,7 @@ func NewNetworkServiceServer(opts NetworkServiceOptions) *NetworkServiceServer {
 		networkLocks: make(map[int]struct{}),
 		adapterLocks: make(map[string]struct{}),
 
-		ebpf: bpf.New(),
+		ebpf: bpf.Instance,
 	}
 }
 
@@ -368,14 +368,14 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 		}
 	}
 
-	err = n.ebpf.AttachXDP(tap.Attrs().Index)
+	err = n.ebpf.AttachVmXDP(tap.Attrs().Index)
 	if err != nil {
 		return fmt.Errorf("configuring xdp on %s: %w", name, err)
 	}
 
-	err = n.ebpf.AttachTCX(tap.Attrs().Index)
+	err = n.ebpf.AttachVmTCX(tap.Attrs().Index)
 	if err != nil {
-		return fmt.Errorf("configuring xdp on %s: %w", name, err)
+		return fmt.Errorf("configuring tcx on %s: %w", name, err)
 	}
 
 	return nil

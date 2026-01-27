@@ -1,0 +1,18 @@
+[Unit]
+Description=The metadata agent of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-agent.service
+After=beanstack-metadata-namespace.service
+
+[Service]
+Type=notify
+ExecStartPre=!/bin/sh -c 'ip link set dev lo up'
+ExecStartPre=!/bin/sh -c 'ip link set dev vnet up'
+ExecStartPre=!/bin/sh -c 'ip addr add 3fff::2:0:0/96 dev lo'
+ExecStartPre=!/bin/sh -c 'ip route add 3fff::1:0:0/96 dev vnet'
+ExecStartPre=!/bin/sh -c 'ip route add local 3fff::2:0:0/96 dev vnet'
+ExecStart=/usr/local/bin/beanstack-metadata --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/metadata
+StateDirectory=beanstack
+NetworkNamespacePath=/run/netns/beanstack-metadata

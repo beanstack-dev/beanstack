@@ -4,6 +4,8 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"net"
+	"os"
 	"syscall"
 
 	"github.com/cilium/ebpf"
@@ -11,10 +13,10 @@ import (
 )
 
 type Manager interface {
-	AttachTCX(iface int) error
-	AttachXDP(iface int) error
-	RemoveTCX(iface int) error
-	RemoveXDP(iface int) error
+	AttachVmTCX(iface int) error
+	AttachVmXDP(iface int) error
+	RemoveVmTCX(iface int) error
+	RemoveVmXDP(iface int) error
 	io.Closer
 }
 
@@ -22,8 +24,10 @@ type manager struct {
 	objs *proxyObjects
 }
 
-func New() Manager {
-	return &manager{}
+var Instance *manager
+
+func Init() {
+	Instance = &manager{}
 }
 
 func (m *manager) Close() error {
@@ -34,12 +38,51 @@ func (m *manager) Close() error {
 	return nil
 }
 
-func (m *manager) RemoveTCX(iface int) error {
-	return m.unpin(fmt.Sprintf("/sys/fs/bpf/tcx-%d", iface))
+func (m *manager) ConfigureMetadataAgentInterface(iface uint32, mac net.HardwareAddr, sourceBase net.IP, destBase net.IP) error {
+	err := m.load()
+	if err != nil {
+		return err
+	}
+
+	if len(sourceBase) != 16 {
+		return fmt.Errorf("invalid source base address %s", sourceBase)
+	}
+
+	if len(destBase) != 16 {
+		return fmt.Errorf("invalid destination base address %s", sourceBase)
+	}
+
+	cfg := proxyMetaConfig{
+		Iface:     iface,
+		MacAddr:   [6]uint8(mac),
+		SaddrBase: [16]uint8(sourceBase),
+		DaddrBase: [16]uint8(destBase),
+	}
+
+	err = m.objs.MetadataServiceConfig.Update(uint32(0), cfg, 0)
+	if err != nil {
+		return fmt.Errorf("updating ebpf cfg map: %w", err)
+	}
+
+	err = attachNetkit(int(iface), m.objs.RedirectFromMetadataService, ebpf.AttachNetkitPeer, "/sys/fs/bpf/beanstack/metadata-peer")
+	if err != nil {
+		return fmt.Errorf("attaching metadata tcx prog: %w", err)
+	}
+
+	err = attachNetkit(int(iface), m.objs.NkPrimary, ebpf.AttachNetkitPrimary, "/sys/fs/bpf/beanstack/metadata-primary")
+	if err != nil {
+		return fmt.Errorf("attaching metadata tcx prog: %w", err)
+	}
+
+	return nil
 }
 
-func (m *manager) RemoveXDP(iface int) error {
-	return m.unpin(fmt.Sprintf("/sys/fs/bpf/xdp-%d", iface))
+func (m *manager) RemoveVmTCX(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface))
+}
+
+func (m *manager) RemoveVmXDP(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp", iface))
 }
 
 func (m *manager) unpin(path string) error {
@@ -62,21 +105,45 @@ func (m *manager) unpin(path string) error {
 
 }
 
-func (m *manager) AttachTCX(iface int) error {
+func (m *manager) AttachVmTCX(iface int) error {
 	err := m.load()
 	if err != nil {
 		return err
 	}
 
-	pinName := fmt.Sprintf("/sys/fs/bpf/tcx-%d", iface)
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface)
+	err = attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXIngress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching tcx program to vm interface %d: %w", iface, err)
+	}
 
-	tcxLink, err := link.LoadPinnedLink(pinName, nil)
+	return nil
+}
+
+func (m *manager) AttachVmXDP(iface int) error {
+	err := m.load()
+	if err != nil {
+		return err
+	}
+
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp", iface)
+
+	err = attachXdp(iface, m.objs.InstanceAddrResponder, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching xdp program to vm interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func attachTcx(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
+	tcxLink, err := link.LoadPinnedLink(pin, nil)
 	switch {
 	case err == nil:
 		{
 			defer tcxLink.Close()
 
-			err := tcxLink.Update(m.objs.RedirectToMetadataService)
+			err := tcxLink.Update(prog)
 			if err != nil {
 				return fmt.Errorf("updating tcx prog: %w", err)
 			}
@@ -86,9 +153,9 @@ func (m *manager) AttachTCX(iface int) error {
 	case errors.Is(err, syscall.ENOENT):
 		{
 			tcxLink, err := link.AttachTCX(link.TCXOptions{
-				Program:   m.objs.RedirectToMetadataService,
+				Program:   prog,
 				Interface: iface,
-				Attach:    ebpf.AttachTCXIngress,
+				Attach:    attach,
 			})
 			if err != nil {
 				return fmt.Errorf("updating tcx prog: %w", err)
@@ -96,7 +163,12 @@ func (m *manager) AttachTCX(iface int) error {
 
 			defer tcxLink.Close()
 
-			err = tcxLink.Pin(pinName)
+			err = ensureBeanstackBpfDir()
+			if err != nil {
+				return err
+			}
+
+			err = tcxLink.Pin(pin)
 			if err != nil {
 				return fmt.Errorf("pinning tcx prog: %w", err)
 			}
@@ -108,21 +180,59 @@ func (m *manager) AttachTCX(iface int) error {
 	}
 }
 
-func (m *manager) AttachXDP(iface int) error {
-	err := m.load()
-	if err != nil {
+func attachNetkit(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
+	tcxLink, err := link.LoadPinnedLink(pin, nil)
+	switch {
+	case err == nil:
+		{
+			defer tcxLink.Close()
+
+			err := tcxLink.Update(prog)
+			if err != nil {
+				return fmt.Errorf("updating tcx prog: %w", err)
+			}
+
+			return nil
+		}
+	case errors.Is(err, syscall.ENOENT):
+		{
+			tcxLink, err := link.AttachNetkit(link.NetkitOptions{
+				Interface: int(iface),
+				Program:   prog,
+				Attach:    attach,
+			})
+
+			if err != nil {
+				return fmt.Errorf("updating tcx prog: %w", err)
+			}
+
+			defer tcxLink.Close()
+
+			err = ensureBeanstackBpfDir()
+			if err != nil {
+				return err
+			}
+
+			err = tcxLink.Pin(pin)
+			if err != nil {
+				return fmt.Errorf("pinning tcx prog: %w", err)
+			}
+
+			return nil
+		}
+	default:
 		return err
 	}
+}
 
-	pinName := fmt.Sprintf("/sys/fs/bpf/xdp-%d", iface)
-
-	xdpLink, err := link.LoadPinnedLink(pinName, nil)
+func attachXdp(iface int, prog *ebpf.Program, pin string) error {
+	xdpLink, err := link.LoadPinnedLink(pin, nil)
 	switch {
 	case err == nil:
 		{
 			defer xdpLink.Close()
 
-			err := xdpLink.Update(m.objs.InterceptMetadataService)
+			err := xdpLink.Update(prog)
 			if err != nil {
 				return fmt.Errorf("updating xdp prog: %w", err)
 			}
@@ -132,7 +242,7 @@ func (m *manager) AttachXDP(iface int) error {
 	case errors.Is(err, syscall.ENOENT):
 		{
 			xdpLink, err := link.AttachXDP(link.XDPOptions{
-				Program:   m.objs.InterceptMetadataService,
+				Program:   prog,
 				Interface: iface,
 			})
 			if err != nil {
@@ -141,7 +251,12 @@ func (m *manager) AttachXDP(iface int) error {
 
 			defer xdpLink.Close()
 
-			err = xdpLink.Pin(pinName)
+			err = ensureBeanstackBpfDir()
+			if err != nil {
+				return err
+			}
+
+			err = xdpLink.Pin(pin)
 			if err != nil {
 				return fmt.Errorf("pinning xdp prog: %w", err)
 			}
@@ -166,6 +281,15 @@ func (m *manager) load() error {
 	}
 
 	m.objs = &objs
+
+	return nil
+}
+
+func ensureBeanstackBpfDir() error {
+	err := os.Mkdir("/sys/fs/bpf/beanstack", 0755)
+	if err != nil && !errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("creating /sys/fs/bpf/beanstack: %w", err)
+	}
 
 	return nil
 }

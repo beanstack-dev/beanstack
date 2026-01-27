@@ -1,7 +1,7 @@
 [Unit]
 Description=The network manager service of the beanstack virtualization platform
 PartOf=beanstack.target
-After=beanstack-agent.service
+After=beanstack-agent.service beanstack-metadata.service
 
 [Service]
 Type=notify

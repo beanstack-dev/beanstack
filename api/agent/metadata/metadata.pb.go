@@ -20,9 +20,10 @@ const (
 )
 
 type GetMetadataRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InterfaceIndex uint32                 `protobuf:"varint,1,opt,name=interface_index,json=interfaceIndex,proto3" json:"interface_index,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetMetadataRequest) Reset() {
@@ -53,6 +54,13 @@ func (x *GetMetadataRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use GetMetadataRequest.ProtoReflect.Descriptor instead.
 func (*GetMetadataRequest) Descriptor() ([]byte, []int) {
 	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *GetMetadataRequest) GetInterfaceIndex() uint32 {
+	if x != nil {
+		return x.InterfaceIndex
+	}
+	return 0
 }
 
 type GetMetadataResponse struct {
@@ -103,8 +111,9 @@ var File_agent_metadata_metadata_proto protoreflect.FileDescriptor
 
 const file_agent_metadata_metadata_proto_rawDesc = "" +
 	"\n" +
-	"\x1dagent/metadata/metadata.proto\x12\bmetadata\x1a\x15types/cloudinit.proto\"\x14\n" +
-	"\x12GetMetadataRequest\"D\n" +
+	"\x1dagent/metadata/metadata.proto\x12\bmetadata\x1a\x15types/cloudinit.proto\"=\n" +
+	"\x12GetMetadataRequest\x12'\n" +
+	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\"D\n" +
 	"\x13GetMetadataResponse\x12-\n" +
 	"\n" +
 	"cloud_init\x18\x01 \x01(\v2\x0e.CloudInitDataR\tcloudInit2]\n" +

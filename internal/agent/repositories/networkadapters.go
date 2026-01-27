@@ -66,9 +66,10 @@ func (a *NetworkAdapter) GetMacAddress() string {
 }
 
 type NetworkAdapterFilter struct {
-	id        *uuid.UUID
-	vmId      *uuid.UUID
-	networkId *uuid.UUID
+	id          *uuid.UUID
+	vmId        *uuid.UUID
+	networkId   *uuid.UUID
+	adapterName *string
 }
 
 func NewNetworkAdapterFilter() *NetworkAdapterFilter {
@@ -120,6 +121,20 @@ func (f *NetworkAdapterFilter) HasNetworkId() bool {
 
 func (f *NetworkAdapterFilter) GetNetworkId() uuid.UUID {
 	return pointer.DerefOrZero(f.networkId)
+}
+
+func (f *NetworkAdapterFilter) WithAdapterName(adapterName string) *NetworkAdapterFilter {
+	result := f.clone()
+	result.adapterName = &adapterName
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasAdapterName() bool {
+	return f.adapterName != nil
+}
+
+func (f *NetworkAdapterFilter) GetAdapterName() string {
+	return pointer.DerefOrZero(f.adapterName)
 }
 
 var ErrNetworkAdapterNotFound = errors.New("network adapter not found")

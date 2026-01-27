@@ -10,6 +10,7 @@ import (
 	"fmt"
 
 	"github.com/The127/ioc"
+	"github.com/vishvananda/netlink"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
@@ -30,8 +31,19 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	//TODO: somehow identify the vm
-	vm, err := dbContext.Vms().First(ctx, repositories.NewVmFilter())
+	iface, err := netlink.LinkByIndex(int(req.GetInterfaceIndex()))
+	if err != nil {
+		return nil, fmt.Errorf("querying network interface: %w", err)
+	}
+
+	ifaceName := iface.Attrs().Name
+
+	networkAdapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithAdapterName(ifaceName))
+	if err != nil {
+		return nil, fmt.Errorf("getting ")
+	}
+
+	vm, err := dbContext.Vms().First(ctx, repositories.NewVmFilter().WithId(networkAdapter.GetVmId()))
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}

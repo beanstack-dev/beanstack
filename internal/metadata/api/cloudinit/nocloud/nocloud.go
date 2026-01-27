@@ -10,20 +10,30 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func HandleMetaData(w http.ResponseWriter, r *http.Request) {
+func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 	agentMetadataApiConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		logging.Logger.Errorf("failed to create grpc client: %s", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
+		return nil, err
 	}
+
+	ifi := r.Context().Value("ifi").(uint32)
 
 	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
 	instanceMetadata, err := metadataServiceClient.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
-		// TODO: identify the instance
+		InterfaceIndex: ifi,
 	})
 	if err != nil {
 		logging.Logger.Errorf("failed to get metadata: %s", err)
+		return nil, err
+	}
+
+	return instanceMetadata, nil
+}
+
+func HandleMetaData(w http.ResponseWriter, r *http.Request) {
+	instanceMetadata, err := fetchMetadata(r)
+	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -41,19 +51,8 @@ func HandleMetaData(w http.ResponseWriter, r *http.Request) {
 }
 
 func HandleVendorData(w http.ResponseWriter, r *http.Request) {
-	agentMetadataApiConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	instanceMetadata, err := fetchMetadata(r)
 	if err != nil {
-		logging.Logger.Errorf("failed to create grpc client: %s", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
-	instanceMetadata, err := metadataServiceClient.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
-		// TODO: identify the instance
-	})
-	if err != nil {
-		logging.Logger.Errorf("failed to get metadata: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -71,19 +70,8 @@ func HandleVendorData(w http.ResponseWriter, r *http.Request) {
 }
 
 func HandleUserData(w http.ResponseWriter, r *http.Request) {
-	agentMetadataApiConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	instanceMetadata, err := fetchMetadata(r)
 	if err != nil {
-		logging.Logger.Errorf("failed to create grpc client: %s", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
-	instanceMetadata, err := metadataServiceClient.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
-		// TODO: identify the instance
-	})
-	if err != nil {
-		logging.Logger.Errorf("failed to get metadata: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
@@ -101,19 +89,8 @@ func HandleUserData(w http.ResponseWriter, r *http.Request) {
 }
 
 func HandleNetworkConfig(w http.ResponseWriter, r *http.Request) {
-	agentMetadataApiConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	instanceMetadata, err := fetchMetadata(r)
 	if err != nil {
-		logging.Logger.Errorf("failed to create grpc client: %s", err)
-		http.Error(w, err.Error(), http.StatusInternalServerError)
-		return
-	}
-
-	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
-	instanceMetadata, err := metadataServiceClient.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
-		// TODO: identify the instance
-	})
-	if err != nil {
-		logging.Logger.Errorf("failed to get metadata: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
