@@ -216,37 +216,6 @@ func startMicroVm(name string) {
 	select {}
 }
 
-func copyFile(src, dst string) error {
-	err := os.MkdirAll(filepath.Dir(dst), 0755)
-	if err != nil {
-		return err
-	}
-
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	_, err = io.Copy(out, in)
-	if err != nil {
-		return err
-	}
-
-	err = os.Chmod(dst, 0755)
-	if err != nil {
-		return err
-	}
-
-	return out.Close()
-}
-
 func prepareMicroVmDirectory(url string, name string) {
 	fmt.Printf("Preparing microvm directory for %q\n", url)
 	imageRef, err := download.ParseImageRef(url)
