@@ -149,15 +149,25 @@ func startMicroVm(name string) {
 	microVmDirectory := "microVms"
 
 	microVmDir := path.Join(microVmDirectory, name)
-	firecrackerSocket := path.Join(microVmDir, "firecracker.sock")
-
-	_ = os.RemoveAll(firecrackerSocket)
 
 	vcpu := int64(2)
 	mem := int64(2048)
 
+	jailerBaseDir := "jailer"
+
+	err := os.RemoveAll(jailerBaseDir)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		panic(fmt.Errorf("removing existing jailer directory: %w", err))
+	}
+
+	err = os.MkdirAll(jailerBaseDir, 0755)
+	if err != nil {
+		fmt.Printf("Failed to create jailer directory: %v\n", err)
+		return
+	}
+
 	cfg := firecracker.Config{
-		SocketPath:      firecrackerSocket,
+		SocketPath:      "firecracker.sock",
 		KernelImagePath: filepath.Join(microVmDir, "kernel"),
 		KernelArgs:      "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda ro init=/bin/sh",
 		Drives: []models.Drive{
@@ -174,13 +184,29 @@ func startMicroVm(name string) {
 			Smt:             pointer.To(false),
 			TrackDirtyPages: false,
 		},
+		JailerCfg: &firecracker.JailerConfig{
+			ID:             name,
+			JailerBinary:   "/usr/local/bin/jailer",
+			ChrootBaseDir:  jailerBaseDir,
+			GID:            pointer.To(1000),
+			UID:            pointer.To(1000),
+			NumaNode:       pointer.To(0),
+			ChrootStrategy: firecracker.NewNaiveChrootStrategy(filepath.Join(microVmDir, "kernel")),
+			Stdout:         os.Stdout,
+			Stderr:         os.Stderr,
+			Stdin:          os.Stdin,
+			ExecFile:       "/usr/local/bin/firecracker",
+			CgroupVersion:  "2",
+		},
 	}
 
+	fmt.Printf("Starting microvm with config %+v\n", cfg)
 	m, err := firecracker.NewMachine(context.Background(), cfg)
 	if err != nil {
 		panic(fmt.Errorf("creating microvm machine: %w", err))
 	}
 
+	fmt.Printf("Copying firecracker binary to jailer directory\n")
 	err = m.Start(context.Background())
 	if err != nil {
 		panic(fmt.Errorf("starting microvm: %w", err))
@@ -188,6 +214,37 @@ func startMicroVm(name string) {
 
 	// wait forever
 	select {}
+}
+
+func copyFile(src, dst string) error {
+	err := os.MkdirAll(filepath.Dir(dst), 0755)
+	if err != nil {
+		return err
+	}
+
+	in, err := os.Open(src)
+	if err != nil {
+		return err
+	}
+	defer in.Close()
+
+	out, err := os.Create(dst)
+	if err != nil {
+		return err
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, in)
+	if err != nil {
+		return err
+	}
+
+	err = os.Chmod(dst, 0755)
+	if err != nil {
+		return err
+	}
+
+	return out.Close()
 }
 
 func prepareMicroVmDirectory(url string, name string) {
