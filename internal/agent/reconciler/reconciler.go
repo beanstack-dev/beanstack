@@ -139,7 +139,40 @@ ociLoop:
 
 	logging.Logger.Infof("Finished downloading oci image")
 
-	// TODO: create microvm image from oci image
+	logging.Logger.Infof("Converting oci image to microvm image")
+	progress, result = r.downloader.ConvertOciToMicroVmImage(microVm.GetImageUrl())
+
+	lastProgress = -1
+
+convertLoop:
+	for {
+		select {
+		case p := <-progress:
+			{
+				// TODO: report image download progress to controlplane
+				percent := int(p.Current * 100 / p.Total)
+				step := percent / 10 * 10 // 0, 10, 20, ...
+
+				if step > lastProgress {
+					lastProgress = step
+					fmt.Printf(
+						"download progress: %d/%d (%d%%)\n",
+						p.Current, p.Total, step,
+					)
+				}
+			}
+		case err := <-result:
+			{
+				if err != nil {
+					return fmt.Errorf("downloading oci image: %w", err)
+				}
+
+				break convertLoop
+			}
+		}
+	}
+
+	logging.Logger.Infof("Finished converting oci image to microvm image")
 
 	return fmt.Errorf("not implemented")
 }

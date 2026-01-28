@@ -15,6 +15,7 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 		imageDownloader := images.NewDownloader(
 			c.ImageStorageDirectory,
 			c.KernelStorageDirectory,
+			c.ConvertedOciImageDirectory,
 			c.ImageTempStorageDirectory,
 			c.OciStorageDirectory,
 		)

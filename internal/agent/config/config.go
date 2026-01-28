@@ -10,10 +10,11 @@ import (
 )
 
 type Config struct {
-	ImageStorageDirectory     string
-	KernelStorageDirectory    string
-	ImageTempStorageDirectory string
-	OciStorageDirectory       string
+	ImageStorageDirectory      string
+	KernelStorageDirectory     string
+	ConvertedOciImageDirectory string
+	ImageTempStorageDirectory  string
+	OciStorageDirectory        string
 
 	ContainerManagerApi string
 	QemuManagerApi      string
@@ -72,6 +73,10 @@ func setDefaults() error {
 
 	if C.KernelStorageDirectory == "" {
 		return fmt.Errorf("KernelStorageDirectory must be set")
+	}
+
+	if C.ConvertedOciImageDirectory == "" {
+		return fmt.Errorf("ConvertedOciImageDirectory must be set")
 	}
 
 	if C.ImageTempStorageDirectory == "" {

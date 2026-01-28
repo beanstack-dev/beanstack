@@ -1,6 +1,8 @@
 package images
 
 import (
+	"beanstack/internal/shared/logging"
+	"beanstack/oci/archive"
 	"beanstack/oci/download"
 	"crypto/sha256"
 	"encoding/hex"
@@ -11,11 +13,16 @@ import (
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path"
+	"path/filepath"
 	"strings"
 	"sync"
 
 	"beanstack/internal/utils/files"
+
+	v1 "github.com/opencontainers/image-spec/specs-go/v1"
+	"golang.org/x/sys/unix"
 )
 
 type ImageDownloader interface {
@@ -28,6 +35,7 @@ type ImageDownloader interface {
 	EnsureOciImageIsDownloaded(ociImageUrl string) (<-chan DownloadProgress, <-chan error)
 
 	EnsureKernelIsDownloaded(kernelUrl string) (<-chan DownloadProgress, <-chan error)
+	ConvertOciToMicroVmImage(url string) (<-chan DownloadProgress, <-chan error)
 
 	// CleanupTempDirectory empties the temporary storage directory without deleting the directory itself
 	CleanupTempDirectory() error
@@ -39,10 +47,11 @@ type DownloadProgress struct {
 }
 
 type imageDownloader struct {
-	storageDirectory       string
-	kernelStorageDirectory string
-	tempStorageDirectory   string
-	ociStorageDirectory    string
+	storageDirectory           string
+	kernelStorageDirectory     string
+	convertedOciImageDirectory string
+	tempStorageDirectory       string
+	ociStorageDirectory        string
 
 	currentDownloads map[string]*ongoingDownload
 	mu               sync.Mutex
@@ -59,6 +68,7 @@ const (
 	OciDownload    downloadType = "oci"
 	ImageDownload  downloadType = "image"
 	KernelDownload downloadType = "kernel"
+	OciConvert     downloadType = "oci-convert"
 )
 
 type ongoingDownload struct {
@@ -84,6 +94,10 @@ func newKernelDownload(url string, hash string) *ongoingDownload {
 	return newOngoingDownload(KernelDownload, url, hash)
 }
 
+func newOciConvertDownload(url string) *ongoingDownload {
+	return newOngoingDownload(OciConvert, url, "")
+}
+
 func newOngoingDownload(type_ downloadType, url string, hash string) *ongoingDownload {
 	return &ongoingDownload{
 		type_:              type_,
@@ -98,15 +112,17 @@ func newOngoingDownload(type_ downloadType, url string, hash string) *ongoingDow
 func NewDownloader(
 	storageDirectory string,
 	kernelStorageDirectory string,
+	convertedOciImageDirectory string,
 	tempDirectory string,
 	ociStorageDirectory string,
 ) ImageDownloader {
 	return &imageDownloader{
-		storageDirectory:       storageDirectory,
-		kernelStorageDirectory: kernelStorageDirectory,
-		tempStorageDirectory:   tempDirectory,
-		ociStorageDirectory:    ociStorageDirectory,
-		currentDownloads:       make(map[string]*ongoingDownload),
+		storageDirectory:           storageDirectory,
+		kernelStorageDirectory:     kernelStorageDirectory,
+		convertedOciImageDirectory: convertedOciImageDirectory,
+		tempStorageDirectory:       tempDirectory,
+		ociStorageDirectory:        ociStorageDirectory,
+		currentDownloads:           make(map[string]*ongoingDownload),
 	}
 }
 
@@ -139,6 +155,12 @@ func (d *imageDownloader) CleanupTempDirectory() error {
 	}
 
 	return nil
+}
+
+func (d *imageDownloader) ConvertOciToMicroVmImage(url string) (<-chan DownloadProgress, <-chan error) {
+	return d.ensureResourceIsDownloaded(fmt.Sprintf("%s:%s", OciConvert, url), func() *ongoingDownload {
+		return newOciConvertDownload(url)
+	})
 }
 
 func (d *imageDownloader) EnsureKernelIsDownloaded(kernelUrl string) (<-chan DownloadProgress, <-chan error) {
@@ -237,14 +259,24 @@ func (d *ongoingDownload) execute(imageDownloader *imageDownloader) error {
 		if err := d.downloadOciImage(imageDownloader); err != nil {
 			return fmt.Errorf("downloading oci image: %w", err)
 		}
-
 		return nil
 
 	case ImageDownload:
 		if err := d.downloadImage(imageDownloader); err != nil {
 			return fmt.Errorf("downloading image: %w", err)
 		}
+		return nil
 
+	case KernelDownload:
+		if err := d.downloadKernel(imageDownloader); err != nil {
+			return fmt.Errorf("downloading kernel: %w", err)
+		}
+		return nil
+
+	case OciConvert:
+		if err := d.convertOci(imageDownloader); err != nil {
+			return fmt.Errorf("converting oci image: %w", err)
+		}
 		return nil
 
 	default:
@@ -252,27 +284,29 @@ func (d *ongoingDownload) execute(imageDownloader *imageDownloader) error {
 	}
 }
 
-func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) error {
+func (d *ongoingDownload) convertOci(imageDownloader *imageDownloader) error {
 	imageRef, err := download.ParseImageRef(d.url)
 	if err != nil {
-		panic(fmt.Errorf("parsing oci image ref: %w", err))
+		return fmt.Errorf("parsing oci image ref: %w", err)
 	}
 
-	fmt.Printf("Downloading image %q\n", imageRef.String())
+	fmt.Printf("Converting image %q\n", imageRef.String())
 
-	hash := imageRef.Hash()
+	imageHash := imageRef.Hash()
 
-	completedMarkerPath := path.Join(imageDownloader.ociStorageDirectory, hash, "completed")
+	// check if exists
+	completedMarkerPath := path.Join(imageDownloader.convertedOciImageDirectory, imageHash, "completed")
 	exists, err := files.Exists(completedMarkerPath)
 	if err != nil {
-		panic(fmt.Errorf("checking if image directory exists: %w", err))
+		return fmt.Errorf("checking if image directory exists: %w", err)
 	}
 
 	if exists {
 		return nil
 	}
 
-	err = os.RemoveAll(path.Join(imageDownloader.ociStorageDirectory, hash))
+	// house keeping
+	err = os.RemoveAll(path.Join(imageDownloader.convertedOciImageDirectory, imageHash))
 	if errors.Is(err, os.ErrNotExist) {
 		err = nil
 	}
@@ -280,7 +314,180 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		return fmt.Errorf("removing existing image directory: %w", err)
 	}
 
-	err = os.MkdirAll(path.Join(imageDownloader.ociStorageDirectory, hash), 0755)
+	err = os.MkdirAll(path.Join(imageDownloader.convertedOciImageDirectory, imageHash), 0755)
+	if err != nil {
+		return fmt.Errorf("creating image directory: %w", err)
+	}
+
+	// prepare untar
+	tmpPath := path.Join(imageDownloader.convertedOciImageDirectory, imageHash, "tmp")
+	err = os.MkdirAll(tmpPath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating temp directory: %w", err)
+	}
+
+	manifestFile, err := os.Open(path.Join(imageDownloader.ociStorageDirectory, imageHash, "manifest.json"))
+	if err != nil {
+		return fmt.Errorf("opening manifest file: %w", err)
+	}
+	defer manifestFile.Close()
+
+	var manifest v1.Manifest
+	err = json.NewDecoder(manifestFile).Decode(&manifest)
+	if err != nil {
+		return fmt.Errorf("decoding manifest: %w", err)
+	}
+
+	// untar layers
+	for _, layer := range manifest.Layers {
+		layerFilePath := path.Join(imageDownloader.ociStorageDirectory, imageHash, layer.Digest.Hex())
+		layerFile, err := os.Open(layerFilePath)
+		if err != nil {
+			return fmt.Errorf("opening oci layer file: %w", err)
+		}
+		defer layerFile.Close()
+
+		err = archive.Untar(tmpPath, layerFile)
+		if err != nil {
+			return fmt.Errorf("untarring oci layer file: %w", err)
+		}
+	}
+
+	// calculate image size
+	imageSize, err := dirSize(tmpPath)
+	if err != nil {
+		return fmt.Errorf("calculating image size: %w", err)
+	}
+
+	imageSize = imageSize * 13 / 10 // add 30% overhead
+
+	const round = int64(256 * 1024 * 1024)              // 256MiB
+	imageSize = (imageSize + round - 1) / round * round // round up to the nearest 256MiB
+
+	imageSize = max(imageSize, 2*1024*1024*1024) // use at least 2GiB
+
+	// create fs and mount
+	mntPath := path.Join(imageDownloader.convertedOciImageDirectory, imageHash, "mnt")
+	err = os.MkdirAll(mntPath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating mount directory: %w", err)
+	}
+
+	f, err := os.OpenFile(path.Join(imageDownloader.convertedOciImageDirectory, imageHash, "ext4.img"), os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	if err != nil {
+		return fmt.Errorf("opening ext4 image file: %w", err)
+	}
+	defer func() { _ = f.Close() }()
+
+	err = f.Truncate(imageSize)
+	if err != nil {
+		return fmt.Errorf("truncating ext4 image file: %w", err)
+	}
+
+	err = f.Close()
+	if err != nil {
+		return fmt.Errorf("closing ext4 image file: %w", err)
+	}
+
+	err = run("mkfs.ext4", "-F", "-m", "0", path.Join(imageDownloader.convertedOciImageDirectory, imageHash, "ext4.img"))
+	if err != nil {
+		return fmt.Errorf("creating ext4 filesystem: %w", err)
+	}
+
+	err = run("mount", "-o", "loop", path.Join(imageDownloader.convertedOciImageDirectory, imageHash, "ext4.img"), mntPath)
+	if err != nil {
+		return fmt.Errorf("mounting ext4 filesystem: %w", err)
+	}
+
+	defer func() {
+		err := unix.Unmount(mntPath, unix.MNT_DETACH)
+		if err != nil {
+			logging.Logger.Errorf("unmounting ext4 filesystem: %v\n", err)
+		}
+	}()
+
+	tmpDir, err := os.Open(tmpPath)
+	if err != nil {
+		return fmt.Errorf("opening temp directory: %w", err)
+	}
+	defer func() { _ = tmpDir.Close() }()
+
+	mntFile, err := os.Open(mntPath)
+	if err != nil {
+		return fmt.Errorf("opening mount directory: %w", err)
+	}
+	defer func() { _ = mntFile.Close() }()
+
+	_, err = io.Copy(mntFile, tmpDir)
+	if err != nil {
+		return fmt.Errorf("copying temp directory to mount directory: %w", err)
+	}
+
+	err = mntFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing mount directory: %w", err)
+	}
+
+	return nil
+}
+
+func run(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err := cmd.Run()
+	if err != nil {
+		return fmt.Errorf("running %s: %w", name, err)
+	}
+
+	return nil
+}
+
+func dirSize(path string) (int64, error) {
+	var size int64
+	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			size += info.Size()
+		}
+		return err
+	})
+	return size, err
+}
+
+func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) error {
+	imageRef, err := download.ParseImageRef(d.url)
+	if err != nil {
+		return fmt.Errorf("parsing oci image ref: %w", err)
+	}
+
+	fmt.Printf("Downloading image %q\n", imageRef.String())
+
+	imageHash := imageRef.Hash()
+
+	completedMarkerPath := path.Join(imageDownloader.ociStorageDirectory, imageHash, "completed")
+	exists, err := files.Exists(completedMarkerPath)
+	if err != nil {
+		return fmt.Errorf("checking if image directory exists: %w", err)
+	}
+
+	if exists {
+		return nil
+	}
+
+	err = os.RemoveAll(path.Join(imageDownloader.ociStorageDirectory, imageHash))
+	if errors.Is(err, os.ErrNotExist) {
+		err = nil
+	}
+	if err != nil {
+		return fmt.Errorf("removing existing image directory: %w", err)
+	}
+
+	err = os.MkdirAll(path.Join(imageDownloader.ociStorageDirectory, imageHash), 0755)
 	if err != nil {
 		return fmt.Errorf("creating image directory: %w", err)
 	}
@@ -295,7 +502,7 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		return fmt.Errorf("fetching manifest: %w", err)
 	}
 
-	manifestFile, err := os.Create(path.Join(imageDownloader.ociStorageDirectory, hash, "manifest.json"))
+	manifestFile, err := os.Create(path.Join(imageDownloader.ociStorageDirectory, imageHash, "manifest.json"))
 	if err != nil {
 		return fmt.Errorf("creating manifest file: %w", err)
 	}
@@ -311,7 +518,7 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		return fmt.Errorf("fetching config: %w", err)
 	}
 
-	configFile, err := os.Create(path.Join(imageDownloader.ociStorageDirectory, hash, "config.json"))
+	configFile, err := os.Create(path.Join(imageDownloader.ociStorageDirectory, imageHash, "config.json"))
 	if err != nil {
 		return fmt.Errorf("creating config file: %w", err)
 	}
@@ -329,7 +536,7 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 		}
 		defer layerReadCloser.Close()
 
-		layerPath := path.Join(imageDownloader.ociStorageDirectory, hash, layer.Digest.Hex())
+		layerPath := path.Join(imageDownloader.ociStorageDirectory, imageHash, layer.Digest.Hex())
 		err = os.MkdirAll(path.Dir(layerPath), 0755)
 		if err != nil {
 			return fmt.Errorf("creating layer directory: %w", err)
