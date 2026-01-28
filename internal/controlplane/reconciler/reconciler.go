@@ -245,10 +245,10 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 			Networks:     networkInfos,
 			Volumes:      volumeInfos,
 			CloudInit: &types.CloudInitData{
-				Vendor:  vmDetails.GetCloudInitVendorData(),
-				Meta:    vmDetails.GetCloudInitMetaData(),
-				User:    vmDetails.GetCloudInitUserData(),
-				Network: vmDetails.GetCloudInitNetworkConfig(),
+				Vendor:  vmDetails.CloudInitVendorData,
+				Meta:    vmDetails.CloudInitMetaData,
+				User:    vmDetails.CloudInitUserData,
+				Network: vmDetails.CloudInitNetworkConfig,
 			},
 		}
 
