@@ -2,6 +2,7 @@ package reconciler
 
 import (
 	"beanstack/api/containermanager"
+	"beanstack/api/firecrackermanager"
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
@@ -27,6 +28,7 @@ type reconciler struct {
 	dbFactory           db.Factory
 	downloader          images.ImageDownloader
 	qemuManagerApi      string
+	microVmManagerApi   string
 	containerManagerApi string
 	networkManagerApi   string
 }
@@ -35,6 +37,7 @@ func New(
 	dbFactory db.Factory,
 	downloader images.ImageDownloader,
 	qemuManagerApi string,
+	microVmManagerApi string,
 	containerManagerApi string,
 	networkManagerApi string,
 ) Reconciler {
@@ -42,6 +45,7 @@ func New(
 		dbFactory:           dbFactory,
 		downloader:          downloader,
 		qemuManagerApi:      qemuManagerApi,
+		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
 		networkManagerApi:   networkManagerApi,
 	}
@@ -174,7 +178,26 @@ convertLoop:
 
 	logging.Logger.Infof("Finished converting oci image to microvm image")
 
-	return fmt.Errorf("not implemented")
+	// call microVm manager
+	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+	}
+
+	microVmManager := firecrackermanager.NewFirecrackerServiceClient(microVmManagerConn)
+
+	_, err = microVmManager.ReconcileMicroVm(ctx, &firecrackermanager.ReconcileMicroVmRequest{
+		Id:             microVm.GetId().String(),
+		Kernel:         microVm.GetKernel(),
+		Image:          microVm.GetImageUrl(),
+		ReadonlyRootfs: microVm.GetReadonlyDisk(),
+		State:          string(microVm.GetState()),
+	})
+	if err != nil {
+		return fmt.Errorf("calling microvm manager: %w", err)
+	}
+
+	return nil
 }
 
 func (r *reconciler) ReconcileContainer(id uuid.UUID) {

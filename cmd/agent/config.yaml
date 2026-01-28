@@ -6,6 +6,7 @@ ociStorageDirectory: /var/lib/beanstack/oci/storage
 
 containerManagerApi: unix:///run/beanstack/containermanager/containermanager.sock
 qemuManagerApi: unix:///run/beanstack/qemumanager/qemumanager.sock
+microVmManagerApi: unix:///run/beanstack/fireccrackermanager/fireccrackermanager.sock
 networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
 
 server:

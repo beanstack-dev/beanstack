@@ -23,6 +23,7 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 			dbFactory,
 			imageDownloader,
 			c.QemuManagerApi,
+			c.MicroVmManagerApi,
 			c.ContainerManagerApi,
 			c.NetworkManagerApi,
 		)

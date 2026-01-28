@@ -18,6 +18,7 @@ type Config struct {
 
 	ContainerManagerApi string
 	QemuManagerApi      string
+	MicroVmManagerApi   string
 	NetworkManagerApi   string
 
 	Server ServerConfig
@@ -110,6 +111,10 @@ func setDefaults() error {
 
 	if C.QemuManagerApi == "" {
 		return fmt.Errorf("QemuManagerApi must be set")
+	}
+
+	if C.MicroVmManagerApi == "" {
+		return fmt.Errorf("MicroVmManagerApi must be set")
 	}
 
 	if C.ContainerManagerApi == "" {
