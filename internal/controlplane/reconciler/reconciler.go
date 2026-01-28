@@ -257,6 +257,31 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 			return fmt.Errorf("calling agent: %w", err)
 		}
 
+	case repositories.InstanceKindMicroVM:
+		microVmClient := agent.NewMicroVmServiceClient(conn)
+		microVmDetails := instance.GetDetails().(*repositories.MicoVmDetails)
+
+		createMicroVmRequest := &agent.ReconcileMicroVmRequest{
+			State:     agent.MicroVmState_MicroVmRunning,
+			MicroVmId: instance.GetId().String(),
+			ImageInfo: &types.ImageInfo{
+				Url:    instance.GetImageUrl(),
+				Digest: instance.GetImageHash(),
+			},
+			MachineSpec: &types.MachineSpec{
+				CpuCores:  instance.GetCpuCount(),
+				RamBytes:  instance.GetRamBytes(),
+				DiskBytes: instance.GetDiskBytes(),
+			},
+			ReadonlyDisk: instance.GetReadonlyDisk(),
+			Kernel:       microVmDetails.Kernel,
+		}
+
+		_, err = microVmClient.ReconcileMicroVm(ctx, createMicroVmRequest)
+		if err != nil {
+			return fmt.Errorf("calling agent: %w", err)
+		}
+
 	case repositories.InstanceKindContainer:
 		containerClient := agent.NewContainerServiceClient(conn)
 		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
@@ -312,6 +337,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		if err != nil {
 			return fmt.Errorf("calling agent: %w", err)
 		}
+
 	default:
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
