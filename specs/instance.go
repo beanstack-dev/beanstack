@@ -127,6 +127,9 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 	case InstanceKindContainer:
 		i.ContainerDetails = i.ContainerDetails.Merge(other.ContainerDetails)
 
+	case InstanceKindMicroVM:
+		i.MicroVmDetails = i.MicroVmDetails.Merge(other.MicroVmDetails)
+
 	default:
 		return i, fmt.Errorf("unknown instance kind: %q", i.Kind)
 	}
