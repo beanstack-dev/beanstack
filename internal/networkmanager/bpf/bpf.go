@@ -38,25 +38,47 @@ func (m *manager) Close() error {
 	return nil
 }
 
-func (m *manager) ConfigureMetadataAgentInterface(iface uint32, mac net.HardwareAddr, sourceBase net.IP, destBase net.IP) error {
-	err := m.load()
+type Options struct {
+	InterfaceIndex         uint32
+	MacAddress             net.HardwareAddr
+	SourceAddressBase      net.IP
+	DestinationAddressBase net.IP
+	MacCacheSize           int
+}
+
+func (m *manager) Configure(opts Options) error {
+	if m.objs != nil {
+		return errors.New("already configured")
+	}
+
+	spec, err := loadProxy()
 	if err != nil {
 		return err
 	}
 
-	if len(sourceBase) != 16 {
-		return fmt.Errorf("invalid source base address %s", sourceBase)
+	spec.Maps["mac_addr_map"].MaxEntries = uint32(opts.MacCacheSize)
+
+	var objs proxyObjects
+	err = spec.LoadAndAssign(&objs, nil)
+	if err != nil {
+		return fmt.Errorf("loading ebpf objects: %w", err)
 	}
 
-	if len(destBase) != 16 {
-		return fmt.Errorf("invalid destination base address %s", sourceBase)
+	m.objs = &objs
+
+	if len(opts.SourceAddressBase) != 16 {
+		return fmt.Errorf("invalid source base address %s", opts.SourceAddressBase)
+	}
+
+	if len(opts.DestinationAddressBase) != 16 {
+		return fmt.Errorf("invalid destination base address %s", opts.DestinationAddressBase)
 	}
 
 	cfg := proxyMetaConfig{
-		Iface:     iface,
-		MacAddr:   [6]uint8(mac),
-		SaddrBase: [16]uint8(sourceBase),
-		DaddrBase: [16]uint8(destBase),
+		Iface:     opts.InterfaceIndex,
+		MacAddr:   [6]uint8(opts.MacAddress),
+		SaddrBase: [16]uint8(opts.SourceAddressBase),
+		DaddrBase: [16]uint8(opts.DestinationAddressBase),
 	}
 
 	err = m.objs.MetadataServiceConfig.Update(uint32(0), cfg, 0)
@@ -64,12 +86,12 @@ func (m *manager) ConfigureMetadataAgentInterface(iface uint32, mac net.Hardware
 		return fmt.Errorf("updating ebpf cfg map: %w", err)
 	}
 
-	err = attachNetkit(int(iface), m.objs.RedirectFromMetadataService, ebpf.AttachNetkitPeer, "/sys/fs/bpf/beanstack/metadata-peer")
+	err = attachNetkit(int(opts.InterfaceIndex), m.objs.RedirectFromMetadataService, ebpf.AttachNetkitPeer, "/sys/fs/bpf/beanstack/metadata-peer")
 	if err != nil {
 		return fmt.Errorf("attaching metadata tcx prog: %w", err)
 	}
 
-	err = attachNetkit(int(iface), m.objs.NkPrimary, ebpf.AttachNetkitPrimary, "/sys/fs/bpf/beanstack/metadata-primary")
+	err = attachNetkit(int(opts.InterfaceIndex), m.objs.NkPrimary, ebpf.AttachNetkitPrimary, "/sys/fs/bpf/beanstack/metadata-primary")
 	if err != nil {
 		return fmt.Errorf("attaching metadata tcx prog: %w", err)
 	}
@@ -106,13 +128,8 @@ func (m *manager) unpin(path string) error {
 }
 
 func (m *manager) AttachVmTCX(iface int) error {
-	err := m.load()
-	if err != nil {
-		return err
-	}
-
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface)
-	err = attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXIngress, pinName)
+	err := attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXIngress, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching tcx program to vm interface %d: %w", iface, err)
 	}
@@ -121,14 +138,9 @@ func (m *manager) AttachVmTCX(iface int) error {
 }
 
 func (m *manager) AttachVmXDP(iface int) error {
-	err := m.load()
-	if err != nil {
-		return err
-	}
-
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp", iface)
 
-	err = attachXdp(iface, m.objs.InstanceAddrResponder, pinName)
+	err := attachXdp(iface, m.objs.InstanceAddrResponder, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching xdp program to vm interface %d: %w", iface, err)
 	}
@@ -266,23 +278,6 @@ func attachXdp(iface int, prog *ebpf.Program, pin string) error {
 	default:
 		return err
 	}
-}
-
-func (m *manager) load() error {
-	if m.objs != nil {
-		return nil
-	}
-
-	var objs proxyObjects
-
-	err := loadProxyObjects(&objs, nil)
-	if err != nil {
-		return fmt.Errorf("loading ebpf objects into kernel: %w", err)
-	}
-
-	m.objs = &objs
-
-	return nil
 }
 
 func ensureBeanstackBpfDir() error {

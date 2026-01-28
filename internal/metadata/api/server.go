@@ -10,10 +10,8 @@ import (
 	"net/http"
 )
 
-func StartMetadataServer(address string) {
-	logging.Logger.Infof("starting metadata server on %s", address)
-
-	destBase := net.ParseIP("3fff::2:0:0")
+func StartMetadataServer(metadataBaseAddress net.IP) {
+	logging.Logger.Infof("starting metadata server on [::]:80")
 
 	mux := http.NewServeMux()
 
@@ -32,7 +30,7 @@ func StartMetadataServer(address string) {
 				return
 			}
 			addr16 := addr.IP.To16()
-			if bytes.Equal(addr16[:12], destBase[:12]) {
+			if bytes.Equal(addr16[:12], metadataBaseAddress[:12]) {
 				interfaceIdx := binary.BigEndian.Uint32(addr16[12:])
 				r := request.WithContext(context.WithValue(request.Context(), "ifi", interfaceIdx))
 				mux.ServeHTTP(writer, r)

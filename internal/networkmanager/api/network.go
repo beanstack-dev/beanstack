@@ -223,6 +223,11 @@ func (n *NetworkServiceServer) configureBridge(vni int) (netlink.Link, error) {
 		return nil, fmt.Errorf("creating bridge: %w", err)
 	}
 
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("configuring address generation mode on bridge: %w", err)
+	}
+
 	return bridge, nil
 }
 
@@ -251,6 +256,11 @@ func (n *NetworkServiceServer) configureVxlan(vni int) (netlink.Link, error) {
 	err = netlink.LinkAdd(vxlan)
 	if err != nil {
 		return nil, fmt.Errorf("creating vxlan adapter: %w", err)
+	}
+
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("configuring address generation mode on vxlan: %w", err)
 	}
 
 	return vxlan, nil
@@ -354,6 +364,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 	bridge, err := netlink.LinkByName(n.bridgeName(vni))
 	if err != nil {
 		return fmt.Errorf("getting bridge: %w", err)
+	}
+
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	if err != nil {
+		return fmt.Errorf("configuring address generation mode: %w", err)
 	}
 
 	err = netlink.LinkSetUp(tap)

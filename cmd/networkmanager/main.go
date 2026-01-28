@@ -55,12 +55,13 @@ func main() {
 		panic(err)
 	}
 
-	err = bpf.Instance.ConfigureMetadataAgentInterface(
-		uint32(metadataInterface.Attrs().Index),
-		mac,
-		config.C.MetadataSourceAddressBase,
-		config.C.MetadataDestinationAddressBase,
-	)
+	err = bpf.Instance.Configure(bpf.Options{
+		InterfaceIndex:         uint32(metadataInterface.Attrs().Index),
+		MacAddress:             mac,
+		SourceAddressBase:      config.C.MetadataSourceAddressBase,
+		DestinationAddressBase: config.C.MetadataDestinationAddressBase,
+		MacCacheSize:           config.C.MacCacheSize,
+	})
 	if err != nil {
 		logging.Logger.Panicf("failed to configure metadata interface in ebpf map: %v", err)
 	}

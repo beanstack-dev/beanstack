@@ -1,2 +1,2 @@
-metadataEndpoint: 0.0.0.0:8080
+metadataBaseAddress: 'fd00:6265:616e:1::'
 agentMetadataSocket: unix:///run/beanstack/agent/agent-metadata.sock

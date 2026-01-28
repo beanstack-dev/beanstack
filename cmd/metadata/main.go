@@ -35,7 +35,7 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
-	api.StartMetadataServer(config.C.MetadataEndpoint)
+	api.StartMetadataServer(config.C.MetadataBaseAddress)
 
 	logging.Logger.Info("ready")
 	err = sdNotifier.Notify(sdnotify.Ready)

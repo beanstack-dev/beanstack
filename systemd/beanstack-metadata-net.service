@@ -6,6 +6,7 @@ PartOf=beanstack.target
 Type=oneshot
 ExecStart=/bin/sh -c 'ip netns add beanstack-metadata'
 ExecStart=/bin/sh -c 'ip link add name bean-meta type netkit peer vnet netns beanstack-metadata'
+ExecStart=/bin/sh -c 'sysctl -w net.ipv6.conf.bean-meta.addr_gen_mode=1'
 ExecStart=/bin/sh -c 'ip link set dev bean-meta up'
 
 ExecStop=/bin/sh -c 'ip link del bean-meta'

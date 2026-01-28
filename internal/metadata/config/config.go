@@ -4,12 +4,13 @@ import (
 	"beanstack/internal/metadata/args"
 	"beanstack/internal/shared/confighelper"
 	"fmt"
+	"net"
 
 	"github.com/knadh/koanf/v2"
 )
 
 type Config struct {
-	MetadataEndpoint    string
+	MetadataBaseAddress net.IP
 	AgentMetadataSocket string
 }
 
@@ -28,12 +29,8 @@ func Init() error {
 }
 
 func setDefaults() error {
-	if C.MetadataEndpoint == "" {
-		if args.IsProduction() {
-			return fmt.Errorf("MetadataEndpoint must be set in production")
-		}
-
-		C.MetadataEndpoint = "http://localhost:4547"
+	if C.MetadataBaseAddress == nil {
+		return fmt.Errorf("MetadataBaseAddress must be set in production")
 	}
 
 	if C.AgentMetadataSocket == "" {

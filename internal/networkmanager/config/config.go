@@ -19,6 +19,7 @@ type Config struct {
 	MetadataInterface              string
 	MetadataSourceAddressBase      net.IP
 	MetadataDestinationAddressBase net.IP
+	MacCacheSize                   int
 }
 
 var C Config
@@ -47,6 +48,10 @@ func setDefaults() error {
 
 	if exists {
 		return fmt.Errorf("socket path %s exists already", C.SocketPath)
+	}
+
+	if C.MacCacheSize == 0 {
+		C.MacCacheSize = 64
 	}
 
 	return nil

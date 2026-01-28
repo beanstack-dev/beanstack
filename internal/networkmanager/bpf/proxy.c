@@ -36,7 +36,7 @@ struct {
     __uint(type, BPF_MAP_TYPE_LRU_HASH);
     __type(key, __u32);
     __type(value, __u8[6]);
-    __uint(max_entries, 1024); // TODO: would be great if this could be configured at runtime
+    __uint(max_entries, 0); // configured at load time
 } mac_addr_map SEC(".maps");
 
 
