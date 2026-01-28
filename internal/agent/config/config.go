@@ -11,6 +11,7 @@ import (
 
 type Config struct {
 	ImageStorageDirectory     string
+	KernelStorageDirectory    string
 	ImageTempStorageDirectory string
 	OciStorageDirectory       string
 
@@ -67,6 +68,10 @@ func Init() error {
 func setDefaults() error {
 	if C.ImageStorageDirectory == "" {
 		return fmt.Errorf("ImageStorageDirectory must be set")
+	}
+
+	if C.KernelStorageDirectory == "" {
+		return fmt.Errorf("KernelStorageDirectory must be set")
 	}
 
 	if C.ImageTempStorageDirectory == "" {

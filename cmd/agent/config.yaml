@@ -1,4 +1,5 @@
 imageStorageDirectory: /var/lib/beanstack/images
+kernelStorageDirectory: /var/lib/beanstack/microvm/kernel
 imageTempStorageDirectory: /var/lib/beanstack/images/temp
 ociStorageDirectory: /var/lib/beanstack/oci/storage
 

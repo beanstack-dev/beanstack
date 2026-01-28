@@ -14,6 +14,7 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 		imageDownloader := images.NewDownloader(
 			c.ImageStorageDirectory,
+			c.KernelStorageDirectory,
 			c.ImageTempStorageDirectory,
 			c.OciStorageDirectory,
 		)

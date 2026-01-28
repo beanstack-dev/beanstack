@@ -48,7 +48,31 @@ func New(
 }
 
 func (r *reconciler) ReconcileMicroVm(id uuid.UUID) {
-	panic("implement me")
+	go func() {
+		err := r.reconcileMicroVm(context.TODO(), id)
+		if err != nil {
+			logging.Logger.Errorf("reconciling microvm: %v", err)
+		}
+	}()
+}
+
+func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
+	logging.Logger.Infof("Reconciling microvm: %v", id)
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting microvm %s from db: %w", id, err)
+	}
+
+	// download kernel
+	logging.Logger.Infof("Downloading kernel")
+	_, _ = r.downloader.EnsureKernelIsDownloaded(microVm.GetKernel())
+
+	return fmt.Errorf("not implemented")
 }
 
 func (r *reconciler) ReconcileContainer(id uuid.UUID) {
