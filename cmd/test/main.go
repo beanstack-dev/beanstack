@@ -175,31 +175,6 @@ func startMicroVm(name string) {
 			{
 				DriveID:      pointer.To("rootfs"),
 				PathOnHost:   pointer.To(filepath.Join(microVmDir, "ext4.img")),
-				IsRootDevice: pointer.To(true), IsReadOnly: pointer.To(true),
-			},
-		},
-		MachineCfg: models.MachineConfiguration{
-			VcpuCount:       &vcpu,
-			MemSizeMib:      &mem,
-			Smt:             pointer.To(false),
-			TrackDirtyPages: false},
-		JailerCfg: &firecracker.JailerConfig{ID: name, JailerBinary: "/usr/local/bin/jailer", ChrootBaseDir: jailerBaseDir, GID: pointer.To(1000), UID: pointer.To(1000),
-			NumaNode:       pointer.To(0), // must be set or it results in a nil pointer
-			ChrootStrategy: firecracker.NewNaiveChrootStrategy(filepath.Join(microVmDir, "kernel")),
-			Daemonize:      true, // <== works without this
-			ExecFile:       "/usr/local/bin/firecracker",
-			CgroupVersion:  "2",
-		},
-	}
-
-	cfg := firecracker.Config{
-		SocketPath:      "firecracker.sock",
-		KernelImagePath: filepath.Join(microVmDir, "kernel"),
-		KernelArgs:      "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda ro init=/bin/sh",
-		Drives: []models.Drive{
-			{
-				DriveID:      pointer.To("rootfs"),
-				PathOnHost:   pointer.To(filepath.Join(microVmDir, "ext4.img")),
 				IsRootDevice: pointer.To(true),
 				IsReadOnly:   pointer.To(true),
 			},
@@ -249,7 +224,6 @@ func startMicroVm(name string) {
 	})
 
 	fmt.Printf("Copying firecracker binary to jailer directory\n")
-	m, err := firecracker.NewMachine(context.Background(), cfg)
 	err = m.Start(context.Background())
 	if err != nil {
 		panic(fmt.Errorf("starting microvm: %w", err))
