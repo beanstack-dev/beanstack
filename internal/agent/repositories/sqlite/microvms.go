@@ -43,6 +43,7 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.imageUrl,
 		&m.imageHash,
 		&m.kernel,
+		&m.state,
 	)
 
 	if err != nil {
