@@ -406,26 +406,9 @@ func (d *ongoingDownload) convertOci(imageDownloader *imageDownloader) error {
 		}
 	}()
 
-	tmpDir, err := os.Open(tmpPath)
-	if err != nil {
-		return fmt.Errorf("opening temp directory: %w", err)
-	}
-	defer func() { _ = tmpDir.Close() }()
-
-	mntFile, err := os.Open(mntPath)
-	if err != nil {
-		return fmt.Errorf("opening mount directory: %w", err)
-	}
-	defer func() { _ = mntFile.Close() }()
-
-	_, err = io.Copy(mntFile, tmpDir)
+	err = os.CopyFS(mntPath, os.DirFS(tmpPath))
 	if err != nil {
 		return fmt.Errorf("copying temp directory to mount directory: %w", err)
-	}
-
-	err = mntFile.Close()
-	if err != nil {
-		return fmt.Errorf("closing mount directory: %w", err)
 	}
 
 	return nil
