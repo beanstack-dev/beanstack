@@ -166,7 +166,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 	}
 	defer r.instanceLocks.Unlock(id)
 
-	logging.Logger.Infof("reconciling vm %s", id)
+	logging.Logger.Infof("reconciling instance %s", id)
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		logging.Logger.Panicf("creating db context: %v", err)
