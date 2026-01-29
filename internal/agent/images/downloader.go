@@ -411,6 +411,11 @@ func (d *ongoingDownload) convertOci(imageDownloader *imageDownloader) error {
 		return fmt.Errorf("copying temp directory to mount directory: %w", err)
 	}
 
+	err = os.WriteFile(completedMarkerPath, []byte{}, 0644)
+	if err != nil {
+		return fmt.Errorf("writing completed marker: %w", err)
+	}
+
 	return nil
 }
 
