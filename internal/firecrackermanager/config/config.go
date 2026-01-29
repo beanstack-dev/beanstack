@@ -16,6 +16,7 @@ type Config struct {
 	TerminalServerExecutablePath string
 	ConvertedOciImageDirectory   string
 	MicroVmStorageDirectory      string
+	KernelStorageDirectory       string
 }
 
 var C Config
@@ -64,6 +65,10 @@ func setDefaults() error {
 
 	if C.MicroVmStorageDirectory == "" {
 		return fmt.Errorf("MicroVmStorageDirectory must be set")
+	}
+
+	if C.KernelStorageDirectory == "" {
+		return fmt.Errorf("KernelStorageDirectory must be set")
 	}
 
 	return nil
