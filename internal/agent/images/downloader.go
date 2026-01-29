@@ -404,6 +404,11 @@ func (d *ongoingDownload) convertOci(imageDownloader *imageDownloader) error {
 		if err != nil {
 			logging.Logger.Errorf("unmounting ext4 filesystem: %v\n", err)
 		}
+
+		err = os.Remove(mntPath)
+		if err != nil {
+			logging.Logger.Errorf("removing mount directory: %v\n", err)
+		}
 	}()
 
 	err = os.CopyFS(mntPath, os.DirFS(tmpPath))
@@ -419,11 +424,6 @@ func (d *ongoingDownload) convertOci(imageDownloader *imageDownloader) error {
 	err = os.RemoveAll(tmpPath)
 	if err != nil {
 		return fmt.Errorf("removing temp directory: %w", err)
-	}
-
-	err = os.Remove(mntPath)
-	if err != nil {
-		return fmt.Errorf("removing mount directory: %w", err)
 	}
 
 	return nil
