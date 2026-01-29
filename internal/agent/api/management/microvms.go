@@ -32,9 +32,9 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 	}
 
 	microVmId := uuid.MustParse(req.GetMicroVmId())
-	microVm, err := dbContext.MicroVms().Find(ctx, microVmId)
+	microVm, err := dbContext.MicroVms().FirstOrNil(ctx, repositories.NewMicroVmFilter().WithId(microVmId))
 	if err != nil {
-		return nil, fmt.Errorf("finding microvm: %w", err)
+		return nil, fmt.Errorf("getting microvm: %w", err)
 	}
 
 	if microVm == nil {
