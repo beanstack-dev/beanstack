@@ -60,7 +60,7 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcileContainer(containerId)
 
-	return nil, nil
+	return &proto.ReconcileContainerResponse{}, nil
 }
 
 func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext db.Context, req *proto.ReconcileContainerRequest) error {
