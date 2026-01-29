@@ -247,7 +247,6 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 func resizeRootFS(path string, size string) error {
 	cmds := [][]string{
 		{"truncate", "-s", size, path},
-		{"e2fsck", "-f", path},
 		{"resize2fs", path},
 	}
 
@@ -256,7 +255,7 @@ func resizeRootFS(path string, size string) error {
 		c.Stdout = os.Stdout
 		c.Stderr = os.Stderr
 		if err := c.Run(); err != nil {
-			return err
+			return fmt.Errorf("running %s: %w", cmd[0], err)
 		}
 	}
 	return nil
