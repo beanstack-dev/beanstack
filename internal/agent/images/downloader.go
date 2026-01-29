@@ -416,6 +416,16 @@ func (d *ongoingDownload) convertOci(imageDownloader *imageDownloader) error {
 		return fmt.Errorf("writing completed marker: %w", err)
 	}
 
+	err = os.RemoveAll(tmpPath)
+	if err != nil {
+		return fmt.Errorf("removing temp directory: %w", err)
+	}
+
+	err = os.Remove(mntPath)
+	if err != nil {
+		return fmt.Errorf("removing mount directory: %w", err)
+	}
+
 	return nil
 }
 
