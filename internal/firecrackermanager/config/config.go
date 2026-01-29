@@ -15,6 +15,7 @@ type Config struct {
 	SocketPath                   string
 	TerminalServerExecutablePath string
 	ConvertedOciImageDirectory   string
+	MicroVmStorageDirectory      string
 }
 
 var C Config
@@ -59,6 +60,10 @@ func setDefaults() error {
 
 	if C.ConvertedOciImageDirectory == "" {
 		return fmt.Errorf("ConvertedOciImageDirectory must be set")
+	}
+
+	if C.MicroVmStorageDirectory == "" {
+		return fmt.Errorf("MicroVmStorageDirectory must be set")
 	}
 
 	return nil
