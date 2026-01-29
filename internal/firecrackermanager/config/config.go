@@ -14,6 +14,7 @@ type Config struct {
 	MicroVmServerAgentApi        string
 	SocketPath                   string
 	TerminalServerExecutablePath string
+	ConvertedOciImageDirectory   string
 }
 
 var C Config
@@ -54,6 +55,10 @@ func setDefaults() error {
 
 	if C.TerminalServerExecutablePath == "" {
 		return fmt.Errorf("TerminalServerExecutablePath must be set")
+	}
+
+	if C.ConvertedOciImageDirectory == "" {
+		return fmt.Errorf("ConvertedOciImageDirectory must be set")
 	}
 
 	return nil
