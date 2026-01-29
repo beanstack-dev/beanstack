@@ -561,9 +561,11 @@ func (d *ongoingDownload) downloadOciImage(imageDownloader *imageDownloader) err
 }
 
 func (d *ongoingDownload) downloadKernel(imageDownloader *imageDownloader) error {
+	sum256 := sha256.Sum256([]byte(d.url))
+
 	return d.downloadSingleFile(
 		imageDownloader,
-		path.Join(imageDownloader.storageDirectory, d.hash+".qcow2"),
+		path.Join(imageDownloader.storageDirectory, fmt.Sprintf("%x.kernel", sum256)),
 	)
 }
 
