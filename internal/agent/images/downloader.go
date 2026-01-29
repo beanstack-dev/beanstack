@@ -565,7 +565,7 @@ func (d *ongoingDownload) downloadKernel(imageDownloader *imageDownloader) error
 
 	return d.downloadSingleFile(
 		imageDownloader,
-		path.Join(imageDownloader.storageDirectory, fmt.Sprintf("%x.kernel", sum256)),
+		path.Join(imageDownloader.kernelStorageDirectory, fmt.Sprintf("%x.kernel", sum256)),
 	)
 }
 
