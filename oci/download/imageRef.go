@@ -50,6 +50,10 @@ func ParseImageRef(ref string) (OciImageRef, error) {
 		ref = parts[1]
 	}
 
+	if result.scheme == "oci" {
+		result.scheme = "https"
+	}
+
 	parts := strings.SplitN(ref, "/", 2)
 	if len(parts) == 1 {
 		result.registry = "registry-1.docker.io"
