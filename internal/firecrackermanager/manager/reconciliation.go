@@ -13,7 +13,6 @@ import (
 	"path"
 	"time"
 
-	"github.com/dustin/go-humanize"
 	"github.com/firecracker-microvm/firecracker-go-sdk"
 	"github.com/firecracker-microvm/firecracker-go-sdk/client/models"
 	"github.com/google/uuid"
@@ -133,13 +132,35 @@ func (m *manager) prepareMicroVmDirectory(request ReconcileMicroVmRequest) error
 		return fmt.Errorf("copying image file: %w", err)
 	}
 
-	sizeString := humanize.Bytes(request.DiskBytes)
+	sizeString := bytesToSizeString(request.DiskBytes)
 	err = resizeRootFS(path.Join(instanceStoragePath, "rootfs.ext4"), sizeString)
 	if err != nil {
 		return fmt.Errorf("resizing rootfs: %w", err)
 	}
 
 	return nil
+}
+
+func bytesToSizeString(b uint64) string {
+	const (
+		KiB = 1024
+		MiB = KiB * 1024
+		GiB = MiB * 1024
+		TiB = GiB * 1024
+	)
+
+	switch {
+	case b%TiB == 0:
+		return fmt.Sprintf("%dT", b/TiB)
+	case b%GiB == 0:
+		return fmt.Sprintf("%dG", b/GiB)
+	case b%MiB == 0:
+		return fmt.Sprintf("%dM", b/MiB)
+	case b%KiB == 0:
+		return fmt.Sprintf("%dK", b/KiB)
+	default:
+		return fmt.Sprintf("%d", b) // bytes
+	}
 }
 
 func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
