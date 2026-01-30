@@ -94,10 +94,10 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 	logging.Logger.Infof("Reconciling container: %v", request.Id)
 
 	// check if container exists
-	runtime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
 	containerId := request.Id.String()
 
-	_, err := runtime.State(containerId)
+	_, err := ociRuntime.State(containerId)
 	exists := err == nil // we assume it does not exist if our call to state fails
 
 	logging.Logger.Infof("Container exists: %v", exists)
@@ -110,7 +110,7 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 				return fmt.Errorf("notifying systemd: %w", err)
 			}
 
-			err = runtime.Delete(containerId)
+			err = ociRuntime.Delete(containerId)
 			if err != nil {
 				return fmt.Errorf("deleting container: %w", err)
 			}
@@ -161,7 +161,7 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 			}()
 		*/
 
-		err = m.createContainer(runtime, request)
+		err = m.createContainer(ociRuntime, request)
 		if err != nil {
 			return fmt.Errorf("creating container: %w", err)
 		}
@@ -184,19 +184,19 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 	logging.Logger.Infof("Reconciling: %v", request.Id)
 	switch request.State {
 	case types.ContainerStateRunning:
-		err := m.ensureContainerRunning(runtime, request)
+		err := m.ensureContainerRunning(ociRuntime, request)
 		if err != nil {
 			return err
 		}
 
 	case types.ContainerStateStopped:
-		err := m.ensureContainerStopped(runtime, request)
+		err := m.ensureContainerStopped(ociRuntime, request)
 		if err != nil {
 			return err
 		}
 
 	case types.ContainerStateDeleted:
-		err := m.ensureContainerDeleted(runtime, request)
+		err := m.ensureContainerDeleted(ociRuntime, request)
 		if err != nil {
 			return err
 		}
