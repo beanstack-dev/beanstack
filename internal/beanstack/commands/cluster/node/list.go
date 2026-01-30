@@ -64,16 +64,16 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id        string        `json:"id" yaml:"id"`
-	MachineId string        `json:"machineId" yaml:"machineId"`
-	Address   string        `json:"address" yaml:"address"`
-	NodePool  string        `json:"nodePool" yaml:"nodePool"`
-	Arch      string        `json:"arch" yaml:"arch"`
-	Resources NodeResources `json:"resources" yaml:"resources"`
-	Usage     NodeResources `json:"usage" yaml:"usage"`
+	Id        string    `json:"id" yaml:"id"`
+	MachineId string    `json:"machineId" yaml:"machineId"`
+	Address   string    `json:"address" yaml:"address"`
+	NodePool  string    `json:"nodePool" yaml:"nodePool"`
+	Arch      string    `json:"arch" yaml:"arch"`
+	Resources Resources `json:"resources" yaml:"resources"`
+	Usage     Resources `json:"usage" yaml:"usage"`
 }
 
-type NodeResources struct {
+type Resources struct {
 	CpuCount  uint32 `json:"cpuCount" yaml:"cpuCount"`
 	RamBytes  uint64 `json:"ramBytes" yaml:"ramBytes"`
 	DiskBytes uint64 `json:"diskBytes" yaml:"diskBytes"`
@@ -139,12 +139,12 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			Address:   resp.NodeHost,
 			NodePool:  resp.NodePool,
 			Arch:      resp.Arch,
-			Usage: NodeResources{
+			Usage: Resources{
 				CpuCount:  resp.Usage.CpuCores,
 				RamBytes:  resp.Usage.RamBytes,
 				DiskBytes: resp.Usage.DiskBytes,
 			},
-			Resources: NodeResources{
+			Resources: Resources{
 				CpuCount:  resp.Resources.CpuCores,
 				RamBytes:  resp.Resources.RamBytes,
 				DiskBytes: resp.Resources.DiskBytes,
