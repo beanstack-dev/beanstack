@@ -20,6 +20,7 @@ type manager struct {
 	convertedOciImageDirectory string
 	microVmStorageDirectory    string
 	kernelStorageDirectory     string
+	jailerDirectory            string
 
 	mu sync.RWMutex
 }
@@ -38,5 +39,6 @@ func Init(config config.Config) {
 		convertedOciImageDirectory: config.ConvertedOciImageDirectory,
 		microVmStorageDirectory:    config.MicroVmStorageDirectory,
 		kernelStorageDirectory:     config.KernelStorageDirectory,
+		jailerDirectory:            config.JailerDirectory,
 	}
 }

@@ -168,20 +168,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 	vcpu := int64(2)
 	mem := int64(2048)
 
-	err := os.RemoveAll(m.microVmStorageDirectory)
-	if err != nil && !os.IsNotExist(err) {
-		return fmt.Errorf("removing existing microvm directory: %w", err)
-	}
-
-	err = os.MkdirAll(instanceStoragePath, 0755)
-	if err != nil {
-		return fmt.Errorf("creating jailer directory: %w", err)
-	}
-
-	err = os.MkdirAll(path.Join(instanceStoragePath, "jailer"), 0755)
-	if err != nil {
-		return fmt.Errorf("creating jailer directory: %w", err)
-	}
+	_ = os.RemoveAll(path.Join(m.jailerDirectory, "firecracker", request.Id.String()))
 
 	cfg := firecracker.Config{
 		SocketPath:      "firecracker.sock",
@@ -204,9 +191,9 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 		JailerCfg: &firecracker.JailerConfig{
 			ID:             request.Id.String(),
 			JailerBinary:   "/usr/local/bin/jailer",
-			ChrootBaseDir:  path.Join(instanceStoragePath, "jailer"),
-			UID:            pointer.To(1000),
-			GID:            pointer.To(1000),
+			ChrootBaseDir:  path.Join(m.jailerDirectory),
+			UID:            pointer.To(0),
+			GID:            pointer.To(0),
 			NumaNode:       pointer.To(0),
 			ChrootStrategy: firecracker.NewNaiveChrootStrategy(path.Join(instanceStoragePath, "kernel")),
 			Daemonize:      true,
@@ -230,7 +217,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 		Fn: func(ctx context.Context, machine *firecracker.Machine) error {
 			deadline := time.Now().Add(time.Second * 5)
 			for time.Now().Before(deadline) {
-				_, err := os.Stat(path.Join(instanceStoragePath, "jailer", "firecracker", cfg.JailerCfg.ID, "root", "firecracker.sock"))
+				_, err := os.Stat(path.Join(m.jailerDirectory, "firecracker", cfg.JailerCfg.ID, "root", "firecracker.sock"))
 				if err == nil {
 					return nil
 				}

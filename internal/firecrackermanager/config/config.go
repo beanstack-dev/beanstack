@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/confighelper"
 	"beanstack/internal/utils/files"
 	"fmt"
+	"os"
 
 	"github.com/knadh/koanf/v2"
 )
@@ -17,6 +18,7 @@ type Config struct {
 	ConvertedOciImageDirectory   string
 	MicroVmStorageDirectory      string
 	KernelStorageDirectory       string
+	JailerDirectory              string
 }
 
 var C Config
@@ -69,6 +71,22 @@ func setDefaults() error {
 
 	if C.KernelStorageDirectory == "" {
 		return fmt.Errorf("KernelStorageDirectory must be set")
+	}
+
+	if C.JailerDirectory == "" {
+		return fmt.Errorf("JailerDirectory must be set")
+	}
+
+	if args.IsDevelopment() {
+		err := os.MkdirAll(C.MicroVmStorageDirectory, 0755)
+		if err != nil {
+			return fmt.Errorf("failed to create microvm storage directory: %w", err)
+		}
+
+		err = os.MkdirAll(C.JailerDirectory, 0755)
+		if err != nil {
+			return fmt.Errorf("failed to create jailer directory: %w", err)
+		}
 	}
 
 	return nil
