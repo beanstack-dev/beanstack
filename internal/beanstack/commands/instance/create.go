@@ -241,8 +241,8 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		SchedulingInfo: &types.SchedulingInfo{
 			Group:    pointer.DerefOrZero(spec.Scheduling.SchedulingGroup),
 			NodePool: pointer.DerefOrZero(spec.Scheduling.NodePool),
+			Arch:     pointer.DerefOrZero(spec.Scheduling.Arch),
 		},
-		Arch:     pointer.DerefOrZero(spec.Scheduling.Arch),
 		Networks: networks,
 	}
 

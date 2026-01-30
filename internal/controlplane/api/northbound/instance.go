@@ -85,7 +85,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	schedulingFilter := repositories.SchedulingFilter{
 		NodePool:        req.GetSchedulingInfo().GetNodePool(),
 		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
-		Arch:            req.GetArch(),
+		Arch:            req.GetSchedulingInfo().GetArch(),
 		CpuCount:        req.GetMachineSpec().GetCpuCores(),
 		RamBytes:        req.GetMachineSpec().GetRamBytes(),
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
@@ -220,7 +220,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.ImageInfo.Url,
 		req.ImageInfo.Digest,
 		req.GetSchedulingInfo().GetNodePool(),
-		req.GetArch(),
+		req.GetSchedulingInfo().GetArch(),
 		req.GetSchedulingInfo().GetGroup(),
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),

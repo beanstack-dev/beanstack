@@ -610,9 +610,8 @@ type CreateInstanceRequest struct {
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk   bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,5,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
-	Arch           string                 `protobuf:"bytes,6,opt,name=arch,proto3" json:"arch,omitempty"`
-	Networks       []*NetworkInfo         `protobuf:"bytes,7,rep,name=networks,proto3" json:"networks,omitempty"`
-	Name           string                 `protobuf:"bytes,8,opt,name=name,proto3" json:"name,omitempty"`
+	Networks       []*NetworkInfo         `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
+	Name           string                 `protobuf:"bytes,7,opt,name=name,proto3" json:"name,omitempty"`
 	// Types that are valid to be assigned to Details:
 	//
 	//	*CreateInstanceRequest_VmDetails
@@ -688,13 +687,6 @@ func (x *CreateInstanceRequest) GetSchedulingInfo() *types.SchedulingInfo {
 	return nil
 }
 
-func (x *CreateInstanceRequest) GetArch() string {
-	if x != nil {
-		return x.Arch
-	}
-	return ""
-}
-
 func (x *CreateInstanceRequest) GetNetworks() []*NetworkInfo {
 	if x != nil {
 		return x.Networks
@@ -748,15 +740,15 @@ type isCreateInstanceRequest_Details interface {
 }
 
 type CreateInstanceRequest_VmDetails struct {
-	VmDetails *VmDetails `protobuf:"bytes,9,opt,name=vm_details,json=vmDetails,proto3,oneof"`
+	VmDetails *VmDetails `protobuf:"bytes,8,opt,name=vm_details,json=vmDetails,proto3,oneof"`
 }
 
 type CreateInstanceRequest_ContainerDetails struct {
-	ContainerDetails *ContainerDetails `protobuf:"bytes,10,opt,name=container_details,json=containerDetails,proto3,oneof"`
+	ContainerDetails *ContainerDetails `protobuf:"bytes,9,opt,name=container_details,json=containerDetails,proto3,oneof"`
 }
 
 type CreateInstanceRequest_MicroVmDetails struct {
-	MicroVmDetails *MicroVmDetails `protobuf:"bytes,11,opt,name=micro_vm_details,json=microVmDetails,proto3,oneof"`
+	MicroVmDetails *MicroVmDetails `protobuf:"bytes,10,opt,name=micro_vm_details,json=microVmDetails,proto3,oneof"`
 }
 
 func (*CreateInstanceRequest_VmDetails) isCreateInstanceRequest_Details() {}
@@ -1495,7 +1487,7 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x14AttachVolumeResponse\"B\n" +
 	"\x13DetachVolumeRequest\x12+\n" +
 	"\x11volume_identifier\x18\x01 \x01(\tR\x10volumeIdentifier\"\x16\n" +
-	"\x14DetachVolumeResponse\"\x97\x04\n" +
+	"\x14DetachVolumeResponse\"\x83\x04\n" +
 	"\x15CreateInstanceRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\n" +
@@ -1503,15 +1495,14 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	".ImageInfoR\timageInfo\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x128\n" +
-	"\x0fscheduling_info\x18\x05 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x12\x12\n" +
-	"\x04arch\x18\x06 \x01(\tR\x04arch\x123\n" +
-	"\bnetworks\x18\a \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x12\x12\n" +
-	"\x04name\x18\b \x01(\tR\x04name\x126\n" +
+	"\x0fscheduling_info\x18\x05 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x123\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\x12\x12\n" +
+	"\x04name\x18\a \x01(\tR\x04name\x126\n" +
 	"\n" +
-	"vm_details\x18\t \x01(\v2\x15.northbound.VmDetailsH\x00R\tvmDetails\x12K\n" +
-	"\x11container_details\x18\n" +
-	" \x01(\v2\x1c.northbound.ContainerDetailsH\x00R\x10containerDetails\x12F\n" +
-	"\x10micro_vm_details\x18\v \x01(\v2\x1a.northbound.MicroVmDetailsH\x00R\x0emicroVmDetailsB\t\n" +
+	"vm_details\x18\b \x01(\v2\x15.northbound.VmDetailsH\x00R\tvmDetails\x12K\n" +
+	"\x11container_details\x18\t \x01(\v2\x1c.northbound.ContainerDetailsH\x00R\x10containerDetails\x12F\n" +
+	"\x10micro_vm_details\x18\n" +
+	" \x01(\v2\x1a.northbound.MicroVmDetailsH\x00R\x0emicroVmDetailsB\t\n" +
 	"\adetails\":\n" +
 	"\tVmDetails\x12-\n" +
 	"\n" +

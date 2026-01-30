@@ -22,6 +22,7 @@ type SchedulingInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Group         string                 `protobuf:"bytes,1,opt,name=group,proto3" json:"group,omitempty"`
 	NodePool      string                 `protobuf:"bytes,2,opt,name=node_pool,json=nodePool,proto3" json:"node_pool,omitempty"`
+	Arch          string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -70,14 +71,22 @@ func (x *SchedulingInfo) GetNodePool() string {
 	return ""
 }
 
+func (x *SchedulingInfo) GetArch() string {
+	if x != nil {
+		return x.Arch
+	}
+	return ""
+}
+
 var File_types_schedulinginfo_proto protoreflect.FileDescriptor
 
 const file_types_schedulinginfo_proto_rawDesc = "" +
 	"\n" +
-	"\x1atypes/schedulinginfo.proto\"C\n" +
+	"\x1atypes/schedulinginfo.proto\"W\n" +
 	"\x0eSchedulingInfo\x12\x14\n" +
 	"\x05group\x18\x01 \x01(\tR\x05group\x12\x1b\n" +
-	"\tnode_pool\x18\x02 \x01(\tR\bnodePoolB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\x12\x12\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04archB\x15Z\x13beanstack/api/typesb\x06proto3"
 
 var (
 	file_types_schedulinginfo_proto_rawDescOnce sync.Once
