@@ -594,6 +594,8 @@ func (d *ongoingDownload) downloadSingleFile(
 		return fmt.Errorf("creating temp file: %w", err)
 	}
 
+	logging.Logger.Debugf("Downloading %s to %s\n", d.url, tempFile.Name())
+
 	//goland:noinspection GoUnhandledErrorResult
 	defer tempFile.Close()
 
@@ -605,18 +607,20 @@ func (d *ongoingDownload) downloadSingleFile(
 	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
 
+	writers := []io.Writer{tempFile}
 	progress := &progressWriter{
 		total:    resp.ContentLength,
 		download: d,
 	}
+	writers = append(writers, progress)
 
-	var output io.Writer = progress
 	var hasher hash.Hash
-
 	if d.hash != "" {
 		hasher = sha256.New()
-		output = io.MultiWriter(tempFile, hasher, progress)
+		writers = append(writers, hasher)
 	}
+
+	output := io.MultiWriter(writers...)
 
 	_, err = io.Copy(output, resp.Body)
 	if err != nil {
@@ -631,11 +635,17 @@ func (d *ongoingDownload) downloadSingleFile(
 		}
 	}
 
+	err = tempFile.Sync()
+	if err != nil {
+		return fmt.Errorf("syncing temp file: %w", err)
+	}
+
 	err = tempFile.Close()
 	if err != nil {
 		return fmt.Errorf("closing temp file: %w", err)
 	}
 
+	logging.Logger.Infof("Downloaded %s\n", outputPath)
 	err = os.Rename(tempFile.Name(), outputPath)
 	if err != nil {
 		return fmt.Errorf("renaming temp file: %w", err)
