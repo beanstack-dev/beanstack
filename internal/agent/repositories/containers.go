@@ -210,7 +210,7 @@ func (f *ContainerFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-var ErrContainerNotFound = errors.New("Container not found")
+var ErrContainerNotFound = errors.New("container not found")
 
 type ContainerRepository interface {
 	Any(ctx context.Context, filter *ContainerFilter) (bool, error)
