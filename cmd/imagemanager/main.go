@@ -34,6 +34,8 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
+	// TODO: manager?
+
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to create listener: %s", err)
