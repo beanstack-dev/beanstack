@@ -2,27 +2,28 @@ package api
 
 import (
 	qemu "beanstack/api/containermanager"
-	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
 	"net"
 
+	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/reflection"
 )
 
 func StartGrpc(ctx context.Context, listener net.Listener) error {
 	grpcServer := grpc.NewServer(
-		grpc.UnaryInterceptor(func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
-			logging.Logger.Debugf("GRPC CALL %s", info.FullMethod)
-
-			resp, err = handler(ctx, req)
-			if err != nil {
-				logging.Logger.Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
-			}
-
-			return resp, err
-		}),
+		grpc.ChainUnaryInterceptor(
+			interceptors.UnaryRecoverInterceptor(),
+			interceptors.UnaryLoggingInterceptor(),
+			grpcprometheus.UnaryServerInterceptor,
+		),
+		grpc.ChainStreamInterceptor(
+			interceptors.StreamRecoverInterceptor(),
+			interceptors.StreamLoggingInterceptor(),
+			grpcprometheus.StreamServerInterceptor,
+		),
 	)
 	reflection.Register(grpcServer)
 
