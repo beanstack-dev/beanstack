@@ -1,0 +1,10 @@
+[Unit]
+Description=The image manager service of the beanstack virtualization platform
+PartOf=beanstack.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-imagemanager --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/imagemanager
+StateDirectory=beanstack

@@ -7,6 +7,7 @@ RUN --mount=type=cache,target=/var/cache/apt \
 COPY . /src
 WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
+    CGO_ENABLED=0 go build ./cmd/imagemanager && \
     CGO_ENABLED=0 go build ./cmd/networkmanager && \
     CGO_ENABLED=0 go build ./cmd/qemumanager && \
     CGO_ENABLED=0 go build ./cmd/containermanager && \
@@ -21,6 +22,7 @@ FROM scratch
 
 COPY --from=builder /src/controlplane /beanstack-controlplane
 COPY --from=builder /src/agent /beanstack-agent
+COPY --from=builder /src/imagemanager /beanstack-imagemanager
 COPY --from=builder /src/qemumanager /beanstack-qemumanager
 COPY --from=builder /src/containermanager /beanstack-containermanager
 COPY --from=builder /src/firecrackermanager /beanstack-firecrackermanager

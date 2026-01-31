@@ -1,0 +1,2 @@
+socketPath: unix:///run/beanstack/imagemanager/imagemanager.sock
+storageDirectory: /var/lib/beanstack/images

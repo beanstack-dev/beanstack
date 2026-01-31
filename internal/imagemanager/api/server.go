@@ -1,0 +1,35 @@
+package api
+
+import (
+	"beanstack/api/imagemanager"
+	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/utils/network"
+	"context"
+	"net"
+
+	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/reflection"
+)
+
+func StartGrpc(ctx context.Context, listener net.Listener) error {
+	grpcServer := grpc.NewServer(
+		grpc.ChainUnaryInterceptor(
+			interceptors.UnaryRecoverInterceptor(),
+			interceptors.UnaryLoggingInterceptor(),
+			grpcprometheus.UnaryServerInterceptor,
+		),
+		grpc.ChainStreamInterceptor(
+			interceptors.StreamRecoverInterceptor(),
+			interceptors.StreamLoggingInterceptor(),
+			grpcprometheus.StreamServerInterceptor,
+		),
+	)
+	reflection.Register(grpcServer)
+
+	imagemanager.RegisterImageServiceServer(grpcServer, NewImageServiceServer())
+
+	network.GrpcServe(ctx, grpcServer, "image", listener)
+
+	return nil
+}
