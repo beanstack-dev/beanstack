@@ -30,7 +30,7 @@ func StartMetadataServer(metadataBaseAddress net.IP) {
 				return
 			}
 			addr16 := addr.IP.To16()
-			if bytes.Equal(addr16[:12], metadataBaseAddress[:12]) {
+			if bytes.Equal(addr16[:6], metadataBaseAddress[:6]) {
 				interfaceIdx := binary.BigEndian.Uint32(addr16[12:])
 				r := request.WithContext(context.WithValue(request.Context(), "ifi", interfaceIdx))
 				mux.ServeHTTP(writer, r)

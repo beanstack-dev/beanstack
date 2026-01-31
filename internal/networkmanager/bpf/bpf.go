@@ -43,7 +43,6 @@ type Options struct {
 	MacAddress             net.HardwareAddr
 	SourceAddressBase      net.IP
 	DestinationAddressBase net.IP
-	MacCacheSize           int
 }
 
 func (m *manager) Configure(opts Options) error {
@@ -55,8 +54,6 @@ func (m *manager) Configure(opts Options) error {
 	if err != nil {
 		return err
 	}
-
-	spec.Maps["mac_addr_map"].MaxEntries = uint32(opts.MacCacheSize)
 
 	var objs proxyObjects
 	err = spec.LoadAndAssign(&objs, nil)

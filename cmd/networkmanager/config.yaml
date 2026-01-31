@@ -4,5 +4,6 @@ vxlanPrefix: vxlan
 vxlanSource: 192.168.2.183
 vxlanPort: 4789
 metadataInterface: bean-meta
-metadataSourceAddressBase: 'fd00:6265:616e:2::'
-metadataDestinationAddressBase: 'fd00:6265:616e:1::'
+metadataSourceAddressBase: 'fd00:6672:6f67::'
+metadataDestinationAddressBase: 'fd00:6265:616e::'
+metadataMacAddress: '00:00:5e:00:53:00'

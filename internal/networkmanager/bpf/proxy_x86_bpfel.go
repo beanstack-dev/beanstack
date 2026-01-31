@@ -74,7 +74,6 @@ type proxyProgramSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyMapSpecs struct {
-	MacAddrMap            *ebpf.MapSpec `ebpf:"mac_addr_map"`
 	MetadataServiceConfig *ebpf.MapSpec `ebpf:"metadata_service_config"`
 }
 
@@ -104,13 +103,11 @@ func (o *proxyObjects) Close() error {
 //
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyMaps struct {
-	MacAddrMap            *ebpf.Map `ebpf:"mac_addr_map"`
 	MetadataServiceConfig *ebpf.Map `ebpf:"metadata_service_config"`
 }
 
 func (m *proxyMaps) Close() error {
 	return _ProxyClose(
-		m.MacAddrMap,
 		m.MetadataServiceConfig,
 	)
 }

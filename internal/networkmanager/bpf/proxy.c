@@ -32,14 +32,6 @@ static __always_inline struct meta_config * load_config(void) {
     return cfg;
 }
 
-struct {
-    __uint(type, BPF_MAP_TYPE_LRU_HASH);
-    __type(key, __u32);
-    __type(value, __u8[6]);
-    __uint(max_entries, 0); // configured at load time
-} mac_addr_map SEC(".maps");
-
-
 SEC("xdp")
 int instance_addr_responder(struct xdp_md* ctx) {
     struct cursor c;
@@ -116,15 +108,10 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
 
     __u32 ifi = skb->ingress_ifindex;
 
-    int ret = bpf_map_update_elem(&mac_addr_map, &ifi, &(eth->h_source[0]), BPF_ANY);
-    if (ret != 0) {
-        return TCX_DROP;
-    }
-
     struct ethhdr eth_copy = *eth;
     struct iphdr ip_copy = *ip;
 
-    ret = bpf_skb_change_proto(skb, bpf_htons(ETH_P_IPV6), 0);
+    int ret = bpf_skb_change_proto(skb, bpf_htons(ETH_P_IPV6), 0);
     if (ret) {
         return TCX_DROP;
     }
@@ -164,6 +151,7 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
 
     ipv6->saddr.in6_u.u6_addr32[3] = ip_copy.saddr;
     ipv6->daddr.in6_u.u6_addr32[3] = bpf_htonl(skb->ingress_ifindex);
+    __builtin_memcpy(ipv6->daddr.in6_u.u6_addr8 + 6, eth->h_source, 6);
 
     return bpf_redirect_peer(cfg->iface, 0);
 }
@@ -200,7 +188,7 @@ int redirect_from_metadata_service(struct __sk_buff *skb) {
     }
 
     // this is the response, so saddr and daddr are swapped
-    if (__builtin_memcmp(ipv6->saddr.in6_u.u6_addr8, cfg->daddr_base, 12) != 0) {
+    if (__builtin_memcmp(ipv6->saddr.in6_u.u6_addr8, cfg->daddr_base, 6) != 0) {
         return TCX_PASS;
     }
 
@@ -231,12 +219,7 @@ int redirect_from_metadata_service(struct __sk_buff *skb) {
 
     __u32 iface = bpf_ntohl(ipv6_copy.saddr.in6_u.u6_addr32[3]);
 
-    __u8 *mac = bpf_map_lookup_elem(&mac_addr_map, &iface);
-    if (mac == NULL) {
-        return TCX_DROP;
-    }
-
-    __builtin_memcpy(eth->h_dest, mac, 6);
+    __builtin_memcpy(eth->h_dest, ipv6_copy.saddr.in6_u.u6_addr8 + 6, 6);
     __builtin_memcpy(eth->h_source, cfg->mac_addr, 6);
 
     eth->h_proto = bpf_htons(ETH_P_IP);

@@ -10,7 +10,6 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"errors"
-	"net"
 	"os"
 
 	"github.com/mdlayher/sdnotify"
@@ -50,17 +49,11 @@ func main() {
 		logging.Logger.Panicf("metadata interface must be netkit")
 	}
 
-	mac, err := net.ParseMAC("00:00:5e:00:53:01")
-	if err != nil {
-		panic(err)
-	}
-
 	err = bpf.Instance.Configure(bpf.Options{
 		InterfaceIndex:         uint32(metadataInterface.Attrs().Index),
-		MacAddress:             mac,
+		MacAddress:             config.C.MetadataMacAddress,
 		SourceAddressBase:      config.C.MetadataSourceAddressBase,
 		DestinationAddressBase: config.C.MetadataDestinationAddressBase,
-		MacCacheSize:           config.C.MacCacheSize,
 	})
 	if err != nil {
 		logging.Logger.Panicf("failed to configure metadata interface in ebpf map: %v", err)
