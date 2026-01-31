@@ -7,3 +7,4 @@ metadataInterface: bean-meta
 metadataSourceAddressBase: 'fd00:6672:6f67::'
 metadataDestinationAddressBase: 'fd00:6265:616e::'
 metadataMacAddress: '00:00:5e:00:53:00'
+metadataIpv4Address: 10.11.12.13

@@ -81,6 +81,7 @@ type proxyMapSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyVariableSpecs struct {
+	MetadataAddrIpv4 *ebpf.VariableSpec `ebpf:"metadata_addr_ipv4"`
 }
 
 // proxyObjects contains all objects after they have been loaded into the kernel.
@@ -116,6 +117,7 @@ func (m *proxyMaps) Close() error {
 //
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyVariables struct {
+	MetadataAddrIpv4 *ebpf.Variable `ebpf:"metadata_addr_ipv4"`
 }
 
 // proxyPrograms contains all programs after they have been loaded into the kernel.

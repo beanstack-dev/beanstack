@@ -19,7 +19,20 @@ type Config struct {
 	MetadataInterface              string
 	MetadataSourceAddressBase      net.IP
 	MetadataDestinationAddressBase net.IP
-	MetadataMacAddress             net.HardwareAddr
+	MetadataMacAddress             HardwareAddr
+	MetadataIpv4Address            net.IP
+}
+
+type HardwareAddr net.HardwareAddr
+
+func (h *HardwareAddr) UnmarshalText(text []byte) error {
+	addr, err := net.ParseMAC(string(text))
+	if err != nil {
+		return err
+	}
+
+	*h = HardwareAddr(addr)
+	return nil
 }
 
 var C Config

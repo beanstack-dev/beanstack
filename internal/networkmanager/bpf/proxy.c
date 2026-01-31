@@ -32,6 +32,9 @@ static __always_inline struct meta_config * load_config(void) {
     return cfg;
 }
 
+// in network byte order
+volatile const uint32_t metadata_addr_ipv4;
+
 SEC("xdp")
 int instance_addr_responder(struct xdp_md* ctx) {
     struct cursor c;
@@ -46,6 +49,7 @@ int instance_addr_responder(struct xdp_md* ctx) {
     if (eth->h_proto == bpf_htons(ETH_P_ARP)) {
         struct arphdr *arp;
         struct arpdata *arpdata;
+        bpf_printk("arp");
 
         if (
             !parse_arp(&c, &arp) ||
@@ -55,7 +59,7 @@ int instance_addr_responder(struct xdp_md* ctx) {
             arp->ar_pln != 4 ||
             arp->ar_op != bpf_htons(1) ||
             !parse_arpdata(&c, &arpdata) ||
-            arpdata->tpa != bpf_htonl(0xa9fea9fe)
+            arpdata->tpa != metadata_addr_ipv4
         ) {
             return XDP_PASS;
         }
@@ -66,7 +70,7 @@ int instance_addr_responder(struct xdp_md* ctx) {
         }
 
         arpdata->tpa = arpdata->spa;
-        arpdata->spa = bpf_htonl(0xa9fea9fe);
+        arpdata->spa = metadata_addr_ipv4;
 
         __builtin_memcpy(arpdata->tha, arpdata->sha, 6);
         __builtin_memcpy(eth->h_dest, arpdata->sha, 6);
@@ -102,7 +106,7 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
         return TCX_PASS;
     }
 
-    if (ip->daddr != bpf_htonl(0xa9fea9fe)) { // destination address is not 169.254.169.254
+    if (ip->daddr != metadata_addr_ipv4) {
         return TCX_PASS;
     }
 
@@ -230,7 +234,7 @@ int redirect_from_metadata_service(struct __sk_buff *skb) {
     ip->tot_len = bpf_htons(bpf_ntohs(ipv6_copy.payload_len) + ip->ihl * 4);
     ip->protocol = ipv6_copy.nexthdr;
     ip->ttl = 1;
-    ip->saddr = bpf_htonl(0xa9fea9fe);
+    ip->saddr = metadata_addr_ipv4;
     ip->daddr = ipv6_copy.daddr.in6_u.u6_addr32[3];
 
     ip->check = ~bpf_csum_diff(NULL, 0, (void*)ip, sizeof(*ip), 0);

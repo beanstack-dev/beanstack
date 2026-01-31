@@ -1,6 +1,7 @@
 package bpf
 
 import (
+	"encoding/binary"
 	"errors"
 	"fmt"
 	"io"
@@ -40,6 +41,7 @@ func (m *manager) Close() error {
 
 type Options struct {
 	InterfaceIndex         uint32
+	MetadataAddressIpv4    net.IP
 	MacAddress             net.HardwareAddr
 	SourceAddressBase      net.IP
 	DestinationAddressBase net.IP
@@ -53,6 +55,14 @@ func (m *manager) Configure(opts Options) error {
 	spec, err := loadProxy()
 	if err != nil {
 		return err
+	}
+
+	if metaAddrV4 := opts.MetadataAddressIpv4.To4(); metaAddrV4 != nil {
+		metadataAddrIpv4Constant := spec.Variables["metadata_addr_ipv4"]
+		err := metadataAddrIpv4Constant.Set(binary.NativeEndian.Uint32(metaAddrV4))
+		if err != nil {
+			return fmt.Errorf("setting metadata ipv4 address: %w", err)
+		}
 	}
 
 	var objs proxyObjects

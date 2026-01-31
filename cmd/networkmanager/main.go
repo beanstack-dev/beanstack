@@ -10,6 +10,7 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"errors"
+	"net"
 	"os"
 
 	"github.com/mdlayher/sdnotify"
@@ -51,7 +52,8 @@ func main() {
 
 	err = bpf.Instance.Configure(bpf.Options{
 		InterfaceIndex:         uint32(metadataInterface.Attrs().Index),
-		MacAddress:             config.C.MetadataMacAddress,
+		MetadataAddressIpv4:    config.C.MetadataIpv4Address,
+		MacAddress:             net.HardwareAddr(config.C.MetadataMacAddress),
 		SourceAddressBase:      config.C.MetadataSourceAddressBase,
 		DestinationAddressBase: config.C.MetadataDestinationAddressBase,
 	})
