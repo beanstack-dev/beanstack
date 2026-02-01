@@ -4,68 +4,48 @@ option go_package = "beanstack/api/imagemanager";
 package imagemanager;
 
 service ImageService {
-  rpc EnsureArtifact(EnsureArtifactRequest) returns (EnsureArtifactResponse);
-  rpc GetArtifact(GetArtifactRequest) returns (Artifact);
-  rpc WatchJob(Job) returns (stream JobEvent);
+  rpc EnsureOciImage(EnsureOciImageRequest) returns (EnsureOciImageResponse);
+  rpc EnsureQcow2Image(EnsureQcow2ImageRequest) returns (EnsureQcow2ImageResponse);
+  rpc EnsureMicroVmImage(EnsureMicroVmImageRequest) returns (EnsureMicroVmImageResponse);
 }
 
-enum ArtifactType {
-    ArtifactTypeUnspecified = 0;
-    ArtifactTypeOci = 1;
-    ArtifactTypeKernel = 2;
-    ArtifactTypeRootFs = 3;
-    ArtifactTypeDiskImage = 4;
-}
-
-message Artifact {
-  string id = 1;
-  ArtifactType type = 2;
-
-  string path = 3;
-}
-
-message EnsureArtifactRequest {
-  ArtifactType type = 1;
-
+message EnsureOciImageRequest {
   oneof source {
-    string url = 2;
-    string oci_ref = 3;
+    string oci_ref = 1;
   }
-
-  optional string expected_hash = 4;
+  optional string hash = 3;
 }
 
-message EnsureArtifactResponse {
-  oneof content {
-    Artifact artifact = 1;
-    Job job = 2;
+message EnsureOciImageResponse {
+  string path = 1;
+}
+
+message EnsureQcow2ImageRequest {
+  oneof source {
+    string url = 1;
+    string local_path = 2;
   }
+  optional string hash = 3;
 }
 
-message GetArtifactRequest {
-  string id = 1;
+message EnsureQcow2ImageResponse {
+  string path = 1;
 }
 
-message Job {
-  string id = 1;
-}
-
-message Error {
-  string message = 1;
-}
-
-message JobEvent {
-  oneof event {
-    ProgressEvent progress = 1;
-    DoneEvent done = 2;
+message EnsureMicroVmImageRequest {
+  oneof kernel_source {
+    string kernel_url = 1;
+    string kernel_local_path = 2;
   }
+  oneof rootfs_source {
+    string rootfs_url = 3;
+    string rootfs_oci_ref = 4;
+    string rootfs_local_path = 5;
+  }
+  optional string hash = 6;
 }
 
-message ProgressEvent {
-  string name = 1;
-  uint64 progress = 2;
-  uint64 total = 3;
-}
-
-message DoneEvent {
+message EnsureMicroVmImageResponse {
+  string kernel_path = 1;
+  string rootfs_path = 2;
 }

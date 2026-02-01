@@ -11,8 +11,11 @@ import (
 )
 
 type Config struct {
-	SocketPath       string
-	StorageDirectory string
+	SocketPath             string
+	OciStorageDirectory    string
+	KernelStorageDirectory string
+	RootFsStorageDirectory string
+	Qcow2StorageDirectory  string
 }
 
 var C Config
@@ -43,14 +46,41 @@ func setDefaults() error {
 		return fmt.Errorf("socket path %s exists already", C.SocketPath)
 	}
 
-	if C.StorageDirectory == "" {
-		return fmt.Errorf("StorageDirectory must be set")
+	if C.KernelStorageDirectory == "" {
+		return fmt.Errorf("KernelStorageDirectory must be set")
+	}
+
+	if C.OciStorageDirectory == "" {
+		return fmt.Errorf("OciStorageDirectory must be set")
+	}
+
+	if C.RootFsStorageDirectory == "" {
+		return fmt.Errorf("RootFsStorageDirectory must be set")
+	}
+
+	if C.Qcow2StorageDirectory == "" {
+		return fmt.Errorf("Qcow2StorageDirectory must be set")
 	}
 
 	if args.IsDevelopment() {
-		err := os.MkdirAll(C.StorageDirectory, 0755)
+		err := os.MkdirAll(C.OciStorageDirectory, 0755)
 		if err != nil {
 			return fmt.Errorf("failed to create storage directory: %w", err)
+		}
+
+		err = os.MkdirAll(C.KernelStorageDirectory, 0755)
+		if err != nil {
+			return fmt.Errorf("failed to create kernel storage directory: %w", err)
+		}
+
+		err = os.MkdirAll(C.RootFsStorageDirectory, 0755)
+		if err != nil {
+			return fmt.Errorf("failed to create rootfs storage directory: %w", err)
+		}
+
+		err = os.MkdirAll(C.Qcow2StorageDirectory, 0755)
+		if err != nil {
+			return fmt.Errorf("failed to create qcow2 storage directory: %w", err)
 		}
 	}
 

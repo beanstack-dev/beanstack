@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/imagemanager/api"
 	"beanstack/internal/imagemanager/args"
 	"beanstack/internal/imagemanager/config"
+	"beanstack/internal/imagemanager/images"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
@@ -34,7 +35,9 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
-	// TODO: manager?
+	images.InitOci(config.C)
+	images.InitKernel(config.C)
+	images.InitRootFs(config.C)
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {

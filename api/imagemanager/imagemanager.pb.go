@@ -18,149 +18,32 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ArtifactType int32
-
-const (
-	ArtifactType_ArtifactTypeUnspecified ArtifactType = 0
-	ArtifactType_ArtifactTypeOci         ArtifactType = 1
-	ArtifactType_ArtifactTypeKernel      ArtifactType = 2
-	ArtifactType_ArtifactTypeRootFs      ArtifactType = 3
-	ArtifactType_ArtifactTypeDiskImage   ArtifactType = 4
-)
-
-// Enum value maps for ArtifactType.
-var (
-	ArtifactType_name = map[int32]string{
-		0: "ArtifactTypeUnspecified",
-		1: "ArtifactTypeOci",
-		2: "ArtifactTypeKernel",
-		3: "ArtifactTypeRootFs",
-		4: "ArtifactTypeDiskImage",
-	}
-	ArtifactType_value = map[string]int32{
-		"ArtifactTypeUnspecified": 0,
-		"ArtifactTypeOci":         1,
-		"ArtifactTypeKernel":      2,
-		"ArtifactTypeRootFs":      3,
-		"ArtifactTypeDiskImage":   4,
-	}
-)
-
-func (x ArtifactType) Enum() *ArtifactType {
-	p := new(ArtifactType)
-	*p = x
-	return p
-}
-
-func (x ArtifactType) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ArtifactType) Descriptor() protoreflect.EnumDescriptor {
-	return file_imagemanager_imagemanager_proto_enumTypes[0].Descriptor()
-}
-
-func (ArtifactType) Type() protoreflect.EnumType {
-	return &file_imagemanager_imagemanager_proto_enumTypes[0]
-}
-
-func (x ArtifactType) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use ArtifactType.Descriptor instead.
-func (ArtifactType) EnumDescriptor() ([]byte, []int) {
-	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{0}
-}
-
-type Artifact struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	Type          ArtifactType           `protobuf:"varint,2,opt,name=type,proto3,enum=imagemanager.ArtifactType" json:"type,omitempty"`
-	Path          string                 `protobuf:"bytes,3,opt,name=path,proto3" json:"path,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Artifact) Reset() {
-	*x = Artifact{}
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Artifact) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Artifact) ProtoMessage() {}
-
-func (x *Artifact) ProtoReflect() protoreflect.Message {
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Artifact.ProtoReflect.Descriptor instead.
-func (*Artifact) Descriptor() ([]byte, []int) {
-	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *Artifact) GetId() string {
-	if x != nil {
-		return x.Id
-	}
-	return ""
-}
-
-func (x *Artifact) GetType() ArtifactType {
-	if x != nil {
-		return x.Type
-	}
-	return ArtifactType_ArtifactTypeUnspecified
-}
-
-func (x *Artifact) GetPath() string {
-	if x != nil {
-		return x.Path
-	}
-	return ""
-}
-
-type EnsureArtifactRequest struct {
+type EnsureOciImageRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	Type  ArtifactType           `protobuf:"varint,1,opt,name=type,proto3,enum=imagemanager.ArtifactType" json:"type,omitempty"`
 	// Types that are valid to be assigned to Source:
 	//
-	//	*EnsureArtifactRequest_Url
-	//	*EnsureArtifactRequest_OciRef
-	Source        isEnsureArtifactRequest_Source `protobuf_oneof:"source"`
-	ExpectedHash  *string                        `protobuf:"bytes,4,opt,name=expected_hash,json=expectedHash,proto3,oneof" json:"expected_hash,omitempty"`
+	//	*EnsureOciImageRequest_OciRef
+	Source        isEnsureOciImageRequest_Source `protobuf_oneof:"source"`
+	Hash          *string                        `protobuf:"bytes,3,opt,name=hash,proto3,oneof" json:"hash,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EnsureArtifactRequest) Reset() {
-	*x = EnsureArtifactRequest{}
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[1]
+func (x *EnsureOciImageRequest) Reset() {
+	*x = EnsureOciImageRequest{}
+	mi := &file_imagemanager_imagemanager_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EnsureArtifactRequest) String() string {
+func (x *EnsureOciImageRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EnsureArtifactRequest) ProtoMessage() {}
+func (*EnsureOciImageRequest) ProtoMessage() {}
 
-func (x *EnsureArtifactRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[1]
+func (x *EnsureOciImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_imagemanager_imagemanager_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -171,91 +54,114 @@ func (x *EnsureArtifactRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EnsureArtifactRequest.ProtoReflect.Descriptor instead.
-func (*EnsureArtifactRequest) Descriptor() ([]byte, []int) {
-	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{1}
+// Deprecated: Use EnsureOciImageRequest.ProtoReflect.Descriptor instead.
+func (*EnsureOciImageRequest) Descriptor() ([]byte, []int) {
+	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *EnsureArtifactRequest) GetType() ArtifactType {
-	if x != nil {
-		return x.Type
-	}
-	return ArtifactType_ArtifactTypeUnspecified
-}
-
-func (x *EnsureArtifactRequest) GetSource() isEnsureArtifactRequest_Source {
+func (x *EnsureOciImageRequest) GetSource() isEnsureOciImageRequest_Source {
 	if x != nil {
 		return x.Source
 	}
 	return nil
 }
 
-func (x *EnsureArtifactRequest) GetUrl() string {
+func (x *EnsureOciImageRequest) GetOciRef() string {
 	if x != nil {
-		if x, ok := x.Source.(*EnsureArtifactRequest_Url); ok {
-			return x.Url
-		}
-	}
-	return ""
-}
-
-func (x *EnsureArtifactRequest) GetOciRef() string {
-	if x != nil {
-		if x, ok := x.Source.(*EnsureArtifactRequest_OciRef); ok {
+		if x, ok := x.Source.(*EnsureOciImageRequest_OciRef); ok {
 			return x.OciRef
 		}
 	}
 	return ""
 }
 
-func (x *EnsureArtifactRequest) GetExpectedHash() string {
-	if x != nil && x.ExpectedHash != nil {
-		return *x.ExpectedHash
+func (x *EnsureOciImageRequest) GetHash() string {
+	if x != nil && x.Hash != nil {
+		return *x.Hash
 	}
 	return ""
 }
 
-type isEnsureArtifactRequest_Source interface {
-	isEnsureArtifactRequest_Source()
+type isEnsureOciImageRequest_Source interface {
+	isEnsureOciImageRequest_Source()
 }
 
-type EnsureArtifactRequest_Url struct {
-	Url string `protobuf:"bytes,2,opt,name=url,proto3,oneof"`
+type EnsureOciImageRequest_OciRef struct {
+	OciRef string `protobuf:"bytes,1,opt,name=oci_ref,json=ociRef,proto3,oneof"`
 }
 
-type EnsureArtifactRequest_OciRef struct {
-	OciRef string `protobuf:"bytes,3,opt,name=oci_ref,json=ociRef,proto3,oneof"`
-}
+func (*EnsureOciImageRequest_OciRef) isEnsureOciImageRequest_Source() {}
 
-func (*EnsureArtifactRequest_Url) isEnsureArtifactRequest_Source() {}
-
-func (*EnsureArtifactRequest_OciRef) isEnsureArtifactRequest_Source() {}
-
-type EnsureArtifactResponse struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Content:
-	//
-	//	*EnsureArtifactResponse_Artifact
-	//	*EnsureArtifactResponse_Job
-	Content       isEnsureArtifactResponse_Content `protobuf_oneof:"content"`
+type EnsureOciImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *EnsureArtifactResponse) Reset() {
-	*x = EnsureArtifactResponse{}
+func (x *EnsureOciImageResponse) Reset() {
+	*x = EnsureOciImageResponse{}
+	mi := &file_imagemanager_imagemanager_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *EnsureOciImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*EnsureOciImageResponse) ProtoMessage() {}
+
+func (x *EnsureOciImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_imagemanager_imagemanager_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use EnsureOciImageResponse.ProtoReflect.Descriptor instead.
+func (*EnsureOciImageResponse) Descriptor() ([]byte, []int) {
+	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *EnsureOciImageResponse) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
+type EnsureQcow2ImageRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Source:
+	//
+	//	*EnsureQcow2ImageRequest_Url
+	//	*EnsureQcow2ImageRequest_LocalPath
+	Source        isEnsureQcow2ImageRequest_Source `protobuf_oneof:"source"`
+	Hash          *string                          `protobuf:"bytes,3,opt,name=hash,proto3,oneof" json:"hash,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *EnsureQcow2ImageRequest) Reset() {
+	*x = EnsureQcow2ImageRequest{}
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *EnsureArtifactResponse) String() string {
+func (x *EnsureQcow2ImageRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*EnsureArtifactResponse) ProtoMessage() {}
+func (*EnsureQcow2ImageRequest) ProtoMessage() {}
 
-func (x *EnsureArtifactResponse) ProtoReflect() protoreflect.Message {
+func (x *EnsureQcow2ImageRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -267,73 +173,80 @@ func (x *EnsureArtifactResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use EnsureArtifactResponse.ProtoReflect.Descriptor instead.
-func (*EnsureArtifactResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use EnsureQcow2ImageRequest.ProtoReflect.Descriptor instead.
+func (*EnsureQcow2ImageRequest) Descriptor() ([]byte, []int) {
 	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *EnsureArtifactResponse) GetContent() isEnsureArtifactResponse_Content {
+func (x *EnsureQcow2ImageRequest) GetSource() isEnsureQcow2ImageRequest_Source {
 	if x != nil {
-		return x.Content
+		return x.Source
 	}
 	return nil
 }
 
-func (x *EnsureArtifactResponse) GetArtifact() *Artifact {
+func (x *EnsureQcow2ImageRequest) GetUrl() string {
 	if x != nil {
-		if x, ok := x.Content.(*EnsureArtifactResponse_Artifact); ok {
-			return x.Artifact
+		if x, ok := x.Source.(*EnsureQcow2ImageRequest_Url); ok {
+			return x.Url
 		}
 	}
-	return nil
+	return ""
 }
 
-func (x *EnsureArtifactResponse) GetJob() *Job {
+func (x *EnsureQcow2ImageRequest) GetLocalPath() string {
 	if x != nil {
-		if x, ok := x.Content.(*EnsureArtifactResponse_Job); ok {
-			return x.Job
+		if x, ok := x.Source.(*EnsureQcow2ImageRequest_LocalPath); ok {
+			return x.LocalPath
 		}
 	}
-	return nil
+	return ""
 }
 
-type isEnsureArtifactResponse_Content interface {
-	isEnsureArtifactResponse_Content()
+func (x *EnsureQcow2ImageRequest) GetHash() string {
+	if x != nil && x.Hash != nil {
+		return *x.Hash
+	}
+	return ""
 }
 
-type EnsureArtifactResponse_Artifact struct {
-	Artifact *Artifact `protobuf:"bytes,1,opt,name=artifact,proto3,oneof"`
+type isEnsureQcow2ImageRequest_Source interface {
+	isEnsureQcow2ImageRequest_Source()
 }
 
-type EnsureArtifactResponse_Job struct {
-	Job *Job `protobuf:"bytes,2,opt,name=job,proto3,oneof"`
+type EnsureQcow2ImageRequest_Url struct {
+	Url string `protobuf:"bytes,1,opt,name=url,proto3,oneof"`
 }
 
-func (*EnsureArtifactResponse_Artifact) isEnsureArtifactResponse_Content() {}
+type EnsureQcow2ImageRequest_LocalPath struct {
+	LocalPath string `protobuf:"bytes,2,opt,name=local_path,json=localPath,proto3,oneof"`
+}
 
-func (*EnsureArtifactResponse_Job) isEnsureArtifactResponse_Content() {}
+func (*EnsureQcow2ImageRequest_Url) isEnsureQcow2ImageRequest_Source() {}
 
-type GetArtifactRequest struct {
+func (*EnsureQcow2ImageRequest_LocalPath) isEnsureQcow2ImageRequest_Source() {}
+
+type EnsureQcow2ImageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *GetArtifactRequest) Reset() {
-	*x = GetArtifactRequest{}
+func (x *EnsureQcow2ImageResponse) Reset() {
+	*x = EnsureQcow2ImageResponse{}
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *GetArtifactRequest) String() string {
+func (x *EnsureQcow2ImageResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*GetArtifactRequest) ProtoMessage() {}
+func (*EnsureQcow2ImageResponse) ProtoMessage() {}
 
-func (x *GetArtifactRequest) ProtoReflect() protoreflect.Message {
+func (x *EnsureQcow2ImageResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -345,39 +258,50 @@ func (x *GetArtifactRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use GetArtifactRequest.ProtoReflect.Descriptor instead.
-func (*GetArtifactRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use EnsureQcow2ImageResponse.ProtoReflect.Descriptor instead.
+func (*EnsureQcow2ImageResponse) Descriptor() ([]byte, []int) {
 	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *GetArtifactRequest) GetId() string {
+func (x *EnsureQcow2ImageResponse) GetPath() string {
 	if x != nil {
-		return x.Id
+		return x.Path
 	}
 	return ""
 }
 
-type Job struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+type EnsureMicroVmImageRequest struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to KernelSource:
+	//
+	//	*EnsureMicroVmImageRequest_KernelUrl
+	//	*EnsureMicroVmImageRequest_KernelLocalPath
+	KernelSource isEnsureMicroVmImageRequest_KernelSource `protobuf_oneof:"kernel_source"`
+	// Types that are valid to be assigned to RootfsSource:
+	//
+	//	*EnsureMicroVmImageRequest_RootfsUrl
+	//	*EnsureMicroVmImageRequest_RootfsOciRef
+	//	*EnsureMicroVmImageRequest_RootfsLocalPath
+	RootfsSource  isEnsureMicroVmImageRequest_RootfsSource `protobuf_oneof:"rootfs_source"`
+	Hash          *string                                  `protobuf:"bytes,6,opt,name=hash,proto3,oneof" json:"hash,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Job) Reset() {
-	*x = Job{}
+func (x *EnsureMicroVmImageRequest) Reset() {
+	*x = EnsureMicroVmImageRequest{}
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Job) String() string {
+func (x *EnsureMicroVmImageRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Job) ProtoMessage() {}
+func (*EnsureMicroVmImageRequest) ProtoMessage() {}
 
-func (x *Job) ProtoReflect() protoreflect.Message {
+func (x *EnsureMicroVmImageRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -389,39 +313,137 @@ func (x *Job) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Job.ProtoReflect.Descriptor instead.
-func (*Job) Descriptor() ([]byte, []int) {
+// Deprecated: Use EnsureMicroVmImageRequest.ProtoReflect.Descriptor instead.
+func (*EnsureMicroVmImageRequest) Descriptor() ([]byte, []int) {
 	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *Job) GetId() string {
+func (x *EnsureMicroVmImageRequest) GetKernelSource() isEnsureMicroVmImageRequest_KernelSource {
 	if x != nil {
-		return x.Id
+		return x.KernelSource
+	}
+	return nil
+}
+
+func (x *EnsureMicroVmImageRequest) GetKernelUrl() string {
+	if x != nil {
+		if x, ok := x.KernelSource.(*EnsureMicroVmImageRequest_KernelUrl); ok {
+			return x.KernelUrl
+		}
 	}
 	return ""
 }
 
-type Error struct {
+func (x *EnsureMicroVmImageRequest) GetKernelLocalPath() string {
+	if x != nil {
+		if x, ok := x.KernelSource.(*EnsureMicroVmImageRequest_KernelLocalPath); ok {
+			return x.KernelLocalPath
+		}
+	}
+	return ""
+}
+
+func (x *EnsureMicroVmImageRequest) GetRootfsSource() isEnsureMicroVmImageRequest_RootfsSource {
+	if x != nil {
+		return x.RootfsSource
+	}
+	return nil
+}
+
+func (x *EnsureMicroVmImageRequest) GetRootfsUrl() string {
+	if x != nil {
+		if x, ok := x.RootfsSource.(*EnsureMicroVmImageRequest_RootfsUrl); ok {
+			return x.RootfsUrl
+		}
+	}
+	return ""
+}
+
+func (x *EnsureMicroVmImageRequest) GetRootfsOciRef() string {
+	if x != nil {
+		if x, ok := x.RootfsSource.(*EnsureMicroVmImageRequest_RootfsOciRef); ok {
+			return x.RootfsOciRef
+		}
+	}
+	return ""
+}
+
+func (x *EnsureMicroVmImageRequest) GetRootfsLocalPath() string {
+	if x != nil {
+		if x, ok := x.RootfsSource.(*EnsureMicroVmImageRequest_RootfsLocalPath); ok {
+			return x.RootfsLocalPath
+		}
+	}
+	return ""
+}
+
+func (x *EnsureMicroVmImageRequest) GetHash() string {
+	if x != nil && x.Hash != nil {
+		return *x.Hash
+	}
+	return ""
+}
+
+type isEnsureMicroVmImageRequest_KernelSource interface {
+	isEnsureMicroVmImageRequest_KernelSource()
+}
+
+type EnsureMicroVmImageRequest_KernelUrl struct {
+	KernelUrl string `protobuf:"bytes,1,opt,name=kernel_url,json=kernelUrl,proto3,oneof"`
+}
+
+type EnsureMicroVmImageRequest_KernelLocalPath struct {
+	KernelLocalPath string `protobuf:"bytes,2,opt,name=kernel_local_path,json=kernelLocalPath,proto3,oneof"`
+}
+
+func (*EnsureMicroVmImageRequest_KernelUrl) isEnsureMicroVmImageRequest_KernelSource() {}
+
+func (*EnsureMicroVmImageRequest_KernelLocalPath) isEnsureMicroVmImageRequest_KernelSource() {}
+
+type isEnsureMicroVmImageRequest_RootfsSource interface {
+	isEnsureMicroVmImageRequest_RootfsSource()
+}
+
+type EnsureMicroVmImageRequest_RootfsUrl struct {
+	RootfsUrl string `protobuf:"bytes,3,opt,name=rootfs_url,json=rootfsUrl,proto3,oneof"`
+}
+
+type EnsureMicroVmImageRequest_RootfsOciRef struct {
+	RootfsOciRef string `protobuf:"bytes,4,opt,name=rootfs_oci_ref,json=rootfsOciRef,proto3,oneof"`
+}
+
+type EnsureMicroVmImageRequest_RootfsLocalPath struct {
+	RootfsLocalPath string `protobuf:"bytes,5,opt,name=rootfs_local_path,json=rootfsLocalPath,proto3,oneof"`
+}
+
+func (*EnsureMicroVmImageRequest_RootfsUrl) isEnsureMicroVmImageRequest_RootfsSource() {}
+
+func (*EnsureMicroVmImageRequest_RootfsOciRef) isEnsureMicroVmImageRequest_RootfsSource() {}
+
+func (*EnsureMicroVmImageRequest_RootfsLocalPath) isEnsureMicroVmImageRequest_RootfsSource() {}
+
+type EnsureMicroVmImageResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
+	KernelPath    string                 `protobuf:"bytes,1,opt,name=kernel_path,json=kernelPath,proto3" json:"kernel_path,omitempty"`
+	RootfsPath    string                 `protobuf:"bytes,2,opt,name=rootfs_path,json=rootfsPath,proto3" json:"rootfs_path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *Error) Reset() {
-	*x = Error{}
+func (x *EnsureMicroVmImageResponse) Reset() {
+	*x = EnsureMicroVmImageResponse{}
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *Error) String() string {
+func (x *EnsureMicroVmImageResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*Error) ProtoMessage() {}
+func (*EnsureMicroVmImageResponse) ProtoMessage() {}
 
-func (x *Error) ProtoReflect() protoreflect.Message {
+func (x *EnsureMicroVmImageResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_imagemanager_imagemanager_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -433,194 +455,23 @@ func (x *Error) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use Error.ProtoReflect.Descriptor instead.
-func (*Error) Descriptor() ([]byte, []int) {
+// Deprecated: Use EnsureMicroVmImageResponse.ProtoReflect.Descriptor instead.
+func (*EnsureMicroVmImageResponse) Descriptor() ([]byte, []int) {
 	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *Error) GetMessage() string {
+func (x *EnsureMicroVmImageResponse) GetKernelPath() string {
 	if x != nil {
-		return x.Message
+		return x.KernelPath
 	}
 	return ""
 }
 
-type JobEvent struct {
-	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Event:
-	//
-	//	*JobEvent_Progress
-	//	*JobEvent_Done
-	Event         isJobEvent_Event `protobuf_oneof:"event"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *JobEvent) Reset() {
-	*x = JobEvent{}
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JobEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JobEvent) ProtoMessage() {}
-
-func (x *JobEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[6]
+func (x *EnsureMicroVmImageResponse) GetRootfsPath() string {
 	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JobEvent.ProtoReflect.Descriptor instead.
-func (*JobEvent) Descriptor() ([]byte, []int) {
-	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{6}
-}
-
-func (x *JobEvent) GetEvent() isJobEvent_Event {
-	if x != nil {
-		return x.Event
-	}
-	return nil
-}
-
-func (x *JobEvent) GetProgress() *ProgressEvent {
-	if x != nil {
-		if x, ok := x.Event.(*JobEvent_Progress); ok {
-			return x.Progress
-		}
-	}
-	return nil
-}
-
-func (x *JobEvent) GetDone() *DoneEvent {
-	if x != nil {
-		if x, ok := x.Event.(*JobEvent_Done); ok {
-			return x.Done
-		}
-	}
-	return nil
-}
-
-type isJobEvent_Event interface {
-	isJobEvent_Event()
-}
-
-type JobEvent_Progress struct {
-	Progress *ProgressEvent `protobuf:"bytes,1,opt,name=progress,proto3,oneof"`
-}
-
-type JobEvent_Done struct {
-	Done *DoneEvent `protobuf:"bytes,2,opt,name=done,proto3,oneof"`
-}
-
-func (*JobEvent_Progress) isJobEvent_Event() {}
-
-func (*JobEvent_Done) isJobEvent_Event() {}
-
-type ProgressEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Progress      uint64                 `protobuf:"varint,2,opt,name=progress,proto3" json:"progress,omitempty"`
-	Total         uint64                 `protobuf:"varint,3,opt,name=total,proto3" json:"total,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ProgressEvent) Reset() {
-	*x = ProgressEvent{}
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[7]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ProgressEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ProgressEvent) ProtoMessage() {}
-
-func (x *ProgressEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[7]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ProgressEvent.ProtoReflect.Descriptor instead.
-func (*ProgressEvent) Descriptor() ([]byte, []int) {
-	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{7}
-}
-
-func (x *ProgressEvent) GetName() string {
-	if x != nil {
-		return x.Name
+		return x.RootfsPath
 	}
 	return ""
-}
-
-func (x *ProgressEvent) GetProgress() uint64 {
-	if x != nil {
-		return x.Progress
-	}
-	return 0
-}
-
-func (x *ProgressEvent) GetTotal() uint64 {
-	if x != nil {
-		return x.Total
-	}
-	return 0
-}
-
-type DoneEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *DoneEvent) Reset() {
-	*x = DoneEvent{}
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[8]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *DoneEvent) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*DoneEvent) ProtoMessage() {}
-
-func (x *DoneEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_imagemanager_imagemanager_proto_msgTypes[8]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use DoneEvent.ProtoReflect.Descriptor instead.
-func (*DoneEvent) Descriptor() ([]byte, []int) {
-	return file_imagemanager_imagemanager_proto_rawDescGZIP(), []int{8}
 }
 
 var File_imagemanager_imagemanager_proto protoreflect.FileDescriptor
@@ -628,46 +479,43 @@ var File_imagemanager_imagemanager_proto protoreflect.FileDescriptor
 const file_imagemanager_imagemanager_proto_rawDesc = "" +
 	"\n" +
 	"\x1fimagemanager/imagemanager.proto\x12\fimagemanager\"^\n" +
-	"\bArtifact\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12.\n" +
-	"\x04type\x18\x02 \x01(\x0e2\x1a.imagemanager.ArtifactTypeR\x04type\x12\x12\n" +
-	"\x04path\x18\x03 \x01(\tR\x04path\"\xbc\x01\n" +
-	"\x15EnsureArtifactRequest\x12.\n" +
-	"\x04type\x18\x01 \x01(\x0e2\x1a.imagemanager.ArtifactTypeR\x04type\x12\x12\n" +
-	"\x03url\x18\x02 \x01(\tH\x00R\x03url\x12\x19\n" +
-	"\aoci_ref\x18\x03 \x01(\tH\x00R\x06ociRef\x12(\n" +
-	"\rexpected_hash\x18\x04 \x01(\tH\x01R\fexpectedHash\x88\x01\x01B\b\n" +
-	"\x06sourceB\x10\n" +
-	"\x0e_expected_hash\"\x80\x01\n" +
-	"\x16EnsureArtifactResponse\x124\n" +
-	"\bartifact\x18\x01 \x01(\v2\x16.imagemanager.ArtifactH\x00R\bartifact\x12%\n" +
-	"\x03job\x18\x02 \x01(\v2\x11.imagemanager.JobH\x00R\x03jobB\t\n" +
-	"\acontent\"$\n" +
-	"\x12GetArtifactRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x15\n" +
-	"\x03Job\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"!\n" +
-	"\x05Error\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessage\"}\n" +
-	"\bJobEvent\x129\n" +
-	"\bprogress\x18\x01 \x01(\v2\x1b.imagemanager.ProgressEventH\x00R\bprogress\x12-\n" +
-	"\x04done\x18\x02 \x01(\v2\x17.imagemanager.DoneEventH\x00R\x04doneB\a\n" +
-	"\x05event\"U\n" +
-	"\rProgressEvent\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1a\n" +
-	"\bprogress\x18\x02 \x01(\x04R\bprogress\x12\x14\n" +
-	"\x05total\x18\x03 \x01(\x04R\x05total\"\v\n" +
-	"\tDoneEvent*\x8b\x01\n" +
-	"\fArtifactType\x12\x1b\n" +
-	"\x17ArtifactTypeUnspecified\x10\x00\x12\x13\n" +
-	"\x0fArtifactTypeOci\x10\x01\x12\x16\n" +
-	"\x12ArtifactTypeKernel\x10\x02\x12\x16\n" +
-	"\x12ArtifactTypeRootFs\x10\x03\x12\x19\n" +
-	"\x15ArtifactTypeDiskImage\x10\x042\xed\x01\n" +
+	"\x15EnsureOciImageRequest\x12\x19\n" +
+	"\aoci_ref\x18\x01 \x01(\tH\x00R\x06ociRef\x12\x17\n" +
+	"\x04hash\x18\x03 \x01(\tH\x01R\x04hash\x88\x01\x01B\b\n" +
+	"\x06sourceB\a\n" +
+	"\x05_hash\",\n" +
+	"\x16EnsureOciImageResponse\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"z\n" +
+	"\x17EnsureQcow2ImageRequest\x12\x12\n" +
+	"\x03url\x18\x01 \x01(\tH\x00R\x03url\x12\x1f\n" +
+	"\n" +
+	"local_path\x18\x02 \x01(\tH\x00R\tlocalPath\x12\x17\n" +
+	"\x04hash\x18\x03 \x01(\tH\x01R\x04hash\x88\x01\x01B\b\n" +
+	"\x06sourceB\a\n" +
+	"\x05_hash\".\n" +
+	"\x18EnsureQcow2ImageResponse\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"\xa5\x02\n" +
+	"\x19EnsureMicroVmImageRequest\x12\x1f\n" +
+	"\n" +
+	"kernel_url\x18\x01 \x01(\tH\x00R\tkernelUrl\x12,\n" +
+	"\x11kernel_local_path\x18\x02 \x01(\tH\x00R\x0fkernelLocalPath\x12\x1f\n" +
+	"\n" +
+	"rootfs_url\x18\x03 \x01(\tH\x01R\trootfsUrl\x12&\n" +
+	"\x0erootfs_oci_ref\x18\x04 \x01(\tH\x01R\frootfsOciRef\x12,\n" +
+	"\x11rootfs_local_path\x18\x05 \x01(\tH\x01R\x0frootfsLocalPath\x12\x17\n" +
+	"\x04hash\x18\x06 \x01(\tH\x02R\x04hash\x88\x01\x01B\x0f\n" +
+	"\rkernel_sourceB\x0f\n" +
+	"\rrootfs_sourceB\a\n" +
+	"\x05_hash\"^\n" +
+	"\x1aEnsureMicroVmImageResponse\x12\x1f\n" +
+	"\vkernel_path\x18\x01 \x01(\tR\n" +
+	"kernelPath\x12\x1f\n" +
+	"\vrootfs_path\x18\x02 \x01(\tR\n" +
+	"rootfsPath2\xb7\x02\n" +
 	"\fImageService\x12[\n" +
-	"\x0eEnsureArtifact\x12#.imagemanager.EnsureArtifactRequest\x1a$.imagemanager.EnsureArtifactResponse\x12G\n" +
-	"\vGetArtifact\x12 .imagemanager.GetArtifactRequest\x1a\x16.imagemanager.Artifact\x127\n" +
-	"\bWatchJob\x12\x11.imagemanager.Job\x1a\x16.imagemanager.JobEvent0\x01B\x1cZ\x1abeanstack/api/imagemanagerb\x06proto3"
+	"\x0eEnsureOciImage\x12#.imagemanager.EnsureOciImageRequest\x1a$.imagemanager.EnsureOciImageResponse\x12a\n" +
+	"\x10EnsureQcow2Image\x12%.imagemanager.EnsureQcow2ImageRequest\x1a&.imagemanager.EnsureQcow2ImageResponse\x12g\n" +
+	"\x12EnsureMicroVmImage\x12'.imagemanager.EnsureMicroVmImageRequest\x1a(.imagemanager.EnsureMicroVmImageResponseB\x1cZ\x1abeanstack/api/imagemanagerb\x06proto3"
 
 var (
 	file_imagemanager_imagemanager_proto_rawDescOnce sync.Once
@@ -681,38 +529,27 @@ func file_imagemanager_imagemanager_proto_rawDescGZIP() []byte {
 	return file_imagemanager_imagemanager_proto_rawDescData
 }
 
-var file_imagemanager_imagemanager_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_imagemanager_imagemanager_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
+var file_imagemanager_imagemanager_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_imagemanager_imagemanager_proto_goTypes = []any{
-	(ArtifactType)(0),              // 0: imagemanager.ArtifactType
-	(*Artifact)(nil),               // 1: imagemanager.Artifact
-	(*EnsureArtifactRequest)(nil),  // 2: imagemanager.EnsureArtifactRequest
-	(*EnsureArtifactResponse)(nil), // 3: imagemanager.EnsureArtifactResponse
-	(*GetArtifactRequest)(nil),     // 4: imagemanager.GetArtifactRequest
-	(*Job)(nil),                    // 5: imagemanager.Job
-	(*Error)(nil),                  // 6: imagemanager.Error
-	(*JobEvent)(nil),               // 7: imagemanager.JobEvent
-	(*ProgressEvent)(nil),          // 8: imagemanager.ProgressEvent
-	(*DoneEvent)(nil),              // 9: imagemanager.DoneEvent
+	(*EnsureOciImageRequest)(nil),      // 0: imagemanager.EnsureOciImageRequest
+	(*EnsureOciImageResponse)(nil),     // 1: imagemanager.EnsureOciImageResponse
+	(*EnsureQcow2ImageRequest)(nil),    // 2: imagemanager.EnsureQcow2ImageRequest
+	(*EnsureQcow2ImageResponse)(nil),   // 3: imagemanager.EnsureQcow2ImageResponse
+	(*EnsureMicroVmImageRequest)(nil),  // 4: imagemanager.EnsureMicroVmImageRequest
+	(*EnsureMicroVmImageResponse)(nil), // 5: imagemanager.EnsureMicroVmImageResponse
 }
 var file_imagemanager_imagemanager_proto_depIdxs = []int32{
-	0, // 0: imagemanager.Artifact.type:type_name -> imagemanager.ArtifactType
-	0, // 1: imagemanager.EnsureArtifactRequest.type:type_name -> imagemanager.ArtifactType
-	1, // 2: imagemanager.EnsureArtifactResponse.artifact:type_name -> imagemanager.Artifact
-	5, // 3: imagemanager.EnsureArtifactResponse.job:type_name -> imagemanager.Job
-	8, // 4: imagemanager.JobEvent.progress:type_name -> imagemanager.ProgressEvent
-	9, // 5: imagemanager.JobEvent.done:type_name -> imagemanager.DoneEvent
-	2, // 6: imagemanager.ImageService.EnsureArtifact:input_type -> imagemanager.EnsureArtifactRequest
-	4, // 7: imagemanager.ImageService.GetArtifact:input_type -> imagemanager.GetArtifactRequest
-	5, // 8: imagemanager.ImageService.WatchJob:input_type -> imagemanager.Job
-	3, // 9: imagemanager.ImageService.EnsureArtifact:output_type -> imagemanager.EnsureArtifactResponse
-	1, // 10: imagemanager.ImageService.GetArtifact:output_type -> imagemanager.Artifact
-	7, // 11: imagemanager.ImageService.WatchJob:output_type -> imagemanager.JobEvent
-	9, // [9:12] is the sub-list for method output_type
-	6, // [6:9] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	0, // 0: imagemanager.ImageService.EnsureOciImage:input_type -> imagemanager.EnsureOciImageRequest
+	2, // 1: imagemanager.ImageService.EnsureQcow2Image:input_type -> imagemanager.EnsureQcow2ImageRequest
+	4, // 2: imagemanager.ImageService.EnsureMicroVmImage:input_type -> imagemanager.EnsureMicroVmImageRequest
+	1, // 3: imagemanager.ImageService.EnsureOciImage:output_type -> imagemanager.EnsureOciImageResponse
+	3, // 4: imagemanager.ImageService.EnsureQcow2Image:output_type -> imagemanager.EnsureQcow2ImageResponse
+	5, // 5: imagemanager.ImageService.EnsureMicroVmImage:output_type -> imagemanager.EnsureMicroVmImageResponse
+	3, // [3:6] is the sub-list for method output_type
+	0, // [0:3] is the sub-list for method input_type
+	0, // [0:0] is the sub-list for extension type_name
+	0, // [0:0] is the sub-list for extension extendee
+	0, // [0:0] is the sub-list for field type_name
 }
 
 func init() { file_imagemanager_imagemanager_proto_init() }
@@ -720,31 +557,32 @@ func file_imagemanager_imagemanager_proto_init() {
 	if File_imagemanager_imagemanager_proto != nil {
 		return
 	}
-	file_imagemanager_imagemanager_proto_msgTypes[1].OneofWrappers = []any{
-		(*EnsureArtifactRequest_Url)(nil),
-		(*EnsureArtifactRequest_OciRef)(nil),
+	file_imagemanager_imagemanager_proto_msgTypes[0].OneofWrappers = []any{
+		(*EnsureOciImageRequest_OciRef)(nil),
 	}
 	file_imagemanager_imagemanager_proto_msgTypes[2].OneofWrappers = []any{
-		(*EnsureArtifactResponse_Artifact)(nil),
-		(*EnsureArtifactResponse_Job)(nil),
+		(*EnsureQcow2ImageRequest_Url)(nil),
+		(*EnsureQcow2ImageRequest_LocalPath)(nil),
 	}
-	file_imagemanager_imagemanager_proto_msgTypes[6].OneofWrappers = []any{
-		(*JobEvent_Progress)(nil),
-		(*JobEvent_Done)(nil),
+	file_imagemanager_imagemanager_proto_msgTypes[4].OneofWrappers = []any{
+		(*EnsureMicroVmImageRequest_KernelUrl)(nil),
+		(*EnsureMicroVmImageRequest_KernelLocalPath)(nil),
+		(*EnsureMicroVmImageRequest_RootfsUrl)(nil),
+		(*EnsureMicroVmImageRequest_RootfsOciRef)(nil),
+		(*EnsureMicroVmImageRequest_RootfsLocalPath)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_imagemanager_imagemanager_proto_rawDesc), len(file_imagemanager_imagemanager_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   9,
+			NumEnums:      0,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_imagemanager_imagemanager_proto_goTypes,
 		DependencyIndexes: file_imagemanager_imagemanager_proto_depIdxs,
-		EnumInfos:         file_imagemanager_imagemanager_proto_enumTypes,
 		MessageInfos:      file_imagemanager_imagemanager_proto_msgTypes,
 	}.Build()
 	File_imagemanager_imagemanager_proto = out.File

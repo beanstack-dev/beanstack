@@ -16,18 +16,18 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ImageService_EnsureArtifact_FullMethodName = "/imagemanager.ImageService/EnsureArtifact"
-	ImageService_GetArtifact_FullMethodName    = "/imagemanager.ImageService/GetArtifact"
-	ImageService_WatchJob_FullMethodName       = "/imagemanager.ImageService/WatchJob"
+	ImageService_EnsureOciImage_FullMethodName     = "/imagemanager.ImageService/EnsureOciImage"
+	ImageService_EnsureQcow2Image_FullMethodName   = "/imagemanager.ImageService/EnsureQcow2Image"
+	ImageService_EnsureMicroVmImage_FullMethodName = "/imagemanager.ImageService/EnsureMicroVmImage"
 )
 
 // ImageServiceClient is the client API for ImageService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ImageServiceClient interface {
-	EnsureArtifact(ctx context.Context, in *EnsureArtifactRequest, opts ...grpc.CallOption) (*EnsureArtifactResponse, error)
-	GetArtifact(ctx context.Context, in *GetArtifactRequest, opts ...grpc.CallOption) (*Artifact, error)
-	WatchJob(ctx context.Context, in *Job, opts ...grpc.CallOption) (grpc.ServerStreamingClient[JobEvent], error)
+	EnsureOciImage(ctx context.Context, in *EnsureOciImageRequest, opts ...grpc.CallOption) (*EnsureOciImageResponse, error)
+	EnsureQcow2Image(ctx context.Context, in *EnsureQcow2ImageRequest, opts ...grpc.CallOption) (*EnsureQcow2ImageResponse, error)
+	EnsureMicroVmImage(ctx context.Context, in *EnsureMicroVmImageRequest, opts ...grpc.CallOption) (*EnsureMicroVmImageResponse, error)
 }
 
 type imageServiceClient struct {
@@ -38,52 +38,43 @@ func NewImageServiceClient(cc grpc.ClientConnInterface) ImageServiceClient {
 	return &imageServiceClient{cc}
 }
 
-func (c *imageServiceClient) EnsureArtifact(ctx context.Context, in *EnsureArtifactRequest, opts ...grpc.CallOption) (*EnsureArtifactResponse, error) {
+func (c *imageServiceClient) EnsureOciImage(ctx context.Context, in *EnsureOciImageRequest, opts ...grpc.CallOption) (*EnsureOciImageResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(EnsureArtifactResponse)
-	err := c.cc.Invoke(ctx, ImageService_EnsureArtifact_FullMethodName, in, out, cOpts...)
+	out := new(EnsureOciImageResponse)
+	err := c.cc.Invoke(ctx, ImageService_EnsureOciImage_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *imageServiceClient) GetArtifact(ctx context.Context, in *GetArtifactRequest, opts ...grpc.CallOption) (*Artifact, error) {
+func (c *imageServiceClient) EnsureQcow2Image(ctx context.Context, in *EnsureQcow2ImageRequest, opts ...grpc.CallOption) (*EnsureQcow2ImageResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(Artifact)
-	err := c.cc.Invoke(ctx, ImageService_GetArtifact_FullMethodName, in, out, cOpts...)
+	out := new(EnsureQcow2ImageResponse)
+	err := c.cc.Invoke(ctx, ImageService_EnsureQcow2Image_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *imageServiceClient) WatchJob(ctx context.Context, in *Job, opts ...grpc.CallOption) (grpc.ServerStreamingClient[JobEvent], error) {
+func (c *imageServiceClient) EnsureMicroVmImage(ctx context.Context, in *EnsureMicroVmImageRequest, opts ...grpc.CallOption) (*EnsureMicroVmImageResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &ImageService_ServiceDesc.Streams[0], ImageService_WatchJob_FullMethodName, cOpts...)
+	out := new(EnsureMicroVmImageResponse)
+	err := c.cc.Invoke(ctx, ImageService_EnsureMicroVmImage_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[Job, JobEvent]{ClientStream: stream}
-	if err := x.ClientStream.SendMsg(in); err != nil {
-		return nil, err
-	}
-	if err := x.ClientStream.CloseSend(); err != nil {
-		return nil, err
-	}
-	return x, nil
+	return out, nil
 }
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ImageService_WatchJobClient = grpc.ServerStreamingClient[JobEvent]
 
 // ImageServiceServer is the server API for ImageService service.
 // All implementations must embed UnimplementedImageServiceServer
 // for forward compatibility.
 type ImageServiceServer interface {
-	EnsureArtifact(context.Context, *EnsureArtifactRequest) (*EnsureArtifactResponse, error)
-	GetArtifact(context.Context, *GetArtifactRequest) (*Artifact, error)
-	WatchJob(*Job, grpc.ServerStreamingServer[JobEvent]) error
+	EnsureOciImage(context.Context, *EnsureOciImageRequest) (*EnsureOciImageResponse, error)
+	EnsureQcow2Image(context.Context, *EnsureQcow2ImageRequest) (*EnsureQcow2ImageResponse, error)
+	EnsureMicroVmImage(context.Context, *EnsureMicroVmImageRequest) (*EnsureMicroVmImageResponse, error)
 	mustEmbedUnimplementedImageServiceServer()
 }
 
@@ -94,14 +85,14 @@ type ImageServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedImageServiceServer struct{}
 
-func (UnimplementedImageServiceServer) EnsureArtifact(context.Context, *EnsureArtifactRequest) (*EnsureArtifactResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method EnsureArtifact not implemented")
+func (UnimplementedImageServiceServer) EnsureOciImage(context.Context, *EnsureOciImageRequest) (*EnsureOciImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EnsureOciImage not implemented")
 }
-func (UnimplementedImageServiceServer) GetArtifact(context.Context, *GetArtifactRequest) (*Artifact, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetArtifact not implemented")
+func (UnimplementedImageServiceServer) EnsureQcow2Image(context.Context, *EnsureQcow2ImageRequest) (*EnsureQcow2ImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EnsureQcow2Image not implemented")
 }
-func (UnimplementedImageServiceServer) WatchJob(*Job, grpc.ServerStreamingServer[JobEvent]) error {
-	return status.Error(codes.Unimplemented, "method WatchJob not implemented")
+func (UnimplementedImageServiceServer) EnsureMicroVmImage(context.Context, *EnsureMicroVmImageRequest) (*EnsureMicroVmImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method EnsureMicroVmImage not implemented")
 }
 func (UnimplementedImageServiceServer) mustEmbedUnimplementedImageServiceServer() {}
 func (UnimplementedImageServiceServer) testEmbeddedByValue()                      {}
@@ -124,52 +115,59 @@ func RegisterImageServiceServer(s grpc.ServiceRegistrar, srv ImageServiceServer)
 	s.RegisterService(&ImageService_ServiceDesc, srv)
 }
 
-func _ImageService_EnsureArtifact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(EnsureArtifactRequest)
+func _ImageService_EnsureOciImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EnsureOciImageRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ImageServiceServer).EnsureArtifact(ctx, in)
+		return srv.(ImageServiceServer).EnsureOciImage(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ImageService_EnsureArtifact_FullMethodName,
+		FullMethod: ImageService_EnsureOciImage_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ImageServiceServer).EnsureArtifact(ctx, req.(*EnsureArtifactRequest))
+		return srv.(ImageServiceServer).EnsureOciImage(ctx, req.(*EnsureOciImageRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ImageService_GetArtifact_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetArtifactRequest)
+func _ImageService_EnsureQcow2Image_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EnsureQcow2ImageRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ImageServiceServer).GetArtifact(ctx, in)
+		return srv.(ImageServiceServer).EnsureQcow2Image(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ImageService_GetArtifact_FullMethodName,
+		FullMethod: ImageService_EnsureQcow2Image_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ImageServiceServer).GetArtifact(ctx, req.(*GetArtifactRequest))
+		return srv.(ImageServiceServer).EnsureQcow2Image(ctx, req.(*EnsureQcow2ImageRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ImageService_WatchJob_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(Job)
-	if err := stream.RecvMsg(m); err != nil {
-		return err
+func _ImageService_EnsureMicroVmImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(EnsureMicroVmImageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
 	}
-	return srv.(ImageServiceServer).WatchJob(m, &grpc.GenericServerStream[Job, JobEvent]{ServerStream: stream})
+	if interceptor == nil {
+		return srv.(ImageServiceServer).EnsureMicroVmImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ImageService_EnsureMicroVmImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ImageServiceServer).EnsureMicroVmImage(ctx, req.(*EnsureMicroVmImageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
 }
-
-// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ImageService_WatchJobServer = grpc.ServerStreamingServer[JobEvent]
 
 // ImageService_ServiceDesc is the grpc.ServiceDesc for ImageService service.
 // It's only intended for direct use with grpc.RegisterService,
@@ -179,20 +177,18 @@ var ImageService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ImageServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "EnsureArtifact",
-			Handler:    _ImageService_EnsureArtifact_Handler,
+			MethodName: "EnsureOciImage",
+			Handler:    _ImageService_EnsureOciImage_Handler,
 		},
 		{
-			MethodName: "GetArtifact",
-			Handler:    _ImageService_GetArtifact_Handler,
+			MethodName: "EnsureQcow2Image",
+			Handler:    _ImageService_EnsureQcow2Image_Handler,
 		},
-	},
-	Streams: []grpc.StreamDesc{
 		{
-			StreamName:    "WatchJob",
-			Handler:       _ImageService_WatchJob_Handler,
-			ServerStreams: true,
+			MethodName: "EnsureMicroVmImage",
+			Handler:    _ImageService_EnsureMicroVmImage_Handler,
 		},
 	},
+	Streams:  []grpc.StreamDesc{},
 	Metadata: "imagemanager/imagemanager.proto",
 }
