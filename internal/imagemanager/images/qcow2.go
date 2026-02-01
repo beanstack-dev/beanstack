@@ -6,7 +6,8 @@ import (
 	"context"
 	"fmt"
 	"path"
-	"sync"
+
+	"golang.org/x/sync/singleflight"
 )
 
 type Qcow2Ref struct {
@@ -31,31 +32,32 @@ func InitQcow2(c config.Config) {
 
 type qcow2Manager struct {
 	storageDirectory string
-
-	mu sync.Mutex
+	sf               singleflight.Group
 }
 
 func (qm *qcow2Manager) EnsureExists(ctx context.Context, ref *Qcow2Ref) (*Qcow2Artifact, error) {
-	qm.mu.Lock()
-	defer qm.mu.Unlock()
-
 	artifactPath := path.Join(qm.storageDirectory, ref.Source.GetSourceType(), ref.Source.GetRefHash())
-	exists, err := files.Exists(artifactPath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to check if qcow2 exists: %w", err)
-	}
-	if exists {
-		return &Qcow2Artifact{
-			Path: artifactPath,
-		}, nil
-	}
 
-	switch ref.Source.(type) {
-	case *LocalSource:
-		panic("not implemented")
-	case *RemoteSource:
-		panic("not implemented")
-	default:
-		return nil, fmt.Errorf("unknown source type: %T", ref.Source)
-	}
+	res, err, _ := qm.sf.Do(artifactPath, func() (any, error) {
+		exists, err := files.Exists(artifactPath)
+		if err != nil {
+			return nil, fmt.Errorf("failed to check if qcow2 exists: %w", err)
+		}
+		if exists {
+			return &Qcow2Artifact{
+				Path: artifactPath,
+			}, nil
+		}
+
+		switch ref.Source.(type) {
+		case *LocalSource:
+			panic("not implemented")
+		case *RemoteSource:
+			panic("not implemented")
+		default:
+			return nil, fmt.Errorf("unknown source type: %T", ref.Source)
+		}
+	})
+
+	return res.(*Qcow2Artifact), err
 }

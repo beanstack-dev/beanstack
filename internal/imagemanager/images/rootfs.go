@@ -6,7 +6,8 @@ import (
 	"context"
 	"fmt"
 	"path"
-	"sync"
+
+	"golang.org/x/sync/singleflight"
 )
 
 type RootFsRef struct {
@@ -31,33 +32,37 @@ func InitRootFs(c config.Config) {
 
 type rootFsManager struct {
 	storageDirectory string
-
-	mu sync.Mutex
+	sf               singleflight.Group
 }
 
 func (rm *rootFsManager) EnsureExists(ctx context.Context, ref *RootFsRef) (*RootFsArtifact, error) {
-	rm.mu.Lock()
-	defer rm.mu.Unlock()
-
 	artifactPath := path.Join(rm.storageDirectory, ref.Source.GetSourceType(), ref.Source.GetRefHash())
-	exists, err := files.Exists(artifactPath)
+
+	res, err, _ := rm.sf.Do(artifactPath, func() (any, error) {
+		exists, err := files.Exists(path.Join(artifactPath, "completed.marker"))
+		if err != nil {
+			return nil, fmt.Errorf("failed to check if rootfs exists: %w", err)
+		}
+		if exists {
+			return &RootFsArtifact{
+				Path: artifactPath,
+			}, nil
+		}
+
+		switch ref.Source.(type) {
+		case *LocalSource:
+			panic("not implemented")
+		case *RemoteSource:
+			panic("not implemented")
+		case *OciSource:
+			panic("not implemented")
+		default:
+			return nil, fmt.Errorf("unimplemented source type: %T", ref.Source)
+		}
+	})
 	if err != nil {
-		return nil, fmt.Errorf("failed to check if rootfs exists: %w", err)
-	}
-	if exists {
-		return &RootFsArtifact{
-			Path: artifactPath,
-		}, nil
+		return nil, fmt.Errorf("ensuring rootfs exists: %w", err)
 	}
 
-	switch ref.Source.(type) {
-	case *LocalSource:
-		panic("not implemented")
-	case *RemoteSource:
-		panic("not implemented")
-	case *OciSource:
-		panic("not implemented")
-	default:
-		return nil, fmt.Errorf("unimplemented source type: %T", ref.Source)
-	}
+	return res.(*RootFsArtifact), nil
 }

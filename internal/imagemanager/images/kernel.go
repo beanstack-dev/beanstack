@@ -6,7 +6,8 @@ import (
 	"context"
 	"fmt"
 	"path"
-	"sync"
+
+	"golang.org/x/sync/singleflight"
 )
 
 type KernelRef struct {
@@ -31,31 +32,32 @@ func InitKernel(c config.Config) KernelManager {
 
 type kernelManager struct {
 	storageDirectory string
-
-	mu sync.Mutex
+	sf               singleflight.Group
 }
 
 func (km *kernelManager) EnsureExists(ctx context.Context, ref *KernelRef) (*KernelArtifact, error) {
-	km.mu.Lock()
-	defer km.mu.Unlock()
-
 	artifactPath := path.Join(km.storageDirectory, ref.Source.GetSourceType(), ref.Source.GetRefHash())
-	exists, err := files.Exists(artifactPath)
-	if err != nil {
-		return nil, err
-	}
-	if exists {
-		return &KernelArtifact{
-			Path: artifactPath,
-		}, nil
-	}
 
-	switch ref.Source.(type) {
-	case *LocalSource:
-		panic("not implemented")
-	case *RemoteSource:
-		panic("not implemented")
-	default:
-		return nil, fmt.Errorf("unimplemented source type: %T", ref.Source)
-	}
+	res, err, _ := km.sf.Do(artifactPath, func() (any, error) {
+		exists, err := files.Exists(artifactPath)
+		if err != nil {
+			return nil, err
+		}
+		if exists {
+			return &KernelArtifact{
+				Path: artifactPath,
+			}, nil
+		}
+
+		switch ref.Source.(type) {
+		case *LocalSource:
+			panic("not implemented")
+		case *RemoteSource:
+			panic("not implemented")
+		default:
+			return nil, fmt.Errorf("unimplemented source type: %T", ref.Source)
+		}
+	})
+
+	return res.(*KernelArtifact), err
 }
