@@ -20,6 +20,7 @@ type Config struct {
 	QemuManagerApi      string
 	MicroVmManagerApi   string
 	NetworkManagerApi   string
+	ImageManagerApi     string
 
 	Server ServerConfig
 

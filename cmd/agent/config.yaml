@@ -8,6 +8,7 @@ containerManagerApi: unix:///run/beanstack/containermanager/containermanager.soc
 qemuManagerApi: unix:///run/beanstack/qemumanager/qemumanager.sock
 microVmManagerApi: unix:///run/beanstack/firecrackermanager/firecrackermanager.sock
 networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
+imageManagerApi: unix:///run/beanstack/imagemanager/imagemanager.sock
 
 server:
   managementApi: tcp://0.0.0.0:4545
