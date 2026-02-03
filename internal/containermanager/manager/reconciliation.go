@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/oci/archive"
-	"beanstack/oci/download"
 	"beanstack/oci/runtime"
 	"context"
 	"encoding/json"
@@ -481,17 +480,9 @@ func (m *manager) applyBundleOverrides(spec *specs.Spec, request ReconcileContai
 }
 
 func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) error {
-	imageRef, err := download.ParseImageRef(request.Image)
-	if err != nil {
-		return fmt.Errorf("parsing oci image ref: %w", err)
-	}
-
-	hash := imageRef.Hash()
-
-	imageStoragePath := path.Join(m.ociImageStorageDirectory, hash)
 	containerPath := path.Join(m.ociContainerStorageDirectory, request.Id.String())
 
-	err = os.RemoveAll(containerPath)
+	err := os.RemoveAll(containerPath)
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("removing existing container directory: %w", err)
 	}
@@ -500,12 +491,12 @@ func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) e
 		return fmt.Errorf("creating container directory: %w", err)
 	}
 
-	err = os.CopyFS(containerPath, os.DirFS(imageStoragePath))
+	err = os.CopyFS(containerPath, os.DirFS(request.Image))
 	if err != nil {
 		return fmt.Errorf("copying image to container directory: %w", err)
 	}
 
-	manifestFile, err := os.Open(path.Join(imageStoragePath, "manifest.json"))
+	manifestFile, err := os.Open(path.Join(request.Image, "manifest.json"))
 	if err != nil {
 		return fmt.Errorf("opening manifest file: %w", err)
 	}

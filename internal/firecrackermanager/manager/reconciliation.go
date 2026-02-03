@@ -4,9 +4,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/files"
 	"beanstack/internal/utils/pointer"
-	"beanstack/oci/download"
 	"context"
-	"crypto/sha256"
 	"fmt"
 	"os"
 	"os/exec"
@@ -115,18 +113,12 @@ func (m *manager) prepareMicroVmDirectory(request ReconcileMicroVmRequest) error
 		return fmt.Errorf("creating microvm directory: %w", err)
 	}
 
-	kernelFileName := fmt.Sprintf("%x.kernel", sha256.Sum256([]byte(request.Kernel)))
-	err = files.Copy(path.Join(m.kernelStorageDirectory, kernelFileName), path.Join(instanceStoragePath, "kernel"))
+	err = files.Copy(request.Kernel, path.Join(instanceStoragePath, "kernel"))
 	if err != nil {
 		return fmt.Errorf("copying kernel file: %w", err)
 	}
 
-	imageRef, err := download.ParseImageRef(request.Image)
-	if err != nil {
-		return fmt.Errorf("parsing oci image ref: %w", err)
-	}
-	imageFileName := path.Join(m.convertedOciImageDirectory, imageRef.Hash(), "ext4.img")
-	err = files.Copy(imageFileName, path.Join(instanceStoragePath, "rootfs.ext4"))
+	err = files.Copy(request.Image, path.Join(instanceStoragePath, "rootfs.ext4"))
 	if err != nil {
 		return fmt.Errorf("copying image file: %w", err)
 	}

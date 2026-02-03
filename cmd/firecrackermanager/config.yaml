@@ -2,7 +2,5 @@ terminalServerAgentApi: unix:///run/beanstack/agent/agent-terminal.sock
 microVmServerAgentApi: unix:///run/beanstack/agent/agent-microvm.sock
 socketPath: unix:///run/beanstack/firecrackermanager/firecrackermanager.sock
 terminalServerExecutablePath: /usr/local/bin/beanstack-terminalserver
-convertedOciImageDirectory: /var/lib/beanstack/microvm/oci
 microVmStorageDirectory: /var/lib/beanstack/microvm/instances
-kernelStorageDirectory: /var/lib/beanstack/microvm/kernel
 jailerDirectory: /var/lib/beanstack/microvm/jailer

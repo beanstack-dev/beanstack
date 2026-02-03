@@ -3,6 +3,7 @@ package reconciler
 import (
 	"beanstack/api/containermanager"
 	"beanstack/api/firecrackermanager"
+	"beanstack/api/imagemanager"
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
@@ -29,6 +30,7 @@ type reconciler struct {
 	microVmManagerApi   string
 	containerManagerApi string
 	networkManagerApi   string
+	imageManagerApi     string
 }
 
 func New(
@@ -37,6 +39,7 @@ func New(
 	microVmManagerApi string,
 	containerManagerApi string,
 	networkManagerApi string,
+	imageManagerApi string,
 ) Reconciler {
 	return &reconciler{
 		dbFactory:           dbFactory,
@@ -44,6 +47,7 @@ func New(
 		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
 		networkManagerApi:   networkManagerApi,
+		imageManagerApi:     imageManagerApi,
 	}
 }
 
@@ -70,109 +74,27 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 
 	// download kernel
 	logging.Logger.Infof("Downloading kernel")
-	progress, result := r.downloader.EnsureKernelIsDownloaded(microVm.GetKernel())
+	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating image manager grpc client: %w", err)
+	}
+	defer conn.Close()
 
-	lastProgress := -1
-
-kernelLoop:
-	for {
-		select {
-		case p := <-progress:
-			{
-				// TODO: report image download progress to controlplane
-				percent := int(p.Current * 100 / p.Total)
-				step := percent / 10 * 10 // 0, 10, 20, ...
-
-				if step > lastProgress {
-					lastProgress = step
-					fmt.Printf(
-						"download progress: %d/%d (%d%%)\n",
-						p.Current, p.Total, step,
-					)
-				}
-			}
-		case err := <-result:
-			{
-				if err != nil {
-					return fmt.Errorf("downloading kernel: %w", err)
-				}
-
-				break kernelLoop
-			}
-		}
+	imageManagerClient := imagemanager.NewImageServiceClient(conn)
+	image, err := imageManagerClient.EnsureMicroVmImage(ctx, &imagemanager.EnsureMicroVmImageRequest{
+		KernelSource: &imagemanager.EnsureMicroVmImageRequest_KernelUrl{
+			KernelUrl: microVm.GetKernel(),
+		},
+		RootfsSource: &imagemanager.EnsureMicroVmImageRequest_RootfsOciRef{
+			RootfsOciRef: microVm.GetImageUrl(),
+		},
+		Hash: nil,
+	})
+	if err != nil {
+		return fmt.Errorf("downloading microvm artifacts: %w", err)
 	}
 
-	logging.Logger.Infof("Finished downloading kernel")
-
-	logging.Logger.Infof("Downloading oci image")
-	progress, result = r.downloader.EnsureOciImageIsDownloaded(microVm.GetImageUrl())
-
-	lastProgress = -1
-
-ociLoop:
-	for {
-		select {
-		case p := <-progress:
-			{
-				// TODO: report image download progress to controlplane
-				percent := int(p.Current * 100 / p.Total)
-				step := percent / 10 * 10 // 0, 10, 20, ...
-
-				if step > lastProgress {
-					lastProgress = step
-					fmt.Printf(
-						"download progress: %d/%d (%d%%)\n",
-						p.Current, p.Total, step,
-					)
-				}
-			}
-		case err := <-result:
-			{
-				if err != nil {
-					return fmt.Errorf("downloading oci image: %w", err)
-				}
-
-				break ociLoop
-			}
-		}
-	}
-
-	logging.Logger.Infof("Finished downloading oci image")
-
-	logging.Logger.Infof("Converting oci image to microvm image")
-	progress, result = r.downloader.ConvertOciToMicroVmImage(microVm.GetImageUrl())
-
-	lastProgress = -1
-
-convertLoop:
-	for {
-		select {
-		case p := <-progress:
-			{
-				// TODO: report image download progress to controlplane
-				percent := int(p.Current * 100 / p.Total)
-				step := percent / 10 * 10 // 0, 10, 20, ...
-
-				if step > lastProgress {
-					lastProgress = step
-					fmt.Printf(
-						"download progress: %d/%d (%d%%)\n",
-						p.Current, p.Total, step,
-					)
-				}
-			}
-		case err := <-result:
-			{
-				if err != nil {
-					return fmt.Errorf("downloading oci image: %w", err)
-				}
-
-				break convertLoop
-			}
-		}
-	}
-
-	logging.Logger.Infof("Finished converting oci image to microvm image")
+	logging.Logger.Infof("Finished preparing microvm kernel and rootfs")
 
 	// call microVm manager
 	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -184,8 +106,8 @@ convertLoop:
 
 	_, err = microVmManager.ReconcileMicroVm(ctx, &firecrackermanager.ReconcileMicroVmRequest{
 		Id:             microVm.GetId().String(),
-		Kernel:         microVm.GetKernel(),
-		Image:          microVm.GetImageUrl(),
+		Kernel:         image.KernelPath,
+		Image:          image.RootfsPath,
 		ReadonlyRootfs: microVm.GetReadonlyDisk(),
 		State:          string(microVm.GetState()),
 	})
@@ -220,36 +142,21 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 
 	// download image
 	logging.Logger.Infof("Downloading image")
-	progress, result := r.downloader.EnsureOciImageIsDownloaded(container.GetImageUrl())
+	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating image manager grpc client: %w", err)
+	}
+	defer conn.Close()
 
-	lastProgress := -1
-
-loop:
-	for {
-		select {
-		case p := <-progress:
-			{
-				// TODO: report image download progress to controlplane
-				percent := int(p.Current * 100 / p.Total)
-				step := percent / 10 * 10 // 0, 10, 20, ...
-
-				if step > lastProgress {
-					lastProgress = step
-					fmt.Printf(
-						"download progress: %d/%d (%d%%)\n",
-						p.Current, p.Total, step,
-					)
-				}
-			}
-		case err := <-result:
-			{
-				if err != nil {
-					return fmt.Errorf("downloading image: %w", err)
-				}
-
-				break loop
-			}
-		}
+	imageManagerClient := imagemanager.NewImageServiceClient(conn)
+	image, err := imageManagerClient.EnsureOciImage(ctx, &imagemanager.EnsureOciImageRequest{
+		Source: &imagemanager.EnsureOciImageRequest_OciRef{
+			OciRef: container.GetImageUrl(),
+		},
+		Hash: nil,
+	})
+	if err != nil {
+		return fmt.Errorf("downloading container image: %w", err)
 	}
 
 	logging.Logger.Infof("Finished downloading image")
@@ -297,7 +204,7 @@ loop:
 
 	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
 		Id:             container.GetId().String(),
-		Image:          container.GetImageUrl(),
+		Image:          image.Path,
 		ReadonlyRootfs: container.GetReadonlyRoot(),
 		State:          string(container.GetState()),
 		Hostname:       container.GetHostName(),
@@ -334,36 +241,21 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 	}
 
 	logging.Logger.Infof("Downloading image")
-	progress, result := r.downloader.EnsureImageIsDownloaded(vm.GetImageUrl(), vm.GetImageHash())
+	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating image manager grpc client: %w", err)
+	}
+	defer conn.Close()
 
-	lastProgress := -1
-
-loop:
-	for {
-		select {
-		case p := <-progress:
-			{
-				// TODO: report image download progress to controlplane
-				percent := int(p.Current * 100 / p.Total)
-				step := percent / 10 * 10 // 0, 10, 20, ...
-
-				if step > lastProgress {
-					lastProgress = step
-					fmt.Printf(
-						"download progress: %d/%d (%d%%)\n",
-						p.Current, p.Total, step,
-					)
-				}
-			}
-		case err := <-result:
-			{
-				if err != nil {
-					return fmt.Errorf("downloading image: %w", err)
-				}
-
-				break loop
-			}
-		}
+	imageManagerClient := imagemanager.NewImageServiceClient(conn)
+	image, err := imageManagerClient.EnsureQcow2Image(ctx, &imagemanager.EnsureQcow2ImageRequest{
+		Source: &imagemanager.EnsureQcow2ImageRequest_Url{
+			Url: vm.GetImageUrl(),
+		},
+		Hash: nil,
+	})
+	if err != nil {
+		return fmt.Errorf("downloading image: %w", err)
 	}
 
 	logging.Logger.Infof("Finished downloading image")
@@ -442,7 +334,7 @@ loop:
 			DiskBytes: vm.GetDiskBytes(),
 		},
 		ReadonlyDisk: vm.GetReadonlyDisk(),
-		ImageId:      vm.GetImageHash(),
+		Image:        image.Path,
 		Networks:     networkAdapters,
 		Volumes:      volumes,
 		State:        string(vm.GetState()),

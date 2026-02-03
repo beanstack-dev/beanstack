@@ -13,7 +13,6 @@ type Config struct {
 	ContainerServerAgentApi      string
 	OciRuntimeExecutable         string
 	SocketPath                   string
-	OciImageStorageDirectory     string
 	OciContainerStorageDirectory string
 	OciRuntimeStorageDirectory   string
 	TerminalServerExecutablePath string
@@ -58,10 +57,6 @@ func setDefaults() error {
 
 	if C.ContainerServerAgentApi == "" {
 		return fmt.Errorf("ContainerServerAgentApi must be set")
-	}
-
-	if C.OciImageStorageDirectory == "" {
-		return fmt.Errorf("OciImageStorageDirectory must be set")
 	}
 
 	if C.OciContainerStorageDirectory == "" {

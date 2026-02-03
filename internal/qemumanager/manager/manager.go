@@ -27,7 +27,6 @@ type manager struct {
 	terminalServerExecutablePath string
 	instanceStorageDirectory     string
 	instanceRuntimeDirectory     string
-	imageStorageDirectory        string
 	qemuPath                     string
 	ovmfFirmwarePath             string
 	ovmfVarsPath                 string
@@ -48,7 +47,6 @@ func Init(config config.Config) {
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 		instanceStorageDirectory:     config.InstanceStorageDirectory,
 		instanceRuntimeDirectory:     config.InstanceRuntimeDirectory,
-		imageStorageDirectory:        config.ImageStorageDirectory,
 		qemuPath:                     config.QemuPath,
 		ovmfFirmwarePath:             config.OvmfFirmwarePath,
 		ovmfVarsPath:                 config.OvmfVarsPath,

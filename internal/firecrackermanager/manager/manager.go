@@ -17,10 +17,8 @@ type manager struct {
 	activeReconciliations map[uuid.UUID]*reconciliation
 	queuedReconciliations map[uuid.UUID]ReconcileMicroVmRequest
 
-	convertedOciImageDirectory string
-	microVmStorageDirectory    string
-	kernelStorageDirectory     string
-	jailerDirectory            string
+	microVmStorageDirectory string
+	jailerDirectory         string
 
 	mu sync.RWMutex
 }
@@ -36,9 +34,7 @@ func Init(config config.Config) {
 		activeReconciliations: make(map[uuid.UUID]*reconciliation),
 		queuedReconciliations: make(map[uuid.UUID]ReconcileMicroVmRequest),
 
-		convertedOciImageDirectory: config.ConvertedOciImageDirectory,
-		microVmStorageDirectory:    config.MicroVmStorageDirectory,
-		kernelStorageDirectory:     config.KernelStorageDirectory,
-		jailerDirectory:            config.JailerDirectory,
+		microVmStorageDirectory: config.MicroVmStorageDirectory,
+		jailerDirectory:         config.JailerDirectory,
 	}
 }

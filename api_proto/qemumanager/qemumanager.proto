@@ -14,7 +14,7 @@ message ReconcileVMRequest {
   string id = 1;
   MachineSpec spec = 2;
   bool readonly_disk = 3;
-  string image_id = 4;
+  string image = 4;
   repeated NetworkAdapterInfo networks = 5;
   repeated VolumeInfo volumes = 6;
   string state = 7;

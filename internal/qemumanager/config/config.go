@@ -15,7 +15,6 @@ type Config struct {
 	TerminalServerExecutablePath string
 	QemuPath                     string
 	SocketPath                   string
-	ImageStorageDirectory        string
 	InstanceStorageDirectory     string
 	InstanceRuntimeDirectory     string
 	OvmfFirmwarePath             string
@@ -55,10 +54,6 @@ func setDefaults() error {
 
 	if C.InstanceRuntimeDirectory == "" {
 		return fmt.Errorf("InstanceRuntimeDirectory must be set")
-	}
-
-	if C.ImageStorageDirectory == "" {
-		return fmt.Errorf("ImageStorageDirectory must be set")
 	}
 
 	if C.SocketPath == "" {

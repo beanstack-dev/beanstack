@@ -1,4 +1,3 @@
-imageStorageDirectory: /var/lib/beanstack/images
 instanceStorageDirectory: /var/lib/beanstack/vms
 instanceRuntimeDirectory: /run/beanstack/vms
 vxlanPort: 4789

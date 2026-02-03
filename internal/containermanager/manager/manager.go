@@ -73,7 +73,6 @@ type manager struct {
 
 	ociRuntimeExecutable string
 
-	ociImageStorageDirectory     string
 	ociContainerStorageDirectory string
 	ociRuntimeStorageDirectory   string
 
@@ -97,7 +96,6 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 		queuedReconciliations: make(map[uuid.UUID]ReconcileContainerRequest),
 		knownContainers:       make(map[uuid.UUID]knownContainer),
 
-		ociImageStorageDirectory:     config.OciImageStorageDirectory,
 		ociContainerStorageDirectory: config.OciContainerStorageDirectory,
 		ociRuntimeStorageDirectory:   config.OciRuntimeStorageDirectory,
 

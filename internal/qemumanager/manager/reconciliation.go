@@ -22,7 +22,7 @@ type ReconcileInstanceRequest struct {
 	RamBytes     uint64
 	DiskBytes    uint64
 	ReadonlyDisk bool
-	ImageHash    string
+	Image        string
 	Networks     []ReconcileInstanceRequestNetwork
 	Volumes      []ReconcileInstanceRequestVolume
 	State        types.VmState
@@ -424,7 +424,7 @@ func (m *manager) ensureInstanceCreated(d driver.Driver, request ReconcileInstan
 
 	if d.GetStatus() == driver.Uninitialized {
 		err := d.Create(driver.CreateOptions{
-			ImageSourcePath:   path.Join(m.imageStorageDirectory, request.ImageHash+".qcow2"),
+			ImageSourcePath:   request.Image,
 			ImageSourceFormat: "qcow2",
 		})
 		if err != nil {

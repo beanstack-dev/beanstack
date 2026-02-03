@@ -15,9 +15,7 @@ type Config struct {
 	MicroVmServerAgentApi        string
 	SocketPath                   string
 	TerminalServerExecutablePath string
-	ConvertedOciImageDirectory   string
 	MicroVmStorageDirectory      string
-	KernelStorageDirectory       string
 	JailerDirectory              string
 }
 
@@ -61,16 +59,8 @@ func setDefaults() error {
 		return fmt.Errorf("TerminalServerExecutablePath must be set")
 	}
 
-	if C.ConvertedOciImageDirectory == "" {
-		return fmt.Errorf("ConvertedOciImageDirectory must be set")
-	}
-
 	if C.MicroVmStorageDirectory == "" {
 		return fmt.Errorf("MicroVmStorageDirectory must be set")
-	}
-
-	if C.KernelStorageDirectory == "" {
-		return fmt.Errorf("KernelStorageDirectory must be set")
 	}
 
 	if C.JailerDirectory == "" {

@@ -49,7 +49,7 @@ func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.Reco
 		RamBytes:         req.GetSpec().GetRamBytes(),
 		DiskBytes:        req.GetSpec().GetDiskBytes(),
 		ReadonlyDisk:     req.GetReadonlyDisk(),
-		ImageHash:        req.GetImageId(),
+		Image:            req.GetImage(),
 		Networks:         networks,
 		Volumes:          volumes,
 		State:            types.VmState(req.GetState()),
