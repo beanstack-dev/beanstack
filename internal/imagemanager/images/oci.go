@@ -69,8 +69,8 @@ func (om *ociManager) EnsureExists(ctx context.Context, ref *OciImageRef) (*OciA
 				return nil, fmt.Errorf("materializing local source: %w", err)
 			}
 
-		case *RemoteSource:
-			err = om.materializeRemote(src, artifactDirectory)
+		case *OciSource:
+			err = om.materializeOci(src, artifactDirectory)
 			if err != nil {
 				return nil, fmt.Errorf("materializing remote source: %w", err)
 			}
@@ -102,7 +102,7 @@ func (om *ociManager) materializeLocal(src *LocalSource, artifactDirectory strin
 	return nil
 }
 
-func (om *ociManager) materializeRemote(src *RemoteSource, artifactDirectory string) error {
+func (om *ociManager) materializeOci(src *OciSource, artifactDirectory string) error {
 	imageRef, err := download.ParseImageRef(src.GetRef())
 	if err != nil {
 		return fmt.Errorf("parsing oci image ref: %w", err)
