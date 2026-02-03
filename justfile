@@ -34,6 +34,7 @@ install-dev: install
     sudo systemd-tmpfiles --create
     sudo mkdir -p /etc/beanstack
     sudo cp ./cmd/agent/config.yaml /etc/beanstack/agent.yaml
+    sudo cp ./cmd/imagemanager/config.yaml /etc/beanstack/imagemanager.yaml
     sudo cp ./cmd/containermanager/config.yaml /etc/beanstack/containermanager.yaml
     sudo cp ./cmd/firecrackermanager/config.yaml /etc/beanstack/firecrackermanager.yaml
     sudo cp ./cmd/qemumanager/config.yaml /etc/beanstack/qemumanager.yaml

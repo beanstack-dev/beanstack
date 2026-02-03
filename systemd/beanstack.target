@@ -2,6 +2,7 @@
 Description=The beanstack virtualization platform
 AllowIsolate=no
 Requires=beanstack-agent.service
+Requires=beanstack-imagemanager.service
 Requires=beanstack-containermanager.service
 Requires=beanstack-firecrackermanager.service
 Requires=beanstack-qemumanager.service
