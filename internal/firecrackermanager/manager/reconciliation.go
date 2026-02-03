@@ -11,7 +11,6 @@ import (
 	"os"
 	"os/exec"
 	"path"
-	"time"
 
 	"github.com/firecracker-microvm/firecracker-go-sdk"
 	"github.com/firecracker-microvm/firecracker-go-sdk/client/models"
@@ -186,7 +185,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 			VcpuCount:       &vcpu,
 			MemSizeMib:      &mem,
 			Smt:             pointer.To(false),
-			TrackDirtyPages: false,
+			TrackDirtyPages: pointer.To(false),
 		},
 		JailerCfg: &firecracker.JailerConfig{
 			ID:             request.Id.String(),
@@ -210,22 +209,6 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 	if err != nil {
 		return fmt.Errorf("creating microvm machine: %w", err)
 	}
-
-	// This is a workaround for a bugfix. See: https://github.com/firecracker-microvm/firecracker-go-sdk/issues/704
-	machine.Handlers.FcInit = machine.Handlers.FcInit.AppendAfter("fcinit.BootstrapLogging", firecracker.Handler{
-		Name: "beanstack.WaitForSocket",
-		Fn: func(ctx context.Context, machine *firecracker.Machine) error {
-			deadline := time.Now().Add(time.Second * 5)
-			for time.Now().Before(deadline) {
-				_, err := os.Stat(path.Join(m.jailerDirectory, "firecracker", cfg.JailerCfg.ID, "root", "firecracker.sock"))
-				if err == nil {
-					return nil
-				}
-				time.Sleep(time.Millisecond * 100)
-			}
-			return fmt.Errorf("timed out waiting for socket")
-		},
-	})
 
 	err = machine.Start(context.Background())
 	if err != nil {

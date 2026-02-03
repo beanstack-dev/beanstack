@@ -15,7 +15,6 @@ import (
 	"os/exec"
 	"path"
 	"path/filepath"
-	"time"
 
 	"github.com/dustin/go-humanize"
 	"github.com/firecracker-microvm/firecracker-go-sdk/client/models"
@@ -183,7 +182,7 @@ func startMicroVm(name string) {
 			VcpuCount:       &vcpu,
 			MemSizeMib:      &mem,
 			Smt:             pointer.To(false),
-			TrackDirtyPages: false,
+			TrackDirtyPages: pointer.To(false),
 		},
 		JailerCfg: &firecracker.JailerConfig{
 			ID:             name,
@@ -207,21 +206,6 @@ func startMicroVm(name string) {
 	if err != nil {
 		panic(fmt.Errorf("creating microvm machine: %w", err))
 	}
-
-	m.Handlers.FcInit = m.Handlers.FcInit.AppendAfter("fcinit.BootstrapLogging", firecracker.Handler{
-		Name: "beanstack.WaitForSocket",
-		Fn: func(ctx context.Context, machine *firecracker.Machine) error {
-			deadline := time.Now().Add(time.Second * 5)
-			for time.Now().Before(deadline) {
-				_, err := os.Stat(path.Join(jailerBaseDir, "firecracker", name, "root", "firecracker.sock"))
-				if err == nil {
-					return nil
-				}
-				time.Sleep(time.Millisecond * 100)
-			}
-			return fmt.Errorf("timed out waiting for socket")
-		},
-	})
 
 	fmt.Printf("Copying firecracker binary to jailer directory\n")
 	err = m.Start(context.Background())
