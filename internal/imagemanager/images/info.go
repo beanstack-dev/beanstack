@@ -51,10 +51,5 @@ func MarkCompleted(artifactPath string, source Source) error {
 		return fmt.Errorf("renaming completed marker: %w", err)
 	}
 
-	err = os.Remove(tmpPath)
-	if err != nil {
-		return fmt.Errorf("removing temp file: %w", err)
-	}
-
 	return nil
 }
