@@ -1,7 +1,7 @@
 package config
 
 import (
-	"beanstack/internal/firecrackermanager/args"
+	"beanstack/internal/imagemanager/args"
 	"beanstack/internal/shared/confighelper"
 	"beanstack/internal/utils/files"
 	"fmt"
