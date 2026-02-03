@@ -2,12 +2,12 @@ package manager
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/files"
 	"beanstack/internal/utils/pointer"
 	"beanstack/oci/download"
 	"context"
 	"crypto/sha256"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
 	"path"
@@ -117,7 +117,7 @@ func (m *manager) prepareMicroVmDirectory(request ReconcileMicroVmRequest) error
 	}
 
 	kernelFileName := fmt.Sprintf("%x.kernel", sha256.Sum256([]byte(request.Kernel)))
-	err = copyFile(path.Join(m.kernelStorageDirectory, kernelFileName), path.Join(instanceStoragePath, "kernel"))
+	err = files.Copy(path.Join(m.kernelStorageDirectory, kernelFileName), path.Join(instanceStoragePath, "kernel"))
 	if err != nil {
 		return fmt.Errorf("copying kernel file: %w", err)
 	}
@@ -127,7 +127,7 @@ func (m *manager) prepareMicroVmDirectory(request ReconcileMicroVmRequest) error
 		return fmt.Errorf("parsing oci image ref: %w", err)
 	}
 	imageFileName := path.Join(m.convertedOciImageDirectory, imageRef.Hash(), "ext4.img")
-	err = copyFile(imageFileName, path.Join(instanceStoragePath, "rootfs.ext4"))
+	err = files.Copy(imageFileName, path.Join(instanceStoragePath, "rootfs.ext4"))
 	if err != nil {
 		return fmt.Errorf("copying image file: %w", err)
 	}
@@ -250,21 +250,4 @@ func resizeRootFS(path string, size string) error {
 		}
 	}
 	return nil
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	defer out.Close()
-
-	_, err = io.Copy(out, in)
-	return err
 }

@@ -7,7 +7,6 @@ import (
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/images"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -26,7 +25,6 @@ type Reconciler interface {
 
 type reconciler struct {
 	dbFactory           db.Factory
-	downloader          images.ImageDownloader
 	qemuManagerApi      string
 	microVmManagerApi   string
 	containerManagerApi string
@@ -35,7 +33,6 @@ type reconciler struct {
 
 func New(
 	dbFactory db.Factory,
-	downloader images.ImageDownloader,
 	qemuManagerApi string,
 	microVmManagerApi string,
 	containerManagerApi string,
@@ -43,7 +40,6 @@ func New(
 ) Reconciler {
 	return &reconciler{
 		dbFactory:           dbFactory,
-		downloader:          downloader,
 		qemuManagerApi:      qemuManagerApi,
 		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
