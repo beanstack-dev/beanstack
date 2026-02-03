@@ -38,6 +38,7 @@ func main() {
 	images.InitOci(config.C)
 	images.InitKernel(config.C)
 	images.InitRootFs(config.C)
+	images.InitQcow2(config.C)
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {

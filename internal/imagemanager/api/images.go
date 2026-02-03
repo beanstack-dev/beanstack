@@ -20,6 +20,7 @@ func (s *ImageServiceServer) EnsureOciImage(ctx context.Context, req *imagemanag
 	switch src := req.Source.(type) {
 	case *imagemanager.EnsureOciImageRequest_OciRef:
 		source = images.NewOciSource(src.OciRef)
+
 	default:
 		return nil, fmt.Errorf("unknown source type: %T", src)
 	}
@@ -41,8 +42,10 @@ func (s *ImageServiceServer) EnsureQcow2Image(ctx context.Context, req *imageman
 	switch src := req.Source.(type) {
 	case *imagemanager.EnsureQcow2ImageRequest_LocalPath:
 		source = images.NewLocalSource(src.LocalPath)
+
 	case *imagemanager.EnsureQcow2ImageRequest_Url:
 		source = images.NewRemoteSource(src.Url)
+
 	default:
 		return nil, fmt.Errorf("unknown source type: %T", src)
 	}
@@ -70,10 +73,13 @@ func (s *ImageServiceServer) EnsureMicroVmImage(ctx context.Context, req *imagem
 			return nil, fmt.Errorf("ensuring oci image exists: %w", err)
 		}
 		rootfsSource = images.NewOciSource(ociArtifact.Path)
+
 	case *imagemanager.EnsureMicroVmImageRequest_RootfsLocalPath:
 		rootfsSource = images.NewLocalSource(src.RootfsLocalPath)
+
 	case *imagemanager.EnsureMicroVmImageRequest_RootfsUrl:
 		rootfsSource = images.NewRemoteSource(src.RootfsUrl)
+
 	default:
 		return nil, fmt.Errorf("unknown rootfs source type: %T", src)
 	}
@@ -89,8 +95,10 @@ func (s *ImageServiceServer) EnsureMicroVmImage(ctx context.Context, req *imagem
 	switch src := req.KernelSource.(type) {
 	case *imagemanager.EnsureMicroVmImageRequest_KernelLocalPath:
 		kernelSource = images.NewLocalSource(src.KernelLocalPath)
+
 	case *imagemanager.EnsureMicroVmImageRequest_KernelUrl:
 		kernelSource = images.NewRemoteSource(src.KernelUrl)
+
 	default:
 		return nil, fmt.Errorf("unknown kernel source type: %T", src)
 	}

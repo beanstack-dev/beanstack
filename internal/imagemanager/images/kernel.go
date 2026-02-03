@@ -25,8 +25,8 @@ type KernelManager interface {
 
 var KernelManagerInstance KernelManager
 
-func InitKernel(c config.Config) KernelManager {
-	return &kernelManager{
+func InitKernel(c config.Config) {
+	KernelManagerInstance = &kernelManager{
 		storageDirectory: c.KernelStorageDirectory,
 	}
 }
