@@ -34,16 +34,30 @@ func RunHealthServer(path string) error {
 				logging.Logger.Errorf("failed to accept connection: %s", err)
 				continue
 			}
-			defer conn.Close()
 
-			msg := fmt.Sprintf("%s Health Check OK", StatusOK)
-			_, err = conn.Write([]byte(msg))
+			logging.Logger.Debugf("Received health check request")
+
+			err = handleConnection(conn)
 			if err != nil {
-				logging.Logger.Errorf("failed to write to connection: %s", err)
+				logging.Logger.Errorf("failed to handle connection: %s", err)
 				continue
 			}
+
+			logging.Logger.Debugf("Handled health check request")
 		}
 	}()
+
+	return nil
+}
+
+func handleConnection(conn net.Conn) error {
+	defer conn.Close()
+
+	msg := fmt.Sprintf("%s Health Check OK", StatusOK)
+	_, err := conn.Write([]byte(msg))
+	if err != nil {
+		return fmt.Errorf("failed to write to connection: %s", err)
+	}
 
 	return nil
 }

@@ -117,6 +117,14 @@ func callHealthEndpoint(endpoint string) HealthCheckResult {
 	}
 	defer conn.Close()
 
+	err = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+	if err != nil {
+		return HealthCheckResult{
+			Status: healthCheck.StatusUnknown,
+			Reason: err.Error(),
+		}
+	}
+
 	msg, err := io.ReadAll(conn)
 	if err != nil {
 		return HealthCheckResult{
