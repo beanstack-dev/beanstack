@@ -14,6 +14,7 @@ import (
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"gopkg.in/yaml.v3"
 )
 
 type ListCommandOutput struct {
@@ -45,7 +46,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 }
 
 func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
-	err := json.NewEncoder(writer).Encode(l)
+	err := yaml.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}

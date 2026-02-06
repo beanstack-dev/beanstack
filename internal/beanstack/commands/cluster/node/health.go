@@ -1,0 +1,118 @@
+package node
+
+import (
+	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"github.com/jedib0t/go-pretty/v6/table"
+	"github.com/urfave/cli/v3"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"gopkg.in/yaml.v3"
+)
+
+type HealthCommandOutput struct {
+	HealthStatus string                              `json:"healthStatus" yaml:"healthStatus"`
+	Services     map[string]HealthCommandServiceItem `json:"services" yaml:"services"`
+}
+
+type HealthCommandServiceItem struct {
+	Name   string `json:"name"`
+	Status string `json:"status"`
+}
+
+func (o HealthCommandOutput) FormatPlain(writer io.Writer) error {
+	tw := table.NewWriter()
+	tw.SetOutputMirror(writer)
+	tw.AppendHeader(table.Row{"Service", "Status"})
+	tw.AppendRow(table.Row{"node", o.HealthStatus})
+	for _, service := range o.Services {
+		tw.AppendRow(table.Row{service.Name, service.Status})
+	}
+	tw.Render()
+	return nil
+}
+
+func (l HealthCommandOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(l)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (l HealthCommandOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(l)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+var HealthCommandOptions struct {
+	NodeId string
+}
+
+func HealthCommand() *cli.Command {
+	return &cli.Command{
+		Name:    "health",
+		Usage:   "Get health information for a node",
+		Action:  healthCmd,
+		Suggest: true,
+		Arguments: []cli.Argument{
+			&cli.StringArg{
+				Name:        "node-id",
+				Destination: &HealthCommandOptions.NodeId,
+				UsageText:   "node id",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+			},
+		},
+		ArgsUsage: "<node-id>",
+	}
+}
+
+func healthCmd(ctx context.Context, _ *cli.Command) error {
+	if HealthCommandOptions.NodeId == "" {
+		return fmt.Errorf("node-id is required")
+	}
+
+	configManager := config.NewManager()
+	_, profile := configManager.GetCurrentProfile()
+
+	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	defer conn.Close()
+
+	client := northbound.NewClusterServiceClient(conn)
+
+	healthCheckResponse, err := client.NodeHealthCheck(ctx, &northbound.NodeHealthCheckRequest{
+		NodeId: HealthCommandOptions.NodeId,
+	})
+	if err != nil {
+		return fmt.Errorf("calling northbound node health check endpoint: %w", err)
+	}
+
+	healthOutput := HealthCommandOutput{
+		HealthStatus: healthCheckResponse.Status,
+		Services:     make(map[string]HealthCommandServiceItem),
+	}
+
+	for service, check := range healthCheckResponse.Services {
+		healthOutput.Services[service] = HealthCommandServiceItem{
+			Name:   service,
+			Status: check.Status,
+		}
+	}
+
+	output.WriteOutput(healthOutput)
+	return nil
+}

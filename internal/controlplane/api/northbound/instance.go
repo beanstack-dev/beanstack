@@ -9,12 +9,10 @@ import (
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
-	"net"
-	"net/url"
 	"strconv"
-	"strings"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -351,7 +349,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		port = agentResponse.GetPort()
 	}
 
-	terminalAddress, err := replacePort(node.GetAddress(), strconv.Itoa(int(port)))
+	terminalAddress, err := network.ReplacePort(node.GetAddress(), strconv.Itoa(int(port)))
 	if err != nil {
 		return nil, fmt.Errorf("replacing port in address: %w", err)
 	}
@@ -359,30 +357,4 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	return &northbound.OpenSerialConsoleResponse{
 		Address: terminalAddress,
 	}, nil
-}
-
-func replacePort(addr string, newPort string) (string, error) {
-	// Case 1: proper URL (tcp://, http://, unix://, …)
-	if strings.Contains(addr, "://") {
-		u, err := url.Parse(addr)
-		if err != nil {
-			return "", fmt.Errorf("parsing url: %w", err)
-		}
-
-		host := u.Hostname()
-		if host == "" {
-			return "", fmt.Errorf("url has no host")
-		}
-
-		u.Host = net.JoinHostPort(host, newPort)
-		return u.String(), nil
-	}
-
-	// Case 2: bare host:port
-	host, _, err := net.SplitHostPort(addr)
-	if err != nil {
-		return "", fmt.Errorf("parsing address: %w", err)
-	}
-
-	return net.JoinHostPort(host, newPort), nil
 }

@@ -19,6 +19,7 @@ const (
 	ClusterService_JoinWorkerNode_FullMethodName  = "/northbound.ClusterService/JoinWorkerNode"
 	ClusterService_ListWorkerNodes_FullMethodName = "/northbound.ClusterService/ListWorkerNodes"
 	ClusterService_ListNodePools_FullMethodName   = "/northbound.ClusterService/ListNodePools"
+	ClusterService_NodeHealthCheck_FullMethodName = "/northbound.ClusterService/NodeHealthCheck"
 )
 
 // ClusterServiceClient is the client API for ClusterService service.
@@ -28,6 +29,7 @@ type ClusterServiceClient interface {
 	JoinWorkerNode(ctx context.Context, in *JoinWorkerNodeRequest, opts ...grpc.CallOption) (*JoinWorkerNodeResponse, error)
 	ListWorkerNodes(ctx context.Context, in *ListWorkerNodesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListWorkerNodesResponse], error)
 	ListNodePools(ctx context.Context, in *ListNodePoolsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNodePoolsResponse], error)
+	NodeHealthCheck(ctx context.Context, in *NodeHealthCheckRequest, opts ...grpc.CallOption) (*NodeHealthCheckResponse, error)
 }
 
 type clusterServiceClient struct {
@@ -86,6 +88,16 @@ func (c *clusterServiceClient) ListNodePools(ctx context.Context, in *ListNodePo
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ClusterService_ListNodePoolsClient = grpc.ServerStreamingClient[ListNodePoolsResponse]
 
+func (c *clusterServiceClient) NodeHealthCheck(ctx context.Context, in *NodeHealthCheckRequest, opts ...grpc.CallOption) (*NodeHealthCheckResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NodeHealthCheckResponse)
+	err := c.cc.Invoke(ctx, ClusterService_NodeHealthCheck_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ClusterServiceServer is the server API for ClusterService service.
 // All implementations must embed UnimplementedClusterServiceServer
 // for forward compatibility.
@@ -93,6 +105,7 @@ type ClusterServiceServer interface {
 	JoinWorkerNode(context.Context, *JoinWorkerNodeRequest) (*JoinWorkerNodeResponse, error)
 	ListWorkerNodes(*ListWorkerNodesRequest, grpc.ServerStreamingServer[ListWorkerNodesResponse]) error
 	ListNodePools(*ListNodePoolsRequest, grpc.ServerStreamingServer[ListNodePoolsResponse]) error
+	NodeHealthCheck(context.Context, *NodeHealthCheckRequest) (*NodeHealthCheckResponse, error)
 	mustEmbedUnimplementedClusterServiceServer()
 }
 
@@ -111,6 +124,9 @@ func (UnimplementedClusterServiceServer) ListWorkerNodes(*ListWorkerNodesRequest
 }
 func (UnimplementedClusterServiceServer) ListNodePools(*ListNodePoolsRequest, grpc.ServerStreamingServer[ListNodePoolsResponse]) error {
 	return status.Error(codes.Unimplemented, "method ListNodePools not implemented")
+}
+func (UnimplementedClusterServiceServer) NodeHealthCheck(context.Context, *NodeHealthCheckRequest) (*NodeHealthCheckResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NodeHealthCheck not implemented")
 }
 func (UnimplementedClusterServiceServer) mustEmbedUnimplementedClusterServiceServer() {}
 func (UnimplementedClusterServiceServer) testEmbeddedByValue()                        {}
@@ -173,6 +189,24 @@ func _ClusterService_ListNodePools_Handler(srv interface{}, stream grpc.ServerSt
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ClusterService_ListNodePoolsServer = grpc.ServerStreamingServer[ListNodePoolsResponse]
 
+func _ClusterService_NodeHealthCheck_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NodeHealthCheckRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ClusterServiceServer).NodeHealthCheck(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ClusterService_NodeHealthCheck_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ClusterServiceServer).NodeHealthCheck(ctx, req.(*NodeHealthCheckRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ClusterService_ServiceDesc is the grpc.ServiceDesc for ClusterService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -183,6 +217,10 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "JoinWorkerNode",
 			Handler:    _ClusterService_JoinWorkerNode_Handler,
+		},
+		{
+			MethodName: "NodeHealthCheck",
+			Handler:    _ClusterService_NodeHealthCheck_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

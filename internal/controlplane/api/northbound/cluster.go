@@ -4,14 +4,19 @@ import (
 	agent "beanstack/api/agent/management"
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
+	"beanstack/internal/agent/api/health"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/utils/network"
 	"context"
+	"encoding/json"
 	"fmt"
+	"net/http"
 
 	"github.com/The127/ioc"
+	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -153,4 +158,58 @@ func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRe
 	}
 
 	return nil
+}
+
+func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbound.NodeHealthCheckRequest) (*northbound.NodeHealthCheckResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	nodeFilter := repositories.NewNodeFilter()
+	nodeId, err := uuid.Parse(req.NodeId)
+	if err != nil {
+		nodeFilter.WithMachineId(req.NodeId)
+	} else {
+		nodeFilter.WithId(nodeId)
+	}
+
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting node: %w", err)
+	}
+
+	address, err := network.ReplacePort(node.GetAddress(), "9091")
+	if err != nil {
+		return nil, fmt.Errorf("getting health endpoint: %w", err)
+	}
+
+	response, err := http.Get(fmt.Sprintf("http://%s/health", address))
+	if err != nil {
+		return nil, fmt.Errorf("making health check request: %w", err)
+	}
+	defer response.Body.Close()
+
+	var healthResponse health.HealthResponse
+	err = json.NewDecoder(response.Body).Decode(&healthResponse)
+	if err != nil {
+		return nil, fmt.Errorf("decoding health check response: %w", err)
+	}
+
+	services := make(map[string]*northbound.ServiceHealthResponse)
+
+	for service, check := range healthResponse.Services {
+		services[service] = &northbound.ServiceHealthResponse{
+			Status: string(check.Status),
+			Reason: check.Reason,
+		}
+	}
+
+	return &northbound.NodeHealthCheckResponse{
+		Status:   string(healthResponse.Status),
+		Services: services,
+	}, nil
 }

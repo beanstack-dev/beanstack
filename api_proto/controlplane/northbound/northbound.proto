@@ -13,6 +13,7 @@ service ClusterService {
   rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
   rpc ListWorkerNodes(ListWorkerNodesRequest) returns (stream ListWorkerNodesResponse);
   rpc ListNodePools(ListNodePoolsRequest) returns (stream ListNodePoolsResponse);
+  rpc NodeHealthCheck(NodeHealthCheckRequest) returns (NodeHealthCheckResponse);
 }
 
 message JoinWorkerNodeRequest {
@@ -42,6 +43,20 @@ message ListNodePoolsRequest {
 
 message ListNodePoolsResponse {
   string name = 1;
+}
+
+message NodeHealthCheckRequest {
+  string node_id = 1;
+}
+
+message NodeHealthCheckResponse {
+  string status = 1;
+  map<string, ServiceHealthResponse> services = 2;
+}
+
+message ServiceHealthResponse {
+  string status = 1;
+  string reason = 2;
 }
 
 service VolumeService {
