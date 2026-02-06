@@ -4,3 +4,4 @@ socketPath: unix:///run/beanstack/firecrackermanager/firecrackermanager.sock
 terminalServerExecutablePath: /usr/local/bin/beanstack-terminalserver
 microVmStorageDirectory: /var/lib/beanstack/microvm/instances
 jailerDirectory: /var/lib/beanstack/microvm/jailer
+healthSocketPath: /run/beanstack/firecrackermanager/health.sock

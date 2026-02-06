@@ -19,6 +19,7 @@ type Config struct {
 	InstanceRuntimeDirectory     string
 	OvmfFirmwarePath             string
 	OvmfVarsPath                 string
+	HealthSocketPath             string
 }
 
 var C Config
@@ -79,6 +80,10 @@ func setDefaults() error {
 
 	if C.QemuServerAgentApi == "" {
 		return fmt.Errorf("QemuServerAgentApi must be set")
+	}
+
+	if C.HealthSocketPath == "" {
+		return fmt.Errorf("HealthSocketPath must be set")
 	}
 
 	return nil

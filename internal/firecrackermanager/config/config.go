@@ -17,6 +17,7 @@ type Config struct {
 	TerminalServerExecutablePath string
 	MicroVmStorageDirectory      string
 	JailerDirectory              string
+	HealthSocketPath             string
 }
 
 var C Config
@@ -77,6 +78,10 @@ func setDefaults() error {
 		if err != nil {
 			return fmt.Errorf("failed to create jailer directory: %w", err)
 		}
+	}
+
+	if C.HealthSocketPath == "" {
+		return fmt.Errorf("HealthSocketPath must be set")
 	}
 
 	return nil

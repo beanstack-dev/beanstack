@@ -16,6 +16,7 @@ type Config struct {
 	KernelStorageDirectory string
 	RootFsStorageDirectory string
 	Qcow2StorageDirectory  string
+	HealthSocketPath       string
 }
 
 var C Config
@@ -82,6 +83,10 @@ func setDefaults() error {
 		if err != nil {
 			return fmt.Errorf("failed to create qcow2 storage directory: %w", err)
 		}
+	}
+
+	if C.HealthSocketPath == "" {
+		return fmt.Errorf("HealthSocketPath must be set")
 	}
 
 	return nil

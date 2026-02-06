@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/metadata/api"
 	"beanstack/internal/metadata/args"
 	"beanstack/internal/metadata/config"
+	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -33,6 +34,11 @@ func main() {
 	err = config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
+	}
+
+	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
 
 	api.StartMetadataServer(config.C.MetadataBaseAddress)

@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/imagemanager/args"
 	"beanstack/internal/imagemanager/config"
 	"beanstack/internal/imagemanager/images"
+	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
@@ -33,6 +34,11 @@ func main() {
 	err = config.Init()
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
+	}
+
+	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
 
 	images.InitOci(config.C)

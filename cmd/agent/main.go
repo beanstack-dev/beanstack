@@ -2,6 +2,7 @@ package main
 
 import (
 	"beanstack/internal/agent/api/container"
+	"beanstack/internal/agent/api/health"
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
 	"beanstack/internal/agent/api/microvm"
@@ -77,6 +78,8 @@ func main() {
 
 	dp := dc.BuildProvider()
 
+	health.StartHealthServer(config.C.Monitoring.Health)
+
 	mgmtListener, err := network.ListenerForUrl(config.C.Server.ManagementApi)
 	if err != nil {
 		logging.Logger.Panicf("failed to create listener: %s", err)
@@ -137,8 +140,8 @@ func main() {
 		logging.Logger.Panicf("failed to start micro vm grpc server: %s", err)
 	}
 
-	if config.C.Metrics.Address != "" {
-		metrics.StartMetricsServer(config.C.Metrics.Address)
+	if config.C.Monitoring.Metrics != "" {
+		metrics.StartMetricsServer(config.C.Monitoring.Metrics)
 	}
 
 	logging.Logger.Info("ready")

@@ -21,6 +21,7 @@ type Config struct {
 	MetadataDestinationAddressBase net.IP
 	MetadataMacAddress             HardwareAddr
 	MetadataIpv4Address            net.IP
+	HealthSocketPath               string
 }
 
 type HardwareAddr net.HardwareAddr
@@ -73,6 +74,10 @@ func setDefaults() error {
 
 	if C.MetadataMacAddress == nil {
 		return fmt.Errorf("MetadataMacAddress must be set")
+	}
+
+	if C.MetadataIpv4Address == nil {
+		return fmt.Errorf("MetadataIpv4Address must be set")
 	}
 
 	return nil

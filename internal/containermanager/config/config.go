@@ -17,6 +17,7 @@ type Config struct {
 	OciRuntimeStorageDirectory   string
 	TerminalServerExecutablePath string
 	TerminalServerAgentApi       string
+	HealthSocketPath             string
 }
 
 var C Config
@@ -69,6 +70,10 @@ func setDefaults() error {
 
 	if C.TerminalServerAgentApi == "" {
 		return fmt.Errorf("TerminalServerAgentApi must be set")
+	}
+
+	if C.HealthSocketPath == "" {
+		return fmt.Errorf("HealthSocketPath must be set")
 	}
 
 	return nil

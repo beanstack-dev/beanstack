@@ -12,6 +12,7 @@ import (
 type Config struct {
 	MetadataBaseAddress net.IP
 	AgentMetadataSocket string
+	HealthSocketPath    string
 }
 
 var C Config
@@ -35,6 +36,10 @@ func setDefaults() error {
 
 	if C.AgentMetadataSocket == "" {
 		return fmt.Errorf("AgentMetadataSocket must be set")
+	}
+
+	if C.HealthSocketPath == "" {
+		return fmt.Errorf("HealthSocketPath must be set")
 	}
 
 	return nil

@@ -11,4 +11,4 @@ db:
     address: "http://:4001"
 
 metrics:
-  address: "0.0.0.0:9091"
+  address: "0.0.0.0:9092"
