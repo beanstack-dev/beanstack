@@ -33,8 +33,8 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	networkId := values[idx.Next()].(string)
 	instanceId := values[idx.Next()].(string)
+	networkId := values[idx.Next()].(string)
 	macAddress := values[idx.Next()].(string)
 
 	networkVni, err := values[idx.Next()].(json.Number).Int64()

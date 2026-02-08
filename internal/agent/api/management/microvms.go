@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
@@ -80,6 +81,8 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
+
+		logging.Logger.Infof("Created network adapter %s for network %d", adapterName, vni)
 	}
 
 	microVm := repositories.NewMicroVm(
