@@ -42,7 +42,7 @@ func (km *kernelManager) EnsureExists(ctx context.Context, ref *KernelRef) (*Ker
 
 	res, err, _ := km.sf.Do(artifactDirectory, func() (any, error) {
 		result := &KernelArtifact{
-			Path: artifactDirectory,
+			Path: path.Join(artifactDirectory, "kernel"),
 		}
 
 		isCompleted, err := IsCompleted(artifactDirectory)

@@ -122,7 +122,7 @@ func (m *manager) prepareMicroVmDirectory(request ReconcileMicroVmRequest) error
 
 	err = files.Copy(request.Kernel, path.Join(instanceStoragePath, "kernel"))
 	if err != nil {
-		return fmt.Errorf("copying kernel file: %w", err)
+		return fmt.Errorf("copying kernel file %q: %w", request.Kernel, err)
 	}
 
 	err = files.Copy(request.Image, path.Join(instanceStoragePath, "rootfs.ext4"))
