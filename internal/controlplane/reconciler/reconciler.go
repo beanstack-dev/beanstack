@@ -274,6 +274,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 				DiskBytes: instance.GetDiskBytes(),
 			},
 			ReadonlyDisk: instance.GetReadonlyDisk(),
+			Networks:     networkInfos,
 			Kernel:       microVmDetails.Kernel,
 		}
 
