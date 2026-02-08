@@ -83,7 +83,7 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 		}
 
 		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
-		networkAdapter := repositories.NewNetworkAdapter(vmId, network.GetId(), adapterName, networkInfo.GetMacAddress())
+		networkAdapter := repositories.NewVmNetworkAdapter(vmId, network.GetId(), adapterName, networkInfo.GetMacAddress())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())

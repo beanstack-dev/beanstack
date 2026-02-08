@@ -12,6 +12,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"math/rand"
+	"net"
 	"os"
 
 	"github.com/dustin/go-humanize"
@@ -223,7 +225,22 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
+	macAddress := net.HardwareAddr{
+		(byte(rand.Int31n(256)) & ^byte(0b1)) | byte(0b10),
+		byte(rand.Int31n(256)),
+		byte(rand.Int31n(256)),
+		byte(rand.Int31n(256)),
+		byte(rand.Int31n(256)),
+		byte(rand.Int31n(256)),
+	}
+
 	var networks []*northbound.NetworkInfo
+	for _, n := range spec.Networks {
+		networks = append(networks, &northbound.NetworkInfo{
+			NetworkIdentifier: n.Id,
+			MacAddress:        macAddress.String(),
+		})
+	}
 
 	createInstanceRequest := &northbound.CreateInstanceRequest{
 		Id:   pointer.DerefOrZero(spec.Id),

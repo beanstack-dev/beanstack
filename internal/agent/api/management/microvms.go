@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/random"
 	"context"
 	"fmt"
 
@@ -38,7 +39,7 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 	}
 
 	if microVm == nil {
-		err := s.createMicrVm(ctx, dbContext, req)
+		err := s.createMicroVm(ctx, dbContext, req)
 		if err != nil {
 			return nil, fmt.Errorf("creating microvm: %w", err)
 		}
@@ -57,8 +58,29 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 	return &proto.ReconcileMicroVmResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) createMicrVm(ctx context.Context, dbContext db.Context, req *proto.ReconcileMicroVmRequest) error {
+func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.Context, req *proto.ReconcileMicroVmRequest) error {
 	microVmId := uuid.MustParse(req.GetMicroVmId())
+
+	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+
+	for _, networkInfo := range req.GetNetworks() {
+		vni := int(networkInfo.GetVni())
+		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithVni(vni))
+		if err != nil {
+			return fmt.Errorf("getting network %d from database: %w", vni, err)
+		}
+
+		if network == nil {
+			network = repositories.NewNetwork(vni, fmt.Sprintf("br%d", vni), fmt.Sprintf("vxlan%d", vni))
+			dbContext.Networks().Insert(network)
+		}
+
+		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
+		networkAdapter := repositories.NewMicroVmNetworkAdapter(microVmId, network.GetId(), adapterName, networkInfo.GetMacAddress())
+		dbContext.NetworkAdapters().Insert(networkAdapter)
+
+		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
+	}
 
 	microVm := repositories.NewMicroVm(
 		microVmId,
@@ -68,6 +90,7 @@ func (s *MicroVmServiceServer) createMicrVm(ctx context.Context, dbContext db.Co
 		req.GetReadonlyDisk(),
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
+		networkAdapterIds,
 		req.GetKernel(),
 		types.MicroVmStateRunning,
 	)

@@ -68,7 +68,8 @@ message ReconcileMicroVmRequest {
   ImageInfo image_info = 3;
   MachineSpec machine_spec = 4;
   bool readonly_disk = 5;
-  string kernel = 6;
+  repeated VmNetworkInfo networks = 6;
+  string kernel = 7;
 }
 
 message ReconcileMicroVmResponse {

@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path"
@@ -16,11 +17,17 @@ import (
 )
 
 type ReconcileMicroVmRequest struct {
-	Id             uuid.UUID
-	Kernel         string
-	Image          string
-	DiskBytes      uint64
-	ReadonlyRootfs bool
+	Id              uuid.UUID
+	Kernel          string
+	Image           string
+	DiskBytes       uint64
+	ReadonlyRootfs  bool
+	NetworkAdapters []ReconcileMicroVmRequestNetworkAdapter
+}
+
+type ReconcileMicroVmRequestNetworkAdapter struct {
+	MacAddress       net.HardwareAddr
+	TapInterfaceName string
 }
 
 func (m *manager) ScheduleMicroVm(request ReconcileMicroVmRequest) error {
@@ -161,6 +168,16 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 
 	_ = os.RemoveAll(path.Join(m.jailerDirectory, "firecracker", request.Id.String()))
 
+	networkInterfaces := make([]firecracker.NetworkInterface, 0, len(request.NetworkAdapters))
+	for _, adapter := range request.NetworkAdapters {
+		networkInterfaces = append(networkInterfaces, firecracker.NetworkInterface{
+			StaticConfiguration: &firecracker.StaticNetworkConfiguration{
+				MacAddress:  adapter.MacAddress.String(),
+				HostDevName: adapter.TapInterfaceName,
+			},
+		})
+	}
+
 	cfg := firecracker.Config{
 		SocketPath:      "firecracker.sock",
 		KernelImagePath: path.Join(instanceStoragePath, "kernel"),
@@ -173,6 +190,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 				IsReadOnly:   pointer.To(request.ReadonlyRootfs),
 			},
 		},
+		NetworkInterfaces: networkInterfaces,
 		MachineCfg: models.MachineConfiguration{
 			VcpuCount:       &vcpu,
 			MemSizeMib:      &mem,

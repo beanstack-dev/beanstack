@@ -29,6 +29,8 @@ type MicroVm struct {
 	imageUrl  string
 	imageHash string
 
+	networkOrder []uuid.UUID
+
 	kernel string
 
 	state types.MicroVmState
@@ -42,6 +44,7 @@ func NewMicroVm(
 	readonlyDisk bool,
 	imageUrl string,
 	imageHash string,
+	networkOrder []uuid.UUID,
 	kernel string,
 	state types.MicroVmState,
 ) *MicroVm {
@@ -54,6 +57,7 @@ func NewMicroVm(
 		readonlyDisk: readonlyDisk,
 		imageUrl:     imageUrl,
 		imageHash:    imageHash,
+		networkOrder: networkOrder,
 		kernel:       kernel,
 		state:        state,
 	}
@@ -66,6 +70,7 @@ func NewMicroVmFromDB(
 	readonlyDisk bool,
 	imageUrl string,
 	imageHash string,
+	networkOrder []uuid.UUID,
 	kernel string,
 	state types.MicroVmState,
 	base Base,
@@ -79,6 +84,7 @@ func NewMicroVmFromDB(
 		readonlyDisk: readonlyDisk,
 		imageUrl:     imageUrl,
 		imageHash:    imageHash,
+		networkOrder: networkOrder,
 		kernel:       kernel,
 		state:        state,
 	}
@@ -106,6 +112,10 @@ func (v *MicroVm) GetImageUrl() string {
 
 func (v *MicroVm) GetImageHash() string {
 	return v.imageHash
+}
+
+func (v *MicroVm) GetNetworkOrder() []uuid.UUID {
+	return v.networkOrder
 }
 
 func (v *MicroVm) GetKernel() string {

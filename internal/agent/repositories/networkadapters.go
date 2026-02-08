@@ -11,14 +11,15 @@ import (
 type NetworkAdapter struct {
 	Base
 
-	vmId      uuid.UUID
+	vmId      *uuid.UUID
+	microVmId *uuid.UUID
 	networkId uuid.UUID
 
 	adapterName string
 	macAddress  string
 }
 
-func NewNetworkAdapter(
+func NewVmNetworkAdapter(
 	vmId uuid.UUID,
 	networkId uuid.UUID,
 	adapterName string,
@@ -26,7 +27,22 @@ func NewNetworkAdapter(
 ) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:        NewBase(),
-		vmId:        vmId,
+		vmId:        &vmId,
+		networkId:   networkId,
+		adapterName: adapterName,
+		macAddress:  macAddress,
+	}
+}
+
+func NewMicroVmNetworkAdapter(
+	microVmId uuid.UUID,
+	networkId uuid.UUID,
+	adapterName string,
+	macAddress string,
+) *NetworkAdapter {
+	return &NetworkAdapter{
+		Base:        NewBase(),
+		microVmId:   &microVmId,
 		networkId:   networkId,
 		adapterName: adapterName,
 		macAddress:  macAddress,
@@ -34,7 +50,8 @@ func NewNetworkAdapter(
 }
 
 func NewNetworkAdapterFromDB(
-	vmId uuid.UUID,
+	vmId *uuid.UUID,
+	microVmId *uuid.UUID,
 	networkId uuid.UUID,
 	adapterName string,
 	macAddress string,
@@ -43,14 +60,19 @@ func NewNetworkAdapterFromDB(
 	return &NetworkAdapter{
 		Base:        base,
 		vmId:        vmId,
+		microVmId:   microVmId,
 		networkId:   networkId,
 		adapterName: adapterName,
 		macAddress:  macAddress,
 	}
 }
 
-func (a *NetworkAdapter) GetVmId() uuid.UUID {
+func (a *NetworkAdapter) GetVmId() *uuid.UUID {
 	return a.vmId
+}
+
+func (a *NetworkAdapter) GetMicroVmId() *uuid.UUID {
+	return a.microVmId
 }
 
 func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
@@ -68,6 +90,7 @@ func (a *NetworkAdapter) GetMacAddress() string {
 type NetworkAdapterFilter struct {
 	id          *uuid.UUID
 	vmId        *uuid.UUID
+	microVmId   *uuid.UUID
 	networkId   *uuid.UUID
 	adapterName *string
 }
@@ -107,6 +130,20 @@ func (f *NetworkAdapterFilter) HasVmId() bool {
 
 func (f *NetworkAdapterFilter) GetVmId() uuid.UUID {
 	return pointer.DerefOrZero(f.vmId)
+}
+
+func (f *NetworkAdapterFilter) WithMicroVmId(microVmId uuid.UUID) *NetworkAdapterFilter {
+	result := f.clone()
+	result.microVmId = &microVmId
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasMicroVmId() bool {
+	return f.microVmId != nil
+}
+
+func (f *NetworkAdapterFilter) GetMicroVmId() uuid.UUID {
+	return pointer.DerefOrZero(f.microVmId)
 }
 
 func (f *NetworkAdapterFilter) WithNetworkId(networkId uuid.UUID) *NetworkAdapterFilter {

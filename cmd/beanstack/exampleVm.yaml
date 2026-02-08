@@ -14,6 +14,9 @@ image:
   url: "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2"
   hash: "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
 
+networks:
+  - id: "02965801-f548-40dd-b1f6-393f34b73eef"
+
 vm:
   cloudInit:
     metadata: |

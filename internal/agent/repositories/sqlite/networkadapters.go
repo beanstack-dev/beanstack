@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/pointer"
 	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
@@ -17,7 +18,9 @@ import (
 type networkAdapter struct {
 	sqliteBase
 
-	vmId      string
+	vmId      *string
+	microVmId *string
+
 	networkId string
 
 	adapterName string
@@ -29,6 +32,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 		&a.id,
 		&a.version,
 		&a.vmId,
+		&a.microVmId,
 		&a.networkId,
 		&a.adapterName,
 		&a.macAddress,
@@ -41,9 +45,20 @@ func (a *networkAdapter) scan(row scan.Row) error {
 }
 
 func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
+	var vmId *string
+	if a.GetVmId() != nil {
+		vmId = pointer.To(a.GetVmId().String())
+	}
+
+	var microVmId *string
+	if a.GetMicroVmId() != nil {
+		microVmId = pointer.To(a.GetMicroVmId().String())
+	}
+
 	return &networkAdapter{
 		sqliteBase:  mapBase(a.Base),
-		vmId:        a.GetVmId().String(),
+		vmId:        vmId,
+		microVmId:   microVmId,
 		networkId:   a.GetNetworkId().String(),
 		adapterName: a.GetAdapterName(),
 		macAddress:  a.GetMacAddress(),
@@ -51,8 +66,19 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 }
 
 func (a *networkAdapter) Map() *repositories.NetworkAdapter {
+	var vmId *uuid.UUID
+	if a.vmId != nil {
+		vmId = pointer.To(uuid.MustParse(*a.vmId))
+	}
+
+	var microVmId *uuid.UUID
+	if a.microVmId != nil {
+		microVmId = pointer.To(uuid.MustParse(*a.microVmId))
+	}
+
 	return repositories.NewNetworkAdapterFromDB(
-		uuid.MustParse(a.vmId),
+		vmId,
+		microVmId,
 		uuid.MustParse(a.networkId),
 		a.adapterName,
 		a.macAddress,
@@ -79,6 +105,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"id",
 		"version",
 		"vm_id",
+		"microvm_id",
 		"network_id",
 		"adapter_name",
 		"mac_address",
@@ -90,6 +117,10 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 
 	if filter.HasVmId() {
 		s.Where(s.Equal("vm_id", filter.GetVmId()))
+	}
+
+	if filter.HasMicroVmId() {
+		s.Where(s.Equal("microvm_id", filter.GetMicroVmId()))
 	}
 
 	if filter.HasNetworkId() {
@@ -154,6 +185,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		"id",
 		"version",
 		"vm_id",
+		"microvm_id",
 		"network_id",
 		"adapter_name",
 		"mac_address",
@@ -162,6 +194,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		mapped.id,
 		1,
 		mapped.vmId,
+		mapped.microVmId,
 		mapped.networkId,
 		mapped.adapterName,
 		mapped.macAddress,

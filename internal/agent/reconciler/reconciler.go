@@ -96,6 +96,49 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 
 	logging.Logger.Infof("Finished preparing microvm kernel and rootfs")
 
+	networkAdapters := make([]*firecrackermanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
+
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
+	for _, adapterId := range microVm.GetNetworkOrder() {
+		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
+		if err != nil {
+			return fmt.Errorf("getting network adapter %s from db: %w", adapterId, err)
+		}
+
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
+		}
+
+		networkAdapters = append(networkAdapters, &firecrackermanager.NetworkAdapterInfo{
+			AdapterName: adapter.GetAdapterName(),
+			MacAddress:  adapter.GetMacAddress(),
+		})
+
+		logging.Logger.Infof("Calling network manager to configure network %d", network.GetVni())
+		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+			Vni: uint32(network.GetVni()),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
+		}
+
+		logging.Logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+			Vni:  uint32(network.GetVni()),
+			Name: adapter.GetAdapterName(),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+		}
+	}
+
 	// call microVm manager
 	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -260,13 +303,6 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 
 	logging.Logger.Infof("Finished downloading image")
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
-	}
-
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
-
 	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
 	if err != nil {
 		return fmt.Errorf("querying volumes: %w", err)
@@ -282,6 +318,13 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 	}
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
+
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
 	for _, adapterId := range vm.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)

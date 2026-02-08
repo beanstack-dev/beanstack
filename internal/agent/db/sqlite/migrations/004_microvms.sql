@@ -14,6 +14,8 @@ create table microvms
     image_url text not null,
     image_hash text not null,
 
+    network_order text not null,
+
     kernel text not null,
 
     state text not null

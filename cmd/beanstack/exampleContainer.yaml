@@ -12,6 +12,9 @@ scheduling:
 image:
   url: "alpine"
 
+networks:
+  - id: "02965801-f548-40dd-b1f6-393f34b73eef"
+
 container:
   process:
     args: ["/bin/sh", "-i"]

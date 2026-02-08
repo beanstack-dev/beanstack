@@ -85,6 +85,10 @@ func (r RootFs) Merge(other RootFs) RootFs {
 	return r
 }
 
+type Network struct {
+	Id string `yaml:"id"`
+}
+
 type InstanceSpec struct {
 	Id   *string      `yaml:"id,omitempty"`
 	Name *string      `yaml:"name,omitempty"`
@@ -95,6 +99,8 @@ type InstanceSpec struct {
 
 	Resources Resources `yaml:"resources"`
 	RootFs    RootFs    `yaml:"rootfs"`
+
+	Networks []Network `yaml:"networks"`
 
 	VmDetails        *VmSpec        `yaml:"vm,omitempty"`
 	MicroVmDetails   *MicroVmSpec   `yaml:"microvm,omitempty"`
@@ -119,6 +125,10 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 
 	i.Resources = i.Resources.Merge(other.Resources)
 	i.RootFs = i.RootFs.Merge(other.RootFs)
+
+	if other.Networks != nil {
+		i.Networks = other.Networks
+	}
 
 	switch i.Kind {
 	case InstanceKindVM:

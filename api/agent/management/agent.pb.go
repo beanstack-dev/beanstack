@@ -437,7 +437,8 @@ type ReconcileMicroVmRequest struct {
 	ImageInfo     *types.ImageInfo       `protobuf:"bytes,3,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,4,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk  bool                   `protobuf:"varint,5,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
-	Kernel        string                 `protobuf:"bytes,6,opt,name=kernel,proto3" json:"kernel,omitempty"`
+	Networks      []*VmNetworkInfo       `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
+	Kernel        string                 `protobuf:"bytes,7,opt,name=kernel,proto3" json:"kernel,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -505,6 +506,13 @@ func (x *ReconcileMicroVmRequest) GetReadonlyDisk() bool {
 		return x.ReadonlyDisk
 	}
 	return false
+}
+
+func (x *ReconcileMicroVmRequest) GetNetworks() []*VmNetworkInfo {
+	if x != nil {
+		return x.Networks
+	}
+	return nil
 }
 
 func (x *ReconcileMicroVmRequest) GetKernel() string {
@@ -919,7 +927,7 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\aprocess\x18\n" +
 	" \x01(\v2\x11.ContainerProcessR\aprocess\x12\"\n" +
 	"\x04user\x18\v \x01(\v2\x0e.ContainerUserR\x04user\"\x1c\n" +
-	"\x1aReconcileContainerResponse\"\xfd\x01\n" +
+	"\x1aReconcileContainerResponse\"\xaf\x02\n" +
 	"\x17ReconcileMicroVmRequest\x12)\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x13.agent.MicroVmStateR\x05state\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x02 \x01(\tR\tmicroVmId\x12)\n" +
@@ -927,8 +935,9 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"image_info\x18\x03 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
 	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
-	"\rreadonly_disk\x18\x05 \x01(\bR\freadonlyDisk\x12\x16\n" +
-	"\x06kernel\x18\x06 \x01(\tR\x06kernel\"\x1a\n" +
+	"\rreadonly_disk\x18\x05 \x01(\bR\freadonlyDisk\x120\n" +
+	"\bnetworks\x18\x06 \x03(\v2\x14.agent.VmNetworkInfoR\bnetworks\x12\x16\n" +
+	"\x06kernel\x18\a \x01(\tR\x06kernel\"\x1a\n" +
 	"\x18ReconcileMicroVmResponse\"\xe0\x02\n" +
 	"\x12ReconcileVmRequest\x12$\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x0e.agent.VmStateR\x05state\x12\x13\n" +
@@ -1029,31 +1038,32 @@ var file_agent_management_agent_proto_depIdxs = []int32{
 	1,  // 7: agent.ReconcileMicroVmRequest.state:type_name -> agent.MicroVmState
 	19, // 8: agent.ReconcileMicroVmRequest.image_info:type_name -> ImageInfo
 	15, // 9: agent.ReconcileMicroVmRequest.machine_spec:type_name -> MachineSpec
-	2,  // 10: agent.ReconcileVmRequest.state:type_name -> agent.VmState
-	19, // 11: agent.ReconcileVmRequest.image_info:type_name -> ImageInfo
-	15, // 12: agent.ReconcileVmRequest.machine_spec:type_name -> MachineSpec
-	11, // 13: agent.ReconcileVmRequest.networks:type_name -> agent.VmNetworkInfo
-	12, // 14: agent.ReconcileVmRequest.volumes:type_name -> agent.VmVolumeInfo
-	20, // 15: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
-	3,  // 16: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	5,  // 17: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
-	13, // 18: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	7,  // 19: agent.MicroVmService.ReconcileMicroVm:input_type -> agent.ReconcileMicroVmRequest
-	13, // 20: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	9,  // 21: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
-	13, // 22: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	4,  // 23: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	6,  // 24: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
-	14, // 25: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	8,  // 26: agent.MicroVmService.ReconcileMicroVm:output_type -> agent.ReconcileMicroVmResponse
-	14, // 27: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	10, // 28: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
-	14, // 29: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	23, // [23:30] is the sub-list for method output_type
-	16, // [16:23] is the sub-list for method input_type
-	16, // [16:16] is the sub-list for extension type_name
-	16, // [16:16] is the sub-list for extension extendee
-	0,  // [0:16] is the sub-list for field type_name
+	11, // 10: agent.ReconcileMicroVmRequest.networks:type_name -> agent.VmNetworkInfo
+	2,  // 11: agent.ReconcileVmRequest.state:type_name -> agent.VmState
+	19, // 12: agent.ReconcileVmRequest.image_info:type_name -> ImageInfo
+	15, // 13: agent.ReconcileVmRequest.machine_spec:type_name -> MachineSpec
+	11, // 14: agent.ReconcileVmRequest.networks:type_name -> agent.VmNetworkInfo
+	12, // 15: agent.ReconcileVmRequest.volumes:type_name -> agent.VmVolumeInfo
+	20, // 16: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
+	3,  // 17: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
+	5,  // 18: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
+	13, // 19: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	7,  // 20: agent.MicroVmService.ReconcileMicroVm:input_type -> agent.ReconcileMicroVmRequest
+	13, // 21: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	9,  // 22: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
+	13, // 23: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	4,  // 24: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	6,  // 25: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
+	14, // 26: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	8,  // 27: agent.MicroVmService.ReconcileMicroVm:output_type -> agent.ReconcileMicroVmResponse
+	14, // 28: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	10, // 29: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
+	14, // 30: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	24, // [24:31] is the sub-list for method output_type
+	17, // [17:24] is the sub-list for method input_type
+	17, // [17:17] is the sub-list for extension type_name
+	17, // [17:17] is the sub-list for extension extendee
+	0,  // [0:17] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_agent_proto_init() }

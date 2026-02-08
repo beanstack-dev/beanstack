@@ -43,7 +43,7 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, fmt.Errorf("getting ")
 	}
 
-	vm, err := dbContext.Vms().First(ctx, repositories.NewVmFilter().WithId(networkAdapter.GetVmId()))
+	vm, err := dbContext.Vms().First(ctx, repositories.NewVmFilter().WithId(*networkAdapter.GetVmId()))
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}

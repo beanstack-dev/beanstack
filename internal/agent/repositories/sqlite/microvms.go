@@ -10,6 +10,7 @@ import (
 	"database/sql"
 	"errors"
 	"fmt"
+	"strings"
 
 	"github.com/google/uuid"
 	"github.com/huandu/go-sqlbuilder"
@@ -27,6 +28,8 @@ type microVm struct {
 	imageUrl  string
 	imageHash string
 
+	networkOrder string
+
 	kernel string
 
 	state string
@@ -42,6 +45,7 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.readonlyDisk,
 		&m.imageUrl,
 		&m.imageHash,
+		&m.networkOrder,
 		&m.kernel,
 		&m.state,
 	)
@@ -54,6 +58,13 @@ func (m *microVm) scan(row scan.Row) error {
 }
 
 func mapMicroVm(m *repositories.MicroVm) *microVm {
+	networkOrderIds := make([]string, 0, len(m.GetNetworkOrder()))
+	for _, id := range m.GetNetworkOrder() {
+		networkOrderIds = append(networkOrderIds, id.String())
+	}
+
+	networkOrder := strings.Join(networkOrderIds, ",")
+
 	return &microVm{
 		sqliteBase:   mapBase(m.Base),
 		cpuCount:     m.GetCpuCount(),
@@ -62,11 +73,23 @@ func mapMicroVm(m *repositories.MicroVm) *microVm {
 		readonlyDisk: m.GetReadonlyDisk(),
 		imageUrl:     m.GetImageUrl(),
 		imageHash:    m.GetImageHash(),
+		networkOrder: networkOrder,
 		kernel:       m.GetKernel(),
 	}
 }
 
 func (m *microVm) Map() *repositories.MicroVm {
+	networkOrderParts := strings.Split(m.networkOrder, ",")
+
+	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
+	for _, part := range networkOrderParts {
+		if part == "" {
+			continue
+		}
+
+		networkOrder = append(networkOrder, uuid.MustParse(part))
+	}
+
 	return repositories.NewMicroVmFromDB(
 		m.cpuCount,
 		m.ramBytes,
@@ -74,6 +97,7 @@ func (m *microVm) Map() *repositories.MicroVm {
 		m.readonlyDisk,
 		m.imageUrl,
 		m.imageHash,
+		networkOrder,
 		m.kernel,
 		types.MicroVmState(m.state),
 		m.MapBase(),
@@ -104,6 +128,7 @@ func (r *MicroVmRepository) selectQuery(filter *repositories.MicroVmFilter) *sql
 		"readonly_disk",
 		"image_url",
 		"image_hash",
+		"network_order",
 		"kernel",
 		"state",
 	).From("microvms")
@@ -198,6 +223,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		"readonly_disk",
 		"image_url",
 		"image_hash",
+		"network_order",
 		"kernel",
 		"state",
 	)
@@ -210,6 +236,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		mapped.readonlyDisk,
 		mapped.imageUrl,
 		mapped.imageHash,
+		mapped.networkOrder,
 		mapped.kernel,
 		mapped.state,
 	)

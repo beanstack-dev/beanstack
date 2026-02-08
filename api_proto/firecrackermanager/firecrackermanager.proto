@@ -15,6 +15,12 @@ message ReconcileMicroVmRequest {
   string image = 3;
   bool readonly_rootfs = 4;
   string state = 5;
+  repeated NetworkAdapterInfo networks = 6;
+}
+
+message NetworkAdapterInfo {
+  string adapter_name = 1;
+  string mac_address = 2;
 }
 
 message ReconcileMicroVmResponse {
