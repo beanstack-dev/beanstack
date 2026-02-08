@@ -61,7 +61,7 @@ func (m *manager) startReconciliation(request ReconcileMicroVmRequest) {
 
 		err := m.runReconciliation(ctx, request)
 		if err != nil {
-			fmt.Printf("reonciliation failed: %v", err)
+			logging.Logger.Errorf("reonciliation failed: %v", err)
 		}
 
 		// check if there is another reconciliation queued for the same instance and run it
@@ -162,6 +162,8 @@ func bytesToSizeString(b uint64) string {
 }
 
 func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
+	logging.Logger.Debugf("Creating microvm: %v", request.Id)
+
 	instanceStoragePath := path.Join(m.microVmStorageDirectory, request.Id.String())
 	vcpu := int64(2)
 	mem := int64(2048)
