@@ -10,7 +10,7 @@ ExecStartPre=!/bin/sh -c 'sysctl -w net.ipv6.conf.vnet.addr_gen_mode=1'
 ExecStartPre=!/bin/sh -c 'ip link set dev lo up'
 ExecStartPre=!/bin/sh -c 'ip link set dev vnet up'
 ExecStartPre=!/bin/sh -c 'ip addr add fd00:6265:616e::/48 dev lo'
-ExecStartPre=!/bin/sh -c 'ip route add fd00:6672:6f67::/96 dev vnet'
+ExecStartPre=!/bin/sh -c 'ip -6 route add default dev vnet'
 ExecStartPre=!/bin/sh -c 'ip route add local fd00:6265:616e::/48 dev vnet'
 ExecStart=/usr/local/bin/beanstack-metadata --environment=DEVELOPMENT
 Restart=on-failure
