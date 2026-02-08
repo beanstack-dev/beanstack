@@ -181,7 +181,9 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 	}
 
 	cfg := firecracker.Config{
-		SocketPath:      "firecracker.sock",
+		SocketPath:      path.Join(instanceStoragePath, "firecracker.sock"),
+		LogLevel:        "Debug",
+		LogPath:         path.Join(instanceStoragePath, "firecracker.log"),
 		KernelImagePath: path.Join(instanceStoragePath, "kernel"),
 		KernelArgs:      "console=ttyS0 reboot=k panic=1 pci=off root=/dev/vda init=/bin/sh",
 		Drives: []models.Drive{
@@ -199,7 +201,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 			Smt:             pointer.To(false),
 			TrackDirtyPages: pointer.To(false),
 		},
-		JailerCfg: &firecracker.JailerConfig{
+		/*JailerCfg: &firecracker.JailerConfig{
 			ID:             request.Id.String(),
 			JailerBinary:   "/usr/local/bin/jailer",
 			ChrootBaseDir:  path.Join(m.jailerDirectory),
@@ -213,7 +215,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 			Stdin:          os.Stdin,
 			ExecFile:       "/usr/local/bin/firecracker",
 			CgroupVersion:  "2",
-		},
+		},*/
 	}
 
 	fmt.Printf("Starting microvm with config %+v\n", cfg)

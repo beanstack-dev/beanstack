@@ -318,7 +318,7 @@ func createTap(name string) (retErr error) {
 		return fmt.Errorf("creating ifreq for %s: %w", name, err)
 	}
 
-	ifr.SetUint16(unix.IFF_TAP | unix.IFF_MULTI_QUEUE | unix.IFF_NO_PI | unix.IFF_VNET_HDR)
+	ifr.SetUint16(unix.IFF_TAP | unix.IFF_NO_PI | unix.IFF_VNET_HDR)
 
 	err = unix.IoctlIfreq(int(fd.Fd()), unix.TUNSETIFF, ifr)
 	if err != nil {
