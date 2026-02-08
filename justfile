@@ -45,6 +45,7 @@ install-dev: install
 start-dev:
     podman compose up -d
     sleep 2
+    sudo rm -rf /sys/fs/bpf/beanstack
     sudo systemctl start beanstack.target
     sleep 2
     beanstack profile discover local --force
