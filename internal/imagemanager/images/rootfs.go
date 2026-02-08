@@ -49,7 +49,7 @@ func (rm *rootFsManager) EnsureExists(ctx context.Context, ref *RootFsRef) (*Roo
 
 	res, err, _ := rm.sf.Do(artifactDirectory, func() (any, error) {
 		result := &RootFsArtifact{
-			Path: artifactDirectory,
+			Path: path.Join(artifactDirectory, "ext4.img"),
 		}
 
 		exists, err := files.Exists(path.Join(artifactDirectory, "completed.marker"))
