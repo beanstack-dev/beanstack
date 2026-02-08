@@ -13,15 +13,19 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-type cluster struct {
+type config struct {
 	sqliteBase
-	address string
+	controlplaneAddress string
+	vxlanPort           uint32
+	vxlanSourceAddress  string
 }
 
-func (c *cluster) scan(row scan.Row) error {
+func (c *config) scan(row scan.Row) error {
 	err := row.Scan(
 		&c.id,
-		&c.address,
+		&c.controlplaneAddress,
+		&c.vxlanPort,
+		&c.vxlanSourceAddress,
 	)
 
 	if err != nil {
@@ -31,35 +35,39 @@ func (c *cluster) scan(row scan.Row) error {
 	return err
 }
 
-func mapCluster(entity *repositories.Cluster) *cluster {
-	return &cluster{
-		sqliteBase: mapBase(entity.Base),
-		address:    entity.GetAddress(),
+func mapConfig(entity *repositories.Config) *config {
+	return &config{
+		sqliteBase:          mapBase(entity.Base),
+		controlplaneAddress: entity.GetControlplaneAddress(),
+		vxlanPort:           entity.GetVxlanPort(),
+		vxlanSourceAddress:  entity.GetVxlanSourceAddress(),
 	}
 }
 
-func (c *cluster) Map() *repositories.Cluster {
-	return repositories.NewClusterFromDB(
-		c.address,
+func (c *config) Map() *repositories.Config {
+	return repositories.NewConfigFromDB(
+		c.controlplaneAddress,
+		c.vxlanPort,
+		c.vxlanSourceAddress,
 		c.sqliteBase.MapBase(),
 	)
 }
 
-type ClusterRepository struct {
+type ConfigRepository struct {
 	db            *sql.DB
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteClusterRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *ClusterRepository {
-	return &ClusterRepository{
+func NewSqliteConfigRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *ConfigRepository {
+	return &ConfigRepository{
 		db:            db,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
 }
 
-func (r *ClusterRepository) selectQuery(_ *repositories.ClusterFilter) *sqlbuilder.SelectBuilder {
+func (r *ConfigRepository) selectQuery(_ *repositories.ConfigFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 		"address",
@@ -68,25 +76,25 @@ func (r *ClusterRepository) selectQuery(_ *repositories.ClusterFilter) *sqlbuild
 	return s
 }
 
-func (r *ClusterRepository) Any(ctx context.Context, filter *repositories.ClusterFilter) (bool, error) {
+func (r *ConfigRepository) Any(ctx context.Context, filter *repositories.ConfigFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrClusterNotFound) {
+	if errors.Is(err, repositories.ErrConfigNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *ClusterRepository) FirstOrNil(ctx context.Context, filter *repositories.ClusterFilter) (*repositories.Cluster, error) {
+func (r *ConfigRepository) FirstOrNil(ctx context.Context, filter *repositories.ConfigFilter) (*repositories.Config, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrClusterNotFound) {
+	if errors.Is(err, repositories.ErrConfigNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *ClusterRepository) First(ctx context.Context, filter *repositories.ClusterFilter) (*repositories.Cluster, error) {
+func (r *ConfigRepository) First(ctx context.Context, filter *repositories.ConfigFilter) (*repositories.Config, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -94,11 +102,11 @@ func (r *ClusterRepository) First(ctx context.Context, filter *repositories.Clus
 	logging.Logger.Debugf("executing query: %s", query)
 	row := r.db.QueryRowContext(ctx, query, args...)
 
-	c := &cluster{}
+	c := &config{}
 	err := c.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrClusterNotFound
+		return nil, repositories.ErrConfigNotFound
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
@@ -106,23 +114,27 @@ func (r *ClusterRepository) First(ctx context.Context, filter *repositories.Clus
 	return c.Map(), nil
 }
 
-func (r *ClusterRepository) Insert(c *repositories.Cluster) {
+func (r *ConfigRepository) Insert(c *repositories.Config) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, c))
 }
 
-func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) error {
-	mapped := mapCluster(c)
+func (r *ConfigRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Config) error {
+	mapped := mapConfig(c)
 
 	s := sqlbuilder.InsertInto("clusters")
 	s.Cols(
 		"id",
 		"version",
-		"address",
+		"controlplane_address",
+		"vxlan_port",
+		"vxlan_source_addr",
 	)
 	s.Values(
 		mapped.id,
 		1,
-		mapped.address,
+		mapped.controlplaneAddress,
+		mapped.vxlanPort,
+		mapped.vxlanSourceAddress,
 	)
 
 	query, params := s.Build()
@@ -138,25 +150,31 @@ func (r *ClusterRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Cluster) e
 	return nil
 }
 
-func (r *ClusterRepository) Update(c *repositories.Cluster) {
+func (r *ConfigRepository) Update(c *repositories.Config) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, c))
 }
 
-func (r *ClusterRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Cluster) error {
+func (r *ConfigRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Config) error {
 	if !c.HasChanges() {
 		return nil
 	}
 
 	newVersion := c.GetVersion().(int) + 1
-	mapped := mapCluster(c)
+	mapped := mapConfig(c)
 
 	s := sqlbuilder.Update("clusters")
 	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range c.GetChanges() {
 		switch field {
-		case repositories.ClusterAddressChange:
-			s.SetMore(s.Assign("address", mapped.address))
+		case repositories.ConfigControlplaneAddressChange:
+			s.SetMore(s.Assign("controlplane_address", mapped.controlplaneAddress))
+
+		case repositories.ConfigVxlanPortChange:
+			s.SetMore(s.Assign("vxlan_port", mapped.vxlanPort))
+
+		case repositories.ConfigVxlanSourceAddressChange:
+			s.SetMore(s.Assign("vxlan_source_addr", mapped.vxlanSourceAddress))
 
 		default:
 			return fmt.Errorf("unsupported change: %v", field)

@@ -19,10 +19,12 @@ const (
 )
 
 type ConfigureNetworkRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Vni             uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
+	VxlanSourceAddr string                 `protobuf:"bytes,2,opt,name=vxlanSourceAddr,proto3" json:"vxlanSourceAddr,omitempty"`
+	VxlanPort       uint32                 `protobuf:"varint,3,opt,name=vxlanPort,proto3" json:"vxlanPort,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
 }
 
 func (x *ConfigureNetworkRequest) Reset() {
@@ -58,6 +60,20 @@ func (*ConfigureNetworkRequest) Descriptor() ([]byte, []int) {
 func (x *ConfigureNetworkRequest) GetVni() uint32 {
 	if x != nil {
 		return x.Vni
+	}
+	return 0
+}
+
+func (x *ConfigureNetworkRequest) GetVxlanSourceAddr() string {
+	if x != nil {
+		return x.VxlanSourceAddr
+	}
+	return ""
+}
+
+func (x *ConfigureNetworkRequest) GetVxlanPort() uint32 {
+	if x != nil {
+		return x.VxlanPort
 	}
 	return 0
 }
@@ -350,9 +366,11 @@ var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"+\n" +
+	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"s\n" +
 	"\x17ConfigureNetworkRequest\x12\x10\n" +
-	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x1a\n" +
+	"\x03vni\x18\x01 \x01(\rR\x03vni\x12(\n" +
+	"\x0fvxlanSourceAddr\x18\x02 \x01(\tR\x0fvxlanSourceAddr\x12\x1c\n" +
+	"\tvxlanPort\x18\x03 \x01(\rR\tvxlanPort\"\x1a\n" +
 	"\x18ConfigureNetworkResponse\"(\n" +
 	"\x14RemoveNetworkRequest\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x17\n" +

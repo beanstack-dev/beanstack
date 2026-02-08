@@ -1,0 +1,17 @@
+[Unit]
+Description=The metadata agent network namespace of the beanstack virtualization platform
+
+[Service]
+Type=oneshot
+ExecStart=/bin/sh -c 'ip netns add beanstack-metadata'
+ExecStart=/bin/sh -c 'ip link add name bean-meta type netkit peer vnet netns beanstack-metadata'
+ExecStart=/bin/sh -c 'sysctl -w net.ipv6.conf.bean-meta.addr_gen_mode=1'
+ExecStart=/bin/sh -c 'ip link set dev bean-meta up'
+
+ExecStop=/bin/sh -c 'ip link del bean-meta'
+ExecStop=/bin/sh -c 'ip netns delete beanstack-metadata'
+
+RemainAfterExit=yes
+
+[Install]
+RequiredBy=multi-user.target

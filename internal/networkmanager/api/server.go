@@ -28,8 +28,6 @@ func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) er
 	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
 		BridgePrefix: cfg.BridgePrefix,
 		VxlanPrefix:  cfg.VxlanPrefix,
-		VxlanSource:  cfg.VxlanSource,
-		VxlanPort:    cfg.VxlanPort,
 	}))
 
 	network.GrpcServe(ctx, grpcServer, "network", listener)

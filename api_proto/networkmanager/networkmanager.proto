@@ -13,6 +13,8 @@ service NetworkService {
 
 message ConfigureNetworkRequest {
   uint32 vni = 1;
+  string vxlanSourceAddr = 2;
+  uint32 vxlanPort = 3;
 }
 
 message ConfigureNetworkResponse {}

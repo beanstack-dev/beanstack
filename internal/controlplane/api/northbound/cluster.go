@@ -41,6 +41,10 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	agentClient := agent.NewNodeServiceClient(conn)
 	joinClusterResponse, err := agentClient.JoinCluster(ctx, &agent.JoinClusterRequest{
 		ControlPlaneAddress: config.C.Cluster.SouthboundAddress,
+		NodeConfig: &agent.NodeConfig{
+			VxlanSourceAddress: "192.168.2.183", // TODO: set this
+			VxlanPort:          4789,            // TODO set this
+		},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("making node join cluster: %w", err)

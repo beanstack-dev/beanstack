@@ -4,6 +4,9 @@ build-all:
     mkdir -p build
     podman build . -o build
 
+build-os:
+    mkosi build --force
+
 copy-to-beansnack:
     scp build/beanstack-{networkmanager,qemumanager,agent,metadata,terminalserver} root@beansnack:/usr/local/bin
 

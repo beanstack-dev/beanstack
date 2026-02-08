@@ -18,9 +18,6 @@ import (
 type NetworkServiceOptions struct {
 	BridgePrefix string
 	VxlanPrefix  string
-
-	VxlanSource net.IP
-	VxlanPort   int
 }
 
 type NetworkServiceServer struct {
@@ -51,9 +48,14 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 	request *networkmanager.ConfigureNetworkRequest,
 ) (*networkmanager.ConfigureNetworkResponse, error) {
 	vni := int(request.GetVni())
+	port := uint16(request.GetVxlanPort())
+	sourceAddr := net.ParseIP(request.GetVxlanSourceAddr())
+	if sourceAddr == nil {
+		return nil, fmt.Errorf("invalid source address %q", request.GetVxlanSourceAddr())
+	}
 
 	err := n.runLockedNetwork(vni, func() error {
-		return n.configureNetwork(ctx, vni)
+		return n.configureNetwork(ctx, vni, port, sourceAddr)
 	})
 	if err != nil {
 		return nil, err
@@ -169,14 +171,14 @@ func (n *NetworkServiceServer) runLockedNetwork(vni int, fn func() error) error 
 	return fn()
 }
 
-func (n *NetworkServiceServer) configureNetwork(_ context.Context, vni int) error {
+func (n *NetworkServiceServer) configureNetwork(_ context.Context, vni int, port uint16, sourceAddr net.IP) error {
 	logging.Logger.Infof("configuring network %d", vni)
 	bridge, err := n.configureBridge(vni)
 	if err != nil {
 		return err
 	}
 
-	vxlan, err := n.configureVxlan(vni)
+	vxlan, err := n.configureVxlan(vni, port, sourceAddr)
 	if err != nil {
 		return err
 	}
@@ -231,7 +233,7 @@ func (n *NetworkServiceServer) configureBridge(vni int) (netlink.Link, error) {
 	return bridge, nil
 }
 
-func (n *NetworkServiceServer) configureVxlan(vni int) (netlink.Link, error) {
+func (n *NetworkServiceServer) configureVxlan(vni int, port uint16, sourceAddr net.IP) (netlink.Link, error) {
 	name := n.vxlanName(vni)
 
 	vxlan, err := netlink.LinkByName(name)
@@ -249,8 +251,8 @@ func (n *NetworkServiceServer) configureVxlan(vni int) (netlink.Link, error) {
 	vxlan = &netlink.Vxlan{
 		LinkAttrs: linkAttrs,
 		VxlanId:   vni,
-		SrcAddr:   n.opts.VxlanSource,
-		Port:      n.opts.VxlanPort,
+		SrcAddr:   sourceAddr,
+		Port:      int(port),
 	}
 
 	err = netlink.LinkAdd(vxlan)

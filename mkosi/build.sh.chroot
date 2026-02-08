@@ -1,0 +1,17 @@
+#!/usr/bin/env bash
+
+set -eux
+
+cd "$SRCDIR"
+
+export PATH="/usr/local/go/bin:$PATH"
+
+go build ./cmd/imagemanager
+go build ./cmd/networkmanager
+go build ./cmd/qemumanager
+go build ./cmd/containermanager
+go build ./cmd/firecrackermanager
+go build ./cmd/metadata
+go build ./cmd/terminalserver
+go build ./cmd/agent
+go build ./cmd/controlplane

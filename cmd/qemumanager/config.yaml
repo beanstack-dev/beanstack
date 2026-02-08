@@ -1,7 +1,5 @@
 instanceStorageDirectory: /var/lib/beanstack/vms
 instanceRuntimeDirectory: /run/beanstack/vms
-vxlanPort: 4789
-vxlanSourceAddress: 192.168.2.138
 ovmfFirmwarePath: /usr/share/edk2/ovmf/OVMF_CODE.fd
 ovmfVarsPath: /usr/share/edk2/ovmf/OVMF_VARS.fd
 qemuPath: /usr/sbin/qemu-system-x86_64

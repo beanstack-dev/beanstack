@@ -33,17 +33,23 @@ func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClus
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	cluster, err := dbContext.Cluster().FirstOrNil(ctx, repositories.NewClusterFilter())
+	cfg, err := dbContext.Config().FirstOrNil(ctx, repositories.NewConfigFilter())
 	if err != nil {
 		return nil, fmt.Errorf("checking if cluster exists: %w", err)
 	}
 
-	if cluster == nil {
-		cluster = repositories.NewCluster(req.ControlPlaneAddress)
-		dbContext.Cluster().Insert(cluster)
+	if cfg == nil {
+		cfg = repositories.NewConfig(
+			req.GetControlPlaneAddress(),
+			req.GetNodeConfig().GetVxlanPort(),
+			req.GetNodeConfig().GetVxlanSourceAddress(),
+		)
+		dbContext.Config().Insert(cfg)
 	} else {
-		cluster.SetAddress(req.ControlPlaneAddress)
-		dbContext.Cluster().Update(cluster)
+		cfg.SetControlplaneAddress(req.GetControlPlaneAddress())
+		cfg.SetVxlanPort(req.GetNodeConfig().GetVxlanPort())
+		cfg.SetVxlanSourceAddress(req.GetNodeConfig().GetVxlanSourceAddress())
+		dbContext.Config().Update(cfg)
 	}
 
 	err = dbContext.SaveChanges(ctx)

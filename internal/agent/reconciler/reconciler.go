@@ -67,6 +67,11 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
+	conf, err := dbContext.Config().First(ctx, repositories.NewConfigFilter())
+	if err != nil {
+		return fmt.Errorf("getting config: %w", err)
+	}
+
 	microVm, err := dbContext.MicroVms().Find(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting microvm %s from db: %w", id, err)
@@ -123,7 +128,9 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 
 		logging.Logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			Vni: uint32(network.GetVni()),
+			Vni:             uint32(network.GetVni()),
+			VxlanSourceAddr: conf.GetVxlanSourceAddress(),
+			VxlanPort:       conf.GetVxlanPort(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
@@ -278,6 +285,11 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
+	conf, err := dbContext.Config().First(ctx, repositories.NewConfigFilter())
+	if err != nil {
+		return fmt.Errorf("getting config: %w", err)
+	}
+
 	vm, err := dbContext.Vms().Find(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting vm %s from db: %w", id, err)
@@ -345,7 +357,9 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 
 		logging.Logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			Vni: uint32(network.GetVni()),
+			Vni:             uint32(network.GetVni()),
+			VxlanSourceAddr: conf.GetVxlanSourceAddress(),
+			VxlanPort:       conf.GetVxlanPort(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)

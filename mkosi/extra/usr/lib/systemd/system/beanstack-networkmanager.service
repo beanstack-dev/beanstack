@@ -1,0 +1,13 @@
+[Unit]
+Description=The network manager service of the beanstack virtualization platform
+After=beanstack-agent.service beanstack-metadata.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/beanstack-networkmanager --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/networkmanager
+StateDirectory=beanstack
+
+[Install]
+RequiredBy=multi-user.target

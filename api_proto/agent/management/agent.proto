@@ -15,6 +15,12 @@ service NodeService {
 
 message JoinClusterRequest {
   string control_plane_address = 1;
+  NodeConfig node_config = 2;
+}
+
+message NodeConfig {
+  string vxlan_source_address = 1;
+  uint32 vxlan_port = 2;
 }
 
 message JoinClusterResponse {

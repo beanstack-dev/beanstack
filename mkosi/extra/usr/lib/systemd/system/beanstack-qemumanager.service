@@ -1,0 +1,13 @@
+[Unit]
+Description=The qemu manager service of the beanstack virtualization platform
+After=beanstack-agent.service beanstack-networkmanager.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/beanstack-qemumanager --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/qemumanager
+StateDirectory=beanstack
+
+[Install]
+RequiredBy=multi-user.target

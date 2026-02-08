@@ -16,7 +16,7 @@ type Context struct {
 	db            *sql.DB
 	changeTracker *change.Tracker
 
-	cluster         *sqlite.ClusterRepository
+	config          *sqlite.ConfigRepository
 	vms             *sqlite.VmRepository
 	networks        *sqlite.NetworkRepository
 	networkAdapters *sqlite.NetworkAdapterRepository
@@ -32,12 +32,12 @@ func newContext(db *sql.DB) db.Context {
 	}
 }
 
-func (c *Context) Cluster() repositories.ClusterRepository {
-	if c.cluster == nil {
-		c.cluster = sqlite.NewSqliteClusterRepository(c.db, c.changeTracker, db.ClusterType)
+func (c *Context) Config() repositories.ConfigRepository {
+	if c.config == nil {
+		c.config = sqlite.NewSqliteConfigRepository(c.db, c.changeTracker, db.ClusterType)
 	}
 
-	return c.cluster
+	return c.config
 }
 
 func (c *Context) Vms() repositories.VmRepository {
@@ -152,10 +152,10 @@ func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 func (c *Context) applyClusterChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.cluster.ExecuteInsert(tx, ch.GetItem().(*repositories.Cluster))
+		return c.config.ExecuteInsert(tx, ch.GetItem().(*repositories.Config))
 
 	case change.Updated:
-		return c.cluster.ExecuteUpdate(tx, ch.GetItem().(*repositories.Cluster))
+		return c.config.ExecuteUpdate(tx, ch.GetItem().(*repositories.Config))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
