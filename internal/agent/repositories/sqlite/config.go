@@ -70,8 +70,10 @@ func NewSqliteConfigRepository(db *sql.DB, changeTracker *change.Tracker, itemTy
 func (r *ConfigRepository) selectQuery(_ *repositories.ConfigFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
-		"address",
-	).From("clusters")
+		"controlplane_address",
+		"vxlan_port",
+		"vxlan_source_addr",
+	).From("config")
 
 	return s
 }
@@ -121,7 +123,7 @@ func (r *ConfigRepository) Insert(c *repositories.Config) {
 func (r *ConfigRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Config) error {
 	mapped := mapConfig(c)
 
-	s := sqlbuilder.InsertInto("clusters")
+	s := sqlbuilder.InsertInto("config")
 	s.Cols(
 		"id",
 		"version",
@@ -162,7 +164,7 @@ func (r *ConfigRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Config) err
 	newVersion := c.GetVersion().(int) + 1
 	mapped := mapConfig(c)
 
-	s := sqlbuilder.Update("clusters")
+	s := sqlbuilder.Update("config")
 	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range c.GetChanges() {
