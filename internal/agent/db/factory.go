@@ -6,6 +6,7 @@ import (
 
 type Factory interface {
 	NewDbContext(ctx context.Context) (Context, error)
+	GetDatabase() Database
 }
 
 type factory struct {
@@ -20,4 +21,8 @@ func NewDbFactory(db Database) Factory {
 
 func (s *factory) NewDbContext(ctx context.Context) (Context, error) {
 	return s.db.NewContext(ctx)
+}
+
+func (s *factory) GetDatabase() Database {
+	return s.db
 }

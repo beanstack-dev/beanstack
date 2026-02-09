@@ -11,6 +11,7 @@ func Command() *cli.Command {
 			JoinCommand(),
 			ListCommand(),
 			HealthCommand(),
+			SqlCommand(),
 		},
 	}
 }

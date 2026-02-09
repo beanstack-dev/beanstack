@@ -217,3 +217,39 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 		Services: services,
 	}, nil
 }
+
+func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.NodeSqlRequest) (*types.SqlResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	nodeFilter := repositories.NewNodeFilter()
+	nodeId, err := uuid.Parse(req.NodeId)
+	if err != nil {
+		nodeFilter.WithMachineId(req.NodeId)
+	} else {
+		nodeFilter.WithId(nodeId)
+	}
+
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting node: %w", err)
+	}
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewNodeServiceClient(conn)
+	response, err := agentClient.ExecSql(ctx, req.Query)
+	if err != nil {
+		return nil, fmt.Errorf("executing sql query: %w", err)
+	}
+
+	return response, nil
+}

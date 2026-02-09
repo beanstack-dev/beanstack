@@ -966,7 +966,7 @@ var File_agent_management_agent_proto protoreflect.FileDescriptor
 
 const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"|\n" +
+	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x0ftypes/sql.proto\"|\n" +
 	"\x12JoinClusterRequest\x122\n" +
 	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\x122\n" +
 	"\vnode_config\x18\x02 \x01(\v2\x11.agent.NodeConfigR\n" +
@@ -1044,9 +1044,10 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\aVmState\x12\r\n" +
 	"\tVmRunning\x10\x00\x12\r\n" +
 	"\tVmStopped\x10\x01\x12\r\n" +
-	"\tVmDeleted\x10\x022S\n" +
+	"\tVmDeleted\x10\x022w\n" +
 	"\vNodeService\x12D\n" +
-	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse2\xc5\x01\n" +
+	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse\x12\"\n" +
+	"\aExecSql\x12\t.SqlQuery\x1a\f.SqlResponse2\xc5\x01\n" +
 	"\x10ContainerService\x12Y\n" +
 	"\x12ReconcileContainer\x12 .agent.ReconcileContainerRequest\x1a!.agent.ReconcileContainerResponse\x12V\n" +
 	"\x11OpenSerialConsole\x12\x1f.agent.OpenSerialConsoleRequest\x1a .agent.OpenSerialConsoleResponse2\xbd\x01\n" +
@@ -1094,6 +1095,8 @@ var file_agent_management_agent_proto_goTypes = []any{
 	(*types.ContainerUser)(nil),        // 19: ContainerUser
 	(*types.ImageInfo)(nil),            // 20: ImageInfo
 	(*types.CloudInitData)(nil),        // 21: CloudInitData
+	(*types.SqlQuery)(nil),             // 22: SqlQuery
+	(*types.SqlResponse)(nil),          // 23: SqlResponse
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
 	4,  // 0: agent.JoinClusterRequest.node_config:type_name -> agent.NodeConfig
@@ -1115,21 +1118,23 @@ var file_agent_management_agent_proto_depIdxs = []int32{
 	13, // 16: agent.ReconcileVmRequest.volumes:type_name -> agent.VmVolumeInfo
 	21, // 17: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
 	3,  // 18: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	6,  // 19: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
-	14, // 20: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	8,  // 21: agent.MicroVmService.ReconcileMicroVm:input_type -> agent.ReconcileMicroVmRequest
-	14, // 22: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	10, // 23: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
-	14, // 24: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	5,  // 25: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	7,  // 26: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
-	15, // 27: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	9,  // 28: agent.MicroVmService.ReconcileMicroVm:output_type -> agent.ReconcileMicroVmResponse
-	15, // 29: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	11, // 30: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
-	15, // 31: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	25, // [25:32] is the sub-list for method output_type
-	18, // [18:25] is the sub-list for method input_type
+	22, // 19: agent.NodeService.ExecSql:input_type -> SqlQuery
+	6,  // 20: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
+	14, // 21: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	8,  // 22: agent.MicroVmService.ReconcileMicroVm:input_type -> agent.ReconcileMicroVmRequest
+	14, // 23: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	10, // 24: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
+	14, // 25: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	5,  // 26: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
+	23, // 27: agent.NodeService.ExecSql:output_type -> SqlResponse
+	7,  // 28: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
+	15, // 29: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	9,  // 30: agent.MicroVmService.ReconcileMicroVm:output_type -> agent.ReconcileMicroVmResponse
+	15, // 31: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	11, // 32: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
+	15, // 33: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	26, // [26:34] is the sub-list for method output_type
+	18, // [18:26] is the sub-list for method input_type
 	18, // [18:18] is the sub-list for extension type_name
 	18, // [18:18] is the sub-list for extension extendee
 	0,  // [0:18] is the sub-list for field type_name

@@ -2,6 +2,7 @@ package node
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/output"
 	"context"
@@ -68,7 +69,7 @@ func HealthCommand() *cli.Command {
 			&cli.StringArg{
 				Name:        "node-id",
 				Destination: &HealthCommandOptions.NodeId,
-				UsageText:   "node id",
+				UsageText:   "node id or machine id",
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -78,9 +79,9 @@ func HealthCommand() *cli.Command {
 	}
 }
 
-func healthCmd(ctx context.Context, _ *cli.Command) error {
+func healthCmd(ctx context.Context, cmd *cli.Command) error {
 	if HealthCommandOptions.NodeId == "" {
-		return fmt.Errorf("node-id is required")
+		return cliError.NewUsageError(cmd, "node-id is required")
 	}
 
 	configManager := config.NewManager()

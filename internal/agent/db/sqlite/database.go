@@ -53,3 +53,7 @@ func (d database) Migrate(ctx context.Context) error {
 func (d database) NewContext(_ context.Context) (db.Context, error) {
 	return newContext(d.db), nil
 }
+
+func (d database) QueryRaw(ctx context.Context, sql string, args ...interface{}) (*sql.Rows, error) {
+	return d.db.QueryContext(ctx, sql, args...)
+}

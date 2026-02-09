@@ -8,9 +8,11 @@ import "types/imageinfo.proto";
 import "types/cloudinit.proto";
 import "types/containerspec.proto";
 import "types/container_types.proto";
+import "types/sql.proto";
 
 service NodeService {
   rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
+  rpc ExecSql(SqlQuery) returns (SqlResponse);
 }
 
 message JoinClusterRequest {

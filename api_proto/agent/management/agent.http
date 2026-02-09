@@ -78,3 +78,11 @@ GRPC localhost:4545/agent.ContainerService/ReconcileContainer
   "state": "ContainerRunning"
 }
 
+###
+
+GRPC localhost:4545/agent.NodeService/ExecSql
+
+{
+  "query": "select * from sqlite_master;"
+}
+

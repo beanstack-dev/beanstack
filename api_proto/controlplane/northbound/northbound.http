@@ -42,3 +42,15 @@ GRPC localhost:4546/northbound.VolumeService/CreateVolume
   "volume_id": "33333333-549a-42d3-87c9-090451088b24",
   "disk_bytes": "21474836480"
 }
+
+###
+
+GRPC localhost:4546/northbound.ClusterService/NodeSql
+
+{
+  "node_id": "3bff49009f9d47ae902635d2d92dc43e",
+  "query": {
+    "query": "select * from vms;"
+  }
+}
+

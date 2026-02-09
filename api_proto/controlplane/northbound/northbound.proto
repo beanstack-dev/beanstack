@@ -8,12 +8,14 @@ import "types/schedulinginfo.proto";
 import "types/imageinfo.proto";
 import "types/cloudinit.proto";
 import "types/container_types.proto";
+import "types/sql.proto";
 
 service ClusterService {
   rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
   rpc ListWorkerNodes(ListWorkerNodesRequest) returns (stream ListWorkerNodesResponse);
   rpc ListNodePools(ListNodePoolsRequest) returns (stream ListNodePoolsResponse);
   rpc NodeHealthCheck(NodeHealthCheckRequest) returns (NodeHealthCheckResponse);
+  rpc NodeSql(NodeSqlRequest) returns (SqlResponse);
 }
 
 message JoinWorkerNodeRequest {
@@ -57,6 +59,11 @@ message NodeHealthCheckResponse {
 message ServiceHealthResponse {
   string status = 1;
   string reason = 2;
+}
+
+message NodeSqlRequest {
+  string node_id = 1;
+  SqlQuery query = 2;
 }
 
 service VolumeService {
