@@ -60,6 +60,7 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 }
 
 func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.Context, req *proto.ReconcileMicroVmRequest) error {
+	logger := logging.FromContext(ctx)
 	microVmId := uuid.MustParse(req.GetMicroVmId())
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
@@ -82,7 +83,7 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
 
-		logging.Logger.Infof("Created network adapter %s for network %d", adapterName, vni)
+		logger.Infof("Created network adapter %s for network %d", adapterName, vni)
 	}
 
 	microVm := repositories.NewMicroVm(

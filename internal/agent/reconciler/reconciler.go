@@ -53,9 +53,14 @@ func New(
 
 func (r *reconciler) ReconcileMicroVm(id uuid.UUID) {
 	go func() {
-		err := r.reconcileMicroVm(context.TODO(), id)
+		logger := logging.Logger.With("microvm", id)
+
+		ctx := context.TODO()
+		ctx = logging.WithLogger(ctx, logger)
+
+		err := r.reconcileMicroVm(ctx, id)
 		if err != nil {
-			logging.Logger.Errorf("reconciling microvm: %v", err)
+			logger.Errorf("reconciling microvm: %v", err)
 		}
 	}()
 }
@@ -170,10 +175,15 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 
 func (r *reconciler) ReconcileContainer(id uuid.UUID) {
 	go func() {
-		err := r.reconcileContainer(context.TODO(), id)
+		logger := logging.Logger.With("container", id)
+
+		ctx := context.TODO()
+		ctx = logging.WithLogger(ctx, logger)
+
+		err := r.reconcileContainer(ctx, id)
 		if err != nil {
 			// TODO: proper logging and reporting to control plane
-			logging.Logger.Errorf("reconciling container: %v", err)
+			logger.Errorf("reconciling container: %v", err)
 		}
 	}()
 }
@@ -270,10 +280,15 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 
 func (r *reconciler) ReconcileVM(id uuid.UUID) {
 	go func() {
-		err := r.reconcileVM(context.TODO(), id)
+		logger := logging.Logger.With("vm", id)
+
+		ctx := context.TODO()
+		ctx = logging.WithLogger(ctx, logger)
+
+		err := r.reconcileVM(ctx, id)
 		if err != nil {
 			// TODO: proper logging and reporting to control plane
-			logging.Logger.Errorf("reconciling VM: %v", err)
+			logger.Errorf("reconciling VM: %v", err)
 		}
 	}()
 }

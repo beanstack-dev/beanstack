@@ -88,7 +88,9 @@ func (c *Context) MicroVms() repositories.MicroVmRepository {
 	return c.microVms
 }
 
-func (c *Context) SaveChanges(_ context.Context) error {
+func (c *Context) SaveChanges(ctx context.Context) error {
+	logger := logging.FromContext(ctx)
+
 	tx, err := c.db.Begin()
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
@@ -97,7 +99,7 @@ func (c *Context) SaveChanges(_ context.Context) error {
 	defer func() {
 		err := tx.Rollback()
 		if err != nil && !errors.Is(err, sql.ErrTxDone) {
-			logging.Logger.Errorf("failed to rollback transaction: %v", err)
+			logger.Errorf("failed to rollback transaction: %v", err)
 		}
 	}()
 
