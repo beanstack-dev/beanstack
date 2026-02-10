@@ -131,7 +131,7 @@ func (m *manager) startReconciliation(request ReconcileInstanceRequest) {
 		err := m.runReconciliation(ctx, request)
 		if err != nil {
 			// TODO: proper logging and signalling to the agent
-			fmt.Printf("reconciliation failed: %v", err)
+			logging.Logger.Errorf("reconciliation failed: %v", err)
 		}
 
 		// check if there is another reconciliation queued for the same instance and run it

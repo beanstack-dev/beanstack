@@ -218,7 +218,7 @@ func (m *manager) createMicroVm(request ReconcileMicroVmRequest) error {
 		},*/
 	}
 
-	fmt.Printf("Starting microvm with config %+v\n", cfg)
+	logging.Logger.Infof("Starting microvm with config %+v\n", cfg)
 	machine, err := firecracker.NewMachine(context.Background(), cfg)
 	if err != nil {
 		return fmt.Errorf("creating microvm machine: %w", err)

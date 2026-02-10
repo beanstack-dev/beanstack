@@ -64,7 +64,7 @@ func (m *manager) startReconciliation(request ReconcileContainerRequest) {
 
 		err := m.runReconciliation(ctx, request)
 		if err != nil {
-			fmt.Printf("reonciliation failed: %v", err)
+			logging.Logger.Errorf("reonciliation failed: %v", err)
 		}
 
 		// check if there is another reconciliation queued for the same instance and run it
