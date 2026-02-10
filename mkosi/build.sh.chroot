@@ -6,12 +6,9 @@ cd "$SRCDIR"
 
 export PATH="/usr/local/go/bin:$PATH"
 
-go build ./cmd/imagemanager
-go build ./cmd/networkmanager
-go build ./cmd/qemumanager
-go build ./cmd/containermanager
-go build ./cmd/firecrackermanager
-go build ./cmd/metadata
-go build ./cmd/terminalserver
-go build ./cmd/agent
-go build ./cmd/controlplane
+mkdir -p "$DESTDIR/usr/bin"
+
+for name in imagemanager networkmanager qemumanager containermanager firecrackermanager metadata terminalserver agent; do
+  go build "./cmd/$name"
+  cp "$name" "$DESTDIR/usr/bin/beanstack-$name"
+done

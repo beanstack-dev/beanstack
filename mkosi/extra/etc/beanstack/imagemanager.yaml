@@ -1,0 +1,6 @@
+socketPath: unix:///run/beanstack/imagemanager/imagemanager.sock
+ociStorageDirectory: /var/lib/beanstack/images/oci
+qcow2StorageDirectory: /var/lib/beanstack/images/qcow2
+kernelStorageDirectory: /var/lib/beanstack/images/kernel
+rootFsStorageDirectory: /var/lib/beanstack/images/rootfs
+healthSocketPath: /run/beanstack/imagemanager/health.sock

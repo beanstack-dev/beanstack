@@ -1,0 +1,3 @@
+metadataBaseAddress: 'fd00:6265:616e::'
+agentMetadataSocket: unix:///run/beanstack/agent/agent-metadata.sock
+healthSocketPath: /run/beanstack/metadata/health.sock

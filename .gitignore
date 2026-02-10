@@ -120,3 +120,4 @@ beanstack.db-journal
 /build
 /mkosi.tools
 /mkosi.tools.manifest
+/mkosi.cache

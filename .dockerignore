@@ -8,3 +8,4 @@ storage
 containers
 /mkosi.tools
 /mkosi.tools.manifest
+/mkosi.cache

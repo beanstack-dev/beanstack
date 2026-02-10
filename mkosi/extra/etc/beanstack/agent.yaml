@@ -1,0 +1,34 @@
+imageStorageDirectory: /var/lib/beanstack/images
+kernelStorageDirectory: /var/lib/beanstack/microvm/kernel
+convertedOciImageDirectory: /var/lib/beanstack/microvm/oci
+imageTempStorageDirectory: /var/lib/beanstack/images/temp
+ociStorageDirectory: /var/lib/beanstack/oci/storage
+
+containerManagerApi: unix:///run/beanstack/containermanager/containermanager.sock
+qemuManagerApi: unix:///run/beanstack/qemumanager/qemumanager.sock
+microVmManagerApi: unix:///run/beanstack/firecrackermanager/firecrackermanager.sock
+networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
+imageManagerApi: unix:///run/beanstack/imagemanager/imagemanager.sock
+
+server:
+  managementApi: tcp://0.0.0.0:4545
+  containerApi: unix:///run/beanstack/agent/agent-container.sock
+  microVmApi: unix:///run/beanstack/agent/agent-microvm.sock
+  qemuApi: unix:///run/beanstack/agent/agent-qemu.sock
+  metadataApi: unix:///run/beanstack/agent/agent-metadata.sock
+  terminalApi: unix:///run/beanstack/agent/agent-terminal.sock
+
+db:
+  mode: sqlite
+  sqlite:
+    file: /var/lib/beanstack/agent.db
+
+monitoring:
+  metrics: "0.0.0.0:9090"
+  health: "0.0.0.0:9091"
+  containerManagerHealth: "/run/beanstack/containermanager/health.sock"
+  microVmManagerHealth: "/run/beanstack/firecrackermanager/health.sock"
+  qemuManagerHealth: "/run/beanstack/qemumanager/health.sock"
+  imageManagerHealth: "/run/beanstack/imagemanager/health.sock"
+  networkManagerHealth: "/run/beanstack/networkmanager/health.sock"
+  metadataServiceHealth: "/run/beanstack/metadata/health.sock"
