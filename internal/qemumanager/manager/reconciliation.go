@@ -464,7 +464,7 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 		SystemId:         instanceId,
 		StorageDirectory: m.getStorageDirectory(instanceId),
 		RuntimeDirectory: m.getRuntimeDirectory(instanceId),
-		QemuPath:         "/usr/bin/qemu-system-x86_64",
+		QemuPath:         m.qemuPath,
 		Logger:           &logger{},
 		PidFdWaiter:      m.pidfdWaiter,
 	})
