@@ -1,0 +1,126 @@
+package cluster
+
+import (
+	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
+	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/output"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+
+	"github.com/jedib0t/go-pretty/v6/table"
+	"github.com/urfave/cli/v3"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+	"gopkg.in/yaml.v3"
+)
+
+type SqlCommandOutput struct {
+	Columns []string   `json:"columns" yaml:"columns"`
+	Rows    [][]string `json:"rows" yaml:"rows"`
+}
+
+func (s SqlCommandOutput) FormatPlain(writer io.Writer) error {
+	tw := table.NewWriter()
+	tw.SetOutputMirror(writer)
+
+	header := table.Row{}
+	for _, c := range s.Columns {
+		header = append(header, c)
+	}
+	tw.AppendHeader(header)
+
+	for _, r := range s.Rows {
+		row := table.Row{}
+		for _, c := range r {
+			row = append(row, c)
+		}
+		tw.AppendRow(row)
+	}
+
+	tw.Render()
+	return nil
+}
+
+func (s SqlCommandOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(s)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (s SqlCommandOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(s)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+var SqlCommandOptions struct {
+	Query string
+}
+
+func SqlCommand() *cli.Command {
+	return &cli.Command{
+		Name:  "sql",
+		Usage: "Execute sql on the control plane",
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "query",
+				Usage:       "sql query to execute",
+				Destination: &SqlCommandOptions.Query,
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				Required: true,
+				OnlyOnce: true,
+			},
+		},
+		Action:  sqlCmd,
+		Suggest: true,
+	}
+}
+
+func sqlCmd(ctx context.Context, cmd *cli.Command) error {
+	configManager := config.NewManager()
+	_, profile := configManager.GetCurrentProfile()
+
+	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	defer conn.Close()
+
+	client := northbound.NewClusterServiceClient(conn)
+
+	sqlResponse, err := client.ControlPlaneSql(ctx, &types.SqlQuery{
+		Query: SqlCommandOptions.Query,
+	})
+	if err != nil {
+		return fmt.Errorf("executing sql: %w", err)
+	}
+
+	switch resp := sqlResponse.Response.(type) {
+	case *types.SqlResponse_Error:
+		return fmt.Errorf("error executing sql: %s", resp.Error.Message)
+
+	case *types.SqlResponse_Success:
+		s := SqlCommandOutput{
+			Columns: resp.Success.Columns,
+		}
+
+		for _, r := range resp.Success.Rows {
+			s.Rows = append(s.Rows, r.Row)
+		}
+
+		output.WriteOutput(s)
+		return nil
+
+	default:
+		return fmt.Errorf("unimplemented response type: %T", resp)
+	}
+}

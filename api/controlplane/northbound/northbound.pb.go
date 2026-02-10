@@ -1760,13 +1760,14 @@ const file_controlplane_northbound_northbound_proto_rawDesc = "" +
 	"\x13ListNetworksRequest\":\n" +
 	"\x14ListNetworksResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
-	"\x04name\x18\x02 \x01(\tR\x04name2\xb0\x03\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name2\xdc\x03\n" +
 	"\x0eClusterService\x12W\n" +
 	"\x0eJoinWorkerNode\x12!.northbound.JoinWorkerNodeRequest\x1a\".northbound.JoinWorkerNodeResponse\x12\\\n" +
 	"\x0fListWorkerNodes\x12\".northbound.ListWorkerNodesRequest\x1a#.northbound.ListWorkerNodesResponse0\x01\x12V\n" +
 	"\rListNodePools\x12 .northbound.ListNodePoolsRequest\x1a!.northbound.ListNodePoolsResponse0\x01\x12Z\n" +
 	"\x0fNodeHealthCheck\x12\".northbound.NodeHealthCheckRequest\x1a#.northbound.NodeHealthCheckResponse\x123\n" +
-	"\aNodeSql\x12\x1a.northbound.NodeSqlRequest\x1a\f.SqlResponse2\x88\x02\n" +
+	"\aNodeSql\x12\x1a.northbound.NodeSqlRequest\x1a\f.SqlResponse\x12*\n" +
+	"\x0fControlPlaneSql\x12\t.SqlQuery\x1a\f.SqlResponse2\x88\x02\n" +
 	"\rVolumeService\x12Q\n" +
 	"\fCreateVolume\x12\x1f.northbound.CreateVolumeRequest\x1a .northbound.CreateVolumeResponse\x12Q\n" +
 	"\fAttachVolume\x12\x1f.northbound.AttachVolumeRequest\x1a .northbound.AttachVolumeResponse\x12Q\n" +
@@ -1857,31 +1858,33 @@ var file_controlplane_northbound_northbound_proto_depIdxs = []int32{
 	4,  // 17: northbound.ClusterService.ListNodePools:input_type -> northbound.ListNodePoolsRequest
 	6,  // 18: northbound.ClusterService.NodeHealthCheck:input_type -> northbound.NodeHealthCheckRequest
 	9,  // 19: northbound.ClusterService.NodeSql:input_type -> northbound.NodeSqlRequest
-	10, // 20: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
-	12, // 21: northbound.VolumeService.AttachVolume:input_type -> northbound.AttachVolumeRequest
-	14, // 22: northbound.VolumeService.DetachVolume:input_type -> northbound.DetachVolumeRequest
-	16, // 23: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	22, // 24: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
-	24, // 25: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	26, // 26: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
-	28, // 27: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	30, // 28: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
-	1,  // 29: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
-	3,  // 30: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
-	5,  // 31: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
-	7,  // 32: northbound.ClusterService.NodeHealthCheck:output_type -> northbound.NodeHealthCheckResponse
-	40, // 33: northbound.ClusterService.NodeSql:output_type -> SqlResponse
-	11, // 34: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	13, // 35: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
-	15, // 36: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
-	21, // 37: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	23, // 38: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
-	25, // 39: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	27, // 40: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
-	29, // 41: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	31, // 42: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
-	29, // [29:43] is the sub-list for method output_type
-	15, // [15:29] is the sub-list for method input_type
+	34, // 20: northbound.ClusterService.ControlPlaneSql:input_type -> SqlQuery
+	10, // 21: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
+	12, // 22: northbound.VolumeService.AttachVolume:input_type -> northbound.AttachVolumeRequest
+	14, // 23: northbound.VolumeService.DetachVolume:input_type -> northbound.DetachVolumeRequest
+	16, // 24: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	22, // 25: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
+	24, // 26: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	26, // 27: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
+	28, // 28: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	30, // 29: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
+	1,  // 30: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
+	3,  // 31: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
+	5,  // 32: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
+	7,  // 33: northbound.ClusterService.NodeHealthCheck:output_type -> northbound.NodeHealthCheckResponse
+	40, // 34: northbound.ClusterService.NodeSql:output_type -> SqlResponse
+	40, // 35: northbound.ClusterService.ControlPlaneSql:output_type -> SqlResponse
+	11, // 36: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	13, // 37: northbound.VolumeService.AttachVolume:output_type -> northbound.AttachVolumeResponse
+	15, // 38: northbound.VolumeService.DetachVolume:output_type -> northbound.DetachVolumeResponse
+	21, // 39: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	23, // 40: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
+	25, // 41: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	27, // 42: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
+	29, // 43: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	31, // 44: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
+	30, // [30:45] is the sub-list for method output_type
+	15, // [15:30] is the sub-list for method input_type
 	15, // [15:15] is the sub-list for extension type_name
 	15, // [15:15] is the sub-list for extension extendee
 	0,  // [0:15] is the sub-list for field type_name

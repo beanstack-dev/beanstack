@@ -16,6 +16,7 @@ service ClusterService {
   rpc ListNodePools(ListNodePoolsRequest) returns (stream ListNodePoolsResponse);
   rpc NodeHealthCheck(NodeHealthCheckRequest) returns (NodeHealthCheckResponse);
   rpc NodeSql(NodeSqlRequest) returns (SqlResponse);
+  rpc ControlPlaneSql(SqlQuery) returns (SqlResponse);
 }
 
 message JoinWorkerNodeRequest {

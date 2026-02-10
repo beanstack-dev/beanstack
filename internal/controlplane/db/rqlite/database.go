@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -230,4 +231,62 @@ func (d *database) TryRemainLeader(ctx context.Context, id string) (bool, error)
 	}
 
 	return true, nil
+}
+
+func (d *database) RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResponse, error) {
+	response, err := d.client.QuerySingle(ctx, query, args...)
+	if err != nil {
+		return nil, fmt.Errorf("executing sql statement: %w", err)
+	}
+
+	hasError, _, s := response.HasError()
+	if hasError {
+		return nil, fmt.Errorf("executing sql statement: %s", s)
+	}
+
+	queryResults := response.GetQueryResults()
+	if len(queryResults) == 0 {
+		return nil, nil
+	}
+
+	queryResult := queryResults[0]
+	if len(queryResult.Values) == 0 {
+		return nil, nil
+	}
+
+	rows := make([]*types.SqlRow, 0, len(queryResult.Values))
+	for _, values := range queryResult.Values {
+		stringValues := make([]string, len(values))
+
+		for i, value := range values {
+			stringValues[i] = stringify(value)
+		}
+
+		rows = append(rows, &types.SqlRow{
+			Row: stringValues,
+		})
+	}
+
+	result := &types.SqlResponse{
+		Response: &types.SqlResponse_Success{
+			Success: &types.SqlResponseSuccess{
+				Columns: queryResult.Columns,
+				Rows:    rows,
+			},
+		},
+	}
+	return result, nil
+}
+
+func stringify(v interface{}) string {
+	if v == nil {
+		return "NULL"
+	}
+
+	switch t := v.(type) {
+	case []byte:
+		return string(t)
+	default:
+		return fmt.Sprint(t)
+	}
 }

@@ -1,6 +1,9 @@
 package db
 
-import "context"
+import (
+	"beanstack/api/types"
+	"context"
+)
 
 type Database interface {
 	InitLeaderLock(ctx context.Context) error
@@ -8,4 +11,5 @@ type Database interface {
 	TryRemainLeader(ctx context.Context, id string) (bool, error)
 	Migrate(ctx context.Context) error
 	NewContext(ctx context.Context) (Context, error)
+	RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResponse, error)
 }

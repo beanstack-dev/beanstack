@@ -218,6 +218,18 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	}, nil
 }
 
+func (s *ClusterServiceServer) ControlPlaneSql(ctx context.Context, req *types.SqlQuery) (*types.SqlResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	sqlResponse, err := dbFactory.GetDatabase().RawSql(ctx, req.Query)
+	if err != nil {
+		return nil, fmt.Errorf("executing sql query: %w", err)
+	}
+
+	return sqlResponse, nil
+}
+
 func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.NodeSqlRequest) (*types.SqlResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
