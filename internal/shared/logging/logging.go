@@ -1,6 +1,7 @@
 package logging
 
 import (
+	"context"
 	"fmt"
 
 	"go.uber.org/zap"
@@ -28,4 +29,18 @@ func Init(production bool, options ...Option) {
 		panic(fmt.Errorf("failed to initialize production logger: %w", err))
 	}
 	Logger = logger.Sugar()
+}
+
+type ContextKey string
+
+func FromContext(ctx context.Context) *zap.SugaredLogger {
+	value := ctx.Value(ContextKey("logger"))
+	if value == nil {
+		return Logger
+	}
+	return value.(*zap.SugaredLogger)
+}
+
+func WithLogger(ctx context.Context, logger *zap.SugaredLogger) context.Context {
+	return context.WithValue(ctx, ContextKey("logger"), logger)
 }
