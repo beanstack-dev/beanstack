@@ -198,6 +198,7 @@ type ConfigureAdapterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Vni           uint32                 `protobuf:"varint,2,opt,name=vni,proto3" json:"vni,omitempty"`
+	MultiQueueTap bool                   `protobuf:"varint,3,opt,name=multi_queue_tap,json=multiQueueTap,proto3" json:"multi_queue_tap,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -244,6 +245,13 @@ func (x *ConfigureAdapterRequest) GetVni() uint32 {
 		return x.Vni
 	}
 	return 0
+}
+
+func (x *ConfigureAdapterRequest) GetMultiQueueTap() bool {
+	if x != nil {
+		return x.MultiQueueTap
+	}
+	return false
 }
 
 type ConfigureAdapterResponse struct {
@@ -374,10 +382,11 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x18ConfigureNetworkResponse\"(\n" +
 	"\x14RemoveNetworkRequest\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x17\n" +
-	"\x15RemoveNetworkResponse\"?\n" +
+	"\x15RemoveNetworkResponse\"g\n" +
 	"\x17ConfigureAdapterRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
-	"\x03vni\x18\x02 \x01(\rR\x03vni\"\x1a\n" +
+	"\x03vni\x18\x02 \x01(\rR\x03vni\x12&\n" +
+	"\x0fmulti_queue_tap\x18\x03 \x01(\bR\rmultiQueueTap\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"*\n" +
 	"\x14RemoveAdapterRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +

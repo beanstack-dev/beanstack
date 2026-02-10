@@ -143,8 +143,9 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 
 		logging.Logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			Vni:  uint32(network.GetVni()),
-			Name: adapter.GetAdapterName(),
+			Vni:           uint32(network.GetVni()),
+			Name:          adapter.GetAdapterName(),
+			MultiQueueTap: false,
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
@@ -382,8 +383,9 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 
 		logging.Logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			Vni:  uint32(network.GetVni()),
-			Name: adapter.GetAdapterName(),
+			Vni:           uint32(network.GetVni()),
+			Name:          adapter.GetAdapterName(),
+			MultiQueueTap: true,
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)

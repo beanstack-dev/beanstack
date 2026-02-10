@@ -29,6 +29,7 @@ message RemoveNetworkResponse {}
 message ConfigureAdapterRequest {
   string name = 1;
   uint32 vni = 2;
+  bool multi_queue_tap = 3;
 }
 
 message ConfigureAdapterResponse {}

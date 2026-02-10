@@ -83,6 +83,7 @@ func (n *NetworkServiceServer) RemoveNetwork(
 func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *networkmanager.ConfigureAdapterRequest) (*networkmanager.ConfigureAdapterResponse, error) {
 	vni := int(request.GetVni())
 	name := request.GetName()
+	multiQueueTap := request.GetMultiQueueTap()
 
 	n.mu.Lock()
 	_, networkLocked := n.networkLocks[vni]
@@ -111,7 +112,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 		n.mu.Unlock()
 	}()
 
-	err := n.configureAdapter(ctx, name, vni)
+	err := n.configureAdapter(ctx, name, vni, multiQueueTap)
 	if err != nil {
 		return nil, err
 	}
@@ -307,7 +308,7 @@ func (n *NetworkServiceServer) vxlanName(vni int) string {
 	return fmt.Sprintf("%s%d", n.opts.VxlanPrefix, vni)
 }
 
-func createTap(name string) (retErr error) {
+func createTap(name string, multiQueue bool) (retErr error) {
 	fd, err := os.OpenFile("/dev/net/tun", os.O_RDWR, 0)
 	if err != nil {
 		return fmt.Errorf("opening /dev/net/tun: %w", err)
@@ -320,7 +321,12 @@ func createTap(name string) (retErr error) {
 		return fmt.Errorf("creating ifreq for %s: %w", name, err)
 	}
 
-	ifr.SetUint16(unix.IFF_TAP | unix.IFF_NO_PI | unix.IFF_VNET_HDR)
+	var flags uint16 = unix.IFF_TAP | unix.IFF_NO_PI | unix.IFF_VNET_HDR
+	if multiQueue {
+		flags |= unix.IFF_MULTI_QUEUE
+	}
+
+	ifr.SetUint16(flags)
 
 	err = unix.IoctlIfreq(int(fd.Fd()), unix.TUNSETIFF, ifr)
 	if err != nil {
@@ -335,7 +341,7 @@ func createTap(name string) (retErr error) {
 	return nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vni int) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vni int, multiQueueTap bool) error {
 	_, err := netlink.LinkByName(name)
 	if err != nil {
 		var notFound netlink.LinkNotFoundError
@@ -343,7 +349,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 			return fmt.Errorf("getting tap: %w", err)
 		}
 
-		err := createTap(name)
+		err := createTap(name, multiQueueTap)
 
 		//linkAttrs := netlink.NewLinkAttrs()
 		//linkAttrs.Name = name
