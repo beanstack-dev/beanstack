@@ -140,6 +140,10 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 		output.WriteOutput(s)
 		return nil
 
+	case nil:
+		fmt.Println("-- no response --")
+		return nil
+
 	default:
 		return fmt.Errorf("unimplemented response type: %T", resp)
 	}
