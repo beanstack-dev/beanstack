@@ -51,7 +51,19 @@ func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileV
 			return nil, fmt.Errorf("creating vm: %w", err)
 		}
 	} else {
-		// TODO: sync vm state, networks, size etc
+		var state types.VmState
+		switch req.State {
+		case proto.VmState_VmStopped:
+			state = types.VmStateRunning
+		case proto.VmState_VmRunning:
+			state = types.VmStateStopped
+		default:
+			return nil, fmt.Errorf("unsupported vm state: %s", req.State)
+		}
+
+		vm.SetState(state)
+
+		// TODO: networks, size etc
 	}
 
 	err = dbContext.SaveChanges(ctx)

@@ -45,7 +45,19 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 			return nil, fmt.Errorf("creating microvm: %w", err)
 		}
 	} else {
-		// TODO: sync state, networks etc
+		var state types.MicroVmState
+		switch req.GetState() {
+		case proto.MicroVmState_MicroVmStopped:
+			state = types.MicroVmStateRunning
+		case proto.MicroVmState_MicroVmRunning:
+			state = types.MicroVmStateStopped
+		default:
+			return nil, fmt.Errorf("unknown microvm state: %s", req.GetState().String())
+		}
+
+		microVm.SetState(state)
+
+		// TODO: sync networks etc
 	}
 
 	err = dbContext.SaveChanges(ctx)

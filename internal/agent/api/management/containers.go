@@ -49,7 +49,19 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 			return nil, fmt.Errorf("creating container: %w", err)
 		}
 	} else {
-		// TODO: sync container state, networks etc
+		var state types.ContainerState
+		switch req.GetState() {
+		case proto.ContainerState_ContainerStopped:
+			state = types.ContainerStateRunning
+		case proto.ContainerState_ContainerRunning:
+			state = types.ContainerStateStopped
+		default:
+			return nil, fmt.Errorf("unknown container state: %s", req.GetState())
+		}
+
+		container.SetState(state)
+
+		// TODO: sync networks etc
 	}
 
 	err = dbContext.SaveChanges(ctx)
