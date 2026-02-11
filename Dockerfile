@@ -15,6 +15,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 go build ./cmd/metadata && \
     CGO_ENABLED=0 go build ./cmd/terminalserver && \
     CGO_ENABLED=0 go build ./cmd/beanstack && \
+    CGO_ENABLED=0 go build ./cmd/supervisor && \
     go build ./cmd/controlplane && \
     go build ./cmd/agent
 
@@ -22,6 +23,7 @@ FROM scratch
 
 COPY --from=builder /src/controlplane /beanstack-controlplane
 COPY --from=builder /src/agent /beanstack-agent
+COPY --from=builder /src/supervisor /beanstack-supervisor
 COPY --from=builder /src/imagemanager /beanstack-imagemanager
 COPY --from=builder /src/qemumanager /beanstack-qemumanager
 COPY --from=builder /src/containermanager /beanstack-containermanager

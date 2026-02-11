@@ -1,0 +1,21 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/supervisor";
+package supervisor;
+
+service BootstrapService {
+  rpc BootstrapBeanstack(BootstrapBeanstackRequest) returns (BootstrapBeanstackResponse);
+}
+
+message BootstrapBeanstackRequest {
+  string control_plane_root_cert_fingerprint = 1;
+}
+
+message BootstrapBeanstackResponse {
+  string node_root_cert_fingerprint = 1;
+  string machine_id = 2;
+}
+
+service SupervisorService {
+  // TODO: health, ...
+}
