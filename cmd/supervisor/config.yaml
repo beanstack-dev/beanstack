@@ -1,1 +1,10 @@
 supervisorApi: "tcp://0.0.0.0:4548"
+healthApi: "0.0.0.0:9091"
+
+agentHealth: "/run/beanstack/agent/health.sock"
+containerManagerHealth: "/run/beanstack/containermanager/health.sock"
+microVmManagerHealth: "/run/beanstack/firecrackermanager/health.sock"
+qemuManagerHealth: "/run/beanstack/qemumanager/health.sock"
+imageManagerHealth: "/run/beanstack/imagemanager/health.sock"
+networkManagerHealth: "/run/beanstack/networkmanager/health.sock"
+metadataServiceHealth: "/run/beanstack/metadata/health.sock"

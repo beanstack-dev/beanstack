@@ -2,7 +2,6 @@ package main
 
 import (
 	"beanstack/internal/agent/api/container"
-	"beanstack/internal/agent/api/health"
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
 	"beanstack/internal/agent/api/microvm"
@@ -11,6 +10,7 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
+	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
 	"beanstack/internal/utils/network"
@@ -78,7 +78,10 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	health.StartHealthServer(config.C.Monitoring.Health)
+	err = healthCheck.RunHealthServer(config.C.Monitoring.HealthSocketPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to start health server: %s", err)
+	}
 
 	mgmtListener, err := network.ListenerForUrl(config.C.Server.ManagementApi)
 	if err != nil {

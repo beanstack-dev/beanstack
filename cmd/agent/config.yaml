@@ -25,10 +25,4 @@ db:
 
 monitoring:
   metrics: "0.0.0.0:9090"
-  health: "0.0.0.0:9091"
-  containerManagerHealth: "/run/beanstack/containermanager/health.sock"
-  microVmManagerHealth: "/run/beanstack/firecrackermanager/health.sock"
-  qemuManagerHealth: "/run/beanstack/qemumanager/health.sock"
-  imageManagerHealth: "/run/beanstack/imagemanager/health.sock"
-  networkManagerHealth: "/run/beanstack/networkmanager/health.sock"
-  metadataServiceHealth: "/run/beanstack/metadata/health.sock"
+  healthSocketPath: "/run/beanstack/agent/health.sock"

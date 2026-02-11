@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/supervisor/api"
 	"beanstack/internal/supervisor/args"
 	"beanstack/internal/supervisor/config"
+	"beanstack/internal/supervisor/health"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -33,6 +34,8 @@ func main() {
 	if err != nil {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
+
+	health.StartHealthServer(config.C.HealthApi)
 
 	apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
 	if err != nil {

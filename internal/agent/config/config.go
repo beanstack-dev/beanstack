@@ -26,15 +26,8 @@ type Config struct {
 
 	Db         DbConfig
 	Monitoring struct {
-		Metrics string
-		Health  string
-
-		ContainerManagerHealth string
-		MicroVmManagerHealth   string
-		QemuManagerHealth      string
-		ImageManagerHealth     string
-		NetworkManagerHealth   string
-		MetadataServiceHealth  string
+		Metrics          string
+		HealthSocketPath string
 	}
 }
 

@@ -1,9 +1,9 @@
 package health
 
 import (
-	"beanstack/internal/agent/config"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/supervisor/config"
 	"encoding/json"
 	"io"
 	"net"
@@ -61,27 +61,31 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	healthEndpoints := []HealthCheck{
 		{
 			ServiceName: "ContainerManager",
-			Endpoint:    config.C.Monitoring.ContainerManagerHealth,
+			Endpoint:    config.C.AgentHealth,
+		},
+		{
+			ServiceName: "ContainerManager",
+			Endpoint:    config.C.ContainerManagerHealth,
 		},
 		{
 			ServiceName: "MicroVmManager",
-			Endpoint:    config.C.Monitoring.MicroVmManagerHealth,
+			Endpoint:    config.C.MicroVmManagerHealth,
 		},
 		{
 			ServiceName: "QemuManager",
-			Endpoint:    config.C.Monitoring.QemuManagerHealth,
+			Endpoint:    config.C.QemuManagerHealth,
 		},
 		{
 			ServiceName: "ImageManager",
-			Endpoint:    config.C.Monitoring.ImageManagerHealth,
+			Endpoint:    config.C.ImageManagerHealth,
 		},
 		{
 			ServiceName: "NetworkManager",
-			Endpoint:    config.C.Monitoring.NetworkManagerHealth,
+			Endpoint:    config.C.NetworkManagerHealth,
 		},
 		{
 			ServiceName: "MetadataService",
-			Endpoint:    config.C.Monitoring.MetadataServiceHealth,
+			Endpoint:    config.C.MetadataServiceHealth,
 		},
 	}
 

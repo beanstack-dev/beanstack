@@ -9,8 +9,17 @@ import (
 )
 
 type Config struct {
+	HealthApi           string
 	SupervisorApi       string
 	RootCertificatePath string
+
+	AgentHealth            string
+	ContainerManagerHealth string
+	MicroVmManagerHealth   string
+	QemuManagerHealth      string
+	ImageManagerHealth     string
+	NetworkManagerHealth   string
+	MetadataServiceHealth  string
 }
 
 var C Config
@@ -28,8 +37,44 @@ func Init() error {
 }
 
 func setDefaults() error {
+	if C.HealthApi == "" {
+		return fmt.Errorf("HealthApi must be set")
+	}
+
 	if C.SupervisorApi == "" {
 		return fmt.Errorf("SupervisorApi must be set")
+	}
+
+	if C.RootCertificatePath == "" {
+		return fmt.Errorf("RootCertificatePath must be set")
+	}
+
+	if C.AgentHealth == "" {
+		return fmt.Errorf("AgentHealth must be set")
+	}
+
+	if C.ContainerManagerHealth == "" {
+		return fmt.Errorf("ContainerManagerHealth must be set")
+	}
+
+	if C.MicroVmManagerHealth == "" {
+		return fmt.Errorf("MicroVmManagerHealth must be set")
+	}
+
+	if C.QemuManagerHealth == "" {
+		return fmt.Errorf("QemuManagerHealth must be set")
+	}
+
+	if C.ImageManagerHealth == "" {
+		return fmt.Errorf("ImageManagerHealth must be set")
+	}
+
+	if C.NetworkManagerHealth == "" {
+		return fmt.Errorf("NetworkManagerHealth must be set")
+	}
+
+	if C.MetadataServiceHealth == "" {
+		return fmt.Errorf("MetadataServiceHealth must be set")
 	}
 
 	return nil
