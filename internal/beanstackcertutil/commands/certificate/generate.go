@@ -17,12 +17,14 @@ import (
 )
 
 var GenerateCommandOptions struct {
-	OutputPath   string
-	Force        bool
-	Organization string
-	CommonName   string
-	ValidUntil   time.Time
-	RootCertPath string
+	OutputPath      string
+	KeyOutputPath   string
+	Force           bool
+	Organization    string
+	CommonName      string
+	ValidUntil      time.Time
+	RootCertPath    string
+	RootCertKeyPath string
 }
 
 func GenerateCommand() *cli.Command {
@@ -37,6 +39,17 @@ func GenerateCommand() *cli.Command {
 				Destination: &GenerateCommandOptions.OutputPath,
 				OnlyOnce:    true,
 				Required:    true,
+				TakesFile:   true,
+			},
+			&cli.StringFlag{
+				Name:        "key-output",
+				Aliases:     []string{"k"},
+				Usage:       "path to write the generated private key to",
+				Destination: &GenerateCommandOptions.KeyOutputPath,
+				OnlyOnce:    true,
+				Required:    false,
+				TakesFile:   true,
+				DefaultText: "<output>.key",
 			},
 			&cli.BoolFlag{
 				Name:        "force",
@@ -47,7 +60,7 @@ func GenerateCommand() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:        "organization",
-				Aliases:     []string{"org"},
+				Aliases:     []string{"O"},
 				Usage:       "organization name of the generated certificate",
 				Destination: &GenerateCommandOptions.Organization,
 				OnlyOnce:    true,
@@ -55,7 +68,7 @@ func GenerateCommand() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:        "common-name",
-				Aliases:     []string{"cn"},
+				Aliases:     []string{"c"},
 				Usage:       "common name of the generated certificate",
 				Destination: &GenerateCommandOptions.CommonName,
 				OnlyOnce:    true,
@@ -63,20 +76,31 @@ func GenerateCommand() *cli.Command {
 			},
 			&cli.TimestampFlag{
 				Name:        "valid-until",
-				Aliases:     []string{"v"},
+				Aliases:     []string{"u"},
 				Usage:       "expiration date of the generated certificate, format: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ",
 				Destination: &GenerateCommandOptions.ValidUntil,
 				Config: cli.TimestampConfig{
 					Layouts: []string{"2006-01-02T15:04:05Z", "2006-01-02"},
 				},
 				OnlyOnce: true,
+				Required: true,
 			},
 			&cli.StringFlag{
-				Name:        "root-cert-path",
+				Name:        "root-cert",
 				Aliases:     []string{"r"},
 				Usage:       "path to the root certificate (optional)",
 				Destination: &GenerateCommandOptions.RootCertPath,
 				OnlyOnce:    true,
+				TakesFile:   true,
+			},
+			&cli.StringFlag{
+				Name:        "root-cert-key",
+				Aliases:     []string{"K"},
+				Usage:       "path to the root certificate key (optional)",
+				Destination: &GenerateCommandOptions.RootCertPath,
+				OnlyOnce:    true,
+				TakesFile:   true,
+				DefaultText: "<root-cert-path>.key",
 			},
 		},
 		Action: generateCmd,
@@ -84,6 +108,14 @@ func GenerateCommand() *cli.Command {
 }
 
 func generateCmd(_ context.Context, _ *cli.Command) error {
+	if GenerateCommandOptions.KeyOutputPath == "" {
+		GenerateCommandOptions.KeyOutputPath = GenerateCommandOptions.OutputPath + ".key"
+	}
+
+	if GenerateCommandOptions.RootCertPath != "" && GenerateCommandOptions.RootCertKeyPath == "" {
+		GenerateCommandOptions.RootCertKeyPath = GenerateCommandOptions.RootCertPath + ".key"
+	}
+
 	// Check output file
 	if err := handleExistingOutputFile(); err != nil {
 		return err
@@ -129,8 +161,8 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 			return fmt.Errorf("parsing root certificate: %w", err)
 		}
 
-		// Load parent key (assumes same path + ".key")
-		rootKeyPEM, err := os.ReadFile(GenerateCommandOptions.RootCertPath + ".key")
+		// Load parent key
+		rootKeyPEM, err := os.ReadFile(GenerateCommandOptions.RootCertKeyPath)
 		if err != nil {
 			return fmt.Errorf("reading root key: %w", err)
 		}
@@ -170,8 +202,15 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("writing certificate: %w", err)
 	}
 
+	if parentCert != template {
+		err = pem.Encode(certFile, &pem.Block{Type: "CERTIFICATE", Bytes: parentCert.Raw})
+		if err != nil {
+			return fmt.Errorf("writing certificate: %w", err)
+		}
+	}
+
 	// Write private key
-	keyFile, err := os.Create(GenerateCommandOptions.OutputPath + ".key")
+	keyFile, err := os.Create(GenerateCommandOptions.KeyOutputPath)
 	if err != nil {
 		return fmt.Errorf("creating key file: %w", err)
 	}
@@ -187,8 +226,8 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("writing private key: %w", err)
 	}
 
-	fmt.Printf("Certificate written to %s\nPrivate key written to %s.key\n",
-		GenerateCommandOptions.OutputPath, GenerateCommandOptions.OutputPath)
+	fmt.Printf("Certificate written to %s\nPrivate key written to %s\n",
+		GenerateCommandOptions.OutputPath, GenerateCommandOptions.KeyOutputPath)
 
 	return nil
 }
@@ -207,7 +246,7 @@ func handleExistingOutputFile() error {
 		if err := os.Remove(GenerateCommandOptions.OutputPath); err != nil {
 			return fmt.Errorf("removing existing output file: %w", err)
 		}
-		if err := os.Remove(GenerateCommandOptions.OutputPath + ".key"); err != nil && !os.IsNotExist(err) {
+		if err := os.Remove(GenerateCommandOptions.KeyOutputPath); err != nil && !os.IsNotExist(err) {
 			return fmt.Errorf("removing existing key file: %w", err)
 		}
 	}
