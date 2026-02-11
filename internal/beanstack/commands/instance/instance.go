@@ -12,6 +12,7 @@ func Command() *cli.Command {
 			ListCommand(),
 			ConsoleCommand(),
 			StopCommand(),
+			StartCommand(),
 		},
 	}
 }
