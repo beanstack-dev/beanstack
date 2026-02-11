@@ -1,7 +1,7 @@
 package cli
 
 import (
-	"beanstack/internal/beanstackcertutil/commands/certificate"
+	"beanstack/internal/certutil/commands/certificate"
 
 	"github.com/urfave/cli/v3"
 )

@@ -2,7 +2,7 @@ package main
 
 import (
 	"beanstack/internal/beanstack/cliError"
-	"beanstack/internal/beanstackcertutil/cli"
+	"beanstack/internal/certutil/cli"
 	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
