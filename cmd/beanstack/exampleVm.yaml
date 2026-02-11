@@ -2,7 +2,7 @@ id: "6f4fe877-840b-4a03-b740-a473ba283f80"
 name: "example-vm"
 kind: "vm"
 
-resouces:
+resources:
   cpu: 2
   memory: "2GB"
   disk: "0GB"
