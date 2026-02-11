@@ -11,8 +11,6 @@ import (
 	"os"
 	"time"
 
-	"beanstack/internal/utils/files"
-
 	"github.com/urfave/cli/v3"
 )
 
@@ -116,11 +114,6 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 		GenerateCommandOptions.RootCertKeyPath = GenerateCommandOptions.RootCertPath + ".key"
 	}
 
-	// Check output file
-	if err := handleExistingOutputFile(); err != nil {
-		return err
-	}
-
 	// Generate Ed25519 key pair
 	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
 	if err != nil {
@@ -191,7 +184,7 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	}
 
 	// Write certificate
-	certFile, err := os.Create(GenerateCommandOptions.OutputPath)
+	certFile, err := createFile(GenerateCommandOptions.OutputPath, GenerateCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("creating cert file: %w", err)
 	}
@@ -210,7 +203,7 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	}
 
 	// Write private key
-	keyFile, err := os.Create(GenerateCommandOptions.KeyOutputPath)
+	keyFile, err := createFile(GenerateCommandOptions.KeyOutputPath, GenerateCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("creating key file: %w", err)
 	}
@@ -232,24 +225,11 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	return nil
 }
 
-func handleExistingOutputFile() error {
-	exists, err := files.Exists(GenerateCommandOptions.OutputPath)
-	if err != nil {
-		return fmt.Errorf("checking if output file exists: %w", err)
+func createFile(path string, force bool) (*os.File, error) {
+	flags := os.O_RDWR | os.O_CREATE | os.O_TRUNC
+	if !force {
+		flags |= os.O_EXCL
 	}
 
-	if exists {
-		if !GenerateCommandOptions.Force {
-			return fmt.Errorf("output file already exists: %s", GenerateCommandOptions.OutputPath)
-		}
-
-		if err := os.Remove(GenerateCommandOptions.OutputPath); err != nil {
-			return fmt.Errorf("removing existing output file: %w", err)
-		}
-		if err := os.Remove(GenerateCommandOptions.KeyOutputPath); err != nil && !os.IsNotExist(err) {
-			return fmt.Errorf("removing existing key file: %w", err)
-		}
-	}
-
-	return nil
+	return os.OpenFile(path, flags, 0666)
 }
