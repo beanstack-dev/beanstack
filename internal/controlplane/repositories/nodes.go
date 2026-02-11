@@ -25,10 +25,12 @@ type Node struct {
 	Base
 	change.List[NodeChange]
 
-	machineId string
-	address   string
-	nodePool  string
-	arch      string
+	machineId              string
+	certificateFingerprint []byte
+	address                string
+
+	nodePool string
+	arch     string
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -41,6 +43,7 @@ type Node struct {
 
 func NewNode(
 	machineId string,
+	certificateFingerprint []byte,
 	address string,
 	nodePool string,
 	arch string,
@@ -49,20 +52,22 @@ func NewNode(
 	diskBytes uint64,
 ) *Node {
 	return &Node{
-		Base:      NewBase(),
-		List:      change.NewChanges[NodeChange](),
-		machineId: machineId,
-		address:   address,
-		nodePool:  nodePool,
-		arch:      arch,
-		cpuCount:  cpuCount,
-		ramBytes:  ramBytes,
-		diskBytes: diskBytes,
+		Base:                   NewBase(),
+		List:                   change.NewChanges[NodeChange](),
+		machineId:              machineId,
+		certificateFingerprint: certificateFingerprint,
+		address:                address,
+		nodePool:               nodePool,
+		arch:                   arch,
+		cpuCount:               cpuCount,
+		ramBytes:               ramBytes,
+		diskBytes:              diskBytes,
 	}
 }
 
 func NewNodeFromDb(
 	machineId string,
+	certificateFingerprint []byte,
 	address string,
 	nodePool string,
 	arch string,
@@ -78,10 +83,12 @@ func NewNodeFromDb(
 		Base: base,
 		List: change.NewChanges[NodeChange](),
 
-		machineId: machineId,
-		address:   address,
-		nodePool:  nodePool,
-		arch:      arch,
+		machineId:              machineId,
+		certificateFingerprint: certificateFingerprint,
+		address:                address,
+
+		nodePool: nodePool,
+		arch:     arch,
 
 		cpuCount:  cpuCount,
 		ramBytes:  ramBytes,
@@ -95,6 +102,10 @@ func NewNodeFromDb(
 
 func (n *Node) GetMachineId() string {
 	return n.machineId
+}
+
+func (n *Node) GetCertificateFingerprint() []byte {
+	return n.certificateFingerprint
 }
 
 func (n *Node) GetAddress() string {

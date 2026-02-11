@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
+	"encoding/hex"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -17,10 +18,12 @@ import (
 type node struct {
 	base
 
-	machineId string
-	address   string
-	nodePool  string
-	arch      string
+	machineId              string
+	certificateFingerprint string
+	address                string
+
+	nodePool string
+	arch     string
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -42,7 +45,9 @@ func scanNode(values []any) (*node, error) {
 	}
 
 	machineId := values[idx.Next()].(string)
+	certificateFingerprint := values[idx.Next()].(string)
 	address := values[idx.Next()].(string)
+
 	nodePool := values[idx.Next()].(string)
 	arch := values[idx.Next()].(string)
 
@@ -81,10 +86,13 @@ func scanNode(values []any) (*node, error) {
 			id:      id,
 			version: int(version),
 		},
-		machineId: machineId,
-		address:   address,
-		nodePool:  nodePool,
-		arch:      arch,
+
+		machineId:              machineId,
+		certificateFingerprint: certificateFingerprint,
+		address:                address,
+
+		nodePool: nodePool,
+		arch:     arch,
 
 		cpuCount:  uint32(cpuCount),
 		ramBytes:  uint64(ramBytes),
@@ -98,9 +106,11 @@ func scanNode(values []any) (*node, error) {
 
 func mapNode(n *repositories.Node) *node {
 	return &node{
-		base:      mapBase(n.Base),
-		machineId: n.GetMachineId(),
-		address:   n.GetAddress(),
+		base: mapBase(n.Base),
+
+		machineId:              n.GetMachineId(),
+		certificateFingerprint: hex.EncodeToString(n.GetCertificateFingerprint()),
+		address:                n.GetAddress(),
 
 		nodePool: n.GetNodePool(),
 		arch:     n.GetArch(),
@@ -115,10 +125,21 @@ func mapNode(n *repositories.Node) *node {
 	}
 }
 
-func (n *node) Map() *repositories.Node {
+func (n *node) Map() (*repositories.Node, error) {
+	var certificateFingerprint []byte
+	if n.certificateFingerprint != "" {
+		var err error
+		certificateFingerprint, err = hex.DecodeString(n.certificateFingerprint)
+		if err != nil {
+			return nil, fmt.Errorf("decoding certificate fingerprint from db: %w", err)
+		}
+	}
+
 	return repositories.NewNodeFromDb(
 		n.machineId,
+		certificateFingerprint,
 		n.address,
+
 		n.nodePool,
 		n.arch,
 
@@ -131,7 +152,7 @@ func (n *node) Map() *repositories.Node {
 		n.diskBytesReserved,
 
 		n.MapBase(),
-	)
+	), nil
 }
 
 type NodeRepository struct {
@@ -153,6 +174,7 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 		"id",
 		"version",
 		"machine_id",
+		"certificate_fingerprint",
 		"address",
 		"node_pool",
 		"arch",
@@ -232,7 +254,7 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 		return nil, fmt.Errorf("scanning node: %w", err)
 	}
 
-	return n.Map(), nil
+	return n.Map()
 }
 
 func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repositories.SchedulingFilter) (*repositories.Node, error) {
@@ -292,7 +314,7 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 		return nil, fmt.Errorf("scanning node: %w", err)
 	}
 
-	return n.Map(), nil
+	return n.Map()
 }
 
 func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilter) ([]*repositories.Node, error) {
@@ -327,7 +349,12 @@ func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilt
 			return nil, fmt.Errorf("scanning node: %w", err)
 		}
 
-		nodes = append(nodes, n.Map())
+		node, err := n.Map()
+		if err != nil {
+			return nil, err
+		}
+
+		nodes = append(nodes, node)
 	}
 
 	return nodes, nil
@@ -379,6 +406,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 		"id",
 		"version",
 		"machine_id",
+		"certificate_fingerprint",
 		"address",
 		"node_pool",
 		"arch",
@@ -390,6 +418,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 		mapped.id,
 		1,
 		mapped.machineId,
+		mapped.certificateFingerprint,
 		mapped.address,
 		mapped.nodePool,
 		mapped.arch,

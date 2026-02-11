@@ -13,9 +13,13 @@ import (
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
+	"bytes"
 	"context"
+	"encoding/hex"
+	"fmt"
 	"time"
 
 	"github.com/The127/go-clock"
@@ -50,6 +54,31 @@ func main() {
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
 		return clock.NewSystemClock()
+	})
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
+		controlplaneFingerprint, err := hex.DecodeString(config.C.Tls.ControlplaneRootFingerprint)
+		if err != nil {
+			logging.Logger.Panicf("failed to parse Tls.ControlplaneRootFingerprint: %v", err)
+		}
+
+		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
+			CertificateChainPath: config.C.Tls.CertificatePath,
+			PrivateKeyPath:       config.C.Tls.PrivateKeyPath,
+			InsecureSkipVerify:   config.C.Tls.NoPeerVerification && !args.IsProduction(),
+			ValidatePeerFingerprint: func(_ string, fingerprint []byte) error {
+				if !bytes.Equal(fingerprint, controlplaneFingerprint) {
+					return fmt.Errorf("wrong fingerprint")
+				}
+
+				return nil
+			},
+		})
+		if err != nil {
+			logging.Logger.Panicf("failed to create tls config: %v", err)
+		}
+
+		return provider
 	})
 
 	setup.Reconciler(dc, config.C)

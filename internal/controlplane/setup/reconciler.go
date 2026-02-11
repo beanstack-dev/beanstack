@@ -12,6 +12,7 @@ func Reconciler(dc *ioc.DependencyCollection) {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 		return reconciler.New(
 			dbFactory,
+			dp,
 		)
 	})
 }

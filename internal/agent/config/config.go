@@ -23,6 +23,7 @@ type Config struct {
 	ImageManagerApi     string
 
 	Server ServerConfig
+	Tls    TlsConfig
 
 	Db         DbConfig
 	Monitoring struct {
@@ -38,6 +39,13 @@ type ServerConfig struct {
 	QemuApi       string
 	MetadataApi   string
 	TerminalApi   string
+}
+
+type TlsConfig struct {
+	CertificatePath             string
+	PrivateKeyPath              string
+	NoPeerVerification          bool
+	ControlplaneRootFingerprint string
 }
 
 type DbMode string
@@ -138,6 +146,11 @@ func setDefaults() error {
 		return fmt.Errorf("failed to set db defaults: %w", err)
 	}
 
+	err = setTlsDefaults()
+	if err != nil {
+		return fmt.Errorf("failed to set tls defaults: %w", err)
+	}
+
 	return nil
 }
 
@@ -182,6 +195,30 @@ func setDbDefaults() error {
 func setSqliteDefaults() error {
 	if C.Db.Sqlite.File == "" {
 		C.Db.Sqlite.File = "beanstack.db"
+	}
+
+	return nil
+}
+
+func setTlsDefaults() error {
+	if C.Tls.PrivateKeyPath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Tls.PrivateKeyPath must be set in production")
+		}
+
+		C.Tls.PrivateKeyPath = "/etc/beanstack/agent.crt.key"
+	}
+
+	if C.Tls.CertificatePath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Tls.CertificatePath must be set in production")
+		}
+
+		C.Tls.CertificatePath = "/etc/beanstack/agent.crt"
+	}
+
+	if C.Tls.NoPeerVerification && args.IsProduction() {
+		return fmt.Errorf("Tls.NoPeerVerification must not be set in production")
 	}
 
 	return nil

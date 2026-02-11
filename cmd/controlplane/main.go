@@ -6,14 +6,20 @@ import (
 	"beanstack/internal/controlplane/api/southbound"
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
+	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/reconciler"
+	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/setup"
+	"beanstack/internal/shared/caching"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
+	"bytes"
 	"context"
+	"fmt"
 	"time"
 
 	"github.com/The127/go-clock"
@@ -48,6 +54,47 @@ func main() {
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
 		return clock.NewSystemClock()
+	})
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
+		fingerprintCache := caching.NewMemoryCache[string, []byte]()
+
+		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
+			CertificateChainPath: config.C.SouthboundTls.CertificatePath,
+			PrivateKeyPath:       config.C.SouthboundTls.PrivateKeyPath,
+			InsecureSkipVerify:   config.C.SouthboundTls.NoPeerVerification && !args.IsProduction(),
+			ValidatePeerFingerprint: func(peerName string, fingerprint []byte) error {
+				peerFingerprint, err := fingerprintCache.Get(peerName, func() ([]byte, error) {
+					dbFactory := ioc.GetDependency[db.Factory](dp)
+					dbContext, err := dbFactory.NewContext(context.TODO())
+					if err != nil {
+						return nil, fmt.Errorf("making db context: %w", err)
+					}
+
+					node, err := dbContext.Nodes().First(context.TODO(), repositories.NewNodeFilter().WithMachineId(peerName))
+					if err != nil {
+						return nil, fmt.Errorf("querying node from db: %w", err)
+					}
+
+					return node.GetCertificateFingerprint(), nil
+				})
+
+				if err != nil {
+					return err
+				}
+
+				if !bytes.Equal(fingerprint, peerFingerprint) {
+					return fmt.Errorf("wrong fingerprint for node %s", peerName)
+				}
+
+				return nil
+			},
+		})
+		if err != nil {
+			logging.Logger.Panicf("failed to create tls config: %v", err)
+		}
+
+		return provider
 	})
 
 	dbConnection, err := setup.Database(dc, config.C.Db)

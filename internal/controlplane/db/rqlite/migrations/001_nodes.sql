@@ -5,7 +5,9 @@ create table nodes (
     version int not null,
 
     machine_id text not null unique,
+    certificate_fingerprint text not null,
     address text not null unique,
+
     node_pool text not null,
     arch text not null,
 

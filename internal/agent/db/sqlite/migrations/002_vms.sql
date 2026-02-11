@@ -15,6 +15,7 @@ create table vms
     image_hash text not null,
 
     network_order text not null,
+    vsock_id int null,
 
     cloud_init_meta_data text not null,
     cloud_init_vendor_data text not null,

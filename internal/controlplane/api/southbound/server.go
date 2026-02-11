@@ -3,18 +3,22 @@ package southbound
 import (
 	"beanstack/api/controlplane/southbound"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"context"
 	"net"
 
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 
 	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
 )
 
 func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
+
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
@@ -28,6 +32,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 			interceptors.StreamScopeInterceptor(dp),
 			grpcprometheus.StreamServerInterceptor,
 		),
+		grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
 	)
 	reflection.Register(grpcServer)
 	grpcprometheus.Register(grpcServer)

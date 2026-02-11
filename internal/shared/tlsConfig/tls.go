@@ -1,0 +1,210 @@
+package tlsConfig
+
+import (
+	"crypto/sha256"
+	gotls "crypto/tls"
+	"crypto/x509"
+	"encoding/pem"
+	"fmt"
+	"os"
+	"sync"
+)
+
+type Provider interface {
+	ServerConfig() *gotls.Config
+	ClientConfig(serverName string) *gotls.Config
+	ReloadCertificateAndKey() error
+}
+
+type Options struct {
+	CertificateChainPath    string
+	PrivateKeyPath          string
+	ValidatePeerFingerprint func(peerName string, fingerprint []byte) error
+	InsecureSkipVerify      bool
+}
+
+func NewProvider(opts Options) (Provider, error) {
+	t := &provider{
+		opts: opts,
+	}
+
+	err := t.loadCert()
+	if err != nil {
+		return nil, err
+	}
+
+	return t, nil
+}
+
+type provider struct {
+	opts Options
+
+	cert *gotls.Certificate
+	mu   sync.RWMutex
+}
+
+func (t *provider) ServerConfig() *gotls.Config {
+	cfg := &gotls.Config{
+		GetCertificate: func(_ *gotls.ClientHelloInfo) (*gotls.Certificate, error) {
+			return t.getCertificate(), nil
+		},
+	}
+
+	if !t.opts.InsecureSkipVerify {
+		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			return t.verifyCertificateChain(rawCerts, nil)
+		}
+		cfg.ClientAuth = gotls.RequireAnyClientCert
+	}
+
+	return cfg
+}
+
+func (t *provider) ClientConfig(serverName string) *gotls.Config {
+	cfg := &gotls.Config{
+		GetClientCertificate: func(_ *gotls.CertificateRequestInfo) (*gotls.Certificate, error) {
+			return t.getCertificate(), nil
+		},
+		// we validate certificate fingerprints so we don't need RootCAs
+		RootCAs: &x509.CertPool{},
+		// skip normal certificate verification, since we do our own
+		InsecureSkipVerify: true,
+	}
+
+	if !t.opts.InsecureSkipVerify {
+		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+			var expectedName *string
+			if serverName != "" {
+				expectedName = &serverName
+			}
+
+			return t.verifyCertificateChain(rawCerts, expectedName)
+		}
+	}
+
+	return cfg
+}
+
+func (t *provider) ReloadCertificateAndKey() error {
+	return t.loadCert()
+}
+
+func (t *provider) getCertificate() *gotls.Certificate {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+
+	return t.cert
+}
+
+func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *string) error {
+	var certs []*x509.Certificate
+	for _, certBytes := range rawCerts {
+		cert, err := x509.ParseCertificate(certBytes)
+		if err != nil {
+			return err
+		}
+
+		certs = append(certs, cert)
+	}
+
+	if len(certs) == 0 {
+		return fmt.Errorf("no certificates")
+	}
+
+	leaf := certs[0]
+
+	if expectedPeerName != nil && *expectedPeerName != leaf.Subject.CommonName {
+		return fmt.Errorf("wrong peer")
+	}
+
+	root := certs[len(certs)-1]
+	rootFingerprint := sha256.Sum256(root.Raw)
+
+	err := t.opts.ValidatePeerFingerprint(leaf.Subject.CommonName, rootFingerprint[:])
+	if err != nil {
+		return err
+	}
+
+	current := leaf
+	for _, next := range certs[1:] {
+		// TODO: the comment for this function advises to use Verify instead, but that is not suitable for our purpose
+		// 	     figure out if this is really secure
+		err := current.CheckSignatureFrom(next)
+		if err != nil {
+			return err
+		}
+
+		current = next
+	}
+
+	return nil
+}
+
+func (t *provider) loadCert() error {
+	certBytes, err := os.ReadFile(t.opts.CertificateChainPath)
+	if err != nil {
+		return fmt.Errorf("reading certificate file: %w", err)
+	}
+
+	var rawCerts [][]byte
+	var leaf *x509.Certificate
+
+	for {
+		var block *pem.Block
+		block, certBytes = pem.Decode(certBytes)
+		if block == nil {
+			if len(certBytes) > 0 {
+				return fmt.Errorf("failed to parse certificate chain PEM")
+			}
+
+			break
+		}
+
+		if block.Type != "CERTIFICATE" {
+			return fmt.Errorf("certificate chain contains PEM block of type %s, expected CERTIFICATE", block.Type)
+		}
+
+		if leaf == nil {
+			leaf, err = x509.ParseCertificate(block.Bytes)
+			if err != nil {
+				return fmt.Errorf("failed to parse x509 certificate: %w", err)
+			}
+		}
+
+		rawCerts = append(rawCerts, block.Bytes)
+	}
+
+	keyBytes, err := os.ReadFile(t.opts.PrivateKeyPath)
+	if err != nil {
+		return fmt.Errorf("reading key file: %w", err)
+	}
+
+	block, rest := pem.Decode(keyBytes)
+	if block == nil {
+		return fmt.Errorf("failed to parse key PEM")
+	}
+
+	if len(rest) > 0 {
+		return fmt.Errorf("unexpected data at end of key PEM")
+	}
+
+	if block.Type != "PRIVATE KEY" {
+		return fmt.Errorf("key container PEM block of type %s, expected PRIVATE KEY", block.Type)
+	}
+
+	key, err := x509.ParsePKCS8PrivateKey(block.Bytes)
+	if err != nil {
+		return err
+	}
+
+	t.mu.Lock()
+	defer t.mu.Unlock()
+
+	t.cert = &gotls.Certificate{
+		Certificate: rawCerts,
+		PrivateKey:  key,
+		Leaf:        leaf,
+	}
+
+	return nil
+}

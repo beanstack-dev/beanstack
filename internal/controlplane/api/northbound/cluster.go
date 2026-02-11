@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/supervisor/health"
 	"beanstack/internal/utils/network"
 	"context"
@@ -18,6 +19,7 @@ import (
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
@@ -72,6 +74,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	} else {
 		node = repositories.NewNode(
 			joinClusterResponse.GetMachineId(),
+			[]byte("TODO"),
 			nodeAddress,
 			req.GetNodePool(),
 			joinClusterResponse.GetArch(),
@@ -252,7 +255,9 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}

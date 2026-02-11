@@ -6,15 +6,17 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/lock"
 	"context"
 	"fmt"
 	"sync"
 	"time"
 
+	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 type reconcilerMode string
@@ -31,6 +33,7 @@ type Reconciler interface {
 
 type reconciler struct {
 	dbFactory db.Factory
+	dp        *ioc.DependencyProvider
 	mode      reconcilerMode
 
 	mu           sync.Mutex
@@ -41,9 +44,11 @@ type reconciler struct {
 
 func New(
 	dbFactory db.Factory,
+	dp *ioc.DependencyProvider,
 ) Reconciler {
 	return &reconciler{
 		dbFactory:     dbFactory,
+		dp:            dp,
 		mode:          ModeReplica,
 		instanceLocks: lock.NewManager(),
 	}
@@ -218,7 +223,9 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

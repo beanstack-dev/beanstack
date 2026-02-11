@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/network"
 	"context"
@@ -17,7 +18,7 @@ import (
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
+	"google.golang.org/grpc/credentials"
 )
 
 type InstanceServiceServer struct {
@@ -50,7 +51,9 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -307,7 +310,9 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
+
+	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
