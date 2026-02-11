@@ -16,6 +16,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     CGO_ENABLED=0 go build ./cmd/terminalserver && \
     CGO_ENABLED=0 go build ./cmd/beanstack && \
     CGO_ENABLED=0 go build ./cmd/supervisor && \
+    CGO_ENABLED=0 go build ./cmd/certutil && \
     go build ./cmd/controlplane && \
     go build ./cmd/agent
 
@@ -31,4 +32,5 @@ COPY --from=builder /src/firecrackermanager /beanstack-firecrackermanager
 COPY --from=builder /src/networkmanager /beanstack-networkmanager
 COPY --from=builder /src/metadata /beanstack-metadata
 COPY --from=builder /src/terminalserver /beanstack-terminalserver
+COPY --from=builder /src/certutil /beanstack-certutil
 COPY --from=builder /src/beanstack /beanstack
