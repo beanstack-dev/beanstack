@@ -9,7 +9,8 @@ import (
 )
 
 type Config struct {
-	SupervisorApi string
+	SupervisorApi       string
+	RootCertificatePath string
 }
 
 var C Config
