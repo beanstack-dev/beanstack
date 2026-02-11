@@ -119,6 +119,10 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 		statements = append(statements, statement)
 	}
 
+	if len(statements) == 0 {
+		return nil
+	}
+
 	response, err := t.client.Execute(ctx, statements, &rqlitehttp.ExecuteOptions{
 		Transaction: true,
 	})
