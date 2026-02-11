@@ -66,7 +66,9 @@ func (r *reconciler) ReconcileMicroVm(id uuid.UUID) {
 }
 
 func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
-	logging.Logger.Infof("Reconciling microvm: %v", id)
+	logger := logging.FromContext(ctx)
+
+	logger.Infof("Reconciling microvm: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -83,7 +85,7 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 	}
 
 	// download kernel
-	logging.Logger.Infof("Downloading kernel")
+	logger.Infof("Downloading kernel")
 	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
@@ -104,7 +106,7 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("downloading microvm artifacts: %w", err)
 	}
 
-	logging.Logger.Infof("Finished preparing microvm kernel and rootfs")
+	logger.Infof("Finished preparing microvm kernel and rootfs")
 
 	networkAdapters := make([]*firecrackermanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
 
@@ -131,7 +133,7 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		logging.Logger.Infof("Calling network manager to configure network %d", network.GetVni())
+		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
 			Vni:             uint32(network.GetVni()),
 			VxlanSourceAddr: conf.GetVxlanSourceAddress(),
@@ -141,7 +143,7 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
 		}
 
-		logging.Logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
 			Vni:           uint32(network.GetVni()),
 			Name:          adapter.GetAdapterName(),
@@ -190,7 +192,9 @@ func (r *reconciler) ReconcileContainer(id uuid.UUID) {
 }
 
 func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error {
-	logging.Logger.Infof("Reconciling container: %v", id)
+	logger := logging.FromContext(ctx)
+
+	logger.Infof("Reconciling container: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -202,7 +206,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 	}
 
 	// download image
-	logging.Logger.Infof("Downloading image")
+	logger.Infof("Downloading image")
 	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
@@ -220,7 +224,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("downloading container image: %w", err)
 	}
 
-	logging.Logger.Infof("Finished downloading image")
+	logger.Infof("Finished downloading image")
 
 	// call network manager
 	// prepare volumes
@@ -233,7 +237,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 
 	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
-	logging.Logger.Infof("Calling container manager to start container")
+	logger.Infof("Calling container manager to start container")
 	var user *types.ContainerUser
 	if container.GetUser() != nil {
 		user = &types.ContainerUser{
@@ -295,7 +299,9 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 }
 
 func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
-	logging.Logger.Infof("Reconciling VM: %v", id)
+	logger := logging.FromContext(ctx)
+
+	logger.Infof("Reconciling VM: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -311,7 +317,7 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting vm %s from db: %w", id, err)
 	}
 
-	logging.Logger.Infof("Downloading image")
+	logger.Infof("Downloading image")
 	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
@@ -329,7 +335,7 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("downloading image: %w", err)
 	}
 
-	logging.Logger.Infof("Finished downloading image")
+	logger.Infof("Finished downloading image")
 
 	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
 	if err != nil {
@@ -371,7 +377,7 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 			BridgeName:  network.GetBridgeName(),
 		})
 
-		logging.Logger.Infof("Calling network manager to configure network %d", network.GetVni())
+		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
 			Vni:             uint32(network.GetVni()),
 			VxlanSourceAddr: conf.GetVxlanSourceAddress(),
@@ -381,7 +387,7 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
 		}
 
-		logging.Logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
 			Vni:           uint32(network.GetVni()),
 			Name:          adapter.GetAdapterName(),
@@ -399,7 +405,7 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
-	logging.Logger.Infof("Calling qemu manager to reconcile vm")
+	logger.Infof("Calling qemu manager to reconcile vm")
 	_, err = qemuManager.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
 		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
