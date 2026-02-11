@@ -229,8 +229,18 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		vmClient := agent.NewVmServiceClient(conn)
 		vmDetails := instance.GetDetails().(*repositories.VmDetails)
 
+		var desiredState agent.VmState
+		switch instance.GetDesiredState() {
+		case repositories.InstanceStateStopped:
+			desiredState = agent.VmState_VmStopped
+		case repositories.InstanceStateRunning:
+			desiredState = agent.VmState_VmRunning
+		default:
+			return fmt.Errorf("unsupported instance state: %v", instance.GetDesiredState())
+		}
+
 		createVmRequest := &agent.ReconcileVmRequest{
-			State: agent.VmState_VmRunning, // TODO: set this properly from a value from the db
+			State: desiredState,
 			VmId:  instance.GetId().String(),
 			ImageInfo: &types.ImageInfo{
 				Url:    instance.GetImageUrl(),
@@ -261,8 +271,18 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		microVmClient := agent.NewMicroVmServiceClient(conn)
 		microVmDetails := instance.GetDetails().(*repositories.MicoVmDetails)
 
+		var desiredState agent.MicroVmState
+		switch instance.GetDesiredState() {
+		case repositories.InstanceStateStopped:
+			desiredState = agent.MicroVmState_MicroVmStopped
+		case repositories.InstanceStateRunning:
+			desiredState = agent.MicroVmState_MicroVmRunning
+		default:
+			return fmt.Errorf("unsupported instance state: %v", instance.GetDesiredState())
+		}
+
 		createMicroVmRequest := &agent.ReconcileMicroVmRequest{
-			State:     agent.MicroVmState_MicroVmRunning,
+			State:     desiredState,
 			MicroVmId: instance.GetId().String(),
 			ImageInfo: &types.ImageInfo{
 				Url:    instance.GetImageUrl(),
@@ -316,8 +336,18 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 			}
 		}
 
+		var desiredState agent.ContainerState
+		switch instance.GetDesiredState() {
+		case repositories.InstanceStateStopped:
+			desiredState = agent.ContainerState_ContainerStopped
+		case repositories.InstanceStateRunning:
+			desiredState = agent.ContainerState_ContainerRunning
+		default:
+			return fmt.Errorf("unsupported instance state: %v", instance.GetDesiredState())
+		}
+
 		createContainerRequest := &agent.ReconcileContainerRequest{
-			State:          agent.ContainerState_ContainerRunning,
+			State:          desiredState,
 			ContainerId:    instance.GetId().String(),
 			Image:          instance.GetImageUrl(),
 			ReadonlyRootfs: instance.GetReadonlyDisk(),

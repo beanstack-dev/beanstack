@@ -22,6 +22,9 @@ type instance struct {
 	kind string
 	name string
 
+	desiredState string
+	currentState string
+
 	nodeId            string
 	reservationStatus string
 
@@ -56,6 +59,9 @@ func scanInstance(values []any) (*instance, error) {
 	kind := values[idx.Next()].(string)
 
 	name := values[idx.Next()].(string)
+
+	desiredState := values[idx.Next()].(string)
+	currentState := values[idx.Next()].(string)
 
 	nodeId := values[idx.Next()].(string)
 	reservationStatus := values[idx.Next()].(string)
@@ -95,6 +101,8 @@ func scanInstance(values []any) (*instance, error) {
 		},
 		kind:              kind,
 		name:              name,
+		desiredState:      desiredState,
+		currentState:      currentState,
 		imageUrl:          imageUrl.(string),
 		imageHash:         imageHash.(string),
 		nodeId:            nodeId,
@@ -128,6 +136,8 @@ func mapInstance(i *repositories.Instance) *instance {
 		base:              mapBase(i.Base),
 		kind:              string(i.GetKind()),
 		name:              i.GetName(),
+		desiredState:      string(i.GetDesiredState()),
+		currentState:      string(i.GetCurrentState()),
 		nodeId:            i.GetNodeId().String(),
 		reservationStatus: i.GetReservationStatus(),
 		imageUrl:          i.GetImageUrl(),
@@ -187,6 +197,8 @@ func (i *instance) Map() *repositories.Instance {
 
 	return repositories.NewInstanceFromDb(
 		i.name,
+		repositories.InstanceState(i.desiredState),
+		repositories.InstanceState(i.currentState),
 		uuid.MustParse(i.nodeId),
 		i.reservationStatus,
 		i.imageUrl,
@@ -224,6 +236,8 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"version",
 		"kind",
 		"name",
+		"desired_state",
+		"current_state",
 		"node_id",
 		"reservation_status",
 		"image_url",
@@ -357,6 +371,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"version",
 		"kind",
 		"name",
+		"desired_state",
+		"current_state",
 		"node_id",
 		"reservation_status",
 		"image_url",
@@ -376,6 +392,8 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		1,
 		mapped.kind,
 		mapped.name,
+		mapped.desiredState,
+		mapped.currentState,
 		mapped.nodeId,
 		mapped.reservationStatus,
 		mapped.imageUrl,
@@ -420,6 +438,12 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 		switch field {
 		case repositories.InstanceReservationStatusChange:
 			s.SetMore(s.Assign("reservation_status", mapped.reservationStatus))
+
+		case repositories.InstanceDesiredStateChange:
+			s.SetMore(s.Assign("desired_state", mapped.desiredState))
+
+		case repositories.InstanceCurrentStateChange:
+			s.SetMore(s.Assign("current_state", mapped.currentState))
 
 		default:
 			return nil, fmt.Errorf("unsupported change: %v", field)

@@ -214,6 +214,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	instance := repositories.NewInstance(
 		id,
 		name,
+		repositories.InstanceStateRunning,
 		node.GetId(),
 		req.ImageInfo.Url,
 		req.ImageInfo.Digest,
@@ -305,10 +306,12 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
+
 	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	defer conn.Close()
 
 	var port int32
 	switch instance.GetKind() {
@@ -357,4 +360,74 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	return &northbound.OpenSerialConsoleResponse{
 		Address: terminalAddress,
 	}, nil
+}
+
+func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northbound.StopInstanceRequest) (*northbound.StopInstanceResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	instance.SetDesiredState(repositories.InstanceStateStopped)
+
+	dbContext.Instances().Update(instance)
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcileInstance(instance.GetId())
+
+	return &northbound.StopInstanceResponse{}, nil
+}
+
+func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbound.StartInstanceRequest) (*northbound.StartInstanceResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	instance.SetDesiredState(repositories.InstanceStateRunning)
+
+	dbContext.Instances().Update(instance)
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcileInstance(instance.GetId())
+
+	return &northbound.StartInstanceResponse{}, nil
 }

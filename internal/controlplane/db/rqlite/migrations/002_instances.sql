@@ -8,6 +8,9 @@ create table instances(
 
     name text not null,
 
+    desired_state text not null,
+    current_state text not null,
+
     node_id text not null,
     reservation_status text not null,
 

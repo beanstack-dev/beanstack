@@ -23,6 +23,8 @@ type InstanceChange int
 
 const (
 	InstanceReservationStatusChange InstanceChange = iota
+	InstanceDesiredStateChange      InstanceChange = iota
+	InstanceCurrentStateChange      InstanceChange = iota
 )
 
 type InstanceDetails interface {
@@ -103,6 +105,14 @@ func (d *ContainerDetails) IsDirty() bool {
 	return false
 }
 
+type InstanceState string
+
+const (
+	InstanceStateUnknown InstanceState = "unknown"
+	InstanceStateRunning InstanceState = "running"
+	InstanceStateStopped InstanceState = "stopped"
+)
+
 type Instance struct {
 	Base
 	change.List[InstanceChange]
@@ -110,6 +120,9 @@ type Instance struct {
 	kind InstanceKind
 
 	name string
+
+	desiredState InstanceState
+	currentState InstanceState
 
 	nodeId            uuid.UUID
 	reservationStatus string
@@ -135,6 +148,7 @@ type Instance struct {
 func NewInstance(
 	id uuid.UUID,
 	name string,
+	desiredState InstanceState,
 	nodeId uuid.UUID,
 	imageUrl string,
 	imageHash string,
@@ -165,6 +179,8 @@ func NewInstance(
 		List:              change.NewChanges[InstanceChange](),
 		kind:              kind,
 		name:              name,
+		desiredState:      desiredState,
+		currentState:      InstanceStateUnknown,
 		nodeId:            nodeId,
 		reservationStatus: "pending",
 		imageUrl:          imageUrl,
@@ -183,6 +199,8 @@ func NewInstance(
 
 func NewInstanceFromDb(
 	name string,
+	desiredState InstanceState,
+	currentState InstanceState,
 	nodeId uuid.UUID,
 	reservationStatus string,
 	imageUrl string,
@@ -215,6 +233,8 @@ func NewInstanceFromDb(
 		List:              change.NewChanges[InstanceChange](),
 		kind:              kind,
 		name:              name,
+		desiredState:      desiredState,
+		currentState:      currentState,
 		nodeId:            nodeId,
 		reservationStatus: reservationStatus,
 		imageUrl:          imageUrl,
@@ -233,6 +253,32 @@ func NewInstanceFromDb(
 
 func (i *Instance) GetName() string {
 	return i.name
+}
+
+func (i *Instance) GetDesiredState() InstanceState {
+	return i.desiredState
+}
+
+func (i *Instance) SetDesiredState(desiredState InstanceState) {
+	if desiredState == i.desiredState {
+		return
+	}
+
+	i.desiredState = desiredState
+	i.TrackChange(InstanceDesiredStateChange)
+}
+
+func (i *Instance) GetCurrentState() InstanceState {
+	return i.currentState
+}
+
+func (i *Instance) SetCurrentState(currentState InstanceState) {
+	if currentState == i.currentState {
+		return
+	}
+
+	i.currentState = currentState
+	i.TrackChange(InstanceCurrentStateChange)
 }
 
 func (i *Instance) GetNodeId() uuid.UUID {
