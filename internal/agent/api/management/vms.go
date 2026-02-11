@@ -64,6 +64,8 @@ func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileV
 		vm.SetState(state)
 
 		// TODO: networks, size etc
+
+		dbContext.Vms().Update(vm)
 	}
 
 	err = dbContext.SaveChanges(ctx)

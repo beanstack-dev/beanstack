@@ -58,6 +58,8 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 		microVm.SetState(state)
 
 		// TODO: sync networks etc
+
+		dbContext.MicroVms().Update(microVm)
 	}
 
 	err = dbContext.SaveChanges(ctx)

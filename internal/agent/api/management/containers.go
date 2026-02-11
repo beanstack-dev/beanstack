@@ -62,6 +62,8 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 		container.SetState(state)
 
 		// TODO: sync networks etc
+
+		dbContext.Containers().Update(container)
 	}
 
 	err = dbContext.SaveChanges(ctx)
