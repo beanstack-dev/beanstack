@@ -73,7 +73,7 @@ func main() {
 		logging.Logger.Panicf("failed to notify systemd")
 	}
 
-	shutdown.Wait(cancel)
+	shutdown.Wait(ctx, cancel)
 }
 
 func requestCurrentContainerStates(ctx context.Context) error {

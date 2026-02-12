@@ -8,11 +8,15 @@ import (
 	"time"
 )
 
-func Wait(cancel context.CancelFunc) {
+func Wait(ctx context.Context, cancel context.CancelFunc) {
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGKILL)
 
-	<-sigs
+	select {
+	case <-ctx.Done():
+	case <-sigs:
+	}
+
 	if cancel != nil {
 		cancel()
 	}

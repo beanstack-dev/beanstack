@@ -56,4 +56,5 @@ func main() {
 	}
 
 	shutdown.Wait(cancel)
+	shutdown.Wait(ctx, cancel)
 }

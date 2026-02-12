@@ -83,5 +83,5 @@ func main() {
 		logging.Logger.Panicf("failed to notify systemd")
 	}
 
-	shutdown.Wait(cancel)
+	shutdown.Wait(ctx, cancel)
 }
