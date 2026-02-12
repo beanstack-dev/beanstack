@@ -2,6 +2,7 @@
 Description=The vmhost agent of the beanstack virtualization platform
 PartOf=beanstack.target
 After=beanstack-controlplane.service
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify

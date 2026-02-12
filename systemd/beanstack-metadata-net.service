@@ -1,6 +1,7 @@
 [Unit]
 Description=The metadata agent network namespace of the beanstack virtualization platform
 PartOf=beanstack.target
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=oneshot

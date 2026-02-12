@@ -1,14 +1,6 @@
 [Unit]
 Description=The beanstack virtualization platform
 AllowIsolate=no
-Requires=beanstack-agent.service
-Requires=beanstack-imagemanager.service
-Requires=beanstack-containermanager.service
-Requires=beanstack-firecrackermanager.service
-Requires=beanstack-qemumanager.service
-Requires=beanstack-networkmanager.service
-Requires=beanstack-metadata-net.service
-Requires=beanstack-metadata.service
 Requires=beanstack-cert.service
 Requires=beanstack-supervisor.service
 

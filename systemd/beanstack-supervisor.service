@@ -1,6 +1,15 @@
 [Unit]
 Description=The supervisor service of the beanstack virtualization platform
 PartOf=beanstack.target
+Wants=beanstack-agent.service
+Wants=beanstack-containermanager.service
+Wants=beanstack-firecrackermanager.service
+Wants=beanstack-imagemanager.service
+Wants=beanstack-metadata.service
+Wants=beanstack-metadata-net.service
+Wants=beanstack-networkmanager.service
+Wants=beanstack-qemumanager.service
+Wants=beanstack-supervisor.service
 
 [Service]
 Type=notify
