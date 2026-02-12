@@ -77,10 +77,15 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 			return nil, fmt.Errorf("decoding node root cert fingerprint: %w", err)
 		}
 
+		agentAddress, err := network.ReplacePort(nodeAddress, "4545")
+		if err != nil {
+			return nil, fmt.Errorf("replacing supervisor port: %w", err)
+		}
+
 		node = repositories.NewNode(
 			bootstrapBeanstackResponse.GetMachineId(),
 			nodeCertFingerprint,
-			nodeAddress,
+			agentAddress,
 			req.GetNodePool(),
 			bootstrapBeanstackResponse.GetArch(),
 			bootstrapBeanstackResponse.MachineSpec.GetCpuCores(),
@@ -94,8 +99,6 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		if err != nil {
 			return nil, fmt.Errorf("saving changes: %w", err)
 		}
-	} else if node.GetAddress() != nodeAddress {
-		return nil, fmt.Errorf("node already exists with different address")
 	}
 
 	_, err = bootstrapClient.ConfirmBootstrap(ctx, &supervisor.ConfirmBootstrapRequest{})
