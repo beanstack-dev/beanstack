@@ -155,136 +155,86 @@ func (m *manager) AttachVmXDP(iface int) error {
 	return nil
 }
 
-func attachTcx(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
-	tcxLink, err := link.LoadPinnedLink(pin, nil)
-	switch {
-	case err == nil:
-		{
-			defer tcxLink.Close()
+func attachWithPin(prog *ebpf.Program, pin string, attachFn func() (link.Link, error)) error {
+	pinnedLink, err := link.LoadPinnedLink(pin, nil)
+	var newLink link.Link
 
-			err := tcxLink.Update(prog)
-			if err != nil {
-				return fmt.Errorf("updating tcx prog: %w", err)
-			}
-
-			return nil
+	defer func() {
+		if newLink != nil {
+			newLink.Close()
 		}
-	case errors.Is(err, syscall.ENOENT):
-		{
-			tcxLink, err := link.AttachTCX(link.TCXOptions{
-				Program:   prog,
-				Interface: iface,
-				Attach:    attach,
-			})
-			if err != nil {
-				return fmt.Errorf("updating tcx prog: %w", err)
-			}
+	}()
 
-			defer tcxLink.Close()
+	if err == nil {
+		defer pinnedLink.Close()
 
-			err = ensureBeanstackBpfDir()
-			if err != nil {
+		err := pinnedLink.Update(prog)
+		if err != nil {
+			if errors.Is(err, syscall.ENOLINK) {
+				err := pinnedLink.Unpin()
+				if err != nil {
+					return fmt.Errorf("unpinning old pin: %w", err)
+				}
+
+				newLink, err = attachFn()
+				if err != nil {
+					return fmt.Errorf("re-attaching %s: %w", pin, err)
+				}
+			} else {
 				return err
 			}
-
-			err = tcxLink.Pin(pin)
-			if err != nil {
-				return fmt.Errorf("pinning tcx prog: %w", err)
-			}
-
+		} else {
 			return nil
 		}
-	default:
+	} else if errors.Is(err, syscall.ENOENT) {
+		newLink, err = attachFn()
+		if err != nil {
+			return fmt.Errorf("attaching %s: %w", pin, err)
+		}
+	} else {
+		return fmt.Errorf("loading pinned link: %w", err)
+	}
+
+	err = ensureBeanstackBpfDir()
+	if err != nil {
 		return err
 	}
+
+	err = newLink.Pin(pin)
+	if err != nil {
+		return fmt.Errorf("pinning link: %w", err)
+	}
+
+	return nil
+}
+
+func attachTcx(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
+	return attachWithPin(prog, pin, func() (link.Link, error) {
+		return link.AttachTCX(link.TCXOptions{
+			Program:   prog,
+			Interface: iface,
+			Attach:    attach,
+		})
+	})
 }
 
 func attachNetkit(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
-	tcxLink, err := link.LoadPinnedLink(pin, nil)
-	switch {
-	case err == nil:
-		{
-			defer tcxLink.Close()
-
-			err := tcxLink.Update(prog)
-			if err != nil {
-				return fmt.Errorf("updating tcx prog: %w", err)
-			}
-
-			return nil
-		}
-	case errors.Is(err, syscall.ENOENT):
-		{
-			tcxLink, err := link.AttachNetkit(link.NetkitOptions{
-				Interface: int(iface),
-				Program:   prog,
-				Attach:    attach,
-			})
-
-			if err != nil {
-				return fmt.Errorf("updating tcx prog: %w", err)
-			}
-
-			defer tcxLink.Close()
-
-			err = ensureBeanstackBpfDir()
-			if err != nil {
-				return err
-			}
-
-			err = tcxLink.Pin(pin)
-			if err != nil {
-				return fmt.Errorf("pinning tcx prog: %w", err)
-			}
-
-			return nil
-		}
-	default:
-		return err
-	}
+	return attachWithPin(prog, pin, func() (link.Link, error) {
+		return link.AttachNetkit(link.NetkitOptions{
+			Interface: int(iface),
+			Program:   prog,
+			Attach:    attach,
+		})
+	})
 }
 
 func attachXdp(iface int, prog *ebpf.Program, pin string) error {
-	xdpLink, err := link.LoadPinnedLink(pin, nil)
-	switch {
-	case err == nil:
-		{
-			defer xdpLink.Close()
-
-			err := xdpLink.Update(prog)
-			if err != nil {
-				return fmt.Errorf("updating xdp prog: %w", err)
-			}
-
-			return nil
-		}
-	case errors.Is(err, syscall.ENOENT):
-		{
-			xdpLink, err := link.AttachXDP(link.XDPOptions{
-				Program:   prog,
-				Interface: iface,
-			})
-			if err != nil {
-				return fmt.Errorf("updating xdp prog: %w", err)
-			}
-
-			defer xdpLink.Close()
-
-			err = ensureBeanstackBpfDir()
-			if err != nil {
-				return err
-			}
-
-			err = xdpLink.Pin(pin)
-			if err != nil {
-				return fmt.Errorf("pinning xdp prog: %w", err)
-			}
-
-			return nil
-		}
-	default:
-		return err
-	}
+	return attachWithPin(prog, pin, func() (link.Link, error) {
+		return link.AttachXDP(link.XDPOptions{
+			Program:   prog,
+			Interface: iface,
+		})
+	})
 }
 
 func ensureBeanstackBpfDir() error {
