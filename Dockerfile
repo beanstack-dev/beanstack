@@ -7,18 +7,19 @@ RUN --mount=type=cache,target=/var/cache/apt \
 COPY . /src
 WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
-    CGO_ENABLED=0 go build ./cmd/imagemanager && \
-    CGO_ENABLED=0 go build ./cmd/networkmanager && \
-    CGO_ENABLED=0 go build ./cmd/qemumanager && \
-    CGO_ENABLED=0 go build ./cmd/containermanager && \
-    CGO_ENABLED=0 go build ./cmd/firecrackermanager && \
-    CGO_ENABLED=0 go build ./cmd/metadata && \
-    CGO_ENABLED=0 go build ./cmd/terminalserver && \
-    CGO_ENABLED=0 go build ./cmd/beanstack && \
-    CGO_ENABLED=0 go build ./cmd/supervisor && \
-    CGO_ENABLED=0 go build ./cmd/certutil && \
-    go build ./cmd/controlplane && \
-    go build ./cmd/agent
+    go build -o .  \
+    "./cmd/imagemanager"  \
+    "./cmd/networkmanager"  \
+    "./cmd/qemumanager"  \
+    "./cmd/containermanager"  \
+    "./cmd/firecrackermanager"  \
+    "./cmd/metadata"  \
+    "./cmd/terminalserver"  \
+    "./cmd/beanstack"  \
+    "./cmd/supervisor"  \
+    "./cmd/certutil"  \
+    "./cmd/controlplane"  \
+    "./cmd/agent"
 
 FROM scratch
 
