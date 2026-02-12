@@ -10,7 +10,7 @@ Requires=beanstack-networkmanager.service
 Requires=beanstack-metadata-net.service
 Requires=beanstack-metadata.service
 Requires=beanstack-cert.service
-#Requires=beanstack-controlplane.service
+Requires=beanstack-supervisor.service
 
 [Install]
 WantedBy=multi-user.target

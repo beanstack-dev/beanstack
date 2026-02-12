@@ -1,0 +1,9 @@
+[Unit]
+Description=The supervisor service of the beanstack virtualization platform
+PartOf=beanstack.target
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-supervisor --environment=DEVELOPMENT
+Restart=always
+StateDirectory=beanstack
