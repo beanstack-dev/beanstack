@@ -20,10 +20,9 @@ type Config struct {
 }
 
 type SouthboundTlsConfig struct {
-	CertificatePath         string
-	RootCertFingerprintPath string
-	PrivateKeyPath          string
-	NoPeerVerification      bool
+	CertificatePath    string
+	PrivateKeyPath     string
+	NoPeerVerification bool
 }
 
 type ServerConfig struct {

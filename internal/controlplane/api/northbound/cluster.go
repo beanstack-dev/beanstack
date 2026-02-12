@@ -17,7 +17,6 @@ import (
 	"encoding/json"
 	"fmt"
 	"net/http"
-	"os"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -36,13 +35,9 @@ func NewClusterServiceServer() *ClusterServiceServer {
 
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbound.JoinWorkerNodeRequest) (*northbound.JoinWorkerNodeResponse, error) {
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	fingerprintData, err := os.ReadFile(config.C.SouthboundTls.RootCertFingerprintPath)
-	if err != nil {
-		return nil, fmt.Errorf("reading root cert fingerprint: %w", err)
-	}
-
-	fingerprint := string(fingerprintData)
+	fingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
 
 	nodeAddress := fmt.Sprintf("%s:4548", req.NodeHost)
 	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))

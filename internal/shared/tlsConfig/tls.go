@@ -15,6 +15,7 @@ type Provider interface {
 	ServerConfig() *gotls.Config
 	ClientConfig(serverName string) *gotls.Config
 	ReloadCertificateAndKey() error
+	GetRootCertificateFingerprint() []byte
 }
 
 type Options struct {
@@ -218,4 +219,12 @@ func (t *provider) loadCert() error {
 	}
 
 	return nil
+}
+
+func (t *provider) GetRootCertificateFingerprint() []byte {
+	t.mu.RLock()
+	defer t.mu.RUnlock()
+
+	fingerprint := sha256.Sum256(t.cert.Certificate[len(t.cert.Certificate)-1])
+	return fingerprint[:]
 }
