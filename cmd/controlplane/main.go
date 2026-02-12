@@ -19,7 +19,9 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"bytes"
 	"context"
+	"errors"
 	"fmt"
+	"os"
 	"time"
 
 	"github.com/The127/go-clock"
@@ -38,7 +40,7 @@ func main() {
 	logging.Logger.Info("starting beanstack control plane")
 
 	sdNotifier, err := sdnotify.New()
-	if err != nil {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
 	}
 

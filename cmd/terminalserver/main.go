@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/terminalserver/args"
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -31,7 +32,7 @@ func main() {
 	}
 
 	sdNotifier, err := sdnotify.New()
-	if err != nil {
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
 	}
 
