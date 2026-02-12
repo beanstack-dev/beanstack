@@ -126,7 +126,7 @@ func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *s
 	leaf := certs[0]
 
 	if expectedPeerName != nil && *expectedPeerName != leaf.Subject.CommonName {
-		return fmt.Errorf("wrong peer")
+		return fmt.Errorf("wrong peer, expected %q but got %q", *expectedPeerName, leaf.Subject.CommonName)
 	}
 
 	root := certs[len(certs)-1]
