@@ -4,16 +4,11 @@ import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
-	"os"
-	"runtime"
-	"syscall"
 
 	"github.com/The127/ioc"
-	"golang.org/x/sys/unix"
 )
 
 type NodeServiceServer struct {
@@ -22,78 +17,6 @@ type NodeServiceServer struct {
 
 func NewNodeServiceServer() *NodeServiceServer {
 	return &NodeServiceServer{}
-}
-
-func (s *NodeServiceServer) JoinCluster(ctx context.Context, req *proto.JoinClusterRequest) (*proto.JoinClusterResponse, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	cfg, err := dbContext.Config().FirstOrNil(ctx, repositories.NewConfigFilter())
-	if err != nil {
-		return nil, fmt.Errorf("checking if cluster exists: %w", err)
-	}
-
-	if cfg == nil {
-		cfg = repositories.NewConfig(
-			req.GetControlPlaneAddress(),
-			req.GetNodeConfig().GetVxlanPort(),
-			req.GetNodeConfig().GetVxlanSourceAddress(),
-		)
-		dbContext.Config().Insert(cfg)
-	} else {
-		cfg.SetControlplaneAddress(req.GetControlPlaneAddress())
-		cfg.SetVxlanPort(req.GetNodeConfig().GetVxlanPort())
-		cfg.SetVxlanSourceAddress(req.GetNodeConfig().GetVxlanSourceAddress())
-		dbContext.Config().Update(cfg)
-	}
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
-	}
-
-	machineId, err := os.ReadFile("/etc/machine-id")
-	if err != nil {
-		return nil, fmt.Errorf("reading machine id: %w", err)
-	}
-
-	mi := &syscall.Sysinfo_t{}
-	err = syscall.Sysinfo(mi)
-	if err != nil {
-		return nil, fmt.Errorf("getting ram: %w", err)
-	}
-	ramBytes := mi.Totalram * uint64(mi.Unit)
-
-	var st syscall.Statfs_t
-	err = syscall.Statfs("/", &st)
-	if err != nil {
-		return nil, fmt.Errorf("getting disk: %w", err)
-	}
-
-	diskBytes := st.Blocks * uint64(st.Bsize)
-
-	var utsname unix.Utsname
-	err = unix.Uname(&utsname)
-	if err != nil {
-		return nil, fmt.Errorf("getting arch: %w", err)
-	}
-
-	arch := unix.ByteSliceToString(utsname.Machine[:])
-
-	return &proto.JoinClusterResponse{
-		MachineId: string(machineId),
-		Arch:      arch,
-		MachineSpec: &types.MachineSpec{
-			CpuCores:  uint32(runtime.NumCPU()),
-			RamBytes:  ramBytes,
-			DiskBytes: diskBytes,
-		},
-	}, nil
 }
 
 func (s *NodeServiceServer) ExecSql(ctx context.Context, req *types.SqlQuery) (*types.SqlResponse, error) {

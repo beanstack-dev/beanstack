@@ -7,6 +7,7 @@ import "types/machinespec.proto";
 
 service BootstrapService {
   rpc BootstrapBeanstack(BootstrapBeanstackRequest) returns (BootstrapBeanstackResponse);
+  rpc ConfirmBootstrap(ConfirmBootstrapRequest) returns (ConfirmBootstrapResponse);
 }
 
 message BootstrapBeanstackRequest {
@@ -19,6 +20,12 @@ message BootstrapBeanstackResponse {
   string machine_id = 2;
   string arch = 3;
   MachineSpec machine_spec = 4;
+}
+
+message ConfirmBootstrapRequest {
+}
+
+message ConfirmBootstrapResponse {
 }
 
 service SupervisorService {

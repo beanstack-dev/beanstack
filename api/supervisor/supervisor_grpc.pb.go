@@ -17,6 +17,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	BootstrapService_BootstrapBeanstack_FullMethodName = "/supervisor.BootstrapService/BootstrapBeanstack"
+	BootstrapService_ConfirmBootstrap_FullMethodName   = "/supervisor.BootstrapService/ConfirmBootstrap"
 )
 
 // BootstrapServiceClient is the client API for BootstrapService service.
@@ -24,6 +25,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type BootstrapServiceClient interface {
 	BootstrapBeanstack(ctx context.Context, in *BootstrapBeanstackRequest, opts ...grpc.CallOption) (*BootstrapBeanstackResponse, error)
+	ConfirmBootstrap(ctx context.Context, in *ConfirmBootstrapRequest, opts ...grpc.CallOption) (*ConfirmBootstrapResponse, error)
 }
 
 type bootstrapServiceClient struct {
@@ -44,11 +46,22 @@ func (c *bootstrapServiceClient) BootstrapBeanstack(ctx context.Context, in *Boo
 	return out, nil
 }
 
+func (c *bootstrapServiceClient) ConfirmBootstrap(ctx context.Context, in *ConfirmBootstrapRequest, opts ...grpc.CallOption) (*ConfirmBootstrapResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfirmBootstrapResponse)
+	err := c.cc.Invoke(ctx, BootstrapService_ConfirmBootstrap_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // BootstrapServiceServer is the server API for BootstrapService service.
 // All implementations must embed UnimplementedBootstrapServiceServer
 // for forward compatibility.
 type BootstrapServiceServer interface {
 	BootstrapBeanstack(context.Context, *BootstrapBeanstackRequest) (*BootstrapBeanstackResponse, error)
+	ConfirmBootstrap(context.Context, *ConfirmBootstrapRequest) (*ConfirmBootstrapResponse, error)
 	mustEmbedUnimplementedBootstrapServiceServer()
 }
 
@@ -61,6 +74,9 @@ type UnimplementedBootstrapServiceServer struct{}
 
 func (UnimplementedBootstrapServiceServer) BootstrapBeanstack(context.Context, *BootstrapBeanstackRequest) (*BootstrapBeanstackResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method BootstrapBeanstack not implemented")
+}
+func (UnimplementedBootstrapServiceServer) ConfirmBootstrap(context.Context, *ConfirmBootstrapRequest) (*ConfirmBootstrapResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ConfirmBootstrap not implemented")
 }
 func (UnimplementedBootstrapServiceServer) mustEmbedUnimplementedBootstrapServiceServer() {}
 func (UnimplementedBootstrapServiceServer) testEmbeddedByValue()                          {}
@@ -101,6 +117,24 @@ func _BootstrapService_BootstrapBeanstack_Handler(srv interface{}, ctx context.C
 	return interceptor(ctx, in, info, handler)
 }
 
+func _BootstrapService_ConfirmBootstrap_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ConfirmBootstrapRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(BootstrapServiceServer).ConfirmBootstrap(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: BootstrapService_ConfirmBootstrap_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(BootstrapServiceServer).ConfirmBootstrap(ctx, req.(*ConfirmBootstrapRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // BootstrapService_ServiceDesc is the grpc.ServiceDesc for BootstrapService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -111,6 +145,10 @@ var BootstrapService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "BootstrapBeanstack",
 			Handler:    _BootstrapService_BootstrapBeanstack_Handler,
+		},
+		{
+			MethodName: "ConfirmBootstrap",
+			Handler:    _BootstrapService_ConfirmBootstrap_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
