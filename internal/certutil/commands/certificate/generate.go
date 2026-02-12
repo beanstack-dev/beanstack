@@ -21,6 +21,8 @@ var GenerateCommandOptions struct {
 	Organization    string
 	CommonName      string
 	ValidUntil      time.Time
+	ValidFor        time.Duration
+	ValidForDays    int32
 	RootCertPath    string
 	RootCertKeyPath string
 }
@@ -72,17 +74,7 @@ func GenerateCommand() *cli.Command {
 				OnlyOnce:    true,
 				Required:    true,
 			},
-			&cli.TimestampFlag{
-				Name:        "valid-until",
-				Aliases:     []string{"u"},
-				Usage:       "expiration date of the generated certificate, format: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ",
-				Destination: &GenerateCommandOptions.ValidUntil,
-				Config: cli.TimestampConfig{
-					Layouts: []string{"2006-01-02T15:04:05Z", "2006-01-02"},
-				},
-				OnlyOnce: true,
-				Required: true,
-			},
+
 			&cli.StringFlag{
 				Name:        "root-cert",
 				Aliases:     []string{"r"},
@@ -99,6 +91,46 @@ func GenerateCommand() *cli.Command {
 				OnlyOnce:    true,
 				TakesFile:   true,
 				DefaultText: "<root-cert-path>.key",
+			},
+		},
+		MutuallyExclusiveFlags: []cli.MutuallyExclusiveFlags{
+			{
+				Flags: [][]cli.Flag{
+					{
+						&cli.TimestampFlag{
+							Name:        "valid-until",
+							Aliases:     []string{"u"},
+							Usage:       "expiration date of the generated certificate, format: YYYY-MM-DD or YYYY-MM-DDTHH:MM:SSZ",
+							Destination: &GenerateCommandOptions.ValidUntil,
+							Config: cli.TimestampConfig{
+								Layouts: []string{"2006-01-02T15:04:05Z", "2006-01-02"},
+							},
+							OnlyOnce: true,
+							Required: false,
+						},
+					},
+					{
+						&cli.DurationFlag{
+							Name:        "valid-duration",
+							Aliases:     []string{"d"},
+							Usage:       "validity duration of the generated certificate, example 1h2m3s",
+							Destination: &GenerateCommandOptions.ValidFor,
+							OnlyOnce:    true,
+							Required:    false,
+						},
+					},
+					{
+						&cli.Int32Flag{
+							Name:        "valid-days",
+							Aliases:     []string{"D"},
+							Usage:       "validity duration in calendar days",
+							Destination: &GenerateCommandOptions.ValidForDays,
+							OnlyOnce:    true,
+							Required:    false,
+						},
+					},
+				},
+				Required: true,
 			},
 		},
 		Action: generateCmd,
@@ -120,6 +152,15 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("generating key pair: %w", err)
 	}
 
+	var validUntil time.Time
+	if GenerateCommandOptions.ValidFor != 0 {
+		validUntil = time.Now().Add(GenerateCommandOptions.ValidFor)
+	} else if GenerateCommandOptions.ValidForDays != 0 {
+		validUntil = time.Now().AddDate(0, 0, int(GenerateCommandOptions.ValidForDays))
+	} else {
+		validUntil = GenerateCommandOptions.ValidUntil
+	}
+
 	// Certificate template
 	template := &x509.Certificate{
 		Subject: pkix.Name{
@@ -127,7 +168,7 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 			CommonName:   GenerateCommandOptions.CommonName,
 		},
 		NotBefore:             time.Now(),
-		NotAfter:              GenerateCommandOptions.ValidUntil,
+		NotAfter:              validUntil,
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 		BasicConstraintsValid: true,
 		IsCA:                  true,
