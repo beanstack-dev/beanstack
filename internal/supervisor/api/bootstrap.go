@@ -13,6 +13,7 @@ import (
 	"fmt"
 	"os"
 	"runtime"
+	"strings"
 	"syscall"
 
 	"golang.org/x/sys/unix"
@@ -45,10 +46,12 @@ func (s *BootstrapServiceServer) ConfirmBootstrap(ctx context.Context, req *supe
 }
 
 func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *supervisor.BootstrapBeanstackRequest) (*supervisor.BootstrapBeanstackResponse, error) {
-	machineId, err := os.ReadFile("/etc/machine-id")
+	machineIdBytes, err := os.ReadFile("/etc/machine-id")
 	if err != nil {
 		return nil, fmt.Errorf("reading machine id: %w", err)
 	}
+
+	machineId := strings.TrimSpace(string(machineIdBytes))
 
 	mi := &syscall.Sysinfo_t{}
 	err = syscall.Sysinfo(mi)
@@ -106,7 +109,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	// respond
 	return &supervisor.BootstrapBeanstackResponse{
 		NodeRootCertFingerprint: hex.EncodeToString(fingerprint[:]),
-		MachineId:               string(machineId),
+		MachineId:               machineId,
 		Arch:                    arch,
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  uint32(runtime.NumCPU()),
