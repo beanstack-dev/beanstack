@@ -1,0 +1,15 @@
+[Unit]
+Description=Generate a root certificate for beanstack
+PartOf=beanstack.target
+ConditionPathExists=|!/etc/beanstack/agent.crt
+ConditionPathExists=|!/etc/beanstack/agent.crt.key
+ConditionPathExists=|!/etc/beanstack/controlplane-southbound.crt
+ConditionPathExists=|!/etc/beanstack/controlplane-southbound.crt.key
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/bin/beanstack-certutil certificate generate -f -O "beanstack" -c "agent root cert" -u 3000-01-01 -o /etc/beanstack/agent-root.crt
+ExecStart=/usr/local/bin/beanstack-certutil certificate generate -f -O "beanstack" -c "%m" -u 3000-01-01 -o /etc/beanstack/agent.crt -r /etc/beanstack/agent-root.crt
+
+ExecStart=/usr/local/bin/beanstack-certutil certificate generate -f -O "beanstack" -c "controlplane southbound root cert" -u 3000-01-01 -o /etc/beanstack/controlplane-southbound-root.crt
+ExecStart=/usr/local/bin/beanstack-certutil certificate generate -f -O "beanstack" -c "controlplane" -u 3000-01-01 -o /etc/beanstack/controlplane-southbound.crt -r /etc/beanstack/controlplane-southbound-root.crt
