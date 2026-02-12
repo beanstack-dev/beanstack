@@ -1,6 +1,7 @@
 package tlsConfig
 
 import (
+	"beanstack/internal/shared/logging"
 	"crypto/sha256"
 	gotls "crypto/tls"
 	"crypto/x509"
@@ -52,7 +53,12 @@ func (t *provider) ServerConfig() *gotls.Config {
 
 	if !t.opts.InsecureSkipVerify {
 		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-			return t.verifyCertificateChain(rawCerts, nil)
+			err := t.verifyCertificateChain(rawCerts, nil)
+			if err != nil {
+				logging.Logger.Debugf("certificate verification failed: %v", err)
+			}
+
+			return err
 		}
 		cfg.ClientAuth = gotls.RequireAnyClientCert
 	}
@@ -78,7 +84,12 @@ func (t *provider) ClientConfig(serverName string) *gotls.Config {
 				expectedName = &serverName
 			}
 
-			return t.verifyCertificateChain(rawCerts, expectedName)
+			err := t.verifyCertificateChain(rawCerts, expectedName)
+			if err != nil {
+				logging.Logger.Debugf("certificate verification failed: %v", err)
+			}
+
+			return err
 		}
 	}
 
