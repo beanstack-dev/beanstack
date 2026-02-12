@@ -10,6 +10,8 @@ import (
 )
 
 type Config struct {
+	NodeConfigPath string
+
 	ImageStorageDirectory      string
 	KernelStorageDirectory     string
 	ConvertedOciImageDirectory string
@@ -42,10 +44,9 @@ type ServerConfig struct {
 }
 
 type TlsConfig struct {
-	CertificatePath             string
-	PrivateKeyPath              string
-	NoPeerVerification          bool
-	ControlplaneRootFingerprint string
+	CertificatePath    string
+	PrivateKeyPath     string
+	NoPeerVerification bool
 }
 
 type DbMode string
@@ -78,6 +79,14 @@ func Init() error {
 }
 
 func setDefaults() error {
+	if C.NodeConfigPath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("NodeConfigPath must be set in production")
+		}
+
+		C.NodeConfigPath = "/etc/beanstack/node.yaml"
+	}
+
 	if C.ImageStorageDirectory == "" {
 		return fmt.Errorf("ImageStorageDirectory must be set")
 	}

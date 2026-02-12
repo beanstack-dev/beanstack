@@ -13,6 +13,7 @@ import (
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
+	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
@@ -28,6 +29,7 @@ import (
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
 	"github.com/mdlayher/sdnotify"
+	"gopkg.in/yaml.v3"
 )
 
 func main() {
@@ -52,6 +54,23 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
+	nodeConfigBytes, err := os.ReadFile(config.C.NodeConfigPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to read node config")
+	}
+
+	var nodeConfig node.Config
+
+	err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
+	if err != nil {
+		logging.Logger.Panicf("failed to parse node config")
+	}
+
+	controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
+	if err != nil {
+		logging.Logger.Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
+	}
+
 	dc := ioc.NewDependencyCollection()
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
@@ -59,10 +78,6 @@ func main() {
 	})
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
-		controlplaneFingerprint, err := hex.DecodeString(config.C.Tls.ControlplaneRootFingerprint)
-		if err != nil {
-			logging.Logger.Panicf("failed to parse Tls.ControlplaneRootFingerprint: %v", err)
-		}
 
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
 			CertificateChainPath: config.C.Tls.CertificatePath,
