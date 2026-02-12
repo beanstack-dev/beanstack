@@ -5,11 +5,11 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/supervisor/config"
-	"beanstack/internal/utils/files"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"os"
 	"runtime"
@@ -31,17 +31,12 @@ func NewBootstrapServiceServer(bootstrapDone chan struct{}) *BootstrapServiceSer
 }
 
 func (s *BootstrapServiceServer) ConfirmBootstrap(ctx context.Context, req *supervisor.ConfirmBootstrapRequest) (*supervisor.ConfirmBootstrapResponse, error) {
-	exists, err := files.Exists(config.C.NodeConfigPath)
+	err := os.Rename(config.C.NodeConfigPath+".tmp", config.C.NodeConfigPath)
 	if err != nil {
-		return nil, fmt.Errorf("checking if node config file exists: %w", err)
-	}
+		if errors.Is(err, os.ErrNotExist) {
+			return nil, fmt.Errorf("bootstrap not started, call BootstrapBeanstack first")
+		}
 
-	if !exists {
-		return nil, fmt.Errorf("node config file does not exist")
-	}
-
-	err = os.Rename(config.C.NodeConfigPath+".tmp", config.C.NodeConfigPath)
-	if err != nil {
 		return nil, fmt.Errorf("renaming node config file: %w", err)
 	}
 
