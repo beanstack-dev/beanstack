@@ -26,6 +26,7 @@ func (k *memoryCache[TKey, TValue]) Get(key TKey, getter func() (TValue, error))
 		return value, nil
 	}
 
+	k.mu.RUnlock()
 	k.mu.Lock()
 	defer k.mu.Unlock()
 
