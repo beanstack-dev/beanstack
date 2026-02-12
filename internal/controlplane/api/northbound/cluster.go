@@ -39,7 +39,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 
 	fingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
 
-	nodeAddress := fmt.Sprintf("%s:4548", req.NodeHost)
+	nodeAddress := fmt.Sprintf("%s:4549", req.NodeHost)
 	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)

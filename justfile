@@ -44,18 +44,20 @@ install-dev: install
     sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
     sudo cp ./cmd/metadata/config.yaml /etc/beanstack/metadata.yaml
     sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
+    sudo cp ./cmd/supervisor/config.yaml /etc/beanstack/supervisor.yaml
 
 start-dev:
     podman compose up -d
-    sleep 2
-    sudo rm -rf /sys/fs/bpf/beanstack
+    sudo rm -rf /sys/fs/bpf/beanstack /etc/beanstack/node.yaml
     sudo systemctl start beanstack.target
+    sleep 2
+    sudo systemctl start beanstack-controlplane
     sleep 2
     beanstack profile discover local --force
     beanstack cluster node join localhost 2> /dev/null || true
 
 stop-dev:
-    sudo systemctl stop beanstack.target
+    sudo systemctl stop beanstack.target beanstack-controlplane
     sudo pkill beanstack-term 2> /dev/null || true
     podman compose stop 2> /dev/null || true
 
