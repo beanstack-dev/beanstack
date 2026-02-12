@@ -35,7 +35,8 @@ install:
 
 install-dev: install
     sudo systemd-tmpfiles --create
-    sudo mkdir -p /etc/beanstack
+    sudo rm -rf /etc/beanstack
+    sudo mkdir /etc/beanstack
     sudo cp ./cmd/agent/config.yaml /etc/beanstack/agent.yaml
     sudo cp ./cmd/imagemanager/config.yaml /etc/beanstack/imagemanager.yaml
     sudo cp ./cmd/containermanager/config.yaml /etc/beanstack/containermanager.yaml
