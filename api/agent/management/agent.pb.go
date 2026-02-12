@@ -166,170 +166,6 @@ func (VmState) EnumDescriptor() ([]byte, []int) {
 	return file_agent_management_agent_proto_rawDescGZIP(), []int{2}
 }
 
-type JoinClusterRequest struct {
-	state               protoimpl.MessageState `protogen:"open.v1"`
-	ControlPlaneAddress string                 `protobuf:"bytes,1,opt,name=control_plane_address,json=controlPlaneAddress,proto3" json:"control_plane_address,omitempty"`
-	NodeConfig          *NodeConfig            `protobuf:"bytes,2,opt,name=node_config,json=nodeConfig,proto3" json:"node_config,omitempty"`
-	unknownFields       protoimpl.UnknownFields
-	sizeCache           protoimpl.SizeCache
-}
-
-func (x *JoinClusterRequest) Reset() {
-	*x = JoinClusterRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JoinClusterRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JoinClusterRequest) ProtoMessage() {}
-
-func (x *JoinClusterRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JoinClusterRequest.ProtoReflect.Descriptor instead.
-func (*JoinClusterRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{0}
-}
-
-func (x *JoinClusterRequest) GetControlPlaneAddress() string {
-	if x != nil {
-		return x.ControlPlaneAddress
-	}
-	return ""
-}
-
-func (x *JoinClusterRequest) GetNodeConfig() *NodeConfig {
-	if x != nil {
-		return x.NodeConfig
-	}
-	return nil
-}
-
-type NodeConfig struct {
-	state              protoimpl.MessageState `protogen:"open.v1"`
-	VxlanSourceAddress string                 `protobuf:"bytes,1,opt,name=vxlan_source_address,json=vxlanSourceAddress,proto3" json:"vxlan_source_address,omitempty"`
-	VxlanPort          uint32                 `protobuf:"varint,2,opt,name=vxlan_port,json=vxlanPort,proto3" json:"vxlan_port,omitempty"`
-	unknownFields      protoimpl.UnknownFields
-	sizeCache          protoimpl.SizeCache
-}
-
-func (x *NodeConfig) Reset() {
-	*x = NodeConfig{}
-	mi := &file_agent_management_agent_proto_msgTypes[1]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *NodeConfig) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*NodeConfig) ProtoMessage() {}
-
-func (x *NodeConfig) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[1]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use NodeConfig.ProtoReflect.Descriptor instead.
-func (*NodeConfig) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{1}
-}
-
-func (x *NodeConfig) GetVxlanSourceAddress() string {
-	if x != nil {
-		return x.VxlanSourceAddress
-	}
-	return ""
-}
-
-func (x *NodeConfig) GetVxlanPort() uint32 {
-	if x != nil {
-		return x.VxlanPort
-	}
-	return 0
-}
-
-type JoinClusterResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MachineId     string                 `protobuf:"bytes,1,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
-	MachineSpec   *types.MachineSpec     `protobuf:"bytes,2,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	Arch          string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *JoinClusterResponse) Reset() {
-	*x = JoinClusterResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *JoinClusterResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*JoinClusterResponse) ProtoMessage() {}
-
-func (x *JoinClusterResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use JoinClusterResponse.ProtoReflect.Descriptor instead.
-func (*JoinClusterResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *JoinClusterResponse) GetMachineId() string {
-	if x != nil {
-		return x.MachineId
-	}
-	return ""
-}
-
-func (x *JoinClusterResponse) GetMachineSpec() *types.MachineSpec {
-	if x != nil {
-		return x.MachineSpec
-	}
-	return nil
-}
-
-func (x *JoinClusterResponse) GetArch() string {
-	if x != nil {
-		return x.Arch
-	}
-	return ""
-}
-
 type ReconcileContainerRequest struct {
 	state          protoimpl.MessageState  `protogen:"open.v1"`
 	State          ContainerState          `protobuf:"varint,1,opt,name=state,proto3,enum=agent.ContainerState" json:"state,omitempty"`
@@ -349,7 +185,7 @@ type ReconcileContainerRequest struct {
 
 func (x *ReconcileContainerRequest) Reset() {
 	*x = ReconcileContainerRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[3]
+	mi := &file_agent_management_agent_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -361,7 +197,7 @@ func (x *ReconcileContainerRequest) String() string {
 func (*ReconcileContainerRequest) ProtoMessage() {}
 
 func (x *ReconcileContainerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[3]
+	mi := &file_agent_management_agent_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -374,7 +210,7 @@ func (x *ReconcileContainerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileContainerRequest.ProtoReflect.Descriptor instead.
 func (*ReconcileContainerRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{3}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *ReconcileContainerRequest) GetState() ContainerState {
@@ -462,7 +298,7 @@ type ReconcileContainerResponse struct {
 
 func (x *ReconcileContainerResponse) Reset() {
 	*x = ReconcileContainerResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[4]
+	mi := &file_agent_management_agent_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -474,7 +310,7 @@ func (x *ReconcileContainerResponse) String() string {
 func (*ReconcileContainerResponse) ProtoMessage() {}
 
 func (x *ReconcileContainerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[4]
+	mi := &file_agent_management_agent_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -487,7 +323,7 @@ func (x *ReconcileContainerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileContainerResponse.ProtoReflect.Descriptor instead.
 func (*ReconcileContainerResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{4}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{1}
 }
 
 type ReconcileMicroVmRequest struct {
@@ -505,7 +341,7 @@ type ReconcileMicroVmRequest struct {
 
 func (x *ReconcileMicroVmRequest) Reset() {
 	*x = ReconcileMicroVmRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[5]
+	mi := &file_agent_management_agent_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -517,7 +353,7 @@ func (x *ReconcileMicroVmRequest) String() string {
 func (*ReconcileMicroVmRequest) ProtoMessage() {}
 
 func (x *ReconcileMicroVmRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[5]
+	mi := &file_agent_management_agent_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -530,7 +366,7 @@ func (x *ReconcileMicroVmRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileMicroVmRequest.ProtoReflect.Descriptor instead.
 func (*ReconcileMicroVmRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{5}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ReconcileMicroVmRequest) GetState() MicroVmState {
@@ -590,7 +426,7 @@ type ReconcileMicroVmResponse struct {
 
 func (x *ReconcileMicroVmResponse) Reset() {
 	*x = ReconcileMicroVmResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[6]
+	mi := &file_agent_management_agent_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +438,7 @@ func (x *ReconcileMicroVmResponse) String() string {
 func (*ReconcileMicroVmResponse) ProtoMessage() {}
 
 func (x *ReconcileMicroVmResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[6]
+	mi := &file_agent_management_agent_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +451,7 @@ func (x *ReconcileMicroVmResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileMicroVmResponse.ProtoReflect.Descriptor instead.
 func (*ReconcileMicroVmResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{6}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{3}
 }
 
 type ReconcileVmRequest struct {
@@ -634,7 +470,7 @@ type ReconcileVmRequest struct {
 
 func (x *ReconcileVmRequest) Reset() {
 	*x = ReconcileVmRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[7]
+	mi := &file_agent_management_agent_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -646,7 +482,7 @@ func (x *ReconcileVmRequest) String() string {
 func (*ReconcileVmRequest) ProtoMessage() {}
 
 func (x *ReconcileVmRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[7]
+	mi := &file_agent_management_agent_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -659,7 +495,7 @@ func (x *ReconcileVmRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileVmRequest.ProtoReflect.Descriptor instead.
 func (*ReconcileVmRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{7}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ReconcileVmRequest) GetState() VmState {
@@ -726,7 +562,7 @@ type ReconcileVmResponse struct {
 
 func (x *ReconcileVmResponse) Reset() {
 	*x = ReconcileVmResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[8]
+	mi := &file_agent_management_agent_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -738,7 +574,7 @@ func (x *ReconcileVmResponse) String() string {
 func (*ReconcileVmResponse) ProtoMessage() {}
 
 func (x *ReconcileVmResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[8]
+	mi := &file_agent_management_agent_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -751,7 +587,7 @@ func (x *ReconcileVmResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReconcileVmResponse.ProtoReflect.Descriptor instead.
 func (*ReconcileVmResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{8}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{5}
 }
 
 type VmNetworkInfo struct {
@@ -764,7 +600,7 @@ type VmNetworkInfo struct {
 
 func (x *VmNetworkInfo) Reset() {
 	*x = VmNetworkInfo{}
-	mi := &file_agent_management_agent_proto_msgTypes[9]
+	mi := &file_agent_management_agent_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -776,7 +612,7 @@ func (x *VmNetworkInfo) String() string {
 func (*VmNetworkInfo) ProtoMessage() {}
 
 func (x *VmNetworkInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[9]
+	mi := &file_agent_management_agent_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -789,7 +625,7 @@ func (x *VmNetworkInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VmNetworkInfo.ProtoReflect.Descriptor instead.
 func (*VmNetworkInfo) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{9}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *VmNetworkInfo) GetVni() uint32 {
@@ -818,7 +654,7 @@ type VmVolumeInfo struct {
 
 func (x *VmVolumeInfo) Reset() {
 	*x = VmVolumeInfo{}
-	mi := &file_agent_management_agent_proto_msgTypes[10]
+	mi := &file_agent_management_agent_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -830,7 +666,7 @@ func (x *VmVolumeInfo) String() string {
 func (*VmVolumeInfo) ProtoMessage() {}
 
 func (x *VmVolumeInfo) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[10]
+	mi := &file_agent_management_agent_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -843,7 +679,7 @@ func (x *VmVolumeInfo) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VmVolumeInfo.ProtoReflect.Descriptor instead.
 func (*VmVolumeInfo) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{10}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *VmVolumeInfo) GetId() string {
@@ -883,7 +719,7 @@ type OpenSerialConsoleRequest struct {
 
 func (x *OpenSerialConsoleRequest) Reset() {
 	*x = OpenSerialConsoleRequest{}
-	mi := &file_agent_management_agent_proto_msgTypes[11]
+	mi := &file_agent_management_agent_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -895,7 +731,7 @@ func (x *OpenSerialConsoleRequest) String() string {
 func (*OpenSerialConsoleRequest) ProtoMessage() {}
 
 func (x *OpenSerialConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[11]
+	mi := &file_agent_management_agent_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -908,7 +744,7 @@ func (x *OpenSerialConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSerialConsoleRequest.ProtoReflect.Descriptor instead.
 func (*OpenSerialConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{11}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{8}
 }
 
 func (x *OpenSerialConsoleRequest) GetInstanceId() string {
@@ -927,7 +763,7 @@ type OpenSerialConsoleResponse struct {
 
 func (x *OpenSerialConsoleResponse) Reset() {
 	*x = OpenSerialConsoleResponse{}
-	mi := &file_agent_management_agent_proto_msgTypes[12]
+	mi := &file_agent_management_agent_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -939,7 +775,7 @@ func (x *OpenSerialConsoleResponse) String() string {
 func (*OpenSerialConsoleResponse) ProtoMessage() {}
 
 func (x *OpenSerialConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_agent_proto_msgTypes[12]
+	mi := &file_agent_management_agent_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -952,7 +788,7 @@ func (x *OpenSerialConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenSerialConsoleResponse.ProtoReflect.Descriptor instead.
 func (*OpenSerialConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_agent_proto_rawDescGZIP(), []int{12}
+	return file_agent_management_agent_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *OpenSerialConsoleResponse) GetPort() int32 {
@@ -966,21 +802,7 @@ var File_agent_management_agent_proto protoreflect.FileDescriptor
 
 const file_agent_management_agent_proto_rawDesc = "" +
 	"\n" +
-	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x0ftypes/sql.proto\"|\n" +
-	"\x12JoinClusterRequest\x122\n" +
-	"\x15control_plane_address\x18\x01 \x01(\tR\x13controlPlaneAddress\x122\n" +
-	"\vnode_config\x18\x02 \x01(\v2\x11.agent.NodeConfigR\n" +
-	"nodeConfig\"]\n" +
-	"\n" +
-	"NodeConfig\x120\n" +
-	"\x14vxlan_source_address\x18\x01 \x01(\tR\x12vxlanSourceAddress\x12\x1d\n" +
-	"\n" +
-	"vxlan_port\x18\x02 \x01(\rR\tvxlanPort\"y\n" +
-	"\x13JoinClusterResponse\x12\x1d\n" +
-	"\n" +
-	"machine_id\x18\x01 \x01(\tR\tmachineId\x12/\n" +
-	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x12\n" +
-	"\x04arch\x18\x03 \x01(\tR\x04arch\"\xd4\x03\n" +
+	"\x1cagent/management/agent.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\x1a\x15types/cloudinit.proto\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x0ftypes/sql.proto\"\xd4\x03\n" +
 	"\x19ReconcileContainerRequest\x12+\n" +
 	"\x05state\x18\x01 \x01(\x0e2\x15.agent.ContainerStateR\x05state\x12!\n" +
 	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12\x14\n" +
@@ -1044,9 +866,8 @@ const file_agent_management_agent_proto_rawDesc = "" +
 	"\aVmState\x12\r\n" +
 	"\tVmRunning\x10\x00\x12\r\n" +
 	"\tVmStopped\x10\x01\x12\r\n" +
-	"\tVmDeleted\x10\x022w\n" +
-	"\vNodeService\x12D\n" +
-	"\vJoinCluster\x12\x19.agent.JoinClusterRequest\x1a\x1a.agent.JoinClusterResponse\x12\"\n" +
+	"\tVmDeleted\x10\x0221\n" +
+	"\vNodeService\x12\"\n" +
 	"\aExecSql\x12\t.SqlQuery\x1a\f.SqlResponse2\xc5\x01\n" +
 	"\x10ContainerService\x12Y\n" +
 	"\x12ReconcileContainer\x12 .agent.ReconcileContainerRequest\x1a!.agent.ReconcileContainerResponse\x12V\n" +
@@ -1071,73 +892,66 @@ func file_agent_management_agent_proto_rawDescGZIP() []byte {
 }
 
 var file_agent_management_agent_proto_enumTypes = make([]protoimpl.EnumInfo, 3)
-var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_agent_management_agent_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_agent_management_agent_proto_goTypes = []any{
 	(ContainerState)(0),                // 0: agent.ContainerState
 	(MicroVmState)(0),                  // 1: agent.MicroVmState
 	(VmState)(0),                       // 2: agent.VmState
-	(*JoinClusterRequest)(nil),         // 3: agent.JoinClusterRequest
-	(*NodeConfig)(nil),                 // 4: agent.NodeConfig
-	(*JoinClusterResponse)(nil),        // 5: agent.JoinClusterResponse
-	(*ReconcileContainerRequest)(nil),  // 6: agent.ReconcileContainerRequest
-	(*ReconcileContainerResponse)(nil), // 7: agent.ReconcileContainerResponse
-	(*ReconcileMicroVmRequest)(nil),    // 8: agent.ReconcileMicroVmRequest
-	(*ReconcileMicroVmResponse)(nil),   // 9: agent.ReconcileMicroVmResponse
-	(*ReconcileVmRequest)(nil),         // 10: agent.ReconcileVmRequest
-	(*ReconcileVmResponse)(nil),        // 11: agent.ReconcileVmResponse
-	(*VmNetworkInfo)(nil),              // 12: agent.VmNetworkInfo
-	(*VmVolumeInfo)(nil),               // 13: agent.VmVolumeInfo
-	(*OpenSerialConsoleRequest)(nil),   // 14: agent.OpenSerialConsoleRequest
-	(*OpenSerialConsoleResponse)(nil),  // 15: agent.OpenSerialConsoleResponse
-	(*types.MachineSpec)(nil),          // 16: MachineSpec
-	(*types.ContainerSpec)(nil),        // 17: ContainerSpec
-	(*types.ContainerProcess)(nil),     // 18: ContainerProcess
-	(*types.ContainerUser)(nil),        // 19: ContainerUser
-	(*types.ImageInfo)(nil),            // 20: ImageInfo
-	(*types.CloudInitData)(nil),        // 21: CloudInitData
-	(*types.SqlQuery)(nil),             // 22: SqlQuery
-	(*types.SqlResponse)(nil),          // 23: SqlResponse
+	(*ReconcileContainerRequest)(nil),  // 3: agent.ReconcileContainerRequest
+	(*ReconcileContainerResponse)(nil), // 4: agent.ReconcileContainerResponse
+	(*ReconcileMicroVmRequest)(nil),    // 5: agent.ReconcileMicroVmRequest
+	(*ReconcileMicroVmResponse)(nil),   // 6: agent.ReconcileMicroVmResponse
+	(*ReconcileVmRequest)(nil),         // 7: agent.ReconcileVmRequest
+	(*ReconcileVmResponse)(nil),        // 8: agent.ReconcileVmResponse
+	(*VmNetworkInfo)(nil),              // 9: agent.VmNetworkInfo
+	(*VmVolumeInfo)(nil),               // 10: agent.VmVolumeInfo
+	(*OpenSerialConsoleRequest)(nil),   // 11: agent.OpenSerialConsoleRequest
+	(*OpenSerialConsoleResponse)(nil),  // 12: agent.OpenSerialConsoleResponse
+	(*types.ContainerSpec)(nil),        // 13: ContainerSpec
+	(*types.ContainerProcess)(nil),     // 14: ContainerProcess
+	(*types.ContainerUser)(nil),        // 15: ContainerUser
+	(*types.ImageInfo)(nil),            // 16: ImageInfo
+	(*types.MachineSpec)(nil),          // 17: MachineSpec
+	(*types.CloudInitData)(nil),        // 18: CloudInitData
+	(*types.SqlQuery)(nil),             // 19: SqlQuery
+	(*types.SqlResponse)(nil),          // 20: SqlResponse
 }
 var file_agent_management_agent_proto_depIdxs = []int32{
-	4,  // 0: agent.JoinClusterRequest.node_config:type_name -> agent.NodeConfig
-	16, // 1: agent.JoinClusterResponse.machine_spec:type_name -> MachineSpec
-	0,  // 2: agent.ReconcileContainerRequest.state:type_name -> agent.ContainerState
-	17, // 3: agent.ReconcileContainerRequest.container_spec:type_name -> ContainerSpec
-	12, // 4: agent.ReconcileContainerRequest.networks:type_name -> agent.VmNetworkInfo
-	13, // 5: agent.ReconcileContainerRequest.volumes:type_name -> agent.VmVolumeInfo
-	18, // 6: agent.ReconcileContainerRequest.process:type_name -> ContainerProcess
-	19, // 7: agent.ReconcileContainerRequest.user:type_name -> ContainerUser
-	1,  // 8: agent.ReconcileMicroVmRequest.state:type_name -> agent.MicroVmState
-	20, // 9: agent.ReconcileMicroVmRequest.image_info:type_name -> ImageInfo
-	16, // 10: agent.ReconcileMicroVmRequest.machine_spec:type_name -> MachineSpec
-	12, // 11: agent.ReconcileMicroVmRequest.networks:type_name -> agent.VmNetworkInfo
-	2,  // 12: agent.ReconcileVmRequest.state:type_name -> agent.VmState
-	20, // 13: agent.ReconcileVmRequest.image_info:type_name -> ImageInfo
-	16, // 14: agent.ReconcileVmRequest.machine_spec:type_name -> MachineSpec
-	12, // 15: agent.ReconcileVmRequest.networks:type_name -> agent.VmNetworkInfo
-	13, // 16: agent.ReconcileVmRequest.volumes:type_name -> agent.VmVolumeInfo
-	21, // 17: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
-	3,  // 18: agent.NodeService.JoinCluster:input_type -> agent.JoinClusterRequest
-	22, // 19: agent.NodeService.ExecSql:input_type -> SqlQuery
-	6,  // 20: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
-	14, // 21: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	8,  // 22: agent.MicroVmService.ReconcileMicroVm:input_type -> agent.ReconcileMicroVmRequest
-	14, // 23: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	10, // 24: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
-	14, // 25: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
-	5,  // 26: agent.NodeService.JoinCluster:output_type -> agent.JoinClusterResponse
-	23, // 27: agent.NodeService.ExecSql:output_type -> SqlResponse
-	7,  // 28: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
-	15, // 29: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	9,  // 30: agent.MicroVmService.ReconcileMicroVm:output_type -> agent.ReconcileMicroVmResponse
-	15, // 31: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	11, // 32: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
-	15, // 33: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
-	26, // [26:34] is the sub-list for method output_type
-	18, // [18:26] is the sub-list for method input_type
-	18, // [18:18] is the sub-list for extension type_name
-	18, // [18:18] is the sub-list for extension extendee
-	0,  // [0:18] is the sub-list for field type_name
+	0,  // 0: agent.ReconcileContainerRequest.state:type_name -> agent.ContainerState
+	13, // 1: agent.ReconcileContainerRequest.container_spec:type_name -> ContainerSpec
+	9,  // 2: agent.ReconcileContainerRequest.networks:type_name -> agent.VmNetworkInfo
+	10, // 3: agent.ReconcileContainerRequest.volumes:type_name -> agent.VmVolumeInfo
+	14, // 4: agent.ReconcileContainerRequest.process:type_name -> ContainerProcess
+	15, // 5: agent.ReconcileContainerRequest.user:type_name -> ContainerUser
+	1,  // 6: agent.ReconcileMicroVmRequest.state:type_name -> agent.MicroVmState
+	16, // 7: agent.ReconcileMicroVmRequest.image_info:type_name -> ImageInfo
+	17, // 8: agent.ReconcileMicroVmRequest.machine_spec:type_name -> MachineSpec
+	9,  // 9: agent.ReconcileMicroVmRequest.networks:type_name -> agent.VmNetworkInfo
+	2,  // 10: agent.ReconcileVmRequest.state:type_name -> agent.VmState
+	16, // 11: agent.ReconcileVmRequest.image_info:type_name -> ImageInfo
+	17, // 12: agent.ReconcileVmRequest.machine_spec:type_name -> MachineSpec
+	9,  // 13: agent.ReconcileVmRequest.networks:type_name -> agent.VmNetworkInfo
+	10, // 14: agent.ReconcileVmRequest.volumes:type_name -> agent.VmVolumeInfo
+	18, // 15: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
+	19, // 16: agent.NodeService.ExecSql:input_type -> SqlQuery
+	3,  // 17: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
+	11, // 18: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	5,  // 19: agent.MicroVmService.ReconcileMicroVm:input_type -> agent.ReconcileMicroVmRequest
+	11, // 20: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	7,  // 21: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
+	11, // 22: agent.VmService.OpenSerialConsole:input_type -> agent.OpenSerialConsoleRequest
+	20, // 23: agent.NodeService.ExecSql:output_type -> SqlResponse
+	4,  // 24: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
+	12, // 25: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	6,  // 26: agent.MicroVmService.ReconcileMicroVm:output_type -> agent.ReconcileMicroVmResponse
+	12, // 27: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	8,  // 28: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
+	12, // 29: agent.VmService.OpenSerialConsole:output_type -> agent.OpenSerialConsoleResponse
+	23, // [23:30] is the sub-list for method output_type
+	16, // [16:23] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_agent_proto_init() }
@@ -1151,7 +965,7 @@ func file_agent_management_agent_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_agent_proto_rawDesc), len(file_agent_management_agent_proto_rawDesc)),
 			NumEnums:      3,
-			NumMessages:   13,
+			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   4,
 		},

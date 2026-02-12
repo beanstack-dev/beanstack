@@ -17,15 +17,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NodeService_JoinCluster_FullMethodName = "/agent.NodeService/JoinCluster"
-	NodeService_ExecSql_FullMethodName     = "/agent.NodeService/ExecSql"
+	NodeService_ExecSql_FullMethodName = "/agent.NodeService/ExecSql"
 )
 
 // NodeServiceClient is the client API for NodeService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NodeServiceClient interface {
-	JoinCluster(ctx context.Context, in *JoinClusterRequest, opts ...grpc.CallOption) (*JoinClusterResponse, error)
 	ExecSql(ctx context.Context, in *types.SqlQuery, opts ...grpc.CallOption) (*types.SqlResponse, error)
 }
 
@@ -35,16 +33,6 @@ type nodeServiceClient struct {
 
 func NewNodeServiceClient(cc grpc.ClientConnInterface) NodeServiceClient {
 	return &nodeServiceClient{cc}
-}
-
-func (c *nodeServiceClient) JoinCluster(ctx context.Context, in *JoinClusterRequest, opts ...grpc.CallOption) (*JoinClusterResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(JoinClusterResponse)
-	err := c.cc.Invoke(ctx, NodeService_JoinCluster_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
 }
 
 func (c *nodeServiceClient) ExecSql(ctx context.Context, in *types.SqlQuery, opts ...grpc.CallOption) (*types.SqlResponse, error) {
@@ -61,7 +49,6 @@ func (c *nodeServiceClient) ExecSql(ctx context.Context, in *types.SqlQuery, opt
 // All implementations must embed UnimplementedNodeServiceServer
 // for forward compatibility.
 type NodeServiceServer interface {
-	JoinCluster(context.Context, *JoinClusterRequest) (*JoinClusterResponse, error)
 	ExecSql(context.Context, *types.SqlQuery) (*types.SqlResponse, error)
 	mustEmbedUnimplementedNodeServiceServer()
 }
@@ -73,9 +60,6 @@ type NodeServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedNodeServiceServer struct{}
 
-func (UnimplementedNodeServiceServer) JoinCluster(context.Context, *JoinClusterRequest) (*JoinClusterResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method JoinCluster not implemented")
-}
 func (UnimplementedNodeServiceServer) ExecSql(context.Context, *types.SqlQuery) (*types.SqlResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ExecSql not implemented")
 }
@@ -98,24 +82,6 @@ func RegisterNodeServiceServer(s grpc.ServiceRegistrar, srv NodeServiceServer) {
 		t.testEmbeddedByValue()
 	}
 	s.RegisterService(&NodeService_ServiceDesc, srv)
-}
-
-func _NodeService_JoinCluster_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(JoinClusterRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(NodeServiceServer).JoinCluster(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: NodeService_JoinCluster_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(NodeServiceServer).JoinCluster(ctx, req.(*JoinClusterRequest))
-	}
-	return interceptor(ctx, in, info, handler)
 }
 
 func _NodeService_ExecSql_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
@@ -143,10 +109,6 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "agent.NodeService",
 	HandlerType: (*NodeServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
-		{
-			MethodName: "JoinCluster",
-			Handler:    _NodeService_JoinCluster_Handler,
-		},
 		{
 			MethodName: "ExecSql",
 			Handler:    _NodeService_ExecSql_Handler,

@@ -117,10 +117,15 @@ var BootstrapService_ServiceDesc = grpc.ServiceDesc{
 	Metadata: "supervisor/supervisor.proto",
 }
 
+const (
+	SupervisorService_Dummy_FullMethodName = "/supervisor.SupervisorService/Dummy"
+)
+
 // SupervisorServiceClient is the client API for SupervisorService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type SupervisorServiceClient interface {
+	Dummy(ctx context.Context, in *Foo, opts ...grpc.CallOption) (*Foo, error)
 }
 
 type supervisorServiceClient struct {
@@ -131,10 +136,21 @@ func NewSupervisorServiceClient(cc grpc.ClientConnInterface) SupervisorServiceCl
 	return &supervisorServiceClient{cc}
 }
 
+func (c *supervisorServiceClient) Dummy(ctx context.Context, in *Foo, opts ...grpc.CallOption) (*Foo, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(Foo)
+	err := c.cc.Invoke(ctx, SupervisorService_Dummy_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // SupervisorServiceServer is the server API for SupervisorService service.
 // All implementations must embed UnimplementedSupervisorServiceServer
 // for forward compatibility.
 type SupervisorServiceServer interface {
+	Dummy(context.Context, *Foo) (*Foo, error)
 	mustEmbedUnimplementedSupervisorServiceServer()
 }
 
@@ -145,6 +161,9 @@ type SupervisorServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedSupervisorServiceServer struct{}
 
+func (UnimplementedSupervisorServiceServer) Dummy(context.Context, *Foo) (*Foo, error) {
+	return nil, status.Error(codes.Unimplemented, "method Dummy not implemented")
+}
 func (UnimplementedSupervisorServiceServer) mustEmbedUnimplementedSupervisorServiceServer() {}
 func (UnimplementedSupervisorServiceServer) testEmbeddedByValue()                           {}
 
@@ -166,13 +185,36 @@ func RegisterSupervisorServiceServer(s grpc.ServiceRegistrar, srv SupervisorServ
 	s.RegisterService(&SupervisorService_ServiceDesc, srv)
 }
 
+func _SupervisorService_Dummy_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(Foo)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(SupervisorServiceServer).Dummy(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: SupervisorService_Dummy_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(SupervisorServiceServer).Dummy(ctx, req.(*Foo))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // SupervisorService_ServiceDesc is the grpc.ServiceDesc for SupervisorService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
 var SupervisorService_ServiceDesc = grpc.ServiceDesc{
 	ServiceName: "supervisor.SupervisorService",
 	HandlerType: (*SupervisorServiceServer)(nil),
-	Methods:     []grpc.MethodDesc{},
-	Streams:     []grpc.StreamDesc{},
-	Metadata:    "supervisor/supervisor.proto",
+	Methods: []grpc.MethodDesc{
+		{
+			MethodName: "Dummy",
+			Handler:    _SupervisorService_Dummy_Handler,
+		},
+	},
+	Streams:  []grpc.StreamDesc{},
+	Metadata: "supervisor/supervisor.proto",
 }

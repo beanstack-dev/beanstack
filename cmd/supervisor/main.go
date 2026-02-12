@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/supervisor/args"
 	"beanstack/internal/supervisor/config"
 	"beanstack/internal/supervisor/health"
+	"beanstack/internal/utils/files"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -44,7 +45,20 @@ func main() {
 		logging.Logger.Panicf("failed to create listener: %s", err)
 	}
 
-	err = api.StartGrpc(ctx, apiListener)
+	exists, err := files.Exists(config.C.NodeConfigPath)
+	if err != nil {
+		logging.Logger.Panicf("failed to check if node config exists: %s", err)
+	}
+
+	var bootstrapDone chan struct{}
+	if !exists {
+		logging.Logger.Info("starting bootstrap")
+		bootstrapDone = make(chan struct{})
+	} else {
+		logging.Logger.Info("starting as node")
+	}
+
+	err = api.StartGrpc(ctx, apiListener, bootstrapDone)
 	if err != nil {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
@@ -55,6 +69,13 @@ func main() {
 		logging.Logger.Panicf("failed to notify systemd")
 	}
 
-	shutdown.Wait(cancel)
+	if bootstrapDone != nil {
+		go func() {
+			<-bootstrapDone
+			// we stop the application and let it get restarted by systemd
+			cancel()
+		}()
+	}
+
 	shutdown.Wait(ctx, cancel)
 }

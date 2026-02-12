@@ -11,24 +11,7 @@ import "types/container_types.proto";
 import "types/sql.proto";
 
 service NodeService {
-  rpc JoinCluster(JoinClusterRequest) returns (JoinClusterResponse);
   rpc ExecSql(SqlQuery) returns (SqlResponse);
-}
-
-message JoinClusterRequest {
-  string control_plane_address = 1;
-  NodeConfig node_config = 2;
-}
-
-message NodeConfig {
-  string vxlan_source_address = 1;
-  uint32 vxlan_port = 2;
-}
-
-message JoinClusterResponse {
-  string machine_id = 1;
-  MachineSpec machine_spec = 2;
-  string arch = 3;
 }
 
 service ContainerService {

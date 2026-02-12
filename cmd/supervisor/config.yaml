@@ -1,5 +1,6 @@
 supervisorApi: "tcp://0.0.0.0:4548"
 healthApi: "0.0.0.0:9091"
+rootCertificatePath: "/run/beanstack/agent-root.crt"
 
 agentHealth: "/run/beanstack/agent/health.sock"
 containerManagerHealth: "/run/beanstack/containermanager/health.sock"

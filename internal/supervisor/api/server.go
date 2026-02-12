@@ -12,7 +12,7 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener) error {
+func StartGrpc(ctx context.Context, listener net.Listener, bootstrapDone chan struct{}) error {
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
@@ -27,8 +27,11 @@ func StartGrpc(ctx context.Context, listener net.Listener) error {
 	)
 	reflection.Register(grpcServer)
 
-	supervisor.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer())
-	supervisor.RegisterSupervisorServiceServer(grpcServer, NewSupervisorServiceServer())
+	if bootstrapDone != nil {
+		supervisor.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(bootstrapDone))
+	} else {
+		supervisor.RegisterSupervisorServiceServer(grpcServer, NewSupervisorServiceServer())
+	}
 
 	network.GrpcServe(ctx, grpcServer, "supervisor", listener)
 

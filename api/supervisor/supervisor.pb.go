@@ -4,6 +4,7 @@
 package supervisor
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -21,6 +22,7 @@ const (
 type BootstrapBeanstackRequest struct {
 	state                           protoimpl.MessageState `protogen:"open.v1"`
 	ControlPlaneRootCertFingerprint string                 `protobuf:"bytes,1,opt,name=control_plane_root_cert_fingerprint,json=controlPlaneRootCertFingerprint,proto3" json:"control_plane_root_cert_fingerprint,omitempty"`
+	ControlPlaneAddress             string                 `protobuf:"bytes,2,opt,name=control_plane_address,json=controlPlaneAddress,proto3" json:"control_plane_address,omitempty"`
 	unknownFields                   protoimpl.UnknownFields
 	sizeCache                       protoimpl.SizeCache
 }
@@ -62,10 +64,19 @@ func (x *BootstrapBeanstackRequest) GetControlPlaneRootCertFingerprint() string 
 	return ""
 }
 
+func (x *BootstrapBeanstackRequest) GetControlPlaneAddress() string {
+	if x != nil {
+		return x.ControlPlaneAddress
+	}
+	return ""
+}
+
 type BootstrapBeanstackResponse struct {
 	state                   protoimpl.MessageState `protogen:"open.v1"`
 	NodeRootCertFingerprint string                 `protobuf:"bytes,1,opt,name=node_root_cert_fingerprint,json=nodeRootCertFingerprint,proto3" json:"node_root_cert_fingerprint,omitempty"`
 	MachineId               string                 `protobuf:"bytes,2,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
+	Arch                    string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
+	MachineSpec             *types.MachineSpec     `protobuf:"bytes,4,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -114,21 +125,76 @@ func (x *BootstrapBeanstackResponse) GetMachineId() string {
 	return ""
 }
 
+func (x *BootstrapBeanstackResponse) GetArch() string {
+	if x != nil {
+		return x.Arch
+	}
+	return ""
+}
+
+func (x *BootstrapBeanstackResponse) GetMachineSpec() *types.MachineSpec {
+	if x != nil {
+		return x.MachineSpec
+	}
+	return nil
+}
+
+type Foo struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Foo) Reset() {
+	*x = Foo{}
+	mi := &file_supervisor_supervisor_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Foo) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Foo) ProtoMessage() {}
+
+func (x *Foo) ProtoReflect() protoreflect.Message {
+	mi := &file_supervisor_supervisor_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Foo.ProtoReflect.Descriptor instead.
+func (*Foo) Descriptor() ([]byte, []int) {
+	return file_supervisor_supervisor_proto_rawDescGZIP(), []int{2}
+}
+
 var File_supervisor_supervisor_proto protoreflect.FileDescriptor
 
 const file_supervisor_supervisor_proto_rawDesc = "" +
 	"\n" +
 	"\x1bsupervisor/supervisor.proto\x12\n" +
-	"supervisor\"i\n" +
+	"supervisor\x1a\x17types/machinespec.proto\"\x9d\x01\n" +
 	"\x19BootstrapBeanstackRequest\x12L\n" +
-	"#control_plane_root_cert_fingerprint\x18\x01 \x01(\tR\x1fcontrolPlaneRootCertFingerprint\"x\n" +
+	"#control_plane_root_cert_fingerprint\x18\x01 \x01(\tR\x1fcontrolPlaneRootCertFingerprint\x122\n" +
+	"\x15control_plane_address\x18\x02 \x01(\tR\x13controlPlaneAddress\"\xbd\x01\n" +
 	"\x1aBootstrapBeanstackResponse\x12;\n" +
 	"\x1anode_root_cert_fingerprint\x18\x01 \x01(\tR\x17nodeRootCertFingerprint\x12\x1d\n" +
 	"\n" +
-	"machine_id\x18\x02 \x01(\tR\tmachineId2w\n" +
+	"machine_id\x18\x02 \x01(\tR\tmachineId\x12\x12\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\x12/\n" +
+	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\"\x05\n" +
+	"\x03Foo2w\n" +
 	"\x10BootstrapService\x12c\n" +
-	"\x12BootstrapBeanstack\x12%.supervisor.BootstrapBeanstackRequest\x1a&.supervisor.BootstrapBeanstackResponse2\x13\n" +
-	"\x11SupervisorServiceB\x1aZ\x18beanstack/api/supervisorb\x06proto3"
+	"\x12BootstrapBeanstack\x12%.supervisor.BootstrapBeanstackRequest\x1a&.supervisor.BootstrapBeanstackResponse2>\n" +
+	"\x11SupervisorService\x12)\n" +
+	"\x05Dummy\x12\x0f.supervisor.Foo\x1a\x0f.supervisor.FooB\x1aZ\x18beanstack/api/supervisorb\x06proto3"
 
 var (
 	file_supervisor_supervisor_proto_rawDescOnce sync.Once
@@ -142,19 +208,24 @@ func file_supervisor_supervisor_proto_rawDescGZIP() []byte {
 	return file_supervisor_supervisor_proto_rawDescData
 }
 
-var file_supervisor_supervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_supervisor_supervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_supervisor_supervisor_proto_goTypes = []any{
 	(*BootstrapBeanstackRequest)(nil),  // 0: supervisor.BootstrapBeanstackRequest
 	(*BootstrapBeanstackResponse)(nil), // 1: supervisor.BootstrapBeanstackResponse
+	(*Foo)(nil),                        // 2: supervisor.Foo
+	(*types.MachineSpec)(nil),          // 3: MachineSpec
 }
 var file_supervisor_supervisor_proto_depIdxs = []int32{
-	0, // 0: supervisor.BootstrapService.BootstrapBeanstack:input_type -> supervisor.BootstrapBeanstackRequest
-	1, // 1: supervisor.BootstrapService.BootstrapBeanstack:output_type -> supervisor.BootstrapBeanstackResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	3, // 0: supervisor.BootstrapBeanstackResponse.machine_spec:type_name -> MachineSpec
+	0, // 1: supervisor.BootstrapService.BootstrapBeanstack:input_type -> supervisor.BootstrapBeanstackRequest
+	2, // 2: supervisor.SupervisorService.Dummy:input_type -> supervisor.Foo
+	1, // 3: supervisor.BootstrapService.BootstrapBeanstack:output_type -> supervisor.BootstrapBeanstackResponse
+	2, // 4: supervisor.SupervisorService.Dummy:output_type -> supervisor.Foo
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_supervisor_supervisor_proto_init() }
@@ -168,7 +239,7 @@ func file_supervisor_supervisor_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_supervisor_supervisor_proto_rawDesc), len(file_supervisor_supervisor_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   2,
 		},

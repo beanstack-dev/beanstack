@@ -1,8 +1,8 @@
 package config
 
 import (
-	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/shared/confighelper"
+	"beanstack/internal/supervisor/args"
 	"fmt"
 
 	"github.com/knadh/koanf/v2"
@@ -12,6 +12,7 @@ type Config struct {
 	HealthApi           string
 	SupervisorApi       string
 	RootCertificatePath string
+	NodeConfigPath      string
 
 	AgentHealth            string
 	ContainerManagerHealth string
@@ -37,6 +38,14 @@ func Init() error {
 }
 
 func setDefaults() error {
+	if C.NodeConfigPath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("NodeConfigPath must be set")
+		}
+
+		C.NodeConfigPath = "/etc/beanstack/node.yaml"
+	}
+
 	if C.HealthApi == "" {
 		return fmt.Errorf("HealthApi must be set")
 	}

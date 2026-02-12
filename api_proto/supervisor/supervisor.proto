@@ -3,19 +3,26 @@ syntax = 'proto3';
 option go_package="beanstack/api/supervisor";
 package supervisor;
 
+import "types/machinespec.proto";
+
 service BootstrapService {
   rpc BootstrapBeanstack(BootstrapBeanstackRequest) returns (BootstrapBeanstackResponse);
 }
 
 message BootstrapBeanstackRequest {
   string control_plane_root_cert_fingerprint = 1;
+  string control_plane_address = 2;
 }
 
 message BootstrapBeanstackResponse {
   string node_root_cert_fingerprint = 1;
   string machine_id = 2;
+  string arch = 3;
+  MachineSpec machine_spec = 4;
 }
 
 service SupervisorService {
-  // TODO: health, ...
+  rpc Dummy(Foo) returns (Foo);
 }
+
+message Foo {}
