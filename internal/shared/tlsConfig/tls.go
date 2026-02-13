@@ -17,6 +17,7 @@ type Provider interface {
 	ServerConfig() *gotls.Config
 	ClientConfig(serverName string) *gotls.Config
 	ClientConfigWithFingerprint(serverName string, fingerprint []byte) *gotls.Config
+	ClientConfigWithoutVerify(serverName string) *gotls.Config
 	ReloadCertificateAndKey() error
 	GetRootCertificateFingerprint() []byte
 }
@@ -70,7 +71,7 @@ func (t *provider) ServerConfig() *gotls.Config {
 	return cfg
 }
 
-func (t *provider) ClientConfigWithFingerprint(serverName string, fingerprint []byte) *gotls.Config {
+func (t *provider) clientConfig(serverName string, fingerprint []byte, verify bool) *gotls.Config {
 	cfg := &gotls.Config{
 		GetClientCertificate: func(_ *gotls.CertificateRequestInfo) (*gotls.Certificate, error) {
 			return t.getCertificate(), nil
@@ -81,7 +82,7 @@ func (t *provider) ClientConfigWithFingerprint(serverName string, fingerprint []
 		InsecureSkipVerify: true,
 	}
 
-	if !t.opts.InsecureSkipVerify {
+	if !t.opts.InsecureSkipVerify && verify {
 		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
 			var expectedName *string
 			if serverName != "" {
@@ -100,8 +101,16 @@ func (t *provider) ClientConfigWithFingerprint(serverName string, fingerprint []
 	return cfg
 }
 
+func (t *provider) ClientConfigWithoutVerify(serverName string) *gotls.Config {
+	return t.clientConfig(serverName, nil, false)
+}
+
+func (t *provider) ClientConfigWithFingerprint(serverName string, fingerprint []byte) *gotls.Config {
+	return t.clientConfig(serverName, fingerprint, true)
+}
+
 func (t *provider) ClientConfig(serverName string) *gotls.Config {
-	return t.ClientConfigWithFingerprint(serverName, nil)
+	return t.clientConfig(serverName, nil, true)
 }
 
 func (t *provider) ReloadCertificateAndKey() error {
