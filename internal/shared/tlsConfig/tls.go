@@ -2,9 +2,11 @@ package tlsConfig
 
 import (
 	"beanstack/internal/shared/logging"
+	"bytes"
 	"crypto/sha256"
 	gotls "crypto/tls"
 	"crypto/x509"
+	"encoding/hex"
 	"encoding/pem"
 	"fmt"
 	"os"
@@ -14,6 +16,7 @@ import (
 type Provider interface {
 	ServerConfig() *gotls.Config
 	ClientConfig(serverName string) *gotls.Config
+	ClientConfigWithFingerprint(serverName string, fingerprint []byte) *gotls.Config
 	ReloadCertificateAndKey() error
 	GetRootCertificateFingerprint() []byte
 }
@@ -54,7 +57,7 @@ func (t *provider) ServerConfig() *gotls.Config {
 
 	if !t.opts.InsecureSkipVerify {
 		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-			err := t.verifyCertificateChain(rawCerts, nil)
+			err := t.verifyCertificateChain(rawCerts, nil, nil)
 			if err != nil {
 				logging.Logger.Debugf("certificate verification failed: %v", err)
 			}
@@ -67,7 +70,7 @@ func (t *provider) ServerConfig() *gotls.Config {
 	return cfg
 }
 
-func (t *provider) ClientConfig(serverName string) *gotls.Config {
+func (t *provider) ClientConfigWithFingerprint(serverName string, fingerprint []byte) *gotls.Config {
 	cfg := &gotls.Config{
 		GetClientCertificate: func(_ *gotls.CertificateRequestInfo) (*gotls.Certificate, error) {
 			return t.getCertificate(), nil
@@ -85,7 +88,7 @@ func (t *provider) ClientConfig(serverName string) *gotls.Config {
 				expectedName = &serverName
 			}
 
-			err := t.verifyCertificateChain(rawCerts, expectedName)
+			err := t.verifyCertificateChain(rawCerts, expectedName, fingerprint)
 			if err != nil {
 				logging.Logger.Debugf("certificate verification failed: %v", err)
 			}
@@ -95,6 +98,10 @@ func (t *provider) ClientConfig(serverName string) *gotls.Config {
 	}
 
 	return cfg
+}
+
+func (t *provider) ClientConfig(serverName string) *gotls.Config {
+	return t.ClientConfigWithFingerprint(serverName, nil)
 }
 
 func (t *provider) ReloadCertificateAndKey() error {
@@ -108,7 +115,7 @@ func (t *provider) getCertificate() *gotls.Certificate {
 	return t.cert
 }
 
-func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *string) error {
+func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *string, fingerprintOverride []byte) error {
 	var certs []*x509.Certificate
 	for _, certBytes := range rawCerts {
 		cert, err := x509.ParseCertificate(certBytes)
@@ -132,9 +139,15 @@ func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *s
 	root := certs[len(certs)-1]
 	rootFingerprint := sha256.Sum256(root.Raw)
 
-	err := t.opts.ValidatePeerFingerprint(leaf.Subject.CommonName, rootFingerprint[:])
-	if err != nil {
-		return err
+	if fingerprintOverride != nil {
+		if !bytes.Equal(rootFingerprint[:], fingerprintOverride) {
+			return fmt.Errorf("invalid fingerprint, expected %s but got %s", hex.EncodeToString(rootFingerprint[:]), hex.EncodeToString(fingerprintOverride[:]))
+		}
+	} else {
+		err := t.opts.ValidatePeerFingerprint(leaf.Subject.CommonName, rootFingerprint[:])
+		if err != nil {
+			return err
+		}
 	}
 
 	current := leaf
