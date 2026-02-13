@@ -179,7 +179,8 @@ func (n *NetworkServiceServer) configureNetwork(_ context.Context, vni int, port
 		return err
 	}
 
-	vxlan, err := n.configureVxlan(vni, port, sourceAddr)
+	// TODO: reenable vxlan
+	/*vxlan, err := n.configureVxlan(vni, port, sourceAddr)
 	if err != nil {
 		return err
 	}
@@ -192,7 +193,7 @@ func (n *NetworkServiceServer) configureNetwork(_ context.Context, vni int, port
 	err = netlink.LinkSetUp(vxlan)
 	if err != nil {
 		return fmt.Errorf("bringing up vxlan: %w", err)
-	}
+	}*/
 
 	err = netlink.LinkSetUp(bridge)
 	if err != nil {
