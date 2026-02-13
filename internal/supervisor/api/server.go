@@ -3,16 +3,21 @@ package api
 import (
 	"beanstack/api/supervisor"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"context"
 	"net"
 
+	"github.com/The127/ioc"
 	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener, bootstrapDone chan struct{}) error {
+func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, bootstrapDone chan struct{}) error {
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
+
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
@@ -24,6 +29,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, bootstrapDone chan st
 			interceptors.StreamLoggingInterceptor(),
 			grpcprometheus.StreamServerInterceptor,
 		),
+		grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
 	)
 	reflection.Register(grpcServer)
 

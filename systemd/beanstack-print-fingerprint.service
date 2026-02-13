@@ -1,0 +1,12 @@
+[Unit]
+Description=Generate a root certificate for beanstack
+PartOf=beanstack.target
+ConditionPathExists=!/etc/beanstack/node.yaml
+ConditionPathExists=/etc/beanstack/agent-root.crt
+After=beanstack-cert.service
+
+[Service]
+Type=oneshot
+StandardOutput=journal+console
+ExecStart=/usr/bin/bash -c 'echo "The fingerprint of this node is: $(/usr/local/bin/beanstack-certutil certificate fingerprint -n -c /etc/beanstack/agent-root.crt)"'
+ExecStart=/usr/bin/bash -c 'echo "Join this node to a control plane by running: beanstack cluster node join <node-address> --node-fingerprint $(/usr/local/bin/beanstack-certutil certificate fingerprint -n -c /etc/beanstack/agent-root.crt)"'

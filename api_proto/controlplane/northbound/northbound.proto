@@ -22,6 +22,7 @@ service ClusterService {
 message JoinWorkerNodeRequest {
   string node_host = 1;
   string node_pool = 2;
+  string node_fingerprint = 3;
 }
 
 message JoinWorkerNodeResponse {

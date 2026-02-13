@@ -6,7 +6,6 @@ The idea is to provide a cloud native virtualization platform that is easy to op
 You can use it to run any workload on any infrastructure.
 
 Beanstack performs machine-level authentication between control plane and nodes, but does not implement user-level authentication, authorization or tenancy.
-Beanstack assumes a trusted environment and a separate secure network between the control plane and the nodes.
 It is up to the user to provide authentication and authorization mechanisms as well as policies for managing and gating resources for each user and/or tenant.
 
 ## Beanstack cli

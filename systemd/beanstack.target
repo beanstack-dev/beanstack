@@ -3,6 +3,7 @@ Description=The beanstack virtualization platform
 AllowIsolate=no
 Requires=beanstack-cert.service
 Requires=beanstack-supervisor.service
+Requires=beanstack-print-fingerprint.service
 
 [Install]
 WantedBy=multi-user.target

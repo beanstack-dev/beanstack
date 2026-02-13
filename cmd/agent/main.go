@@ -78,7 +78,6 @@ func main() {
 	})
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
-
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
 			CertificateChainPath: config.C.Tls.CertificatePath,
 			PrivateKeyPath:       config.C.Tls.PrivateKeyPath,

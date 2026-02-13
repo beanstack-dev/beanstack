@@ -13,8 +13,9 @@ import (
 )
 
 var AddCommandOptions struct {
-	Host     string
-	NodePool string
+	Host            string
+	NodePool        string
+	NodeFingerprint string
 }
 
 func JoinCommand() *cli.Command {
@@ -24,8 +25,17 @@ func JoinCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "node-pool",
-				Usage:       "node pool of the node to join",
+				Usage:       "node pool of the node to join (created implicitly if not exists)",
 				Destination: &AddCommandOptions.NodePool,
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				OnlyOnce: true,
+			},
+			&cli.StringFlag{
+				Name:        "node-fingerprint",
+				Usage:       "verify the node with the given fingerprint (shown by the node)",
+				Destination: &AddCommandOptions.NodeFingerprint,
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -65,8 +75,9 @@ func joinCmd(ctx context.Context, cmd *cli.Command) error {
 	client := northbound.NewClusterServiceClient(conn)
 
 	_, err = client.JoinWorkerNode(ctx, &northbound.JoinWorkerNodeRequest{
-		NodeHost: AddCommandOptions.Host,
-		NodePool: AddCommandOptions.NodePool,
+		NodeHost:        AddCommandOptions.Host,
+		NodePool:        AddCommandOptions.NodePool,
+		NodeFingerprint: AddCommandOptions.NodeFingerprint,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound join worker node endpoint: %w", err)

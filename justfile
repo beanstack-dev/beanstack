@@ -55,7 +55,6 @@ start-dev:
     sudo systemctl start beanstack-controlplane
     sleep 2
     beanstack profile discover local --force
-    beanstack cluster node join localhost 2> /dev/null || true
 
 stop-dev:
     sudo systemctl stop beanstack.target beanstack-controlplane

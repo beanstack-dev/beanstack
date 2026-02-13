@@ -9,10 +9,15 @@ import (
 )
 
 type Config struct {
-	HealthApi           string
-	SupervisorApi       string
+	HealthApi     string
+	SupervisorApi string
+
 	RootCertificatePath string
-	NodeConfigPath      string
+	PrivateKeyPath      string
+	LeafCertificatePath string
+	NoPeerVerification  bool
+
+	NodeConfigPath string
 
 	AgentHealth            string
 	ContainerManagerHealth string
@@ -54,8 +59,16 @@ func setDefaults() error {
 		return fmt.Errorf("SupervisorApi must be set")
 	}
 
+	if C.LeafCertificatePath == "" {
+		return fmt.Errorf("LeafCertificatePath must be set")
+	}
+
 	if C.RootCertificatePath == "" {
 		return fmt.Errorf("RootCertificatePath must be set")
+	}
+
+	if C.PrivateKeyPath == "" {
+		return fmt.Errorf("PrivateKeyPath must be set")
 	}
 
 	if C.AgentHealth == "" {

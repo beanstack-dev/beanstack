@@ -13,6 +13,7 @@ import (
 	"beanstack/internal/supervisor/health"
 	"beanstack/internal/utils/network"
 	"context"
+	"crypto/tls"
 	"encoding/hex"
 	"encoding/json"
 	"fmt"
@@ -22,7 +23,6 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type ClusterServiceServer struct {
@@ -37,10 +37,23 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	fingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
+	controlPlaneFingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
 
 	nodeAddress := fmt.Sprintf("%s:4549", req.NodeHost)
-	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(insecure.NewCredentials()))
+
+	var tlsCfg *tls.Config
+	if req.NodeFingerprint == "" {
+		tlsCfg = tlsConfigProvider.ClientConfigWithoutVerify("")
+	} else {
+		clientFingerprint, err := hex.DecodeString(req.NodeFingerprint)
+		if err != nil {
+			return nil, fmt.Errorf("decoding node fingerprint: %w", err)
+		}
+
+		tlsCfg = tlsConfigProvider.ClientConfigWithFingerprint("", clientFingerprint)
+	}
+
+	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -48,7 +61,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	bootstrapClient := supervisor.NewBootstrapServiceClient(conn)
 	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, &supervisor.BootstrapBeanstackRequest{
 		ControlPlaneAddress:             config.C.Cluster.SouthboundAddress,
-		ControlPlaneRootCertFingerprint: fingerprint,
+		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
 		/*NodeConfig: &agent.NodeConfig{
 			VxlanSourceAddress: "192.168.2.183", // TODO: set this
 			VxlanPort:          4789,            // TODO set this
