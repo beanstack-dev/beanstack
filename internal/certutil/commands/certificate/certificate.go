@@ -8,6 +8,7 @@ func Command() *cli.Command {
 		Usage: "Certificate specific commands",
 		Commands: []*cli.Command{
 			GenerateCommand(),
+			FingerprintCommand(),
 		},
 	}
 }
