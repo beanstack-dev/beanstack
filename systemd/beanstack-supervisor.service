@@ -1,6 +1,7 @@
 [Unit]
 Description=The supervisor service of the beanstack virtualization platform
 PartOf=beanstack.target
+After=beanstack-cert.service
 Wants=beanstack-agent.service
 Wants=beanstack-containermanager.service
 Wants=beanstack-firecrackermanager.service

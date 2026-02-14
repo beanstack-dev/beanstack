@@ -1,5 +1,5 @@
 [Unit]
-Description=Generate a root certificate for beanstack
+Description=Print the fingerprint of the beanstack root certificate to the console
 PartOf=beanstack.target
 ConditionPathExists=!/etc/beanstack/node.yaml
 ConditionPathExists=/etc/beanstack/agent-root.crt
