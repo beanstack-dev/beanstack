@@ -6,6 +6,7 @@ require (
 	github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/avast/retry-go v3.0.0+incompatible
+	github.com/c9s/goprocinfo v0.0.0-20210130143923-c95fcf8c64a8
 	github.com/ceph/go-ceph v0.36.0
 	github.com/cilium/ebpf v0.20.0
 	github.com/coreos/go-systemd/v22 v22.6.0

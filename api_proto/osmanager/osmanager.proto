@@ -34,7 +34,17 @@ message GetCpusRequest {
 }
 
 message GetCpusResponse {
+  uint32 total_threads = 1;
+  uint32 total_cores = 2;
+  uint32 total_cpus = 3;
+  repeated Cpu cpus = 4;
+}
 
+message Cpu {
+  uint32 socket_id = 1;
+  string model = 2;
+  uint32 total_cores = 4;
+  uint32 total_threads = 5;
 }
 
 message GetMemoryRequest {
@@ -42,7 +52,14 @@ message GetMemoryRequest {
 }
 
 message GetMemoryResponse {
+  uint64 total_bytes = 1;
+  uint64 available_bytes = 2;
+  repeated NumaNode numa_nodes = 3;
+}
 
+message NumaNode {
+  uint32 id = 1;
+  uint64 total_bytes = 2;
 }
 
 message GetNetworkInterfacesRequest {
@@ -50,7 +67,16 @@ message GetNetworkInterfacesRequest {
 }
 
 message GetNetworkInterfacesResponse {
+  repeated NetworkInterface interfaces = 1;
+}
 
+message NetworkInterface {
+  string name = 1;
+  string mac_address = 2;
+  bool up = 3;
+  uint64 speed_mbps = 4;
+  repeated string addresses = 5;
+  string type = 6;
 }
 
 message GetDevicesRequest {
@@ -58,7 +84,16 @@ message GetDevicesRequest {
 }
 
 message GetDevicesResponse {
+  oneof device {
+    PcieDevice pcie = 1;
+  }
+}
 
+message PcieDevice {
+  string address = 1;
+  string vendor = 2;
+  string device = 3;
+  string class = 4;
 }
 
 service DebugService {

@@ -208,6 +208,10 @@ func (*GetCpusRequest) Descriptor() ([]byte, []int) {
 
 type GetCpusResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	TotalThreads  uint32                 `protobuf:"varint,1,opt,name=total_threads,json=totalThreads,proto3" json:"total_threads,omitempty"`
+	TotalCores    uint32                 `protobuf:"varint,2,opt,name=total_cores,json=totalCores,proto3" json:"total_cores,omitempty"`
+	TotalCpus     uint32                 `protobuf:"varint,3,opt,name=total_cpus,json=totalCpus,proto3" json:"total_cpus,omitempty"`
+	Cpus          []*Cpu                 `protobuf:"bytes,4,rep,name=cpus,proto3" json:"cpus,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -242,6 +246,102 @@ func (*GetCpusResponse) Descriptor() ([]byte, []int) {
 	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{5}
 }
 
+func (x *GetCpusResponse) GetTotalThreads() uint32 {
+	if x != nil {
+		return x.TotalThreads
+	}
+	return 0
+}
+
+func (x *GetCpusResponse) GetTotalCores() uint32 {
+	if x != nil {
+		return x.TotalCores
+	}
+	return 0
+}
+
+func (x *GetCpusResponse) GetTotalCpus() uint32 {
+	if x != nil {
+		return x.TotalCpus
+	}
+	return 0
+}
+
+func (x *GetCpusResponse) GetCpus() []*Cpu {
+	if x != nil {
+		return x.Cpus
+	}
+	return nil
+}
+
+type Cpu struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SocketId      uint32                 `protobuf:"varint,1,opt,name=socket_id,json=socketId,proto3" json:"socket_id,omitempty"`
+	Model         string                 `protobuf:"bytes,2,opt,name=model,proto3" json:"model,omitempty"`
+	TotalCores    uint32                 `protobuf:"varint,4,opt,name=total_cores,json=totalCores,proto3" json:"total_cores,omitempty"`
+	TotalThreads  uint32                 `protobuf:"varint,5,opt,name=total_threads,json=totalThreads,proto3" json:"total_threads,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *Cpu) Reset() {
+	*x = Cpu{}
+	mi := &file_osmanager_osmanager_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Cpu) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Cpu) ProtoMessage() {}
+
+func (x *Cpu) ProtoReflect() protoreflect.Message {
+	mi := &file_osmanager_osmanager_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Cpu.ProtoReflect.Descriptor instead.
+func (*Cpu) Descriptor() ([]byte, []int) {
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *Cpu) GetSocketId() uint32 {
+	if x != nil {
+		return x.SocketId
+	}
+	return 0
+}
+
+func (x *Cpu) GetModel() string {
+	if x != nil {
+		return x.Model
+	}
+	return ""
+}
+
+func (x *Cpu) GetTotalCores() uint32 {
+	if x != nil {
+		return x.TotalCores
+	}
+	return 0
+}
+
+func (x *Cpu) GetTotalThreads() uint32 {
+	if x != nil {
+		return x.TotalThreads
+	}
+	return 0
+}
+
 type GetMemoryRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -250,7 +350,7 @@ type GetMemoryRequest struct {
 
 func (x *GetMemoryRequest) Reset() {
 	*x = GetMemoryRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[6]
+	mi := &file_osmanager_osmanager_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -262,7 +362,7 @@ func (x *GetMemoryRequest) String() string {
 func (*GetMemoryRequest) ProtoMessage() {}
 
 func (x *GetMemoryRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[6]
+	mi := &file_osmanager_osmanager_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -275,18 +375,21 @@ func (x *GetMemoryRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMemoryRequest.ProtoReflect.Descriptor instead.
 func (*GetMemoryRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{6}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{7}
 }
 
 type GetMemoryResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	TotalBytes     uint64                 `protobuf:"varint,1,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	AvailableBytes uint64                 `protobuf:"varint,2,opt,name=available_bytes,json=availableBytes,proto3" json:"available_bytes,omitempty"`
+	NumaNodes      []*NumaNode            `protobuf:"bytes,3,rep,name=numa_nodes,json=numaNodes,proto3" json:"numa_nodes,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *GetMemoryResponse) Reset() {
 	*x = GetMemoryResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[7]
+	mi := &file_osmanager_osmanager_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -298,7 +401,7 @@ func (x *GetMemoryResponse) String() string {
 func (*GetMemoryResponse) ProtoMessage() {}
 
 func (x *GetMemoryResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[7]
+	mi := &file_osmanager_osmanager_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -311,7 +414,80 @@ func (x *GetMemoryResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMemoryResponse.ProtoReflect.Descriptor instead.
 func (*GetMemoryResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{7}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *GetMemoryResponse) GetTotalBytes() uint64 {
+	if x != nil {
+		return x.TotalBytes
+	}
+	return 0
+}
+
+func (x *GetMemoryResponse) GetAvailableBytes() uint64 {
+	if x != nil {
+		return x.AvailableBytes
+	}
+	return 0
+}
+
+func (x *GetMemoryResponse) GetNumaNodes() []*NumaNode {
+	if x != nil {
+		return x.NumaNodes
+	}
+	return nil
+}
+
+type NumaNode struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
+	TotalBytes    uint64                 `protobuf:"varint,2,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NumaNode) Reset() {
+	*x = NumaNode{}
+	mi := &file_osmanager_osmanager_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NumaNode) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NumaNode) ProtoMessage() {}
+
+func (x *NumaNode) ProtoReflect() protoreflect.Message {
+	mi := &file_osmanager_osmanager_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NumaNode.ProtoReflect.Descriptor instead.
+func (*NumaNode) Descriptor() ([]byte, []int) {
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *NumaNode) GetId() uint32 {
+	if x != nil {
+		return x.Id
+	}
+	return 0
+}
+
+func (x *NumaNode) GetTotalBytes() uint64 {
+	if x != nil {
+		return x.TotalBytes
+	}
+	return 0
 }
 
 type GetNetworkInterfacesRequest struct {
@@ -322,7 +498,7 @@ type GetNetworkInterfacesRequest struct {
 
 func (x *GetNetworkInterfacesRequest) Reset() {
 	*x = GetNetworkInterfacesRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[8]
+	mi := &file_osmanager_osmanager_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -334,7 +510,7 @@ func (x *GetNetworkInterfacesRequest) String() string {
 func (*GetNetworkInterfacesRequest) ProtoMessage() {}
 
 func (x *GetNetworkInterfacesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[8]
+	mi := &file_osmanager_osmanager_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -347,18 +523,19 @@ func (x *GetNetworkInterfacesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNetworkInterfacesRequest.ProtoReflect.Descriptor instead.
 func (*GetNetworkInterfacesRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{8}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{10}
 }
 
 type GetNetworkInterfacesResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Interfaces    []*NetworkInterface    `protobuf:"bytes,1,rep,name=interfaces,proto3" json:"interfaces,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetNetworkInterfacesResponse) Reset() {
 	*x = GetNetworkInterfacesResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[9]
+	mi := &file_osmanager_osmanager_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -370,7 +547,7 @@ func (x *GetNetworkInterfacesResponse) String() string {
 func (*GetNetworkInterfacesResponse) ProtoMessage() {}
 
 func (x *GetNetworkInterfacesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[9]
+	mi := &file_osmanager_osmanager_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -383,7 +560,98 @@ func (x *GetNetworkInterfacesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetNetworkInterfacesResponse.ProtoReflect.Descriptor instead.
 func (*GetNetworkInterfacesResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{9}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *GetNetworkInterfacesResponse) GetInterfaces() []*NetworkInterface {
+	if x != nil {
+		return x.Interfaces
+	}
+	return nil
+}
+
+type NetworkInterface struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	Up            bool                   `protobuf:"varint,3,opt,name=up,proto3" json:"up,omitempty"`
+	SpeedMbps     uint64                 `protobuf:"varint,4,opt,name=speed_mbps,json=speedMbps,proto3" json:"speed_mbps,omitempty"`
+	Addresses     []string               `protobuf:"bytes,5,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	Type          string                 `protobuf:"bytes,6,opt,name=type,proto3" json:"type,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NetworkInterface) Reset() {
+	*x = NetworkInterface{}
+	mi := &file_osmanager_osmanager_proto_msgTypes[12]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NetworkInterface) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NetworkInterface) ProtoMessage() {}
+
+func (x *NetworkInterface) ProtoReflect() protoreflect.Message {
+	mi := &file_osmanager_osmanager_proto_msgTypes[12]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NetworkInterface.ProtoReflect.Descriptor instead.
+func (*NetworkInterface) Descriptor() ([]byte, []int) {
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{12}
+}
+
+func (x *NetworkInterface) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *NetworkInterface) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
+	}
+	return ""
+}
+
+func (x *NetworkInterface) GetUp() bool {
+	if x != nil {
+		return x.Up
+	}
+	return false
+}
+
+func (x *NetworkInterface) GetSpeedMbps() uint64 {
+	if x != nil {
+		return x.SpeedMbps
+	}
+	return 0
+}
+
+func (x *NetworkInterface) GetAddresses() []string {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
+}
+
+func (x *NetworkInterface) GetType() string {
+	if x != nil {
+		return x.Type
+	}
+	return ""
 }
 
 type GetDevicesRequest struct {
@@ -394,7 +662,7 @@ type GetDevicesRequest struct {
 
 func (x *GetDevicesRequest) Reset() {
 	*x = GetDevicesRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[10]
+	mi := &file_osmanager_osmanager_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -406,7 +674,7 @@ func (x *GetDevicesRequest) String() string {
 func (*GetDevicesRequest) ProtoMessage() {}
 
 func (x *GetDevicesRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[10]
+	mi := &file_osmanager_osmanager_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -419,18 +687,22 @@ func (x *GetDevicesRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDevicesRequest.ProtoReflect.Descriptor instead.
 func (*GetDevicesRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{10}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{13}
 }
 
 type GetDevicesResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
+	state protoimpl.MessageState `protogen:"open.v1"`
+	// Types that are valid to be assigned to Device:
+	//
+	//	*GetDevicesResponse_Pcie
+	Device        isGetDevicesResponse_Device `protobuf_oneof:"device"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetDevicesResponse) Reset() {
 	*x = GetDevicesResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[11]
+	mi := &file_osmanager_osmanager_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -442,7 +714,7 @@ func (x *GetDevicesResponse) String() string {
 func (*GetDevicesResponse) ProtoMessage() {}
 
 func (x *GetDevicesResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[11]
+	mi := &file_osmanager_osmanager_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -455,7 +727,101 @@ func (x *GetDevicesResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetDevicesResponse.ProtoReflect.Descriptor instead.
 func (*GetDevicesResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{11}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetDevicesResponse) GetDevice() isGetDevicesResponse_Device {
+	if x != nil {
+		return x.Device
+	}
+	return nil
+}
+
+func (x *GetDevicesResponse) GetPcie() *PcieDevice {
+	if x != nil {
+		if x, ok := x.Device.(*GetDevicesResponse_Pcie); ok {
+			return x.Pcie
+		}
+	}
+	return nil
+}
+
+type isGetDevicesResponse_Device interface {
+	isGetDevicesResponse_Device()
+}
+
+type GetDevicesResponse_Pcie struct {
+	Pcie *PcieDevice `protobuf:"bytes,1,opt,name=pcie,proto3,oneof"`
+}
+
+func (*GetDevicesResponse_Pcie) isGetDevicesResponse_Device() {}
+
+type PcieDevice struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	Vendor        string                 `protobuf:"bytes,2,opt,name=vendor,proto3" json:"vendor,omitempty"`
+	Device        string                 `protobuf:"bytes,3,opt,name=device,proto3" json:"device,omitempty"`
+	Class         string                 `protobuf:"bytes,4,opt,name=class,proto3" json:"class,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *PcieDevice) Reset() {
+	*x = PcieDevice{}
+	mi := &file_osmanager_osmanager_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *PcieDevice) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*PcieDevice) ProtoMessage() {}
+
+func (x *PcieDevice) ProtoReflect() protoreflect.Message {
+	mi := &file_osmanager_osmanager_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use PcieDevice.ProtoReflect.Descriptor instead.
+func (*PcieDevice) Descriptor() ([]byte, []int) {
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *PcieDevice) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *PcieDevice) GetVendor() string {
+	if x != nil {
+		return x.Vendor
+	}
+	return ""
+}
+
+func (x *PcieDevice) GetDevice() string {
+	if x != nil {
+		return x.Device
+	}
+	return ""
+}
+
+func (x *PcieDevice) GetClass() string {
+	if x != nil {
+		return x.Class
+	}
+	return ""
 }
 
 type StreamJournalRequest struct {
@@ -467,7 +833,7 @@ type StreamJournalRequest struct {
 
 func (x *StreamJournalRequest) Reset() {
 	*x = StreamJournalRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[12]
+	mi := &file_osmanager_osmanager_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -479,7 +845,7 @@ func (x *StreamJournalRequest) String() string {
 func (*StreamJournalRequest) ProtoMessage() {}
 
 func (x *StreamJournalRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[12]
+	mi := &file_osmanager_osmanager_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -492,7 +858,7 @@ func (x *StreamJournalRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamJournalRequest.ProtoReflect.Descriptor instead.
 func (*StreamJournalRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{12}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{16}
 }
 
 func (x *StreamJournalRequest) GetFollow() bool {
@@ -511,7 +877,7 @@ type StreamJournalResponse struct {
 
 func (x *StreamJournalResponse) Reset() {
 	*x = StreamJournalResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[13]
+	mi := &file_osmanager_osmanager_proto_msgTypes[17]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -523,7 +889,7 @@ func (x *StreamJournalResponse) String() string {
 func (*StreamJournalResponse) ProtoMessage() {}
 
 func (x *StreamJournalResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[13]
+	mi := &file_osmanager_osmanager_proto_msgTypes[17]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -536,7 +902,7 @@ func (x *StreamJournalResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StreamJournalResponse.ProtoReflect.Descriptor instead.
 func (*StreamJournalResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{13}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{17}
 }
 
 func (x *StreamJournalResponse) GetLine() string {
@@ -554,7 +920,7 @@ type ListInstalledComponentsRequest struct {
 
 func (x *ListInstalledComponentsRequest) Reset() {
 	*x = ListInstalledComponentsRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[14]
+	mi := &file_osmanager_osmanager_proto_msgTypes[18]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -566,7 +932,7 @@ func (x *ListInstalledComponentsRequest) String() string {
 func (*ListInstalledComponentsRequest) ProtoMessage() {}
 
 func (x *ListInstalledComponentsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[14]
+	mi := &file_osmanager_osmanager_proto_msgTypes[18]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -579,7 +945,7 @@ func (x *ListInstalledComponentsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstalledComponentsRequest.ProtoReflect.Descriptor instead.
 func (*ListInstalledComponentsRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{14}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{18}
 }
 
 type ListInstalledComponentsResponse struct {
@@ -590,7 +956,7 @@ type ListInstalledComponentsResponse struct {
 
 func (x *ListInstalledComponentsResponse) Reset() {
 	*x = ListInstalledComponentsResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[15]
+	mi := &file_osmanager_osmanager_proto_msgTypes[19]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -602,7 +968,7 @@ func (x *ListInstalledComponentsResponse) String() string {
 func (*ListInstalledComponentsResponse) ProtoMessage() {}
 
 func (x *ListInstalledComponentsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[15]
+	mi := &file_osmanager_osmanager_proto_msgTypes[19]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -615,7 +981,7 @@ func (x *ListInstalledComponentsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListInstalledComponentsResponse.ProtoReflect.Descriptor instead.
 func (*ListInstalledComponentsResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{15}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{19}
 }
 
 type GetComponentRequest struct {
@@ -626,7 +992,7 @@ type GetComponentRequest struct {
 
 func (x *GetComponentRequest) Reset() {
 	*x = GetComponentRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[16]
+	mi := &file_osmanager_osmanager_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -638,7 +1004,7 @@ func (x *GetComponentRequest) String() string {
 func (*GetComponentRequest) ProtoMessage() {}
 
 func (x *GetComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[16]
+	mi := &file_osmanager_osmanager_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -651,7 +1017,7 @@ func (x *GetComponentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetComponentRequest.ProtoReflect.Descriptor instead.
 func (*GetComponentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{16}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{20}
 }
 
 type GetComponentResponse struct {
@@ -662,7 +1028,7 @@ type GetComponentResponse struct {
 
 func (x *GetComponentResponse) Reset() {
 	*x = GetComponentResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[17]
+	mi := &file_osmanager_osmanager_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -674,7 +1040,7 @@ func (x *GetComponentResponse) String() string {
 func (*GetComponentResponse) ProtoMessage() {}
 
 func (x *GetComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[17]
+	mi := &file_osmanager_osmanager_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -687,7 +1053,7 @@ func (x *GetComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetComponentResponse.ProtoReflect.Descriptor instead.
 func (*GetComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{17}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{21}
 }
 
 type InstallComonentRequest struct {
@@ -698,7 +1064,7 @@ type InstallComonentRequest struct {
 
 func (x *InstallComonentRequest) Reset() {
 	*x = InstallComonentRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[18]
+	mi := &file_osmanager_osmanager_proto_msgTypes[22]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -710,7 +1076,7 @@ func (x *InstallComonentRequest) String() string {
 func (*InstallComonentRequest) ProtoMessage() {}
 
 func (x *InstallComonentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[18]
+	mi := &file_osmanager_osmanager_proto_msgTypes[22]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -723,7 +1089,7 @@ func (x *InstallComonentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallComonentRequest.ProtoReflect.Descriptor instead.
 func (*InstallComonentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{18}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{22}
 }
 
 type InstallComponentResponse struct {
@@ -734,7 +1100,7 @@ type InstallComponentResponse struct {
 
 func (x *InstallComponentResponse) Reset() {
 	*x = InstallComponentResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[19]
+	mi := &file_osmanager_osmanager_proto_msgTypes[23]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -746,7 +1112,7 @@ func (x *InstallComponentResponse) String() string {
 func (*InstallComponentResponse) ProtoMessage() {}
 
 func (x *InstallComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[19]
+	mi := &file_osmanager_osmanager_proto_msgTypes[23]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -759,7 +1125,7 @@ func (x *InstallComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstallComponentResponse.ProtoReflect.Descriptor instead.
 func (*InstallComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{19}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{23}
 }
 
 type UninstallComponentRequest struct {
@@ -770,7 +1136,7 @@ type UninstallComponentRequest struct {
 
 func (x *UninstallComponentRequest) Reset() {
 	*x = UninstallComponentRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[20]
+	mi := &file_osmanager_osmanager_proto_msgTypes[24]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -782,7 +1148,7 @@ func (x *UninstallComponentRequest) String() string {
 func (*UninstallComponentRequest) ProtoMessage() {}
 
 func (x *UninstallComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[20]
+	mi := &file_osmanager_osmanager_proto_msgTypes[24]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -795,7 +1161,7 @@ func (x *UninstallComponentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UninstallComponentRequest.ProtoReflect.Descriptor instead.
 func (*UninstallComponentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{20}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{24}
 }
 
 type UninstallComponentResponse struct {
@@ -806,7 +1172,7 @@ type UninstallComponentResponse struct {
 
 func (x *UninstallComponentResponse) Reset() {
 	*x = UninstallComponentResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[21]
+	mi := &file_osmanager_osmanager_proto_msgTypes[25]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -818,7 +1184,7 @@ func (x *UninstallComponentResponse) String() string {
 func (*UninstallComponentResponse) ProtoMessage() {}
 
 func (x *UninstallComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[21]
+	mi := &file_osmanager_osmanager_proto_msgTypes[25]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -831,7 +1197,7 @@ func (x *UninstallComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UninstallComponentResponse.ProtoReflect.Descriptor instead.
 func (*UninstallComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{21}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{25}
 }
 
 type EnableComponentRequest struct {
@@ -842,7 +1208,7 @@ type EnableComponentRequest struct {
 
 func (x *EnableComponentRequest) Reset() {
 	*x = EnableComponentRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[22]
+	mi := &file_osmanager_osmanager_proto_msgTypes[26]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -854,7 +1220,7 @@ func (x *EnableComponentRequest) String() string {
 func (*EnableComponentRequest) ProtoMessage() {}
 
 func (x *EnableComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[22]
+	mi := &file_osmanager_osmanager_proto_msgTypes[26]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -867,7 +1233,7 @@ func (x *EnableComponentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableComponentRequest.ProtoReflect.Descriptor instead.
 func (*EnableComponentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{22}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{26}
 }
 
 type EnableComponentResponse struct {
@@ -878,7 +1244,7 @@ type EnableComponentResponse struct {
 
 func (x *EnableComponentResponse) Reset() {
 	*x = EnableComponentResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[23]
+	mi := &file_osmanager_osmanager_proto_msgTypes[27]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -890,7 +1256,7 @@ func (x *EnableComponentResponse) String() string {
 func (*EnableComponentResponse) ProtoMessage() {}
 
 func (x *EnableComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[23]
+	mi := &file_osmanager_osmanager_proto_msgTypes[27]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -903,7 +1269,7 @@ func (x *EnableComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableComponentResponse.ProtoReflect.Descriptor instead.
 func (*EnableComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{23}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{27}
 }
 
 type DisableComponentRequest struct {
@@ -914,7 +1280,7 @@ type DisableComponentRequest struct {
 
 func (x *DisableComponentRequest) Reset() {
 	*x = DisableComponentRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[24]
+	mi := &file_osmanager_osmanager_proto_msgTypes[28]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -926,7 +1292,7 @@ func (x *DisableComponentRequest) String() string {
 func (*DisableComponentRequest) ProtoMessage() {}
 
 func (x *DisableComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[24]
+	mi := &file_osmanager_osmanager_proto_msgTypes[28]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -939,7 +1305,7 @@ func (x *DisableComponentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableComponentRequest.ProtoReflect.Descriptor instead.
 func (*DisableComponentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{24}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{28}
 }
 
 type DisableComponentResponse struct {
@@ -950,7 +1316,7 @@ type DisableComponentResponse struct {
 
 func (x *DisableComponentResponse) Reset() {
 	*x = DisableComponentResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[25]
+	mi := &file_osmanager_osmanager_proto_msgTypes[29]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -962,7 +1328,7 @@ func (x *DisableComponentResponse) String() string {
 func (*DisableComponentResponse) ProtoMessage() {}
 
 func (x *DisableComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[25]
+	mi := &file_osmanager_osmanager_proto_msgTypes[29]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -975,7 +1341,7 @@ func (x *DisableComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableComponentResponse.ProtoReflect.Descriptor instead.
 func (*DisableComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{25}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{29}
 }
 
 type ConfigureComponentRequest struct {
@@ -986,7 +1352,7 @@ type ConfigureComponentRequest struct {
 
 func (x *ConfigureComponentRequest) Reset() {
 	*x = ConfigureComponentRequest{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[26]
+	mi := &file_osmanager_osmanager_proto_msgTypes[30]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -998,7 +1364,7 @@ func (x *ConfigureComponentRequest) String() string {
 func (*ConfigureComponentRequest) ProtoMessage() {}
 
 func (x *ConfigureComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[26]
+	mi := &file_osmanager_osmanager_proto_msgTypes[30]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1011,7 +1377,7 @@ func (x *ConfigureComponentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigureComponentRequest.ProtoReflect.Descriptor instead.
 func (*ConfigureComponentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{26}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{30}
 }
 
 type ConfigureComponentResponse struct {
@@ -1022,7 +1388,7 @@ type ConfigureComponentResponse struct {
 
 func (x *ConfigureComponentResponse) Reset() {
 	*x = ConfigureComponentResponse{}
-	mi := &file_osmanager_osmanager_proto_msgTypes[27]
+	mi := &file_osmanager_osmanager_proto_msgTypes[31]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -1034,7 +1400,7 @@ func (x *ConfigureComponentResponse) String() string {
 func (*ConfigureComponentResponse) ProtoMessage() {}
 
 func (x *ConfigureComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_osmanager_proto_msgTypes[27]
+	mi := &file_osmanager_osmanager_proto_msgTypes[31]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -1047,7 +1413,7 @@ func (x *ConfigureComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ConfigureComponentResponse.ProtoReflect.Descriptor instead.
 func (*ConfigureComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{27}
+	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{31}
 }
 
 var File_osmanager_osmanager_proto protoreflect.FileDescriptor
@@ -1060,14 +1426,55 @@ const file_osmanager_osmanager_proto_rawDesc = "" +
 	"\aversion\x18\x01 \x01(\tR\aversion\"\x11\n" +
 	"\x0fGetDisksRequest\"\x12\n" +
 	"\x10GetDisksResponse\"\x10\n" +
-	"\x0eGetCpusRequest\"\x11\n" +
-	"\x0fGetCpusResponse\"\x12\n" +
-	"\x10GetMemoryRequest\"\x13\n" +
-	"\x11GetMemoryResponse\"\x1d\n" +
-	"\x1bGetNetworkInterfacesRequest\"\x1e\n" +
-	"\x1cGetNetworkInterfacesResponse\"\x13\n" +
-	"\x11GetDevicesRequest\"\x14\n" +
-	"\x12GetDevicesResponse\".\n" +
+	"\x0eGetCpusRequest\"\x9a\x01\n" +
+	"\x0fGetCpusResponse\x12#\n" +
+	"\rtotal_threads\x18\x01 \x01(\rR\ftotalThreads\x12\x1f\n" +
+	"\vtotal_cores\x18\x02 \x01(\rR\n" +
+	"totalCores\x12\x1d\n" +
+	"\n" +
+	"total_cpus\x18\x03 \x01(\rR\ttotalCpus\x12\"\n" +
+	"\x04cpus\x18\x04 \x03(\v2\x0e.osmanager.CpuR\x04cpus\"~\n" +
+	"\x03Cpu\x12\x1b\n" +
+	"\tsocket_id\x18\x01 \x01(\rR\bsocketId\x12\x14\n" +
+	"\x05model\x18\x02 \x01(\tR\x05model\x12\x1f\n" +
+	"\vtotal_cores\x18\x04 \x01(\rR\n" +
+	"totalCores\x12#\n" +
+	"\rtotal_threads\x18\x05 \x01(\rR\ftotalThreads\"\x12\n" +
+	"\x10GetMemoryRequest\"\x91\x01\n" +
+	"\x11GetMemoryResponse\x12\x1f\n" +
+	"\vtotal_bytes\x18\x01 \x01(\x04R\n" +
+	"totalBytes\x12'\n" +
+	"\x0favailable_bytes\x18\x02 \x01(\x04R\x0eavailableBytes\x122\n" +
+	"\n" +
+	"numa_nodes\x18\x03 \x03(\v2\x13.osmanager.NumaNodeR\tnumaNodes\";\n" +
+	"\bNumaNode\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1f\n" +
+	"\vtotal_bytes\x18\x02 \x01(\x04R\n" +
+	"totalBytes\"\x1d\n" +
+	"\x1bGetNetworkInterfacesRequest\"[\n" +
+	"\x1cGetNetworkInterfacesResponse\x12;\n" +
+	"\n" +
+	"interfaces\x18\x01 \x03(\v2\x1b.osmanager.NetworkInterfaceR\n" +
+	"interfaces\"\xa8\x01\n" +
+	"\x10NetworkInterface\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
+	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"macAddress\x12\x0e\n" +
+	"\x02up\x18\x03 \x01(\bR\x02up\x12\x1d\n" +
+	"\n" +
+	"speed_mbps\x18\x04 \x01(\x04R\tspeedMbps\x12\x1c\n" +
+	"\taddresses\x18\x05 \x03(\tR\taddresses\x12\x12\n" +
+	"\x04type\x18\x06 \x01(\tR\x04type\"\x13\n" +
+	"\x11GetDevicesRequest\"K\n" +
+	"\x12GetDevicesResponse\x12+\n" +
+	"\x04pcie\x18\x01 \x01(\v2\x15.osmanager.PcieDeviceH\x00R\x04pcieB\b\n" +
+	"\x06device\"l\n" +
+	"\n" +
+	"PcieDevice\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x16\n" +
+	"\x06vendor\x18\x02 \x01(\tR\x06vendor\x12\x16\n" +
+	"\x06device\x18\x03 \x01(\tR\x06device\x12\x14\n" +
+	"\x05class\x18\x04 \x01(\tR\x05class\".\n" +
 	"\x14StreamJournalRequest\x12\x16\n" +
 	"\x06follow\x18\x01 \x01(\bR\x06follow\"+\n" +
 	"\x15StreamJournalResponse\x12\x12\n" +
@@ -1118,7 +1525,7 @@ func file_osmanager_osmanager_proto_rawDescGZIP() []byte {
 	return file_osmanager_osmanager_proto_rawDescData
 }
 
-var file_osmanager_osmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 28)
+var file_osmanager_osmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 32)
 var file_osmanager_osmanager_proto_goTypes = []any{
 	(*GetOsInfoRequest)(nil),                // 0: osmanager.GetOsInfoRequest
 	(*GetOsInfoResponse)(nil),               // 1: osmanager.GetOsInfoResponse
@@ -1126,63 +1533,71 @@ var file_osmanager_osmanager_proto_goTypes = []any{
 	(*GetDisksResponse)(nil),                // 3: osmanager.GetDisksResponse
 	(*GetCpusRequest)(nil),                  // 4: osmanager.GetCpusRequest
 	(*GetCpusResponse)(nil),                 // 5: osmanager.GetCpusResponse
-	(*GetMemoryRequest)(nil),                // 6: osmanager.GetMemoryRequest
-	(*GetMemoryResponse)(nil),               // 7: osmanager.GetMemoryResponse
-	(*GetNetworkInterfacesRequest)(nil),     // 8: osmanager.GetNetworkInterfacesRequest
-	(*GetNetworkInterfacesResponse)(nil),    // 9: osmanager.GetNetworkInterfacesResponse
-	(*GetDevicesRequest)(nil),               // 10: osmanager.GetDevicesRequest
-	(*GetDevicesResponse)(nil),              // 11: osmanager.GetDevicesResponse
-	(*StreamJournalRequest)(nil),            // 12: osmanager.StreamJournalRequest
-	(*StreamJournalResponse)(nil),           // 13: osmanager.StreamJournalResponse
-	(*ListInstalledComponentsRequest)(nil),  // 14: osmanager.ListInstalledComponentsRequest
-	(*ListInstalledComponentsResponse)(nil), // 15: osmanager.ListInstalledComponentsResponse
-	(*GetComponentRequest)(nil),             // 16: osmanager.GetComponentRequest
-	(*GetComponentResponse)(nil),            // 17: osmanager.GetComponentResponse
-	(*InstallComonentRequest)(nil),          // 18: osmanager.InstallComonentRequest
-	(*InstallComponentResponse)(nil),        // 19: osmanager.InstallComponentResponse
-	(*UninstallComponentRequest)(nil),       // 20: osmanager.UninstallComponentRequest
-	(*UninstallComponentResponse)(nil),      // 21: osmanager.UninstallComponentResponse
-	(*EnableComponentRequest)(nil),          // 22: osmanager.EnableComponentRequest
-	(*EnableComponentResponse)(nil),         // 23: osmanager.EnableComponentResponse
-	(*DisableComponentRequest)(nil),         // 24: osmanager.DisableComponentRequest
-	(*DisableComponentResponse)(nil),        // 25: osmanager.DisableComponentResponse
-	(*ConfigureComponentRequest)(nil),       // 26: osmanager.ConfigureComponentRequest
-	(*ConfigureComponentResponse)(nil),      // 27: osmanager.ConfigureComponentResponse
+	(*Cpu)(nil),                             // 6: osmanager.Cpu
+	(*GetMemoryRequest)(nil),                // 7: osmanager.GetMemoryRequest
+	(*GetMemoryResponse)(nil),               // 8: osmanager.GetMemoryResponse
+	(*NumaNode)(nil),                        // 9: osmanager.NumaNode
+	(*GetNetworkInterfacesRequest)(nil),     // 10: osmanager.GetNetworkInterfacesRequest
+	(*GetNetworkInterfacesResponse)(nil),    // 11: osmanager.GetNetworkInterfacesResponse
+	(*NetworkInterface)(nil),                // 12: osmanager.NetworkInterface
+	(*GetDevicesRequest)(nil),               // 13: osmanager.GetDevicesRequest
+	(*GetDevicesResponse)(nil),              // 14: osmanager.GetDevicesResponse
+	(*PcieDevice)(nil),                      // 15: osmanager.PcieDevice
+	(*StreamJournalRequest)(nil),            // 16: osmanager.StreamJournalRequest
+	(*StreamJournalResponse)(nil),           // 17: osmanager.StreamJournalResponse
+	(*ListInstalledComponentsRequest)(nil),  // 18: osmanager.ListInstalledComponentsRequest
+	(*ListInstalledComponentsResponse)(nil), // 19: osmanager.ListInstalledComponentsResponse
+	(*GetComponentRequest)(nil),             // 20: osmanager.GetComponentRequest
+	(*GetComponentResponse)(nil),            // 21: osmanager.GetComponentResponse
+	(*InstallComonentRequest)(nil),          // 22: osmanager.InstallComonentRequest
+	(*InstallComponentResponse)(nil),        // 23: osmanager.InstallComponentResponse
+	(*UninstallComponentRequest)(nil),       // 24: osmanager.UninstallComponentRequest
+	(*UninstallComponentResponse)(nil),      // 25: osmanager.UninstallComponentResponse
+	(*EnableComponentRequest)(nil),          // 26: osmanager.EnableComponentRequest
+	(*EnableComponentResponse)(nil),         // 27: osmanager.EnableComponentResponse
+	(*DisableComponentRequest)(nil),         // 28: osmanager.DisableComponentRequest
+	(*DisableComponentResponse)(nil),        // 29: osmanager.DisableComponentResponse
+	(*ConfigureComponentRequest)(nil),       // 30: osmanager.ConfigureComponentRequest
+	(*ConfigureComponentResponse)(nil),      // 31: osmanager.ConfigureComponentResponse
 }
 var file_osmanager_osmanager_proto_depIdxs = []int32{
-	0,  // 0: osmanager.OsService.GetOsInfo:input_type -> osmanager.GetOsInfoRequest
-	2,  // 1: osmanager.MachineService.GetDisks:input_type -> osmanager.GetDisksRequest
-	4,  // 2: osmanager.MachineService.GetCpus:input_type -> osmanager.GetCpusRequest
-	6,  // 3: osmanager.MachineService.GetMemory:input_type -> osmanager.GetMemoryRequest
-	8,  // 4: osmanager.MachineService.GetNetworkInterfaces:input_type -> osmanager.GetNetworkInterfacesRequest
-	10, // 5: osmanager.MachineService.GetDevices:input_type -> osmanager.GetDevicesRequest
-	12, // 6: osmanager.DebugService.StreamJournal:input_type -> osmanager.StreamJournalRequest
-	14, // 7: osmanager.ComponentService.ListInstalledComponents:input_type -> osmanager.ListInstalledComponentsRequest
-	16, // 8: osmanager.ComponentService.GetComponent:input_type -> osmanager.GetComponentRequest
-	18, // 9: osmanager.ComponentService.InstallComponent:input_type -> osmanager.InstallComonentRequest
-	20, // 10: osmanager.ComponentService.UninstallComponent:input_type -> osmanager.UninstallComponentRequest
-	22, // 11: osmanager.ComponentService.EnableComponent:input_type -> osmanager.EnableComponentRequest
-	24, // 12: osmanager.ComponentService.DisableComponent:input_type -> osmanager.DisableComponentRequest
-	26, // 13: osmanager.ComponentService.ConfigureComponent:input_type -> osmanager.ConfigureComponentRequest
-	1,  // 14: osmanager.OsService.GetOsInfo:output_type -> osmanager.GetOsInfoResponse
-	3,  // 15: osmanager.MachineService.GetDisks:output_type -> osmanager.GetDisksResponse
-	5,  // 16: osmanager.MachineService.GetCpus:output_type -> osmanager.GetCpusResponse
-	7,  // 17: osmanager.MachineService.GetMemory:output_type -> osmanager.GetMemoryResponse
-	9,  // 18: osmanager.MachineService.GetNetworkInterfaces:output_type -> osmanager.GetNetworkInterfacesResponse
-	11, // 19: osmanager.MachineService.GetDevices:output_type -> osmanager.GetDevicesResponse
-	13, // 20: osmanager.DebugService.StreamJournal:output_type -> osmanager.StreamJournalResponse
-	15, // 21: osmanager.ComponentService.ListInstalledComponents:output_type -> osmanager.ListInstalledComponentsResponse
-	17, // 22: osmanager.ComponentService.GetComponent:output_type -> osmanager.GetComponentResponse
-	19, // 23: osmanager.ComponentService.InstallComponent:output_type -> osmanager.InstallComponentResponse
-	21, // 24: osmanager.ComponentService.UninstallComponent:output_type -> osmanager.UninstallComponentResponse
-	23, // 25: osmanager.ComponentService.EnableComponent:output_type -> osmanager.EnableComponentResponse
-	25, // 26: osmanager.ComponentService.DisableComponent:output_type -> osmanager.DisableComponentResponse
-	27, // 27: osmanager.ComponentService.ConfigureComponent:output_type -> osmanager.ConfigureComponentResponse
-	14, // [14:28] is the sub-list for method output_type
-	0,  // [0:14] is the sub-list for method input_type
-	0,  // [0:0] is the sub-list for extension type_name
-	0,  // [0:0] is the sub-list for extension extendee
-	0,  // [0:0] is the sub-list for field type_name
+	6,  // 0: osmanager.GetCpusResponse.cpus:type_name -> osmanager.Cpu
+	9,  // 1: osmanager.GetMemoryResponse.numa_nodes:type_name -> osmanager.NumaNode
+	12, // 2: osmanager.GetNetworkInterfacesResponse.interfaces:type_name -> osmanager.NetworkInterface
+	15, // 3: osmanager.GetDevicesResponse.pcie:type_name -> osmanager.PcieDevice
+	0,  // 4: osmanager.OsService.GetOsInfo:input_type -> osmanager.GetOsInfoRequest
+	2,  // 5: osmanager.MachineService.GetDisks:input_type -> osmanager.GetDisksRequest
+	4,  // 6: osmanager.MachineService.GetCpus:input_type -> osmanager.GetCpusRequest
+	7,  // 7: osmanager.MachineService.GetMemory:input_type -> osmanager.GetMemoryRequest
+	10, // 8: osmanager.MachineService.GetNetworkInterfaces:input_type -> osmanager.GetNetworkInterfacesRequest
+	13, // 9: osmanager.MachineService.GetDevices:input_type -> osmanager.GetDevicesRequest
+	16, // 10: osmanager.DebugService.StreamJournal:input_type -> osmanager.StreamJournalRequest
+	18, // 11: osmanager.ComponentService.ListInstalledComponents:input_type -> osmanager.ListInstalledComponentsRequest
+	20, // 12: osmanager.ComponentService.GetComponent:input_type -> osmanager.GetComponentRequest
+	22, // 13: osmanager.ComponentService.InstallComponent:input_type -> osmanager.InstallComonentRequest
+	24, // 14: osmanager.ComponentService.UninstallComponent:input_type -> osmanager.UninstallComponentRequest
+	26, // 15: osmanager.ComponentService.EnableComponent:input_type -> osmanager.EnableComponentRequest
+	28, // 16: osmanager.ComponentService.DisableComponent:input_type -> osmanager.DisableComponentRequest
+	30, // 17: osmanager.ComponentService.ConfigureComponent:input_type -> osmanager.ConfigureComponentRequest
+	1,  // 18: osmanager.OsService.GetOsInfo:output_type -> osmanager.GetOsInfoResponse
+	3,  // 19: osmanager.MachineService.GetDisks:output_type -> osmanager.GetDisksResponse
+	5,  // 20: osmanager.MachineService.GetCpus:output_type -> osmanager.GetCpusResponse
+	8,  // 21: osmanager.MachineService.GetMemory:output_type -> osmanager.GetMemoryResponse
+	11, // 22: osmanager.MachineService.GetNetworkInterfaces:output_type -> osmanager.GetNetworkInterfacesResponse
+	14, // 23: osmanager.MachineService.GetDevices:output_type -> osmanager.GetDevicesResponse
+	17, // 24: osmanager.DebugService.StreamJournal:output_type -> osmanager.StreamJournalResponse
+	19, // 25: osmanager.ComponentService.ListInstalledComponents:output_type -> osmanager.ListInstalledComponentsResponse
+	21, // 26: osmanager.ComponentService.GetComponent:output_type -> osmanager.GetComponentResponse
+	23, // 27: osmanager.ComponentService.InstallComponent:output_type -> osmanager.InstallComponentResponse
+	25, // 28: osmanager.ComponentService.UninstallComponent:output_type -> osmanager.UninstallComponentResponse
+	27, // 29: osmanager.ComponentService.EnableComponent:output_type -> osmanager.EnableComponentResponse
+	29, // 30: osmanager.ComponentService.DisableComponent:output_type -> osmanager.DisableComponentResponse
+	31, // 31: osmanager.ComponentService.ConfigureComponent:output_type -> osmanager.ConfigureComponentResponse
+	18, // [18:32] is the sub-list for method output_type
+	4,  // [4:18] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_osmanager_osmanager_proto_init() }
@@ -1190,13 +1605,16 @@ func file_osmanager_osmanager_proto_init() {
 	if File_osmanager_osmanager_proto != nil {
 		return
 	}
+	file_osmanager_osmanager_proto_msgTypes[14].OneofWrappers = []any{
+		(*GetDevicesResponse_Pcie)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_osmanager_osmanager_proto_rawDesc), len(file_osmanager_osmanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   28,
+			NumMessages:   32,
 			NumExtensions: 0,
 			NumServices:   4,
 		},
