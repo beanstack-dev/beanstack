@@ -4,6 +4,7 @@ import (
 	"beanstack/api/supervisor"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/supervisor/config"
 	"beanstack/internal/utils/network"
 	"context"
 	"net"
@@ -22,11 +23,13 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
+			interceptors.UnaryScopeInterceptor(dp),
 			grpcprometheus.UnaryServerInterceptor,
 		),
 		grpc.ChainStreamInterceptor(
 			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
+			interceptors.StreamScopeInterceptor(dp),
 			grpcprometheus.StreamServerInterceptor,
 		),
 		grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
@@ -34,7 +37,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 	reflection.Register(grpcServer)
 
 	if bootstrapDone != nil {
-		supervisor.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(bootstrapDone))
+		supervisor.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
 	} else {
 		supervisor.RegisterSupervisorServiceServer(grpcServer, NewSupervisorServiceServer())
 	}

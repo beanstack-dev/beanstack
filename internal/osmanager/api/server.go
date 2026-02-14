@@ -2,8 +2,11 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/supervisor"
+	"beanstack/internal/osmanager/config"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
+	supervisorApi "beanstack/internal/supervisor/api"
 	"beanstack/internal/utils/network"
 	"context"
 	"net"
@@ -15,20 +18,20 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider) error {
+func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, bootstrapDone chan struct{}) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
-			grpcprometheus.UnaryServerInterceptor,
+			interceptors.UnaryScopeInterceptor(dp),
 			grpcprometheus.UnaryServerInterceptor,
 		),
 		grpc.ChainStreamInterceptor(
 			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
-			grpcprometheus.StreamServerInterceptor,
+			interceptors.StreamScopeInterceptor(dp),
 			grpcprometheus.StreamServerInterceptor,
 		),
 		grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
@@ -37,8 +40,12 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 	grpcprometheus.Register(grpcServer)
 	grpcprometheus.EnableHandlingTimeHistogram()
 
-	osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
-	osmanager.RegisterMachineServiceServer(grpcServer, NewMachineServiceServer())
+	if bootstrapDone != nil {
+		supervisor.RegisterBootstrapServiceServer(grpcServer, supervisorApi.NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
+	} else {
+		osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
+		osmanager.RegisterMachineServiceServer(grpcServer, NewMachineServiceServer())
+	}
 
 	network.GrpcServe(ctx, grpcServer, "os-manager", listener)
 

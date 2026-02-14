@@ -3,12 +3,11 @@ package api
 import (
 	"beanstack/api/supervisor"
 	"beanstack/api/types"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/node"
-	"beanstack/internal/supervisor/config"
+	"beanstack/internal/shared/tlsConfig"
 	"context"
-	"crypto/sha256"
 	"encoding/hex"
-	"encoding/pem"
 	"errors"
 	"fmt"
 	"os"
@@ -16,23 +15,26 @@ import (
 	"strings"
 	"syscall"
 
+	"github.com/The127/ioc"
 	"golang.org/x/sys/unix"
 	"gopkg.in/yaml.v3"
 )
 
 type BootstrapServiceServer struct {
 	supervisor.UnimplementedBootstrapServiceServer
-	bootstrapDone chan struct{}
+	nodeConfigPath string
+	bootstrapDone  chan struct{}
 }
 
-func NewBootstrapServiceServer(bootstrapDone chan struct{}) *BootstrapServiceServer {
+func NewBootstrapServiceServer(nodeConfigPath string, bootstrapDone chan struct{}) *BootstrapServiceServer {
 	return &BootstrapServiceServer{
-		bootstrapDone: bootstrapDone,
+		nodeConfigPath: nodeConfigPath,
+		bootstrapDone:  bootstrapDone,
 	}
 }
 
 func (s *BootstrapServiceServer) ConfirmBootstrap(ctx context.Context, req *supervisor.ConfirmBootstrapRequest) (*supervisor.ConfirmBootstrapResponse, error) {
-	err := os.Rename(config.C.NodeConfigPath+".tmp", config.C.NodeConfigPath)
+	err := os.Rename(s.nodeConfigPath+".tmp", s.nodeConfigPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, fmt.Errorf("bootstrap not started, call BootstrapBeanstack first")
@@ -76,18 +78,9 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 
 	arch := unix.ByteSliceToString(utsname.Machine[:])
 
-	// get cert
-	certContent, err := os.ReadFile(config.C.RootCertificatePath)
-	if err != nil {
-		return nil, fmt.Errorf("failed to read root certificate: %w", err)
-	}
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](interceptors.GetScope(ctx))
 
-	block, rest := pem.Decode(certContent)
-	if block == nil || len(rest) > 0 {
-		return nil, fmt.Errorf("failed to decode root certificate")
-	}
-
-	fingerprint := sha256.Sum256(block.Bytes)
+	fingerprint := tlsConfigProvider.GetRootCertificateFingerprint()
 
 	// write the config file
 	nodeConfig := node.Config{
@@ -95,7 +88,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 		ControlPlaneFingerprint: req.ControlPlaneRootCertFingerprint,
 	}
 
-	configFile, err := os.Create(config.C.NodeConfigPath + ".tmp")
+	configFile, err := os.Create(s.nodeConfigPath + ".tmp")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create node config file: %w", err)
 	}

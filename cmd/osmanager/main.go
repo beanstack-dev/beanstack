@@ -8,7 +8,6 @@ import (
 	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
-	supervisorApi "beanstack/internal/supervisor/api"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"bytes"
@@ -113,11 +112,7 @@ func main() {
 		logging.Logger.Info("starting as node")
 	}
 
-	if isBootstrapped {
-		err = api.StartGrpc(ctx, apiListener, dp)
-	} else {
-		err = supervisorApi.StartGrpc(ctx, apiListener, dp, bootstrapDone)
-	}
+	err = api.StartGrpc(ctx, apiListener, dp, bootstrapDone)
 	if err != nil {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
