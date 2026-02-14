@@ -11,7 +11,13 @@ import (
 
 type LeaderChangeCallback func(isLeader bool)
 
-func RunLeaderElector(ctx context.Context, database db.Database, callback LeaderChangeCallback) {
+func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool, callback LeaderChangeCallback) {
+	if singleNode {
+		logging.Logger.Warn("Running in single node mode. This is not recommended for production.")
+		callback(true)
+		return
+	}
+
 	logging.Logger.Info("starting leader elector")
 
 	err := database.InitLeaderLock(ctx)

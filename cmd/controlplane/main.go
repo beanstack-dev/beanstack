@@ -109,7 +109,7 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	quorum.RunLeaderElector(ctx, dbConnection, func(isLeader bool) {
+	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
 
 		if isLeader {
