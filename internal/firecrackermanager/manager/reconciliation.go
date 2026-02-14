@@ -66,15 +66,14 @@ func (m *manager) startReconciliation(request ReconcileMicroVmRequest) {
 
 		// check if there is another reconciliation queued for the same instance and run it
 		m.mu.Lock()
+		defer m.mu.Unlock()
+		delete(m.activeReconciliations, request.Id)
+
 		_, ok := m.queuedReconciliations[request.Id]
-		m.mu.Unlock()
 
 		if !ok {
 			return
 		}
-
-		m.mu.Lock()
-		defer m.mu.Unlock()
 
 		scheduled, ok := m.queuedReconciliations[request.Id]
 		if !ok {
