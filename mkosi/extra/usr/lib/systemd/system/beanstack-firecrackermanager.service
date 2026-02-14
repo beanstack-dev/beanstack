@@ -1,6 +1,7 @@
 [Unit]
 Description=The microvm manager service of the beanstack virtualization platform
 After=beanstack-agent.service beanstack-networkmanager.service
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify
@@ -8,6 +9,3 @@ ExecStart=/usr/bin/beanstack-firecrackermanager --environment=DEVELOPMENT
 Restart=on-failure
 RuntimeDirectory=beanstack/firecrackermanager
 StateDirectory=beanstack
-
-[Install]
-RequiredBy=multi-user.target

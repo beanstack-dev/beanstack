@@ -1,5 +1,6 @@
 [Unit]
 Description=The vmhost agent of the beanstack virtualization platform
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify
@@ -8,6 +9,3 @@ ExecStart=/usr/bin/beanstack-agent --environment=DEVELOPMENT
 Restart=on-failure
 RuntimeDirectory=beanstack/agent
 StateDirectory=beanstack
-
-[Install]
-RequiredBy=multi-user.target

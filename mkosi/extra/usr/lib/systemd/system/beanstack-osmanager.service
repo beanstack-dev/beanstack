@@ -1,0 +1,21 @@
+[Unit]
+Description=The operating system manager for beanstack os
+After=beanstack-cert.service
+Wants=beanstack-agent.service
+Wants=beanstack-containermanager.service
+Wants=beanstack-firecrackermanager.service
+Wants=beanstack-imagemanager.service
+Wants=beanstack-metadata.service
+Wants=beanstack-metadata-net.service
+Wants=beanstack-networkmanager.service
+Wants=beanstack-qemumanager.service
+Wants=beanstack-supervisor.service
+
+[Service]
+Type=notify
+
+ExecStart=/usr/bin/beanstack-osmanager --environment=DEVELOPMENT
+Restart=always
+
+[Install]
+RequiredBy=multi-user.target

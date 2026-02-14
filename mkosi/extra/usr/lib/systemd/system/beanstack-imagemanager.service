@@ -1,5 +1,6 @@
 [Unit]
 Description=The image manager service of the beanstack virtualization platform
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify
@@ -7,6 +8,3 @@ ExecStart=/usr/bin/beanstack-imagemanager --environment=DEVELOPMENT
 Restart=on-failure
 RuntimeDirectory=beanstack/imagemanager
 StateDirectory=beanstack
-
-[Install]
-RequiredBy=multi-user.target

@@ -2,6 +2,7 @@
 Description=The metadata agent of the beanstack virtualization platform
 After=beanstack-agent.service
 After=beanstack-metadata-namespace.service
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify
@@ -16,6 +17,3 @@ Restart=on-failure
 RuntimeDirectory=beanstack/metadata
 StateDirectory=beanstack
 NetworkNamespacePath=/run/netns/beanstack-metadata
-
-[Install]
-RequiredBy=multi-user.target

@@ -1,5 +1,6 @@
 [Unit]
 Description=The metadata agent network namespace of the beanstack virtualization platform
+ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=oneshot
@@ -12,6 +13,3 @@ ExecStop=/bin/sh -c 'ip link del bean-meta'
 ExecStop=/bin/sh -c 'ip netns delete beanstack-metadata'
 
 RemainAfterExit=yes
-
-[Install]
-RequiredBy=multi-user.target

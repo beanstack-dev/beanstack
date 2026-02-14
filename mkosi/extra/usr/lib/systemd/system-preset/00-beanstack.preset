@@ -1,8 +1,3 @@
-enable beanstack-agent.service
-enable beanstack-containermanager.service
-enable beanstack-firecrackermanager.service
-enable beanstack-imagemanager.service
-enable beanstack-metadata.service
-enable beanstack-metadata-net.service
-enable beanstack-networkmanager.service
-enable beanstack-qemumanager.service
+enable beanstack-cert.service
+enable beanstack-print-fingerprint.service
+enable beanstack-osmanager.service
