@@ -131,8 +131,8 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
 			Vni:             uint32(network.GetVni()),
-			VxlanSourceAddr: "TODO", // TODO: get them from somewhere
-			VxlanPort:       4789,   // TODO: get them from somewhere
+			VxlanSourceAddr: "127.0.0.1", // TODO: get them from somewhere
+			VxlanPort:       4789,        // TODO: get them from somewhere
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
@@ -370,8 +370,8 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
 			Vni:             uint32(network.GetVni()),
-			VxlanSourceAddr: "TODO", // TODO: get them from somewhere
-			VxlanPort:       4789,   // TODO: get them from somewhere
+			VxlanSourceAddr: "127.0.0.1", // TODO: get them from somewhere
+			VxlanPort:       4789,        // TODO: get them from somewhere
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
