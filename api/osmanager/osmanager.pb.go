@@ -379,12 +379,12 @@ func (*GetMemoryRequest) Descriptor() ([]byte, []int) {
 }
 
 type GetMemoryResponse struct {
-	state          protoimpl.MessageState `protogen:"open.v1"`
-	TotalBytes     uint64                 `protobuf:"varint,1,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
-	AvailableBytes uint64                 `protobuf:"varint,2,opt,name=available_bytes,json=availableBytes,proto3" json:"available_bytes,omitempty"`
-	NumaNodes      []*NumaNode            `protobuf:"bytes,3,rep,name=numa_nodes,json=numaNodes,proto3" json:"numa_nodes,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	TotalBytes    uint64                 `protobuf:"varint,1,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	SwapBytes     uint64                 `protobuf:"varint,2,opt,name=swap_bytes,json=swapBytes,proto3" json:"swap_bytes,omitempty"`
+	NumaNodes     []*NumaNode            `protobuf:"bytes,3,rep,name=numa_nodes,json=numaNodes,proto3" json:"numa_nodes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *GetMemoryResponse) Reset() {
@@ -424,9 +424,9 @@ func (x *GetMemoryResponse) GetTotalBytes() uint64 {
 	return 0
 }
 
-func (x *GetMemoryResponse) GetAvailableBytes() uint64 {
+func (x *GetMemoryResponse) GetSwapBytes() uint64 {
 	if x != nil {
-		return x.AvailableBytes
+		return x.SwapBytes
 	}
 	return 0
 }
@@ -442,6 +442,7 @@ type NumaNode struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            uint32                 `protobuf:"varint,1,opt,name=id,proto3" json:"id,omitempty"`
 	TotalBytes    uint64                 `protobuf:"varint,2,opt,name=total_bytes,json=totalBytes,proto3" json:"total_bytes,omitempty"`
+	Cpus          []uint32               `protobuf:"varint,3,rep,packed,name=cpus,proto3" json:"cpus,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -488,6 +489,13 @@ func (x *NumaNode) GetTotalBytes() uint64 {
 		return x.TotalBytes
 	}
 	return 0
+}
+
+func (x *NumaNode) GetCpus() []uint32 {
+	if x != nil {
+		return x.Cpus
+	}
+	return nil
 }
 
 type GetNetworkInterfacesRequest struct {
@@ -1440,17 +1448,19 @@ const file_osmanager_osmanager_proto_rawDesc = "" +
 	"\vtotal_cores\x18\x04 \x01(\rR\n" +
 	"totalCores\x12#\n" +
 	"\rtotal_threads\x18\x05 \x01(\rR\ftotalThreads\"\x12\n" +
-	"\x10GetMemoryRequest\"\x91\x01\n" +
+	"\x10GetMemoryRequest\"\x87\x01\n" +
 	"\x11GetMemoryResponse\x12\x1f\n" +
 	"\vtotal_bytes\x18\x01 \x01(\x04R\n" +
-	"totalBytes\x12'\n" +
-	"\x0favailable_bytes\x18\x02 \x01(\x04R\x0eavailableBytes\x122\n" +
+	"totalBytes\x12\x1d\n" +
 	"\n" +
-	"numa_nodes\x18\x03 \x03(\v2\x13.osmanager.NumaNodeR\tnumaNodes\";\n" +
+	"swap_bytes\x18\x02 \x01(\x04R\tswapBytes\x122\n" +
+	"\n" +
+	"numa_nodes\x18\x03 \x03(\v2\x13.osmanager.NumaNodeR\tnumaNodes\"O\n" +
 	"\bNumaNode\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\rR\x02id\x12\x1f\n" +
 	"\vtotal_bytes\x18\x02 \x01(\x04R\n" +
-	"totalBytes\"\x1d\n" +
+	"totalBytes\x12\x12\n" +
+	"\x04cpus\x18\x03 \x03(\rR\x04cpus\"\x1d\n" +
 	"\x1bGetNetworkInterfacesRequest\"[\n" +
 	"\x1cGetNetworkInterfacesResponse\x12;\n" +
 	"\n" +

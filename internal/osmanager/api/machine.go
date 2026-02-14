@@ -2,8 +2,13 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"bufio"
+	"bytes"
 	"context"
 	"fmt"
+	"os"
+	"strconv"
+	"strings"
 
 	linuxproc "github.com/c9s/goprocinfo/linux"
 )
@@ -87,7 +92,102 @@ func (s *MachineServiceServer) GetCpus(context.Context, *osmanager.GetCpusReques
 }
 
 func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRequest) (*osmanager.GetMemoryResponse, error) {
-	return &osmanager.GetMemoryResponse{}, nil
+	totalMemInfo, err := linuxproc.ReadMemInfo("/proc/meminfo")
+	if err != nil {
+		return nil, fmt.Errorf("reading total memory info: %w", err)
+	}
+
+	numaNodes := make([]*osmanager.NumaNode, 0)
+
+	dirEntries, err := os.ReadDir("/sys/devices/system/node")
+	if err != nil {
+		return nil, fmt.Errorf("reading /sys/devices/system/node dir entries: %w", err)
+	}
+
+	for _, entry := range dirEntries {
+		if !entry.IsDir() {
+			continue
+		}
+
+		if !strings.HasPrefix(entry.Name(), "node") {
+			continue
+		}
+
+		numaNodeMemInfoPath := fmt.Sprintf("/sys/devices/system/node/%s/meminfo", entry.Name())
+		numaCpuListPath := fmt.Sprintf("/sys/devices/system/node/%s/cpulist", entry.Name())
+
+		numaMemInfo, err := os.ReadFile(numaNodeMemInfoPath)
+		if err != nil {
+			return nil, fmt.Errorf("reading numa node %s meminfo: %w", entry.Name(), err)
+		}
+
+		name := strings.TrimPrefix(entry.Name(), "node")
+		id, err := strconv.Atoi(name)
+		if err != nil {
+			return nil, fmt.Errorf("parsing numa node id: %w", err)
+		}
+
+		numaNode := &osmanager.NumaNode{
+			Id: uint32(id),
+		}
+
+		memTotalLabel := fmt.Sprintf("Node %d MemTotal:", id)
+
+		scanner := bufio.NewScanner(bytes.NewReader(numaMemInfo))
+		for scanner.Scan() {
+			line := scanner.Text()
+			if strings.HasPrefix(line, memTotalLabel) {
+				valueRaw := strings.TrimSpace(strings.Split(line, ":")[1])
+				valueParts := strings.Split(valueRaw, " ")
+
+				valueString := valueParts[0]
+				value, err := strconv.ParseUint(valueString, 10, 64)
+				if err != nil {
+					return nil, fmt.Errorf("parsing numa node total memory: %w", err)
+				}
+
+				valueUnit := valueParts[1]
+				if valueUnit != "kB" {
+					return nil, fmt.Errorf("unsupported numa node total memory unit: %s", valueUnit)
+				}
+
+				totalBytes := value * 1024
+				numaNode.TotalBytes = totalBytes
+				break
+			}
+		}
+
+		cpuListBytes, err := os.ReadFile(numaCpuListPath)
+		if err != nil {
+			return nil, fmt.Errorf("reading numa node %s cpulist: %w", entry.Name(), err)
+		}
+
+		cpuList := strings.Split(strings.TrimSpace(string(cpuListBytes)), ",")
+		for _, cpus := range cpuList {
+			parts := strings.Split(cpus, "-")
+			start, err := strconv.ParseUint(parts[0], 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("parsing numa node cpulist start: %w", err)
+			}
+
+			end, err := strconv.ParseUint(parts[1], 10, 64)
+			if err != nil {
+				return nil, fmt.Errorf("parsing numa node cpulist end: %w", err)
+			}
+
+			for i := start; i <= end; i++ {
+				numaNode.Cpus = append(numaNode.Cpus, uint32(i))
+			}
+		}
+
+		numaNodes = append(numaNodes, numaNode)
+	}
+
+	return &osmanager.GetMemoryResponse{
+		TotalBytes: totalMemInfo.MemTotal * 1024,
+		SwapBytes:  totalMemInfo.SwapTotal * 1024,
+		NumaNodes:  numaNodes,
+	}, nil
 }
 
 func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.GetNetworkInterfacesRequest) (*osmanager.GetNetworkInterfacesResponse, error) {
