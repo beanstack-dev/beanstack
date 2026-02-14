@@ -3,7 +3,7 @@ Description=The controlplane of the beanstack virtualization platform
 
 [Service]
 Type=notify
-ExecStart=/usr/local/bin/beanstack-controlplane --environment=DEVELOPMENT
+ExecStart=/usr/local/bin/beanstack-controlplane --environment=DEVELOPMENT --single-node
 Restart=on-failure
 RuntimeDirectory=beanstack/controlplane
 StateDirectory=beanstack
