@@ -38,6 +38,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 	grpcprometheus.EnableHandlingTimeHistogram()
 
 	osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
+	osmanager.RegisterMachineServiceServer(grpcServer, NewMachineServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "supervisor", listener)
 
