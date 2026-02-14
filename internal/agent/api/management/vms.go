@@ -54,9 +54,9 @@ func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileV
 		var state types.VmState
 		switch req.State {
 		case proto.VmState_VmStopped:
-			state = types.VmStateRunning
-		case proto.VmState_VmRunning:
 			state = types.VmStateStopped
+		case proto.VmState_VmRunning:
+			state = types.VmStateRunning
 		default:
 			return nil, fmt.Errorf("unsupported vm state: %s", req.State)
 		}
