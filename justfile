@@ -49,7 +49,7 @@ install-dev: install
 
 start-dev:
     podman compose up -d
-    sudo rm -rf /sys/fs/bpf/beanstack /etc/beanstack/node.yaml
+    sudo rm -rf /sys/fs/bpf/beanstack
     sudo systemctl start beanstack.target
     sleep 2
     sudo systemctl start beanstack-controlplane
