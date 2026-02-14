@@ -69,6 +69,7 @@ down-dev: stop-dev
 
 grpc-generate:
     rm -rf ./api/*
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/osmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/supervisor -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/imagemanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/qemumanager -name '*.proto') $(find ./api_proto/types -name '*.proto')

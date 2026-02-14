@@ -8,6 +8,7 @@ COPY . /src
 WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
     go build -o .  \
+    "./cmd/osmanager"  \
     "./cmd/imagemanager"  \
     "./cmd/networkmanager"  \
     "./cmd/qemumanager"  \
@@ -23,6 +24,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 
 FROM scratch
 
+COPY --from=builder /src/osmanager /beanstack-osmanager
 COPY --from=builder /src/controlplane /beanstack-controlplane
 COPY --from=builder /src/agent /beanstack-agent
 COPY --from=builder /src/supervisor /beanstack-supervisor

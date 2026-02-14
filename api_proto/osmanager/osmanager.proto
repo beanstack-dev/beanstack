@@ -1,0 +1,141 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/osmanager";
+package osmanager;
+
+service OsService {
+  rpc GetOsInfo(GetOsInfoRequest) returns (GetOsInfoResponse);
+}
+
+message GetOsInfoRequest {}
+
+message GetOsInfoResponse {
+  string version = 1;
+}
+
+service MachineService {
+  rpc GetDisks(GetDisksRequest) returns (GetDisksResponse);
+  rpc GetCpus(GetCpusRequest) returns (GetCpusResponse);
+  rpc GetMemory(GetMemoryRequest) returns (GetMemoryResponse);
+  rpc GetNetworkInterfaces(GetNetworkInterfacesRequest) returns (GetNetworkInterfacesResponse);
+  rpc GetDevices(GetDevicesRequest) returns (GetDevicesResponse);
+}
+
+message GetDisksRequest {
+
+}
+
+message GetDisksResponse {
+
+}
+
+message GetCpusRequest {
+
+}
+
+message GetCpusResponse {
+
+}
+
+message GetMemoryRequest {
+
+}
+
+message GetMemoryResponse {
+
+}
+
+message GetNetworkInterfacesRequest {
+
+}
+
+message GetNetworkInterfacesResponse {
+
+}
+
+message GetDevicesRequest {
+
+}
+
+message GetDevicesResponse {
+
+}
+
+service DebugService {
+  rpc StreamJournal(StreamJournalRequest) returns (stream StreamJournalResponse);
+}
+
+message StreamJournalRequest {
+  bool follow = 1;
+}
+
+message StreamJournalResponse {
+  string line = 1;
+}
+
+
+
+service ComponentService {
+  rpc ListInstalledComponents(ListInstalledComponentsRequest) returns (ListInstalledComponentsResponse);
+  rpc GetComponent(GetComponentRequest) returns (GetComponentResponse);
+
+  rpc InstallComponent(InstallComonentRequest) returns (InstallComponentResponse);
+  rpc UninstallComponent(UninstallComponentRequest) returns (UninstallComponentResponse);
+
+  rpc EnableComponent(EnableComponentRequest) returns (EnableComponentResponse);
+  rpc DisableComponent(DisableComponentRequest) returns (DisableComponentResponse);
+
+  rpc ConfigureComponent(ConfigureComponentRequest) returns (ConfigureComponentResponse);
+}
+
+message ListInstalledComponentsRequest {}
+
+message ListInstalledComponentsResponse {}
+
+message GetComponentRequest {
+
+}
+
+message GetComponentResponse {
+
+}
+
+message InstallComonentRequest {
+
+}
+
+message InstallComponentResponse {
+
+}
+
+message UninstallComponentRequest {
+
+}
+
+message UninstallComponentResponse {
+
+}
+
+message EnableComponentRequest {
+
+}
+
+message EnableComponentResponse {
+
+}
+
+message DisableComponentRequest {
+
+}
+
+message DisableComponentResponse {
+
+}
+
+message ConfigureComponentRequest {
+
+}
+
+message ConfigureComponentResponse {
+
+}
