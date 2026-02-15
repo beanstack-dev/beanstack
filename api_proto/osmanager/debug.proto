@@ -1,0 +1,20 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/osmanager";
+package osmanager;
+
+service DebugService {
+  rpc StreamJournal(StreamJournalRequest) returns (stream StreamJournalResponse);
+}
+
+message StreamJournalRequest {
+  bool follow = 1;
+  string unit = 2;
+  uint32 lines = 3;
+  string since = 4;
+  uint32 priority = 5;
+}
+
+message StreamJournalResponse {
+  string line = 1;
+}

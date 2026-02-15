@@ -1,0 +1,46 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/management";
+package agent;
+
+import "types/containerspec.proto";
+import "types/container_types.proto";
+import "types/vmNetworkInfo.proto";
+import "types/vmVolumeInfo.proto";
+
+
+service ContainerService {
+  rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+  rpc OpenSerialConsole(OpenContainerConsoleRequest) returns (OpenContainerConsoleResponse);
+}
+
+enum ContainerState {
+  ContainerRunning = 0;
+  ContainerStopped = 1;
+  ContainerDeleted = 2;
+}
+
+message ReconcileContainerRequest {
+  ContainerState state = 1;
+  string container_id = 2;
+  string image = 3;
+  bool readonly_rootfs = 4;
+  ContainerSpec container_spec = 5;
+  bool readonly_root = 6;
+  repeated VmNetworkInfo networks = 7;
+  repeated VmVolumeInfo volumes = 8;
+  string hostname = 9;
+  ContainerProcess process = 10;
+  ContainerUser user = 11;
+}
+
+message ReconcileContainerResponse {
+}
+
+message OpenContainerConsoleRequest {
+  string instance_id = 1;
+}
+
+message OpenContainerConsoleResponse {
+  int32 port = 1;
+}

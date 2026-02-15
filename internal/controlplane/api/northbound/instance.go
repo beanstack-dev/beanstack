@@ -355,7 +355,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	case repositories.InstanceKindVm:
 		vmClient := agent.NewVmServiceClient(conn)
 
-		agentResponse, err := vmClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
+		agentResponse, err := vmClient.OpenSerialConsole(ctx, &agent.OpenVmSerialConsoleRequest{
 			InstanceId: instanceId.String(),
 		})
 		if err != nil {
@@ -367,7 +367,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	case repositories.InstanceKindMicroVM:
 		microVmClient := agent.NewMicroVmServiceClient(conn)
 
-		agentResponse, err := microVmClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
+		agentResponse, err := microVmClient.OpenSerialConsole(ctx, &agent.OpenMicrovmSerialConsoleRequest{
 			InstanceId: instanceId.String(),
 		})
 		if err != nil {
@@ -379,7 +379,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	case repositories.InstanceKindContainer:
 		containerClient := agent.NewContainerServiceClient(conn)
 
-		agentResponse, err := containerClient.OpenSerialConsole(ctx, &agent.OpenSerialConsoleRequest{
+		agentResponse, err := containerClient.OpenSerialConsole(ctx, &agent.OpenContainerConsoleRequest{
 			InstanceId: instanceId.String(),
 		})
 		if err != nil {

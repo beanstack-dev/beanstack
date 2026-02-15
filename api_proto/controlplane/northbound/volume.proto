@@ -1,0 +1,37 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+package northbound;
+
+
+service VolumeService {
+  rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
+  rpc AttachVolume(AttachVolumeRequest) returns (AttachVolumeResponse);
+  rpc DetachVolume(DetachVolumeRequest) returns (DetachVolumeResponse);
+}
+
+message CreateVolumeRequest {
+  string id = 1;
+  string serial = 2;
+  uint64 disk_bytes = 3;
+  string name = 4;
+}
+
+message CreateVolumeResponse {
+  string id = 1;
+}
+
+message AttachVolumeRequest {
+  string volume_identifier = 1;
+  string instance_identifier = 2;
+}
+
+message AttachVolumeResponse {
+}
+
+message DetachVolumeRequest {
+  string volume_identifier = 1;
+}
+
+message DetachVolumeResponse {
+}

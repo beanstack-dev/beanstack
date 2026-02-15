@@ -1,0 +1,41 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/management";
+package agent;
+
+import "types/vmNetworkInfo.proto";
+import "types/machinespec.proto";
+import "types/imageinfo.proto";
+
+service MicroVmService {
+  rpc ReconcileMicroVm(ReconcileMicroVmRequest) returns (ReconcileMicroVmResponse);
+  rpc OpenSerialConsole(OpenMicrovmSerialConsoleRequest) returns (OpenMicrovmSerialConsoleResponse);
+}
+
+enum MicroVmState {
+  MicroVmRunning = 0;
+  MicroVmStopped = 1;
+  MicroVmDeleted = 2;
+}
+
+message ReconcileMicroVmRequest {
+  MicroVmState state = 1;
+  string micro_vm_id = 2;
+  ImageInfo image_info = 3;
+  MachineSpec machine_spec = 4;
+  bool readonly_disk = 5;
+  repeated VmNetworkInfo networks = 6;
+  string kernel = 7;
+}
+
+message ReconcileMicroVmResponse {
+}
+
+
+message OpenMicrovmSerialConsoleRequest {
+  string instance_id = 1;
+}
+
+message OpenMicrovmSerialConsoleResponse {
+  int32 port = 1;
+}

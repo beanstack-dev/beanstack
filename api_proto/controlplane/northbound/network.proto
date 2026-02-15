@@ -1,0 +1,26 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+package northbound;
+
+service NetworkService {
+  rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
+  rpc ListNetworks(ListNetworksRequest) returns (stream ListNetworksResponse);
+}
+
+message CreateNetworkRequest {
+  string id = 1;
+  string name = 2;
+}
+
+message CreateNetworkResponse {
+  string id = 1;
+}
+
+message ListNetworksRequest {
+}
+
+message ListNetworksResponse {
+  string id = 1;
+  string name = 2;
+}

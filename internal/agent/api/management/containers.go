@@ -131,7 +131,7 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 	return nil
 }
 
-func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
+func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenContainerConsoleRequest) (*proto.OpenContainerConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -153,7 +153,7 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 
 	select {
 	case terminalResponse := <-waitChannel:
-		return &proto.OpenSerialConsoleResponse{
+		return &proto.OpenContainerConsoleResponse{
 			Port: int32(terminalResponse.Port),
 		}, nil
 

@@ -1,0 +1,65 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+package northbound;
+
+import "types/machinespec.proto";
+import "types/sql.proto";
+
+service ClusterService {
+  rpc JoinWorkerNode(JoinWorkerNodeRequest) returns (JoinWorkerNodeResponse);
+  rpc ListWorkerNodes(ListWorkerNodesRequest) returns (stream ListWorkerNodesResponse);
+  rpc ListNodePools(ListNodePoolsRequest) returns (stream ListNodePoolsResponse);
+  rpc NodeHealthCheck(NodeHealthCheckRequest) returns (NodeHealthCheckResponse);
+  rpc NodeSql(NodeSqlRequest) returns (SqlResponse);
+  rpc ControlPlaneSql(SqlQuery) returns (SqlResponse);
+}
+
+message JoinWorkerNodeRequest {
+  string node_host = 1;
+  string node_pool = 2;
+  string node_fingerprint = 3;
+}
+
+message JoinWorkerNodeResponse {
+}
+
+message ListWorkerNodesRequest {
+  string node_pool = 1;
+}
+
+message ListWorkerNodesResponse {
+  string node_host = 1;
+  string node_pool = 2;
+  MachineSpec resources = 3;
+  MachineSpec usage = 4;
+  string arch = 5;
+  string node_id = 6;
+  string machine_id = 7;
+}
+
+message ListNodePoolsRequest {
+}
+
+message ListNodePoolsResponse {
+  string name = 1;
+}
+
+message NodeHealthCheckRequest {
+  string node_id = 1;
+}
+
+message NodeHealthCheckResponse {
+  string status = 1;
+  map<string, ServiceHealthResponse> services = 2;
+}
+
+message ServiceHealthResponse {
+  string status = 1;
+  string reason = 2;
+}
+
+message NodeSqlRequest {
+  string node_id = 1;
+  SqlQuery query = 2;
+}

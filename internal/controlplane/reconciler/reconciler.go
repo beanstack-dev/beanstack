@@ -188,7 +188,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 	}
 
 	networkOrder := instance.GetNetworkOrder()
-	networkInfos := make([]*agent.VmNetworkInfo, 0, len(adapters))
+	networkInfos := make([]*types.VmNetworkInfo, 0, len(adapters))
 
 	for _, networkId := range networkOrder {
 		for _, adapter := range adapters {
@@ -196,7 +196,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 				continue
 			}
 
-			networkInfos = append(networkInfos, &agent.VmNetworkInfo{
+			networkInfos = append(networkInfos, &types.VmNetworkInfo{
 				Vni:        adapter.GetNetworkVni(),
 				MacAddress: adapter.GetMacAddress(),
 			})
@@ -208,9 +208,9 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		return fmt.Errorf("getting network adapters: %w", err)
 	}
 
-	volumeInfos := make([]*agent.VmVolumeInfo, 0, len(volumes))
+	volumeInfos := make([]*types.VmVolumeInfo, 0, len(volumes))
 	for _, volume := range volumes {
-		volumeInfos = append(volumeInfos, &agent.VmVolumeInfo{
+		volumeInfos = append(volumeInfos, &types.VmVolumeInfo{
 			Id:     volume.GetId().String(),
 			Serial: volume.GetSerial(),
 			Pool:   "dev",

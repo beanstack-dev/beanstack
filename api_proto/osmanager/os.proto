@@ -1,0 +1,14 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/osmanager";
+package osmanager;
+
+service OsService {
+  rpc GetOsInfo(GetOsInfoRequest) returns (GetOsInfoResponse);
+}
+
+message GetOsInfoRequest {}
+
+message GetOsInfoResponse {
+  string version = 1;
+}

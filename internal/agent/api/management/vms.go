@@ -128,7 +128,7 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 	return nil
 }
 
-func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
+func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -150,7 +150,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 
 	select {
 	case terminalResponse := <-waitChannel:
-		return &proto.OpenSerialConsoleResponse{
+		return &proto.OpenVmSerialConsoleResponse{
 			Port: int32(terminalResponse.Port),
 		}, nil
 

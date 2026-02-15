@@ -1,0 +1,10 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+
+message VmVolumeInfo {
+  string id = 1;
+  string serial = 2;
+  string pool = 3;
+  string name = 4;
+}

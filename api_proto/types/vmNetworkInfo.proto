@@ -1,0 +1,8 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+
+message VmNetworkInfo {
+  uint32 vni = 1;
+  string mac_address = 2;
+}

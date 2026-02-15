@@ -117,6 +117,6 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 	return nil
 }
 
-func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenSerialConsoleRequest) (*proto.OpenSerialConsoleResponse, error) {
+func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenMicrovmSerialConsoleRequest) (*proto.OpenMicrovmSerialConsoleResponse, error) {
 	return nil, fmt.Errorf("not implemented")
 }

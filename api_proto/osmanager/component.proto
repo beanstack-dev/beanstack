@@ -1,0 +1,69 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/osmanager";
+package osmanager;
+
+service ComponentService {
+  rpc ListInstalledComponents(ListInstalledComponentsRequest) returns (ListInstalledComponentsResponse);
+  rpc GetComponent(GetComponentRequest) returns (GetComponentResponse);
+
+  rpc InstallComponent(InstallComonentRequest) returns (InstallComponentResponse);
+  rpc UninstallComponent(UninstallComponentRequest) returns (UninstallComponentResponse);
+
+  rpc EnableComponent(EnableComponentRequest) returns (EnableComponentResponse);
+  rpc DisableComponent(DisableComponentRequest) returns (DisableComponentResponse);
+
+  rpc ConfigureComponent(ConfigureComponentRequest) returns (ConfigureComponentResponse);
+}
+
+message ListInstalledComponentsRequest {}
+
+message ListInstalledComponentsResponse {}
+
+message GetComponentRequest {
+
+}
+
+message GetComponentResponse {
+
+}
+
+message InstallComonentRequest {
+
+}
+
+message InstallComponentResponse {
+
+}
+
+message UninstallComponentRequest {
+
+}
+
+message UninstallComponentResponse {
+
+}
+
+message EnableComponentRequest {
+
+}
+
+message EnableComponentResponse {
+
+}
+
+message DisableComponentRequest {
+
+}
+
+message DisableComponentResponse {
+
+}
+
+message ConfigureComponentRequest {
+
+}
+
+message ConfigureComponentResponse {
+
+}
