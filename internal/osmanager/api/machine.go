@@ -46,6 +46,8 @@ func mapDisk(device lsblk.Device) *osmanager.Disk {
 	}
 
 	return &osmanager.Disk{
+		Id:         device.Id,
+		Serial:     device.Serial,
 		Name:       device.Name,
 		FsType:     device.FSType,
 		Type:       device.Type,
@@ -55,7 +57,7 @@ func mapDisk(device lsblk.Device) *osmanager.Disk {
 	}
 }
 
-func (s *MachineServiceServer) GetPartitionTable(ctx context.Context, req *osmanager.GetPartitionTableResponse) (*osmanager.GetPartitionTableResponse, error) {
+func (s *MachineServiceServer) GetPartitionTable(ctx context.Context, req *osmanager.GetPartitionTableRequest) (*osmanager.GetPartitionTableResponse, error) {
 	return nil, fmt.Errorf("not implemented")
 }
 

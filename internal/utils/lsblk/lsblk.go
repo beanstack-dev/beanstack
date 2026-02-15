@@ -13,6 +13,8 @@ import (
 
 // Device represents a block device as returned by the lsblk command.
 type Device struct {
+	Id         string   `json:"id-link,omitempty"`
+	Serial     string   `json:"serial,omitempty"`
 	Name       string   `json:"name,omitempty"`
 	Type       string   `json:"type,omitempty"`
 	Size       uint64   `json:"size,omitempty"`
@@ -26,7 +28,7 @@ type Device struct {
 
 // ListAllDevices executes the lsblk command and returns a list of all block devices.
 func ListAllDevices() ([]Device, error) {
-	output, err := exec.Command("lsblk", "--json", "--paths", "--bytes", "--output", "NAME,TYPE,ROTA,RO,TRAN,MODEL,SERIAL,WWN,VENDOR,MOUNTPOINT,FSTYPE,SIZE").CombinedOutput()
+	output, err := exec.Command("lsblk", "--json", "--paths", "--bytes", "--output", "NAME,TYPE,ROTA,RO,TRAN,MODEL,SERIAL,WWN,VENDOR,MOUNTPOINT,FSTYPE,SIZE,ID-LINK").CombinedOutput()
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute lsblk: %w", err)
 	}

@@ -34,13 +34,15 @@ message GetDisksResponse {
 }
 
 message Disk {
-  string name = 1;
-  string type = 2;
-  string fs_type = 3;
-  uint64 size_bytes = 4;
-  bool rotational = 5;
+  string id = 1;
+  string serial = 2;
+  string name = 3;
+  string type = 4;
+  string fs_type = 5;
+  uint64 size_bytes = 6;
+  bool rotational = 7;
 
-  repeated Disk children = 6;
+  repeated Disk children = 8;
 }
 
 message GetPartitionTableRequest {

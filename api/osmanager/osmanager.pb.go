@@ -180,12 +180,14 @@ func (x *GetDisksResponse) GetDisks() []*Disk {
 
 type Disk struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Type          string                 `protobuf:"bytes,2,opt,name=type,proto3" json:"type,omitempty"`
-	FsType        string                 `protobuf:"bytes,3,opt,name=fs_type,json=fsType,proto3" json:"fs_type,omitempty"`
-	SizeBytes     uint64                 `protobuf:"varint,4,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	Rotational    bool                   `protobuf:"varint,5,opt,name=rotational,proto3" json:"rotational,omitempty"`
-	Children      []*Disk                `protobuf:"bytes,6,rep,name=children,proto3" json:"children,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Serial        string                 `protobuf:"bytes,2,opt,name=serial,proto3" json:"serial,omitempty"`
+	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Type          string                 `protobuf:"bytes,4,opt,name=type,proto3" json:"type,omitempty"`
+	FsType        string                 `protobuf:"bytes,5,opt,name=fs_type,json=fsType,proto3" json:"fs_type,omitempty"`
+	SizeBytes     uint64                 `protobuf:"varint,6,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
+	Rotational    bool                   `protobuf:"varint,7,opt,name=rotational,proto3" json:"rotational,omitempty"`
+	Children      []*Disk                `protobuf:"bytes,8,rep,name=children,proto3" json:"children,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -218,6 +220,20 @@ func (x *Disk) ProtoReflect() protoreflect.Message {
 // Deprecated: Use Disk.ProtoReflect.Descriptor instead.
 func (*Disk) Descriptor() ([]byte, []int) {
 	return file_osmanager_osmanager_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Disk) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *Disk) GetSerial() string {
+	if x != nil {
+		return x.Serial
+	}
+	return ""
 }
 
 func (x *Disk) GetName() string {
@@ -1746,17 +1762,19 @@ const file_osmanager_osmanager_proto_rawDesc = "" +
 	"\aversion\x18\x01 \x01(\tR\aversion\"\x11\n" +
 	"\x0fGetDisksRequest\"9\n" +
 	"\x10GetDisksResponse\x12%\n" +
-	"\x05disks\x18\x01 \x03(\v2\x0f.osmanager.DiskR\x05disks\"\xb3\x01\n" +
-	"\x04Disk\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x12\n" +
-	"\x04type\x18\x02 \x01(\tR\x04type\x12\x17\n" +
-	"\afs_type\x18\x03 \x01(\tR\x06fsType\x12\x1d\n" +
+	"\x05disks\x18\x01 \x03(\v2\x0f.osmanager.DiskR\x05disks\"\xdb\x01\n" +
+	"\x04Disk\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
+	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x12\n" +
+	"\x04name\x18\x03 \x01(\tR\x04name\x12\x12\n" +
+	"\x04type\x18\x04 \x01(\tR\x04type\x12\x17\n" +
+	"\afs_type\x18\x05 \x01(\tR\x06fsType\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18\x04 \x01(\x04R\tsizeBytes\x12\x1e\n" +
+	"size_bytes\x18\x06 \x01(\x04R\tsizeBytes\x12\x1e\n" +
 	"\n" +
-	"rotational\x18\x05 \x01(\bR\n" +
+	"rotational\x18\a \x01(\bR\n" +
 	"rotational\x12+\n" +
-	"\bchildren\x18\x06 \x03(\v2\x0f.osmanager.DiskR\bchildren\"\x1a\n" +
+	"\bchildren\x18\b \x03(\v2\x0f.osmanager.DiskR\bchildren\"\x1a\n" +
 	"\x18GetPartitionTableRequest\"\x1b\n" +
 	"\x19GetPartitionTableResponse\"\x16\n" +
 	"\x14PartitionDiskRequest\"\x17\n" +
