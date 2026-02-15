@@ -55,7 +55,15 @@ func mapDisk(device lsblk.Device) *osmanager.Disk {
 	}
 }
 
-func (s *MachineServiceServer) GetCpus(context.Context, *osmanager.GetCpusRequest) (*osmanager.GetCpusResponse, error) {
+func (s *MachineServiceServer) GetPartitionTable(ctx context.Context, req *osmanager.GetPartitionTableResponse) (*osmanager.GetPartitionTableResponse, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MachineServiceServer) PartitionDisk(ctx context.Context, req *osmanager.PartitionDiskRequest) (*osmanager.PartitionDiskResponse, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRequest) (*osmanager.GetCpusResponse, error) {
 	cpuInfo, err := linuxproc.ReadCPUInfo("/proc/cpuinfo")
 	if err != nil {
 		return nil, fmt.Errorf("reading cpu info: %w", err)

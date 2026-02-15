@@ -119,6 +119,8 @@ var OsService_ServiceDesc = grpc.ServiceDesc{
 
 const (
 	MachineService_GetDisks_FullMethodName             = "/osmanager.MachineService/GetDisks"
+	MachineService_GetPartitionTable_FullMethodName    = "/osmanager.MachineService/GetPartitionTable"
+	MachineService_PartitionDisk_FullMethodName        = "/osmanager.MachineService/PartitionDisk"
 	MachineService_GetCpus_FullMethodName              = "/osmanager.MachineService/GetCpus"
 	MachineService_GetMemory_FullMethodName            = "/osmanager.MachineService/GetMemory"
 	MachineService_GetNetworkInterfaces_FullMethodName = "/osmanager.MachineService/GetNetworkInterfaces"
@@ -130,6 +132,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MachineServiceClient interface {
 	GetDisks(ctx context.Context, in *GetDisksRequest, opts ...grpc.CallOption) (*GetDisksResponse, error)
+	GetPartitionTable(ctx context.Context, in *GetPartitionTableRequest, opts ...grpc.CallOption) (*GetPartitionTableResponse, error)
+	PartitionDisk(ctx context.Context, in *PartitionDiskRequest, opts ...grpc.CallOption) (*PartitionDiskResponse, error)
 	GetCpus(ctx context.Context, in *GetCpusRequest, opts ...grpc.CallOption) (*GetCpusResponse, error)
 	GetMemory(ctx context.Context, in *GetMemoryRequest, opts ...grpc.CallOption) (*GetMemoryResponse, error)
 	GetNetworkInterfaces(ctx context.Context, in *GetNetworkInterfacesRequest, opts ...grpc.CallOption) (*GetNetworkInterfacesResponse, error)
@@ -148,6 +152,26 @@ func (c *machineServiceClient) GetDisks(ctx context.Context, in *GetDisksRequest
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(GetDisksResponse)
 	err := c.cc.Invoke(ctx, MachineService_GetDisks_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *machineServiceClient) GetPartitionTable(ctx context.Context, in *GetPartitionTableRequest, opts ...grpc.CallOption) (*GetPartitionTableResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetPartitionTableResponse)
+	err := c.cc.Invoke(ctx, MachineService_GetPartitionTable_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *machineServiceClient) PartitionDisk(ctx context.Context, in *PartitionDiskRequest, opts ...grpc.CallOption) (*PartitionDiskResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(PartitionDiskResponse)
+	err := c.cc.Invoke(ctx, MachineService_PartitionDisk_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -199,6 +223,8 @@ func (c *machineServiceClient) GetDevices(ctx context.Context, in *GetDevicesReq
 // for forward compatibility.
 type MachineServiceServer interface {
 	GetDisks(context.Context, *GetDisksRequest) (*GetDisksResponse, error)
+	GetPartitionTable(context.Context, *GetPartitionTableRequest) (*GetPartitionTableResponse, error)
+	PartitionDisk(context.Context, *PartitionDiskRequest) (*PartitionDiskResponse, error)
 	GetCpus(context.Context, *GetCpusRequest) (*GetCpusResponse, error)
 	GetMemory(context.Context, *GetMemoryRequest) (*GetMemoryResponse, error)
 	GetNetworkInterfaces(context.Context, *GetNetworkInterfacesRequest) (*GetNetworkInterfacesResponse, error)
@@ -215,6 +241,12 @@ type UnimplementedMachineServiceServer struct{}
 
 func (UnimplementedMachineServiceServer) GetDisks(context.Context, *GetDisksRequest) (*GetDisksResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetDisks not implemented")
+}
+func (UnimplementedMachineServiceServer) GetPartitionTable(context.Context, *GetPartitionTableRequest) (*GetPartitionTableResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetPartitionTable not implemented")
+}
+func (UnimplementedMachineServiceServer) PartitionDisk(context.Context, *PartitionDiskRequest) (*PartitionDiskResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method PartitionDisk not implemented")
 }
 func (UnimplementedMachineServiceServer) GetCpus(context.Context, *GetCpusRequest) (*GetCpusResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCpus not implemented")
@@ -263,6 +295,42 @@ func _MachineService_GetDisks_Handler(srv interface{}, ctx context.Context, dec 
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(MachineServiceServer).GetDisks(ctx, req.(*GetDisksRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MachineService_GetPartitionTable_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetPartitionTableRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MachineServiceServer).GetPartitionTable(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MachineService_GetPartitionTable_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MachineServiceServer).GetPartitionTable(ctx, req.(*GetPartitionTableRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _MachineService_PartitionDisk_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PartitionDiskRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MachineServiceServer).PartitionDisk(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MachineService_PartitionDisk_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MachineServiceServer).PartitionDisk(ctx, req.(*PartitionDiskRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -349,6 +417,14 @@ var MachineService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetDisks",
 			Handler:    _MachineService_GetDisks_Handler,
+		},
+		{
+			MethodName: "GetPartitionTable",
+			Handler:    _MachineService_GetPartitionTable_Handler,
+		},
+		{
+			MethodName: "PartitionDisk",
+			Handler:    _MachineService_PartitionDisk_Handler,
 		},
 		{
 			MethodName: "GetCpus",

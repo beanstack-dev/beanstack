@@ -15,6 +15,10 @@ message GetOsInfoResponse {
 
 service MachineService {
   rpc GetDisks(GetDisksRequest) returns (GetDisksResponse);
+
+  rpc GetPartitionTable(GetPartitionTableRequest) returns (GetPartitionTableResponse);
+  rpc PartitionDisk(PartitionDiskRequest) returns (PartitionDiskResponse);
+
   rpc GetCpus(GetCpusRequest) returns (GetCpusResponse);
   rpc GetMemory(GetMemoryRequest) returns (GetMemoryResponse);
   rpc GetNetworkInterfaces(GetNetworkInterfacesRequest) returns (GetNetworkInterfacesResponse);
@@ -37,6 +41,22 @@ message Disk {
   bool rotational = 5;
 
   repeated Disk children = 6;
+}
+
+message GetPartitionTableRequest {
+
+}
+
+message GetPartitionTableResponse {
+
+}
+
+message PartitionDiskRequest {
+
+}
+
+message PartitionDiskResponse {
+
 }
 
 message GetCpusRequest {
