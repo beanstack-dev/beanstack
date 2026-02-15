@@ -8,6 +8,7 @@ import (
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
+	sync "sync"
 	unsafe "unsafe"
 )
 
@@ -18,26 +19,136 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ExecSqlRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Query         *types.SqlQuery        `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecSqlRequest) Reset() {
+	*x = ExecSqlRequest{}
+	mi := &file_agent_management_node_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecSqlRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecSqlRequest) ProtoMessage() {}
+
+func (x *ExecSqlRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_node_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecSqlRequest.ProtoReflect.Descriptor instead.
+func (*ExecSqlRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_node_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ExecSqlRequest) GetQuery() *types.SqlQuery {
+	if x != nil {
+		return x.Query
+	}
+	return nil
+}
+
+type ExecSqlResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Result        *types.SqlResult       `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ExecSqlResponse) Reset() {
+	*x = ExecSqlResponse{}
+	mi := &file_agent_management_node_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ExecSqlResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ExecSqlResponse) ProtoMessage() {}
+
+func (x *ExecSqlResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_node_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ExecSqlResponse.ProtoReflect.Descriptor instead.
+func (*ExecSqlResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_node_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ExecSqlResponse) GetResult() *types.SqlResult {
+	if x != nil {
+		return x.Result
+	}
+	return nil
+}
+
 var File_agent_management_node_proto protoreflect.FileDescriptor
 
 const file_agent_management_node_proto_rawDesc = "" +
 	"\n" +
-	"\x1bagent/management/node.proto\x12\x05agent\x1a\x0ftypes/sql.proto21\n" +
-	"\vNodeService\x12\"\n" +
-	"\aExecSql\x12\t.SqlQuery\x1a\f.SqlResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
+	"\x1bagent/management/node.proto\x12\x05agent\x1a\x0ftypes/sql.proto\"1\n" +
+	"\x0eExecSqlRequest\x12\x1f\n" +
+	"\x05query\x18\x01 \x01(\v2\t.SqlQueryR\x05query\"5\n" +
+	"\x0fExecSqlResponse\x12\"\n" +
+	"\x06result\x18\x01 \x01(\v2\n" +
+	".SqlResultR\x06result2G\n" +
+	"\vNodeService\x128\n" +
+	"\aExecSql\x12\x15.agent.ExecSqlRequest\x1a\x16.agent.ExecSqlResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
+var (
+	file_agent_management_node_proto_rawDescOnce sync.Once
+	file_agent_management_node_proto_rawDescData []byte
+)
+
+func file_agent_management_node_proto_rawDescGZIP() []byte {
+	file_agent_management_node_proto_rawDescOnce.Do(func() {
+		file_agent_management_node_proto_rawDescData = protoimpl.X.CompressGZIP(unsafe.Slice(unsafe.StringData(file_agent_management_node_proto_rawDesc), len(file_agent_management_node_proto_rawDesc)))
+	})
+	return file_agent_management_node_proto_rawDescData
+}
+
+var file_agent_management_node_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_agent_management_node_proto_goTypes = []any{
-	(*types.SqlQuery)(nil),    // 0: SqlQuery
-	(*types.SqlResponse)(nil), // 1: SqlResponse
+	(*ExecSqlRequest)(nil),  // 0: agent.ExecSqlRequest
+	(*ExecSqlResponse)(nil), // 1: agent.ExecSqlResponse
+	(*types.SqlQuery)(nil),  // 2: SqlQuery
+	(*types.SqlResult)(nil), // 3: SqlResult
 }
 var file_agent_management_node_proto_depIdxs = []int32{
-	0, // 0: agent.NodeService.ExecSql:input_type -> SqlQuery
-	1, // 1: agent.NodeService.ExecSql:output_type -> SqlResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: agent.ExecSqlRequest.query:type_name -> SqlQuery
+	3, // 1: agent.ExecSqlResponse.result:type_name -> SqlResult
+	0, // 2: agent.NodeService.ExecSql:input_type -> agent.ExecSqlRequest
+	1, // 3: agent.NodeService.ExecSql:output_type -> agent.ExecSqlResponse
+	3, // [3:4] is the sub-list for method output_type
+	2, // [2:3] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_node_proto_init() }
@@ -51,12 +162,13 @@ func file_agent_management_node_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_node_proto_rawDesc), len(file_agent_management_node_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   0,
+			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_agent_management_node_proto_goTypes,
 		DependencyIndexes: file_agent_management_node_proto_depIdxs,
+		MessageInfos:      file_agent_management_node_proto_msgTypes,
 	}.Build()
 	File_agent_management_node_proto = out.File
 	file_agent_management_node_proto_goTypes = nil

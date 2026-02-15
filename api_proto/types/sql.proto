@@ -6,14 +6,14 @@ message SqlQuery {
   string query = 1;
 }
 
-message SqlResponse {
-  oneof response {
-    SqlResponseSuccess success = 1;
-    SqlResponseError error = 2;
+message SqlResult {
+  oneof result {
+    SqlResultSuccess success = 1;
+    SqlResultError error = 2;
   }
 }
 
-message SqlResponseSuccess {
+message SqlResultSuccess {
   repeated string columns = 1;
   repeated SqlRow rows = 2;
 }
@@ -22,6 +22,6 @@ message SqlRow {
   repeated string row = 2;
 }
 
-message SqlResponseError {
+message SqlResultError {
   string message = 1;
 }

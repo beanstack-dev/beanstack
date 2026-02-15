@@ -11,5 +11,5 @@ type Database interface {
 	TryRemainLeader(ctx context.Context, id string) (bool, error)
 	Migrate(ctx context.Context) error
 	NewContext(ctx context.Context) (Context, error)
-	RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResponse, error)
+	RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResult, error)
 }

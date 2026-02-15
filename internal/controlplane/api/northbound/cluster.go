@@ -250,19 +250,21 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	}, nil
 }
 
-func (s *ClusterServiceServer) ControlPlaneSql(ctx context.Context, req *types.SqlQuery) (*types.SqlResponse, error) {
+func (s *ClusterServiceServer) ControlPlaneSql(ctx context.Context, req *northbound.ControlPlaneSqlRequest) (*northbound.ControlPlaneSqlResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	sqlResponse, err := dbFactory.GetDatabase().RawSql(ctx, req.Query)
+	sqlResult, err := dbFactory.GetDatabase().RawSql(ctx, req.Query.Query)
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
 
-	return sqlResponse, nil
+	return &northbound.ControlPlaneSqlResponse{
+		Result: sqlResult,
+	}, nil
 }
 
-func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.NodeSqlRequest) (*types.SqlResponse, error) {
+func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.NodeSqlRequest) (*northbound.NodeSqlResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -292,10 +294,14 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 	}
 
 	agentClient := agent.NewNodeServiceClient(conn)
-	response, err := agentClient.ExecSql(ctx, req.Query)
+	response, err := agentClient.ExecSql(ctx, &agent.ExecSqlRequest{
+		Query: req.Query,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
 
-	return response, nil
+	return &northbound.NodeSqlResponse{
+		Result: response.Result,
+	}, nil
 }

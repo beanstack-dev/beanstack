@@ -4,7 +4,6 @@
 package management
 
 import (
-	types "beanstack/api/types"
 	context "context"
 	grpc "google.golang.org/grpc"
 	codes "google.golang.org/grpc/codes"
@@ -24,7 +23,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NodeServiceClient interface {
-	ExecSql(ctx context.Context, in *types.SqlQuery, opts ...grpc.CallOption) (*types.SqlResponse, error)
+	ExecSql(ctx context.Context, in *ExecSqlRequest, opts ...grpc.CallOption) (*ExecSqlResponse, error)
 }
 
 type nodeServiceClient struct {
@@ -35,9 +34,9 @@ func NewNodeServiceClient(cc grpc.ClientConnInterface) NodeServiceClient {
 	return &nodeServiceClient{cc}
 }
 
-func (c *nodeServiceClient) ExecSql(ctx context.Context, in *types.SqlQuery, opts ...grpc.CallOption) (*types.SqlResponse, error) {
+func (c *nodeServiceClient) ExecSql(ctx context.Context, in *ExecSqlRequest, opts ...grpc.CallOption) (*ExecSqlResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(types.SqlResponse)
+	out := new(ExecSqlResponse)
 	err := c.cc.Invoke(ctx, NodeService_ExecSql_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
@@ -49,7 +48,7 @@ func (c *nodeServiceClient) ExecSql(ctx context.Context, in *types.SqlQuery, opt
 // All implementations must embed UnimplementedNodeServiceServer
 // for forward compatibility.
 type NodeServiceServer interface {
-	ExecSql(context.Context, *types.SqlQuery) (*types.SqlResponse, error)
+	ExecSql(context.Context, *ExecSqlRequest) (*ExecSqlResponse, error)
 	mustEmbedUnimplementedNodeServiceServer()
 }
 
@@ -60,7 +59,7 @@ type NodeServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedNodeServiceServer struct{}
 
-func (UnimplementedNodeServiceServer) ExecSql(context.Context, *types.SqlQuery) (*types.SqlResponse, error) {
+func (UnimplementedNodeServiceServer) ExecSql(context.Context, *ExecSqlRequest) (*ExecSqlResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ExecSql not implemented")
 }
 func (UnimplementedNodeServiceServer) mustEmbedUnimplementedNodeServiceServer() {}
@@ -85,7 +84,7 @@ func RegisterNodeServiceServer(s grpc.ServiceRegistrar, srv NodeServiceServer) {
 }
 
 func _NodeService_ExecSql_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(types.SqlQuery)
+	in := new(ExecSqlRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -97,7 +96,7 @@ func _NodeService_ExecSql_Handler(srv interface{}, ctx context.Context, dec func
 		FullMethod: NodeService_ExecSql_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(NodeServiceServer).ExecSql(ctx, req.(*types.SqlQuery))
+		return srv.(NodeServiceServer).ExecSql(ctx, req.(*ExecSqlRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }

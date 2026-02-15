@@ -97,18 +97,20 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 
 	client := northbound.NewClusterServiceClient(conn)
 
-	sqlResponse, err := client.ControlPlaneSql(ctx, &types.SqlQuery{
-		Query: SqlCommandOptions.Query,
+	sqlResponse, err := client.ControlPlaneSql(ctx, &northbound.ControlPlaneSqlRequest{
+		Query: &types.SqlQuery{
+			Query: SqlCommandOptions.Query,
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("executing sql: %w", err)
 	}
 
-	switch resp := sqlResponse.Response.(type) {
-	case *types.SqlResponse_Error:
+	switch resp := sqlResponse.Result.Result.(type) {
+	case *types.SqlResult_Error:
 		return fmt.Errorf("error executing sql: %s", resp.Error.Message)
 
-	case *types.SqlResponse_Success:
+	case *types.SqlResult_Success:
 		s := SqlCommandOutput{
 			Columns: resp.Success.Columns,
 		}

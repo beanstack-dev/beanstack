@@ -62,31 +62,31 @@ func (x *SqlQuery) GetQuery() string {
 	return ""
 }
 
-type SqlResponse struct {
+type SqlResult struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
-	// Types that are valid to be assigned to Response:
+	// Types that are valid to be assigned to Result:
 	//
-	//	*SqlResponse_Success
-	//	*SqlResponse_Error
-	Response      isSqlResponse_Response `protobuf_oneof:"response"`
+	//	*SqlResult_Success
+	//	*SqlResult_Error
+	Result        isSqlResult_Result `protobuf_oneof:"result"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SqlResponse) Reset() {
-	*x = SqlResponse{}
+func (x *SqlResult) Reset() {
+	*x = SqlResult{}
 	mi := &file_types_sql_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SqlResponse) String() string {
+func (x *SqlResult) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SqlResponse) ProtoMessage() {}
+func (*SqlResult) ProtoMessage() {}
 
-func (x *SqlResponse) ProtoReflect() protoreflect.Message {
+func (x *SqlResult) ProtoReflect() protoreflect.Message {
 	mi := &file_types_sql_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -98,53 +98,53 @@ func (x *SqlResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SqlResponse.ProtoReflect.Descriptor instead.
-func (*SqlResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use SqlResult.ProtoReflect.Descriptor instead.
+func (*SqlResult) Descriptor() ([]byte, []int) {
 	return file_types_sql_proto_rawDescGZIP(), []int{1}
 }
 
-func (x *SqlResponse) GetResponse() isSqlResponse_Response {
+func (x *SqlResult) GetResult() isSqlResult_Result {
 	if x != nil {
-		return x.Response
+		return x.Result
 	}
 	return nil
 }
 
-func (x *SqlResponse) GetSuccess() *SqlResponseSuccess {
+func (x *SqlResult) GetSuccess() *SqlResultSuccess {
 	if x != nil {
-		if x, ok := x.Response.(*SqlResponse_Success); ok {
+		if x, ok := x.Result.(*SqlResult_Success); ok {
 			return x.Success
 		}
 	}
 	return nil
 }
 
-func (x *SqlResponse) GetError() *SqlResponseError {
+func (x *SqlResult) GetError() *SqlResultError {
 	if x != nil {
-		if x, ok := x.Response.(*SqlResponse_Error); ok {
+		if x, ok := x.Result.(*SqlResult_Error); ok {
 			return x.Error
 		}
 	}
 	return nil
 }
 
-type isSqlResponse_Response interface {
-	isSqlResponse_Response()
+type isSqlResult_Result interface {
+	isSqlResult_Result()
 }
 
-type SqlResponse_Success struct {
-	Success *SqlResponseSuccess `protobuf:"bytes,1,opt,name=success,proto3,oneof"`
+type SqlResult_Success struct {
+	Success *SqlResultSuccess `protobuf:"bytes,1,opt,name=success,proto3,oneof"`
 }
 
-type SqlResponse_Error struct {
-	Error *SqlResponseError `protobuf:"bytes,2,opt,name=error,proto3,oneof"`
+type SqlResult_Error struct {
+	Error *SqlResultError `protobuf:"bytes,2,opt,name=error,proto3,oneof"`
 }
 
-func (*SqlResponse_Success) isSqlResponse_Response() {}
+func (*SqlResult_Success) isSqlResult_Result() {}
 
-func (*SqlResponse_Error) isSqlResponse_Response() {}
+func (*SqlResult_Error) isSqlResult_Result() {}
 
-type SqlResponseSuccess struct {
+type SqlResultSuccess struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Columns       []string               `protobuf:"bytes,1,rep,name=columns,proto3" json:"columns,omitempty"`
 	Rows          []*SqlRow              `protobuf:"bytes,2,rep,name=rows,proto3" json:"rows,omitempty"`
@@ -152,20 +152,20 @@ type SqlResponseSuccess struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SqlResponseSuccess) Reset() {
-	*x = SqlResponseSuccess{}
+func (x *SqlResultSuccess) Reset() {
+	*x = SqlResultSuccess{}
 	mi := &file_types_sql_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SqlResponseSuccess) String() string {
+func (x *SqlResultSuccess) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SqlResponseSuccess) ProtoMessage() {}
+func (*SqlResultSuccess) ProtoMessage() {}
 
-func (x *SqlResponseSuccess) ProtoReflect() protoreflect.Message {
+func (x *SqlResultSuccess) ProtoReflect() protoreflect.Message {
 	mi := &file_types_sql_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -177,19 +177,19 @@ func (x *SqlResponseSuccess) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SqlResponseSuccess.ProtoReflect.Descriptor instead.
-func (*SqlResponseSuccess) Descriptor() ([]byte, []int) {
+// Deprecated: Use SqlResultSuccess.ProtoReflect.Descriptor instead.
+func (*SqlResultSuccess) Descriptor() ([]byte, []int) {
 	return file_types_sql_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *SqlResponseSuccess) GetColumns() []string {
+func (x *SqlResultSuccess) GetColumns() []string {
 	if x != nil {
 		return x.Columns
 	}
 	return nil
 }
 
-func (x *SqlResponseSuccess) GetRows() []*SqlRow {
+func (x *SqlResultSuccess) GetRows() []*SqlRow {
 	if x != nil {
 		return x.Rows
 	}
@@ -240,27 +240,27 @@ func (x *SqlRow) GetRow() []string {
 	return nil
 }
 
-type SqlResponseError struct {
+type SqlResultError struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Message       string                 `protobuf:"bytes,1,opt,name=message,proto3" json:"message,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *SqlResponseError) Reset() {
-	*x = SqlResponseError{}
+func (x *SqlResultError) Reset() {
+	*x = SqlResultError{}
 	mi := &file_types_sql_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *SqlResponseError) String() string {
+func (x *SqlResultError) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*SqlResponseError) ProtoMessage() {}
+func (*SqlResultError) ProtoMessage() {}
 
-func (x *SqlResponseError) ProtoReflect() protoreflect.Message {
+func (x *SqlResultError) ProtoReflect() protoreflect.Message {
 	mi := &file_types_sql_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -272,12 +272,12 @@ func (x *SqlResponseError) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use SqlResponseError.ProtoReflect.Descriptor instead.
-func (*SqlResponseError) Descriptor() ([]byte, []int) {
+// Deprecated: Use SqlResultError.ProtoReflect.Descriptor instead.
+func (*SqlResultError) Descriptor() ([]byte, []int) {
 	return file_types_sql_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *SqlResponseError) GetMessage() string {
+func (x *SqlResultError) GetMessage() string {
 	if x != nil {
 		return x.Message
 	}
@@ -290,18 +290,17 @@ const file_types_sql_proto_rawDesc = "" +
 	"\n" +
 	"\x0ftypes/sql.proto\" \n" +
 	"\bSqlQuery\x12\x14\n" +
-	"\x05query\x18\x01 \x01(\tR\x05query\"u\n" +
-	"\vSqlResponse\x12/\n" +
-	"\asuccess\x18\x01 \x01(\v2\x13.SqlResponseSuccessH\x00R\asuccess\x12)\n" +
-	"\x05error\x18\x02 \x01(\v2\x11.SqlResponseErrorH\x00R\x05errorB\n" +
-	"\n" +
-	"\bresponse\"K\n" +
-	"\x12SqlResponseSuccess\x12\x18\n" +
+	"\x05query\x18\x01 \x01(\tR\x05query\"m\n" +
+	"\tSqlResult\x12-\n" +
+	"\asuccess\x18\x01 \x01(\v2\x11.SqlResultSuccessH\x00R\asuccess\x12'\n" +
+	"\x05error\x18\x02 \x01(\v2\x0f.SqlResultErrorH\x00R\x05errorB\b\n" +
+	"\x06result\"I\n" +
+	"\x10SqlResultSuccess\x12\x18\n" +
 	"\acolumns\x18\x01 \x03(\tR\acolumns\x12\x1b\n" +
 	"\x04rows\x18\x02 \x03(\v2\a.SqlRowR\x04rows\"\x1a\n" +
 	"\x06SqlRow\x12\x10\n" +
-	"\x03row\x18\x02 \x03(\tR\x03row\",\n" +
-	"\x10SqlResponseError\x12\x18\n" +
+	"\x03row\x18\x02 \x03(\tR\x03row\"*\n" +
+	"\x0eSqlResultError\x12\x18\n" +
 	"\amessage\x18\x01 \x01(\tR\amessageB\x15Z\x13beanstack/api/typesb\x06proto3"
 
 var (
@@ -318,16 +317,16 @@ func file_types_sql_proto_rawDescGZIP() []byte {
 
 var file_types_sql_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_types_sql_proto_goTypes = []any{
-	(*SqlQuery)(nil),           // 0: SqlQuery
-	(*SqlResponse)(nil),        // 1: SqlResponse
-	(*SqlResponseSuccess)(nil), // 2: SqlResponseSuccess
-	(*SqlRow)(nil),             // 3: SqlRow
-	(*SqlResponseError)(nil),   // 4: SqlResponseError
+	(*SqlQuery)(nil),         // 0: SqlQuery
+	(*SqlResult)(nil),        // 1: SqlResult
+	(*SqlResultSuccess)(nil), // 2: SqlResultSuccess
+	(*SqlRow)(nil),           // 3: SqlRow
+	(*SqlResultError)(nil),   // 4: SqlResultError
 }
 var file_types_sql_proto_depIdxs = []int32{
-	2, // 0: SqlResponse.success:type_name -> SqlResponseSuccess
-	4, // 1: SqlResponse.error:type_name -> SqlResponseError
-	3, // 2: SqlResponseSuccess.rows:type_name -> SqlRow
+	2, // 0: SqlResult.success:type_name -> SqlResultSuccess
+	4, // 1: SqlResult.error:type_name -> SqlResultError
+	3, // 2: SqlResultSuccess.rows:type_name -> SqlRow
 	3, // [3:3] is the sub-list for method output_type
 	3, // [3:3] is the sub-list for method input_type
 	3, // [3:3] is the sub-list for extension type_name
@@ -341,8 +340,8 @@ func file_types_sql_proto_init() {
 		return
 	}
 	file_types_sql_proto_msgTypes[1].OneofWrappers = []any{
-		(*SqlResponse_Success)(nil),
-		(*SqlResponse_Error)(nil),
+		(*SqlResult_Success)(nil),
+		(*SqlResult_Error)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{

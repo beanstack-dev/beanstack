@@ -124,11 +124,11 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("executing sql: %w", err)
 	}
 
-	switch resp := sqlResponse.Response.(type) {
-	case *types.SqlResponse_Error:
+	switch resp := sqlResponse.Result.Result.(type) {
+	case *types.SqlResult_Error:
 		return fmt.Errorf("error executing sql: %s", resp.Error.Message)
 
-	case *types.SqlResponse_Success:
+	case *types.SqlResult_Success:
 		s := SqlCommandOutput{
 			Columns: resp.Success.Columns,
 		}

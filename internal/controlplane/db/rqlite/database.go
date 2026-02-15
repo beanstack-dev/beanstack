@@ -233,7 +233,7 @@ func (d *database) TryRemainLeader(ctx context.Context, id string) (bool, error)
 	return true, nil
 }
 
-func (d *database) RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResponse, error) {
+func (d *database) RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResult, error) {
 	response, err := d.client.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("executing sql statement: %w", err)
@@ -267,9 +267,9 @@ func (d *database) RawSql(ctx context.Context, query string, args ...interface{}
 		})
 	}
 
-	result := &types.SqlResponse{
-		Response: &types.SqlResponse_Success{
-			Success: &types.SqlResponseSuccess{
+	result := &types.SqlResult{
+		Result: &types.SqlResult_Success{
+			Success: &types.SqlResultSuccess{
 				Columns: queryResult.Columns,
 				Rows:    rows,
 			},

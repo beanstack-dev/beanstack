@@ -19,17 +19,17 @@ func NewNodeServiceServer() *NodeServiceServer {
 	return &NodeServiceServer{}
 }
 
-func (s *NodeServiceServer) ExecSql(ctx context.Context, req *types.SqlQuery) (*types.SqlResponse, error) {
+func (s *NodeServiceServer) ExecSql(ctx context.Context, req *proto.ExecSqlRequest) (*proto.ExecSqlResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	rows, err := dbFactory.GetDatabase().QueryRaw(ctx, req.Query)
+	rows, err := dbFactory.GetDatabase().QueryRaw(ctx, req.Query.Query)
 	if err != nil {
 		return makeErrorResponse(err), nil
 	}
 	defer rows.Close()
 
-	response := &types.SqlResponseSuccess{}
+	response := &types.SqlResultSuccess{}
 
 	columns, err := rows.Columns()
 	if err != nil {
@@ -60,9 +60,11 @@ func (s *NodeServiceServer) ExecSql(ctx context.Context, req *types.SqlQuery) (*
 		})
 	}
 
-	return &types.SqlResponse{
-		Response: &types.SqlResponse_Success{
-			Success: response,
+	return &proto.ExecSqlResponse{
+		Result: &types.SqlResult{
+			Result: &types.SqlResult_Success{
+				Success: response,
+			},
 		},
 	}, nil
 }
@@ -80,11 +82,13 @@ func stringify(v interface{}) string {
 	}
 }
 
-func makeErrorResponse(err error) *types.SqlResponse {
-	return &types.SqlResponse{
-		Response: &types.SqlResponse_Error{
-			Error: &types.SqlResponseError{
-				Message: err.Error(),
+func makeErrorResponse(err error) *proto.ExecSqlResponse {
+	return &proto.ExecSqlResponse{
+		Result: &types.SqlResult{
+			Result: &types.SqlResult_Error{
+				Error: &types.SqlResultError{
+					Message: err.Error(),
+				},
 			},
 		},
 	}
