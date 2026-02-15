@@ -1,6 +1,6 @@
 syntax = 'proto3';
 
-option go_package="beanstack/api/osmanager";
+option go_package = "beanstack/api/osmanager";
 package osmanager;
 
 service OsService {
@@ -26,7 +26,17 @@ message GetDisksRequest {
 }
 
 message GetDisksResponse {
+  repeated Disk disks = 1;
+}
 
+message Disk {
+  string name = 1;
+  string type = 2;
+  string fs_type = 3;
+  uint64 size_bytes = 4;
+  bool rotational = 5;
+
+  repeated Disk children = 6;
 }
 
 message GetCpusRequest {

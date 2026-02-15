@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/internal/utils/lsblk"
 	"bufio"
 	"bytes"
 	"context"
@@ -23,7 +24,35 @@ func NewMachineServiceServer() *MachineServiceServer {
 }
 
 func (s *MachineServiceServer) GetDisks(context.Context, *osmanager.GetDisksRequest) (*osmanager.GetDisksResponse, error) {
-	return &osmanager.GetDisksResponse{}, nil
+	devices, err := lsblk.ListAllDevices()
+	if err != nil {
+		return nil, fmt.Errorf("listing block devices: %w", err)
+	}
+
+	result := &osmanager.GetDisksResponse{}
+
+	for _, device := range devices {
+		result.Disks = append(result.Disks, mapDisk(device))
+	}
+
+	return result, nil
+}
+
+func mapDisk(device lsblk.Device) *osmanager.Disk {
+	var children []*osmanager.Disk
+
+	for _, child := range device.Children {
+		children = append(children, mapDisk(child))
+	}
+
+	return &osmanager.Disk{
+		Name:       device.Name,
+		FsType:     device.FSType,
+		Type:       device.Type,
+		SizeBytes:  device.Size,
+		Rotational: device.Rota,
+		Children:   children,
+	}
 }
 
 func (s *MachineServiceServer) GetCpus(context.Context, *osmanager.GetCpusRequest) (*osmanager.GetCpusResponse, error) {
