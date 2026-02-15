@@ -583,9 +583,9 @@ type NetworkInterface struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
 	Up            bool                   `protobuf:"varint,3,opt,name=up,proto3" json:"up,omitempty"`
-	SpeedMbps     uint64                 `protobuf:"varint,4,opt,name=speed_mbps,json=speedMbps,proto3" json:"speed_mbps,omitempty"`
-	Addresses     []string               `protobuf:"bytes,5,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	Type          string                 `protobuf:"bytes,6,opt,name=type,proto3" json:"type,omitempty"`
+	Addresses     []string               `protobuf:"bytes,4,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	Type          string                 `protobuf:"bytes,5,opt,name=type,proto3" json:"type,omitempty"`
+	Mtu           uint32                 `protobuf:"varint,6,opt,name=mtu,proto3" json:"mtu,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -641,13 +641,6 @@ func (x *NetworkInterface) GetUp() bool {
 	return false
 }
 
-func (x *NetworkInterface) GetSpeedMbps() uint64 {
-	if x != nil {
-		return x.SpeedMbps
-	}
-	return 0
-}
-
 func (x *NetworkInterface) GetAddresses() []string {
 	if x != nil {
 		return x.Addresses
@@ -660,6 +653,13 @@ func (x *NetworkInterface) GetType() string {
 		return x.Type
 	}
 	return ""
+}
+
+func (x *NetworkInterface) GetMtu() uint32 {
+	if x != nil {
+		return x.Mtu
+	}
+	return 0
 }
 
 type GetDevicesRequest struct {
@@ -1541,16 +1541,15 @@ const file_osmanager_osmanager_proto_rawDesc = "" +
 	"\x1cGetNetworkInterfacesResponse\x12;\n" +
 	"\n" +
 	"interfaces\x18\x01 \x03(\v2\x1b.osmanager.NetworkInterfaceR\n" +
-	"interfaces\"\xa8\x01\n" +
+	"interfaces\"\x9b\x01\n" +
 	"\x10NetworkInterface\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
 	"macAddress\x12\x0e\n" +
-	"\x02up\x18\x03 \x01(\bR\x02up\x12\x1d\n" +
-	"\n" +
-	"speed_mbps\x18\x04 \x01(\x04R\tspeedMbps\x12\x1c\n" +
-	"\taddresses\x18\x05 \x03(\tR\taddresses\x12\x12\n" +
-	"\x04type\x18\x06 \x01(\tR\x04type\"\x13\n" +
+	"\x02up\x18\x03 \x01(\bR\x02up\x12\x1c\n" +
+	"\taddresses\x18\x04 \x03(\tR\taddresses\x12\x12\n" +
+	"\x04type\x18\x05 \x01(\tR\x04type\x12\x10\n" +
+	"\x03mtu\x18\x06 \x01(\rR\x03mtu\"\x13\n" +
 	"\x11GetDevicesRequest\"A\n" +
 	"\x12GetDevicesResponse\x12+\n" +
 	"\adevices\x18\x01 \x03(\v2\x11.osmanager.DeviceR\adevices\"?\n" +

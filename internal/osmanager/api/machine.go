@@ -11,6 +11,7 @@ import (
 	"strings"
 
 	linuxproc "github.com/c9s/goprocinfo/linux"
+	"github.com/vishvananda/netlink"
 )
 
 type MachineServiceServer struct {
@@ -191,7 +192,41 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 }
 
 func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.GetNetworkInterfacesRequest) (*osmanager.GetNetworkInterfacesResponse, error) {
-	return &osmanager.GetNetworkInterfacesResponse{}, nil
+	links, err := netlink.LinkList()
+	if err != nil {
+		return nil, fmt.Errorf("listing network interfaces: %w", err)
+	}
+
+	response := &osmanager.GetNetworkInterfacesResponse{}
+
+	for _, link := range links {
+		attrs := link.Attrs()
+
+		if attrs == nil {
+			continue
+		}
+
+		addrList, err := netlink.AddrList(link, netlink.FAMILY_ALL)
+		if err != nil {
+			return nil, fmt.Errorf("listing interface addresses: %w", err)
+		}
+
+		addrs := make([]string, 0, len(addrList))
+		for _, addr := range addrList {
+			addrs = append(addrs, addr.IPNet.String())
+		}
+
+		response.Interfaces = append(response.Interfaces, &osmanager.NetworkInterface{
+			Name:       attrs.Name,
+			MacAddress: attrs.HardwareAddr.String(),
+			Up:         attrs.OperState == netlink.OperUp,
+			Addresses:  addrs,
+			Type:       link.Type(),
+			Mtu:        uint32(attrs.MTU),
+		})
+	}
+
+	return response, nil
 }
 
 func (s *MachineServiceServer) GetDevices(ctx context.Context, req *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {

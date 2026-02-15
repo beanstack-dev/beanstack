@@ -75,9 +75,9 @@ message NetworkInterface {
   string name = 1;
   string mac_address = 2;
   bool up = 3;
-  uint64 speed_mbps = 4;
-  repeated string addresses = 5;
-  string type = 6;
+  repeated string addresses = 4;
+  string type = 5;
+  uint32 mtu = 6;
 }
 
 message GetDevicesRequest {
