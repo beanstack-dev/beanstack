@@ -85,6 +85,10 @@ message GetDevicesRequest {
 }
 
 message GetDevicesResponse {
+  repeated Device devices = 1;
+}
+
+message Device {
   oneof device {
     PcieDevice pcie = 1;
   }
@@ -92,9 +96,10 @@ message GetDevicesResponse {
 
 message PcieDevice {
   string address = 1;
-  string vendor = 2;
-  string device = 3;
-  string class = 4;
+
+  string vendor_id = 2;
+  string device_id = 3;
+  string class_id = 4;
 }
 
 service DebugService {

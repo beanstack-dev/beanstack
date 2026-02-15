@@ -194,6 +194,63 @@ func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.
 	return &osmanager.GetNetworkInterfacesResponse{}, nil
 }
 
-func (s *MachineServiceServer) GetDevices(context.Context, *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {
-	return &osmanager.GetDevicesResponse{}, nil
+func (s *MachineServiceServer) GetDevices(ctx context.Context, req *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {
+	result := &osmanager.GetDevicesResponse{}
+
+	pcieDevices, err := s.getPcieDevices(ctx, req)
+	if err != nil {
+		return nil, fmt.Errorf("getting pcie devices: %w", err)
+	}
+
+	result.Devices = append(result.Devices, pcieDevices...)
+
+	return result, nil
+}
+
+func (s *MachineServiceServer) getPcieDevices(ctx context.Context, req *osmanager.GetDevicesRequest) ([]*osmanager.Device, error) {
+	result := make([]*osmanager.Device, 0)
+
+	pciDeviceDirPath := "/sys/bus/pci/devices"
+	dirEntries, err := os.ReadDir(pciDeviceDirPath)
+	if err != nil {
+		return nil, fmt.Errorf("reading %s dir entries: %w", pciDeviceDirPath, err)
+	}
+
+	for _, dirEntry := range dirEntries {
+		address := dirEntry.Name()
+
+		vendorId, err := os.ReadFile(fmt.Sprintf("%s/%s/vendor", pciDeviceDirPath, address))
+		if err != nil {
+			return nil, fmt.Errorf("reading %s/vendor: %w", pciDeviceDirPath, err)
+		}
+
+		deviceId, err := os.ReadFile(fmt.Sprintf("%s/%s/device", pciDeviceDirPath, address))
+		if err != nil {
+			return nil, fmt.Errorf("reading %s/device: %w", pciDeviceDirPath, err)
+		}
+
+		classId, err := os.ReadFile(fmt.Sprintf("%s/%s/class", pciDeviceDirPath, address))
+		if err != nil {
+			return nil, fmt.Errorf("reading %s/class: %w", pciDeviceDirPath, err)
+		}
+
+		vendorIdStr := strings.TrimSpace(string(vendorId))
+		deviceIdStr := strings.TrimSpace(string(deviceId))
+		classIdStr := strings.TrimSpace(string(classId))
+
+		device := &osmanager.Device{
+			Device: &osmanager.Device_Pcie{
+				Pcie: &osmanager.PcieDevice{
+					Address:  address,
+					VendorId: vendorIdStr,
+					DeviceId: deviceIdStr,
+					ClassId:  classIdStr,
+				},
+			},
+		}
+
+		result = append(result, device)
+	}
+
+	return result, nil
 }
