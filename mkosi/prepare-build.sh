@@ -1,11 +1,9 @@
 #!/usr/bin/env bash
 
-set -eu
+set -eux
 
 # only run in build image
 [[ "$1" != "build" ]] && exit 0
-
-GO_VERSION=1.25.7
 
 mkdir -p "$BUILDROOT/usr/local/share/ca-certificates/"
 curl -o "$BUILDROOT/usr/local/share/ca-certificates/RaccoonCloud.pem" https://step-ca.internal.raccoon-cloud.home.arpa/roots.pem

@@ -1,7 +1,6 @@
 [Unit]
 Description=The qemu manager service of the beanstack virtualization platform
-After=beanstack-agent.service beanstack-networkmanager.service
-ConditionPathExists=/etc/beanstack/node.yaml
+After=vmhost-agent.service vmhost-networkmanager.service
 
 [Service]
 Type=notify
@@ -10,3 +9,6 @@ Restart=on-failure
 RuntimeDirectory=beanstack/qemumanager
 StateDirectory=beanstack
 KillMode=process
+
+[Install]
+WantedBy=multi-user.target

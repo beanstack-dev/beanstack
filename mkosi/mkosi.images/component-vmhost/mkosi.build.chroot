@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+
+set -eux
+
+cd "$SRCDIR"
+
+export PATH="/usr/local/go/bin:$PATH"
+
+mkdir -p "$DESTDIR/usr/bin"
+
+for name in imagemanager networkmanager qemumanager containermanager firecrackermanager metadata terminalserver agent; do
+  go build "./cmd/$name"
+  cp "$name" "$DESTDIR/usr/bin/beanstack-$name"
+done

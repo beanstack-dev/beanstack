@@ -1,0 +1,16 @@
+# TODO: this should probably be configured through the osmanager
+
+cephConfigPath: "/etc/ceph/ceph.conf"
+
+server:
+  northbound: "tcp://0.0.0.0:4546"
+  southbound: "tcp://0.0.0.0:4547"
+  cluster: "tcp://0.0.0.0:4548"
+
+db:
+  mode: rqlite
+  rqlite:
+    address: "http://:4001"
+
+metrics:
+  address: "0.0.0.0:9092"

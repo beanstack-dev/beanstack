@@ -1,0 +1,12 @@
+#!/usr/bin/env bash
+
+set -eux
+
+cd "$SRCDIR"
+
+export PATH="/usr/local/go/bin:$PATH"
+
+mkdir -p "$DESTDIR/usr/bin"
+
+go build ./cmd/controlplane
+cp controlplane "$DESTDIR/usr/bin/beanstack-controlplane"

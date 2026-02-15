@@ -1,0 +1,13 @@
+[Unit]
+Description=The operating system manager for beanstack os
+After=root-cert.service
+Requires=root-cert.service
+
+[Service]
+Type=notify
+
+ExecStart=/usr/bin/beanstack-osmanager --environment=DEVELOPMENT
+Restart=always
+
+[Install]
+RequiredBy=multi-user.target

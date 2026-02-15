@@ -118,6 +118,6 @@ beanstack.db
 beanstack.db-journal
 
 /build
-/mkosi.tools
-/mkosi.tools.manifest
-/mkosi.cache
+/mkosi/mkosi.tools
+/mkosi/mkosi.tools.manifest
+/mkosi/mkosi.cache

@@ -1,0 +1,8 @@
+#!/usr/bin/env bash
+
+set -eux
+
+mkdir -p "$BUILDROOT/var/components"
+
+cp "$SRCDIR/build/component-vmhost.raw" "$BUILDROOT/var/components/vmhost.raw"
+cp "$SRCDIR/build/component-controlplane.raw" "$BUILDROOT/var/components/controlplane.raw"
