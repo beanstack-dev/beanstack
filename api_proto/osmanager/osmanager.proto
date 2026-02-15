@@ -46,15 +46,25 @@ message Disk {
 }
 
 message GetPartitionTableRequest {
-
+  string disk_id = 1;
 }
 
 message GetPartitionTableResponse {
+  uint64 sector_size_bytes = 1;
+  repeated Partition partitions = 2;
+}
 
+message Partition {
+  uint32 part_number = 1;
+  uint64 start_sector = 2;
+  uint64 end_sector = 3;
+  uint64 size_bytes = 4;
+  string type = 5;
+  string uuid = 6;
 }
 
 message PartitionDiskRequest {
-
+  string disk_id = 1;
 }
 
 message PartitionDiskResponse {
