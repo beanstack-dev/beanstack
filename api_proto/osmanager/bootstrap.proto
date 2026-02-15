@@ -1,0 +1,17 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/osmanager";
+package osmanager;
+
+service BootstrapService {
+  rpc Bootstrap(BootstrapRequest) returns (BootstrapResponse);
+}
+
+message BootstrapRequest {
+  string root_cert_fingerprint = 1;
+}
+
+message BootstrapResponse {
+  string node_root_cert_fingerprint = 1;
+  string machine_id = 2;
+}

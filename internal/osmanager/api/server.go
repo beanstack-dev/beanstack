@@ -41,7 +41,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 	grpcprometheus.EnableHandlingTimeHistogram()
 
 	if bootstrapDone != nil {
-		supervisor.RegisterBootstrapServiceServer(grpcServer, supervisorApi.NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
+		osmanager.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
 	} else {
 		osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
 		osmanager.RegisterDebugServiceServer(grpcServer, NewDebugServiceServer())
