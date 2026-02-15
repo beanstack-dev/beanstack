@@ -835,6 +835,10 @@ func (x *PcieDevice) GetClass() string {
 type StreamJournalRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Follow        bool                   `protobuf:"varint,1,opt,name=follow,proto3" json:"follow,omitempty"`
+	Unit          string                 `protobuf:"bytes,2,opt,name=unit,proto3" json:"unit,omitempty"`
+	Lines         uint32                 `protobuf:"varint,3,opt,name=lines,proto3" json:"lines,omitempty"`
+	Since         string                 `protobuf:"bytes,4,opt,name=since,proto3" json:"since,omitempty"`
+	Priority      uint32                 `protobuf:"varint,5,opt,name=priority,proto3" json:"priority,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -874,6 +878,34 @@ func (x *StreamJournalRequest) GetFollow() bool {
 		return x.Follow
 	}
 	return false
+}
+
+func (x *StreamJournalRequest) GetUnit() string {
+	if x != nil {
+		return x.Unit
+	}
+	return ""
+}
+
+func (x *StreamJournalRequest) GetLines() uint32 {
+	if x != nil {
+		return x.Lines
+	}
+	return 0
+}
+
+func (x *StreamJournalRequest) GetSince() string {
+	if x != nil {
+		return x.Since
+	}
+	return ""
+}
+
+func (x *StreamJournalRequest) GetPriority() uint32 {
+	if x != nil {
+		return x.Priority
+	}
+	return 0
 }
 
 type StreamJournalResponse struct {
@@ -1484,9 +1516,13 @@ const file_osmanager_osmanager_proto_rawDesc = "" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12\x16\n" +
 	"\x06vendor\x18\x02 \x01(\tR\x06vendor\x12\x16\n" +
 	"\x06device\x18\x03 \x01(\tR\x06device\x12\x14\n" +
-	"\x05class\x18\x04 \x01(\tR\x05class\".\n" +
+	"\x05class\x18\x04 \x01(\tR\x05class\"\x8a\x01\n" +
 	"\x14StreamJournalRequest\x12\x16\n" +
-	"\x06follow\x18\x01 \x01(\bR\x06follow\"+\n" +
+	"\x06follow\x18\x01 \x01(\bR\x06follow\x12\x12\n" +
+	"\x04unit\x18\x02 \x01(\tR\x04unit\x12\x14\n" +
+	"\x05lines\x18\x03 \x01(\rR\x05lines\x12\x14\n" +
+	"\x05since\x18\x04 \x01(\tR\x05since\x12\x1a\n" +
+	"\bpriority\x18\x05 \x01(\rR\bpriority\"+\n" +
 	"\x15StreamJournalResponse\x12\x12\n" +
 	"\x04line\x18\x01 \x01(\tR\x04line\" \n" +
 	"\x1eListInstalledComponentsRequest\"!\n" +

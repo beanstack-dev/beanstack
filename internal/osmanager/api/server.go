@@ -44,6 +44,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 		supervisor.RegisterBootstrapServiceServer(grpcServer, supervisorApi.NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
 	} else {
 		osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
+		osmanager.RegisterDebugServiceServer(grpcServer, NewDebugServiceServer())
 		osmanager.RegisterMachineServiceServer(grpcServer, NewMachineServiceServer())
 	}
 

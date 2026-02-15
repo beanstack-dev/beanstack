@@ -103,13 +103,15 @@ service DebugService {
 
 message StreamJournalRequest {
   bool follow = 1;
+  string unit = 2;
+  uint32 lines = 3;
+  string since = 4;
+  uint32 priority = 5;
 }
 
 message StreamJournalResponse {
   string line = 1;
 }
-
-
 
 service ComponentService {
   rpc ListInstalledComponents(ListInstalledComponentsRequest) returns (ListInstalledComponentsResponse);
