@@ -17,7 +17,6 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	ComponentService_ListInstalledComponents_FullMethodName = "/osmanager.ComponentService/ListInstalledComponents"
-	ComponentService_GetComponent_FullMethodName            = "/osmanager.ComponentService/GetComponent"
 	ComponentService_InstallComponent_FullMethodName        = "/osmanager.ComponentService/InstallComponent"
 	ComponentService_UninstallComponent_FullMethodName      = "/osmanager.ComponentService/UninstallComponent"
 	ComponentService_EnableComponent_FullMethodName         = "/osmanager.ComponentService/EnableComponent"
@@ -30,8 +29,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ComponentServiceClient interface {
 	ListInstalledComponents(ctx context.Context, in *ListInstalledComponentsRequest, opts ...grpc.CallOption) (*ListInstalledComponentsResponse, error)
-	GetComponent(ctx context.Context, in *GetComponentRequest, opts ...grpc.CallOption) (*GetComponentResponse, error)
-	InstallComponent(ctx context.Context, in *InstallComonentRequest, opts ...grpc.CallOption) (*InstallComponentResponse, error)
+	InstallComponent(ctx context.Context, in *InstallComponentRequest, opts ...grpc.CallOption) (*InstallComponentResponse, error)
 	UninstallComponent(ctx context.Context, in *UninstallComponentRequest, opts ...grpc.CallOption) (*UninstallComponentResponse, error)
 	EnableComponent(ctx context.Context, in *EnableComponentRequest, opts ...grpc.CallOption) (*EnableComponentResponse, error)
 	DisableComponent(ctx context.Context, in *DisableComponentRequest, opts ...grpc.CallOption) (*DisableComponentResponse, error)
@@ -56,17 +54,7 @@ func (c *componentServiceClient) ListInstalledComponents(ctx context.Context, in
 	return out, nil
 }
 
-func (c *componentServiceClient) GetComponent(ctx context.Context, in *GetComponentRequest, opts ...grpc.CallOption) (*GetComponentResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetComponentResponse)
-	err := c.cc.Invoke(ctx, ComponentService_GetComponent_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
-func (c *componentServiceClient) InstallComponent(ctx context.Context, in *InstallComonentRequest, opts ...grpc.CallOption) (*InstallComponentResponse, error) {
+func (c *componentServiceClient) InstallComponent(ctx context.Context, in *InstallComponentRequest, opts ...grpc.CallOption) (*InstallComponentResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InstallComponentResponse)
 	err := c.cc.Invoke(ctx, ComponentService_InstallComponent_FullMethodName, in, out, cOpts...)
@@ -121,8 +109,7 @@ func (c *componentServiceClient) ConfigureComponent(ctx context.Context, in *Con
 // for forward compatibility.
 type ComponentServiceServer interface {
 	ListInstalledComponents(context.Context, *ListInstalledComponentsRequest) (*ListInstalledComponentsResponse, error)
-	GetComponent(context.Context, *GetComponentRequest) (*GetComponentResponse, error)
-	InstallComponent(context.Context, *InstallComonentRequest) (*InstallComponentResponse, error)
+	InstallComponent(context.Context, *InstallComponentRequest) (*InstallComponentResponse, error)
 	UninstallComponent(context.Context, *UninstallComponentRequest) (*UninstallComponentResponse, error)
 	EnableComponent(context.Context, *EnableComponentRequest) (*EnableComponentResponse, error)
 	DisableComponent(context.Context, *DisableComponentRequest) (*DisableComponentResponse, error)
@@ -140,10 +127,7 @@ type UnimplementedComponentServiceServer struct{}
 func (UnimplementedComponentServiceServer) ListInstalledComponents(context.Context, *ListInstalledComponentsRequest) (*ListInstalledComponentsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListInstalledComponents not implemented")
 }
-func (UnimplementedComponentServiceServer) GetComponent(context.Context, *GetComponentRequest) (*GetComponentResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetComponent not implemented")
-}
-func (UnimplementedComponentServiceServer) InstallComponent(context.Context, *InstallComonentRequest) (*InstallComponentResponse, error) {
+func (UnimplementedComponentServiceServer) InstallComponent(context.Context, *InstallComponentRequest) (*InstallComponentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InstallComponent not implemented")
 }
 func (UnimplementedComponentServiceServer) UninstallComponent(context.Context, *UninstallComponentRequest) (*UninstallComponentResponse, error) {
@@ -197,26 +181,8 @@ func _ComponentService_ListInstalledComponents_Handler(srv interface{}, ctx cont
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ComponentService_GetComponent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetComponentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ComponentServiceServer).GetComponent(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ComponentService_GetComponent_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ComponentServiceServer).GetComponent(ctx, req.(*GetComponentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _ComponentService_InstallComponent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(InstallComonentRequest)
+	in := new(InstallComponentRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
@@ -228,7 +194,7 @@ func _ComponentService_InstallComponent_Handler(srv interface{}, ctx context.Con
 		FullMethod: ComponentService_InstallComponent_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ComponentServiceServer).InstallComponent(ctx, req.(*InstallComonentRequest))
+		return srv.(ComponentServiceServer).InstallComponent(ctx, req.(*InstallComponentRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -315,10 +281,6 @@ var ComponentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListInstalledComponents",
 			Handler:    _ComponentService_ListInstalledComponents_Handler,
-		},
-		{
-			MethodName: "GetComponent",
-			Handler:    _ComponentService_GetComponent_Handler,
 		},
 		{
 			MethodName: "InstallComponent",

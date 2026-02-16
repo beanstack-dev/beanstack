@@ -5,9 +5,8 @@ package osmanager;
 
 service ComponentService {
   rpc ListInstalledComponents(ListInstalledComponentsRequest) returns (ListInstalledComponentsResponse);
-  rpc GetComponent(GetComponentRequest) returns (GetComponentResponse);
 
-  rpc InstallComponent(InstallComonentRequest) returns (InstallComponentResponse);
+  rpc InstallComponent(InstallComponentRequest) returns (InstallComponentResponse);
   rpc UninstallComponent(UninstallComponentRequest) returns (UninstallComponentResponse);
 
   rpc EnableComponent(EnableComponentRequest) returns (EnableComponentResponse);
@@ -18,17 +17,15 @@ service ComponentService {
 
 message ListInstalledComponentsRequest {}
 
-message ListInstalledComponentsResponse {}
-
-message GetComponentRequest {
-
+message ListInstalledComponentsResponse {
+  repeated ComponentInfo components = 1;
 }
 
-message GetComponentResponse {
-
+message ComponentInfo {
+  string name = 1;
 }
 
-message InstallComonentRequest {
+message InstallComponentRequest {
 
 }
 

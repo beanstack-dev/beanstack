@@ -46,6 +46,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 		osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
 		osmanager.RegisterDebugServiceServer(grpcServer, NewDebugServiceServer())
 		osmanager.RegisterMachineServiceServer(grpcServer, NewMachineServiceServer())
+		osmanager.RegisterComponentServiceServer(grpcServer, NewComponentServiceServer())
 	}
 
 	network.GrpcServe(ctx, grpcServer, "os-manager", listener)
