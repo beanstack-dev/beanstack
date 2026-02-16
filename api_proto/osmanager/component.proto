@@ -23,6 +23,8 @@ message ListInstalledComponentsResponse {
 
 message ComponentInfo {
   string name = 1;
+  string description = 2;
+  string version = 3;
 }
 
 message InstallComponentRequest {
@@ -42,7 +44,7 @@ message UninstallComponentResponse {
 }
 
 message EnableComponentRequest {
-
+  string name = 1;
 }
 
 message EnableComponentResponse {

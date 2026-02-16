@@ -101,6 +101,8 @@ func (x *ListInstalledComponentsResponse) GetComponents() []*ComponentInfo {
 type ComponentInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
+	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -138,6 +140,20 @@ func (*ComponentInfo) Descriptor() ([]byte, []int) {
 func (x *ComponentInfo) GetName() string {
 	if x != nil {
 		return x.Name
+	}
+	return ""
+}
+
+func (x *ComponentInfo) GetDescription() string {
+	if x != nil {
+		return x.Description
+	}
+	return ""
+}
+
+func (x *ComponentInfo) GetVersion() string {
+	if x != nil {
+		return x.Version
 	}
 	return ""
 }
@@ -288,6 +304,7 @@ func (*UninstallComponentResponse) Descriptor() ([]byte, []int) {
 
 type EnableComponentRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -320,6 +337,13 @@ func (x *EnableComponentRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use EnableComponentRequest.ProtoReflect.Descriptor instead.
 func (*EnableComponentRequest) Descriptor() ([]byte, []int) {
 	return file_osmanager_component_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *EnableComponentRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
 }
 
 type EnableComponentResponse struct {
@@ -511,14 +535,17 @@ const file_osmanager_component_proto_rawDesc = "" +
 	"\x1fListInstalledComponentsResponse\x128\n" +
 	"\n" +
 	"components\x18\x01 \x03(\v2\x18.osmanager.ComponentInfoR\n" +
-	"components\"#\n" +
+	"components\"_\n" +
 	"\rComponentInfo\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x19\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
+	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x18\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\"\x19\n" +
 	"\x17InstallComponentRequest\"\x1a\n" +
 	"\x18InstallComponentResponse\"\x1b\n" +
 	"\x19UninstallComponentRequest\"\x1c\n" +
-	"\x1aUninstallComponentResponse\"\x18\n" +
-	"\x16EnableComponentRequest\"\x19\n" +
+	"\x1aUninstallComponentResponse\",\n" +
+	"\x16EnableComponentRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\x19\n" +
 	"\x17EnableComponentResponse\"\x19\n" +
 	"\x17DisableComponentRequest\"\x1a\n" +
 	"\x18DisableComponentResponse\"\x1b\n" +
