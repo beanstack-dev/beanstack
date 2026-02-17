@@ -12,6 +12,9 @@ type Config struct {
 	HealthApi     string
 	SupervisorApi string
 
+	HealthEndpointPort int
+	MgmtEndpointPort   int
+
 	RootCertificatePath string
 	PrivateKeyPath      string
 	LeafCertificatePath string

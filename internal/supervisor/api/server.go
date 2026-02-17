@@ -36,11 +36,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 	)
 	reflection.Register(grpcServer)
 
-	if bootstrapDone != nil {
-		supervisor.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
-	} else {
-		supervisor.RegisterSupervisorServiceServer(grpcServer, NewSupervisorServiceServer())
-	}
+	supervisor.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
 
 	network.GrpcServe(ctx, grpcServer, "supervisor", listener)
 

@@ -77,6 +77,8 @@ type BootstrapBeanstackResponse struct {
 	MachineId               string                 `protobuf:"bytes,2,opt,name=machine_id,json=machineId,proto3" json:"machine_id,omitempty"`
 	Arch                    string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
 	MachineSpec             *types.MachineSpec     `protobuf:"bytes,4,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	MgmtPort                int32                  `protobuf:"varint,5,opt,name=mgmtPort,proto3" json:"mgmtPort,omitempty"`
+	HealthPort              int32                  `protobuf:"varint,6,opt,name=healthPort,proto3" json:"healthPort,omitempty"`
 	unknownFields           protoimpl.UnknownFields
 	sizeCache               protoimpl.SizeCache
 }
@@ -137,6 +139,20 @@ func (x *BootstrapBeanstackResponse) GetMachineSpec() *types.MachineSpec {
 		return x.MachineSpec
 	}
 	return nil
+}
+
+func (x *BootstrapBeanstackResponse) GetMgmtPort() int32 {
+	if x != nil {
+		return x.MgmtPort
+	}
+	return 0
+}
+
+func (x *BootstrapBeanstackResponse) GetHealthPort() int32 {
+	if x != nil {
+		return x.HealthPort
+	}
+	return 0
 }
 
 type ConfirmBootstrapRequest struct {
@@ -211,42 +227,6 @@ func (*ConfirmBootstrapResponse) Descriptor() ([]byte, []int) {
 	return file_supervisor_supervisor_proto_rawDescGZIP(), []int{3}
 }
 
-type Foo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *Foo) Reset() {
-	*x = Foo{}
-	mi := &file_supervisor_supervisor_proto_msgTypes[4]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *Foo) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*Foo) ProtoMessage() {}
-
-func (x *Foo) ProtoReflect() protoreflect.Message {
-	mi := &file_supervisor_supervisor_proto_msgTypes[4]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use Foo.ProtoReflect.Descriptor instead.
-func (*Foo) Descriptor() ([]byte, []int) {
-	return file_supervisor_supervisor_proto_rawDescGZIP(), []int{4}
-}
-
 var File_supervisor_supervisor_proto protoreflect.FileDescriptor
 
 const file_supervisor_supervisor_proto_rawDesc = "" +
@@ -255,21 +235,22 @@ const file_supervisor_supervisor_proto_rawDesc = "" +
 	"supervisor\x1a\x17types/machinespec.proto\"\x9d\x01\n" +
 	"\x19BootstrapBeanstackRequest\x12L\n" +
 	"#control_plane_root_cert_fingerprint\x18\x01 \x01(\tR\x1fcontrolPlaneRootCertFingerprint\x122\n" +
-	"\x15control_plane_address\x18\x02 \x01(\tR\x13controlPlaneAddress\"\xbd\x01\n" +
+	"\x15control_plane_address\x18\x02 \x01(\tR\x13controlPlaneAddress\"\xf9\x01\n" +
 	"\x1aBootstrapBeanstackResponse\x12;\n" +
 	"\x1anode_root_cert_fingerprint\x18\x01 \x01(\tR\x17nodeRootCertFingerprint\x12\x1d\n" +
 	"\n" +
 	"machine_id\x18\x02 \x01(\tR\tmachineId\x12\x12\n" +
 	"\x04arch\x18\x03 \x01(\tR\x04arch\x12/\n" +
-	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\"\x19\n" +
+	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\x12\x1a\n" +
+	"\bmgmtPort\x18\x05 \x01(\x05R\bmgmtPort\x12\x1e\n" +
+	"\n" +
+	"healthPort\x18\x06 \x01(\x05R\n" +
+	"healthPort\"\x19\n" +
 	"\x17ConfirmBootstrapRequest\"\x1a\n" +
-	"\x18ConfirmBootstrapResponse\"\x05\n" +
-	"\x03Foo2\xd6\x01\n" +
+	"\x18ConfirmBootstrapResponse2\xd6\x01\n" +
 	"\x10BootstrapService\x12c\n" +
 	"\x12BootstrapBeanstack\x12%.supervisor.BootstrapBeanstackRequest\x1a&.supervisor.BootstrapBeanstackResponse\x12]\n" +
-	"\x10ConfirmBootstrap\x12#.supervisor.ConfirmBootstrapRequest\x1a$.supervisor.ConfirmBootstrapResponse2>\n" +
-	"\x11SupervisorService\x12)\n" +
-	"\x05Dummy\x12\x0f.supervisor.Foo\x1a\x0f.supervisor.FooB\x1aZ\x18beanstack/api/supervisorb\x06proto3"
+	"\x10ConfirmBootstrap\x12#.supervisor.ConfirmBootstrapRequest\x1a$.supervisor.ConfirmBootstrapResponseB\x1aZ\x18beanstack/api/supervisorb\x06proto3"
 
 var (
 	file_supervisor_supervisor_proto_rawDescOnce sync.Once
@@ -283,25 +264,22 @@ func file_supervisor_supervisor_proto_rawDescGZIP() []byte {
 	return file_supervisor_supervisor_proto_rawDescData
 }
 
-var file_supervisor_supervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_supervisor_supervisor_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_supervisor_supervisor_proto_goTypes = []any{
 	(*BootstrapBeanstackRequest)(nil),  // 0: supervisor.BootstrapBeanstackRequest
 	(*BootstrapBeanstackResponse)(nil), // 1: supervisor.BootstrapBeanstackResponse
 	(*ConfirmBootstrapRequest)(nil),    // 2: supervisor.ConfirmBootstrapRequest
 	(*ConfirmBootstrapResponse)(nil),   // 3: supervisor.ConfirmBootstrapResponse
-	(*Foo)(nil),                        // 4: supervisor.Foo
-	(*types.MachineSpec)(nil),          // 5: MachineSpec
+	(*types.MachineSpec)(nil),          // 4: MachineSpec
 }
 var file_supervisor_supervisor_proto_depIdxs = []int32{
-	5, // 0: supervisor.BootstrapBeanstackResponse.machine_spec:type_name -> MachineSpec
+	4, // 0: supervisor.BootstrapBeanstackResponse.machine_spec:type_name -> MachineSpec
 	0, // 1: supervisor.BootstrapService.BootstrapBeanstack:input_type -> supervisor.BootstrapBeanstackRequest
 	2, // 2: supervisor.BootstrapService.ConfirmBootstrap:input_type -> supervisor.ConfirmBootstrapRequest
-	4, // 3: supervisor.SupervisorService.Dummy:input_type -> supervisor.Foo
-	1, // 4: supervisor.BootstrapService.BootstrapBeanstack:output_type -> supervisor.BootstrapBeanstackResponse
-	3, // 5: supervisor.BootstrapService.ConfirmBootstrap:output_type -> supervisor.ConfirmBootstrapResponse
-	4, // 6: supervisor.SupervisorService.Dummy:output_type -> supervisor.Foo
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
+	1, // 3: supervisor.BootstrapService.BootstrapBeanstack:output_type -> supervisor.BootstrapBeanstackResponse
+	3, // 4: supervisor.BootstrapService.ConfirmBootstrap:output_type -> supervisor.ConfirmBootstrapResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -318,9 +296,9 @@ func file_supervisor_supervisor_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_supervisor_supervisor_proto_rawDesc), len(file_supervisor_supervisor_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   4,
 			NumExtensions: 0,
-			NumServices:   2,
+			NumServices:   1,
 		},
 		GoTypes:           file_supervisor_supervisor_proto_goTypes,
 		DependencyIndexes: file_supervisor_supervisor_proto_depIdxs,

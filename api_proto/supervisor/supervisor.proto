@@ -20,6 +20,8 @@ message BootstrapBeanstackResponse {
   string machine_id = 2;
   string arch = 3;
   MachineSpec machine_spec = 4;
+  int32 mgmtPort = 5;
+  int32 healthPort = 6;
 }
 
 message ConfirmBootstrapRequest {
@@ -27,9 +29,3 @@ message ConfirmBootstrapRequest {
 
 message ConfirmBootstrapResponse {
 }
-
-service SupervisorService {
-  rpc Dummy(Foo) returns (Foo);
-}
-
-message Foo {}

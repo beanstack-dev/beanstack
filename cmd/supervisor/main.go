@@ -95,38 +95,38 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	health.StartHealthServer(config.C.HealthApi)
-
-	apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
-	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
-	}
-
 	var bootstrapDone chan struct{}
 	if !isBootstrapped {
 		logging.Logger.Info("starting bootstrap")
 		bootstrapDone = make(chan struct{})
+
+		apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
+		if err != nil {
+			logging.Logger.Panicf("failed to create listener: %s", err)
+		}
+
+		//goland:noinspection GoUnhandledErrorResult
+		defer apiListener.Close()
+
+		err = api.StartGrpc(ctx, apiListener, dp, bootstrapDone)
+		if err != nil {
+			logging.Logger.Panicf("failed to start grpc server: %s", err)
+		}
+
+		go func() {
+			<-bootstrapDone
+			// we stop the application and let it get restarted by systemd
+			cancel()
+		}()
 	} else {
 		logging.Logger.Info("starting as node")
-	}
-
-	err = api.StartGrpc(ctx, apiListener, dp, bootstrapDone)
-	if err != nil {
-		logging.Logger.Panicf("failed to start grpc server: %s", err)
+		health.StartHealthServer(config.C.HealthApi)
 	}
 
 	logging.Logger.Info("ready")
 	err = sdNotifier.Notify(sdnotify.Ready)
 	if err != nil {
 		logging.Logger.Panicf("failed to notify systemd")
-	}
-
-	if bootstrapDone != nil {
-		go func() {
-			<-bootstrapDone
-			// we stop the application and let it get restarted by systemd
-			cancel()
-		}()
 	}
 
 	shutdown.Wait(ctx, cancel)

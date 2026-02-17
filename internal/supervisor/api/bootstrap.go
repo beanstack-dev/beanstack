@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/supervisor/config"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -109,5 +110,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
+		MgmtPort:   int32(config.C.MgmtEndpointPort),
+		HealthPort: int32(config.C.HealthEndpointPort),
 	}, nil
 }

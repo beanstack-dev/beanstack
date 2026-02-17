@@ -1,6 +1,9 @@
 supervisorApi: "tcp://0.0.0.0:4549"
 healthApi: "0.0.0.0:9091"
 
+mgmtEndpointPort: 4545
+healthEndpointPort: 9091
+
 rootCertificatePath: "/etc/beanstack/agent-root.crt"
 leafCertificatePath: "/etc/beanstack/agent.crt"
 privateKeyPath: "/etc/beanstack/agent.crt.key"
