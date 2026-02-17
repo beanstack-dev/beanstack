@@ -14,6 +14,7 @@ import (
 
 var AddCommandOptions struct {
 	Host            string
+	Port            int
 	NodePool        string
 	NodeFingerprint string
 }
@@ -40,6 +41,13 @@ func JoinCommand() *cli.Command {
 					TrimSpace: true,
 				},
 				OnlyOnce: true,
+			},
+			&cli.IntFlag{
+				Name:        "port",
+				Usage:       "port of the node's beanstack bootstrap endpoint",
+				Destination: &AddCommandOptions.Port,
+				Value:       8080,
+				OnlyOnce:    true,
 			},
 		},
 		Action:  joinCmd,
@@ -76,6 +84,7 @@ func joinCmd(ctx context.Context, cmd *cli.Command) error {
 
 	_, err = client.JoinWorkerNode(ctx, &northbound.JoinWorkerNodeRequest{
 		NodeHost:        AddCommandOptions.Host,
+		NodePort:        int32(AddCommandOptions.Port),
 		NodePool:        AddCommandOptions.NodePool,
 		NodeFingerprint: AddCommandOptions.NodeFingerprint,
 	})
