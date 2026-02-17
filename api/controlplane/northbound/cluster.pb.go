@@ -22,8 +22,9 @@ const (
 type JoinWorkerNodeRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	NodeHost        string                 `protobuf:"bytes,1,opt,name=node_host,json=nodeHost,proto3" json:"node_host,omitempty"`
-	NodePool        string                 `protobuf:"bytes,2,opt,name=node_pool,json=nodePool,proto3" json:"node_pool,omitempty"`
-	NodeFingerprint string                 `protobuf:"bytes,3,opt,name=node_fingerprint,json=nodeFingerprint,proto3" json:"node_fingerprint,omitempty"`
+	NodePort        int32                  `protobuf:"varint,2,opt,name=node_port,json=nodePort,proto3" json:"node_port,omitempty"`
+	NodePool        string                 `protobuf:"bytes,3,opt,name=node_pool,json=nodePool,proto3" json:"node_pool,omitempty"`
+	NodeFingerprint string                 `protobuf:"bytes,4,opt,name=node_fingerprint,json=nodeFingerprint,proto3" json:"node_fingerprint,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -63,6 +64,13 @@ func (x *JoinWorkerNodeRequest) GetNodeHost() string {
 		return x.NodeHost
 	}
 	return ""
+}
+
+func (x *JoinWorkerNodeRequest) GetNodePort() int32 {
+	if x != nil {
+		return x.NodePort
+	}
+	return 0
 }
 
 func (x *JoinWorkerNodeRequest) GetNodePool() string {
@@ -668,11 +676,12 @@ var File_controlplane_northbound_cluster_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_cluster_proto_rawDesc = "" +
 	"\n" +
 	"%controlplane/northbound/cluster.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x0ftypes/sql.proto\"|\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x0ftypes/sql.proto\"\x99\x01\n" +
 	"\x15JoinWorkerNodeRequest\x12\x1b\n" +
 	"\tnode_host\x18\x01 \x01(\tR\bnodeHost\x12\x1b\n" +
-	"\tnode_pool\x18\x02 \x01(\tR\bnodePool\x12)\n" +
-	"\x10node_fingerprint\x18\x03 \x01(\tR\x0fnodeFingerprint\"\x18\n" +
+	"\tnode_port\x18\x02 \x01(\x05R\bnodePort\x12\x1b\n" +
+	"\tnode_pool\x18\x03 \x01(\tR\bnodePool\x12)\n" +
+	"\x10node_fingerprint\x18\x04 \x01(\tR\x0fnodeFingerprint\"\x18\n" +
 	"\x16JoinWorkerNodeResponse\"5\n" +
 	"\x16ListWorkerNodesRequest\x12\x1b\n" +
 	"\tnode_pool\x18\x01 \x01(\tR\bnodePool\"\xef\x01\n" +

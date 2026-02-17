@@ -21,6 +21,8 @@ type node struct {
 	machineId              string
 	certificateFingerprint string
 	address                string
+	mgmtPort               int
+	healthPort             int
 
 	nodePool string
 	arch     string
@@ -47,6 +49,16 @@ func scanNode(values []any) (*node, error) {
 	machineId := values[idx.Next()].(string)
 	certificateFingerprint := values[idx.Next()].(string)
 	address := values[idx.Next()].(string)
+
+	mgmtPort, err := values[idx.Next()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing mgmt port: %w", err)
+	}
+
+	healthPort, err := values[idx.Next()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing health port: %w", err)
+	}
 
 	nodePool := values[idx.Next()].(string)
 	arch := values[idx.Next()].(string)
@@ -90,6 +102,8 @@ func scanNode(values []any) (*node, error) {
 		machineId:              machineId,
 		certificateFingerprint: certificateFingerprint,
 		address:                address,
+		mgmtPort:               int(mgmtPort),
+		healthPort:             int(healthPort),
 
 		nodePool: nodePool,
 		arch:     arch,
@@ -111,6 +125,8 @@ func mapNode(n *repositories.Node) *node {
 		machineId:              n.GetMachineId(),
 		certificateFingerprint: hex.EncodeToString(n.GetCertificateFingerprint()),
 		address:                n.GetAddress(),
+		mgmtPort:               n.GetMgmtPort(),
+		healthPort:             n.GetHealthPort(),
 
 		nodePool: n.GetNodePool(),
 		arch:     n.GetArch(),
@@ -139,6 +155,8 @@ func (n *node) Map() (*repositories.Node, error) {
 		n.machineId,
 		certificateFingerprint,
 		n.address,
+		n.mgmtPort,
+		n.healthPort,
 
 		n.nodePool,
 		n.arch,
@@ -176,6 +194,8 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 		"machine_id",
 		"certificate_fingerprint",
 		"address",
+		"mgmt_port",
+		"health_port",
 		"node_pool",
 		"arch",
 		"cpu_count",
@@ -408,6 +428,8 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 		"machine_id",
 		"certificate_fingerprint",
 		"address",
+		"mgmt_port",
+		"health_port",
 		"node_pool",
 		"arch",
 		"cpu_count",
@@ -420,6 +442,8 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 		mapped.machineId,
 		mapped.certificateFingerprint,
 		mapped.address,
+		mapped.mgmtPort,
+		mapped.healthPort,
 		mapped.nodePool,
 		mapped.arch,
 		mapped.cpuCount,

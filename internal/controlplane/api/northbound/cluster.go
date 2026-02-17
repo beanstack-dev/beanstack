@@ -11,7 +11,6 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/supervisor/health"
-	"beanstack/internal/utils/network"
 	"context"
 	"crypto/tls"
 	"encoding/hex"
@@ -39,7 +38,12 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 
 	controlPlaneFingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
 
-	nodeAddress := fmt.Sprintf("%s:4549", req.NodeHost)
+	port := int32(4549)
+	if req.NodePort != 0 {
+		port = req.NodePort
+	}
+
+	joinEndpoint := fmt.Sprintf("%s:%d", req.NodeHost, port)
 
 	var tlsCfg *tls.Config
 	if req.NodeFingerprint == "" {
@@ -53,7 +57,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		tlsCfg = tlsConfigProvider.ClientConfigWithFingerprint("", clientFingerprint)
 	}
 
-	conn, err := grpc.NewClient(nodeAddress, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
+	conn, err := grpc.NewClient(joinEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -90,15 +94,12 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 			return nil, fmt.Errorf("decoding node root cert fingerprint: %w", err)
 		}
 
-		agentAddress, err := network.ReplacePort(nodeAddress, "4545")
-		if err != nil {
-			return nil, fmt.Errorf("replacing supervisor port: %w", err)
-		}
-
 		node = repositories.NewNode(
 			bootstrapBeanstackResponse.GetMachineId(),
 			nodeCertFingerprint,
-			agentAddress,
+			req.NodeHost,
+			int(bootstrapBeanstackResponse.MgmtPort),
+			int(bootstrapBeanstackResponse.HealthPort),
 			req.GetNodePool(),
 			bootstrapBeanstackResponse.GetArch(),
 			bootstrapBeanstackResponse.MachineSpec.GetCpuCores(),
@@ -122,7 +123,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	return &northbound.JoinWorkerNodeResponse{}, nil
 }
 
-func (s *ClusterServiceServer) ListNodePools(req *northbound.ListNodePoolsRequest, stream northbound.ClusterService_ListNodePoolsServer) error {
+func (s *ClusterServiceServer) ListNodePools(_ *northbound.ListNodePoolsRequest, stream northbound.ClusterService_ListNodePoolsServer) error {
 	ctx := stream.Context()
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -218,12 +219,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	address, err := network.ReplacePort(node.GetAddress(), "9091")
-	if err != nil {
-		return nil, fmt.Errorf("getting health endpoint: %w", err)
-	}
-
-	response, err := http.Get(fmt.Sprintf("http://%s/health", address))
+	response, err := http.Get(fmt.Sprintf("http://%s:%d/health", node.GetAddress(), node.GetHealthPort()))
 	if err != nil {
 		return nil, fmt.Errorf("making health check request: %w", err)
 	}
@@ -288,7 +284,9 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}

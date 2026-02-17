@@ -28,6 +28,8 @@ type Node struct {
 	machineId              string
 	certificateFingerprint []byte
 	address                string
+	mgmtPort               int
+	healthPort             int
 
 	nodePool string
 	arch     string
@@ -45,6 +47,8 @@ func NewNode(
 	machineId string,
 	certificateFingerprint []byte,
 	address string,
+	mgmtPort int,
+	healthPort int,
 	nodePool string,
 	arch string,
 	cpuCount uint32,
@@ -57,6 +61,8 @@ func NewNode(
 		machineId:              machineId,
 		certificateFingerprint: certificateFingerprint,
 		address:                address,
+		mgmtPort:               mgmtPort,
+		healthPort:             healthPort,
 		nodePool:               nodePool,
 		arch:                   arch,
 		cpuCount:               cpuCount,
@@ -69,6 +75,8 @@ func NewNodeFromDb(
 	machineId string,
 	certificateFingerprint []byte,
 	address string,
+	mgmtPort int,
+	healthPort int,
 	nodePool string,
 	arch string,
 	cpuCount uint32,
@@ -86,6 +94,8 @@ func NewNodeFromDb(
 		machineId:              machineId,
 		certificateFingerprint: certificateFingerprint,
 		address:                address,
+		mgmtPort:               mgmtPort,
+		healthPort:             healthPort,
 
 		nodePool: nodePool,
 		arch:     arch,
@@ -110,6 +120,14 @@ func (n *Node) GetCertificateFingerprint() []byte {
 
 func (n *Node) GetAddress() string {
 	return n.address
+}
+
+func (n *Node) GetMgmtPort() int {
+	return n.mgmtPort
+}
+
+func (n *Node) GetHealthPort() int {
+	return n.healthPort
 }
 
 func (n *Node) GetNodePool() string {

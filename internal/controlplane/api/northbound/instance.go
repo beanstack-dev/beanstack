@@ -10,10 +10,8 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils"
-	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
-	"strconv"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -53,7 +51,8 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -344,7 +343,8 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -389,10 +389,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		port = agentResponse.GetPort()
 	}
 
-	terminalAddress, err := network.ReplacePort(node.GetAddress(), strconv.Itoa(int(port)))
-	if err != nil {
-		return nil, fmt.Errorf("replacing port in address: %w", err)
-	}
+	terminalAddress := fmt.Sprintf("%s:%d", node.GetAddress(), port)
 
 	return &northbound.OpenSerialConsoleResponse{
 		Address: terminalAddress,
