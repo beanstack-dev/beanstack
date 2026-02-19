@@ -1,8 +1,6 @@
 package os
 
 import (
-	"beanstack/internal/beanstack-os/commands/bootstrap"
-
 	"github.com/urfave/cli/v3"
 )
 
