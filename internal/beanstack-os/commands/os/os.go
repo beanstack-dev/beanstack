@@ -6,8 +6,8 @@ import (
 
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:  "node",
-		Usage: "manage a beanstack-os node",
+		Name:  "os",
+		Usage: "manage beanstack-os",
 		Commands: []*cli.Command{
 			InfoCommand(),
 		},
