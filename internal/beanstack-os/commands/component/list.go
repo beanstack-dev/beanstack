@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"context"
+	"encoding/json"
 	"fmt"
 	"io"
 
@@ -21,17 +22,20 @@ type ListCommandOutput struct {
 }
 
 type ListCommandComponent struct {
-	Name string `json:"name" yaml:"name"`
+	Name        string `json:"name" yaml:"name"`
+	Description string `json:"description" yaml:"description"`
+	Version     string `json:"version" yaml:"version"`
+	Enabled     bool   `json:"enabled" yaml:"enabled"`
 }
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"NAME"})
+	tw.AppendHeader(table.Row{"NAME", "DESCRIPTION", "VERSION", "ENABLED"})
 
 	for _, component := range l.Components {
-		tw.AppendRow([]interface{}{component.Name})
+		tw.AppendRow([]any{component.Name, component.Description, component.Version, component.Enabled})
 	}
 
 	tw.Render()
@@ -39,7 +43,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 }
 
 func (l ListCommandOutput) FormatJson(writer io.Writer) error {
-	err := yaml.NewEncoder(writer).Encode(l)
+	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
@@ -111,7 +115,10 @@ func listCmd(ctx context.Context, cmd *cli.Command) error {
 
 	for _, component := range componentsResponse.Components {
 		o.Components = append(o.Components, ListCommandComponent{
-			Name: component.Name,
+			Name:        component.Name,
+			Description: component.Description,
+			Version:     component.Version,
+			Enabled:     component.Enabled,
 		})
 	}
 

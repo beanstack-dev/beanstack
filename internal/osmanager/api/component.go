@@ -48,6 +48,7 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, re
 			Name:        entry.Name(),
 			Description: metadata.Description,
 			Version:     metadata.Version,
+			Enabled:     metadata.Enabled,
 		})
 	}
 

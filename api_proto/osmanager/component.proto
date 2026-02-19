@@ -25,6 +25,7 @@ message ComponentInfo {
   string name = 1;
   string description = 2;
   string version = 3;
+  bool enabled = 4;
 }
 
 message InstallComponentRequest {

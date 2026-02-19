@@ -103,6 +103,7 @@ type ComponentInfo struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
+	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -156,6 +157,13 @@ func (x *ComponentInfo) GetVersion() string {
 		return x.Version
 	}
 	return ""
+}
+
+func (x *ComponentInfo) GetEnabled() bool {
+	if x != nil {
+		return x.Enabled
+	}
+	return false
 }
 
 type InstallComponentRequest struct {
@@ -543,11 +551,12 @@ const file_osmanager_component_proto_rawDesc = "" +
 	"\x1fListInstalledComponentsResponse\x128\n" +
 	"\n" +
 	"components\x18\x01 \x03(\v2\x18.osmanager.ComponentInfoR\n" +
-	"components\"_\n" +
+	"components\"y\n" +
 	"\rComponentInfo\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\tR\aversion\"\x19\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12\x18\n" +
+	"\aenabled\x18\x04 \x01(\bR\aenabled\"\x19\n" +
 	"\x17InstallComponentRequest\"\x1a\n" +
 	"\x18InstallComponentResponse\"\x1b\n" +
 	"\x19UninstallComponentRequest\"\x1c\n" +
