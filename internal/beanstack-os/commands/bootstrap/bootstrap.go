@@ -88,7 +88,8 @@ func Command() *cli.Command {
 				},
 			},
 		},
-		Suggest: true,
+		ArgsUsage: "<node-address>",
+		Suggest:   true,
 	}
 }
 
