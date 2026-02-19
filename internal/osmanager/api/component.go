@@ -4,6 +4,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"os"
@@ -15,6 +16,7 @@ import (
 )
 
 const componentDir = "/var/components"
+const componentConfigDir = "/etc/components"
 
 type ComponentServiceServer struct {
 	osmanager.UnimplementedComponentServiceServer
@@ -85,6 +87,31 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 	).Err
 	if err != nil {
 		return nil, fmt.Errorf("attaching image: %w", err)
+	}
+
+	configDir := filepath.Join(componentConfigDir, req.Name)
+
+	err = os.RemoveAll(configDir)
+	if err != nil {
+		return nil, fmt.Errorf("removing component config dir: %w", err)
+	}
+
+	err = os.MkdirAll(configDir, os.ModePerm)
+	if err != nil {
+		return nil, fmt.Errorf("creating component config dir: %w", err)
+	}
+
+	for _, file := range req.ConfigFiles {
+		path := filepath.Join(configDir, file.Name)
+		if filepath.Dir(path) != configDir {
+			logging.Logger.Warnf("skipping config file %s: outside of component config dir", path)
+			continue
+		}
+
+		err := os.WriteFile(filepath.Join(configDir, file.Name), file.Content, os.ModePerm)
+		if err != nil {
+			return nil, fmt.Errorf("writing config file: %w", err)
+		}
 	}
 
 	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Name), metadata.PortablePrefixes)

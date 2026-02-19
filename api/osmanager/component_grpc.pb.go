@@ -21,7 +21,6 @@ const (
 	ComponentService_UninstallComponent_FullMethodName      = "/osmanager.ComponentService/UninstallComponent"
 	ComponentService_EnableComponent_FullMethodName         = "/osmanager.ComponentService/EnableComponent"
 	ComponentService_DisableComponent_FullMethodName        = "/osmanager.ComponentService/DisableComponent"
-	ComponentService_ConfigureComponent_FullMethodName      = "/osmanager.ComponentService/ConfigureComponent"
 )
 
 // ComponentServiceClient is the client API for ComponentService service.
@@ -33,7 +32,6 @@ type ComponentServiceClient interface {
 	UninstallComponent(ctx context.Context, in *UninstallComponentRequest, opts ...grpc.CallOption) (*UninstallComponentResponse, error)
 	EnableComponent(ctx context.Context, in *EnableComponentRequest, opts ...grpc.CallOption) (*EnableComponentResponse, error)
 	DisableComponent(ctx context.Context, in *DisableComponentRequest, opts ...grpc.CallOption) (*DisableComponentResponse, error)
-	ConfigureComponent(ctx context.Context, in *ConfigureComponentRequest, opts ...grpc.CallOption) (*ConfigureComponentResponse, error)
 }
 
 type componentServiceClient struct {
@@ -94,16 +92,6 @@ func (c *componentServiceClient) DisableComponent(ctx context.Context, in *Disab
 	return out, nil
 }
 
-func (c *componentServiceClient) ConfigureComponent(ctx context.Context, in *ConfigureComponentRequest, opts ...grpc.CallOption) (*ConfigureComponentResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ConfigureComponentResponse)
-	err := c.cc.Invoke(ctx, ComponentService_ConfigureComponent_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // ComponentServiceServer is the server API for ComponentService service.
 // All implementations must embed UnimplementedComponentServiceServer
 // for forward compatibility.
@@ -113,7 +101,6 @@ type ComponentServiceServer interface {
 	UninstallComponent(context.Context, *UninstallComponentRequest) (*UninstallComponentResponse, error)
 	EnableComponent(context.Context, *EnableComponentRequest) (*EnableComponentResponse, error)
 	DisableComponent(context.Context, *DisableComponentRequest) (*DisableComponentResponse, error)
-	ConfigureComponent(context.Context, *ConfigureComponentRequest) (*ConfigureComponentResponse, error)
 	mustEmbedUnimplementedComponentServiceServer()
 }
 
@@ -138,9 +125,6 @@ func (UnimplementedComponentServiceServer) EnableComponent(context.Context, *Ena
 }
 func (UnimplementedComponentServiceServer) DisableComponent(context.Context, *DisableComponentRequest) (*DisableComponentResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DisableComponent not implemented")
-}
-func (UnimplementedComponentServiceServer) ConfigureComponent(context.Context, *ConfigureComponentRequest) (*ConfigureComponentResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ConfigureComponent not implemented")
 }
 func (UnimplementedComponentServiceServer) mustEmbedUnimplementedComponentServiceServer() {}
 func (UnimplementedComponentServiceServer) testEmbeddedByValue()                          {}
@@ -253,24 +237,6 @@ func _ComponentService_DisableComponent_Handler(srv interface{}, ctx context.Con
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ComponentService_ConfigureComponent_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ConfigureComponentRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(ComponentServiceServer).ConfigureComponent(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: ComponentService_ConfigureComponent_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ComponentServiceServer).ConfigureComponent(ctx, req.(*ConfigureComponentRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 // ComponentService_ServiceDesc is the grpc.ServiceDesc for ComponentService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -297,10 +263,6 @@ var ComponentService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DisableComponent",
 			Handler:    _ComponentService_DisableComponent_Handler,
-		},
-		{
-			MethodName: "ConfigureComponent",
-			Handler:    _ComponentService_ConfigureComponent_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

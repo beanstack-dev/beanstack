@@ -11,8 +11,6 @@ service ComponentService {
 
   rpc EnableComponent(EnableComponentRequest) returns (EnableComponentResponse);
   rpc DisableComponent(DisableComponentRequest) returns (DisableComponentResponse);
-
-  rpc ConfigureComponent(ConfigureComponentRequest) returns (ConfigureComponentResponse);
 }
 
 message ListInstalledComponentsRequest {}
@@ -46,6 +44,12 @@ message UninstallComponentResponse {
 
 message EnableComponentRequest {
   string name = 1;
+  repeated ComponentConfigFile config_files = 2;
+}
+
+message ComponentConfigFile {
+  string name = 1;
+  bytes content = 2;
 }
 
 message EnableComponentResponse {
@@ -57,13 +61,5 @@ message DisableComponentRequest {
 }
 
 message DisableComponentResponse {
-
-}
-
-message ConfigureComponentRequest {
-
-}
-
-message ConfigureComponentResponse {
 
 }

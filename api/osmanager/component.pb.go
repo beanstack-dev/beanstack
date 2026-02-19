@@ -313,6 +313,7 @@ func (*UninstallComponentResponse) Descriptor() ([]byte, []int) {
 type EnableComponentRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	ConfigFiles   []*ComponentConfigFile `protobuf:"bytes,2,rep,name=config_files,json=configFiles,proto3" json:"config_files,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -354,6 +355,65 @@ func (x *EnableComponentRequest) GetName() string {
 	return ""
 }
 
+func (x *EnableComponentRequest) GetConfigFiles() []*ComponentConfigFile {
+	if x != nil {
+		return x.ConfigFiles
+	}
+	return nil
+}
+
+type ComponentConfigFile struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	Content       []byte                 `protobuf:"bytes,2,opt,name=content,proto3" json:"content,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ComponentConfigFile) Reset() {
+	*x = ComponentConfigFile{}
+	mi := &file_osmanager_component_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ComponentConfigFile) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ComponentConfigFile) ProtoMessage() {}
+
+func (x *ComponentConfigFile) ProtoReflect() protoreflect.Message {
+	mi := &file_osmanager_component_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ComponentConfigFile.ProtoReflect.Descriptor instead.
+func (*ComponentConfigFile) Descriptor() ([]byte, []int) {
+	return file_osmanager_component_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ComponentConfigFile) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ComponentConfigFile) GetContent() []byte {
+	if x != nil {
+		return x.Content
+	}
+	return nil
+}
+
 type EnableComponentResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -362,7 +422,7 @@ type EnableComponentResponse struct {
 
 func (x *EnableComponentResponse) Reset() {
 	*x = EnableComponentResponse{}
-	mi := &file_osmanager_component_proto_msgTypes[8]
+	mi := &file_osmanager_component_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -374,7 +434,7 @@ func (x *EnableComponentResponse) String() string {
 func (*EnableComponentResponse) ProtoMessage() {}
 
 func (x *EnableComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_component_proto_msgTypes[8]
+	mi := &file_osmanager_component_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -387,7 +447,7 @@ func (x *EnableComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EnableComponentResponse.ProtoReflect.Descriptor instead.
 func (*EnableComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_component_proto_rawDescGZIP(), []int{8}
+	return file_osmanager_component_proto_rawDescGZIP(), []int{9}
 }
 
 type DisableComponentRequest struct {
@@ -399,7 +459,7 @@ type DisableComponentRequest struct {
 
 func (x *DisableComponentRequest) Reset() {
 	*x = DisableComponentRequest{}
-	mi := &file_osmanager_component_proto_msgTypes[9]
+	mi := &file_osmanager_component_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -411,7 +471,7 @@ func (x *DisableComponentRequest) String() string {
 func (*DisableComponentRequest) ProtoMessage() {}
 
 func (x *DisableComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_component_proto_msgTypes[9]
+	mi := &file_osmanager_component_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -424,7 +484,7 @@ func (x *DisableComponentRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableComponentRequest.ProtoReflect.Descriptor instead.
 func (*DisableComponentRequest) Descriptor() ([]byte, []int) {
-	return file_osmanager_component_proto_rawDescGZIP(), []int{9}
+	return file_osmanager_component_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *DisableComponentRequest) GetName() string {
@@ -442,7 +502,7 @@ type DisableComponentResponse struct {
 
 func (x *DisableComponentResponse) Reset() {
 	*x = DisableComponentResponse{}
-	mi := &file_osmanager_component_proto_msgTypes[10]
+	mi := &file_osmanager_component_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -454,7 +514,7 @@ func (x *DisableComponentResponse) String() string {
 func (*DisableComponentResponse) ProtoMessage() {}
 
 func (x *DisableComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_component_proto_msgTypes[10]
+	mi := &file_osmanager_component_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -467,79 +527,7 @@ func (x *DisableComponentResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DisableComponentResponse.ProtoReflect.Descriptor instead.
 func (*DisableComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_component_proto_rawDescGZIP(), []int{10}
-}
-
-type ConfigureComponentRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ConfigureComponentRequest) Reset() {
-	*x = ConfigureComponentRequest{}
-	mi := &file_osmanager_component_proto_msgTypes[11]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ConfigureComponentRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ConfigureComponentRequest) ProtoMessage() {}
-
-func (x *ConfigureComponentRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_component_proto_msgTypes[11]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ConfigureComponentRequest.ProtoReflect.Descriptor instead.
-func (*ConfigureComponentRequest) Descriptor() ([]byte, []int) {
 	return file_osmanager_component_proto_rawDescGZIP(), []int{11}
-}
-
-type ConfigureComponentResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ConfigureComponentResponse) Reset() {
-	*x = ConfigureComponentResponse{}
-	mi := &file_osmanager_component_proto_msgTypes[12]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ConfigureComponentResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ConfigureComponentResponse) ProtoMessage() {}
-
-func (x *ConfigureComponentResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_osmanager_component_proto_msgTypes[12]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ConfigureComponentResponse.ProtoReflect.Descriptor instead.
-func (*ConfigureComponentResponse) Descriptor() ([]byte, []int) {
-	return file_osmanager_component_proto_rawDescGZIP(), []int{12}
 }
 
 var File_osmanager_component_proto protoreflect.FileDescriptor
@@ -560,22 +548,23 @@ const file_osmanager_component_proto_rawDesc = "" +
 	"\x17InstallComponentRequest\"\x1a\n" +
 	"\x18InstallComponentResponse\"\x1b\n" +
 	"\x19UninstallComponentRequest\"\x1c\n" +
-	"\x1aUninstallComponentResponse\",\n" +
+	"\x1aUninstallComponentResponse\"o\n" +
 	"\x16EnableComponentRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x19\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12A\n" +
+	"\fconfig_files\x18\x02 \x03(\v2\x1e.osmanager.ComponentConfigFileR\vconfigFiles\"C\n" +
+	"\x13ComponentConfigFile\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x18\n" +
+	"\acontent\x18\x02 \x01(\fR\acontent\"\x19\n" +
 	"\x17EnableComponentResponse\"-\n" +
 	"\x17DisableComponentRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x1a\n" +
-	"\x18DisableComponentResponse\"\x1b\n" +
-	"\x19ConfigureComponentRequest\"\x1c\n" +
-	"\x1aConfigureComponentResponse2\xde\x04\n" +
+	"\x18DisableComponentResponse2\xfb\x03\n" +
 	"\x10ComponentService\x12p\n" +
 	"\x17ListInstalledComponents\x12).osmanager.ListInstalledComponentsRequest\x1a*.osmanager.ListInstalledComponentsResponse\x12[\n" +
 	"\x10InstallComponent\x12\".osmanager.InstallComponentRequest\x1a#.osmanager.InstallComponentResponse\x12a\n" +
 	"\x12UninstallComponent\x12$.osmanager.UninstallComponentRequest\x1a%.osmanager.UninstallComponentResponse\x12X\n" +
 	"\x0fEnableComponent\x12!.osmanager.EnableComponentRequest\x1a\".osmanager.EnableComponentResponse\x12[\n" +
-	"\x10DisableComponent\x12\".osmanager.DisableComponentRequest\x1a#.osmanager.DisableComponentResponse\x12a\n" +
-	"\x12ConfigureComponent\x12$.osmanager.ConfigureComponentRequest\x1a%.osmanager.ConfigureComponentResponseB\x19Z\x17beanstack/api/osmanagerb\x06proto3"
+	"\x10DisableComponent\x12\".osmanager.DisableComponentRequest\x1a#.osmanager.DisableComponentResponseB\x19Z\x17beanstack/api/osmanagerb\x06proto3"
 
 var (
 	file_osmanager_component_proto_rawDescOnce sync.Once
@@ -589,7 +578,7 @@ func file_osmanager_component_proto_rawDescGZIP() []byte {
 	return file_osmanager_component_proto_rawDescData
 }
 
-var file_osmanager_component_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
+var file_osmanager_component_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_osmanager_component_proto_goTypes = []any{
 	(*ListInstalledComponentsRequest)(nil),  // 0: osmanager.ListInstalledComponentsRequest
 	(*ListInstalledComponentsResponse)(nil), // 1: osmanager.ListInstalledComponentsResponse
@@ -599,31 +588,29 @@ var file_osmanager_component_proto_goTypes = []any{
 	(*UninstallComponentRequest)(nil),       // 5: osmanager.UninstallComponentRequest
 	(*UninstallComponentResponse)(nil),      // 6: osmanager.UninstallComponentResponse
 	(*EnableComponentRequest)(nil),          // 7: osmanager.EnableComponentRequest
-	(*EnableComponentResponse)(nil),         // 8: osmanager.EnableComponentResponse
-	(*DisableComponentRequest)(nil),         // 9: osmanager.DisableComponentRequest
-	(*DisableComponentResponse)(nil),        // 10: osmanager.DisableComponentResponse
-	(*ConfigureComponentRequest)(nil),       // 11: osmanager.ConfigureComponentRequest
-	(*ConfigureComponentResponse)(nil),      // 12: osmanager.ConfigureComponentResponse
+	(*ComponentConfigFile)(nil),             // 8: osmanager.ComponentConfigFile
+	(*EnableComponentResponse)(nil),         // 9: osmanager.EnableComponentResponse
+	(*DisableComponentRequest)(nil),         // 10: osmanager.DisableComponentRequest
+	(*DisableComponentResponse)(nil),        // 11: osmanager.DisableComponentResponse
 }
 var file_osmanager_component_proto_depIdxs = []int32{
 	2,  // 0: osmanager.ListInstalledComponentsResponse.components:type_name -> osmanager.ComponentInfo
-	0,  // 1: osmanager.ComponentService.ListInstalledComponents:input_type -> osmanager.ListInstalledComponentsRequest
-	3,  // 2: osmanager.ComponentService.InstallComponent:input_type -> osmanager.InstallComponentRequest
-	5,  // 3: osmanager.ComponentService.UninstallComponent:input_type -> osmanager.UninstallComponentRequest
-	7,  // 4: osmanager.ComponentService.EnableComponent:input_type -> osmanager.EnableComponentRequest
-	9,  // 5: osmanager.ComponentService.DisableComponent:input_type -> osmanager.DisableComponentRequest
-	11, // 6: osmanager.ComponentService.ConfigureComponent:input_type -> osmanager.ConfigureComponentRequest
+	8,  // 1: osmanager.EnableComponentRequest.config_files:type_name -> osmanager.ComponentConfigFile
+	0,  // 2: osmanager.ComponentService.ListInstalledComponents:input_type -> osmanager.ListInstalledComponentsRequest
+	3,  // 3: osmanager.ComponentService.InstallComponent:input_type -> osmanager.InstallComponentRequest
+	5,  // 4: osmanager.ComponentService.UninstallComponent:input_type -> osmanager.UninstallComponentRequest
+	7,  // 5: osmanager.ComponentService.EnableComponent:input_type -> osmanager.EnableComponentRequest
+	10, // 6: osmanager.ComponentService.DisableComponent:input_type -> osmanager.DisableComponentRequest
 	1,  // 7: osmanager.ComponentService.ListInstalledComponents:output_type -> osmanager.ListInstalledComponentsResponse
 	4,  // 8: osmanager.ComponentService.InstallComponent:output_type -> osmanager.InstallComponentResponse
 	6,  // 9: osmanager.ComponentService.UninstallComponent:output_type -> osmanager.UninstallComponentResponse
-	8,  // 10: osmanager.ComponentService.EnableComponent:output_type -> osmanager.EnableComponentResponse
-	10, // 11: osmanager.ComponentService.DisableComponent:output_type -> osmanager.DisableComponentResponse
-	12, // 12: osmanager.ComponentService.ConfigureComponent:output_type -> osmanager.ConfigureComponentResponse
-	7,  // [7:13] is the sub-list for method output_type
-	1,  // [1:7] is the sub-list for method input_type
-	1,  // [1:1] is the sub-list for extension type_name
-	1,  // [1:1] is the sub-list for extension extendee
-	0,  // [0:1] is the sub-list for field type_name
+	9,  // 10: osmanager.ComponentService.EnableComponent:output_type -> osmanager.EnableComponentResponse
+	11, // 11: osmanager.ComponentService.DisableComponent:output_type -> osmanager.DisableComponentResponse
+	7,  // [7:12] is the sub-list for method output_type
+	2,  // [2:7] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_osmanager_component_proto_init() }
@@ -637,7 +624,7 @@ func file_osmanager_component_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_osmanager_component_proto_rawDesc), len(file_osmanager_component_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   13,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
