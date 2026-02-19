@@ -2,8 +2,8 @@ package main
 
 import (
 	"beanstack/internal/beanstack-os/cli"
-	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"errors"
 	"fmt"

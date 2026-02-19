@@ -2,10 +2,10 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
-	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/console"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 	"net"

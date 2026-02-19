@@ -2,8 +2,8 @@ package profile
 
 import (
 	"beanstack/internal/beanstack/config"
-	"beanstack/internal/beanstack/output"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
 	"fmt"

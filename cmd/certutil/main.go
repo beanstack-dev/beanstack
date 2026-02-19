@@ -1,9 +1,9 @@
 package main
 
 import (
-	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/certutil/cli"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"errors"
 	"fmt"

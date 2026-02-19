@@ -3,9 +3,9 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
-	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
-	"beanstack/internal/beanstack/output"
+	"beanstack/internal/utils/cliError"
+	"beanstack/internal/utils/output"
 	"beanstack/internal/utils/pointer"
 	"beanstack/specs"
 	"context"

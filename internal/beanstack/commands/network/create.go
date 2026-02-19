@@ -3,7 +3,7 @@ package network
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
-	"beanstack/internal/beanstack/output"
+	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
 	"fmt"

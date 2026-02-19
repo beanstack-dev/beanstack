@@ -2,8 +2,8 @@ package node
 
 import (
 	"beanstack/api/controlplane/northbound"
-	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 

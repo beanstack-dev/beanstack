@@ -4,7 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/config"
-	"beanstack/internal/beanstack/output"
+	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
 	"fmt"

@@ -3,9 +3,9 @@ package node
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
-	"beanstack/internal/beanstack/cliError"
 	"beanstack/internal/beanstack/config"
-	"beanstack/internal/beanstack/output"
+	"beanstack/internal/utils/cliError"
+	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
 	"fmt"
