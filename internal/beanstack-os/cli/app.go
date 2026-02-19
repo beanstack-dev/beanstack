@@ -18,7 +18,7 @@ func NewApp() *cli.Command {
 To enable auto completion run: 'source <(beanstack-os completion <shell>)' in your shell or add it to your shell startup file.
 Supported shells are: bash, fish, pwsh and zsh.
 
-To enable debug logging set the environment variable BEANSTACK_OS_CLI_DEBUG to "true".`,
+To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "true".`,
 		EnableShellCompletion: true,
 		Suggest:               true,
 
