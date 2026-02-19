@@ -2,6 +2,7 @@ package cli
 
 import (
 	"beanstack/internal/beanstack-os/commands"
+	"beanstack/internal/beanstack-os/commands/node"
 	"fmt"
 
 	"github.com/urfave/cli/v3"
@@ -40,6 +41,8 @@ To enable debug logging set the environment variable BEANSTACK_OS_CLI_DEBUG to "
 			},
 		},
 
-		Commands: []*cli.Command{},
+		Commands: []*cli.Command{
+			node.Command(),
+		},
 	}
 }
