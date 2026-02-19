@@ -1,6 +1,11 @@
 package cli
 
-import "github.com/urfave/cli/v3"
+import (
+	"beanstack/internal/beanstack-os/commands"
+	"fmt"
+
+	"github.com/urfave/cli/v3"
+)
 
 func NewApp() *cli.Command {
 	return &cli.Command{
@@ -15,7 +20,25 @@ To enable debug logging set the environment variable BEANSTACK_OS_CLI_DEBUG to "
 		EnableShellCompletion: true,
 		Suggest:               true,
 
-		Flags: []cli.Flag{},
+		Flags: []cli.Flag{
+			&cli.StringFlag{
+				Name:        "output-format",
+				Usage:       "Specify command output format: plain, json, yaml",
+				Destination: &commands.GlobalFlags.OutputFormat,
+				Value:       "plain",
+				Aliases:     []string{"o"},
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				OnlyOnce: true,
+				Validator: func(s string) error {
+					if s != "plain" && s != "json" && s != "yaml" {
+						return fmt.Errorf("invalid output format: %s", s)
+					}
+					return nil
+				},
+			},
+		},
 
 		Commands: []*cli.Command{},
 	}
