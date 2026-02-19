@@ -4,16 +4,14 @@ package api
 
 import (
 	"beanstack/api/osmanager"
-	"beanstack/components"
-	"beanstack/internal/shared/logging"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 
+	sd "github.com/coreos/go-systemd/v22/dbus"
 	"github.com/godbus/dbus/v5"
-	"gopkg.in/yaml.v3"
 )
 
 const componentDir = "/var/components"
@@ -34,16 +32,20 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, re
 
 	result := &osmanager.ListInstalledComponentsResponse{}
 
+	bus, err := dbus.SystemBus()
+	if err != nil {
+		return nil, fmt.Errorf("getting system bus: %w", err)
+	}
+	defer bus.Close()
+
 	for _, entry := range dirEntries {
-		metadata, err := s.readComponentMetadata(entry.Name())
-		if errors.Is(err, os.ErrNotExist) {
-			continue
-		} else if err != nil {
+		metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(entry.Name()))
+		if err != nil {
 			return nil, fmt.Errorf("reading component metadata: %w", err)
 		}
 
 		result.Components = append(result.Components, &osmanager.ComponentInfo{
-			Name:        metadata.Name,
+			Name:        entry.Name(),
 			Description: metadata.Description,
 			Version:     metadata.Version,
 		})
@@ -61,65 +63,188 @@ func (s *ComponentServiceServer) UninstallComponent(ctx context.Context, req *os
 }
 
 func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osmanager.EnableComponentRequest) (*osmanager.EnableComponentResponse, error) {
-	metadata, err := s.readComponentMetadata(req.Name)
-	if err != nil {
-		return nil, fmt.Errorf("reading component metadata: %w", err)
-	}
-
 	bus, err := dbus.SystemBus()
 	if err != nil {
 		return nil, fmt.Errorf("getting system bus: %w", err)
 	}
 	defer bus.Close()
 
-	conn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
-
-	exportedServices := metadata.ExportedServices
-	if exportedServices == nil {
-		return nil, errors.New("metadata.ExportedServices is nil")
+	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Name))
+	if err != nil {
+		return nil, fmt.Errorf("reading component metadata: %w", err)
 	}
 
-	var changes struct {
-		Type   string
-		Path   string
-		Source string
-	}
-
-	err = conn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.AttachImage", 0,
+	portableConn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
+	err = portableConn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.AttachImage", 0,
 		s.imagePath(req.Name),
-		exportedServices,
+		metadata.PortablePrefixes,
 		"default",
 		false,
 		"symlink",
-	).Store(&changes)
+	).Err
 	if err != nil {
 		return nil, fmt.Errorf("attaching image: %w", err)
 	}
 
-	logger := logging.FromContext(ctx)
-	logger.With("changes", changes).Infof("Attached image")
+	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Name), metadata.PortablePrefixes)
+	if err != nil {
+		return nil, fmt.Errorf("getting component services: %w", err)
+	}
+
+	sdConn, err := sd.NewSystemdConnectionContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("connecting to systemd: %w", err)
+	}
+
+	_, _, err = sdConn.EnableUnitFilesContext(ctx, services, false, false)
+	if err != nil {
+		return nil, fmt.Errorf("enabling systemd unit files: %w", err)
+	}
+
+	err = sdConn.ReloadContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("reloading systemd: %w", err)
+	}
+
+	for _, name := range services {
+		ch := make(chan string)
+		_, err := sdConn.StartUnitContext(ctx, name, "replace", ch)
+		if err != nil {
+			return nil, fmt.Errorf("starting systemd unit %s: %w", name, err)
+		}
+
+		result := <-ch
+		if result == "failed" {
+			return nil, fmt.Errorf("unit %q failed before ready", name)
+		} else if result != "done" {
+			return nil, fmt.Errorf("unexpected result %q from starting unit %q", result, name)
+		}
+	}
 
 	return &osmanager.EnableComponentResponse{}, nil
+}
+
+func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osmanager.DisableComponentRequest) (*osmanager.DisableComponentResponse, error) {
+	bus, err := dbus.SystemBus()
+	if err != nil {
+		return nil, fmt.Errorf("getting system bus: %w", err)
+	}
+	defer bus.Close()
+
+	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Name))
+	if err != nil {
+		return nil, fmt.Errorf("reading component metadata: %w", err)
+	}
+
+	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Name), metadata.PortablePrefixes)
+	if err != nil {
+		return nil, fmt.Errorf("getting component services: %w", err)
+	}
+
+	sdConn, err := sd.NewSystemdConnectionContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("connecting to systemd: %w", err)
+	}
+
+	_, err = sdConn.DisableUnitFilesContext(ctx, services, false)
+	if err != nil {
+		return nil, fmt.Errorf("disabling systemd unit files: %w", err)
+	}
+
+	for _, name := range services {
+		ch := make(chan string)
+		_, err := sdConn.StopUnitContext(ctx, name, "replace", ch)
+		if err != nil {
+			return nil, fmt.Errorf("stopping systemd unit %s: %w", name, err)
+		}
+
+		result := <-ch
+		if result != "done" {
+			return nil, fmt.Errorf("unexpected result %q from stopping unit %q", result, name)
+		}
+	}
+
+	conn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
+
+	err = conn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.DetachImage", 0, req.Name, false).Err
+	if err != nil {
+		return nil, fmt.Errorf("detaching image: %w", err)
+	}
+
+	return &osmanager.DisableComponentResponse{}, nil
 }
 
 func (s *ComponentServiceServer) imagePath(name string) string {
 	return filepath.Join(componentDir, name, fmt.Sprintf("%s.raw", name))
 }
 
-func (s *ComponentServiceServer) readComponentMetadata(name string) (*components.Metadata, error) {
-	componentPath := filepath.Join(componentDir, name, "metadata.yaml")
+func (s *ComponentServiceServer) getComponentServices(ctx context.Context, bus *dbus.Conn, imagePath string, prefixes []string) ([]string, error) {
+	var services map[string][]byte
 
-	metadataBytes, err := os.ReadFile(componentPath)
+	var _name string
+	var _osRelease []byte
+
+	portableConn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
+
+	err := portableConn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.GetImageMetadata", 0, imagePath, prefixes).Store(&_name, &_osRelease, &services)
 	if err != nil {
-		return nil, fmt.Errorf("reading %q: %w", componentPath, err)
+		return nil, fmt.Errorf("getting image metadata: %w", err)
 	}
 
-	metadata := &components.Metadata{}
+	serviceNames := make([]string, 0, len(services))
+	for name, _ := range services {
+		serviceNames = append(serviceNames, name)
+	}
 
-	err = yaml.Unmarshal(metadataBytes, metadata)
+	return serviceNames, nil
+}
+
+func (s *ComponentServiceServer) readComponentMetadata(ctx context.Context, bus *dbus.Conn, imagePath string) (componentMetadata, error) {
+	conn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
+
+	var result map[string]string
+
+	err := conn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.GetImageOSRelease", 0, imagePath).Store(&result)
 	if err != nil {
-		return nil, fmt.Errorf("parsing %q metadata: %w", name, err)
+		return componentMetadata{}, fmt.Errorf("getting image os release: %w", err)
+	}
+
+	var state string
+
+	err = conn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.GetImageState", 0, imagePath).Store(&state)
+	if err != nil {
+		return componentMetadata{}, fmt.Errorf("getting image state: %w", err)
+	}
+
+	metadata := componentMetadata{
+		Enabled: state == "attached",
+	}
+
+	for key, value := range result {
+		if key == "NAME" {
+			metadata.Description = value
+		} else if key == "VERSION" {
+			metadata.Version = value
+		} else if key == "PORTABLE_PREFIXES" {
+			metadata.PortablePrefixes = strings.Split(value, " ")
+			for i := range metadata.PortablePrefixes {
+				metadata.PortablePrefixes[i] = strings.TrimSpace(metadata.PortablePrefixes[i])
+			}
+		}
+	}
+
+	if metadata.PortablePrefixes == nil {
+		metadata.PortablePrefixes = []string{}
 	}
 
 	return metadata, nil
+}
+
+type componentMetadata struct {
+	Description string
+	Version     string
+
+	Enabled bool
+
+	PortablePrefixes []string
 }

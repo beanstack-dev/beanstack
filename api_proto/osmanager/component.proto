@@ -52,7 +52,7 @@ message EnableComponentResponse {
 }
 
 message DisableComponentRequest {
-
+  string name = 1;
 }
 
 message DisableComponentResponse {

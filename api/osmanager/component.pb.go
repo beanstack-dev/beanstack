@@ -384,6 +384,7 @@ func (*EnableComponentResponse) Descriptor() ([]byte, []int) {
 
 type DisableComponentRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -416,6 +417,13 @@ func (x *DisableComponentRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use DisableComponentRequest.ProtoReflect.Descriptor instead.
 func (*DisableComponentRequest) Descriptor() ([]byte, []int) {
 	return file_osmanager_component_proto_rawDescGZIP(), []int{9}
+}
+
+func (x *DisableComponentRequest) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
 }
 
 type DisableComponentResponse struct {
@@ -546,8 +554,9 @@ const file_osmanager_component_proto_rawDesc = "" +
 	"\x1aUninstallComponentResponse\",\n" +
 	"\x16EnableComponentRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x19\n" +
-	"\x17EnableComponentResponse\"\x19\n" +
-	"\x17DisableComponentRequest\"\x1a\n" +
+	"\x17EnableComponentResponse\"-\n" +
+	"\x17DisableComponentRequest\x12\x12\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\"\x1a\n" +
 	"\x18DisableComponentResponse\"\x1b\n" +
 	"\x19ConfigureComponentRequest\"\x1c\n" +
 	"\x1aConfigureComponentResponse2\xde\x04\n" +
