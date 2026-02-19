@@ -8,6 +8,7 @@ func Command() *cli.Command {
 		Usage: "manage beanstack-os components",
 		Commands: []*cli.Command{
 			ListCommand(),
+			InstallCommand(),
 		},
 	}
 }
