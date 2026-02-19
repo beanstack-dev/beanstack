@@ -3,6 +3,7 @@ package cli
 import (
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/beanstack-os/commands/bootstrap"
+	"beanstack/internal/beanstack-os/commands/component"
 	"beanstack/internal/beanstack-os/commands/os"
 	"fmt"
 
@@ -45,6 +46,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 		Commands: []*cli.Command{
 			bootstrap.Command(),
 			os.Command(),
+			component.Command(),
 		},
 	}
 }
