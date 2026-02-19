@@ -2,6 +2,7 @@ package node
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
@@ -114,6 +115,6 @@ func healthCmd(ctx context.Context, cmd *cli.Command) error {
 		}
 	}
 
-	output.WriteOutput(healthOutput)
+	output.WriteOutput(healthOutput, commands.GlobalFlags.OutputFormat)
 	return nil
 }

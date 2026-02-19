@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -62,7 +63,7 @@ func currentCmd(_ context.Context, _ *cli.Command) error {
 		Endpoint: profile.Endpoint,
 	}
 
-	output.WriteOutput(currentPfrofile)
+	output.WriteOutput(currentPfrofile, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }

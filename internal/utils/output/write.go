@@ -13,7 +13,7 @@ type Formattable interface {
 	FormatYaml(writer io.Writer) error
 }
 
-func WriteOutput(output Formattable) {
+func WriteOutput(output Formattable, format string) {
 	if output == nil {
 		return
 	}
@@ -21,7 +21,7 @@ func WriteOutput(output Formattable) {
 	stdout := io.Writer(os.Stdout)
 	var err error
 
-	switch commands.GlobalFlags.OutputFormat {
+	switch format {
 	case "plain":
 		err = output.FormatPlain(stdout)
 

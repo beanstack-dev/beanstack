@@ -3,6 +3,7 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
@@ -330,7 +331,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	createOutput := CreateOutput{
 		Id: createResponse.GetId(),
 	}
-	output.WriteOutput(createOutput)
 
+	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 	return nil
 }

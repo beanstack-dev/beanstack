@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
 	"context"
@@ -99,6 +100,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		})
 	}
 
-	output.WriteOutput(listOutput)
+	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
 	return nil
 }

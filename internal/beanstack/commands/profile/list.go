@@ -1,6 +1,7 @@
 package profile
 
 import (
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -76,7 +77,6 @@ func listCmd(_ context.Context, _ *cli.Command) error {
 		})
 	}
 
-	output.WriteOutput(listOutput)
-
+	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
 	return nil
 }

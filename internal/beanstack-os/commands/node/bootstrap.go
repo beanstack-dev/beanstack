@@ -2,6 +2,7 @@ package node
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"context"
@@ -122,6 +123,6 @@ func bootstrapCmd(ctx context.Context, cmd *cli.Command) error {
 		NodeRootCertFingerprint: bootstrapResponse.NodeRootCertFingerprint,
 	}
 
-	output.WriteOutput(o)
+	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
 	return nil
 }

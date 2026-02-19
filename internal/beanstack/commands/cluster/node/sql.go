@@ -3,6 +3,7 @@ package node
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
@@ -137,7 +138,7 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 			s.Rows = append(s.Rows, r.Row)
 		}
 
-		output.WriteOutput(s)
+		output.WriteOutput(s, commands.GlobalFlags.OutputFormat)
 		return nil
 
 	case nil:
