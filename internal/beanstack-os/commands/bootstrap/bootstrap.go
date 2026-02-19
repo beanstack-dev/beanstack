@@ -1,4 +1,4 @@
-package node
+package bootstrap
 
 import (
 	"beanstack/api/osmanager"
@@ -55,7 +55,7 @@ var BootstrapCommandOptions struct {
 	BootstrapPort       int
 }
 
-func BootstrapCommand() *cli.Command {
+func Command() *cli.Command {
 	return &cli.Command{
 		Name:  "bootstrap",
 		Usage: "bootstrap beanstack os on a node",
@@ -74,6 +74,7 @@ func BootstrapCommand() *cli.Command {
 				Name:        "bootstrap-port",
 				Usage:       "port to use for bootstrap communication",
 				Destination: &BootstrapCommandOptions.BootstrapPort,
+				Value:       5466,
 			},
 		},
 		Action: bootstrapCmd,
@@ -96,12 +97,7 @@ func bootstrapCmd(ctx context.Context, cmd *cli.Command) error {
 		return cliError.NewUsageError(cmd, "node-address must be specified")
 	}
 
-	port := 5466
-	if BootstrapCommandOptions.BootstrapPort > 0 {
-		port = BootstrapCommandOptions.BootstrapPort
-	}
-
-	address := fmt.Sprintf("%s:%d", BootstrapCommandOptions.NodeAddress, port)
+	address := fmt.Sprintf("%s:%d", BootstrapCommandOptions.NodeAddress, BootstrapCommandOptions.BootstrapPort)
 
 	conn, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
