@@ -25,6 +25,7 @@ type SqlCommandOutput struct {
 
 func (s SqlCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
 	header := table.Row{}

@@ -30,12 +30,15 @@ type HealthCommandServiceItem struct {
 
 func (o HealthCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
+
 	tw.AppendHeader(table.Row{"Service", "Status"})
 	for _, service := range o.Services {
 		tw.AppendRow(table.Row{service.Name, service.Status})
 	}
 	tw.AppendFooter(table.Row{"SUMMARY", o.HealthStatus})
+
 	tw.Render()
 	return nil
 }

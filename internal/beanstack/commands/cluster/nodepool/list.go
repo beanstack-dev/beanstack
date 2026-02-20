@@ -24,17 +24,15 @@ type ListCommandOutput struct {
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
+	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"NAME"})
 	for _, nodePool := range l.NodePools {
 		tw.AppendRow(table.Row{nodePool})
 	}
 
-	render := tw.Render()
-	_, err := writer.Write([]byte(render))
-	if err != nil {
-		return fmt.Errorf("writing output: %w", err)
-	}
+	tw.Render()
 	return nil
 }
 

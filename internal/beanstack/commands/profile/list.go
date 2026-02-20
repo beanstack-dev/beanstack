@@ -21,15 +21,15 @@ type ListProfilesOutput struct {
 
 func (l ListProfilesOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
+	tw.SetOutputMirror(writer)
+
 	tw.AppendHeader(table.Row{"NAME", "ENDPOINT"})
 	for _, profile := range l.Profiles {
 		tw.AppendRow(table.Row{profile.Name, profile.Endpoint})
 	}
-	render := tw.Render()
-	_, err := writer.Write([]byte(render))
-	if err != nil {
-		return fmt.Errorf("writing output: %w", err)
-	}
+
+	tw.Render()
 	return nil
 }
 

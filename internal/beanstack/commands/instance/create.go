@@ -31,13 +31,13 @@ type CreateOutput struct {
 
 func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
+	tw.SetOutputMirror(writer)
+
 	tw.AppendHeader(table.Row{"ID"})
 	tw.AppendRow(table.Row{c.Id})
-	render := tw.Render()
-	_, err := writer.Write([]byte(render))
-	if err != nil {
-		return fmt.Errorf("writing output: %w", err)
-	}
+
+	tw.Render()
 	return nil
 }
 

@@ -26,6 +26,8 @@ type ListCommandOutput struct {
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
+	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "MACHINE ID", "ADDRESS", "NODE POOL", "ARCH", "CPU", "RAM", "DISK"})
 	for _, node := range l.Nodes {
@@ -41,11 +43,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 		})
 	}
 
-	render := tw.Render()
-	_, err := writer.Write([]byte(render))
-	if err != nil {
-		return fmt.Errorf("writing output: %w", err)
-	}
+	tw.Render()
 	return nil
 }
 
