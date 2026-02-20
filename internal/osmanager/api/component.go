@@ -41,15 +41,25 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, re
 	defer bus.Close()
 
 	for _, entry := range dirEntries {
-		metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(entry.Name()))
+		metadata, err := s.readComponentMetadata(ctx, bus, filepath.Join(componentDir, entry.Name()))
 		if err != nil {
 			return nil, fmt.Errorf("reading component metadata: %w", err)
+		}
+
+		var size int64
+		fileInfo, err := entry.Info()
+		if err != nil {
+			logging.Logger.Warnf("failed to stat component %q", entry.Name())
+			size = -1
+		} else {
+			size = fileInfo.Size()
 		}
 
 		result.Components = append(result.Components, &osmanager.ComponentInfo{
 			Name:        entry.Name(),
 			Description: metadata.Description,
 			Version:     metadata.Version,
+			Size:        size,
 			Enabled:     metadata.Enabled,
 		})
 	}
@@ -203,7 +213,7 @@ func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osma
 }
 
 func (s *ComponentServiceServer) imagePath(name string) string {
-	return filepath.Join(componentDir, name, fmt.Sprintf("%s.raw", name))
+	return filepath.Join(componentDir, fmt.Sprintf("%s.raw", name))
 }
 
 func (s *ComponentServiceServer) getComponentServices(ctx context.Context, bus *dbus.Conn, imagePath string, prefixes []string) ([]string, error) {

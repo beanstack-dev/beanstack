@@ -103,7 +103,8 @@ type ComponentInfo struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	Description   string                 `protobuf:"bytes,2,opt,name=description,proto3" json:"description,omitempty"`
 	Version       string                 `protobuf:"bytes,3,opt,name=version,proto3" json:"version,omitempty"`
-	Enabled       bool                   `protobuf:"varint,4,opt,name=enabled,proto3" json:"enabled,omitempty"`
+	Size          int64                  `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	Enabled       bool                   `protobuf:"varint,5,opt,name=enabled,proto3" json:"enabled,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -157,6 +158,13 @@ func (x *ComponentInfo) GetVersion() string {
 		return x.Version
 	}
 	return ""
+}
+
+func (x *ComponentInfo) GetSize() int64 {
+	if x != nil {
+		return x.Size
+	}
+	return 0
 }
 
 func (x *ComponentInfo) GetEnabled() bool {
@@ -539,12 +547,13 @@ const file_osmanager_component_proto_rawDesc = "" +
 	"\x1fListInstalledComponentsResponse\x128\n" +
 	"\n" +
 	"components\x18\x01 \x03(\v2\x18.osmanager.ComponentInfoR\n" +
-	"components\"y\n" +
+	"components\"\x8d\x01\n" +
 	"\rComponentInfo\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12 \n" +
 	"\vdescription\x18\x02 \x01(\tR\vdescription\x12\x18\n" +
-	"\aversion\x18\x03 \x01(\tR\aversion\x12\x18\n" +
-	"\aenabled\x18\x04 \x01(\bR\aenabled\"\x19\n" +
+	"\aversion\x18\x03 \x01(\tR\aversion\x12\x12\n" +
+	"\x04size\x18\x04 \x01(\x03R\x04size\x12\x18\n" +
+	"\aenabled\x18\x05 \x01(\bR\aenabled\"\x19\n" +
 	"\x17InstallComponentRequest\"\x1a\n" +
 	"\x18InstallComponentResponse\"\x1b\n" +
 	"\x19UninstallComponentRequest\"\x1c\n" +

@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
@@ -25,6 +26,7 @@ type ListCommandComponent struct {
 	Name        string `json:"name" yaml:"name"`
 	Description string `json:"description" yaml:"description"`
 	Version     string `json:"version" yaml:"version"`
+	Size        int64  `json:"size" yaml:"size"`
 	Enabled     bool   `json:"enabled" yaml:"enabled"`
 }
 
@@ -32,10 +34,17 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"NAME", "DESCRIPTION", "VERSION", "ENABLED"})
+	tw.AppendHeader(table.Row{"NAME", "DESCRIPTION", "VERSION", "SIZE", "ENABLED"})
 
 	for _, component := range l.Components {
-		tw.AppendRow([]any{component.Name, component.Description, component.Version, component.Enabled})
+		var size string
+		if component.Size >= 0 {
+			size = humanize.Bytes(uint64(component.Size))
+		} else {
+			size = "unknown"
+		}
+
+		tw.AppendRow([]any{component.Name, component.Description, component.Version, size, component.Enabled})
 	}
 
 	tw.Render()
@@ -118,6 +127,7 @@ func listCmd(ctx context.Context, cmd *cli.Command) error {
 			Name:        component.Name,
 			Description: component.Description,
 			Version:     component.Version,
+			Size:        component.Size,
 			Enabled:     component.Enabled,
 		})
 	}
