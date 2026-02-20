@@ -3,7 +3,6 @@ package os
 import (
 	"beanstack/api/osmanager"
 	"beanstack/internal/beanstack-os/commands"
-	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
@@ -49,45 +48,19 @@ func (i InfoCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 var InfoCommandOptions struct {
-	NodeAddress string
-	NodePort    int
 }
 
 func InfoCommand() *cli.Command {
 	return &cli.Command{
-		Name:  "info",
-		Usage: "show information about the os",
-		Flags: []cli.Flag{
-			&cli.IntFlag{
-				Name:        "port",
-				Usage:       "port to use for api communication",
-				Destination: &InfoCommandOptions.NodePort,
-				Value:       5466,
-			},
-		},
-		Action: infoCmd,
-		Arguments: []cli.Argument{
-			&cli.StringArg{
-				Name:        "node-address",
-				Destination: &InfoCommandOptions.NodeAddress,
-				UsageText:   "address of the node to bootstrap",
-				Config: cli.StringConfig{
-					TrimSpace: true,
-				},
-			},
-		},
+		Name:    "info",
+		Usage:   "show information about the os",
+		Action:  infoCmd,
 		Suggest: true,
 	}
 }
 
 func infoCmd(ctx context.Context, cmd *cli.Command) error {
-	if InfoCommandOptions.NodeAddress == "" {
-		return cliError.NewUsageError(cmd, "node-address must be specified")
-	}
-
-	address := fmt.Sprintf("%s:%d", InfoCommandOptions.NodeAddress, InfoCommandOptions.NodePort)
-
-	conn, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(commands.GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

@@ -3,7 +3,6 @@ package component
 import (
 	"beanstack/api/osmanager"
 	"beanstack/internal/beanstack-os/commands"
-	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
@@ -67,47 +66,17 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
-var ListCommandOptions struct {
-	NodeAddress string
-	NodePort    int
-}
-
 func ListCommand() *cli.Command {
 	return &cli.Command{
-		Name:  "list",
-		Usage: "list components",
-		Flags: []cli.Flag{
-			&cli.IntFlag{
-				Name:        "port",
-				Usage:       "port to use for api communication",
-				Destination: &ListCommandOptions.NodePort,
-				Value:       5466,
-			},
-		},
-		Action: listCmd,
-		Arguments: []cli.Argument{
-			&cli.StringArg{
-				Name:        "node-address",
-				Destination: &ListCommandOptions.NodeAddress,
-				UsageText:   "address of the node to bootstrap",
-				Config: cli.StringConfig{
-					TrimSpace: true,
-				},
-			},
-		},
-		ArgsUsage: "<node-address>",
-		Suggest:   true,
+		Name:    "list",
+		Usage:   "list components",
+		Action:  listCmd,
+		Suggest: true,
 	}
 }
 
-func listCmd(ctx context.Context, cmd *cli.Command) error {
-	if ListCommandOptions.NodeAddress == "" {
-		return cliError.NewUsageError(cmd, "node-address must be specified")
-	}
-
-	address := fmt.Sprintf("%s:%d", ListCommandOptions.NodeAddress, ListCommandOptions.NodePort)
-
-	conn, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()))
+func listCmd(ctx context.Context, _ *cli.Command) error {
+	conn, err := grpc.NewClient(commands.GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

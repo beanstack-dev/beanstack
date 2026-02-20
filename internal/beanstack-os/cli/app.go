@@ -42,6 +42,18 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 					return nil
 				},
 			},
+			&cli.StringFlag{
+				Name:        "host",
+				Usage:       "host to connect to",
+				Destination: &commands.GlobalFlags.NodeAddress,
+				Required:    true,
+			},
+			&cli.IntFlag{
+				Name:        "port",
+				Usage:       "port to connect to",
+				Destination: &commands.GlobalFlags.NodePort,
+				Value:       5466,
+			},
 		},
 
 		Commands: []*cli.Command{

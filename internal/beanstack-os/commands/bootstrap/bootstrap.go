@@ -3,7 +3,6 @@ package bootstrap
 import (
 	"beanstack/api/osmanager"
 	"beanstack/internal/beanstack-os/commands"
-	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
@@ -51,8 +50,6 @@ func (s BootstrapCommandOutput) FormatYaml(writer io.Writer) error {
 
 var BootstrapCommandOptions struct {
 	RootCertFingerprint string
-	NodeAddress         string
-	BootstrapPort       int
 }
 
 func Command() *cli.Command {
@@ -70,37 +67,14 @@ func Command() *cli.Command {
 				Required: true,
 				OnlyOnce: true,
 			},
-			&cli.IntFlag{
-				Name:        "bootstrap-port",
-				Usage:       "port to use for bootstrap communication",
-				Destination: &BootstrapCommandOptions.BootstrapPort,
-				Value:       5466,
-			},
 		},
-		Action: bootstrapCmd,
-		Arguments: []cli.Argument{
-			&cli.StringArg{
-				Name:        "node-address",
-				Destination: &BootstrapCommandOptions.NodeAddress,
-				UsageText:   "address of the node to bootstrap",
-				Config: cli.StringConfig{
-					TrimSpace: true,
-				},
-			},
-		},
-		ArgsUsage: "<node-address>",
-		Suggest:   true,
+		Action:  bootstrapCmd,
+		Suggest: true,
 	}
 }
 
 func bootstrapCmd(ctx context.Context, cmd *cli.Command) error {
-	if BootstrapCommandOptions.NodeAddress == "" {
-		return cliError.NewUsageError(cmd, "node-address must be specified")
-	}
-
-	address := fmt.Sprintf("%s:%d", BootstrapCommandOptions.NodeAddress, BootstrapCommandOptions.BootstrapPort)
-
-	conn, err := grpc.NewClient(address, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(commands.GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
