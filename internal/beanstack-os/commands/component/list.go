@@ -31,6 +31,7 @@ type ListCommandComponent struct {
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"NAME", "DESCRIPTION", "VERSION", "SIZE", "ENABLED"})

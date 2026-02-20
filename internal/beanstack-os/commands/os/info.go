@@ -22,6 +22,7 @@ type InfoCommandOutput struct {
 
 func (i InfoCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
+	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"OS_VERSION"})
@@ -45,9 +46,6 @@ func (i InfoCommandOutput) FormatYaml(writer io.Writer) error {
 		return fmt.Errorf("encoding output: %w", err)
 	}
 	return nil
-}
-
-var InfoCommandOptions struct {
 }
 
 func InfoCommand() *cli.Command {

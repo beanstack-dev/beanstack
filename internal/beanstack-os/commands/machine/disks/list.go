@@ -31,7 +31,7 @@ type ListCommandDiskItem struct {
 
 func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	l := list.NewWriter()
-	l.SetStyle(list.StyleConnectedRounded)
+	l.SetStyle(commands.GlobalFlags.GetListStyle())
 	l.SetOutputMirror(writer)
 
 	for _, disk := range o.Disks {

@@ -27,7 +27,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "output-format",
-				Usage:       "Specify command output format: plain, json, yaml",
+				Usage:       "specify command output format: plain, json, yaml",
 				Destination: &commands.GlobalFlags.OutputFormat,
 				Value:       "plain",
 				Aliases:     []string{"o"},
@@ -38,6 +38,23 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 				Validator: func(s string) error {
 					if s != "plain" && s != "json" && s != "yaml" {
 						return fmt.Errorf("invalid output format: %s", s)
+					}
+					return nil
+				},
+			},
+			&cli.StringFlag{
+				Name:        "plain-style",
+				Usage:       "speficy the plain format output style: ascii, block, rounded",
+				Destination: &commands.GlobalFlags.PlainStyle,
+				Value:       "ascii",
+				Aliases:     []string{"s"},
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				OnlyOnce: true,
+				Validator: func(s string) error {
+					if s != "ascii" && s != "block" && s != "rounded" {
+						return fmt.Errorf("invalid plain style: %s", s)
 					}
 					return nil
 				},
