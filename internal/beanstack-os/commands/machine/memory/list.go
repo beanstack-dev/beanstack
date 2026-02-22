@@ -9,6 +9,7 @@ import (
 	"fmt"
 	"io"
 
+	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
@@ -36,11 +37,11 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"NUMA_NODE_ID", "SIZE", "CPUS"})
 
 	for _, node := range o.NumaNodes {
-		tw.AppendRow(table.Row{node.Id, node.Size, node.Cpus})
+		tw.AppendRow(table.Row{node.Id, humanize.Bytes(node.Size), node.Cpus})
 	}
 
-	tw.AppendFooter(table.Row{"TOTAL", o.TotalMemory, ""})
-	tw.AppendFooter(table.Row{"SWAP", o.TotalSwap, ""})
+	tw.AppendFooter(table.Row{"TOTAL", humanize.Bytes(o.TotalMemory), ""})
+	tw.AppendFooter(table.Row{"SWAP", humanize.Bytes(o.TotalSwap), ""})
 
 	tw.Render()
 	return nil
