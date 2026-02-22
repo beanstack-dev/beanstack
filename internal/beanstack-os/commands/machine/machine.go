@@ -3,6 +3,7 @@ package machine
 import (
 	"beanstack/internal/beanstack-os/commands/machine/cpu"
 	"beanstack/internal/beanstack-os/commands/machine/disk"
+	"beanstack/internal/beanstack-os/commands/machine/memory"
 
 	"github.com/urfave/cli/v3"
 )
@@ -14,6 +15,7 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			disk.Command(),
 			cpu.Command(),
+			memory.Command(),
 		},
 	}
 }
