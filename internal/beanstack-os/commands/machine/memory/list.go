@@ -24,9 +24,9 @@ type ListCommandOutput struct {
 }
 
 type NumaNode struct {
-	Id   uint32 `json:"id" yaml:"id"`
-	Size uint64 `json:"size" yaml:"size"`
-	Cpus []uint32
+	Id   uint32   `json:"id" yaml:"id"`
+	Size uint64   `json:"size" yaml:"size"`
+	Cpus []uint32 `json:"cpus" yaml:"cpus"`
 }
 
 func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
