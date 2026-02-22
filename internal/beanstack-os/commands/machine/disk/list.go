@@ -1,4 +1,4 @@
-package disks
+package disk
 
 import (
 	"beanstack/api/osmanager"
