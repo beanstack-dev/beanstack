@@ -70,6 +70,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 func ListCommand() *cli.Command {
 	return &cli.Command{
 		Name:    "list",
+		Aliases: []string{"ls"},
 		Usage:   "list components",
 		Action:  listCmd,
 		Suggest: true,

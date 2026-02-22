@@ -67,6 +67,7 @@ func (o ListCommandOutput) FormatYaml(writer io.Writer) error {
 func ListCommand() *cli.Command {
 	return &cli.Command{
 		Name:    "list",
+		Aliases: []string{"ls"},
 		Usage:   "list memory information about a node",
 		Action:  listCmd,
 		Suggest: true,
