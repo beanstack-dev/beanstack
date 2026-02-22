@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/beanstack-os/commands/machine/devices"
 	"beanstack/internal/beanstack-os/commands/machine/disk"
 	"beanstack/internal/beanstack-os/commands/machine/memory"
+	"beanstack/internal/beanstack-os/commands/machine/network"
 
 	"github.com/urfave/cli/v3"
 )
@@ -18,6 +19,7 @@ func Command() *cli.Command {
 			cpu.Command(),
 			memory.Command(),
 			devices.Command(),
+			network.Command(),
 		},
 	}
 }
