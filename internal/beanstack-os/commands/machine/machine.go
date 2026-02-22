@@ -2,6 +2,7 @@ package machine
 
 import (
 	"beanstack/internal/beanstack-os/commands/machine/cpu"
+	"beanstack/internal/beanstack-os/commands/machine/devices"
 	"beanstack/internal/beanstack-os/commands/machine/disk"
 	"beanstack/internal/beanstack-os/commands/machine/memory"
 
@@ -16,6 +17,7 @@ func Command() *cli.Command {
 			disk.Command(),
 			cpu.Command(),
 			memory.Command(),
+			devices.Command(),
 		},
 	}
 }
