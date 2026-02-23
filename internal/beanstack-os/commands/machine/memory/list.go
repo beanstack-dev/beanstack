@@ -8,6 +8,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 	"strings"
 
 	"github.com/dustin/go-humanize"
@@ -59,6 +60,8 @@ func findSegments(cpus []uint32) []cpuSegment {
 	if len(cpus) == 0 {
 		return nil
 	}
+
+	slices.Sort(cpus)
 
 	var segments []cpuSegment
 	currentSegment := cpuSegment{
