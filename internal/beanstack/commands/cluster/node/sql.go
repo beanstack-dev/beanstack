@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/beanstack/utils"
 	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"context"
@@ -48,7 +49,8 @@ func (s SqlCommandOutput) FormatPlain(writer io.Writer) error {
 }
 
 func (s SqlCommandOutput) FormatJson(writer io.Writer) error {
-	err := json.NewEncoder(writer).Encode(s)
+	preformatted := utils.PreformatSql(s.Columns, s.Rows)
+	err := json.NewEncoder(writer).Encode(preformatted)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
@@ -56,7 +58,8 @@ func (s SqlCommandOutput) FormatJson(writer io.Writer) error {
 }
 
 func (s SqlCommandOutput) FormatYaml(writer io.Writer) error {
-	err := yaml.NewEncoder(writer).Encode(s)
+	preformatted := utils.PreformatSql(s.Columns, s.Rows)
+	err := yaml.NewEncoder(writer).Encode(preformatted)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
