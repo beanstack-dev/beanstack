@@ -7,8 +7,8 @@ create table nodes (
     machine_id text not null unique,
     certificate_fingerprint text not null,
     address text not null unique,
-    mgmt_endpoint_port int not null,
-    health_endpoint_port int not null,
+    mgmt_port int not null,
+    health_port int not null,
 
     node_pool text not null,
     arch text not null,
