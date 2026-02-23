@@ -48,9 +48,9 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 		var state types.MicroVmState
 		switch req.GetState() {
 		case proto.MicroVmState_MicroVmStopped:
-			state = types.MicroVmStateRunning
-		case proto.MicroVmState_MicroVmRunning:
 			state = types.MicroVmStateStopped
+		case proto.MicroVmState_MicroVmRunning:
+			state = types.MicroVmStateRunning
 		default:
 			return nil, fmt.Errorf("unknown microvm state: %s", req.GetState().String())
 		}

@@ -52,9 +52,9 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 		var state types.ContainerState
 		switch req.GetState() {
 		case proto.ContainerState_ContainerStopped:
-			state = types.ContainerStateRunning
-		case proto.ContainerState_ContainerRunning:
 			state = types.ContainerStateStopped
+		case proto.ContainerState_ContainerRunning:
+			state = types.ContainerStateRunning
 		default:
 			return nil, fmt.Errorf("unknown container state: %s", req.GetState())
 		}
