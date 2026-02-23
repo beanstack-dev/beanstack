@@ -4,8 +4,8 @@ import "github.com/urfave/cli/v3"
 
 func Command() *cli.Command {
 	return &cli.Command{
-		Name:        "interfaces",
-		Aliases:     []string{"if"},
+		Name:        "interface",
+		Aliases:     []string{"interfaces", "if"},
 		Usage:       "Manage machine network interfaces",
 		Description: "Commands for managing network interfaces of Beanstack machines",
 		Commands: []*cli.Command{

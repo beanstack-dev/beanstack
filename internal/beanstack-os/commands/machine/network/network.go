@@ -9,6 +9,7 @@ import (
 func Command() *cli.Command {
 	return &cli.Command{
 		Name:        "network",
+		Aliases:     []string{"networks", "net"},
 		Usage:       "Manage machine network configurations",
 		Description: "Commands for managing network settings of Beanstack machines",
 		Commands: []*cli.Command{
