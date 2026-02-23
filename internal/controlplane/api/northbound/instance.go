@@ -175,21 +175,21 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	case *northbound.CreateInstanceRequest_ContainerDetails:
 		var terminal *bool
-		if d.ContainerDetails.Process.Terminal != nil {
+		if d.ContainerDetails.GetProcess().GetTerminal() != nil {
 			terminal = &d.ContainerDetails.Process.Terminal.Value
 		}
 
 		var noNewPrivileges *bool
-		if d.ContainerDetails.Process.NoNewPrivileges != nil {
+		if d.ContainerDetails.GetProcess().GetNoNewPrivileges() != nil {
 			noNewPrivileges = &d.ContainerDetails.Process.NoNewPrivileges.Value
 		}
 
 		var process *repositories.ContainerDetailsProcess
-		if d.ContainerDetails.Process != nil {
+		if d.ContainerDetails.GetProcess() != nil {
 			process = &repositories.ContainerDetailsProcess{
-				Args:            d.ContainerDetails.Process.Args,
-				Cwd:             d.ContainerDetails.Process.Cwd,
-				Env:             d.ContainerDetails.Process.Env,
+				Args:            d.ContainerDetails.GetProcess().GetArgs(),
+				Cwd:             d.ContainerDetails.GetProcess().GetCwd(),
+				Env:             d.ContainerDetails.GetProcess().GetEnv(),
 				Terminal:        terminal,
 				NoNewPrivileges: noNewPrivileges,
 			}
@@ -198,13 +198,13 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		var user *repositories.ContainerDetailsUser
 		if d.ContainerDetails.User != nil {
 			user = &repositories.ContainerDetailsUser{
-				Uid: d.ContainerDetails.User.Uid,
-				Gid: d.ContainerDetails.User.Gid,
+				Uid: d.ContainerDetails.GetUser().GetUid(),
+				Gid: d.ContainerDetails.GetUser().GetGid(),
 			}
 		}
 
 		details = repositories.NewContainerDetails(
-			d.ContainerDetails.Hostname,
+			d.ContainerDetails.GetHostname(),
 			process,
 			user,
 		)
@@ -218,8 +218,8 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		name,
 		repositories.InstanceStateRunning,
 		node.GetId(),
-		req.ImageInfo.Url,
-		req.ImageInfo.Digest,
+		req.GetImageInfo().GetUrl(),
+		req.GetImageInfo().GetDigest(),
 		req.GetSchedulingInfo().GetNodePool(),
 		req.GetSchedulingInfo().GetArch(),
 		req.GetSchedulingInfo().GetGroup(),
