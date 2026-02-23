@@ -46,7 +46,7 @@ func JoinCommand() *cli.Command {
 				Name:        "port",
 				Usage:       "port of the node's beanstack bootstrap endpoint",
 				Destination: &AddCommandOptions.Port,
-				Value:       8080,
+				Value:       4549,
 				OnlyOnce:    true,
 			},
 		},
