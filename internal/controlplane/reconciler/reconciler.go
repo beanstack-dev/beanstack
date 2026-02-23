@@ -225,7 +225,8 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
 
-	conn, err := grpc.NewClient(node.GetAddress(), grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
