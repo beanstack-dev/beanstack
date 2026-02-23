@@ -156,7 +156,7 @@ func (r *reconciler) ReconcileInstance(id uuid.UUID) {
 
 		if err != nil {
 			// TODO: proper error handling
-			logging.Logger.Errorf("reconciling vm %s failed: %v", id, err)
+			logging.Logger.Errorf("reconciling instance %s failed: %v", id, err)
 		}
 	}()
 }
@@ -271,7 +271,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 
 		_, err = vmClient.ReconcileVm(ctx, createVmRequest)
 		if err != nil {
-			return fmt.Errorf("calling agent: %w", err)
+			return fmt.Errorf("calling agent to reconcile vm: %w", err)
 		}
 
 	case repositories.InstanceKindMicroVM:
@@ -307,7 +307,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 
 		_, err = microVmClient.ReconcileMicroVm(ctx, createMicroVmRequest)
 		if err != nil {
-			return fmt.Errorf("calling agent: %w", err)
+			return fmt.Errorf("calling agent to reconcile micro vm: %w", err)
 		}
 
 	case repositories.InstanceKindContainer:
@@ -373,7 +373,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 
 		_, err = containerClient.ReconcileContainer(ctx, createContainerRequest)
 		if err != nil {
-			return fmt.Errorf("calling agent: %w", err)
+			return fmt.Errorf("calling agent to reconcile container: %w", err)
 		}
 
 	default:

@@ -64,7 +64,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		State: agent.VmState_VmStopped,
 	})
 	if err != nil {
-		return nil, fmt.Errorf("calling agent: %w", err)
+		return nil, fmt.Errorf("calling agent to reconcile vm: %w", err)
 	}
 
 	instance.SetReservationStatus("deprovisioned")
