@@ -18,6 +18,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	InstanceService_CreateInstance_FullMethodName    = "/northbound.InstanceService/CreateInstance"
 	InstanceService_InspectInstance_FullMethodName   = "/northbound.InstanceService/InspectInstance"
+	InstanceService_GetStatus_FullMethodName         = "/northbound.InstanceService/GetStatus"
 	InstanceService_StartInstance_FullMethodName     = "/northbound.InstanceService/StartInstance"
 	InstanceService_StopInstance_FullMethodName      = "/northbound.InstanceService/StopInstance"
 	InstanceService_ListInstances_FullMethodName     = "/northbound.InstanceService/ListInstances"
@@ -32,6 +33,7 @@ const (
 type InstanceServiceClient interface {
 	CreateInstance(ctx context.Context, in *CreateInstanceRequest, opts ...grpc.CallOption) (*CreateInstanceResponse, error)
 	InspectInstance(ctx context.Context, in *InspectInstanceRequest, opts ...grpc.CallOption) (*InspectInstanceResponse, error)
+	GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error)
 	StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error)
 	StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error)
 	ListInstances(ctx context.Context, in *ListInstanceRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListInstanceResponse], error)
@@ -62,6 +64,16 @@ func (c *instanceServiceClient) InspectInstance(ctx context.Context, in *Inspect
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(InspectInstanceResponse)
 	err := c.cc.Invoke(ctx, InstanceService_InspectInstance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *instanceServiceClient) GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetStatusResponse)
+	err := c.cc.Invoke(ctx, InstanceService_GetStatus_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +155,7 @@ func (c *instanceServiceClient) OpenSerialConsole(ctx context.Context, in *OpenS
 type InstanceServiceServer interface {
 	CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error)
 	InspectInstance(context.Context, *InspectInstanceRequest) (*InspectInstanceResponse, error)
+	GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error)
 	StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error)
 	StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error)
 	ListInstances(*ListInstanceRequest, grpc.ServerStreamingServer[ListInstanceResponse]) error
@@ -164,6 +177,9 @@ func (UnimplementedInstanceServiceServer) CreateInstance(context.Context, *Creat
 }
 func (UnimplementedInstanceServiceServer) InspectInstance(context.Context, *InspectInstanceRequest) (*InspectInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InspectInstance not implemented")
+}
+func (UnimplementedInstanceServiceServer) GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetStatus not implemented")
 }
 func (UnimplementedInstanceServiceServer) StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartInstance not implemented")
@@ -236,6 +252,24 @@ func _InstanceService_InspectInstance_Handler(srv interface{}, ctx context.Conte
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InstanceServiceServer).InspectInstance(ctx, req.(*InspectInstanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstanceService_GetStatus_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetStatusRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).GetStatus(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_GetStatus_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).GetStatus(ctx, req.(*GetStatusRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -355,6 +389,10 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "InspectInstance",
 			Handler:    _InstanceService_InspectInstance_Handler,
+		},
+		{
+			MethodName: "GetStatus",
+			Handler:    _InstanceService_GetStatus_Handler,
 		},
 		{
 			MethodName: "StartInstance",

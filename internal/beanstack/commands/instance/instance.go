@@ -10,6 +10,7 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			CreateCommand(),
 			InspectCommand(),
+			StatusCommand(),
 			ListCommand(),
 			GetCommand(),
 			ConsoleCommand(),

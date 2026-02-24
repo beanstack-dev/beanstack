@@ -477,12 +477,12 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-	InstanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(InstanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
@@ -493,7 +493,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		return nil, fmt.Errorf("getting networks: %w", err)
 	}
 
-	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(InstanceId))
+	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId))
 	if err != nil {
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
@@ -603,4 +603,31 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	return response, nil
+}
+
+func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.GetStatusRequest) (*northbound.GetStatusResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	return &northbound.GetStatusResponse{
+		CurrentState: string(instance.GetCurrentState()),
+		DesiredState: string(instance.GetDesiredState()),
+	}, nil
 }

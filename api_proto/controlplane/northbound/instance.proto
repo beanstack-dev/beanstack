@@ -12,6 +12,7 @@ import "types/container_types.proto";
 service InstanceService {
   rpc CreateInstance(CreateInstanceRequest) returns (CreateInstanceResponse);
   rpc InspectInstance(InspectInstanceRequest) returns (InspectInstanceResponse);
+  rpc GetStatus(GetStatusRequest) returns (GetStatusResponse);
   rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
   rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
   rpc ListInstances(ListInstanceRequest) returns (stream ListInstanceResponse);
@@ -75,6 +76,15 @@ message InspectInstanceResponse {
     ContainerDetails container_details = 9;
     MicroVmDetails micro_vm_details = 10;
   }
+}
+
+message GetStatusRequest {
+  string identifier = 1;
+}
+
+message GetStatusResponse {
+  string current_state = 1;
+  string desired_state = 2;
 }
 
 message StartInstanceRequest {
