@@ -3,6 +3,5 @@
  - implement container networks and volumes 
  - implement container lifecycle management
  - metadata agent ebpf stuff
- - write a cli tool (maybe sub command) for os bootstrap
  - make an option/config for the supervisor bootstrap to enforce cert validation
  - 
