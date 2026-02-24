@@ -56,9 +56,8 @@ var CreateCommandOptions struct {
 
 func CreateCommand() *cli.Command {
 	return &cli.Command{
-		Name:    "create",
-		Aliases: []string{"new"},
-		Usage:   "create a new network",
+		Name:  "create",
+		Usage: "create a new network",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "id",
