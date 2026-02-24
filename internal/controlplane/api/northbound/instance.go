@@ -3,6 +3,7 @@ package northbound
 import (
 	agent "beanstack/api/agent/management"
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
@@ -464,4 +465,142 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	r.ReconcileInstance(instance.GetId())
 
 	return &northbound.StartInstanceResponse{}, nil
+}
+
+func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northbound.InspectInstanceRequest) (*northbound.InspectInstanceResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	InstanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(InstanceId)
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	instanceNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIds(instance.GetNetworkOrder()))
+	if err != nil {
+		return nil, fmt.Errorf("getting networks: %w", err)
+	}
+
+	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(InstanceId))
+	if err != nil {
+		return nil, fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	var networkInfos []*northbound.NetworkInfo
+
+	for _, instanceNetwork := range instanceNetworks {
+		var networkAdapter *repositories.NetworkAdapter
+		for _, adapter := range networkAdapters {
+			if adapter.GetNetworkId().String() == instanceNetwork.GetId().String() {
+				networkAdapter = adapter
+				break
+			}
+		}
+
+		if networkAdapter == nil {
+			return nil, fmt.Errorf("network adapter not found for network %s", instanceNetwork.GetId().String())
+		}
+
+		networkInfos = append(networkInfos, &northbound.NetworkInfo{
+			NetworkIdentifier: instanceNetwork.GetId().String(),
+			MacAddress:        networkAdapter.GetMacAddress(),
+		})
+	}
+
+	response := &northbound.InspectInstanceResponse{
+		Id: instance.GetId().String(),
+		ImageInfo: &types.ImageInfo{
+			Url:    instance.GetImageUrl(),
+			Digest: instance.GetImageHash(),
+		},
+		MachineSpec: &types.MachineSpec{
+			CpuCores:  instance.GetCpuCount(),
+			RamBytes:  instance.GetRamBytes(),
+			DiskBytes: instance.GetDiskBytes(),
+		},
+		ReadonlyDisk: instance.GetReadonlyDisk(),
+		SchedulingInfo: &types.SchedulingInfo{
+			Group:    instance.GetSchedulingGroup(),
+			NodePool: instance.GetNodePool(),
+			Arch:     instance.GetArch(),
+		},
+		Networks: networkInfos,
+		Name:     instance.GetName(),
+	}
+
+	switch d := instance.GetDetails().(type) {
+	case *repositories.VmDetails:
+		response.Details = &northbound.InspectInstanceResponse_VmDetails{
+			VmDetails: &northbound.VmDetails{
+				CloudInit: &types.CloudInitData{
+					Vendor:  d.CloudInitVendorData,
+					Meta:    d.CloudInitMetaData,
+					User:    d.CloudInitUserData,
+					Network: d.CloudInitNetworkConfig,
+				},
+			},
+		}
+
+	case *repositories.MicoVmDetails:
+		response.Details = &northbound.InspectInstanceResponse_MicroVmDetails{
+			MicroVmDetails: &northbound.MicroVmDetails{
+				Kernel: d.Kernel,
+			},
+		}
+
+	case *repositories.ContainerDetails:
+		var process *types.ContainerProcess
+		if d.Process != nil {
+			var terminal *types.NullableBool
+			if d.Process.Terminal != nil {
+				terminal = &types.NullableBool{Value: *d.Process.Terminal}
+			}
+
+			var noNewPrivileges *types.NullableBool
+			if d.Process.NoNewPrivileges != nil {
+				noNewPrivileges = &types.NullableBool{Value: *d.Process.NoNewPrivileges}
+			}
+
+			process = &types.ContainerProcess{
+				Args:            d.Process.Args,
+				Cwd:             d.Process.Cwd,
+				Env:             d.Process.Env,
+				Terminal:        terminal,
+				NoNewPrivileges: noNewPrivileges,
+			}
+		}
+
+		var user *types.ContainerUser
+		if d.User != nil {
+			user = &types.ContainerUser{
+				Uid: d.User.Uid,
+				Gid: d.User.Gid,
+			}
+		}
+
+		response.Details = &northbound.InspectInstanceResponse_ContainerDetails{
+			ContainerDetails: &northbound.ContainerDetails{
+				Process:  process,
+				User:     user,
+				Hostname: d.Hostname,
+			},
+		}
+
+	default:
+		return nil, fmt.Errorf("unsupported instance details type: %T", d)
+	}
+
+	return response, nil
 }
