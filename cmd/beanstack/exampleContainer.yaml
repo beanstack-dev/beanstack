@@ -1,5 +1,5 @@
-id: "11e1af3e-0a48-4d48-8687-028357cb7c66"
-name: "example-container-66"
+id: "11e1af3e-0a48-4d48-8687-028357cb7c65"
+name: "example-container-65"
 kind: "container"
 
 resources:
@@ -10,12 +10,10 @@ scheduling:
   arch: "x86_64"
 
 image:
-  url: "alpine"
+  url: "nginx"
 
 networks:
   - id: "02965801-f548-40dd-b1f6-393f34b73eef"
 
 container:
   process:
-    args: ["/bin/sh", "-i"]
-    terminal: true
