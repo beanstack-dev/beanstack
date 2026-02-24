@@ -12,7 +12,6 @@ func Command() *cli.Command {
 			InspectCommand(),
 			StatusCommand(),
 			ListCommand(),
-			GetCommand(),
 			ConsoleCommand(),
 			StopCommand(),
 			StartCommand(),

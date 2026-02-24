@@ -117,9 +117,9 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Instances = append(listOutput.Instances, &ListCommandOutputItem{
-			Id:   resp.BaseInfo.InstanceId,
-			Name: resp.BaseInfo.Name,
-			Kind: resp.BaseInfo.Kind,
+			Id:   resp.InstanceId,
+			Name: resp.Name,
+			Kind: resp.Kind,
 		})
 	}
 

@@ -22,7 +22,6 @@ const (
 	InstanceService_StartInstance_FullMethodName     = "/northbound.InstanceService/StartInstance"
 	InstanceService_StopInstance_FullMethodName      = "/northbound.InstanceService/StopInstance"
 	InstanceService_ListInstances_FullMethodName     = "/northbound.InstanceService/ListInstances"
-	InstanceService_GetInstance_FullMethodName       = "/northbound.InstanceService/GetInstance"
 	InstanceService_DeleteInstance_FullMethodName    = "/northbound.InstanceService/DeleteInstance"
 	InstanceService_OpenSerialConsole_FullMethodName = "/northbound.InstanceService/OpenSerialConsole"
 )
@@ -37,7 +36,6 @@ type InstanceServiceClient interface {
 	StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error)
 	StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error)
 	ListInstances(ctx context.Context, in *ListInstanceRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListInstanceResponse], error)
-	GetInstance(ctx context.Context, in *GetInstanceRequest, opts ...grpc.CallOption) (*GetInstanceResponse, error)
 	DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenSerialConsoleRequest, opts ...grpc.CallOption) (*OpenSerialConsoleResponse, error)
 }
@@ -119,16 +117,6 @@ func (c *instanceServiceClient) ListInstances(ctx context.Context, in *ListInsta
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type InstanceService_ListInstancesClient = grpc.ServerStreamingClient[ListInstanceResponse]
 
-func (c *instanceServiceClient) GetInstance(ctx context.Context, in *GetInstanceRequest, opts ...grpc.CallOption) (*GetInstanceResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(GetInstanceResponse)
-	err := c.cc.Invoke(ctx, InstanceService_GetInstance_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *instanceServiceClient) DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteInstanceResponse)
@@ -159,7 +147,6 @@ type InstanceServiceServer interface {
 	StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error)
 	StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error)
 	ListInstances(*ListInstanceRequest, grpc.ServerStreamingServer[ListInstanceResponse]) error
-	GetInstance(context.Context, *GetInstanceRequest) (*GetInstanceResponse, error)
 	DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error)
 	OpenSerialConsole(context.Context, *OpenSerialConsoleRequest) (*OpenSerialConsoleResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
@@ -189,9 +176,6 @@ func (UnimplementedInstanceServiceServer) StopInstance(context.Context, *StopIns
 }
 func (UnimplementedInstanceServiceServer) ListInstances(*ListInstanceRequest, grpc.ServerStreamingServer[ListInstanceResponse]) error {
 	return status.Error(codes.Unimplemented, "method ListInstances not implemented")
-}
-func (UnimplementedInstanceServiceServer) GetInstance(context.Context, *GetInstanceRequest) (*GetInstanceResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method GetInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteInstance not implemented")
@@ -321,24 +305,6 @@ func _InstanceService_ListInstances_Handler(srv interface{}, stream grpc.ServerS
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type InstanceService_ListInstancesServer = grpc.ServerStreamingServer[ListInstanceResponse]
 
-func _InstanceService_GetInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(GetInstanceRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(InstanceServiceServer).GetInstance(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: InstanceService_GetInstance_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).GetInstance(ctx, req.(*GetInstanceRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _InstanceService_DeleteInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteInstanceRequest)
 	if err := dec(in); err != nil {
@@ -401,10 +367,6 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StopInstance",
 			Handler:    _InstanceService_StopInstance_Handler,
-		},
-		{
-			MethodName: "GetInstance",
-			Handler:    _InstanceService_GetInstance_Handler,
 		},
 		{
 			MethodName: "DeleteInstance",

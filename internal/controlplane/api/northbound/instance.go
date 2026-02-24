@@ -271,11 +271,9 @@ func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest,
 
 	for _, instance := range instances {
 		err = stream.Send(&northbound.ListInstanceResponse{
-			BaseInfo: &northbound.InstanceBaseInfo{
-				InstanceId: instance.GetId().String(),
-				Name:       instance.GetName(),
-				Kind:       string(instance.GetKind()),
-			},
+			InstanceId: instance.GetId().String(),
+			Name:       instance.GetName(),
+			Kind:       string(instance.GetKind()),
 		})
 		if err != nil {
 			return fmt.Errorf("sending instance: %w", err)
@@ -283,36 +281,6 @@ func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest,
 	}
 
 	return nil
-}
-
-func (s *InstanceServiceServer) GetInstance(ctx context.Context, req *northbound.GetInstanceRequest) (*northbound.GetInstanceResponse, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-	InstanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
-	if err != nil {
-		return nil, fmt.Errorf("getting instance id: %w", err)
-	}
-
-	instanceFilter := repositories.NewInstanceFilter().WithId(InstanceId)
-	instance, err := dbContext.Instances().First(ctx, instanceFilter)
-	if err != nil {
-		return nil, fmt.Errorf("getting instance: %w", err)
-	}
-
-	return &northbound.GetInstanceResponse{
-		BaseInfo: &northbound.InstanceBaseInfo{
-			InstanceId: instance.GetId().String(),
-			Name:       instance.GetName(),
-			Kind:       string(instance.GetKind()),
-		},
-	}, nil
 }
 
 func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *northbound.OpenSerialConsoleRequest) (*northbound.OpenSerialConsoleResponse, error) {

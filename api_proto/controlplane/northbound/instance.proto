@@ -16,7 +16,6 @@ service InstanceService {
   rpc StartInstance(StartInstanceRequest) returns (StartInstanceResponse);
   rpc StopInstance(StopInstanceRequest) returns (StopInstanceResponse);
   rpc ListInstances(ListInstanceRequest) returns (stream ListInstanceResponse);
-  rpc GetInstance(GetInstanceRequest) returns (GetInstanceResponse);
   rpc DeleteInstance(DeleteInstanceRequest) returns (DeleteInstanceResponse);
   rpc OpenSerialConsole(OpenSerialConsoleRequest) returns (OpenSerialConsoleResponse);
 }
@@ -107,21 +106,9 @@ message ListInstanceRequest {
 }
 
 message ListInstanceResponse {
-  InstanceBaseInfo baseInfo = 1;
-}
-
-message InstanceBaseInfo {
   string instance_id = 1;
   string name = 2;
   string kind = 3;
-}
-
-message GetInstanceRequest {
-  string identifier = 1;
-}
-
-message GetInstanceResponse {
-  InstanceBaseInfo baseInfo = 1;
 }
 
 message DeleteInstanceRequest {
