@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	client2 "provider/internal/client"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -64,7 +65,7 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 		return
 	}
 
-	client, err := NewBeanstackClient(cfg.Endpoint.ValueString())
+	client, err := client2.NewBeanstackClient(cfg.Endpoint.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Unable to create Beanstack client",
