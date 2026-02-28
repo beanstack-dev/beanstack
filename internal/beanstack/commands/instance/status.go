@@ -96,8 +96,8 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	o := StatusOutput{
-		CurrentState: response.CurrentState,
-		DesiredState: response.DesiredState,
+		CurrentState: response.Status.CurrentState,
+		DesiredState: response.Status.DesiredState,
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)

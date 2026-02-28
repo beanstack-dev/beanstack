@@ -77,6 +77,7 @@ message InspectInstanceResponse {
     ContainerDetails container_details = 9;
     MicroVmDetails micro_vm_details = 10;
   }
+  InstanceStatus status = 11;
 }
 
 message GetStatusRequest {
@@ -84,6 +85,10 @@ message GetStatusRequest {
 }
 
 message GetStatusResponse {
+  InstanceStatus status = 1;
+}
+
+message InstanceStatus {
   string current_state = 1;
   string desired_state = 2;
 }

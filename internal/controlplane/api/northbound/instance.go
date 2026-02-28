@@ -512,6 +512,10 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		},
 		Networks: networkInfos,
 		Name:     instance.GetName(),
+		Status: &northbound.InstanceStatus{
+			CurrentState: string(instance.GetCurrentState()),
+			DesiredState: string(instance.GetDesiredState()),
+		},
 	}
 
 	switch d := instance.GetDetails().(type) {
@@ -601,7 +605,9 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 	}
 
 	return &northbound.GetStatusResponse{
-		CurrentState: string(instance.GetCurrentState()),
-		DesiredState: string(instance.GetDesiredState()),
+		Status: &northbound.InstanceStatus{
+			CurrentState: string(instance.GetCurrentState()),
+			DesiredState: string(instance.GetDesiredState()),
+		},
 	}, nil
 }
