@@ -3,6 +3,7 @@ package main
 import (
 	"context"
 	client2 "provider/internal/client"
+	"provider/internal/resources"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
@@ -78,10 +79,12 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 	resp.DataSourceData = client
 }
 
-func (p *BeanstackProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
+func (p *BeanstackProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{}
 }
 
-func (p *BeanstackProvider) Resources(ctx context.Context) []func() resource.Resource {
-	return []func() resource.Resource{}
+func (p *BeanstackProvider) Resources(_ context.Context) []func() resource.Resource {
+	return []func() resource.Resource{
+		resources.NewNetworkResource,
+	}
 }
