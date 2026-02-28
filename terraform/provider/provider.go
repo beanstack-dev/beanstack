@@ -7,6 +7,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
 var (
@@ -19,9 +20,13 @@ func New() provider.Provider {
 
 type BeanstackProvider struct{}
 
+type BeanstackProviderModel struct {
+	Endpoint types.String `tfsdk:"endpoint"`
+}
+
 func (p *BeanstackProvider) Metadata(
-	ctx context.Context,
-	req provider.MetadataRequest,
+	_ context.Context,
+	_ provider.MetadataRequest,
 	resp *provider.MetadataResponse,
 ) {
 	resp.TypeName = "beanstack"
@@ -37,23 +42,45 @@ func (p *BeanstackProvider) Schema(
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				Required:    true,
-				Description: "Beanstack control plane API endpoint.",
+				Description: "Beanstack control plane gRPC endpoint.",
 			},
 		},
 	}
 }
 
-func (p *BeanstackProvider) Configure(ctx context.Context, request provider.ConfigureRequest, response *provider.ConfigureResponse) {
-	//TODO implement me
-	panic("implement me")
+func (p *BeanstackProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
+	var cfg BeanstackProviderModel
+	diags := req.Config.Get(ctx, &cfg)
+	if diags.HasError() {
+		resp.Diagnostics.Append(diags...)
+		return
+	}
+
+	if cfg.Endpoint.IsUnknown() || cfg.Endpoint.IsNull() {
+		resp.Diagnostics.AddError(
+			"Missing Beanstack Endpoint",
+			"The provider requires a valid gRPC endpoint.",
+		)
+		return
+	}
+
+	client, err := NewBeanstackClient(cfg.Endpoint.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError(
+			"Unable to create Beanstack client",
+			err.Error(),
+		)
+		return
+	}
+
+	resp.ResourceData = client
+	resp.DataSourceData = client
 }
 
 func (p *BeanstackProvider) DataSources(ctx context.Context) []func() datasource.DataSource {
-	//TODO implement me
-	panic("implement me")
+	return []func() datasource.DataSource{}
 }
 
 func (p *BeanstackProvider) Resources(ctx context.Context) []func() resource.Resource {
-	//TODO implement me
-	panic("implement me")
+	return []func() resource.Resource{}
 }
