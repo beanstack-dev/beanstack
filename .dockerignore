@@ -7,3 +7,4 @@ runtime
 storage
 containers
 /mkosi
+terraform/provider/build

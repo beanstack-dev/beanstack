@@ -121,3 +121,6 @@ beanstack.db-journal
 /mkosi/mkosi.tools
 /mkosi/mkosi.tools.manifest
 /mkosi/mkosi.cache
+
+terraform/provider/build
+terraform/provider/test/terraform.tfstate

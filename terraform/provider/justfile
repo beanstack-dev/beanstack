@@ -1,0 +1,7 @@
+#!/usr/bin/env just --justfile
+
+PROVIDER_NAME := "terraform-provider-beanstack"
+
+build-tf:
+    go build -o build/{{PROVIDER_NAME}}
+
