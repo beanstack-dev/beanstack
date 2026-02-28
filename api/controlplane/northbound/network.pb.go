@@ -219,7 +219,7 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\x04name\x18\x02 \x01(\tR\x04name2\xbb\x01\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12S\n" +
-	"\fListNetworks\x12\x1f.northbound.ListNetworksRequest\x1a .northbound.ListNetworksResponse0\x01B'Z%beanstack/api/controlplane/northboundb\x06proto3"
+	"\fListNetworks\x12\x1f.northbound.ListNetworksRequest\x1a .northbound.ListNetworksResponse0\x01B7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
 
 var (
 	file_controlplane_northbound_network_proto_rawDescOnce sync.Once

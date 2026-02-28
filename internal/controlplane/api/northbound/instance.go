@@ -131,7 +131,12 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 	for _, networkInfo := range req.GetNetworks() {
-		networkId, err := identifierCache.NetworkId(ctx, networkInfo.NetworkIdentifier)
+		networkIdentifier := networkInfo.GetId()
+		if networkIdentifier == "" {
+			networkIdentifier = networkInfo.GetName()
+		}
+
+		networkId, err := identifierCache.NetworkId(ctx, networkIdentifier)
 		if err != nil {
 			return fmt.Errorf("getting network id: %w", err)
 		}
@@ -482,8 +487,9 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		}
 
 		networkInfos = append(networkInfos, &northbound.NetworkInfo{
-			NetworkIdentifier: instanceNetwork.GetId().String(),
-			MacAddress:        networkAdapter.GetMacAddress(),
+			Id:         instanceNetwork.GetId().String(),
+			Name:       instanceNetwork.GetName(),
+			MacAddress: networkAdapter.GetMacAddress(),
 		})
 	}
 

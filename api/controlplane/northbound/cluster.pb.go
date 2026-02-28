@@ -725,7 +725,7 @@ const file_controlplane_northbound_cluster_proto_rawDesc = "" +
 	"\rListNodePools\x12 .northbound.ListNodePoolsRequest\x1a!.northbound.ListNodePoolsResponse0\x01\x12Z\n" +
 	"\x0fNodeHealthCheck\x12\".northbound.NodeHealthCheckRequest\x1a#.northbound.NodeHealthCheckResponse\x12B\n" +
 	"\aNodeSql\x12\x1a.northbound.NodeSqlRequest\x1a\x1b.northbound.NodeSqlResponse\x12Z\n" +
-	"\x0fControlPlaneSql\x12\".northbound.ControlPlaneSqlRequest\x1a#.northbound.ControlPlaneSqlResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
+	"\x0fControlPlaneSql\x12\".northbound.ControlPlaneSqlRequest\x1a#.northbound.ControlPlaneSqlResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
 
 var (
 	file_controlplane_northbound_cluster_proto_rawDescOnce sync.Once

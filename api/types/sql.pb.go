@@ -301,7 +301,7 @@ const file_types_sql_proto_rawDesc = "" +
 	"\x06SqlRow\x12\x10\n" +
 	"\x03row\x18\x02 \x03(\tR\x03row\"*\n" +
 	"\x0eSqlResultError\x12\x18\n" +
-	"\amessage\x18\x01 \x01(\tR\amessageB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\amessage\x18\x01 \x01(\tR\amessageB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_sql_proto_rawDescOnce sync.Once

@@ -87,7 +87,7 @@ const file_types_machinespec_proto_rawDesc = "" +
 	"\tcpu_cores\x18\x01 \x01(\rR\bcpuCores\x12\x1b\n" +
 	"\tram_bytes\x18\x02 \x01(\x04R\bramBytes\x12\x1d\n" +
 	"\n" +
-	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytesB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"disk_bytes\x18\x03 \x01(\x04R\tdiskBytesB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_machinespec_proto_rawDescOnce sync.Once

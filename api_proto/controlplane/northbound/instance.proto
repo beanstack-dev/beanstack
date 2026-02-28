@@ -51,8 +51,9 @@ message ContainerDetails {
 }
 
 message NetworkInfo {
-  string network_identifier = 1;
-  string mac_address = 2;
+  string id = 1;
+  string name = 2;
+  string mac_address = 3;
 }
 
 message CreateInstanceResponse {

@@ -78,7 +78,7 @@ const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\rVmNetworkInfo\x12\x10\n" +
 	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddressB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"macAddressB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_vmNetworkInfo_proto_rawDescOnce sync.Once

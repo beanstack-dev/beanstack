@@ -210,7 +210,7 @@ const file_types_container_types_proto_rawDesc = "" +
 	"\x05value\x18\x01 \x01(\bR\x05value\"3\n" +
 	"\rContainerUser\x12\x10\n" +
 	"\x03uid\x18\x01 \x01(\rR\x03uid\x12\x10\n" +
-	"\x03gid\x18\x02 \x01(\rR\x03gidB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\x03gid\x18\x02 \x01(\rR\x03gidB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_container_types_proto_rawDescOnce sync.Once

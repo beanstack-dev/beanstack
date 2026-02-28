@@ -77,7 +77,7 @@ const file_types_imageinfo_proto_rawDesc = "" +
 	"\x15types/imageinfo.proto\"5\n" +
 	"\tImageInfo\x12\x10\n" +
 	"\x03url\x18\x01 \x01(\tR\x03url\x12\x16\n" +
-	"\x06digest\x18\x02 \x01(\tR\x06digestB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\x06digest\x18\x02 \x01(\tR\x06digestB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_imageinfo_proto_rawDescOnce sync.Once

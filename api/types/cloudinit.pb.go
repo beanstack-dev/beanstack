@@ -95,7 +95,7 @@ const file_types_cloudinit_proto_rawDesc = "" +
 	"\x06vendor\x18\x01 \x01(\tR\x06vendor\x12\x12\n" +
 	"\x04meta\x18\x02 \x01(\tR\x04meta\x12\x12\n" +
 	"\x04user\x18\x03 \x01(\tR\x04user\x12\x18\n" +
-	"\anetwork\x18\x04 \x01(\tR\anetworkB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\anetwork\x18\x04 \x01(\tR\anetworkB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_cloudinit_proto_rawDescOnce sync.Once

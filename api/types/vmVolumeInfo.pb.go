@@ -95,7 +95,7 @@ const file_types_vmVolumeInfo_proto_rawDesc = "" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x16\n" +
 	"\x06serial\x18\x02 \x01(\tR\x06serial\x12\x12\n" +
 	"\x04pool\x18\x03 \x01(\tR\x04pool\x12\x12\n" +
-	"\x04name\x18\x04 \x01(\tR\x04nameB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\x04name\x18\x04 \x01(\tR\x04nameB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_vmVolumeInfo_proto_rawDescOnce sync.Once

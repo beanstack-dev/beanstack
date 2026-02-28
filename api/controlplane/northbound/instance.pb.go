@@ -322,11 +322,12 @@ func (x *ContainerDetails) GetHostname() string {
 }
 
 type NetworkInfo struct {
-	state             protoimpl.MessageState `protogen:"open.v1"`
-	NetworkIdentifier string                 `protobuf:"bytes,1,opt,name=network_identifier,json=networkIdentifier,proto3" json:"network_identifier,omitempty"`
-	MacAddress        string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
-	unknownFields     protoimpl.UnknownFields
-	sizeCache         protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	MacAddress    string                 `protobuf:"bytes,3,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *NetworkInfo) Reset() {
@@ -359,9 +360,16 @@ func (*NetworkInfo) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_instance_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *NetworkInfo) GetNetworkIdentifier() string {
+func (x *NetworkInfo) GetId() string {
 	if x != nil {
-		return x.NetworkIdentifier
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NetworkInfo) GetName() string {
+	if x != nil {
+		return x.Name
 	}
 	return ""
 }
@@ -1168,10 +1176,11 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\bhostname\x18\x03 \x01(\tR\bhostnameB\n" +
 	"\n" +
 	"\b_processB\a\n" +
-	"\x05_user\"]\n" +
-	"\vNetworkInfo\x12-\n" +
-	"\x12network_identifier\x18\x01 \x01(\tR\x11networkIdentifier\x12\x1f\n" +
-	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"\x05_user\"R\n" +
+	"\vNetworkInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
+	"\vmac_address\x18\x03 \x01(\tR\n" +
 	"macAddress\"(\n" +
 	"\x16CreateInstanceResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"8\n" +
@@ -1236,7 +1245,7 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\fStopInstance\x12\x1f.northbound.StopInstanceRequest\x1a .northbound.StopInstanceResponse\x12T\n" +
 	"\rListInstances\x12\x1f.northbound.ListInstanceRequest\x1a .northbound.ListInstanceResponse0\x01\x12W\n" +
 	"\x0eDeleteInstance\x12!.northbound.DeleteInstanceRequest\x1a\".northbound.DeleteInstanceResponse\x12`\n" +
-	"\x11OpenSerialConsole\x12$.northbound.OpenSerialConsoleRequest\x1a%.northbound.OpenSerialConsoleResponseB'Z%beanstack/api/controlplane/northboundb\x06proto3"
+	"\x11OpenSerialConsole\x12$.northbound.OpenSerialConsoleRequest\x1a%.northbound.OpenSerialConsoleResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
 
 var (
 	file_controlplane_northbound_instance_proto_rawDescOnce sync.Once

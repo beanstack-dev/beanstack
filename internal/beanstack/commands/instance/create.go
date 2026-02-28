@@ -237,8 +237,8 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	var networks []*northbound.NetworkInfo
 	for _, n := range spec.Networks {
 		networks = append(networks, &northbound.NetworkInfo{
-			NetworkIdentifier: n.Id,
-			MacAddress:        macAddress.String(),
+			Id:         n.Id,
+			MacAddress: macAddress.String(),
 		})
 	}
 

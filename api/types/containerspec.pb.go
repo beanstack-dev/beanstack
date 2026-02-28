@@ -87,7 +87,7 @@ const file_types_containerspec_proto_rawDesc = "" +
 	"\fcpu_quota_us\x18\x01 \x01(\rR\n" +
 	"cpuQuotaUs\x12\"\n" +
 	"\rcpu_period_us\x18\x02 \x01(\rR\vcpuPeriodUs\x12,\n" +
-	"\x12memory_limit_bytes\x18\x03 \x01(\x04R\x10memoryLimitBytesB\x15Z\x13beanstack/api/typesb\x06proto3"
+	"\x12memory_limit_bytes\x18\x03 \x01(\x04R\x10memoryLimitBytesB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_containerspec_proto_rawDescOnce sync.Once
