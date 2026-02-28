@@ -7,22 +7,22 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-type BeanstackClient struct {
+type Client struct {
 	Conn *grpc.ClientConn
 }
 
-func NewBeanstackClient(endpoint string) (*BeanstackClient, error) {
+func NewBeanstackClient(endpoint string) (*Client, error) {
 	conn, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return &BeanstackClient{
+	return &Client{
 		Conn: conn,
 	}, nil
 }
 
-func (b *BeanstackClient) Close() error {
+func (b *Client) Close() error {
 	err := b.Conn.Close()
 	if err != nil {
 		return fmt.Errorf("closing grpc client: %w", err)
