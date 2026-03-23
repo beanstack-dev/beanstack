@@ -459,14 +459,14 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 		return d, nil
 	}
 
-	d, err := driver.New(driver.Options{
-		SystemId:         instanceId,
-		StorageDirectory: m.getStorageDirectory(instanceId),
-		RuntimeDirectory: m.getRuntimeDirectory(instanceId),
-		QemuPath:         m.qemuPath,
-		Logger:           &logger{},
-		PidFdWaiter:      m.pidfdWaiter,
-	})
+	d, err := driver.New(
+		driver.WithSystemId(instanceId),
+		driver.WithStorageDirectory(m.getStorageDirectory(instanceId)),
+		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceId)),
+		driver.WithQemuPath(m.qemuPath),
+		driver.WithLogger(&logger{}),
+		driver.WithSystemdStrategy("beanstack-qemu-", m.sdWaiter),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("creating driver: %w", err)
 	}

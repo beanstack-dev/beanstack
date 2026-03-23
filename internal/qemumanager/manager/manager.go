@@ -8,7 +8,7 @@ import (
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
-	"github.com/gwenya/qemu-driver/pidfd"
+	"github.com/gwenya/qemu-driver/systemd"
 )
 
 type Manager interface {
@@ -17,8 +17,8 @@ type Manager interface {
 }
 
 type manager struct {
-	drivers     map[uuid.UUID]driver.Driver
-	pidfdWaiter pidfd.Waiter
+	drivers  map[uuid.UUID]driver.Driver
+	sdWaiter systemd.Waiter
 
 	activeReconciliations map[uuid.UUID]*reconciliation
 	queuedReconciliations map[uuid.UUID]ReconcileInstanceRequest
@@ -37,9 +37,9 @@ type manager struct {
 var Instance Manager
 
 func Init(config config.Config) {
-	waiter, err := pidfd.NewWaiter()
+	waiter, err := systemd.NewWaiter("beanstack-qemu-")
 	if err != nil {
-		panic(fmt.Errorf("failed to create pidfd waiter: %w", err))
+		panic(fmt.Errorf("failed to create systemd waiter: %w", err))
 	}
 
 	Instance = &manager{
@@ -53,6 +53,6 @@ func Init(config config.Config) {
 		drivers:                      make(map[uuid.UUID]driver.Driver),
 		activeReconciliations:        make(map[uuid.UUID]*reconciliation),
 		queuedReconciliations:        make(map[uuid.UUID]ReconcileInstanceRequest),
-		pidfdWaiter:                  waiter,
+		sdWaiter:                     waiter,
 	}
 }
