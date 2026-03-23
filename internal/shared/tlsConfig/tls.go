@@ -11,6 +11,7 @@ import (
 	"fmt"
 	"os"
 	"sync"
+	"time"
 )
 
 type Provider interface {
@@ -159,6 +160,8 @@ func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *s
 		}
 	}
 
+	now := time.Now()
+
 	current := leaf
 	for _, next := range certs[1:] {
 		// TODO: the comment for this function advises to use Verify instead, but that is not suitable for our purpose
@@ -166,6 +169,10 @@ func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *s
 		err := current.CheckSignatureFrom(next)
 		if err != nil {
 			return err
+		}
+
+		if now.Before(current.NotBefore) || now.After(current.NotAfter) {
+			return fmt.Errorf("certificate is not valid yet or has expired")
 		}
 
 		current = next
