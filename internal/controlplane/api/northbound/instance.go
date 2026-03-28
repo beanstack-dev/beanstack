@@ -12,12 +12,15 @@ import (
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/status"
 )
 
 type InstanceServiceServer struct {
@@ -630,7 +633,9 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
-	if err != nil {
+	if errors.Is(err, repositories.ErrInstanceNotFound) {
+		return nil, status.Error(codes.NotFound, "instance not found")
+	} else if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
