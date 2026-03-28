@@ -20,7 +20,6 @@ import (
 
 type StatusOutput struct {
 	CurrentState string `json:"currentState" yaml:"currentState"`
-	DesiredState string `json:"desiredState" yaml:"desiredState"`
 }
 
 func (s StatusOutput) FormatPlain(writer io.Writer) error {
@@ -28,8 +27,8 @@ func (s StatusOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"CURRENT STATE", "DESIRED STATE"})
-	tw.AppendRow(table.Row{s.CurrentState, s.DesiredState})
+	tw.AppendHeader(table.Row{"CURRENT STATE"})
+	tw.AppendRow(table.Row{s.CurrentState})
 
 	tw.Render()
 	return nil
@@ -97,7 +96,6 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 
 	o := StatusOutput{
 		CurrentState: response.Status.CurrentState,
-		DesiredState: response.Status.DesiredState,
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)

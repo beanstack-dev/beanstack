@@ -27,7 +27,8 @@ const (
 )
 
 type Reconciler interface {
-	ReconcileInstance(id uuid.UUID)
+	CreateInstance(id uuid.UUID, startImmediately bool)
+	ModifyInstance(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 }
 
@@ -105,36 +106,38 @@ func (r *reconciler) runPickupMissedReconciliationLoop(ctx context.Context) {
 }
 
 func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
-	dbContext, err := r.dbFactory.NewContext(ctx)
-	if err != nil {
-		return fmt.Errorf("creating db context: %w", err)
-	}
+	// TODO
 
-	missedReconciliations, err := dbContext.InstanceReconciliationStates().ListMissedReconciliations(ctx)
-	if err != nil {
-		return fmt.Errorf("getting missed reconciliations: %w", err)
-	}
-
-	for _, missedReconciliation := range missedReconciliations {
-		// if context is done, we break
-		if ctx.Err() != nil {
-			return nil
-		}
-
-		instanceId := missedReconciliation.GetInstanceId()
-		go func() {
-			err := r.reconcileInstance(ctx, instanceId)
-			if err != nil {
-				// TODO: proper error handling
-				logging.Logger.Errorf("reconciling vm %s failed: %v", instanceId, err)
-			}
-		}()
-	}
+	//dbContext, err := r.dbFactory.NewContext(ctx)
+	//if err != nil {
+	//	return fmt.Errorf("creating db context: %w", err)
+	//}
+	//
+	//missedReconciliations, err := dbContext.InstanceReconciliationStates().ListMissedReconciliations(ctx)
+	//if err != nil {
+	//	return fmt.Errorf("getting missed reconciliations: %w", err)
+	//}
+	//
+	//for _, missedReconciliation := range missedReconciliations {
+	//	// if context is done, we break
+	//	if ctx.Err() != nil {
+	//		return nil
+	//	}
+	//
+	//	instanceId := missedReconciliation.GetInstanceId()
+	//	go func() {
+	//		err := r.reconcileInstance(ctx, instanceId)
+	//		if err != nil {
+	//			// TODO: proper error handling
+	//			logging.Logger.Errorf("reconciling vm %s failed: %v", instanceId, err)
+	//		}
+	//	}()
+	//}
 
 	return nil
 }
 
-func (r *reconciler) ReconcileInstance(id uuid.UUID) {
+func (r *reconciler) CreateInstance(id uuid.UUID, startImmediately bool) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
@@ -145,10 +148,10 @@ func (r *reconciler) ReconcileInstance(id uuid.UUID) {
 
 		switch mode {
 		case ModeLeader:
-			err = r.reconcileInstance(context.TODO(), id)
+			err = r.createInstance(context.TODO(), id, startImmediately)
 
 		case ModeReplica:
-			err = r.forwardReconcileCallToLeader(id)
+			err = r.forwardCreateCallToLeader(id, startImmediately)
 
 		default:
 			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
@@ -156,12 +159,39 @@ func (r *reconciler) ReconcileInstance(id uuid.UUID) {
 
 		if err != nil {
 			// TODO: proper error handling
-			logging.Logger.Errorf("reconciling instance %s failed: %v", id, err)
+			logging.Logger.Errorf("creating instance %s failed: %v", id, err)
 		}
 	}()
 }
 
-func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error {
+func (r *reconciler) ModifyInstance(id uuid.UUID) {
+	r.mu.Lock()
+	mode := r.mode
+	r.mu.Unlock()
+
+	go func() {
+
+		var err error
+
+		switch mode {
+		case ModeLeader:
+			err = r.modifyInstance(context.TODO(), id)
+
+		case ModeReplica:
+			err = r.forwardModifyCallToLeader(id)
+
+		default:
+			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
+		}
+
+		if err != nil {
+			// TODO: proper error handling
+			logging.Logger.Errorf("modifying instance %s failed: %v", id, err)
+		}
+	}()
+}
+
+func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImmediately bool) error {
 	err := r.instanceLocks.TryLock(id)
 	if err != nil { // an error here means that we did not get the lock
 		// for now we just log and return, later we could queue a pending reconciliation for the instance
@@ -237,19 +267,8 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		vmClient := agent.NewVmServiceClient(conn)
 		vmDetails := instance.GetDetails().(*repositories.VmDetails)
 
-		var desiredState agent.VmState
-		switch instance.GetDesiredState() {
-		case repositories.InstanceStateStopped:
-			desiredState = agent.VmState_VmStopped
-		case repositories.InstanceStateRunning:
-			desiredState = agent.VmState_VmRunning
-		default:
-			return fmt.Errorf("unsupported instance state: %v", instance.GetDesiredState())
-		}
-
-		createVmRequest := &agent.ReconcileVmRequest{
-			State: desiredState,
-			VmId:  instance.GetId().String(),
+		_, err = vmClient.CreateVm(ctx, &agent.CreateVmRequest{
+			VmId: instance.GetId().String(),
 			ImageInfo: &types.ImageInfo{
 				Url:    instance.GetImageUrl(),
 				Digest: instance.GetImageHash(),
@@ -268,14 +287,14 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 				User:    vmDetails.CloudInitUserData,
 				Network: vmDetails.CloudInitNetworkConfig,
 			},
-		}
-
-		_, err = vmClient.ReconcileVm(ctx, createVmRequest)
+			StartImmediately: startImmediately,
+		})
 		if err != nil {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
 		}
 
 	case repositories.InstanceKindMicroVM:
+		// TODO: switch to create/modify mechanism instead of reconcile
 		microVmClient := agent.NewMicroVmServiceClient(conn)
 		microVmDetails := instance.GetDetails().(*repositories.MicoVmDetails)
 
@@ -312,6 +331,7 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 		}
 
 	case repositories.InstanceKindContainer:
+		// TODO: switch to create/modify mechanism instead of reconcile
 		containerClient := agent.NewContainerServiceClient(conn)
 		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
 
@@ -389,6 +409,115 @@ func (r *reconciler) reconcileInstance(ctx context.Context, id uuid.UUID) error 
 	return nil
 }
 
+func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
+	err := r.instanceLocks.TryLock(id)
+	if err != nil { // an error here means that we did not get the lock
+		// for now we just log and return, later we could queue a pending reconciliation for the instance
+		// for now it will just get picked up by the next reconciliation loop
+		logging.Logger.Infof("instance %s is already being reconciled, retrying later", id)
+		return nil
+	}
+	defer r.instanceLocks.Unlock(id)
+
+	logging.Logger.Infof("reconciling instance %s", id)
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		logging.Logger.Panicf("creating db context: %v", err)
+	}
+
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
+	if err != nil {
+		return fmt.Errorf("getting instance: %w", err)
+	}
+
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(id))
+	if err != nil {
+		return fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	networkOrder := instance.GetNetworkOrder()
+	networkInfos := make([]*types.VmNetworkInfo, 0, len(adapters))
+
+	for _, networkId := range networkOrder {
+		for _, adapter := range adapters {
+			if adapter.GetNetworkId() != networkId {
+				continue
+			}
+
+			networkInfos = append(networkInfos, &types.VmNetworkInfo{
+				Vni:        adapter.GetNetworkVni(),
+				MacAddress: adapter.GetMacAddress(),
+			})
+		}
+	}
+
+	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithAttachedInstanceId(id))
+	if err != nil {
+		return fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	volumeInfos := make([]*types.VmVolumeInfo, 0, len(volumes))
+	for _, volume := range volumes {
+		volumeInfos = append(volumeInfos, &types.VmVolumeInfo{
+			Id:     volume.GetId().String(),
+			Serial: volume.GetSerial(),
+			Pool:   "dev",
+			Name:   volume.GetId().String(),
+		})
+	}
+
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
+	if err != nil {
+		return fmt.Errorf("getting node: %w", err)
+	}
+
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	defer conn.Close()
+
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		vmClient := agent.NewVmServiceClient(conn)
+		vmDetails := instance.GetDetails().(*repositories.VmDetails)
+
+		_, err = vmClient.ModifyVm(ctx, &agent.ModifyVmRequest{
+			VmId: instance.GetId().String(),
+			MachineSpec: &types.MachineSpec{
+				CpuCores:  instance.GetCpuCount(),
+				RamBytes:  instance.GetRamBytes(),
+				DiskBytes: instance.GetDiskBytes(),
+			},
+			ReadonlyDisk: instance.GetReadonlyDisk(),
+			Networks:     networkInfos,
+			Volumes:      volumeInfos,
+			CloudInit: &types.CloudInitData{
+				Vendor:  vmDetails.CloudInitVendorData,
+				Meta:    vmDetails.CloudInitMetaData,
+				User:    vmDetails.CloudInitUserData,
+				Network: vmDetails.CloudInitNetworkConfig,
+			},
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent to reconcile vm: %w", err)
+		}
+
+	default:
+		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
+	}
+
+	err = r.updateReconciliationState(ctx, instance)
+	if err != nil {
+		return fmt.Errorf("updating instance reconciliation state: %w", err)
+	}
+
+	return nil
+}
+
 func (r *reconciler) updateReconciliationState(ctx context.Context, instance *repositories.Instance) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
@@ -419,6 +548,10 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 	return nil
 }
 
-func (r *reconciler) forwardReconcileCallToLeader(id uuid.UUID) error {
+func (r *reconciler) forwardCreateCallToLeader(id uuid.UUID, startImmediately bool) error {
+	return fmt.Errorf("not implemented")
+}
+
+func (r *reconciler) forwardModifyCallToLeader(id uuid.UUID) error {
 	return fmt.Errorf("not implemented")
 }

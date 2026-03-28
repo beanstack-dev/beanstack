@@ -16,7 +16,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	VmService_ReconcileVm_FullMethodName       = "/agent.VmService/ReconcileVm"
+	VmService_CreateVm_FullMethodName          = "/agent.VmService/CreateVm"
+	VmService_ModifyVm_FullMethodName          = "/agent.VmService/ModifyVm"
+	VmService_StartVm_FullMethodName           = "/agent.VmService/StartVm"
+	VmService_StopVm_FullMethodName            = "/agent.VmService/StopVm"
+	VmService_RestartVm_FullMethodName         = "/agent.VmService/RestartVm"
+	VmService_DeleteVm_FullMethodName          = "/agent.VmService/DeleteVm"
 	VmService_OpenSerialConsole_FullMethodName = "/agent.VmService/OpenSerialConsole"
 )
 
@@ -24,7 +29,12 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type VmServiceClient interface {
-	ReconcileVm(ctx context.Context, in *ReconcileVmRequest, opts ...grpc.CallOption) (*ReconcileVmResponse, error)
+	CreateVm(ctx context.Context, in *CreateVmRequest, opts ...grpc.CallOption) (*CreateVmResponse, error)
+	ModifyVm(ctx context.Context, in *ModifyVmRequest, opts ...grpc.CallOption) (*ModifyVmResponse, error)
+	StartVm(ctx context.Context, in *StartVmRequest, opts ...grpc.CallOption) (*StartVmResponse, error)
+	StopVm(ctx context.Context, in *StopVmRequest, opts ...grpc.CallOption) (*StopVmResponse, error)
+	RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error)
+	DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenVmSerialConsoleRequest, opts ...grpc.CallOption) (*OpenVmSerialConsoleResponse, error)
 }
 
@@ -36,10 +46,60 @@ func NewVmServiceClient(cc grpc.ClientConnInterface) VmServiceClient {
 	return &vmServiceClient{cc}
 }
 
-func (c *vmServiceClient) ReconcileVm(ctx context.Context, in *ReconcileVmRequest, opts ...grpc.CallOption) (*ReconcileVmResponse, error) {
+func (c *vmServiceClient) CreateVm(ctx context.Context, in *CreateVmRequest, opts ...grpc.CallOption) (*CreateVmResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReconcileVmResponse)
-	err := c.cc.Invoke(ctx, VmService_ReconcileVm_FullMethodName, in, out, cOpts...)
+	out := new(CreateVmResponse)
+	err := c.cc.Invoke(ctx, VmService_CreateVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vmServiceClient) ModifyVm(ctx context.Context, in *ModifyVmRequest, opts ...grpc.CallOption) (*ModifyVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModifyVmResponse)
+	err := c.cc.Invoke(ctx, VmService_ModifyVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vmServiceClient) StartVm(ctx context.Context, in *StartVmRequest, opts ...grpc.CallOption) (*StartVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartVmResponse)
+	err := c.cc.Invoke(ctx, VmService_StartVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vmServiceClient) StopVm(ctx context.Context, in *StopVmRequest, opts ...grpc.CallOption) (*StopVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StopVmResponse)
+	err := c.cc.Invoke(ctx, VmService_StopVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vmServiceClient) RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestartVmResponse)
+	err := c.cc.Invoke(ctx, VmService_RestartVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vmServiceClient) DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteVmResponse)
+	err := c.cc.Invoke(ctx, VmService_DeleteVm_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +120,12 @@ func (c *vmServiceClient) OpenSerialConsole(ctx context.Context, in *OpenVmSeria
 // All implementations must embed UnimplementedVmServiceServer
 // for forward compatibility.
 type VmServiceServer interface {
-	ReconcileVm(context.Context, *ReconcileVmRequest) (*ReconcileVmResponse, error)
+	CreateVm(context.Context, *CreateVmRequest) (*CreateVmResponse, error)
+	ModifyVm(context.Context, *ModifyVmRequest) (*ModifyVmResponse, error)
+	StartVm(context.Context, *StartVmRequest) (*StartVmResponse, error)
+	StopVm(context.Context, *StopVmRequest) (*StopVmResponse, error)
+	RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error)
+	DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error)
 	OpenSerialConsole(context.Context, *OpenVmSerialConsoleRequest) (*OpenVmSerialConsoleResponse, error)
 	mustEmbedUnimplementedVmServiceServer()
 }
@@ -72,8 +137,23 @@ type VmServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedVmServiceServer struct{}
 
-func (UnimplementedVmServiceServer) ReconcileVm(context.Context, *ReconcileVmRequest) (*ReconcileVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReconcileVm not implemented")
+func (UnimplementedVmServiceServer) CreateVm(context.Context, *CreateVmRequest) (*CreateVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateVm not implemented")
+}
+func (UnimplementedVmServiceServer) ModifyVm(context.Context, *ModifyVmRequest) (*ModifyVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyVm not implemented")
+}
+func (UnimplementedVmServiceServer) StartVm(context.Context, *StartVmRequest) (*StartVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartVm not implemented")
+}
+func (UnimplementedVmServiceServer) StopVm(context.Context, *StopVmRequest) (*StopVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StopVm not implemented")
+}
+func (UnimplementedVmServiceServer) RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestartVm not implemented")
+}
+func (UnimplementedVmServiceServer) DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteVm not implemented")
 }
 func (UnimplementedVmServiceServer) OpenSerialConsole(context.Context, *OpenVmSerialConsoleRequest) (*OpenVmSerialConsoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
@@ -99,20 +179,110 @@ func RegisterVmServiceServer(s grpc.ServiceRegistrar, srv VmServiceServer) {
 	s.RegisterService(&VmService_ServiceDesc, srv)
 }
 
-func _VmService_ReconcileVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReconcileVmRequest)
+func _VmService_CreateVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateVmRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(VmServiceServer).ReconcileVm(ctx, in)
+		return srv.(VmServiceServer).CreateVm(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: VmService_ReconcileVm_FullMethodName,
+		FullMethod: VmService_CreateVm_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(VmServiceServer).ReconcileVm(ctx, req.(*ReconcileVmRequest))
+		return srv.(VmServiceServer).CreateVm(ctx, req.(*CreateVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VmService_ModifyVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VmServiceServer).ModifyVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VmService_ModifyVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VmServiceServer).ModifyVm(ctx, req.(*ModifyVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VmService_StartVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VmServiceServer).StartVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VmService_StartVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VmServiceServer).StartVm(ctx, req.(*StartVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VmService_StopVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StopVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VmServiceServer).StopVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VmService_StopVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VmServiceServer).StopVm(ctx, req.(*StopVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VmService_RestartVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestartVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VmServiceServer).RestartVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VmService_RestartVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VmServiceServer).RestartVm(ctx, req.(*RestartVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VmService_DeleteVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VmServiceServer).DeleteVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VmService_DeleteVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VmServiceServer).DeleteVm(ctx, req.(*DeleteVmRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -143,8 +313,28 @@ var VmService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*VmServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "ReconcileVm",
-			Handler:    _VmService_ReconcileVm_Handler,
+			MethodName: "CreateVm",
+			Handler:    _VmService_CreateVm_Handler,
+		},
+		{
+			MethodName: "ModifyVm",
+			Handler:    _VmService_ModifyVm_Handler,
+		},
+		{
+			MethodName: "StartVm",
+			Handler:    _VmService_StartVm_Handler,
+		},
+		{
+			MethodName: "StopVm",
+			Handler:    _VmService_StopVm_Handler,
+		},
+		{
+			MethodName: "RestartVm",
+			Handler:    _VmService_RestartVm_Handler,
+		},
+		{
+			MethodName: "DeleteVm",
+			Handler:    _VmService_DeleteVm_Handler,
 		},
 		{
 			MethodName: "OpenSerialConsole",

@@ -37,7 +37,12 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceId := uuid.MustParse(req.InstanceId)
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
@@ -60,12 +65,12 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	agentClient := agent.NewVmServiceClient(conn)
 
-	_, err = agentClient.ReconcileVm(ctx, &agent.ReconcileVmRequest{
-		VmId:  req.InstanceId,
-		State: agent.VmState_VmStopped,
+	// TODO: handle other types of instances
+	_, err = agentClient.DeleteVm(ctx, &agent.DeleteVmRequest{
+		VmId: instanceId.String(),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("calling agent to reconcile vm: %w", err)
+		return nil, fmt.Errorf("calling agent to delete vm: %w", err)
 	}
 
 	instance.SetReservationStatus("deprovisioned")
@@ -110,7 +115,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	dbContext.Instances().Update(instance)
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileInstance(instance.GetId())
+	r.CreateInstance(instance.GetId(), req.StartImmediately)
 
 	return &northbound.CreateInstanceResponse{
 		Id: instance.GetId().String(),
@@ -391,16 +396,29 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instance.SetDesiredState(repositories.InstanceStateStopped)
-
-	dbContext.Instances().Update(instance)
-	err = dbContext.SaveChanges(ctx)
+	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
+		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileInstance(instance.GetId())
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewVmServiceClient(conn)
+
+	// TODO: handle other types of instances
+	_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+		VmId: instanceId.String(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("calling agent to stop vm: %w", err)
+	}
 
 	return &northbound.StopInstanceResponse{}, nil
 }
@@ -426,16 +444,29 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instance.SetDesiredState(repositories.InstanceStateRunning)
-
-	dbContext.Instances().Update(instance)
-	err = dbContext.SaveChanges(ctx)
+	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
+		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileInstance(instance.GetId())
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewVmServiceClient(conn)
+
+	// TODO: handle other types of instances
+	_, err = agentClient.StartVm(ctx, &agent.StartVmRequest{
+		VmId: instanceId.String(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("calling agent to start vm: %w", err)
+	}
 
 	return &northbound.StartInstanceResponse{}, nil
 }
@@ -514,7 +545,6 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		Name:     instance.GetName(),
 		Status: &northbound.InstanceStatus{
 			CurrentState: string(instance.GetCurrentState()),
-			DesiredState: string(instance.GetDesiredState()),
 		},
 	}
 
@@ -607,7 +637,6 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 	return &northbound.GetStatusResponse{
 		Status: &northbound.InstanceStatus{
 			CurrentState: string(instance.GetCurrentState()),
-			DesiredState: string(instance.GetDesiredState()),
 		},
 	}, nil
 }

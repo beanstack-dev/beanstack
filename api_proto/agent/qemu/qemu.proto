@@ -5,10 +5,20 @@ package qemu;
 
 service QemuService {
   rpc NotifyAboutQemuManagerRestart(QemuManagerRestartedRequest) returns (QemuManagerRestartedResponse);
+  rpc NotifyVmStateChange(NotifyVmStateChangeRequest) returns (NotifyVmStateChangeResponse);
 }
 
 message QemuManagerRestartedRequest {
+  repeated string known_vm_ids = 1;
 }
 
 message QemuManagerRestartedResponse {
+}
+
+message NotifyVmStateChangeRequest {
+  string id = 1;
+  string state = 2;
+}
+
+message NotifyVmStateChangeResponse {
 }

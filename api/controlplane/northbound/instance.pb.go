@@ -33,9 +33,10 @@ type CreateInstanceRequest struct {
 	//	*CreateInstanceRequest_VmDetails
 	//	*CreateInstanceRequest_ContainerDetails
 	//	*CreateInstanceRequest_MicroVmDetails
-	Details       isCreateInstanceRequest_Details `protobuf_oneof:"details"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Details          isCreateInstanceRequest_Details `protobuf_oneof:"details"`
+	StartImmediately bool                            `protobuf:"varint,11,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CreateInstanceRequest) Reset() {
@@ -149,6 +150,13 @@ func (x *CreateInstanceRequest) GetMicroVmDetails() *MicroVmDetails {
 		}
 	}
 	return nil
+}
+
+func (x *CreateInstanceRequest) GetStartImmediately() bool {
+	if x != nil {
+		return x.StartImmediately
+	}
+	return false
 }
 
 type isCreateInstanceRequest_Details interface {
@@ -722,7 +730,6 @@ func (x *GetStatusResponse) GetStatus() *InstanceStatus {
 type InstanceStatus struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	CurrentState  string                 `protobuf:"bytes,1,opt,name=current_state,json=currentState,proto3" json:"current_state,omitempty"`
-	DesiredState  string                 `protobuf:"bytes,2,opt,name=desired_state,json=desiredState,proto3" json:"desired_state,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -760,13 +767,6 @@ func (*InstanceStatus) Descriptor() ([]byte, []int) {
 func (x *InstanceStatus) GetCurrentState() string {
 	if x != nil {
 		return x.CurrentState
-	}
-	return ""
-}
-
-func (x *InstanceStatus) GetDesiredState() string {
-	if x != nil {
-		return x.DesiredState
 	}
 	return ""
 }
@@ -1029,7 +1029,7 @@ func (x *ListInstanceResponse) GetKind() string {
 
 type DeleteInstanceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1064,9 +1064,9 @@ func (*DeleteInstanceRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_instance_proto_rawDescGZIP(), []int{17}
 }
 
-func (x *DeleteInstanceRequest) GetInstanceId() string {
+func (x *DeleteInstanceRequest) GetIdentifier() string {
 	if x != nil {
-		return x.InstanceId
+		return x.Identifier
 	}
 	return ""
 }
@@ -1200,7 +1200,7 @@ var File_controlplane_northbound_instance_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\n" +
 	"&controlplane/northbound/instance.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\x1a\x1btypes/container_types.proto\"\x83\x04\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\x1a\x1btypes/container_types.proto\"\xb0\x04\n" +
 	"\x15CreateInstanceRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\n" +
@@ -1215,7 +1215,8 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"vm_details\x18\b \x01(\v2\x15.northbound.VmDetailsH\x00R\tvmDetails\x12K\n" +
 	"\x11container_details\x18\t \x01(\v2\x1c.northbound.ContainerDetailsH\x00R\x10containerDetails\x12F\n" +
 	"\x10micro_vm_details\x18\n" +
-	" \x01(\v2\x1a.northbound.MicroVmDetailsH\x00R\x0emicroVmDetailsB\t\n" +
+	" \x01(\v2\x1a.northbound.MicroVmDetailsH\x00R\x0emicroVmDetails\x12+\n" +
+	"\x11start_immediately\x18\v \x01(\bR\x10startImmediatelyB\t\n" +
 	"\adetails\":\n" +
 	"\tVmDetails\x12-\n" +
 	"\n" +
@@ -1262,10 +1263,9 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"G\n" +
 	"\x11GetStatusResponse\x122\n" +
-	"\x06status\x18\x01 \x01(\v2\x1a.northbound.InstanceStatusR\x06status\"Z\n" +
+	"\x06status\x18\x01 \x01(\v2\x1a.northbound.InstanceStatusR\x06status\"5\n" +
 	"\x0eInstanceStatus\x12#\n" +
-	"\rcurrent_state\x18\x01 \x01(\tR\fcurrentState\x12#\n" +
-	"\rdesired_state\x18\x02 \x01(\tR\fdesiredState\"6\n" +
+	"\rcurrent_state\x18\x01 \x01(\tR\fcurrentState\"6\n" +
 	"\x14StartInstanceRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
@@ -1281,10 +1281,11 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\"8\n" +
-	"\x15DeleteInstanceRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"\x18\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\"7\n" +
+	"\x15DeleteInstanceRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\"\x18\n" +
 	"\x16DeleteInstanceResponse\":\n" +
 	"\x18OpenSerialConsoleRequest\x12\x1e\n" +
 	"\n" +

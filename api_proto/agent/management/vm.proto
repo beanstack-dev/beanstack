@@ -10,29 +10,64 @@ import "types/vmVolumeInfo.proto";
 import "types/cloudinit.proto";
 
 service VmService {
-  rpc ReconcileVm(ReconcileVmRequest) returns (ReconcileVmResponse);
+  rpc CreateVm(CreateVmRequest) returns (CreateVmResponse);
+  rpc ModifyVm(ModifyVmRequest) returns (ModifyVmResponse);
+  rpc StartVm(StartVmRequest) returns (StartVmResponse);
+  rpc StopVm(StopVmRequest) returns (StopVmResponse);
+  rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
+  rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
   rpc OpenSerialConsole(OpenVmSerialConsoleRequest) returns (OpenVmSerialConsoleResponse);
 }
 
-enum VmState {
-  VmRunning = 0;
-  VmStopped = 1;
-  VmDeleted = 2;
+message CreateVmRequest {
+  string vm_id = 1;
+  ImageInfo image_info = 2;
+  MachineSpec machine_spec = 3;
+  bool readonly_disk = 4;
+  repeated VmNetworkInfo networks = 5;
+  repeated VmVolumeInfo volumes = 6;
+  CloudInitData cloud_init = 7;
+  bool start_immediately = 8;
 }
 
-message ReconcileVmRequest {
-  VmState state = 1;
-  string vm_id = 2;
-  ImageInfo image_info = 3;
-  MachineSpec machine_spec = 4;
-  bool readonly_disk = 5;
-  repeated VmNetworkInfo networks = 6;
-  repeated VmVolumeInfo volumes = 7;
-  CloudInitData cloud_init = 8;
+message CreateVmResponse{
 }
 
-message ReconcileVmResponse{
+message ModifyVmRequest {
+  string vm_id = 1;
+  MachineSpec machine_spec = 2;
+  bool readonly_disk = 3;
+  repeated VmNetworkInfo networks = 4;
+  repeated VmVolumeInfo volumes = 5;
+  CloudInitData cloud_init = 6;
 }
+
+message ModifyVmResponse{
+}
+
+message StartVmRequest {
+  string vm_id = 1;
+}
+
+message StartVmResponse {}
+
+message StopVmRequest {
+  string vm_id = 1;
+}
+
+message StopVmResponse {}
+
+message RestartVmRequest {
+  string vm_id = 1;
+}
+
+message RestartVmResponse {}
+
+message DeleteVmRequest {
+  string vm_id = 1;
+}
+
+message DeleteVmResponse {}
 
 
 message OpenVmSerialConsoleRequest {

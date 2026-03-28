@@ -1,7 +1,7 @@
 package management
 
 import (
-	qemu "beanstack/api/qemumanager"
+	"beanstack/api/qemumanager"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
@@ -30,7 +30,7 @@ func NewVmServiceServer() *VmServiceServer {
 	return &VmServiceServer{}
 }
 
-func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileVmRequest) (*proto.ReconcileVmResponse, error) {
+func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmRequest) (*proto.CreateVmResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -40,47 +40,6 @@ func (s *VmServiceServer) ReconcileVm(ctx context.Context, req *proto.ReconcileV
 	}
 
 	vmId := uuid.MustParse(req.GetVmId())
-	vm, err := dbContext.Vms().FirstOrNil(ctx, repositories.NewVmFilter().WithId(vmId))
-	if err != nil {
-		return nil, fmt.Errorf("getting vm: %w", err)
-	}
-
-	if vm == nil {
-		err := s.createVm(ctx, dbContext, req)
-		if err != nil {
-			return nil, fmt.Errorf("creating vm: %w", err)
-		}
-	} else {
-		var state types.VmState
-		switch req.State {
-		case proto.VmState_VmStopped:
-			state = types.VmStateStopped
-		case proto.VmState_VmRunning:
-			state = types.VmStateRunning
-		default:
-			return nil, fmt.Errorf("unsupported vm state: %s", req.State)
-		}
-
-		vm.SetState(state)
-
-		// TODO: networks, size etc
-
-		dbContext.Vms().Update(vm)
-	}
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVM(vmId)
-
-	return &proto.ReconcileVmResponse{}, nil
-}
-
-func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, req *proto.ReconcileVmRequest) error {
-	vmId := uuid.MustParse(req.GetVmId())
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
@@ -88,7 +47,7 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 		vni := int(networkInfo.GetVni())
 		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithVni(vni))
 		if err != nil {
-			return fmt.Errorf("getting network %d from database: %w", vni, err)
+			return nil, fmt.Errorf("getting network %d from database: %w", vni, err)
 		}
 
 		if network == nil {
@@ -125,7 +84,94 @@ func (s *VmServiceServer) createVm(ctx context.Context, dbContext db.Context, re
 	)
 
 	dbContext.Vms().Insert(vm)
-	return nil
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	// TODO: whatever we need
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.CreateVm(vmId, req.StartImmediately)
+
+	return &proto.CreateVmResponse{}, nil
+}
+
+func (s *VmServiceServer) ModifyVm(ctx context.Context, req *proto.ModifyVmRequest) (*proto.ModifyVmResponse, error) {
+	panic("implement me")
+}
+
+func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, error) {
+	conn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return qemumanager.NewQemuServiceClient(conn), nil
+}
+
+func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest) (*proto.StartVmResponse, error) {
+	qemuManager, err := s.qemuManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = qemuManager.StartVm(ctx, &qemumanager.StartVmRequest{
+		Id: req.VmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.StartVmResponse{}, nil
+}
+
+func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) (*proto.StopVmResponse, error) {
+	qemuManager, err := s.qemuManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = qemuManager.StopVm(ctx, &qemumanager.StopVmRequest{
+		Id: req.VmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.StopVmResponse{}, nil
+}
+
+func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmRequest) (*proto.RestartVmResponse, error) {
+	qemuManager, err := s.qemuManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = qemuManager.RestartVm(ctx, &qemumanager.RestartVmRequest{
+		Id: req.VmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.RestartVmResponse{}, nil
+}
+
+func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmRequest) (*proto.DeleteVmResponse, error) {
+	qemuManager, err := s.qemuManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = qemuManager.DeleteVm(ctx, &qemumanager.DeleteVmRequest{
+		Id: req.VmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.DeleteVmResponse{}, nil
 }
 
 func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
@@ -134,14 +180,12 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetInstanceId()))
 
-	qemuManagerConn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	qemuManager, err := s.qemuManager()
 	if err != nil {
-		return nil, fmt.Errorf("creating qemu manager grpc client: %w", err)
+		return nil, err
 	}
 
-	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
-
-	_, err = qemuManager.StartTerminalServer(ctx, &qemu.StartTerminalServerRequest{
+	_, err = qemuManager.StartTerminalServer(ctx, &qemumanager.StartTerminalServerRequest{
 		VmId: req.GetInstanceId(),
 	})
 	if err != nil {

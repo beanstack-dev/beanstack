@@ -16,7 +16,13 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	QemuService_ReconcileVM_FullMethodName         = "/qemumanager.QemuService/ReconcileVM"
+	QemuService_CreateVm_FullMethodName            = "/qemumanager.QemuService/CreateVm"
+	QemuService_ModifyVm_FullMethodName            = "/qemumanager.QemuService/ModifyVm"
+	QemuService_StartVm_FullMethodName             = "/qemumanager.QemuService/StartVm"
+	QemuService_StopVm_FullMethodName              = "/qemumanager.QemuService/StopVm"
+	QemuService_RestartVm_FullMethodName           = "/qemumanager.QemuService/RestartVm"
+	QemuService_DeleteVm_FullMethodName            = "/qemumanager.QemuService/DeleteVm"
+	QemuService_GetVms_FullMethodName              = "/qemumanager.QemuService/GetVms"
 	QemuService_StartTerminalServer_FullMethodName = "/qemumanager.QemuService/StartTerminalServer"
 )
 
@@ -24,7 +30,13 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type QemuServiceClient interface {
-	ReconcileVM(ctx context.Context, in *ReconcileVMRequest, opts ...grpc.CallOption) (*ReconcileVMResponse, error)
+	CreateVm(ctx context.Context, in *CreateVmRequest, opts ...grpc.CallOption) (*CreateVmResponse, error)
+	ModifyVm(ctx context.Context, in *ModifyVmRequest, opts ...grpc.CallOption) (*ModifyVmResponse, error)
+	StartVm(ctx context.Context, in *StartVmRequest, opts ...grpc.CallOption) (*StartVmResponse, error)
+	StopVm(ctx context.Context, in *StopVmRequest, opts ...grpc.CallOption) (*StopVmResponse, error)
+	RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error)
+	DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error)
+	GetVms(ctx context.Context, in *GetVmsRequest, opts ...grpc.CallOption) (*GetVmsResponse, error)
 	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
 }
 
@@ -36,10 +48,70 @@ func NewQemuServiceClient(cc grpc.ClientConnInterface) QemuServiceClient {
 	return &qemuServiceClient{cc}
 }
 
-func (c *qemuServiceClient) ReconcileVM(ctx context.Context, in *ReconcileVMRequest, opts ...grpc.CallOption) (*ReconcileVMResponse, error) {
+func (c *qemuServiceClient) CreateVm(ctx context.Context, in *CreateVmRequest, opts ...grpc.CallOption) (*CreateVmResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReconcileVMResponse)
-	err := c.cc.Invoke(ctx, QemuService_ReconcileVM_FullMethodName, in, out, cOpts...)
+	out := new(CreateVmResponse)
+	err := c.cc.Invoke(ctx, QemuService_CreateVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) ModifyVm(ctx context.Context, in *ModifyVmRequest, opts ...grpc.CallOption) (*ModifyVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModifyVmResponse)
+	err := c.cc.Invoke(ctx, QemuService_ModifyVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) StartVm(ctx context.Context, in *StartVmRequest, opts ...grpc.CallOption) (*StartVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartVmResponse)
+	err := c.cc.Invoke(ctx, QemuService_StartVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) StopVm(ctx context.Context, in *StopVmRequest, opts ...grpc.CallOption) (*StopVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StopVmResponse)
+	err := c.cc.Invoke(ctx, QemuService_StopVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestartVmResponse)
+	err := c.cc.Invoke(ctx, QemuService_RestartVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteVmResponse)
+	err := c.cc.Invoke(ctx, QemuService_DeleteVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) GetVms(ctx context.Context, in *GetVmsRequest, opts ...grpc.CallOption) (*GetVmsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetVmsResponse)
+	err := c.cc.Invoke(ctx, QemuService_GetVms_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +132,13 @@ func (c *qemuServiceClient) StartTerminalServer(ctx context.Context, in *StartTe
 // All implementations must embed UnimplementedQemuServiceServer
 // for forward compatibility.
 type QemuServiceServer interface {
-	ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error)
+	CreateVm(context.Context, *CreateVmRequest) (*CreateVmResponse, error)
+	ModifyVm(context.Context, *ModifyVmRequest) (*ModifyVmResponse, error)
+	StartVm(context.Context, *StartVmRequest) (*StartVmResponse, error)
+	StopVm(context.Context, *StopVmRequest) (*StopVmResponse, error)
+	RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error)
+	DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error)
+	GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error)
 	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
 	mustEmbedUnimplementedQemuServiceServer()
 }
@@ -72,8 +150,26 @@ type QemuServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedQemuServiceServer struct{}
 
-func (UnimplementedQemuServiceServer) ReconcileVM(context.Context, *ReconcileVMRequest) (*ReconcileVMResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReconcileVM not implemented")
+func (UnimplementedQemuServiceServer) CreateVm(context.Context, *CreateVmRequest) (*CreateVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateVm not implemented")
+}
+func (UnimplementedQemuServiceServer) ModifyVm(context.Context, *ModifyVmRequest) (*ModifyVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyVm not implemented")
+}
+func (UnimplementedQemuServiceServer) StartVm(context.Context, *StartVmRequest) (*StartVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartVm not implemented")
+}
+func (UnimplementedQemuServiceServer) StopVm(context.Context, *StopVmRequest) (*StopVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StopVm not implemented")
+}
+func (UnimplementedQemuServiceServer) RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestartVm not implemented")
+}
+func (UnimplementedQemuServiceServer) DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteVm not implemented")
+}
+func (UnimplementedQemuServiceServer) GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetVms not implemented")
 }
 func (UnimplementedQemuServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
@@ -99,20 +195,128 @@ func RegisterQemuServiceServer(s grpc.ServiceRegistrar, srv QemuServiceServer) {
 	s.RegisterService(&QemuService_ServiceDesc, srv)
 }
 
-func _QemuService_ReconcileVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReconcileVMRequest)
+func _QemuService_CreateVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateVmRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(QemuServiceServer).ReconcileVM(ctx, in)
+		return srv.(QemuServiceServer).CreateVm(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: QemuService_ReconcileVM_FullMethodName,
+		FullMethod: QemuService_CreateVm_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QemuServiceServer).ReconcileVM(ctx, req.(*ReconcileVMRequest))
+		return srv.(QemuServiceServer).CreateVm(ctx, req.(*CreateVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_ModifyVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).ModifyVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_ModifyVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).ModifyVm(ctx, req.(*ModifyVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_StartVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).StartVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_StartVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).StartVm(ctx, req.(*StartVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_StopVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StopVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).StopVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_StopVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).StopVm(ctx, req.(*StopVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_RestartVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestartVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).RestartVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_RestartVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).RestartVm(ctx, req.(*RestartVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_DeleteVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).DeleteVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_DeleteVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).DeleteVm(ctx, req.(*DeleteVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_GetVms_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetVmsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).GetVms(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_GetVms_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).GetVms(ctx, req.(*GetVmsRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -143,8 +347,32 @@ var QemuService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*QemuServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "ReconcileVM",
-			Handler:    _QemuService_ReconcileVM_Handler,
+			MethodName: "CreateVm",
+			Handler:    _QemuService_CreateVm_Handler,
+		},
+		{
+			MethodName: "ModifyVm",
+			Handler:    _QemuService_ModifyVm_Handler,
+		},
+		{
+			MethodName: "StartVm",
+			Handler:    _QemuService_StartVm_Handler,
+		},
+		{
+			MethodName: "StopVm",
+			Handler:    _QemuService_StopVm_Handler,
+		},
+		{
+			MethodName: "RestartVm",
+			Handler:    _QemuService_RestartVm_Handler,
+		},
+		{
+			MethodName: "DeleteVm",
+			Handler:    _QemuService_DeleteVm_Handler,
+		},
+		{
+			MethodName: "GetVms",
+			Handler:    _QemuService_GetVms_Handler,
 		},
 		{
 			MethodName: "StartTerminalServer",

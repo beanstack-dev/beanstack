@@ -6,19 +6,24 @@ option go_package="beanstack/api/qemumanager";
 package qemumanager;
 
 service QemuService {
-  rpc ReconcileVM(ReconcileVMRequest) returns (ReconcileVMResponse);
+  rpc CreateVm(CreateVmRequest) returns (CreateVmResponse);
+  rpc ModifyVm(ModifyVmRequest) returns (ModifyVmResponse);
+  rpc StartVm(StartVmRequest) returns (StartVmResponse);
+  rpc StopVm(StopVmRequest) returns (StopVmResponse);
+  rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
+  rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
+  rpc GetVms(GetVmsRequest) returns (GetVmsResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
-message ReconcileVMRequest {
+message CreateVmRequest {
   string id = 1;
   MachineSpec spec = 2;
   bool readonly_disk = 3;
   string image = 4;
   repeated NetworkAdapterInfo networks = 5;
   repeated VolumeInfo volumes = 6;
-  string state = 7;
-  CloudInitData cloud_init = 8;
+  CloudInitData cloud_init = 7;
 }
 
 message NetworkAdapterInfo {
@@ -33,7 +38,57 @@ message VolumeInfo {
   string name = 3;
 }
 
-message ReconcileVMResponse {}
+message CreateVmResponse {}
+
+message ModifyVmRequest {
+  string id = 1;
+  MachineSpec spec = 2;
+  bool readonly_disk = 3;
+  repeated NetworkAdapterInfo networks = 4;
+  repeated VolumeInfo volumes = 5;
+  CloudInitData cloud_init = 6;
+}
+
+message ModifyVmResponse {}
+
+message StartVmRequest {
+  string id = 1;
+}
+
+message StartVmResponse {}
+
+message StopVmRequest {
+  string id = 1;
+}
+
+message StopVmResponse {}
+
+message RestartVmRequest {
+  string id = 1;
+}
+
+message RestartVmResponse {}
+
+message DeleteVmRequest {
+  string id = 1;
+}
+
+message DeleteVmResponse {}
+
+message GetVmsRequest {}
+
+message GetVmsResponse {
+  repeated GetVmInfo vms = 1;
+}
+
+message GetVmInfo {
+  string id = 1;
+  MachineSpec spec = 2;
+  bool readonly_disk = 3;
+  repeated NetworkAdapterInfo networks = 4;
+  repeated VolumeInfo volumes = 5;
+  CloudInitData cloud_init = 6;
+}
 
 message StartTerminalServerRequest {
   string vm_id = 1;

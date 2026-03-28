@@ -1,18 +1,18 @@
-id: "6f4fe877-840b-4a03-b740-a473ba283f80"
-name: "example-vm"
+id: "d0db5509-05e1-4dc4-9863-4cd9fcf1cb31"
+name: "bean-vm"
 kind: "vm"
 
 resources:
   cpu: 2
-  memory: "2GB"
+  memory: "2GiB"
   disk: "0GB"
 
 scheduling:
   arch: "x86_64"
 
 image:
-  url: "https://fastly.mirror.pkgbuild.com/images/v20251215.468344/Arch-Linux-x86_64-cloudimg.qcow2"
-  hash: "b5cf5cdcab38d16cb11e2ae9f5add270d7afcc450b0162cd9a594d252cfc2b1f"
+  url: "https://fastly.mirror.pkgbuild.com/images/v20260315.500742/Arch-Linux-x86_64-cloudimg.qcow2"
+  hash: "74403af7ca9ec85766f0143d33b5b7a6717413a6a0fb9c276d403e21f057cd72"
 
 networks:
   - id: "02965801-f548-40dd-b1f6-393f34b73eef"
@@ -20,7 +20,7 @@ networks:
 vm:
   cloudInit:
     metadata: |
-      instance-id: 6f4fe877-840b-4a03-b740-a473ba283f40
+      instance-id: d0db5509-05e1-4dc4-9863-4cd9fcf1cb31
     user: |
       #cloud-config
       users:

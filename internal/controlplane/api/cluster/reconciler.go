@@ -2,12 +2,7 @@ package cluster
 
 import (
 	"beanstack/api/controlplane/cluster"
-	"beanstack/internal/controlplane/reconciler"
-	"beanstack/internal/shared/interceptors"
 	"context"
-
-	"github.com/The127/ioc"
-	"github.com/google/uuid"
 )
 
 type ReconcilerServiceServer struct {
@@ -19,11 +14,13 @@ func NewReconcilerServiceServer() *ReconcilerServiceServer {
 }
 
 func (s *ReconcilerServiceServer) ReconcileVm(ctx context.Context, req *cluster.ReconcileVmRequest) (*cluster.ReconcileVmResponse, error) {
-	scope := interceptors.GetScope(ctx)
-	instanceId := uuid.MustParse(req.InstanceId)
+	//scope := interceptors.GetScope(ctx)
+	//instanceId := uuid.MustParse(req.InstanceId)
+	//
+	//r := ioc.GetDependency[reconciler.Reconciler](scope)
+	//r.ReconcileInstance(instanceId)
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileInstance(instanceId)
+	// TODO
 
 	return &cluster.ReconcileVmResponse{}, nil
 }

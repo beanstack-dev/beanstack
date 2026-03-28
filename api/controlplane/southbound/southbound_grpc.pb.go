@@ -16,7 +16,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InstanceService_NotifyInstanceDeleted_FullMethodName = "/southbound.InstanceService/NotifyInstanceDeleted"
+	InstanceService_NotifyInstanceDeleted_FullMethodName     = "/southbound.InstanceService/NotifyInstanceDeleted"
+	InstanceService_NotifyInstanceStateChange_FullMethodName = "/southbound.InstanceService/NotifyInstanceStateChange"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -24,6 +25,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InstanceServiceClient interface {
 	NotifyInstanceDeleted(ctx context.Context, in *NotifyInstanceDeletedRequest, opts ...grpc.CallOption) (*NotifyInstanceDeletedResponse, error)
+	NotifyInstanceStateChange(ctx context.Context, in *NotifyInstanceStateChangeRequest, opts ...grpc.CallOption) (*NotifyInstanceStateChangeResponse, error)
 }
 
 type instanceServiceClient struct {
@@ -44,11 +46,22 @@ func (c *instanceServiceClient) NotifyInstanceDeleted(ctx context.Context, in *N
 	return out, nil
 }
 
+func (c *instanceServiceClient) NotifyInstanceStateChange(ctx context.Context, in *NotifyInstanceStateChangeRequest, opts ...grpc.CallOption) (*NotifyInstanceStateChangeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotifyInstanceStateChangeResponse)
+	err := c.cc.Invoke(ctx, InstanceService_NotifyInstanceStateChange_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // InstanceServiceServer is the server API for InstanceService service.
 // All implementations must embed UnimplementedInstanceServiceServer
 // for forward compatibility.
 type InstanceServiceServer interface {
 	NotifyInstanceDeleted(context.Context, *NotifyInstanceDeletedRequest) (*NotifyInstanceDeletedResponse, error)
+	NotifyInstanceStateChange(context.Context, *NotifyInstanceStateChangeRequest) (*NotifyInstanceStateChangeResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
 
@@ -61,6 +74,9 @@ type UnimplementedInstanceServiceServer struct{}
 
 func (UnimplementedInstanceServiceServer) NotifyInstanceDeleted(context.Context, *NotifyInstanceDeletedRequest) (*NotifyInstanceDeletedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NotifyInstanceDeleted not implemented")
+}
+func (UnimplementedInstanceServiceServer) NotifyInstanceStateChange(context.Context, *NotifyInstanceStateChangeRequest) (*NotifyInstanceStateChangeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyInstanceStateChange not implemented")
 }
 func (UnimplementedInstanceServiceServer) mustEmbedUnimplementedInstanceServiceServer() {}
 func (UnimplementedInstanceServiceServer) testEmbeddedByValue()                         {}
@@ -101,6 +117,24 @@ func _InstanceService_NotifyInstanceDeleted_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
+func _InstanceService_NotifyInstanceStateChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyInstanceStateChangeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).NotifyInstanceStateChange(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_NotifyInstanceStateChange_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).NotifyInstanceStateChange(ctx, req.(*NotifyInstanceStateChangeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // InstanceService_ServiceDesc is the grpc.ServiceDesc for InstanceService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -111,6 +145,10 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NotifyInstanceDeleted",
 			Handler:    _InstanceService_NotifyInstanceDeleted_Handler,
+		},
+		{
+			MethodName: "NotifyInstanceStateChange",
+			Handler:    _InstanceService_NotifyInstanceStateChange_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

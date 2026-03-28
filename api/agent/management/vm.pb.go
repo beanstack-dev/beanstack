@@ -19,83 +19,34 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type VmState int32
-
-const (
-	VmState_VmRunning VmState = 0
-	VmState_VmStopped VmState = 1
-	VmState_VmDeleted VmState = 2
-)
-
-// Enum value maps for VmState.
-var (
-	VmState_name = map[int32]string{
-		0: "VmRunning",
-		1: "VmStopped",
-		2: "VmDeleted",
-	}
-	VmState_value = map[string]int32{
-		"VmRunning": 0,
-		"VmStopped": 1,
-		"VmDeleted": 2,
-	}
-)
-
-func (x VmState) Enum() *VmState {
-	p := new(VmState)
-	*p = x
-	return p
+type CreateVmRequest struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	VmId             string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	ImageInfo        *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
+	MachineSpec      *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	ReadonlyDisk     bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
+	Networks         []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes          []*types.VmVolumeInfo  `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	CloudInit        *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	StartImmediately bool                   `protobuf:"varint,8,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
-func (x VmState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (VmState) Descriptor() protoreflect.EnumDescriptor {
-	return file_agent_management_vm_proto_enumTypes[0].Descriptor()
-}
-
-func (VmState) Type() protoreflect.EnumType {
-	return &file_agent_management_vm_proto_enumTypes[0]
-}
-
-func (x VmState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use VmState.Descriptor instead.
-func (VmState) EnumDescriptor() ([]byte, []int) {
-	return file_agent_management_vm_proto_rawDescGZIP(), []int{0}
-}
-
-type ReconcileVmRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	State         VmState                `protobuf:"varint,1,opt,name=state,proto3,enum=agent.VmState" json:"state,omitempty"`
-	VmId          string                 `protobuf:"bytes,2,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
-	ImageInfo     *types.ImageInfo       `protobuf:"bytes,3,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
-	MachineSpec   *types.MachineSpec     `protobuf:"bytes,4,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	ReadonlyDisk  bool                   `protobuf:"varint,5,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
-	Networks      []*types.VmNetworkInfo `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes       []*types.VmVolumeInfo  `protobuf:"bytes,7,rep,name=volumes,proto3" json:"volumes,omitempty"`
-	CloudInit     *types.CloudInitData   `protobuf:"bytes,8,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ReconcileVmRequest) Reset() {
-	*x = ReconcileVmRequest{}
+func (x *CreateVmRequest) Reset() {
+	*x = CreateVmRequest{}
 	mi := &file_agent_management_vm_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReconcileVmRequest) String() string {
+func (x *CreateVmRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReconcileVmRequest) ProtoMessage() {}
+func (*CreateVmRequest) ProtoMessage() {}
 
-func (x *ReconcileVmRequest) ProtoReflect() protoreflect.Message {
+func (x *CreateVmRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_management_vm_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -107,87 +58,87 @@ func (x *ReconcileVmRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReconcileVmRequest.ProtoReflect.Descriptor instead.
-func (*ReconcileVmRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateVmRequest.ProtoReflect.Descriptor instead.
+func (*CreateVmRequest) Descriptor() ([]byte, []int) {
 	return file_agent_management_vm_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ReconcileVmRequest) GetState() VmState {
-	if x != nil {
-		return x.State
-	}
-	return VmState_VmRunning
-}
-
-func (x *ReconcileVmRequest) GetVmId() string {
+func (x *CreateVmRequest) GetVmId() string {
 	if x != nil {
 		return x.VmId
 	}
 	return ""
 }
 
-func (x *ReconcileVmRequest) GetImageInfo() *types.ImageInfo {
+func (x *CreateVmRequest) GetImageInfo() *types.ImageInfo {
 	if x != nil {
 		return x.ImageInfo
 	}
 	return nil
 }
 
-func (x *ReconcileVmRequest) GetMachineSpec() *types.MachineSpec {
+func (x *CreateVmRequest) GetMachineSpec() *types.MachineSpec {
 	if x != nil {
 		return x.MachineSpec
 	}
 	return nil
 }
 
-func (x *ReconcileVmRequest) GetReadonlyDisk() bool {
+func (x *CreateVmRequest) GetReadonlyDisk() bool {
 	if x != nil {
 		return x.ReadonlyDisk
 	}
 	return false
 }
 
-func (x *ReconcileVmRequest) GetNetworks() []*types.VmNetworkInfo {
+func (x *CreateVmRequest) GetNetworks() []*types.VmNetworkInfo {
 	if x != nil {
 		return x.Networks
 	}
 	return nil
 }
 
-func (x *ReconcileVmRequest) GetVolumes() []*types.VmVolumeInfo {
+func (x *CreateVmRequest) GetVolumes() []*types.VmVolumeInfo {
 	if x != nil {
 		return x.Volumes
 	}
 	return nil
 }
 
-func (x *ReconcileVmRequest) GetCloudInit() *types.CloudInitData {
+func (x *CreateVmRequest) GetCloudInit() *types.CloudInitData {
 	if x != nil {
 		return x.CloudInit
 	}
 	return nil
 }
 
-type ReconcileVmResponse struct {
+func (x *CreateVmRequest) GetStartImmediately() bool {
+	if x != nil {
+		return x.StartImmediately
+	}
+	return false
+}
+
+type CreateVmResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReconcileVmResponse) Reset() {
-	*x = ReconcileVmResponse{}
+func (x *CreateVmResponse) Reset() {
+	*x = CreateVmResponse{}
 	mi := &file_agent_management_vm_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReconcileVmResponse) String() string {
+func (x *CreateVmResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReconcileVmResponse) ProtoMessage() {}
+func (*CreateVmResponse) ProtoMessage() {}
 
-func (x *ReconcileVmResponse) ProtoReflect() protoreflect.Message {
+func (x *CreateVmResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_management_vm_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -199,9 +150,449 @@ func (x *ReconcileVmResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReconcileVmResponse.ProtoReflect.Descriptor instead.
-func (*ReconcileVmResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateVmResponse.ProtoReflect.Descriptor instead.
+func (*CreateVmResponse) Descriptor() ([]byte, []int) {
 	return file_agent_management_vm_proto_rawDescGZIP(), []int{1}
+}
+
+type ModifyVmRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	MachineSpec   *types.MachineSpec     `protobuf:"bytes,2,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	ReadonlyDisk  bool                   `protobuf:"varint,3,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
+	Networks      []*types.VmNetworkInfo `protobuf:"bytes,4,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes       []*types.VmVolumeInfo  `protobuf:"bytes,5,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	CloudInit     *types.CloudInitData   `protobuf:"bytes,6,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModifyVmRequest) Reset() {
+	*x = ModifyVmRequest{}
+	mi := &file_agent_management_vm_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModifyVmRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModifyVmRequest) ProtoMessage() {}
+
+func (x *ModifyVmRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModifyVmRequest.ProtoReflect.Descriptor instead.
+func (*ModifyVmRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ModifyVmRequest) GetVmId() string {
+	if x != nil {
+		return x.VmId
+	}
+	return ""
+}
+
+func (x *ModifyVmRequest) GetMachineSpec() *types.MachineSpec {
+	if x != nil {
+		return x.MachineSpec
+	}
+	return nil
+}
+
+func (x *ModifyVmRequest) GetReadonlyDisk() bool {
+	if x != nil {
+		return x.ReadonlyDisk
+	}
+	return false
+}
+
+func (x *ModifyVmRequest) GetNetworks() []*types.VmNetworkInfo {
+	if x != nil {
+		return x.Networks
+	}
+	return nil
+}
+
+func (x *ModifyVmRequest) GetVolumes() []*types.VmVolumeInfo {
+	if x != nil {
+		return x.Volumes
+	}
+	return nil
+}
+
+func (x *ModifyVmRequest) GetCloudInit() *types.CloudInitData {
+	if x != nil {
+		return x.CloudInit
+	}
+	return nil
+}
+
+type ModifyVmResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModifyVmResponse) Reset() {
+	*x = ModifyVmResponse{}
+	mi := &file_agent_management_vm_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModifyVmResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModifyVmResponse) ProtoMessage() {}
+
+func (x *ModifyVmResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModifyVmResponse.ProtoReflect.Descriptor instead.
+func (*ModifyVmResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{3}
+}
+
+type StartVmRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartVmRequest) Reset() {
+	*x = StartVmRequest{}
+	mi := &file_agent_management_vm_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartVmRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartVmRequest) ProtoMessage() {}
+
+func (x *StartVmRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartVmRequest.ProtoReflect.Descriptor instead.
+func (*StartVmRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *StartVmRequest) GetVmId() string {
+	if x != nil {
+		return x.VmId
+	}
+	return ""
+}
+
+type StartVmResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartVmResponse) Reset() {
+	*x = StartVmResponse{}
+	mi := &file_agent_management_vm_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartVmResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartVmResponse) ProtoMessage() {}
+
+func (x *StartVmResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartVmResponse.ProtoReflect.Descriptor instead.
+func (*StartVmResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{5}
+}
+
+type StopVmRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopVmRequest) Reset() {
+	*x = StopVmRequest{}
+	mi := &file_agent_management_vm_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopVmRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopVmRequest) ProtoMessage() {}
+
+func (x *StopVmRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopVmRequest.ProtoReflect.Descriptor instead.
+func (*StopVmRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *StopVmRequest) GetVmId() string {
+	if x != nil {
+		return x.VmId
+	}
+	return ""
+}
+
+type StopVmResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopVmResponse) Reset() {
+	*x = StopVmResponse{}
+	mi := &file_agent_management_vm_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopVmResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopVmResponse) ProtoMessage() {}
+
+func (x *StopVmResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopVmResponse.ProtoReflect.Descriptor instead.
+func (*StopVmResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{7}
+}
+
+type RestartVmRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestartVmRequest) Reset() {
+	*x = RestartVmRequest{}
+	mi := &file_agent_management_vm_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestartVmRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestartVmRequest) ProtoMessage() {}
+
+func (x *RestartVmRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestartVmRequest.ProtoReflect.Descriptor instead.
+func (*RestartVmRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RestartVmRequest) GetVmId() string {
+	if x != nil {
+		return x.VmId
+	}
+	return ""
+}
+
+type RestartVmResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestartVmResponse) Reset() {
+	*x = RestartVmResponse{}
+	mi := &file_agent_management_vm_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestartVmResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestartVmResponse) ProtoMessage() {}
+
+func (x *RestartVmResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestartVmResponse.ProtoReflect.Descriptor instead.
+func (*RestartVmResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{9}
+}
+
+type DeleteVmRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteVmRequest) Reset() {
+	*x = DeleteVmRequest{}
+	mi := &file_agent_management_vm_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteVmRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteVmRequest) ProtoMessage() {}
+
+func (x *DeleteVmRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteVmRequest.ProtoReflect.Descriptor instead.
+func (*DeleteVmRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteVmRequest) GetVmId() string {
+	if x != nil {
+		return x.VmId
+	}
+	return ""
+}
+
+type DeleteVmResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteVmResponse) Reset() {
+	*x = DeleteVmResponse{}
+	mi := &file_agent_management_vm_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteVmResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteVmResponse) ProtoMessage() {}
+
+func (x *DeleteVmResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteVmResponse.ProtoReflect.Descriptor instead.
+func (*DeleteVmResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{11}
 }
 
 type OpenVmSerialConsoleRequest struct {
@@ -213,7 +604,7 @@ type OpenVmSerialConsoleRequest struct {
 
 func (x *OpenVmSerialConsoleRequest) Reset() {
 	*x = OpenVmSerialConsoleRequest{}
-	mi := &file_agent_management_vm_proto_msgTypes[2]
+	mi := &file_agent_management_vm_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -225,7 +616,7 @@ func (x *OpenVmSerialConsoleRequest) String() string {
 func (*OpenVmSerialConsoleRequest) ProtoMessage() {}
 
 func (x *OpenVmSerialConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_vm_proto_msgTypes[2]
+	mi := &file_agent_management_vm_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -238,7 +629,7 @@ func (x *OpenVmSerialConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenVmSerialConsoleRequest.ProtoReflect.Descriptor instead.
 func (*OpenVmSerialConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_vm_proto_rawDescGZIP(), []int{2}
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *OpenVmSerialConsoleRequest) GetInstanceId() string {
@@ -257,7 +648,7 @@ type OpenVmSerialConsoleResponse struct {
 
 func (x *OpenVmSerialConsoleResponse) Reset() {
 	*x = OpenVmSerialConsoleResponse{}
-	mi := &file_agent_management_vm_proto_msgTypes[3]
+	mi := &file_agent_management_vm_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -269,7 +660,7 @@ func (x *OpenVmSerialConsoleResponse) String() string {
 func (*OpenVmSerialConsoleResponse) ProtoMessage() {}
 
 func (x *OpenVmSerialConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_vm_proto_msgTypes[3]
+	mi := &file_agent_management_vm_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -282,7 +673,7 @@ func (x *OpenVmSerialConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenVmSerialConsoleResponse.ProtoReflect.Descriptor instead.
 func (*OpenVmSerialConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_vm_proto_rawDescGZIP(), []int{3}
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *OpenVmSerialConsoleResponse) GetPort() int32 {
@@ -296,31 +687,53 @@ var File_agent_management_vm_proto protoreflect.FileDescriptor
 
 const file_agent_management_vm_proto_rawDesc = "" +
 	"\n" +
-	"\x19agent/management/vm.proto\x12\x05agent\x1a\x15types/imageinfo.proto\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xd4\x02\n" +
-	"\x12ReconcileVmRequest\x12$\n" +
-	"\x05state\x18\x01 \x01(\x0e2\x0e.agent.VmStateR\x05state\x12\x13\n" +
-	"\x05vm_id\x18\x02 \x01(\tR\x04vmId\x12)\n" +
+	"\x19agent/management/vm.proto\x12\x05agent\x1a\x15types/imageinfo.proto\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xd8\x02\n" +
+	"\x0fCreateVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12)\n" +
 	"\n" +
-	"image_info\x18\x03 \x01(\v2\n" +
+	"image_info\x18\x02 \x01(\v2\n" +
 	".ImageInfoR\timageInfo\x12/\n" +
-	"\fmachine_spec\x18\x04 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
-	"\rreadonly_disk\x18\x05 \x01(\bR\freadonlyDisk\x12*\n" +
-	"\bnetworks\x18\x06 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
-	"\avolumes\x18\a \x03(\v2\r.VmVolumeInfoR\avolumes\x12-\n" +
+	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
+	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x12*\n" +
+	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
+	"\avolumes\x18\x06 \x03(\v2\r.VmVolumeInfoR\avolumes\x12-\n" +
 	"\n" +
-	"cloud_init\x18\b \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x15\n" +
-	"\x13ReconcileVmResponse\"=\n" +
+	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12+\n" +
+	"\x11start_immediately\x18\b \x01(\bR\x10startImmediately\"\x12\n" +
+	"\x10CreateVmResponse\"\x80\x02\n" +
+	"\x0fModifyVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12/\n" +
+	"\fmachine_spec\x18\x02 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
+	"\rreadonly_disk\x18\x03 \x01(\bR\freadonlyDisk\x12*\n" +
+	"\bnetworks\x18\x04 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
+	"\avolumes\x18\x05 \x03(\v2\r.VmVolumeInfoR\avolumes\x12-\n" +
+	"\n" +
+	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x12\n" +
+	"\x10ModifyVmResponse\"%\n" +
+	"\x0eStartVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x11\n" +
+	"\x0fStartVmResponse\"$\n" +
+	"\rStopVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x10\n" +
+	"\x0eStopVmResponse\"'\n" +
+	"\x10RestartVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x13\n" +
+	"\x11RestartVmResponse\"&\n" +
+	"\x0fDeleteVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x12\n" +
+	"\x10DeleteVmResponse\"=\n" +
 	"\x1aOpenVmSerialConsoleRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"1\n" +
 	"\x1bOpenVmSerialConsoleResponse\x12\x12\n" +
-	"\x04port\x18\x01 \x01(\x05R\x04port*6\n" +
-	"\aVmState\x12\r\n" +
-	"\tVmRunning\x10\x00\x12\r\n" +
-	"\tVmStopped\x10\x01\x12\r\n" +
-	"\tVmDeleted\x10\x022\xad\x01\n" +
-	"\tVmService\x12D\n" +
-	"\vReconcileVm\x12\x19.agent.ReconcileVmRequest\x1a\x1a.agent.ReconcileVmResponse\x12Z\n" +
+	"\x04port\x18\x01 \x01(\x05R\x04port2\xcf\x03\n" +
+	"\tVmService\x12;\n" +
+	"\bCreateVm\x12\x16.agent.CreateVmRequest\x1a\x17.agent.CreateVmResponse\x12;\n" +
+	"\bModifyVm\x12\x16.agent.ModifyVmRequest\x1a\x17.agent.ModifyVmResponse\x128\n" +
+	"\aStartVm\x12\x15.agent.StartVmRequest\x1a\x16.agent.StartVmResponse\x125\n" +
+	"\x06StopVm\x12\x14.agent.StopVmRequest\x1a\x15.agent.StopVmResponse\x12>\n" +
+	"\tRestartVm\x12\x17.agent.RestartVmRequest\x1a\x18.agent.RestartVmResponse\x12;\n" +
+	"\bDeleteVm\x12\x16.agent.DeleteVmRequest\x1a\x17.agent.DeleteVmResponse\x12Z\n" +
 	"\x11OpenSerialConsole\x12!.agent.OpenVmSerialConsoleRequest\x1a\".agent.OpenVmSerialConsoleResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
@@ -335,36 +748,57 @@ func file_agent_management_vm_proto_rawDescGZIP() []byte {
 	return file_agent_management_vm_proto_rawDescData
 }
 
-var file_agent_management_vm_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_agent_management_vm_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_agent_management_vm_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
 var file_agent_management_vm_proto_goTypes = []any{
-	(VmState)(0),                        // 0: agent.VmState
-	(*ReconcileVmRequest)(nil),          // 1: agent.ReconcileVmRequest
-	(*ReconcileVmResponse)(nil),         // 2: agent.ReconcileVmResponse
-	(*OpenVmSerialConsoleRequest)(nil),  // 3: agent.OpenVmSerialConsoleRequest
-	(*OpenVmSerialConsoleResponse)(nil), // 4: agent.OpenVmSerialConsoleResponse
-	(*types.ImageInfo)(nil),             // 5: ImageInfo
-	(*types.MachineSpec)(nil),           // 6: MachineSpec
-	(*types.VmNetworkInfo)(nil),         // 7: VmNetworkInfo
-	(*types.VmVolumeInfo)(nil),          // 8: VmVolumeInfo
-	(*types.CloudInitData)(nil),         // 9: CloudInitData
+	(*CreateVmRequest)(nil),             // 0: agent.CreateVmRequest
+	(*CreateVmResponse)(nil),            // 1: agent.CreateVmResponse
+	(*ModifyVmRequest)(nil),             // 2: agent.ModifyVmRequest
+	(*ModifyVmResponse)(nil),            // 3: agent.ModifyVmResponse
+	(*StartVmRequest)(nil),              // 4: agent.StartVmRequest
+	(*StartVmResponse)(nil),             // 5: agent.StartVmResponse
+	(*StopVmRequest)(nil),               // 6: agent.StopVmRequest
+	(*StopVmResponse)(nil),              // 7: agent.StopVmResponse
+	(*RestartVmRequest)(nil),            // 8: agent.RestartVmRequest
+	(*RestartVmResponse)(nil),           // 9: agent.RestartVmResponse
+	(*DeleteVmRequest)(nil),             // 10: agent.DeleteVmRequest
+	(*DeleteVmResponse)(nil),            // 11: agent.DeleteVmResponse
+	(*OpenVmSerialConsoleRequest)(nil),  // 12: agent.OpenVmSerialConsoleRequest
+	(*OpenVmSerialConsoleResponse)(nil), // 13: agent.OpenVmSerialConsoleResponse
+	(*types.ImageInfo)(nil),             // 14: ImageInfo
+	(*types.MachineSpec)(nil),           // 15: MachineSpec
+	(*types.VmNetworkInfo)(nil),         // 16: VmNetworkInfo
+	(*types.VmVolumeInfo)(nil),          // 17: VmVolumeInfo
+	(*types.CloudInitData)(nil),         // 18: CloudInitData
 }
 var file_agent_management_vm_proto_depIdxs = []int32{
-	0, // 0: agent.ReconcileVmRequest.state:type_name -> agent.VmState
-	5, // 1: agent.ReconcileVmRequest.image_info:type_name -> ImageInfo
-	6, // 2: agent.ReconcileVmRequest.machine_spec:type_name -> MachineSpec
-	7, // 3: agent.ReconcileVmRequest.networks:type_name -> VmNetworkInfo
-	8, // 4: agent.ReconcileVmRequest.volumes:type_name -> VmVolumeInfo
-	9, // 5: agent.ReconcileVmRequest.cloud_init:type_name -> CloudInitData
-	1, // 6: agent.VmService.ReconcileVm:input_type -> agent.ReconcileVmRequest
-	3, // 7: agent.VmService.OpenSerialConsole:input_type -> agent.OpenVmSerialConsoleRequest
-	2, // 8: agent.VmService.ReconcileVm:output_type -> agent.ReconcileVmResponse
-	4, // 9: agent.VmService.OpenSerialConsole:output_type -> agent.OpenVmSerialConsoleResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	14, // 0: agent.CreateVmRequest.image_info:type_name -> ImageInfo
+	15, // 1: agent.CreateVmRequest.machine_spec:type_name -> MachineSpec
+	16, // 2: agent.CreateVmRequest.networks:type_name -> VmNetworkInfo
+	17, // 3: agent.CreateVmRequest.volumes:type_name -> VmVolumeInfo
+	18, // 4: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
+	15, // 5: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
+	16, // 6: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
+	17, // 7: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
+	18, // 8: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	0,  // 9: agent.VmService.CreateVm:input_type -> agent.CreateVmRequest
+	2,  // 10: agent.VmService.ModifyVm:input_type -> agent.ModifyVmRequest
+	4,  // 11: agent.VmService.StartVm:input_type -> agent.StartVmRequest
+	6,  // 12: agent.VmService.StopVm:input_type -> agent.StopVmRequest
+	8,  // 13: agent.VmService.RestartVm:input_type -> agent.RestartVmRequest
+	10, // 14: agent.VmService.DeleteVm:input_type -> agent.DeleteVmRequest
+	12, // 15: agent.VmService.OpenSerialConsole:input_type -> agent.OpenVmSerialConsoleRequest
+	1,  // 16: agent.VmService.CreateVm:output_type -> agent.CreateVmResponse
+	3,  // 17: agent.VmService.ModifyVm:output_type -> agent.ModifyVmResponse
+	5,  // 18: agent.VmService.StartVm:output_type -> agent.StartVmResponse
+	7,  // 19: agent.VmService.StopVm:output_type -> agent.StopVmResponse
+	9,  // 20: agent.VmService.RestartVm:output_type -> agent.RestartVmResponse
+	11, // 21: agent.VmService.DeleteVm:output_type -> agent.DeleteVmResponse
+	13, // 22: agent.VmService.OpenSerialConsole:output_type -> agent.OpenVmSerialConsoleResponse
+	16, // [16:23] is the sub-list for method output_type
+	9,  // [9:16] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_vm_proto_init() }
@@ -377,14 +811,13 @@ func file_agent_management_vm_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_vm_proto_rawDesc), len(file_agent_management_vm_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   4,
+			NumEnums:      0,
+			NumMessages:   14,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_agent_management_vm_proto_goTypes,
 		DependencyIndexes: file_agent_management_vm_proto_depIdxs,
-		EnumInfos:         file_agent_management_vm_proto_enumTypes,
 		MessageInfos:      file_agent_management_vm_proto_msgTypes,
 	}.Build()
 	File_agent_management_vm_proto = out.File

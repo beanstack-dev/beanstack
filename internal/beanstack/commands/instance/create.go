@@ -58,9 +58,10 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
-	kindFlag     string
-	specFilePath string
-	flagSpec     specs.InstanceSpec
+	kindFlag         string
+	specFilePath     string
+	startImmediately bool
+	flagSpec         specs.InstanceSpec
 }
 
 func CreateCommand() *cli.Command {
@@ -154,6 +155,12 @@ func CreateCommand() *cli.Command {
 				Name:        "image-hash",
 				Usage:       "hash of the image to use for the instance (overrides spec file)",
 				Destination: CreateCommandOptions.flagSpec.Image.Hash,
+				OnlyOnce:    true,
+			},
+			&cli.BoolFlag{
+				Name:        "start",
+				Usage:       "start the VM automatically after it is created",
+				Destination: &CreateCommandOptions.startImmediately,
 				OnlyOnce:    true,
 			},
 		},
@@ -260,7 +267,8 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 			NodePool: pointer.DerefOrZero(spec.Scheduling.NodePool),
 			Arch:     pointer.DerefOrZero(spec.Scheduling.Arch),
 		},
-		Networks: networks,
+		Networks:         networks,
+		StartImmediately: CreateCommandOptions.startImmediately,
 	}
 
 	switch spec.Kind {

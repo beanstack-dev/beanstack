@@ -20,6 +20,7 @@ const (
 
 type QemuManagerRestartedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
+	KnownVmIds    []string               `protobuf:"bytes,1,rep,name=known_vm_ids,json=knownVmIds,proto3" json:"known_vm_ids,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -52,6 +53,13 @@ func (x *QemuManagerRestartedRequest) ProtoReflect() protoreflect.Message {
 // Deprecated: Use QemuManagerRestartedRequest.ProtoReflect.Descriptor instead.
 func (*QemuManagerRestartedRequest) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *QemuManagerRestartedRequest) GetKnownVmIds() []string {
+	if x != nil {
+		return x.KnownVmIds
+	}
+	return nil
 }
 
 type QemuManagerRestartedResponse struct {
@@ -90,15 +98,110 @@ func (*QemuManagerRestartedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{1}
 }
 
+type NotifyVmStateChangeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	State         string                 `protobuf:"bytes,2,opt,name=state,proto3" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyVmStateChangeRequest) Reset() {
+	*x = NotifyVmStateChangeRequest{}
+	mi := &file_agent_qemu_qemu_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyVmStateChangeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyVmStateChangeRequest) ProtoMessage() {}
+
+func (x *NotifyVmStateChangeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_qemu_qemu_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyVmStateChangeRequest.ProtoReflect.Descriptor instead.
+func (*NotifyVmStateChangeRequest) Descriptor() ([]byte, []int) {
+	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *NotifyVmStateChangeRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyVmStateChangeRequest) GetState() string {
+	if x != nil {
+		return x.State
+	}
+	return ""
+}
+
+type NotifyVmStateChangeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyVmStateChangeResponse) Reset() {
+	*x = NotifyVmStateChangeResponse{}
+	mi := &file_agent_qemu_qemu_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyVmStateChangeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyVmStateChangeResponse) ProtoMessage() {}
+
+func (x *NotifyVmStateChangeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_qemu_qemu_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyVmStateChangeResponse.ProtoReflect.Descriptor instead.
+func (*NotifyVmStateChangeResponse) Descriptor() ([]byte, []int) {
+	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{3}
+}
+
 var File_agent_qemu_qemu_proto protoreflect.FileDescriptor
 
 const file_agent_qemu_qemu_proto_rawDesc = "" +
 	"\n" +
-	"\x15agent/qemu/qemu.proto\x12\x04qemu\"\x1d\n" +
-	"\x1bQemuManagerRestartedRequest\"\x1e\n" +
-	"\x1cQemuManagerRestartedResponse2u\n" +
+	"\x15agent/qemu/qemu.proto\x12\x04qemu\"?\n" +
+	"\x1bQemuManagerRestartedRequest\x12 \n" +
+	"\fknown_vm_ids\x18\x01 \x03(\tR\n" +
+	"knownVmIds\"\x1e\n" +
+	"\x1cQemuManagerRestartedResponse\"B\n" +
+	"\x1aNotifyVmStateChangeRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05state\x18\x02 \x01(\tR\x05state\"\x1d\n" +
+	"\x1bNotifyVmStateChangeResponse2\xd1\x01\n" +
 	"\vQemuService\x12f\n" +
-	"\x1dNotifyAboutQemuManagerRestart\x12!.qemu.QemuManagerRestartedRequest\x1a\".qemu.QemuManagerRestartedResponseB\x1aZ\x18beanstack/api/agent/qemub\x06proto3"
+	"\x1dNotifyAboutQemuManagerRestart\x12!.qemu.QemuManagerRestartedRequest\x1a\".qemu.QemuManagerRestartedResponse\x12Z\n" +
+	"\x13NotifyVmStateChange\x12 .qemu.NotifyVmStateChangeRequest\x1a!.qemu.NotifyVmStateChangeResponseB\x1aZ\x18beanstack/api/agent/qemub\x06proto3"
 
 var (
 	file_agent_qemu_qemu_proto_rawDescOnce sync.Once
@@ -112,16 +215,20 @@ func file_agent_qemu_qemu_proto_rawDescGZIP() []byte {
 	return file_agent_qemu_qemu_proto_rawDescData
 }
 
-var file_agent_qemu_qemu_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_agent_qemu_qemu_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_agent_qemu_qemu_proto_goTypes = []any{
 	(*QemuManagerRestartedRequest)(nil),  // 0: qemu.QemuManagerRestartedRequest
 	(*QemuManagerRestartedResponse)(nil), // 1: qemu.QemuManagerRestartedResponse
+	(*NotifyVmStateChangeRequest)(nil),   // 2: qemu.NotifyVmStateChangeRequest
+	(*NotifyVmStateChangeResponse)(nil),  // 3: qemu.NotifyVmStateChangeResponse
 }
 var file_agent_qemu_qemu_proto_depIdxs = []int32{
 	0, // 0: qemu.QemuService.NotifyAboutQemuManagerRestart:input_type -> qemu.QemuManagerRestartedRequest
-	1, // 1: qemu.QemuService.NotifyAboutQemuManagerRestart:output_type -> qemu.QemuManagerRestartedResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: qemu.QemuService.NotifyVmStateChange:input_type -> qemu.NotifyVmStateChangeRequest
+	1, // 2: qemu.QemuService.NotifyAboutQemuManagerRestart:output_type -> qemu.QemuManagerRestartedResponse
+	3, // 3: qemu.QemuService.NotifyVmStateChange:output_type -> qemu.NotifyVmStateChangeResponse
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -138,7 +245,7 @@ func file_agent_qemu_qemu_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_qemu_qemu_proto_rawDesc), len(file_agent_qemu_qemu_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

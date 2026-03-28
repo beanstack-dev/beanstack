@@ -19,7 +19,8 @@ import (
 )
 
 type Reconciler interface {
-	ReconcileVM(id uuid.UUID)
+	CreateVm(id uuid.UUID, startImmediately bool)
+	ModifyVm(id uuid.UUID)
 	ReconcileContainer(id uuid.UUID)
 	ReconcileMicroVm(id uuid.UUID)
 }
@@ -278,14 +279,14 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 	return nil
 }
 
-func (r *reconciler) ReconcileVM(id uuid.UUID) {
+func (r *reconciler) CreateVm(id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("vm", id)
 
 		ctx := context.TODO()
 		ctx = logging.WithLogger(ctx, logger)
 
-		err := r.reconcileVM(ctx, id)
+		err := r.createVm(ctx, id, startImmediately)
 		if err != nil {
 			// TODO: proper logging and reporting to control plane
 			logger.Errorf("reconciling VM: %v", err)
@@ -293,10 +294,25 @@ func (r *reconciler) ReconcileVM(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
+func (r *reconciler) ModifyVm(id uuid.UUID) {
+	go func() {
+		logger := logging.Logger.With("vm", id)
+
+		ctx := context.TODO()
+		ctx = logging.WithLogger(ctx, logger)
+
+		err := r.modifyVm(ctx, id)
+		if err != nil {
+			// TODO: proper logging and reporting to control plane
+			logger.Errorf("reconciling VM: %v", err)
+		}
+	}()
+}
+
+func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediately bool) error {
 	logger := logging.FromContext(ctx)
 
-	logger.Infof("Reconciling VM: %v", id)
+	logger.Infof("Creating VM: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -396,7 +412,7 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
 	logger.Infof("Calling qemu manager to reconcile vm")
-	_, err = qemuManager.ReconcileVM(ctx, &qemu.ReconcileVMRequest{
+	_, err = qemuManager.CreateVm(ctx, &qemu.CreateVmRequest{
 		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  vm.GetCpuCount(),
@@ -407,7 +423,129 @@ func (r *reconciler) reconcileVM(ctx context.Context, id uuid.UUID) error {
 		Image:        image.Path,
 		Networks:     networkAdapters,
 		Volumes:      volumes,
-		State:        string(vm.GetState()),
+		CloudInit: &types.CloudInitData{
+			Meta:    vm.GetCloudInitMetaData(),
+			Network: vm.GetCloudInitNetworkConfig(),
+			Vendor:  vm.GetCloudInitVendorData(),
+			User:    vm.GetCloudInitUserData(),
+		},
+	})
+	if err != nil {
+		return fmt.Errorf("calling qemu manager to create VM: %w", err)
+	}
+
+	if startImmediately {
+		_, err := qemuManager.StartVm(ctx, &qemu.StartVmRequest{
+			Id: vm.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling qemu manager to start VM: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
+	logger := logging.FromContext(ctx)
+
+	logger.Infof("Modifying VM: %v", id)
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	vm, err := dbContext.Vms().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting vm %s from db: %w", id, err)
+	}
+
+	logger.Infof("Downloading image")
+	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating image manager grpc client: %w", err)
+	}
+	defer conn.Close()
+
+	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
+	if err != nil {
+		return fmt.Errorf("querying volumes: %w", err)
+	}
+
+	volumes := make([]*qemu.VolumeInfo, 0, len(volumeModels))
+	for _, model := range volumeModels {
+		volumes = append(volumes, &qemu.VolumeInfo{
+			Serial: model.GetSerial(),
+			Pool:   model.GetRbdPool(),
+			Name:   model.GetRbdName(),
+		})
+	}
+
+	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
+
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
+	for _, adapterId := range vm.GetNetworkOrder() {
+		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
+		if err != nil {
+			return fmt.Errorf("getting network adapter %s from db: %w", adapterId, err)
+		}
+
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
+		}
+
+		networkAdapters = append(networkAdapters, &qemu.NetworkAdapterInfo{
+			AdapterName: adapter.GetAdapterName(),
+			MacAddress:  adapter.GetMacAddress(),
+			BridgeName:  network.GetBridgeName(),
+		})
+
+		logger.Infof("Calling network manager to configure network %d", network.GetVni())
+		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+			Vni:             uint32(network.GetVni()),
+			VxlanSourceAddr: "127.0.0.1", // TODO: get them from somewhere
+			VxlanPort:       4789,        // TODO: get them from somewhere
+		})
+		if err != nil {
+			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
+		}
+
+		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+			Vni:           uint32(network.GetVni()),
+			Name:          adapter.GetAdapterName(),
+			MultiQueueTap: true,
+		})
+		if err != nil {
+			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+		}
+	}
+
+	qemuManagerConn, err := grpc.NewClient(r.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+	}
+
+	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
+
+	logger.Infof("Calling qemu manager to reconcile vm")
+	_, err = qemuManager.ModifyVm(ctx, &qemu.ModifyVmRequest{
+		Id: vm.GetId().String(),
+		Spec: &types.MachineSpec{
+			CpuCores:  vm.GetCpuCount(),
+			RamBytes:  vm.GetRamBytes(),
+			DiskBytes: vm.GetDiskBytes(),
+		},
+		ReadonlyDisk: vm.GetReadonlyDisk(),
+		Networks:     networkAdapters,
+		Volumes:      volumes,
 		CloudInit: &types.CloudInitData{
 			Meta:    vm.GetCloudInitMetaData(),
 			Network: vm.GetCloudInitNetworkConfig(),

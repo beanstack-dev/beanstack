@@ -1,7 +1,12 @@
 package manager
 
 import (
+	"beanstack/internal/shared/logging"
+	"context"
 	"fmt"
+	"net"
+	"os"
+	"path"
 	"sync"
 
 	"beanstack/internal/qemumanager/config"
@@ -12,16 +17,70 @@ import (
 )
 
 type Manager interface {
-	ScheduleInstance(instance ReconcileInstanceRequest) error
 	StartTerminalServer(instanceId uuid.UUID) error
+	CreateVm(ctx context.Context, opts CreateVmOptions) error
+	ModifyVm(ctx context.Context, opts ModifyVmOptions) error
+	StartVm(ctx context.Context, id uuid.UUID) error
+	StopVm(ctx context.Context, id uuid.UUID) error
+	RestartVm(ctx context.Context, id uuid.UUID) error
+	DeleteVm(ctx context.Context, id uuid.UUID) error
+}
+
+type CreateVmOptions struct {
+	Id           uuid.UUID
+	CpuCores     uint32
+	RamBytes     uint64
+	DiskBytes    uint64
+	ReadonlyDisk bool
+	Image        string
+	Networks     []NetworkOptions
+	Volumes      []VolumeOptions
+	CloudInit    CloudInitOptions
+}
+
+type ModifyVmOptions struct {
+	Id           uuid.UUID
+	CpuCores     uint32
+	RamBytes     uint64
+	DiskBytes    uint64
+	ReadonlyDisk bool
+	Networks     []NetworkOptions
+	Volumes      []VolumeOptions
+	CloudInit    CloudInitOptions
+}
+
+type NetworkOptions struct {
+	AdapterName string
+	MacAddress  net.HardwareAddr
+}
+
+type VolumeOptions struct {
+	Serial string
+	Pool   string
+	Name   string
+}
+
+type CloudInitOptions struct {
+	Vendor  string
+	Meta    string
+	User    string
+	Network string
+}
+
+type vmConfig struct {
+	cpuCores     uint32
+	ramBytes     uint64
+	diskBytes    uint64
+	readonlyDisk bool
+	networks     []NetworkOptions
+	volumes      []VolumeOptions
+	cloudInit    CloudInitOptions
 }
 
 type manager struct {
 	drivers  map[uuid.UUID]driver.Driver
+	vms      map[uuid.UUID]vmConfig
 	sdWaiter systemd.Waiter
-
-	activeReconciliations map[uuid.UUID]*reconciliation
-	queuedReconciliations map[uuid.UUID]ReconcileInstanceRequest
 
 	terminalServerAgentApi       string
 	terminalServerExecutablePath string
@@ -51,8 +110,277 @@ func Init(config config.Config) {
 		ovmfFirmwarePath:             config.OvmfFirmwarePath,
 		ovmfVarsPath:                 config.OvmfVarsPath,
 		drivers:                      make(map[uuid.UUID]driver.Driver),
-		activeReconciliations:        make(map[uuid.UUID]*reconciliation),
-		queuedReconciliations:        make(map[uuid.UUID]ReconcileInstanceRequest),
+		vms:                          make(map[uuid.UUID]vmConfig),
 		sdWaiter:                     waiter,
 	}
+}
+
+func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
+	d, err := m.getDriver(ctx, opts.Id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Uninitialized {
+		return fmt.Errorf("vm is already created")
+	}
+
+	err = os.MkdirAll(m.getStorageDirectory(opts.Id), 0o777)
+	if err != nil {
+		return fmt.Errorf("creating instance storage directory")
+	}
+
+	err = d.Create(driver.CreateOptions{
+		ImageSourcePath:   opts.Image,
+		ImageSourceFormat: "qcow2",
+	})
+	if err != nil {
+		return err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.vms[opts.Id] = vmConfig{
+		cpuCores:     opts.CpuCores,
+		ramBytes:     opts.RamBytes,
+		diskBytes:    opts.DiskBytes,
+		readonlyDisk: opts.ReadonlyDisk,
+		networks:     opts.Networks,
+		volumes:      opts.Volumes,
+		cloudInit:    opts.CloudInit,
+	}
+
+	return nil
+}
+
+func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
+	d, err := m.getDriver(ctx, opts.Id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() == driver.Running {
+		// TODO: hotplug
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	m.vms[opts.Id] = vmConfig{
+		cpuCores:     opts.CpuCores,
+		ramBytes:     opts.RamBytes,
+		diskBytes:    opts.DiskBytes,
+		readonlyDisk: opts.ReadonlyDisk,
+		networks:     opts.Networks,
+		volumes:      opts.Volumes,
+		cloudInit:    opts.CloudInit,
+	}
+
+	return nil
+}
+
+func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	cfg, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Stopped {
+		return fmt.Errorf("vm is not stopped")
+	}
+
+	err = os.MkdirAll(m.getRuntimeDirectory(id), 0o777)
+	if err != nil {
+		return fmt.Errorf("creating instance runtime directory")
+	}
+
+	volumes := make([]driver.Volume, 0, len(cfg.volumes))
+	for _, volume := range cfg.volumes {
+		volumes = append(volumes, driver.NewCephVolume(driver.DiskId(volume.Serial), volume.Pool, volume.Name))
+	}
+
+	networks := make([]driver.NetworkAdapter, 0, len(cfg.networks))
+	for _, network := range cfg.networks {
+		networks = append(networks, driver.NewTapNetworkAdapter(network.AdapterName, network.MacAddress))
+	}
+
+	err = d.Start(driver.StartOptions{
+		CpuCount:     cfg.cpuCores,
+		MemorySize:   cfg.ramBytes,
+		DiskSize:     cfg.diskBytes,
+		ReadonlyDisk: cfg.readonlyDisk,
+		CloudInit: driver.CloudInit{
+			Meta:    cfg.cloudInit.Meta,
+			Network: cfg.cloudInit.Network,
+			Vendor:  cfg.cloudInit.Vendor,
+			User:    cfg.cloudInit.User,
+		},
+		Volumes:         volumes,
+		NetworkAdapters: networks,
+		VsockCid:        0, // TODO
+	})
+	if err != nil {
+		return fmt.Errorf("starting vm: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	_, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Running {
+		return fmt.Errorf("VM is not running")
+	}
+
+	err = d.Stop()
+	if err != nil {
+		return fmt.Errorf("stopping VM: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	cfg, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Running {
+		return fmt.Errorf("VM is not running")
+	}
+
+	err = d.Stop()
+	if err != nil {
+		return fmt.Errorf("stopping VM: %w", err)
+	}
+
+	if d.GetStatus() != driver.Stopped {
+		return fmt.Errorf("vm is not stopped after stopping it")
+	}
+
+	volumes := make([]driver.Volume, 0, len(cfg.volumes))
+	for _, volume := range cfg.volumes {
+		volumes = append(volumes, driver.NewCephVolume(driver.DiskId(volume.Serial), volume.Pool, volume.Name))
+	}
+
+	networks := make([]driver.NetworkAdapter, 0, len(cfg.networks))
+	for _, network := range cfg.networks {
+		networks = append(networks, driver.NewTapNetworkAdapter(network.AdapterName, network.MacAddress))
+	}
+
+	err = d.Start(driver.StartOptions{
+		CpuCount:     cfg.cpuCores,
+		MemorySize:   cfg.ramBytes,
+		DiskSize:     cfg.diskBytes,
+		ReadonlyDisk: cfg.readonlyDisk,
+		CloudInit: driver.CloudInit{
+			Meta:    cfg.cloudInit.Meta,
+			Network: cfg.cloudInit.Network,
+			Vendor:  cfg.cloudInit.Vendor,
+			User:    cfg.cloudInit.User,
+		},
+		Volumes:         volumes,
+		NetworkAdapters: networks,
+		VsockCid:        0, // TODO
+	})
+	if err != nil {
+		return fmt.Errorf("starting vm: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	_, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Stopped {
+		return fmt.Errorf("VM is not stopped")
+	}
+
+	// TODO: delete all resources of the VM
+
+	return nil
+}
+
+func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {
+	m.mu.RLock()
+	d, ok := m.drivers[instanceId]
+	m.mu.RUnlock()
+
+	if ok {
+		return d, nil
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	d, ok = m.drivers[instanceId]
+	if ok {
+		return d, nil
+	}
+
+	d, err := driver.New(
+		driver.WithSystemId(instanceId),
+		driver.WithStorageDirectory(m.getStorageDirectory(instanceId)),
+		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceId)),
+		driver.WithQemuPath(m.qemuPath),
+		driver.WithLogger(&logger{}),
+		driver.WithSystemdStrategy("beanstack-qemu-", m.sdWaiter),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("creating driver: %w", err)
+	}
+
+	m.drivers[instanceId] = d
+	return d, nil
+}
+
+func (m *manager) getStorageDirectory(instanceId uuid.UUID) string {
+	return path.Join(m.instanceStorageDirectory, instanceId.String())
+}
+
+func (m *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
+	return path.Join(m.instanceRuntimeDirectory, instanceId.String())
+}
+
+type logger struct{}
+
+func (l *logger) Logf(format string, v ...interface{}) {
+	logging.Logger.Infof(format, v...)
 }

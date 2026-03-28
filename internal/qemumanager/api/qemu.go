@@ -3,7 +3,6 @@ package api
 import (
 	"beanstack/api/qemumanager"
 	"beanstack/internal/qemumanager/manager"
-	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
 	"net"
@@ -13,62 +12,150 @@ import (
 
 type QemuServiceServer struct {
 	qemumanager.UnimplementedQemuServiceServer
+
+	manager manager.Manager
 }
 
 func NewQemuServiceServer() *QemuServiceServer {
-	return &QemuServiceServer{}
+	return &QemuServiceServer{
+		manager: manager.Instance,
+	}
 }
 
-func (s *QemuServiceServer) ReconcileVM(_ context.Context, req *qemumanager.ReconcileVMRequest) (*qemumanager.ReconcileVMResponse, error) {
-	networks := make([]manager.ReconcileInstanceRequestNetwork, 0, len(req.GetNetworks()))
-	for _, network := range req.GetNetworks() {
-		mac, err := net.ParseMAC(network.GetMacAddress())
+func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.CreateVmRequest) (*qemumanager.CreateVmResponse, error) {
+	networks := make([]manager.NetworkOptions, 0, len(req.Networks))
+	for _, network := range req.Networks {
+		macAddr, err := net.ParseMAC(network.MacAddress)
 		if err != nil {
-			return nil, fmt.Errorf("parsing mac address: %w", err)
+			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
 		}
-
-		networks = append(networks, manager.ReconcileInstanceRequestNetwork{
-			AdapterName: network.GetAdapterName(),
-			MacAddress:  mac,
-			BridgeName:  network.GetBridgeName(),
+		networks = append(networks, manager.NetworkOptions{
+			AdapterName: network.AdapterName,
+			MacAddress:  macAddr,
 		})
 	}
 
-	volumes := make([]manager.ReconcileInstanceRequestVolume, 0, len(req.Volumes))
+	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
 	for _, volume := range req.Volumes {
-		volumes = append(volumes, manager.ReconcileInstanceRequestVolume{
-			Serial: volume.GetSerial(),
-			Pool:   volume.GetPool(),
-			Name:   volume.GetName(),
+		volumes = append(volumes, manager.VolumeOptions{
+			Serial: volume.Serial,
+			Pool:   volume.Pool,
+			Name:   volume.Name,
 		})
 	}
 
-	err := manager.Instance.ScheduleInstance(manager.ReconcileInstanceRequest{
-		Id:               uuid.MustParse(req.GetId()),
-		CpuCores:         req.GetSpec().GetCpuCores(),
-		RamBytes:         req.GetSpec().GetRamBytes(),
-		DiskBytes:        req.GetSpec().GetDiskBytes(),
-		ReadonlyDisk:     req.GetReadonlyDisk(),
-		Image:            req.GetImage(),
-		Networks:         networks,
-		Volumes:          volumes,
-		State:            types.VmState(req.GetState()),
-		CloudInitMeta:    req.GetCloudInit().GetMeta(),
-		CloudInitNetwork: req.GetCloudInit().GetNetwork(),
-		CloudInitVendor:  req.GetCloudInit().GetVendor(),
-		CloudInitUser:    req.GetCloudInit().GetUser(),
+	err := s.manager.CreateVm(ctx, manager.CreateVmOptions{
+		Id:           uuid.MustParse(req.Id),
+		CpuCores:     req.Spec.CpuCores,
+		RamBytes:     req.Spec.RamBytes,
+		DiskBytes:    req.Spec.DiskBytes,
+		ReadonlyDisk: req.ReadonlyDisk,
+		Image:        req.Image,
+		Networks:     networks,
+		Volumes:      volumes,
+		CloudInit: manager.CloudInitOptions{
+			Vendor:  req.CloudInit.Vendor,
+			Meta:    req.CloudInit.Meta,
+			User:    req.CloudInit.User,
+			Network: req.CloudInit.Network,
+		},
 	})
 	if err != nil {
-		return nil, fmt.Errorf("scheduling reconciliation: %w", err)
+		return nil, fmt.Errorf("creating vm: %w", err)
 	}
 
-	return &qemumanager.ReconcileVMResponse{}, nil
+	return &qemumanager.CreateVmResponse{}, nil
+}
+
+func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.ModifyVmRequest) (*qemumanager.ModifyVmResponse, error) {
+	networks := make([]manager.NetworkOptions, 0, len(req.Networks))
+	for _, network := range req.Networks {
+		macAddr, err := net.ParseMAC(network.MacAddress)
+		if err != nil {
+			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
+		}
+		networks = append(networks, manager.NetworkOptions{
+			AdapterName: network.AdapterName,
+			MacAddress:  macAddr,
+		})
+	}
+
+	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
+	for _, volume := range req.Volumes {
+		volumes = append(volumes, manager.VolumeOptions{
+			Serial: volume.Serial,
+			Pool:   volume.Pool,
+			Name:   volume.Name,
+		})
+	}
+
+	err := s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
+		Id:           uuid.MustParse(req.Id),
+		CpuCores:     req.Spec.CpuCores,
+		RamBytes:     req.Spec.RamBytes,
+		DiskBytes:    req.Spec.DiskBytes,
+		ReadonlyDisk: req.ReadonlyDisk,
+		Networks:     networks,
+		Volumes:      volumes,
+		CloudInit: manager.CloudInitOptions{
+			Vendor:  req.CloudInit.Vendor,
+			Meta:    req.CloudInit.Meta,
+			User:    req.CloudInit.User,
+			Network: req.CloudInit.Network,
+		},
+	})
+	if err != nil {
+		return nil, fmt.Errorf("creating vm: %w", err)
+	}
+
+	return &qemumanager.ModifyVmResponse{}, nil
+}
+
+func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartVmRequest) (*qemumanager.StartVmResponse, error) {
+	err := s.manager.StartVm(ctx, uuid.MustParse(req.Id))
+	if err != nil {
+		return nil, fmt.Errorf("starting vm: %w", err)
+	}
+
+	return &qemumanager.StartVmResponse{}, nil
+}
+
+func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmRequest) (*qemumanager.StopVmResponse, error) {
+	err := s.manager.StopVm(ctx, uuid.MustParse(req.Id))
+	if err != nil {
+		return nil, fmt.Errorf("stopping vm: %w", err)
+	}
+
+	return &qemumanager.StopVmResponse{}, nil
+}
+
+func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.RestartVmRequest) (*qemumanager.RestartVmResponse, error) {
+	err := s.manager.RestartVm(ctx, uuid.MustParse(req.Id))
+	if err != nil {
+		return nil, fmt.Errorf("starting vm: %w", err)
+	}
+
+	return &qemumanager.RestartVmResponse{}, nil
+}
+
+func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.DeleteVmRequest) (*qemumanager.DeleteVmResponse, error) {
+	err := s.manager.DeleteVm(ctx, uuid.MustParse(req.Id))
+	if err != nil {
+		return nil, fmt.Errorf("deleting vm: %w", err)
+	}
+
+	return &qemumanager.DeleteVmResponse{}, nil
+}
+
+func (s *QemuServiceServer) GetVms(ctx context.Context, request *qemumanager.GetVmsRequest) (*qemumanager.GetVmsResponse, error) {
+	//TODO implement me
+	panic("implement me")
 }
 
 func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumanager.StartTerminalServerRequest) (*qemumanager.StartTerminalServerResponse, error) {
 	vmId := uuid.MustParse(req.GetVmId())
 
-	err := manager.Instance.StartTerminalServer(vmId)
+	err := s.manager.StartTerminalServer(vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

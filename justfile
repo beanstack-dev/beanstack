@@ -66,6 +66,8 @@ down-dev: stop-dev
     podman compose down 2> /dev/null || true
     sudo rm /var/lib/beanstack/agent.db 2> /dev/null || true
     sudo rm /etc/beanstack/node.yaml 2> /dev/null || true
+    sudo rm -rf /var/lib/beanstack/vms/ 2> /dev/null || true
+    sudo rm -rf /run/beanstack 2> /dev/null || true
 
 grpc-generate:
     rm -rf ./api/*
