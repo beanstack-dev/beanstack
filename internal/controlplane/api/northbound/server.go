@@ -20,12 +20,14 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
 			interceptors.UnaryScopeInterceptor(dp),
+			UnaryErrorInterceptor(),
 			grpcprometheus.UnaryServerInterceptor,
 		),
 		grpc.ChainStreamInterceptor(
 			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
 			interceptors.StreamScopeInterceptor(dp),
+			StreamErrorInterceptor(),
 			grpcprometheus.StreamServerInterceptor,
 		),
 	)
