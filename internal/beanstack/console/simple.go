@@ -36,7 +36,7 @@ type simpleConsole struct {
 	doneCh     chan error
 }
 
-func NewSimple(remoteConnection io.ReadWriter, escapeChar string) *simpleConsole {
+func NewSimple(remoteConnection io.ReadWriter, escapeChar string) Console {
 	escapeByte, ok := escapeChars[strings.ToUpper(escapeChar)]
 	if !ok {
 		escapeChar = "]"
