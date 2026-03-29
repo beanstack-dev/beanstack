@@ -33,16 +33,16 @@ func (b BootstrapCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (s BootstrapCommandOutput) FormatJson(writer io.Writer) error {
-	err := json.NewEncoder(writer).Encode(s)
+func (b BootstrapCommandOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(b)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
 	return nil
 }
 
-func (s BootstrapCommandOutput) FormatYaml(writer io.Writer) error {
-	err := yaml.NewEncoder(writer).Encode(s)
+func (b BootstrapCommandOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(b)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}

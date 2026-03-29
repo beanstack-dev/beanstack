@@ -43,16 +43,16 @@ func (o HealthCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l HealthCommandOutput) FormatJson(writer io.Writer) error {
-	err := json.NewEncoder(writer).Encode(l)
+func (o HealthCommandOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
 	return nil
 }
 
-func (l HealthCommandOutput) FormatYaml(writer io.Writer) error {
-	err := yaml.NewEncoder(writer).Encode(l)
+func (o HealthCommandOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
