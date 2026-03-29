@@ -221,7 +221,7 @@ func attachTcx(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string
 func attachNetkit(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
 	return attachWithPin(prog, pin, func() (link.Link, error) {
 		return link.AttachNetkit(link.NetkitOptions{
-			Interface: int(iface),
+			Interface: iface,
 			Program:   prog,
 			Attach:    attach,
 		})
