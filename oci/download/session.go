@@ -64,6 +64,7 @@ func NewSession(imageRef OciImageRef, opts ...SessionOption) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("authenticating to registry: %w", err)
 	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized {
 		authHeader, err := ParseAuthenticateHeader(resp.Header.Get("WWW-Authenticate"))
@@ -118,6 +119,7 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		var msg string

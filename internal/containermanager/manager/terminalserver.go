@@ -35,7 +35,11 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	instanceSocketPath := path.Join("/tmp/beanstack", containerId.String()+"-terminal-fdpass.sock")
 	_ = os.Remove(instanceSocketPath)
 
-	_, err := os.Create(instanceSocketPath)
+	file, err := os.Create(instanceSocketPath)
+	if err != nil {
+		return fmt.Errorf("creating terminal server socket: %w", err)
+	}
+	defer file.Close()
 
 	errCh := make(chan error, 1)
 
