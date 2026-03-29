@@ -230,7 +230,7 @@ func (s *ComponentServiceServer) getComponentServices(ctx context.Context, bus *
 	}
 
 	serviceNames := make([]string, 0, len(services))
-	for name, _ := range services {
+	for name := range services {
 		serviceNames = append(serviceNames, name)
 	}
 
