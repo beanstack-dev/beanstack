@@ -52,7 +52,7 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 func (o InspectCommandOutput) FormatJson(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o.Spec)
 	if err != nil {
-		return fmt.Errorf("formatting json: %w")
+		return fmt.Errorf("formatting json: %w", err)
 	}
 	return nil
 }
@@ -60,7 +60,7 @@ func (o InspectCommandOutput) FormatJson(writer io.Writer) error {
 func (o InspectCommandOutput) FormatYaml(writer io.Writer) error {
 	err := yaml.NewEncoder(writer).Encode(o.Spec)
 	if err != nil {
-		return fmt.Errorf("formatting yaml: %w")
+		return fmt.Errorf("formatting yaml: %w", err)
 	}
 	return nil
 }
