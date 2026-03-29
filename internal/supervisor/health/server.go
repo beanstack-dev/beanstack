@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/supervisor/config"
 	"encoding/json"
+	"errors"
 	"io"
 	"net"
 	"net/http"
@@ -26,7 +27,7 @@ func StartHealthServer(
 
 	go func() {
 		err := srv.ListenAndServe()
-		if err != nil && err != http.ErrServerClosed {
+		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logging.Logger.Panicf("failed to start health server: %s", err)
 		}
 	}()
