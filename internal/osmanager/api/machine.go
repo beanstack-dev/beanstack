@@ -57,11 +57,11 @@ func mapDisk(device lsblk.Device) *osmanager.Disk {
 	}
 }
 
-func (s *MachineServiceServer) GetPartitionTable(ctx context.Context, req *osmanager.GetPartitionTableRequest) (*osmanager.GetPartitionTableResponse, error) {
+func (s *MachineServiceServer) GetPartitionTable(_ context.Context, _ *osmanager.GetPartitionTableRequest) (*osmanager.GetPartitionTableResponse, error) {
 	return nil, fmt.Errorf("not implemented")
 }
 
-func (s *MachineServiceServer) PartitionDisk(ctx context.Context, req *osmanager.PartitionDiskRequest) (*osmanager.PartitionDiskResponse, error) {
+func (s *MachineServiceServer) PartitionDisk(_ context.Context, _ *osmanager.PartitionDiskRequest) (*osmanager.PartitionDiskResponse, error) {
 	return nil, fmt.Errorf("not implemented")
 }
 
@@ -271,7 +271,7 @@ func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.
 func (s *MachineServiceServer) GetDevices(ctx context.Context, req *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {
 	result := &osmanager.GetDevicesResponse{}
 
-	pcieDevices, err := s.getPcieDevices(ctx, req)
+	pcieDevices, err := s.getPcieDevices()
 	if err != nil {
 		return nil, fmt.Errorf("getting pcie devices: %w", err)
 	}
@@ -281,7 +281,7 @@ func (s *MachineServiceServer) GetDevices(ctx context.Context, req *osmanager.Ge
 	return result, nil
 }
 
-func (s *MachineServiceServer) getPcieDevices(ctx context.Context, req *osmanager.GetDevicesRequest) ([]*osmanager.Device, error) {
+func (s *MachineServiceServer) getPcieDevices() ([]*osmanager.Device, error) {
 	result := make([]*osmanager.Device, 0)
 
 	pciDeviceDirPath := "/sys/bus/pci/devices"

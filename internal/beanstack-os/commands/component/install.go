@@ -18,7 +18,7 @@ func InstallCommand() *cli.Command {
 	}
 }
 
-func installCmd(ctx context.Context, cmd *cli.Command) error {
+func installCmd(_ context.Context, _ *cli.Command) error {
 	// TODO: install component
 
 	return nil

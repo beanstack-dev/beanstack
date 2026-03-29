@@ -49,7 +49,7 @@ func (s *FirecrackerServiceServer) ReconcileMicroVm(_ context.Context, req *micr
 	return &microvm.ReconcileMicroVmResponse{}, nil
 }
 
-func (s *FirecrackerServiceServer) StartTerminalServer(_ context.Context, req *microvm.StartTerminalServerRequest) (*microvm.StartTerminalServerResponse, error) {
+func (s *FirecrackerServiceServer) StartTerminalServer(_ context.Context, _ *microvm.StartTerminalServerRequest) (*microvm.StartTerminalServerResponse, error) {
 	panic("implement me")
 
 	return &microvm.StartTerminalServerResponse{}, nil

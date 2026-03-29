@@ -34,7 +34,7 @@ func NewBootstrapServiceServer(nodeConfigPath string, bootstrapDone chan struct{
 	}
 }
 
-func (s *BootstrapServiceServer) ConfirmBootstrap(ctx context.Context, req *supervisor.ConfirmBootstrapRequest) (*supervisor.ConfirmBootstrapResponse, error) {
+func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *supervisor.ConfirmBootstrapRequest) (*supervisor.ConfirmBootstrapResponse, error) {
 	err := os.Rename(s.nodeConfigPath+".tmp", s.nodeConfigPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {

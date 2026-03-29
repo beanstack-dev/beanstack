@@ -57,7 +57,7 @@ func InfoCommand() *cli.Command {
 	}
 }
 
-func infoCmd(ctx context.Context, cmd *cli.Command) error {
+func infoCmd(ctx context.Context, _ *cli.Command) error {
 	conn, err := grpc.NewClient(commands.GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)

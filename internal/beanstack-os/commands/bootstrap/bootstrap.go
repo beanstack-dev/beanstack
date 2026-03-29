@@ -74,7 +74,7 @@ func Command() *cli.Command {
 	}
 }
 
-func bootstrapCmd(ctx context.Context, cmd *cli.Command) error {
+func bootstrapCmd(ctx context.Context, _ *cli.Command) error {
 	conn, err := grpc.NewClient(commands.GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)

@@ -26,7 +26,7 @@ func NewComponentServiceServer() *ComponentServiceServer {
 	return &ComponentServiceServer{}
 }
 
-func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, req *osmanager.ListInstalledComponentsRequest) (*osmanager.ListInstalledComponentsResponse, error) {
+func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ *osmanager.ListInstalledComponentsRequest) (*osmanager.ListInstalledComponentsResponse, error) {
 	dirEntries, err := os.ReadDir(componentDir)
 	if err != nil {
 		return nil, fmt.Errorf("reading component dir entries: %w", err)
@@ -67,11 +67,11 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, re
 	return result, nil
 }
 
-func (s *ComponentServiceServer) InstallComponent(ctx context.Context, req *osmanager.InstallComponentRequest) (*osmanager.InstallComponentResponse, error) {
+func (s *ComponentServiceServer) InstallComponent(_ context.Context, _ *osmanager.InstallComponentRequest) (*osmanager.InstallComponentResponse, error) {
 	return &osmanager.InstallComponentResponse{}, nil
 }
 
-func (s *ComponentServiceServer) UninstallComponent(ctx context.Context, req *osmanager.UninstallComponentRequest) (*osmanager.UninstallComponentResponse, error) {
+func (s *ComponentServiceServer) UninstallComponent(_ context.Context, _ *osmanager.UninstallComponentRequest) (*osmanager.UninstallComponentResponse, error) {
 	return &osmanager.UninstallComponentResponse{}, nil
 }
 
