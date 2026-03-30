@@ -2,13 +2,7 @@ package api
 
 import (
 	microvm "beanstack/api/firecrackermanager"
-	"beanstack/internal/firecrackermanager/manager"
 	"context"
-	"fmt"
-	"net"
-
-	"github.com/dustin/go-humanize"
-	"github.com/google/uuid"
 )
 
 type FirecrackerServiceServer struct {
@@ -19,7 +13,31 @@ func NewFirecrackerServiceServer() *FirecrackerServiceServer {
 	return &FirecrackerServiceServer{}
 }
 
-func (s *FirecrackerServiceServer) ReconcileMicroVm(_ context.Context, req *microvm.ReconcileMicroVmRequest) (*microvm.ReconcileMicroVmResponse, error) {
+func (s *FirecrackerServiceServer) CreateMicroVm(_ context.Context, _ *microvm.CreateMicroVmRequest) (*microvm.CreateMicroVmResponse, error) {
+	panic("implement me")
+}
+
+func (s *FirecrackerServiceServer) ModifyMicroVm(_ context.Context, _ *microvm.ModifyMicroVmRequest) (*microvm.ModifyMicroVmResponse, error) {
+	panic("implement me")
+}
+
+func (s *FirecrackerServiceServer) DeleteMicroVm(_ context.Context, _ *microvm.DeleteMicroVmRequest) (*microvm.DeleteMicroVmResponse, error) {
+	panic("implement me")
+}
+
+func (s *FirecrackerServiceServer) StartMicroVm(_ context.Context, _ *microvm.StartMicroVmRequest) (*microvm.StartMicroVmResponse, error) {
+	panic("implement me")
+}
+
+func (s *FirecrackerServiceServer) StopMicroVm(_ context.Context, _ *microvm.StopMicroVmRequest) (*microvm.StopMicroVmResponse, error) {
+	panic("implement me")
+}
+
+func (s *FirecrackerServiceServer) RestartMicroVm(_ context.Context, _ *microvm.RestartMicroVmRequest) (*microvm.RestartMicroVmResponse, error) {
+	panic("implement me")
+}
+
+/*func (s *FirecrackerServiceServer) ReconcileMicroVm(_ context.Context, req *microvm.ReconcileMicroVmRequest) (*microvm.ReconcileMicroVmResponse, error) {
 	size, _ := humanize.ParseBytes("5GB")
 
 	networkAdapters := make([]manager.ReconcileMicroVmRequestNetworkAdapter, 0, len(req.Networks))
@@ -47,7 +65,7 @@ func (s *FirecrackerServiceServer) ReconcileMicroVm(_ context.Context, req *micr
 	}
 
 	return &microvm.ReconcileMicroVmResponse{}, nil
-}
+}*/
 
 func (s *FirecrackerServiceServer) StartTerminalServer(_ context.Context, _ *microvm.StartTerminalServerRequest) (*microvm.StartTerminalServerResponse, error) {
 	panic("implement me")

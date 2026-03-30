@@ -16,7 +16,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	FirecrackerService_ReconcileMicroVm_FullMethodName    = "/firecrackermanager.FirecrackerService/ReconcileMicroVm"
+	FirecrackerService_CreateMicroVm_FullMethodName       = "/firecrackermanager.FirecrackerService/CreateMicroVm"
+	FirecrackerService_ModifyMicroVm_FullMethodName       = "/firecrackermanager.FirecrackerService/ModifyMicroVm"
+	FirecrackerService_StartMicroVm_FullMethodName        = "/firecrackermanager.FirecrackerService/StartMicroVm"
+	FirecrackerService_StopMicroVm_FullMethodName         = "/firecrackermanager.FirecrackerService/StopMicroVm"
+	FirecrackerService_RestartMicroVm_FullMethodName      = "/firecrackermanager.FirecrackerService/RestartMicroVm"
+	FirecrackerService_DeleteMicroVm_FullMethodName       = "/firecrackermanager.FirecrackerService/DeleteMicroVm"
 	FirecrackerService_StartTerminalServer_FullMethodName = "/firecrackermanager.FirecrackerService/StartTerminalServer"
 )
 
@@ -24,7 +29,12 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type FirecrackerServiceClient interface {
-	ReconcileMicroVm(ctx context.Context, in *ReconcileMicroVmRequest, opts ...grpc.CallOption) (*ReconcileMicroVmResponse, error)
+	CreateMicroVm(ctx context.Context, in *CreateMicroVmRequest, opts ...grpc.CallOption) (*CreateMicroVmResponse, error)
+	ModifyMicroVm(ctx context.Context, in *ModifyMicroVmRequest, opts ...grpc.CallOption) (*ModifyMicroVmResponse, error)
+	StartMicroVm(ctx context.Context, in *StartMicroVmRequest, opts ...grpc.CallOption) (*StartMicroVmResponse, error)
+	StopMicroVm(ctx context.Context, in *StopMicroVmRequest, opts ...grpc.CallOption) (*StopMicroVmResponse, error)
+	RestartMicroVm(ctx context.Context, in *RestartMicroVmRequest, opts ...grpc.CallOption) (*RestartMicroVmResponse, error)
+	DeleteMicroVm(ctx context.Context, in *DeleteMicroVmRequest, opts ...grpc.CallOption) (*DeleteMicroVmResponse, error)
 	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
 }
 
@@ -36,10 +46,60 @@ func NewFirecrackerServiceClient(cc grpc.ClientConnInterface) FirecrackerService
 	return &firecrackerServiceClient{cc}
 }
 
-func (c *firecrackerServiceClient) ReconcileMicroVm(ctx context.Context, in *ReconcileMicroVmRequest, opts ...grpc.CallOption) (*ReconcileMicroVmResponse, error) {
+func (c *firecrackerServiceClient) CreateMicroVm(ctx context.Context, in *CreateMicroVmRequest, opts ...grpc.CallOption) (*CreateMicroVmResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReconcileMicroVmResponse)
-	err := c.cc.Invoke(ctx, FirecrackerService_ReconcileMicroVm_FullMethodName, in, out, cOpts...)
+	out := new(CreateMicroVmResponse)
+	err := c.cc.Invoke(ctx, FirecrackerService_CreateMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *firecrackerServiceClient) ModifyMicroVm(ctx context.Context, in *ModifyMicroVmRequest, opts ...grpc.CallOption) (*ModifyMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModifyMicroVmResponse)
+	err := c.cc.Invoke(ctx, FirecrackerService_ModifyMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *firecrackerServiceClient) StartMicroVm(ctx context.Context, in *StartMicroVmRequest, opts ...grpc.CallOption) (*StartMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartMicroVmResponse)
+	err := c.cc.Invoke(ctx, FirecrackerService_StartMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *firecrackerServiceClient) StopMicroVm(ctx context.Context, in *StopMicroVmRequest, opts ...grpc.CallOption) (*StopMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StopMicroVmResponse)
+	err := c.cc.Invoke(ctx, FirecrackerService_StopMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *firecrackerServiceClient) RestartMicroVm(ctx context.Context, in *RestartMicroVmRequest, opts ...grpc.CallOption) (*RestartMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestartMicroVmResponse)
+	err := c.cc.Invoke(ctx, FirecrackerService_RestartMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *firecrackerServiceClient) DeleteMicroVm(ctx context.Context, in *DeleteMicroVmRequest, opts ...grpc.CallOption) (*DeleteMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteMicroVmResponse)
+	err := c.cc.Invoke(ctx, FirecrackerService_DeleteMicroVm_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +120,12 @@ func (c *firecrackerServiceClient) StartTerminalServer(ctx context.Context, in *
 // All implementations must embed UnimplementedFirecrackerServiceServer
 // for forward compatibility.
 type FirecrackerServiceServer interface {
-	ReconcileMicroVm(context.Context, *ReconcileMicroVmRequest) (*ReconcileMicroVmResponse, error)
+	CreateMicroVm(context.Context, *CreateMicroVmRequest) (*CreateMicroVmResponse, error)
+	ModifyMicroVm(context.Context, *ModifyMicroVmRequest) (*ModifyMicroVmResponse, error)
+	StartMicroVm(context.Context, *StartMicroVmRequest) (*StartMicroVmResponse, error)
+	StopMicroVm(context.Context, *StopMicroVmRequest) (*StopMicroVmResponse, error)
+	RestartMicroVm(context.Context, *RestartMicroVmRequest) (*RestartMicroVmResponse, error)
+	DeleteMicroVm(context.Context, *DeleteMicroVmRequest) (*DeleteMicroVmResponse, error)
 	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
 	mustEmbedUnimplementedFirecrackerServiceServer()
 }
@@ -72,8 +137,23 @@ type FirecrackerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedFirecrackerServiceServer struct{}
 
-func (UnimplementedFirecrackerServiceServer) ReconcileMicroVm(context.Context, *ReconcileMicroVmRequest) (*ReconcileMicroVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReconcileMicroVm not implemented")
+func (UnimplementedFirecrackerServiceServer) CreateMicroVm(context.Context, *CreateMicroVmRequest) (*CreateMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateMicroVm not implemented")
+}
+func (UnimplementedFirecrackerServiceServer) ModifyMicroVm(context.Context, *ModifyMicroVmRequest) (*ModifyMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyMicroVm not implemented")
+}
+func (UnimplementedFirecrackerServiceServer) StartMicroVm(context.Context, *StartMicroVmRequest) (*StartMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartMicroVm not implemented")
+}
+func (UnimplementedFirecrackerServiceServer) StopMicroVm(context.Context, *StopMicroVmRequest) (*StopMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StopMicroVm not implemented")
+}
+func (UnimplementedFirecrackerServiceServer) RestartMicroVm(context.Context, *RestartMicroVmRequest) (*RestartMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestartMicroVm not implemented")
+}
+func (UnimplementedFirecrackerServiceServer) DeleteMicroVm(context.Context, *DeleteMicroVmRequest) (*DeleteMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteMicroVm not implemented")
 }
 func (UnimplementedFirecrackerServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
@@ -99,20 +179,110 @@ func RegisterFirecrackerServiceServer(s grpc.ServiceRegistrar, srv FirecrackerSe
 	s.RegisterService(&FirecrackerService_ServiceDesc, srv)
 }
 
-func _FirecrackerService_ReconcileMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReconcileMicroVmRequest)
+func _FirecrackerService_CreateMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateMicroVmRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(FirecrackerServiceServer).ReconcileMicroVm(ctx, in)
+		return srv.(FirecrackerServiceServer).CreateMicroVm(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: FirecrackerService_ReconcileMicroVm_FullMethodName,
+		FullMethod: FirecrackerService_CreateMicroVm_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(FirecrackerServiceServer).ReconcileMicroVm(ctx, req.(*ReconcileMicroVmRequest))
+		return srv.(FirecrackerServiceServer).CreateMicroVm(ctx, req.(*CreateMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FirecrackerService_ModifyMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FirecrackerServiceServer).ModifyMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FirecrackerService_ModifyMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FirecrackerServiceServer).ModifyMicroVm(ctx, req.(*ModifyMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FirecrackerService_StartMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FirecrackerServiceServer).StartMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FirecrackerService_StartMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FirecrackerServiceServer).StartMicroVm(ctx, req.(*StartMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FirecrackerService_StopMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StopMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FirecrackerServiceServer).StopMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FirecrackerService_StopMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FirecrackerServiceServer).StopMicroVm(ctx, req.(*StopMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FirecrackerService_RestartMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestartMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FirecrackerServiceServer).RestartMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FirecrackerService_RestartMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FirecrackerServiceServer).RestartMicroVm(ctx, req.(*RestartMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _FirecrackerService_DeleteMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(FirecrackerServiceServer).DeleteMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: FirecrackerService_DeleteMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(FirecrackerServiceServer).DeleteMicroVm(ctx, req.(*DeleteMicroVmRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -143,8 +313,28 @@ var FirecrackerService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*FirecrackerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "ReconcileMicroVm",
-			Handler:    _FirecrackerService_ReconcileMicroVm_Handler,
+			MethodName: "CreateMicroVm",
+			Handler:    _FirecrackerService_CreateMicroVm_Handler,
+		},
+		{
+			MethodName: "ModifyMicroVm",
+			Handler:    _FirecrackerService_ModifyMicroVm_Handler,
+		},
+		{
+			MethodName: "StartMicroVm",
+			Handler:    _FirecrackerService_StartMicroVm_Handler,
+		},
+		{
+			MethodName: "StopMicroVm",
+			Handler:    _FirecrackerService_StopMicroVm_Handler,
+		},
+		{
+			MethodName: "RestartMicroVm",
+			Handler:    _FirecrackerService_RestartMicroVm_Handler,
+		},
+		{
+			MethodName: "DeleteMicroVm",
+			Handler:    _FirecrackerService_DeleteMicroVm_Handler,
 		},
 		{
 			MethodName: "StartTerminalServer",
