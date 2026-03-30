@@ -66,7 +66,7 @@ func main() {
 		logging.Logger.Panicf("failed to parse node config")
 	}
 
-	controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
+	controlPlaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
 	if err != nil {
 		logging.Logger.Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
 	}
@@ -83,7 +83,7 @@ func main() {
 			PrivateKeyPath:       config.C.Tls.PrivateKeyPath,
 			InsecureSkipVerify:   config.C.Tls.NoPeerVerification && !args.IsProduction(),
 			ValidatePeerFingerprint: func(_ string, fingerprint []byte) error {
-				if !bytes.Equal(fingerprint, controlplaneFingerprint) {
+				if !bytes.Equal(fingerprint, controlPlaneFingerprint) {
 					return fmt.Errorf("wrong fingerprint")
 				}
 
