@@ -142,6 +142,7 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 	if err != nil {
 		return nil, fmt.Errorf("querying sqlite: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer rows.Close()
 
 	volumes := make([]*repositories.Volume, 0)

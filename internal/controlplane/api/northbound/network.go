@@ -61,6 +61,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 
 func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositories.Vni, error) {
 	innerScope := scope.NewScope()
+	//goland:noinspection GoUnhandledErrorResult
 	defer innerScope.Close()
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)

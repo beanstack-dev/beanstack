@@ -217,6 +217,7 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	if err != nil {
 		return fmt.Errorf("opening manifest file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer manifestFile.Close()
 
 	err = json.NewDecoder(manifestFile).Decode(&manifest)
@@ -229,6 +230,7 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	if err != nil {
 		return fmt.Errorf("opening config file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer configFile.Close()
 
 	err = json.NewDecoder(configFile).Decode(&config)
@@ -363,6 +365,7 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	if err != nil {
 		return fmt.Errorf("creating container config file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer bundleFile.Close()
 
 	err = json.NewEncoder(bundleFile).Encode(spec)
@@ -499,6 +502,7 @@ func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) e
 	if err != nil {
 		return fmt.Errorf("opening manifest file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer manifestFile.Close()
 
 	var manifest v1.Manifest
@@ -518,6 +522,7 @@ func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) e
 		if err != nil {
 			return fmt.Errorf("opening layer tar file: %w", err)
 		}
+		//goland:noinspection GoUnhandledErrorResult
 		defer tarFile.Close()
 
 		err = archive.Untar(layerDirPath, tarFile)

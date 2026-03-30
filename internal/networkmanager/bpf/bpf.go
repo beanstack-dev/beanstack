@@ -123,6 +123,7 @@ func (m *manager) unpin(path string) error {
 		return fmt.Errorf("opening %s: %w", path, err)
 	}
 
+	//goland:noinspection GoUnhandledErrorResult
 	defer xdpLink.Close()
 
 	err = xdpLink.Unpin()
@@ -161,11 +162,13 @@ func attachWithPin(prog *ebpf.Program, pin string, attachFn func() (link.Link, e
 
 	defer func() {
 		if newLink != nil {
+			//goland:noinspection GoUnhandledErrorResult
 			newLink.Close()
 		}
 	}()
 
 	if err == nil {
+		//goland:noinspection GoUnhandledErrorResult
 		defer pinnedLink.Close()
 
 		err := pinnedLink.Update(prog)

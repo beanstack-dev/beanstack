@@ -229,6 +229,7 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("creating cert file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer certFile.Close()
 
 	err = pem.Encode(certFile, &pem.Block{Type: "CERTIFICATE", Bytes: certDER})
@@ -248,6 +249,7 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("creating key file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer keyFile.Close()
 
 	b, err := x509.MarshalPKCS8PrivateKey(privateKey)

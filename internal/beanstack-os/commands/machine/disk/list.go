@@ -86,6 +86,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	client := osmanager.NewMachineServiceClient(conn)

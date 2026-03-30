@@ -86,6 +86,7 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("failed to create gRPC client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)

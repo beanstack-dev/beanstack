@@ -123,6 +123,7 @@ func (om *ociManager) materializeOci(src *OciSource, artifactDirectory string) e
 	if err != nil {
 		return fmt.Errorf("creating manifest file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer manifestFile.Close()
 
 	err = json.NewEncoder(manifestFile).Encode(manifest)
@@ -140,6 +141,7 @@ func (om *ociManager) materializeOci(src *OciSource, artifactDirectory string) e
 	if err != nil {
 		return fmt.Errorf("creating config file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer configFile.Close()
 
 	err = json.NewEncoder(configFile).Encode(ociConfig)
@@ -167,6 +169,7 @@ func (om *ociManager) materializeOciLayer(
 	if err != nil {
 		return fmt.Errorf("fetching layer %q: %w", layer.Digest.Hex(), err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer layerReadCloser.Close()
 
 	layerPath := path.Join(artifactDirectory, layer.Digest.Hex())
@@ -174,6 +177,7 @@ func (om *ociManager) materializeOciLayer(
 	if err != nil {
 		return fmt.Errorf("creating layer file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer layerFile.Close()
 
 	_, err = io.Copy(layerFile, layerReadCloser)

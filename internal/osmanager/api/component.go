@@ -38,6 +38,7 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ 
 	if err != nil {
 		return nil, fmt.Errorf("getting system bus: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer bus.Close()
 
 	for _, entry := range dirEntries {
@@ -80,6 +81,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 	if err != nil {
 		return nil, fmt.Errorf("getting system bus: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer bus.Close()
 
 	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Name))
@@ -167,6 +169,7 @@ func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osma
 	if err != nil {
 		return nil, fmt.Errorf("getting system bus: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer bus.Close()
 
 	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Name))

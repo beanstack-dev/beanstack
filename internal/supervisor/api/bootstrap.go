@@ -93,6 +93,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	if err != nil {
 		return nil, fmt.Errorf("failed to create node config file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer configFile.Close()
 
 	err = yaml.NewEncoder(configFile).Encode(nodeConfig)

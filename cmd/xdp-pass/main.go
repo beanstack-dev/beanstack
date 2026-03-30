@@ -47,6 +47,7 @@ func main() {
 		fmt.Printf("Failed to load eBPF objects: %v\n", err)
 		return
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer objs.Close()
 
 	var closerLock sync.Mutex

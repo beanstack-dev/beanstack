@@ -120,6 +120,7 @@ func callHealthEndpoint(endpoint string) HealthCheckResult {
 			Reason: err.Error(),
 		}
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	err = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))

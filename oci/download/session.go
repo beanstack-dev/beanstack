@@ -64,6 +64,7 @@ func NewSession(imageRef OciImageRef, opts ...SessionOption) (*Session, error) {
 	if err != nil {
 		return nil, fmt.Errorf("authenticating to registry: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
 
 	if resp.StatusCode == http.StatusUnauthorized {
@@ -90,6 +91,7 @@ func NewSession(imageRef OciImageRef, opts ...SessionOption) (*Session, error) {
 		if err != nil {
 			return nil, fmt.Errorf("requesting token: %w", err)
 		}
+		//goland:noinspection GoUnhandledErrorResult
 		defer tokenResponse.Body.Close()
 
 		if tokenResponse.StatusCode != http.StatusOK {
@@ -119,6 +121,7 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -130,6 +133,7 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 			}
 			msg = string(buf)
 		}
+		//goland:noinspection GoUnhandledErrorResult
 		resp.Body.Close()
 
 		return nil, fmt.Errorf("request failed with status code %d: %s", resp.StatusCode, msg)
@@ -172,6 +176,7 @@ func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
 	if err != nil {
 		return nil, fmt.Errorf("requesting config url: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
 
 	var config ociSpecs.Image
@@ -201,6 +206,7 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 	if err != nil {
 		return nil, fmt.Errorf("requesting manifest url: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
 
 	contentType := resp.Header.Get("Content-Type")

@@ -59,6 +59,7 @@ func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string,
 		defer close(p.ptyReceiver)
 		defer close(p.errorChannel)
 
+		//goland:noinspection GoUnhandledErrorResult
 		defer unixConn.Close()
 
 		conn, err := unixConn.AcceptUnix()
@@ -66,6 +67,7 @@ func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string,
 			p.errorChannel <- fmt.Errorf("failed accepting connection: %w", err)
 			return
 		}
+		//goland:noinspection GoUnhandledErrorResult
 		defer conn.Close()
 
 		buf := make([]byte, 1)

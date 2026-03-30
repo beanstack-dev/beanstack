@@ -48,6 +48,7 @@ func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.B
 	if err != nil {
 		return nil, fmt.Errorf("failed to create node config file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer configFile.Close()
 
 	err = yaml.NewEncoder(configFile).Encode(osConfig)

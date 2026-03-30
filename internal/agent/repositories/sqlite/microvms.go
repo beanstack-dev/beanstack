@@ -191,6 +191,7 @@ func (r *MicroVmRepository) List(ctx context.Context, filter *repositories.Micro
 	if err != nil {
 		return nil, fmt.Errorf("querying database: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer rows.Close()
 
 	vms := make([]*repositories.MicroVm, 0)

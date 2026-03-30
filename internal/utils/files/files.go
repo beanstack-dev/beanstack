@@ -21,12 +21,14 @@ func Copy(src, dst string) error {
 	if err != nil {
 		return err
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer in.Close()
 
 	out, err := os.Create(dst)
 	if err != nil {
 		return err
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer out.Close()
 
 	_, err = io.Copy(out, in)

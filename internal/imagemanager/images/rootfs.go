@@ -134,6 +134,7 @@ func (rm *rootFsManager) materializeOci(src *OciSource, artifactDirectory string
 	if err != nil {
 		return fmt.Errorf("opening manifest file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer manifestFile.Close()
 
 	var manifest v1.Manifest
@@ -206,6 +207,7 @@ func (rm *rootFsManager) createExt4Image(imagePath string, imageSize int64) erro
 	if err != nil {
 		return fmt.Errorf("opening ext4 image file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer f.Close()
 
 	err = f.Truncate(imageSize)
@@ -276,6 +278,7 @@ func (rm *rootFsManager) untarLayer(layer v1.Descriptor, src *OciSource, artifac
 	if err != nil {
 		return fmt.Errorf("opening layer file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer layerFile.Close()
 
 	err = archive.Untar(path.Join(artifactDirectory, "tmp"), layerFile)

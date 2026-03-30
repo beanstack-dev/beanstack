@@ -61,6 +61,7 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
@@ -75,6 +76,7 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("connecting: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer terminalConnection.Close()
 
 	return console.NewSimple(terminalConnection, ConsoleCommandOptions.EscapeChar).Run()

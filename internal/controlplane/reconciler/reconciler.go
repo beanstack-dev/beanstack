@@ -260,6 +260,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	switch instance.GetKind() {
@@ -478,6 +479,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	switch instance.GetKind() {

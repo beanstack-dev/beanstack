@@ -51,6 +51,7 @@ func RunHealthServer(path string) error {
 }
 
 func handleConnection(conn net.Conn) error {
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	msg := fmt.Sprintf("%s Health Check OK", StatusOK)

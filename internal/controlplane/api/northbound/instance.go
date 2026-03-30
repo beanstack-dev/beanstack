@@ -327,6 +327,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	var port int32

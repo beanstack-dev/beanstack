@@ -27,6 +27,7 @@ func (s *NodeServiceServer) ExecSql(ctx context.Context, req *proto.ExecSqlReque
 	if err != nil {
 		return makeErrorResponse(err), nil
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer rows.Close()
 
 	response := &types.SqlResultSuccess{}

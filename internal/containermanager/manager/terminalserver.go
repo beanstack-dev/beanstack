@@ -39,6 +39,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating terminal server socket: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer file.Close()
 
 	errCh := make(chan error, 1)
@@ -49,6 +50,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 			errCh <- fmt.Errorf("creating unixgram listener: %w", err)
 			return
 		}
+		//goland:noinspection GoUnhandledErrorResult
 		defer unixgram.Close()
 
 		buf := make([]byte, unix.SOMAXCONN)
@@ -280,6 +282,7 @@ func StoreFdInSystemd(name string, fd int) error {
 	if err != nil {
 		return err
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	if _, _, err = conn.WriteMsgUnix([]byte(fmt.Sprintf("FDSTORE=1\nFDNAME=%s", name)), unix.UnixRights(fd), nil); err != nil {

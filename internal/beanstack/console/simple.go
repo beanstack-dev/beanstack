@@ -69,6 +69,7 @@ func (c *simpleConsole) Run() error {
 		return err
 	}
 
+	//goland:noinspection GoUnhandledErrorResult
 	defer c.restore()
 
 	go c.inputLoop()

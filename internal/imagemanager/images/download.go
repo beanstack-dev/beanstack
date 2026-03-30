@@ -26,6 +26,7 @@ func downloadSingleFile(
 	if err != nil {
 		return err
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
@@ -36,6 +37,7 @@ func downloadSingleFile(
 	if err != nil {
 		return fmt.Errorf("creating target file: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer out.Close()
 
 	_, err = io.Copy(out, resp.Body)

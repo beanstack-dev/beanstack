@@ -223,6 +223,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("making health check request: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer response.Body.Close()
 
 	var healthResponse health.HealthResponse

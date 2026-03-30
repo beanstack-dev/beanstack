@@ -64,6 +64,7 @@ func main() {
 	if err != nil {
 		logging.Logger.Panicf("failed to create terminal listener: %s", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer terminalConn.Close()
 
 	p := newProxy(tcpListener, args.GetIdleTimeout(), terminalConn)
@@ -103,6 +104,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating socket listener: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer listener.Close()
 
 	err = listener.SetReadDeadline(time.Now().Add(5 * time.Second))

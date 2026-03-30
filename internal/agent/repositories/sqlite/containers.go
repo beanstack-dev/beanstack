@@ -226,6 +226,7 @@ func (r *ContainerRepository) List(ctx context.Context, filter *repositories.Con
 	if err != nil {
 		return nil, fmt.Errorf("querying database: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer rows.Close()
 
 	containers := make([]*repositories.Container, 0)

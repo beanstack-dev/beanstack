@@ -315,6 +315,7 @@ func createTap(name string, multiQueue bool) (retErr error) {
 		return fmt.Errorf("opening /dev/net/tun: %w", err)
 	}
 
+	//goland:noinspection GoUnhandledErrorResult
 	defer fd.Close()
 
 	ifr, err := unix.NewIfreq(name)

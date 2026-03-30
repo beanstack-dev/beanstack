@@ -86,6 +86,7 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	imageManagerClient := imagemanager.NewImageServiceClient(conn)
@@ -207,6 +208,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	imageManagerClient := imagemanager.NewImageServiceClient(conn)
@@ -328,6 +330,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	imageManagerClient := imagemanager.NewImageServiceClient(conn)
@@ -465,6 +468,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
 	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
