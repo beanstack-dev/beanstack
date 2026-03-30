@@ -2,7 +2,6 @@ package reconciler
 
 import (
 	"beanstack/api/containermanager"
-	"beanstack/api/firecrackermanager"
 	"beanstack/api/imagemanager"
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
@@ -67,7 +66,7 @@ func (r *reconciler) ReconcileMicroVm(id uuid.UUID) {
 }
 
 func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
-	logger := logging.FromContext(ctx)
+	/*logger := logging.FromContext(ctx)
 
 	logger.Infof("Reconciling microvm: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
@@ -169,7 +168,7 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("calling microvm manager: %w", err)
 	}
-
+	*/
 	return nil
 }
 

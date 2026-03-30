@@ -8,29 +8,59 @@ import "types/machinespec.proto";
 import "types/imageinfo.proto";
 
 service MicroVmService {
-  rpc ReconcileMicroVm(ReconcileMicroVmRequest) returns (ReconcileMicroVmResponse);
+  rpc CreateMicroVm(CreateMicroVmRequest) returns (CreateMicroVmResponse);
+  rpc ModifyMicroVm(ModifyMicroVmRequest) returns (ModifyMicroVmResponse);
+  rpc StartMicroVm(StartMicroVmRequest) returns (StartMicroVmResponse);
+  rpc StopMicroVm(StopMicroVmRequest) returns (StopMicroVmResponse);
+  rpc RestartMicroVm(RestartMicroVmRequest) returns (RestartMicroVmResponse);
+  rpc DeleteMicroVm(DeleteMicroVmRequest) returns (DeleteMicroVmResponse);
   rpc OpenSerialConsole(OpenMicrovmSerialConsoleRequest) returns (OpenMicrovmSerialConsoleResponse);
 }
 
-enum MicroVmState {
-  MicroVmRunning = 0;
-  MicroVmStopped = 1;
-  MicroVmDeleted = 2;
+message CreateMicroVmRequest {
+  string micro_vm_id = 1;
+  ImageInfo image_info = 2;
+  MachineSpec machine_spec = 3;
+  bool readonly_disk = 4;
+  repeated VmNetworkInfo networks = 5;
+  string kernel = 6;
 }
 
-message ReconcileMicroVmRequest {
-  MicroVmState state = 1;
-  string micro_vm_id = 2;
-  ImageInfo image_info = 3;
-  MachineSpec machine_spec = 4;
-  bool readonly_disk = 5;
-  repeated VmNetworkInfo networks = 6;
-  string kernel = 7;
+message CreateMicroVmResponse {
 }
 
-message ReconcileMicroVmResponse {
+message ModifyMicroVmRequest {
+  string micro_vm_id = 1;
+  MachineSpec machine_spec = 2;
+  bool readonly_disk = 3;
+  repeated VmNetworkInfo networks = 4;
 }
 
+message ModifyMicroVmResponse {}
+
+message StartMicroVmRequest {
+  string micro_vm_id = 1;
+}
+
+message StartMicroVmResponse {}
+
+message StopMicroVmRequest {
+  string micro_vm_id = 1;
+}
+
+message StopMicroVmResponse {}
+
+message RestartMicroVmRequest {
+  string micro_vm_id = 1;
+}
+
+message RestartMicroVmResponse {}
+
+message DeleteMicroVmRequest {
+  string micro_vm_id = 1;
+}
+
+message DeleteMicroVmResponse {}
 
 message OpenMicrovmSerialConsoleRequest {
   string instance_id = 1;

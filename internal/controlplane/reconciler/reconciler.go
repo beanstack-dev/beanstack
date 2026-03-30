@@ -296,7 +296,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 
 	case repositories.InstanceKindMicroVM:
 		// TODO: switch to create/modify mechanism instead of reconcile
-		microVmClient := agent.NewMicroVmServiceClient(conn)
+		/*microVmClient := agent.NewMicroVmServiceClient(conn)
 		microVmDetails := instance.GetDetails().(*repositories.MicoVmDetails)
 
 		var desiredState agent.MicroVmState
@@ -329,7 +329,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 		_, err = microVmClient.ReconcileMicroVm(ctx, createMicroVmRequest)
 		if err != nil {
 			return fmt.Errorf("calling agent to reconcile micro vm: %w", err)
-		}
+		}*/
 
 	case repositories.InstanceKindContainer:
 		// TODO: switch to create/modify mechanism instead of reconcile

@@ -3,16 +3,13 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
@@ -24,8 +21,8 @@ func NewMicroVmServiceServer() *MicroVmServiceServer {
 	return &MicroVmServiceServer{}
 }
 
-func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.ReconcileMicroVmRequest) (*proto.ReconcileMicroVmResponse, error) {
-	scope := interceptors.GetScope(ctx)
+func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.CreateMicroVmRequest) (*proto.CreateMicroVmResponse, error) {
+	/*scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
@@ -69,11 +66,12 @@ func (s *MicroVmServiceServer) ReconcileMicroVm(ctx context.Context, req *proto.
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcileMicroVm(microVmId)
+	*/
 
-	return &proto.ReconcileMicroVmResponse{}, nil
+	return &proto.CreateMicroVmResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.Context, req *proto.ReconcileMicroVmRequest) error {
+func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.Context, req *proto.CreateMicroVmRequest) error {
 	logger := logging.FromContext(ctx)
 	microVmId := uuid.MustParse(req.GetMicroVmId())
 
@@ -115,6 +113,26 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 	dbContext.MicroVms().Insert(microVm)
 
 	return nil
+}
+
+func (s *MicroVmServiceServer) ModifyMicroVm(ctx context.Context, req *proto.ModifyMicroVmRequest) (*proto.ModifyMicroVmResponse, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.StartMicroVmRequest) (*proto.StartMicroVmResponse, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopMicroVmRequest) (*proto.StopMicroVmResponse, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.RestartMicroVmRequest) (*proto.RestartMicroVmResponse, error) {
+	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.DeleteMicroVmRequest) (*proto.DeleteMicroVmResponse, error) {
+	return nil, fmt.Errorf("not implemented")
 }
 
 func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenMicrovmSerialConsoleRequest) (*proto.OpenMicrovmSerialConsoleResponse, error) {
