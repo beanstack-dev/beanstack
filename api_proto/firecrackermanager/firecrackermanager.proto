@@ -5,17 +5,21 @@ option go_package="beanstack/api/firecrackermanager";
 package firecrackermanager;
 
 service FirecrackerService {
-  rpc ReconcileMicroVm(ReconcileMicroVmRequest) returns (ReconcileMicroVmResponse);
+  rpc CreateMicroVm(CreateMicroVmRequest) returns (CreateMicroVmResponse);
+  rpc ModifyMicroVm(ModifyMicroVmRequest) returns (ModifyMicroVmResponse);
+  rpc StartMicroVm(StartMicroVmRequest) returns (StartMicroVmResponse);
+  rpc StopMicroVm(StopMicroVmRequest) returns (StopMicroVmResponse);
+  rpc RestartMicroVm(RestartMicroVmRequest) returns (RestartMicroVmResponse);
+  rpc DeleteMicroVm(DeleteMicroVmRequest) returns (DeleteMicroVmResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
-message ReconcileMicroVmRequest {
+message CreateMicroVmRequest {
   string id = 1;
   string kernel = 2;
   string image = 3;
   bool readonly_rootfs = 4;
-  string state = 5;
-  repeated NetworkAdapterInfo networks = 6;
+  repeated NetworkAdapterInfo networks = 5;
 }
 
 message NetworkAdapterInfo {
@@ -23,8 +27,38 @@ message NetworkAdapterInfo {
   string mac_address = 2;
 }
 
-message ReconcileMicroVmResponse {
+message CreateMicroVmResponse {}
+
+message ModifyMicroVmRequest {
+  string id = 1;
+  repeated NetworkAdapterInfo networks = 2;
 }
+
+message ModifyMicroVmResponse{}
+
+message StartMicroVmRequest {
+  string id = 1;
+}
+
+message StartMicroVmResponse {}
+
+message StopMicroVmRequest {
+  string id = 1;
+}
+
+message StopMicroVmResponse {}
+
+message RestartMicroVmRequest {
+  string id = 1;
+}
+
+message RestartMicroVmResponse {}
+
+message DeleteMicroVmRequest {
+  string id = 1;
+}
+
+message DeleteMicroVmResponse {}
 
 message StartTerminalServerRequest {
   string micro_vm_id = 1;
