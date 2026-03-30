@@ -1,7 +1,0 @@
- - create container volumes table in agent
- - create container networks table in agent
- - implement container networks and volumes 
- - implement container lifecycle management
- - metadata agent ebpf stuff
- - make an option/config for the supervisor bootstrap to enforce cert validation
- - 
