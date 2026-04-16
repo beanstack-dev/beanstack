@@ -17,9 +17,11 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	InstanceService_CreateInstance_FullMethodName    = "/northbound.InstanceService/CreateInstance"
+	InstanceService_ModifyInstance_FullMethodName    = "/northbound.InstanceService/ModifyInstance"
 	InstanceService_InspectInstance_FullMethodName   = "/northbound.InstanceService/InspectInstance"
 	InstanceService_GetStatus_FullMethodName         = "/northbound.InstanceService/GetStatus"
 	InstanceService_StartInstance_FullMethodName     = "/northbound.InstanceService/StartInstance"
+	InstanceService_RestartInstance_FullMethodName   = "/northbound.InstanceService/RestartInstance"
 	InstanceService_StopInstance_FullMethodName      = "/northbound.InstanceService/StopInstance"
 	InstanceService_ListInstances_FullMethodName     = "/northbound.InstanceService/ListInstances"
 	InstanceService_DeleteInstance_FullMethodName    = "/northbound.InstanceService/DeleteInstance"
@@ -31,9 +33,11 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InstanceServiceClient interface {
 	CreateInstance(ctx context.Context, in *CreateInstanceRequest, opts ...grpc.CallOption) (*CreateInstanceResponse, error)
+	ModifyInstance(ctx context.Context, in *ModifyInstanceRequest, opts ...grpc.CallOption) (*ModifyInstanceResponse, error)
 	InspectInstance(ctx context.Context, in *InspectInstanceRequest, opts ...grpc.CallOption) (*InspectInstanceResponse, error)
 	GetStatus(ctx context.Context, in *GetStatusRequest, opts ...grpc.CallOption) (*GetStatusResponse, error)
 	StartInstance(ctx context.Context, in *StartInstanceRequest, opts ...grpc.CallOption) (*StartInstanceResponse, error)
+	RestartInstance(ctx context.Context, in *RestartInstanceRequest, opts ...grpc.CallOption) (*RestartInstanceResponse, error)
 	StopInstance(ctx context.Context, in *StopInstanceRequest, opts ...grpc.CallOption) (*StopInstanceResponse, error)
 	ListInstances(ctx context.Context, in *ListInstanceRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListInstanceResponse], error)
 	DeleteInstance(ctx context.Context, in *DeleteInstanceRequest, opts ...grpc.CallOption) (*DeleteInstanceResponse, error)
@@ -52,6 +56,16 @@ func (c *instanceServiceClient) CreateInstance(ctx context.Context, in *CreateIn
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateInstanceResponse)
 	err := c.cc.Invoke(ctx, InstanceService_CreateInstance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *instanceServiceClient) ModifyInstance(ctx context.Context, in *ModifyInstanceRequest, opts ...grpc.CallOption) (*ModifyInstanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModifyInstanceResponse)
+	err := c.cc.Invoke(ctx, InstanceService_ModifyInstance_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -82,6 +96,16 @@ func (c *instanceServiceClient) StartInstance(ctx context.Context, in *StartInst
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StartInstanceResponse)
 	err := c.cc.Invoke(ctx, InstanceService_StartInstance_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *instanceServiceClient) RestartInstance(ctx context.Context, in *RestartInstanceRequest, opts ...grpc.CallOption) (*RestartInstanceResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestartInstanceResponse)
+	err := c.cc.Invoke(ctx, InstanceService_RestartInstance_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -142,9 +166,11 @@ func (c *instanceServiceClient) OpenSerialConsole(ctx context.Context, in *OpenS
 // for forward compatibility.
 type InstanceServiceServer interface {
 	CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error)
+	ModifyInstance(context.Context, *ModifyInstanceRequest) (*ModifyInstanceResponse, error)
 	InspectInstance(context.Context, *InspectInstanceRequest) (*InspectInstanceResponse, error)
 	GetStatus(context.Context, *GetStatusRequest) (*GetStatusResponse, error)
 	StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error)
+	RestartInstance(context.Context, *RestartInstanceRequest) (*RestartInstanceResponse, error)
 	StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error)
 	ListInstances(*ListInstanceRequest, grpc.ServerStreamingServer[ListInstanceResponse]) error
 	DeleteInstance(context.Context, *DeleteInstanceRequest) (*DeleteInstanceResponse, error)
@@ -162,6 +188,9 @@ type UnimplementedInstanceServiceServer struct{}
 func (UnimplementedInstanceServiceServer) CreateInstance(context.Context, *CreateInstanceRequest) (*CreateInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateInstance not implemented")
 }
+func (UnimplementedInstanceServiceServer) ModifyInstance(context.Context, *ModifyInstanceRequest) (*ModifyInstanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyInstance not implemented")
+}
 func (UnimplementedInstanceServiceServer) InspectInstance(context.Context, *InspectInstanceRequest) (*InspectInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method InspectInstance not implemented")
 }
@@ -170,6 +199,9 @@ func (UnimplementedInstanceServiceServer) GetStatus(context.Context, *GetStatusR
 }
 func (UnimplementedInstanceServiceServer) StartInstance(context.Context, *StartInstanceRequest) (*StartInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartInstance not implemented")
+}
+func (UnimplementedInstanceServiceServer) RestartInstance(context.Context, *RestartInstanceRequest) (*RestartInstanceResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestartInstance not implemented")
 }
 func (UnimplementedInstanceServiceServer) StopInstance(context.Context, *StopInstanceRequest) (*StopInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StopInstance not implemented")
@@ -218,6 +250,24 @@ func _InstanceService_CreateInstance_Handler(srv interface{}, ctx context.Contex
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InstanceServiceServer).CreateInstance(ctx, req.(*CreateInstanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstanceService_ModifyInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyInstanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).ModifyInstance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_ModifyInstance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).ModifyInstance(ctx, req.(*ModifyInstanceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -272,6 +322,24 @@ func _InstanceService_StartInstance_Handler(srv interface{}, ctx context.Context
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(InstanceServiceServer).StartInstance(ctx, req.(*StartInstanceRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _InstanceService_RestartInstance_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestartInstanceRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(InstanceServiceServer).RestartInstance(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: InstanceService_RestartInstance_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(InstanceServiceServer).RestartInstance(ctx, req.(*RestartInstanceRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -353,6 +421,10 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _InstanceService_CreateInstance_Handler,
 		},
 		{
+			MethodName: "ModifyInstance",
+			Handler:    _InstanceService_ModifyInstance_Handler,
+		},
+		{
 			MethodName: "InspectInstance",
 			Handler:    _InstanceService_InspectInstance_Handler,
 		},
@@ -363,6 +435,10 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StartInstance",
 			Handler:    _InstanceService_StartInstance_Handler,
+		},
+		{
+			MethodName: "RestartInstance",
+			Handler:    _InstanceService_RestartInstance_Handler,
 		},
 		{
 			MethodName: "StopInstance",

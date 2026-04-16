@@ -122,6 +122,10 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	}, nil
 }
 
+func (s *InstanceServiceServer) ModifyInstance(ctx context.Context, req *northbound.ModifyInstanceRequest) (*northbound.ModifyInstanceResponse, error) {
+	panic("implement me")
+}
+
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
 	innerScope := scope.NewScope()
 	defer utils.IgnoreError(innerScope.Close)

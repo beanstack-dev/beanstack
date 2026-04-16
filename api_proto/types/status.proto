@@ -1,0 +1,10 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+option csharp_namespace="Beanstack.Api.Types";
+
+enum InstanceStatus {
+  Creating = 0;
+  Stopped = 1;
+  Running = 2;
+}
