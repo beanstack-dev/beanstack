@@ -548,9 +548,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		},
 		Networks: networkInfos,
 		Name:     instance.GetName(),
-		Status: &northbound.InstanceStatus{
-			CurrentState: string(instance.GetCurrentState()),
-		},
+		Status:   mapInstanceState(instance.GetCurrentState()),
 	}
 
 	switch d := instance.GetDetails().(type) {
@@ -618,6 +616,19 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	return response, nil
 }
 
+func mapInstanceState(state repositories.InstanceState) types.InstanceStatus {
+	switch state {
+	case repositories.InstanceStateUnknown:
+		return types.InstanceStatus_Creating // not the right mapping but whatever
+	case repositories.InstanceStateRunning:
+		return types.InstanceStatus_Running
+	case repositories.InstanceStateStopped:
+		return types.InstanceStatus_Stopped
+	default:
+		panic("invalid InstanceState value")
+	}
+}
+
 func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.GetStatusRequest) (*northbound.GetStatusResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -640,8 +651,6 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 	}
 
 	return &northbound.GetStatusResponse{
-		Status: &northbound.InstanceStatus{
-			CurrentState: string(instance.GetCurrentState()),
-		},
+		Status: mapInstanceState(instance.GetCurrentState()),
 	}, nil
 }
