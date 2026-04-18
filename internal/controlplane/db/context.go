@@ -3,7 +3,17 @@ package db
 import (
 	"beanstack/internal/controlplane/repositories"
 	"context"
+	"fmt"
 )
+
+type SaveChangesError struct {
+	Msg string
+	Sql string
+}
+
+func (e SaveChangesError) Error() string {
+	return fmt.Sprintf("%s in %q", e.Msg, e.Sql)
+}
 
 type Context interface {
 	Nodes() repositories.NodeRepository

@@ -132,7 +132,10 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 
 	hasError, errorIndex, message := response.HasError()
 	if hasError {
-		return fmt.Errorf("applying changes: %s. '%s'", message, statements[errorIndex].SQL)
+		return db.SaveChangesError{
+			Sql: statements[errorIndex].SQL,
+			Msg: message,
+		}
 	}
 
 	return nil
