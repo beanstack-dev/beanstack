@@ -88,7 +88,7 @@ func scanNode(values []any) (*node, error) {
 		return nil, fmt.Errorf("parsing ram bytes reserved: %w", err)
 	}
 
-	diskBytesReserved, err := values[11].(json.Number).Int64()
+	diskBytesReserved, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes reserved: %w", err)
 	}
