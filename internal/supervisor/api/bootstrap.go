@@ -64,7 +64,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	ramBytes := mi.Totalram * uint64(mi.Unit)
 
 	var st syscall.Statfs_t
-	err = syscall.Statfs("/", &st)
+	err = syscall.Statfs("/var/lib/beanstack", &st)
 	if err != nil {
 		return nil, fmt.Errorf("getting disk: %w", err)
 	}
