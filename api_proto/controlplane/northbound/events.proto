@@ -1,0 +1,98 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+option csharp_namespace="Beanstack.Api";
+package northbound;
+
+service EventService {
+  rpc Events(stream EventsRequest) returns (stream EventsResponse);
+}
+
+message EventsRequest {
+  EventFilter filter = 1;
+}
+
+message EventFilter {
+  bool instance_events = 1;
+  repeated string instance_ids = 2;
+  bool network_events = 3;
+  repeated string network_ids = 4;
+  bool volume_events = 5;
+  repeated string volume_ids = 6;
+  bool node_events = 7;
+  repeated string node_ids = 8;
+  bool cluster_events = 9;
+}
+
+message EventsResponse {
+  Event event = 1;
+}
+
+message Event {
+  string event_id = 1;
+  uint64 unix_timestamp_ms = 2;
+  oneof kind {
+    InstanceEvent instance_event = 3;
+    NetworkEvent network_event = 4;
+    VolumeEvent volume_event = 5;
+    NodeEvent node_event = 6;
+    ClusterEvent cluster_event = 7;
+  }
+}
+
+message InstanceEvent {
+  string instance_id = 1;
+  oneof kind {
+    InstanceCreatedEvent created_event = 2;
+    InstanceStartedEvent started_event = 3;
+    InstanceStoppedEvent stopped_event = 4;
+    InstanceRestartedEvent restarted_event = 5;
+    InstanceDeletedEvent deleted_event = 6;
+    InstanceNetworkAttachedEvent network_attached_event = 7;
+    InstanceNetworkDetachedEvent network_detached_event = 8;
+    InstanceVolumeAttachedEvent volume_attached_event = 9;
+    InstanceVolumeDetachedEvent volume_detached_event = 10;
+  }
+}
+
+message InstanceCreatedEvent {}
+
+message InstanceStartedEvent {}
+
+message InstanceStoppedEvent {}
+
+message InstanceRestartedEvent {}
+
+message InstanceDeletedEvent {}
+
+message InstanceNetworkAttachedEvent {
+  string network_id = 1;
+}
+
+message InstanceNetworkDetachedEvent {
+  string network_id = 2;
+}
+
+message InstanceVolumeAttachedEvent {
+  string volume_id = 1;
+}
+
+message InstanceVolumeDetachedEvent {
+  string volume_id = 2;
+}
+
+message NetworkEvent {
+
+}
+
+message VolumeEvent {
+
+}
+
+message NodeEvent {
+
+}
+
+message ClusterEvent {
+
+}
