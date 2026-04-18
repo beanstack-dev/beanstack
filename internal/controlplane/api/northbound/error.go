@@ -1,9 +1,11 @@
 package northbound
 
 import (
+	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"errors"
+	"strings"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -27,6 +29,7 @@ func StreamErrorInterceptor() grpc.StreamServerInterceptor {
 }
 
 func mapErr(err error) error {
+	var saveChangesError db.SaveChangesError
 	switch {
 	case errors.Is(err, repositories.ErrInstanceReconciliationStateNotFound):
 		return status.Errorf(codes.NotFound, "instance reconciliation state not found")
@@ -48,6 +51,12 @@ func mapErr(err error) error {
 
 	case errors.Is(err, repositories.ErrVolumeNotFound):
 		return status.Errorf(codes.NotFound, "volume not found")
+
+	case errors.As(err, &saveChangesError):
+		if strings.Contains(saveChangesError.Msg, "UNIQUE constraint failed") {
+			return status.Errorf(codes.AlreadyExists, "unique constraint violation: %s", err.Error())
+		}
+		return status.Errorf(codes.Internal, "saving changes: %s", err.Error())
 
 	default:
 		return err
