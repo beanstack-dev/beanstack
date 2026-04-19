@@ -1,6 +1,7 @@
 package main
 
 import (
+	northboundProto "beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/api/cluster"
 	"beanstack/internal/controlplane/api/northbound"
 	"beanstack/internal/controlplane/api/southbound"
@@ -15,6 +16,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/fanout"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"bytes"
@@ -106,6 +108,10 @@ func main() {
 
 	setup.Reconciler(dc)
 	setup.Services(dc)
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*northboundProto.Event] {
+		return fanout.New[*northboundProto.Event](ctx)
+	})
 
 	dp := dc.BuildProvider()
 

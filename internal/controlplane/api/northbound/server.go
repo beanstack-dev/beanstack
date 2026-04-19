@@ -39,6 +39,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	northbound.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
 	northbound.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer())
 	northbound.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
+	northbound.RegisterEventServiceServer(grpcServer, NewEventServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "northbound", listener)
 
