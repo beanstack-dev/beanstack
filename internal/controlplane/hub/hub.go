@@ -2,12 +2,16 @@ package hub
 
 import (
 	agent "beanstack/api/agent/management"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/fanout"
 	"context"
+	"errors"
 	"fmt"
+	"io"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -105,6 +109,7 @@ func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeId uuid.UUID) (*re
 
 func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositories.Node) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](ac.dp)
+	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](ac.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
@@ -119,13 +124,19 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 	}
 
 	go func() {
-		// TODO: actual handling of events
 		for {
-			_, err := events.Recv()
+			event, err := events.Recv()
 			if err != nil {
-				logging.Logger.Errorf("error receiving event: %s", err)
+				if !errors.Is(err, io.EOF) {
+					logging.Logger.Errorf("error receiving event: %s", err)
+				}
+
 				return
 			}
+
+			logging.Logger.Debugf("received event: %+v", event.Event)
+
+			eventFanout.Publish(event.Event)
 		}
 	}()
 
