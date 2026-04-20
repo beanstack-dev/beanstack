@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/hub"
 	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
@@ -115,6 +116,8 @@ func main() {
 
 	dp := dc.BuildProvider()
 
+	agentConnector := hub.NewAgentConnector()
+
 	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
 
@@ -136,9 +139,19 @@ func main() {
 				logging.Logger.Panicf("giving up migrating database: %s", err)
 			}
 
+			err := agentConnector.Start(ctx)
+			if err != nil {
+				logging.Logger.Fatalf("failed to start agent connector: %s", err)
+			}
+
 			r.SetMode(reconciler.ModeLeader)
 		} else {
 			r.SetMode(reconciler.ModeReplica)
+
+			err := agentConnector.Stop()
+			if err != nil {
+				logging.Logger.Fatalf("failed to stop agent connector: %s", err)
+			}
 		}
 	})
 
