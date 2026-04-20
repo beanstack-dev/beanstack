@@ -1,66 +1,71 @@
 package hub
 
 import (
+	agent "beanstack/api/agent/management"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/tlsConfig"
 	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 )
 
-type AgentConnector interface {
+type NodeConnector interface {
 	Start(ctx context.Context) error
-	HandleNewAgent(ctx context.Context, agentId uuid.UUID) error
+	HandleNewNode(ctx context.Context, agentId uuid.UUID) error
 	Stop(ctx context.Context) error
 }
 
-type AgentConnectorImpl struct {
+type NodeConnectorImpl struct {
 	dp *ioc.DependencyProvider
 }
 
-func NewAgentConnector(dp *ioc.DependencyProvider) AgentConnector {
-	return &AgentConnectorImpl{
+func NewNodeConnector(dp *ioc.DependencyProvider) NodeConnector {
+	return &NodeConnectorImpl{
 		dp: dp,
 	}
 }
 
-func (ac *AgentConnectorImpl) Start(ctx context.Context) error {
-	agents, err := ac.getAgents(ctx)
+func (ac *NodeConnectorImpl) Start(ctx context.Context) error {
+	node, err := ac.getNodes(ctx)
 	if err != nil {
-		return fmt.Errorf("getting agents: %w", err)
+		return fmt.Errorf("getting nodes: %w", err)
 	}
 
-	for _, agent := range agents {
-		err := ac.connectToAgent(ctx, agent)
+	for _, node := range node {
+		err := ac.connectToNode(ctx, node)
 		if err != nil {
-			return fmt.Errorf("connecting to agent: %w", err)
+			return fmt.Errorf("connecting to node: %w", err)
 		}
 	}
 
 	return nil
 }
 
-func (ac *AgentConnectorImpl) HandleNewAgent(ctx context.Context, agentId uuid.UUID) error {
-	agent, err := ac.getAgent(ctx, agentId)
+func (ac *NodeConnectorImpl) HandleNewNode(ctx context.Context, agentId uuid.UUID) error {
+	node, err := ac.getNode(ctx, agentId)
 	if err != nil {
-		return fmt.Errorf("getting agent: %w", err)
+		return fmt.Errorf("getting node: %w", err)
 	}
 
-	err = ac.connectToAgent(ctx, agent)
+	err = ac.connectToNode(ctx, node)
 	if err != nil {
-		return fmt.Errorf("connecting to agent: %w", err)
+		return fmt.Errorf("connecting to node: %w", err)
 	}
 
 	return nil
 }
 
-func (ac *AgentConnectorImpl) Stop(ctx context.Context) error {
+func (ac *NodeConnectorImpl) Stop(ctx context.Context) error {
 	return nil
 }
 
-func (ac *AgentConnectorImpl) getAgents(ctx context.Context) ([]*repositories.Node, error) {
+func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node, error) {
 	innerScope := ac.dp.NewScope()
 	//goland:noinspection GoUnhandledErrorResult
 	defer innerScope.Close()
@@ -71,15 +76,15 @@ func (ac *AgentConnectorImpl) getAgents(ctx context.Context) ([]*repositories.No
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	agents, err := dbContext.Nodes().List(ctx, repositories.NewNodeFilter())
+	nodes, err := dbContext.Nodes().List(ctx, repositories.NewNodeFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting agents: %w", err)
 	}
 
-	return agents, nil
+	return nodes, nil
 }
 
-func (ac *AgentConnectorImpl) getAgent(ctx context.Context, agentId uuid.UUID) (*repositories.Node, error) {
+func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeId uuid.UUID) (*repositories.Node, error) {
 	innerScope := ac.dp.NewScope()
 	//goland:noinspection GoUnhandledErrorResult
 	defer innerScope.Close()
@@ -90,14 +95,39 @@ func (ac *AgentConnectorImpl) getAgent(ctx context.Context, agentId uuid.UUID) (
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	agent, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(agentId))
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(nodeId))
 	if err != nil {
-		return nil, fmt.Errorf("getting agent: %w", err)
+		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	return agent, nil
+	return node, nil
 }
 
-func (ac *AgentConnectorImpl) connectToAgent(ctx context.Context, agent *repositories.Node) error {
+func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositories.Node) error {
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](ac.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	eventClient := agent.NewEventServiceClient(conn)
+	events, err := eventClient.Events(ctx)
+	if err != nil {
+		return fmt.Errorf("subscribing to events: %w", err)
+	}
+
+	go func() {
+		// TODO: actual handling of events
+		for {
+			_, err := events.Recv()
+			if err != nil {
+				logging.Logger.Errorf("error receiving event: %s", err)
+				return
+			}
+		}
+	}()
+
 	return nil
 }

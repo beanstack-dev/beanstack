@@ -116,7 +116,7 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	agentConnector := hub.NewAgentConnector(dp)
+	agentConnector := hub.NewNodeConnector(dp)
 
 	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
