@@ -116,7 +116,7 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	agentConnector := hub.NewAgentConnector()
+	agentConnector := hub.NewAgentConnector(dp)
 
 	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
@@ -148,7 +148,7 @@ func main() {
 		} else {
 			r.SetMode(reconciler.ModeReplica)
 
-			err := agentConnector.Stop()
+			err := agentConnector.Stop(ctx)
 			if err != nil {
 				logging.Logger.Fatalf("failed to stop agent connector: %s", err)
 			}
