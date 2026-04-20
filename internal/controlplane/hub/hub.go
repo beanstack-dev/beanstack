@@ -1,9 +1,14 @@
 package hub
 
-import "context"
+import (
+	"context"
+
+	"github.com/google/uuid"
+)
 
 type AgentConnector interface {
 	Start(ctx context.Context) error
+	HandleNewAgent(agentId uuid.UUID) error
 	Stop() error
 }
 
@@ -15,6 +20,10 @@ func NewAgentConnector() AgentConnector {
 }
 
 func (ac *AgentConnectorImpl) Start(ctx context.Context) error {
+	return nil
+}
+
+func (ac *AgentConnectorImpl) HandleNewAgent(agentId uuid.UUID) error {
 	return nil
 }
 
