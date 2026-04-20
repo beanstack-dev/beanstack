@@ -1,7 +1,7 @@
 package main
 
 import (
-	northboundProto "beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/api/cluster"
 	"beanstack/internal/controlplane/api/northbound"
 	"beanstack/internal/controlplane/api/southbound"
@@ -109,8 +109,8 @@ func main() {
 	setup.Reconciler(dc)
 	setup.Services(dc)
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*northboundProto.Event] {
-		return fanout.New[*northboundProto.Event](ctx)
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
+		return fanout.New[*types.Event](ctx)
 	})
 
 	dp := dc.BuildProvider()

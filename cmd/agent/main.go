@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/api/types"
 	"beanstack/internal/agent/api/container"
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
@@ -15,6 +16,7 @@ import (
 	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/fanout"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"bytes"
@@ -105,6 +107,10 @@ func main() {
 	}
 
 	setup.Services(dc)
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
+		return fanout.New[*types.Event](ctx)
+	})
 
 	err = retry.Do(
 		func() error {

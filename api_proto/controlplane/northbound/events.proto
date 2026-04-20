@@ -4,6 +4,8 @@ option go_package = "beanstack/api/controlplane/northbound";
 option csharp_namespace="Beanstack.Api";
 package northbound;
 
+import "types/event.proto";
+
 service EventService {
   rpc Events(stream EventsRequest) returns (stream EventsResponse);
 }
@@ -26,73 +28,4 @@ message EventFilter {
 
 message EventsResponse {
   Event event = 1;
-}
-
-message Event {
-  string event_id = 1;
-  uint64 unix_timestamp_ms = 2;
-  oneof kind {
-    InstanceEvent instance_event = 3;
-    NetworkEvent network_event = 4;
-    VolumeEvent volume_event = 5;
-    NodeEvent node_event = 6;
-    ClusterEvent cluster_event = 7;
-  }
-}
-
-message InstanceEvent {
-  string instance_id = 1;
-  oneof kind {
-    InstanceCreatedEvent created_event = 2;
-    InstanceStartedEvent started_event = 3;
-    InstanceStoppedEvent stopped_event = 4;
-    InstanceRestartedEvent restarted_event = 5;
-    InstanceDeletedEvent deleted_event = 6;
-    InstanceNetworkAttachedEvent network_attached_event = 7;
-    InstanceNetworkDetachedEvent network_detached_event = 8;
-    InstanceVolumeAttachedEvent volume_attached_event = 9;
-    InstanceVolumeDetachedEvent volume_detached_event = 10;
-  }
-}
-
-message InstanceCreatedEvent {}
-
-message InstanceStartedEvent {}
-
-message InstanceStoppedEvent {}
-
-message InstanceRestartedEvent {}
-
-message InstanceDeletedEvent {}
-
-message InstanceNetworkAttachedEvent {
-  string network_id = 1;
-}
-
-message InstanceNetworkDetachedEvent {
-  string network_id = 2;
-}
-
-message InstanceVolumeAttachedEvent {
-  string volume_id = 1;
-}
-
-message InstanceVolumeDetachedEvent {
-  string volume_id = 2;
-}
-
-message NetworkEvent {
-
-}
-
-message VolumeEvent {
-
-}
-
-message NodeEvent {
-
-}
-
-message ClusterEvent {
-
 }
