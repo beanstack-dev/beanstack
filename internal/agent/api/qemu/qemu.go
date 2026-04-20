@@ -2,13 +2,16 @@ package qemu
 
 import (
 	proto "beanstack/api/agent/qemu"
+	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/fanout"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -85,7 +88,30 @@ func (s *QemuServiceServer) NotifyVmStateChange(ctx context.Context, req *proto.
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	// TODO: notify controlplane
+	event := &protoTypes.InstanceEvent{
+		InstanceId: id.String(),
+	}
+
+	if vm.GetState() == types.VmStateRunning {
+		event.Kind = &protoTypes.InstanceEvent_StartedEvent{
+			StartedEvent: &protoTypes.InstanceStartedEvent{},
+		}
+	} else if vm.GetState() == types.VmStateStopped {
+		event.Kind = &protoTypes.InstanceEvent_StoppedEvent{
+			StoppedEvent: &protoTypes.InstanceStoppedEvent{},
+		}
+	} else {
+		return nil, fmt.Errorf("unknown vm state %q", vm.GetState())
+	}
+
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: event,
+		},
+	})
 
 	return nil, nil
 }
