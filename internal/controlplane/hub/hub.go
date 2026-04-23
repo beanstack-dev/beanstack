@@ -12,6 +12,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"time"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -21,12 +22,13 @@ import (
 
 type NodeConnector interface {
 	Start(ctx context.Context) error
-	HandleNewNode(ctx context.Context, agentId uuid.UUID) error
 	Stop(ctx context.Context) error
 }
 
 type NodeConnectorImpl struct {
-	dp *ioc.DependencyProvider
+	dp     *ioc.DependencyProvider
+	ctx    context.Context
+	cancel context.CancelFunc
 }
 
 func NewNodeConnector(dp *ioc.DependencyProvider) NodeConnector {
@@ -36,6 +38,8 @@ func NewNodeConnector(dp *ioc.DependencyProvider) NodeConnector {
 }
 
 func (ac *NodeConnectorImpl) Start(ctx context.Context) error {
+	ac.ctx, ac.cancel = context.WithCancel(ctx)
+
 	node, err := ac.getNodes(ctx)
 	if err != nil {
 		return fmt.Errorf("getting nodes: %w", err)
@@ -48,7 +52,63 @@ func (ac *NodeConnectorImpl) Start(ctx context.Context) error {
 		}
 	}
 
+	go ac.joinedNodesPickerUpper()
+
 	return nil
+}
+
+func (ac *NodeConnectorImpl) joinedNodesPickerUpper() {
+	for {
+		select {
+		case <-ac.ctx.Done():
+			return
+		case <-time.After(time.Second * 5):
+			ac.pickUpJoinedNodes()
+		}
+	}
+}
+
+func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
+	innerScope := ac.dp.NewScope()
+	//goland:noinspection GoUnhandledErrorResult
+	defer innerScope.Close()
+
+	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+	dbContext, err := dbFactory.NewContext(ac.ctx)
+	if err != nil {
+		logging.Logger.Errorf("creating db context: %s", err)
+		return
+	}
+
+	joinedNodes, err := dbContext.JoinedNodes().List(ac.ctx)
+	if err != nil {
+		logging.Logger.Errorf("listing joined nodes: %s", err)
+		return
+	}
+
+	if len(joinedNodes) == 0 {
+		return
+	}
+
+	for _, joinedNode := range joinedNodes {
+		if joinedNode == nil {
+			continue
+		}
+
+		err := ac.HandleNewNode(ac.ctx, joinedNode.GetId())
+		if err != nil {
+			logging.Logger.Errorf("handling new node: %s", err)
+			return
+		}
+
+		dbContext.JoinedNodes().Delete(joinedNode)
+	}
+
+	err = dbContext.SaveChanges(ac.ctx)
+	if err != nil {
+		logging.Logger.Errorf("saving changes: %s", err)
+		return
+	}
 }
 
 func (ac *NodeConnectorImpl) HandleNewNode(ctx context.Context, agentId uuid.UUID) error {
@@ -65,7 +125,11 @@ func (ac *NodeConnectorImpl) HandleNewNode(ctx context.Context, agentId uuid.UUI
 	return nil
 }
 
-func (ac *NodeConnectorImpl) Stop(ctx context.Context) error {
+func (ac *NodeConnectorImpl) Stop(_ context.Context) error {
+	if ac.cancel != nil {
+		ac.cancel()
+	}
+
 	return nil
 }
 

@@ -19,6 +19,7 @@ const (
 	vnisType
 	networkAdaptersType
 	instanceReconciliationStatesType
+	joinedNodesType
 )
 
 type Context struct {
@@ -33,6 +34,7 @@ type Context struct {
 	vnis                         *rqlite.VniRepository
 	networkAdapters              *rqlite.NetworkAdapterRepository
 	instanceReconciliationStates *rqlite.InstanceReconciliationStateRespository
+	joinedNodes                  *rqlite.JoinedNodeRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -96,6 +98,14 @@ func (t *Context) InstanceReconciliationStates() repositories.InstanceReconcilia
 	}
 
 	return t.instanceReconciliationStates
+}
+
+func (t *Context) JoinedNodes() repositories.JoinedNodeRepository {
+	if t.joinedNodes == nil {
+		t.joinedNodes = rqlite.NewRqliteJoinedNodeRepository(t.client, t.changeTracker, joinedNodesType)
+	}
+
+	return t.joinedNodes
 }
 
 func (t *Context) SaveChanges(ctx context.Context) error {
@@ -163,6 +173,9 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 
 	case instanceReconciliationStatesType:
 		return t.getInstanceReconciliationStateChange(c)
+
+	case joinedNodesType:
+		return t.getJoinedNodeChange(c)
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
@@ -252,4 +265,17 @@ func (t *Context) getNetworkAdapterChange(c *change.Entry) (*rqlitehttp.SQLState
 
 func (t *Context) getInstanceReconciliationStateChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	return t.instanceReconciliationStates.CreateUpsertStatement(c.GetItem().(*repositories.InstanceReconciliationState)), nil
+}
+
+func (t *Context) getJoinedNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case -1:
+		return t.joinedNodes.CreateUpsertStatement(c.GetItem().(*repositories.JoinedNode)), nil
+
+	case change.Deleted:
+		return t.joinedNodes.CreateDeleteStatement(c.GetItem().(*repositories.JoinedNode)), nil
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
 }

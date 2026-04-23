@@ -7,7 +7,6 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
-	"beanstack/internal/controlplane/hub"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
@@ -34,8 +33,6 @@ func NewClusterServiceServer() *ClusterServiceServer {
 }
 
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbound.JoinWorkerNodeRequest) (*northbound.JoinWorkerNodeResponse, error) {
-	// TODO: only allowed on leader
-
 	scope := ctx.Value("scope").(*ioc.DependencyProvider)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
@@ -111,6 +108,8 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		)
 
 		dbContext.Nodes().Insert(node)
+		dbContext.JoinedNodes().Upsert(repositories.NewJoinedNode(node.GetId()))
+
 		err = dbContext.SaveChanges(ctx)
 
 		if err != nil {
@@ -121,12 +120,6 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	_, err = bootstrapClient.ConfirmBootstrap(ctx, &supervisor.ConfirmBootstrapRequest{})
 	if err != nil {
 		return nil, fmt.Errorf("confirming bootstrap: %w", err)
-	}
-
-	nodeConnector := ioc.GetDependency[hub.NodeConnector](scope)
-	err = nodeConnector.HandleNewNode(ctx, node.GetId())
-	if err != nil {
-		return nil, fmt.Errorf("handling new node: %w", err)
 	}
 
 	return &northbound.JoinWorkerNodeResponse{}, nil
