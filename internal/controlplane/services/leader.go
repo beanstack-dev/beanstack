@@ -17,10 +17,10 @@ func NewLeaderService(dp *ioc.DependencyProvider) *LeaderServiceImpl {
 	}
 }
 
-func (l *LeaderServiceImpl) OnForwardJoinRequest(ctx context.Context, msg hub.ForwardJoinRequestToLeaderMessage) (hub.ForwardJoinRequestToLeaderResponse, error) {
+func (l *LeaderServiceImpl) OnForwardCreateInstance(ctx context.Context, msg hub.ForwardCreateInstanceToLeaderMessage) (hub.ForwardCreateInstanceToLeaderResponse, error) {
 	panic("implement me")
 }
 
-func (l *LeaderServiceImpl) OnNotifyLeaderOfNodeJoin(ctx context.Context, msg hub.NotifyLeaderOfNodeJoinMessage) error {
+func (l *LeaderServiceImpl) OnForwardModifyInstance(ctx context.Context, msg hub.ForwardModifyInstanceToLeaderMessage) (hub.ForwardModifyInstanceToLeaderResponse, error) {
 	panic("implement me")
 }

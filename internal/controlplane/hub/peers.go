@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 
+	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
 )
 
@@ -37,21 +38,28 @@ func (p *Peer) DisconnectLeader(ctx context.Context) error {
 	panic("implement me")
 }
 
-type ForwardJoinRequestToLeaderMessage struct{}
+type ForwardCreateInstanceToLeaderMessage struct {
+	Id               uuid.UUID
+	StartImmediately bool
+}
 
-type ForwardJoinRequestToLeaderResponse struct{}
+type ForwardCreateInstanceToLeaderResponse struct{}
 
-func (p *Peer) ForwardJoinRequestToLeader(ctx context.Context, msg ForwardJoinRequestToLeaderMessage) (ForwardJoinRequestToLeaderResponse, error) {
+func (p *Peer) ForwardCreateInstanceToLeader(ctx context.Context, msg ForwardCreateInstanceToLeaderMessage) (ForwardCreateInstanceToLeaderResponse, error) {
 	panic("implement me")
 }
 
-type NotifyLeaderOfNodeJoinMessage struct{}
+type ForwardModifyInstanceToLeaderMessage struct {
+	Id uuid.UUID
+}
 
-func (p *Peer) NotifyLeaderOfNodeJoin(ctx context.Context, msg NotifyLeaderOfNodeJoinMessage) error {
+type ForwardModifyInstanceToLeaderResponse struct{}
+
+func (p *Peer) ForwardModifyInstanceToLeader(ctx context.Context, msg ForwardModifyInstanceToLeaderMessage) (ForwardModifyInstanceToLeaderResponse, error) {
 	panic("implement me")
 }
 
 type LeaderService interface {
-	OnForwardJoinRequest(ctx context.Context, msg ForwardJoinRequestToLeaderMessage) (ForwardJoinRequestToLeaderResponse, error)
-	OnNotifyLeaderOfNodeJoin(ctx context.Context, msg NotifyLeaderOfNodeJoinMessage) error
+	OnForwardCreateInstance(ctx context.Context, msg ForwardCreateInstanceToLeaderMessage) (ForwardCreateInstanceToLeaderResponse, error)
+	OnForwardModifyInstance(ctx context.Context, msg ForwardModifyInstanceToLeaderMessage) (ForwardModifyInstanceToLeaderResponse, error)
 }
