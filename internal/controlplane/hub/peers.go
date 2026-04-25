@@ -1,9 +1,13 @@
 package hub
 
 import (
+	"beanstack/internal/shared/logging"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"sync"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/nats-io/nats.go"
@@ -11,8 +15,18 @@ import (
 
 var ErrNoLeader = errors.New("no leader available")
 
+const (
+	subjectForwardCreateInstance = "controlplane.leader.create_instance"
+	subjectForwardModifyInstance = "controlplane.leader.modify_instance"
+
+	defaultRequestTimeout = 2 * time.Minute
+)
+
 type Peer struct {
 	nc *nats.Conn
+
+	mu   sync.Mutex
+	subs []*nats.Subscription
 }
 
 func NewPeer(ctx context.Context, url string) (*Peer, error) {
@@ -27,15 +41,49 @@ func NewPeer(ctx context.Context, url string) (*Peer, error) {
 }
 
 func (p *Peer) Close() error {
-	panic("implement me")
+	p.nc.Close()
+	return nil
 }
 
 func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
-	panic("implement me")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	if len(p.subs) > 0 {
+		return errors.New("already connected as leader")
+	}
+
+	createSub, err := natsSubscribe(p.nc, subjectForwardCreateInstance, svc.OnForwardCreateInstance)
+	if err != nil {
+		return fmt.Errorf("subscribing to %s: %w", subjectForwardCreateInstance, err)
+	}
+
+	modifySub, err := natsSubscribe(p.nc, subjectForwardModifyInstance, svc.OnForwardModifyInstance)
+	if err != nil {
+		_ = createSub.Unsubscribe()
+		return fmt.Errorf("subscribing to %s: %w", subjectForwardModifyInstance, err)
+	}
+
+	p.subs = []*nats.Subscription{createSub, modifySub}
+	return nil
 }
 
 func (p *Peer) DisconnectLeader(ctx context.Context) error {
-	panic("implement me")
+	p.mu.Lock()
+	defer p.mu.Unlock()
+
+	var firstErr error
+	for _, sub := range p.subs {
+		if err := sub.Unsubscribe(); err != nil && firstErr == nil {
+			firstErr = err
+		}
+	}
+	p.subs = nil
+
+	if firstErr != nil {
+		return fmt.Errorf("unsubscribing: %w", firstErr)
+	}
+	return nil
 }
 
 type ForwardCreateInstanceToLeaderMessage struct {
@@ -46,7 +94,7 @@ type ForwardCreateInstanceToLeaderMessage struct {
 type ForwardCreateInstanceToLeaderResponse struct{}
 
 func (p *Peer) ForwardCreateInstanceToLeader(ctx context.Context, msg ForwardCreateInstanceToLeaderMessage) (ForwardCreateInstanceToLeaderResponse, error) {
-	panic("implement me")
+	return natsRequest[ForwardCreateInstanceToLeaderMessage, ForwardCreateInstanceToLeaderResponse](ctx, p.nc, subjectForwardCreateInstance, msg)
 }
 
 type ForwardModifyInstanceToLeaderMessage struct {
@@ -56,10 +104,80 @@ type ForwardModifyInstanceToLeaderMessage struct {
 type ForwardModifyInstanceToLeaderResponse struct{}
 
 func (p *Peer) ForwardModifyInstanceToLeader(ctx context.Context, msg ForwardModifyInstanceToLeaderMessage) (ForwardModifyInstanceToLeaderResponse, error) {
-	panic("implement me")
+	return natsRequest[ForwardModifyInstanceToLeaderMessage, ForwardModifyInstanceToLeaderResponse](ctx, p.nc, subjectForwardModifyInstance, msg)
 }
 
 type LeaderService interface {
 	OnForwardCreateInstance(ctx context.Context, msg ForwardCreateInstanceToLeaderMessage) (ForwardCreateInstanceToLeaderResponse, error)
 	OnForwardModifyInstance(ctx context.Context, msg ForwardModifyInstanceToLeaderMessage) (ForwardModifyInstanceToLeaderResponse, error)
+}
+
+func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject string, req Req) (Resp, error) {
+	var zero Resp
+
+	data, err := json.Marshal(req)
+	if err != nil {
+		return zero, fmt.Errorf("marshalling request: %w", err)
+	}
+
+	if _, ok := ctx.Deadline(); !ok {
+		var cancel context.CancelFunc
+		ctx, cancel = context.WithTimeout(ctx, defaultRequestTimeout)
+		defer cancel()
+	}
+
+	natsMsg := nats.NewMsg(subject)
+	natsMsg.Data = data
+
+	reply, err := nc.RequestMsgWithContext(ctx, natsMsg)
+	if err != nil {
+		if errors.Is(err, nats.ErrNoResponders) {
+			return zero, ErrNoLeader
+		}
+		return zero, fmt.Errorf("nats request to %s: %w", subject, err)
+	}
+
+	if errStr := reply.Header.Get("error"); errStr != "" {
+		return zero, errors.New(errStr)
+	}
+
+	var resp Resp
+	if err := json.Unmarshal(reply.Data, &resp); err != nil {
+		return zero, fmt.Errorf("unmarshalling response: %w", err)
+	}
+
+	return resp, nil
+}
+
+func natsSubscribe[Req, Resp any](nc *nats.Conn, subject string, handler func(context.Context, Req) (Resp, error)) (*nats.Subscription, error) {
+	return nc.Subscribe(subject, func(msg *nats.Msg) {
+		respondError := func(err error) {
+			reply := &nats.Msg{Header: nats.Header{"error": []string{err.Error()}}}
+			if respErr := msg.RespondMsg(reply); respErr != nil {
+				logging.Logger.Errorf("responding error on %s: %s", subject, respErr)
+			}
+		}
+
+		var req Req
+		if err := json.Unmarshal(msg.Data, &req); err != nil {
+			respondError(fmt.Errorf("unmarshalling request: %w", err))
+			return
+		}
+
+		resp, err := handler(context.Background(), req)
+		if err != nil {
+			respondError(err)
+			return
+		}
+
+		data, err := json.Marshal(resp)
+		if err != nil {
+			respondError(fmt.Errorf("marshalling response: %w", err))
+			return
+		}
+
+		if err := msg.Respond(data); err != nil {
+			logging.Logger.Errorf("responding on %s: %s", subject, err)
+		}
+	})
 }
