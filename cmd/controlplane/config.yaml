@@ -10,5 +10,8 @@ db:
   rqlite:
     address: "http://:4001"
 
+nats:
+  address: "nats://localhost:4222"
+
 metrics:
   address: "0.0.0.0:9092"

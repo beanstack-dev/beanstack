@@ -12,6 +12,7 @@ type Config struct {
 	Server         ServerConfig
 	SouthboundTls  SouthboundTlsConfig
 	Cluster        ClusterConfig
+	Nats           NatsConfig
 	Db             DbConfig
 	CephConfigPath string
 	Metrics        struct {
@@ -33,6 +34,10 @@ type ServerConfig struct {
 
 type ClusterConfig struct {
 	SouthboundAddress string
+}
+
+type NatsConfig struct {
+	Address string
 }
 
 type DbMode string
@@ -83,6 +88,23 @@ func setDefaults() error {
 	err = setSouthboundTlsDefaults()
 	if err != nil {
 		return fmt.Errorf("setting southbound tls defaults: %w", err)
+	}
+
+	err = setNatsDefaults()
+	if err != nil {
+		return fmt.Errorf("setting nats defaults: %w", err)
+	}
+
+	return nil
+}
+
+func setNatsDefaults() error {
+	if C.Nats.Address == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Nats.Address must be set in production")
+		}
+
+		C.Nats.Address = "nats://localhost:4222"
 	}
 
 	return nil
