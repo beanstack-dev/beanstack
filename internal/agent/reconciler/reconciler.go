@@ -9,8 +9,10 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/fanout"
 	"context"
 	"fmt"
+	"time"
 
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -26,6 +28,7 @@ type Reconciler interface {
 
 type reconciler struct {
 	dbFactory           db.Factory
+	eventFanout         fanout.Fanout[*types.Event]
 	qemuManagerApi      string
 	microVmManagerApi   string
 	containerManagerApi string
@@ -35,6 +38,7 @@ type reconciler struct {
 
 func New(
 	dbFactory db.Factory,
+	eventFanout fanout.Fanout[*types.Event],
 	qemuManagerApi string,
 	microVmManagerApi string,
 	containerManagerApi string,
@@ -43,6 +47,7 @@ func New(
 ) Reconciler {
 	return &reconciler{
 		dbFactory:           dbFactory,
+		eventFanout:         eventFanout,
 		qemuManagerApi:      qemuManagerApi,
 		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
@@ -435,6 +440,19 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	if err != nil {
 		return fmt.Errorf("calling qemu manager to create VM: %w", err)
 	}
+
+	logger.Debug("publishing create event")
+	r.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: id.String(),
+				Kind:       &types.InstanceEvent_CreatedEvent{},
+			},
+		},
+	})
+	logger.Debug("published create event")
 
 	if startImmediately {
 		_, err := qemuManager.StartVm(ctx, &qemu.StartVmRequest{
