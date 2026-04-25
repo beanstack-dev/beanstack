@@ -144,15 +144,16 @@ func (r *reconciler) CreateInstance(id uuid.UUID, startImmediately bool) {
 	r.mu.Unlock()
 
 	go func() {
+		ctx := context.TODO()
 
 		var err error
 
 		switch mode {
 		case ModeLeader:
-			err = r.createInstance(context.TODO(), id, startImmediately)
+			err = r.createInstance(ctx, id, startImmediately)
 
 		case ModeReplica:
-			err = r.forwardCreateCallToLeader(id, startImmediately)
+			err = r.forwardCreateCallToLeader(ctx, id, startImmediately)
 
 		default:
 			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
@@ -171,15 +172,16 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 	r.mu.Unlock()
 
 	go func() {
+		ctx := context.TODO()
 
 		var err error
 
 		switch mode {
 		case ModeLeader:
-			err = r.modifyInstance(context.TODO(), id)
+			err = r.modifyInstance(ctx, id)
 
 		case ModeReplica:
-			err = r.forwardModifyCallToLeader(id)
+			err = r.forwardModifyCallToLeader(ctx, id)
 
 		default:
 			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
@@ -551,10 +553,10 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 	return nil
 }
 
-func (r *reconciler) forwardCreateCallToLeader(id uuid.UUID, startImmediately bool) error {
+func (r *reconciler) forwardCreateCallToLeader(ctx context.Context, id uuid.UUID, startImmediately bool) error {
 	peer := ioc.GetDependency[*hub.Peer](r.dp)
 
-	_, err := peer.ForwardCreateInstanceToLeader(context.TODO(), hub.ForwardCreateInstanceToLeaderMessage{
+	_, err := peer.ForwardCreateInstanceToLeader(ctx, hub.ForwardCreateInstanceToLeaderMessage{
 		Id:               id,
 		StartImmediately: startImmediately,
 	})
@@ -565,10 +567,10 @@ func (r *reconciler) forwardCreateCallToLeader(id uuid.UUID, startImmediately bo
 	return nil
 }
 
-func (r *reconciler) forwardModifyCallToLeader(id uuid.UUID) error {
+func (r *reconciler) forwardModifyCallToLeader(ctx context.Context, id uuid.UUID) error {
 	peer := ioc.GetDependency[*hub.Peer](r.dp)
 
-	_, err := peer.ForwardModifyInstanceToLeader(context.TODO(), hub.ForwardModifyInstanceToLeaderMessage{
+	_, err := peer.ForwardModifyInstanceToLeader(ctx, hub.ForwardModifyInstanceToLeaderMessage{
 		Id: id,
 	})
 	if err != nil {
