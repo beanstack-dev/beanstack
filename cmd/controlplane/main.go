@@ -116,7 +116,11 @@ func main() {
 
 	dp := dc.BuildProvider()
 
-	agentConnector := hub.NewNodeConnector(dp)
+	nodeConnector := hub.NewNodeConnector(dp)
+	peer, err := hub.NewPeer(ctx, config.C.Nats.Address)
+	if err != nil {
+		logging.Logger.Panicf("failed to connect to nats: %s", err)
+	}
 
 	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
@@ -139,16 +143,26 @@ func main() {
 				logging.Logger.Panicf("giving up migrating database: %s", err)
 			}
 
-			err := agentConnector.Start(ctx)
+			err = nodeConnector.Start(ctx)
 			if err != nil {
 				logging.Logger.Fatalf("failed to start agent connector: %s", err)
+			}
+
+			err = peer.ConnectLeader(ctx, nil) // TODO: leader service
+			if err != nil {
+				logging.Logger.Fatalf("failed to connect to leader: %s", err)
 			}
 
 			r.SetMode(reconciler.ModeLeader)
 		} else {
 			r.SetMode(reconciler.ModeReplica)
 
-			err := agentConnector.Stop(ctx)
+			err = peer.DisconnectLeader(ctx)
+			if err != nil {
+				logging.Logger.Fatalf("failed to disconnect from leader: %s", err)
+			}
+
+			err = nodeConnector.Stop(ctx)
 			if err != nil {
 				logging.Logger.Fatalf("failed to stop agent connector: %s", err)
 			}
