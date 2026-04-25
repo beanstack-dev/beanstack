@@ -115,14 +115,18 @@ func main() {
 		return fanout.New[*types.Event](ctx)
 	})
 
-	dp := dc.BuildProvider()
-
-	nodeConnector := hub.NewNodeConnector(dp)
-	leaderService := services.NewLeaderService(dp)
 	peer, err := hub.NewPeer(ctx, config.C.Nats.Address)
 	if err != nil {
 		logging.Logger.Panicf("failed to connect to nats: %s", err)
 	}
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) *hub.Peer {
+		return peer
+	})
+
+	dp := dc.BuildProvider()
+
+	nodeConnector := hub.NewNodeConnector(dp)
+	leaderService := services.NewLeaderService(dp)
 
 	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
