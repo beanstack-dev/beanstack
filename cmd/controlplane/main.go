@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/controlplane/setup"
 	"beanstack/internal/shared/caching"
 	"beanstack/internal/shared/logging"
@@ -117,6 +118,7 @@ func main() {
 	dp := dc.BuildProvider()
 
 	nodeConnector := hub.NewNodeConnector(dp)
+	leaderService := services.NewLeaderService(dp)
 	peer, err := hub.NewPeer(ctx, config.C.Nats.Address)
 	if err != nil {
 		logging.Logger.Panicf("failed to connect to nats: %s", err)
@@ -148,7 +150,7 @@ func main() {
 				logging.Logger.Fatalf("failed to start agent connector: %s", err)
 			}
 
-			err = peer.ConnectLeader(ctx, nil) // TODO: leader service
+			err = peer.ConnectLeader(ctx, leaderService)
 			if err != nil {
 				logging.Logger.Fatalf("failed to connect to leader: %s", err)
 			}
