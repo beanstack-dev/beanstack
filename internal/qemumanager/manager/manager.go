@@ -361,7 +361,10 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceId)),
 		driver.WithQemuPath(m.qemuPath),
 		driver.WithLogger(&logger{}),
-		driver.WithSystemdStrategy("beanstack-qemu-", m.sdWaiter),
+		driver.WithSystemdStrategy(driver.SystemdStrategyOptions{
+			UnitNamePrefix: "beanstack-qemu-",
+			SELinuxContext: "system_u:system_r:svirt_t:s0",
+		}, m.sdWaiter),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("creating driver: %w", err)
