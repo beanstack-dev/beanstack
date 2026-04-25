@@ -2,6 +2,7 @@ package services
 
 import (
 	"beanstack/internal/controlplane/hub"
+	"beanstack/internal/controlplane/reconciler"
 	"context"
 
 	"github.com/The127/ioc"
@@ -18,9 +19,13 @@ func NewLeaderService(dp *ioc.DependencyProvider) *LeaderServiceImpl {
 }
 
 func (l *LeaderServiceImpl) OnForwardCreateInstance(ctx context.Context, msg hub.ForwardCreateInstanceToLeaderMessage) (hub.ForwardCreateInstanceToLeaderResponse, error) {
-	panic("implement me")
+	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
+	r.CreateInstance(msg.Id, msg.StartImmediately)
+	return hub.ForwardCreateInstanceToLeaderResponse{}, nil
 }
 
 func (l *LeaderServiceImpl) OnForwardModifyInstance(ctx context.Context, msg hub.ForwardModifyInstanceToLeaderMessage) (hub.ForwardModifyInstanceToLeaderResponse, error) {
-	panic("implement me")
+	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
+	r.ModifyInstance(msg.Id)
+	return hub.ForwardModifyInstanceToLeaderResponse{}, nil
 }
