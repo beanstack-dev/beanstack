@@ -1,6 +1,9 @@
 package fanout
 
-import "context"
+import (
+	"beanstack/internal/shared/logging"
+	"context"
+)
 
 type Fanout[T any] interface {
 	Subscribe(chan T)
@@ -18,8 +21,9 @@ type fanoutCmd[T any] func(*fanout[T])
 
 func New[T any](ctx context.Context) Fanout[T] {
 	f := &fanout[T]{
-		chans: make(map[chan T]struct{}),
-		cmdCh: make(chan fanoutCmd[T]),
+		chans:  make(map[chan T]struct{}),
+		cmdCh:  make(chan fanoutCmd[T]),
+		dataCh: make(chan T),
 	}
 
 	go f.run(ctx)
@@ -46,6 +50,7 @@ func (f *fanout[T]) Stop() {
 }
 
 func (f *fanout[T]) run(ctx context.Context) {
+	logger := logging.FromContext(ctx)
 loop:
 	for {
 		select {
@@ -54,10 +59,13 @@ loop:
 		case cmd := <-f.cmdCh:
 			cmd(f)
 		case value := <-f.dataCh:
+			logger.Debugf("fanout got value %+v", value)
 			for ch := range f.chans {
 				select {
 				case ch <- value:
+					logger.Debugf("fanout value sent to channel %+v", ch)
 				default:
+					logger.Debugf("fanout value lost (for channel %+v)", ch)
 				}
 			}
 		}
