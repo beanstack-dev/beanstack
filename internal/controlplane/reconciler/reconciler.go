@@ -4,6 +4,7 @@ import (
 	agent "beanstack/api/agent/management"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/hub"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
@@ -551,9 +552,28 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 }
 
 func (r *reconciler) forwardCreateCallToLeader(id uuid.UUID, startImmediately bool) error {
-	return fmt.Errorf("not implemented")
+	peer := ioc.GetDependency[*hub.Peer](r.dp)
+
+	_, err := peer.ForwardCreateInstanceToLeader(context.TODO(), hub.ForwardCreateInstanceToLeaderMessage{
+		Id:               id,
+		StartImmediately: startImmediately,
+	})
+	if err != nil {
+		return fmt.Errorf("forwarding create instance to leader: %w", err)
+	}
+
+	return nil
 }
 
 func (r *reconciler) forwardModifyCallToLeader(id uuid.UUID) error {
-	return fmt.Errorf("not implemented")
+	peer := ioc.GetDependency[*hub.Peer](r.dp)
+
+	_, err := peer.ForwardModifyInstanceToLeader(context.TODO(), hub.ForwardModifyInstanceToLeaderMessage{
+		Id: id,
+	})
+	if err != nil {
+		return fmt.Errorf("forwarding modify instance to leader: %w", err)
+	}
+
+	return nil
 }
