@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/controlplane/args"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/events"
 	"beanstack/internal/controlplane/hub"
 	"beanstack/internal/controlplane/quorum"
 	"beanstack/internal/controlplane/reconciler"
@@ -126,6 +127,7 @@ func main() {
 	dp := dc.BuildProvider()
 
 	nodeConnector := hub.NewNodeConnector(dp)
+	eventHandler := events.NewHandler(dp)
 	leaderService := services.NewLeaderService(dp)
 
 	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
@@ -154,6 +156,8 @@ func main() {
 				logging.Logger.Fatalf("failed to start agent connector: %s", err)
 			}
 
+			eventHandler.Start()
+
 			err = peer.ConnectLeader(ctx, leaderService)
 			if err != nil {
 				logging.Logger.Fatalf("failed to connect to leader: %s", err)
@@ -172,6 +176,8 @@ func main() {
 			if err != nil {
 				logging.Logger.Fatalf("failed to stop agent connector: %s", err)
 			}
+
+			eventHandler.Stop()
 		}
 	})
 

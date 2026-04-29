@@ -8,6 +8,8 @@ github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b h1:sM4z/HKmzNtT8Dg
 github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b/go.mod h1:9Dsq0v3wOZuFQF7Z42J9FnZlAb6U/p7iSU3dpEwhemA=
 github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859 h1:UvTsDCiQYxiEhbBfk1RxYV9zB/oA/V3FDC7/f5MMmTw=
 github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859/go.mod h1:c8VKvlL6+fblOI7zJqnhN5cg0rzU0w4WwJw0VgyhGjE=
+github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354 h1:2TcYDlhs3jTznoyYmXccVWAGThrQpYacEHCoX4oke6w=
+github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354/go.mod h1:1W93Dnwu9l2u4JCXCbrK8Lmknkc6a/vSU9ysITePzAw=
 github.com/asaskevich/govalidator v0.0.0-20200907205600-7a23bdc65eef/go.mod h1:WaHUgvxTVq04UNunO+XhnAqY/wQc+bxr74GqbsZ/Jqw=
 github.com/asaskevich/govalidator v0.0.0-20210307081110-f21760c49a8d/go.mod h1:WaHUgvxTVq04UNunO+XhnAqY/wQc+bxr74GqbsZ/Jqw=
 github.com/asaskevich/govalidator v0.0.0-20230301143203-a9d515a09cc2 h1:DklsrG3dyBCFEj5IhUbnKptjxatkF07cF2ak3yi77so=
