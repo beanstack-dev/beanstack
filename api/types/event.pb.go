@@ -439,9 +439,10 @@ func (*InstanceStartedEvent) Descriptor() ([]byte, []int) {
 }
 
 type InstanceStoppedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	GuestInitiated bool                   `protobuf:"varint,1,opt,name=guest_initiated,json=guestInitiated,proto3" json:"guest_initiated,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *InstanceStoppedEvent) Reset() {
@@ -474,10 +475,18 @@ func (*InstanceStoppedEvent) Descriptor() ([]byte, []int) {
 	return file_types_event_proto_rawDescGZIP(), []int{4}
 }
 
+func (x *InstanceStoppedEvent) GetGuestInitiated() bool {
+	if x != nil {
+		return x.GuestInitiated
+	}
+	return false
+}
+
 type InstanceRestartedEvent struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	GuestInitiated bool                   `protobuf:"varint,1,opt,name=guest_initiated,json=guestInitiated,proto3" json:"guest_initiated,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *InstanceRestartedEvent) Reset() {
@@ -508,6 +517,13 @@ func (x *InstanceRestartedEvent) ProtoReflect() protoreflect.Message {
 // Deprecated: Use InstanceRestartedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceRestartedEvent) Descriptor() ([]byte, []int) {
 	return file_types_event_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *InstanceRestartedEvent) GetGuestInitiated() bool {
+	if x != nil {
+		return x.GuestInitiated
+	}
+	return false
 }
 
 type InstanceDeletedEvent struct {
@@ -897,9 +913,11 @@ const file_types_event_proto_rawDesc = "" +
 	" \x01(\v2\x1c.InstanceVolumeDetachedEventH\x00R\x13volumeDetachedEventB\x06\n" +
 	"\x04kind\"\x16\n" +
 	"\x14InstanceCreatedEvent\"\x16\n" +
-	"\x14InstanceStartedEvent\"\x16\n" +
-	"\x14InstanceStoppedEvent\"\x18\n" +
-	"\x16InstanceRestartedEvent\"\x16\n" +
+	"\x14InstanceStartedEvent\"?\n" +
+	"\x14InstanceStoppedEvent\x12'\n" +
+	"\x0fguest_initiated\x18\x01 \x01(\bR\x0eguestInitiated\"A\n" +
+	"\x16InstanceRestartedEvent\x12'\n" +
+	"\x0fguest_initiated\x18\x01 \x01(\bR\x0eguestInitiated\"\x16\n" +
 	"\x14InstanceDeletedEvent\"=\n" +
 	"\x1cInstanceNetworkAttachedEvent\x12\x1d\n" +
 	"\n" +

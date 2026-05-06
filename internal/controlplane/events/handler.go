@@ -129,6 +129,10 @@ func mapEvent(e *types.Event) any {
 			return InstanceStoppedEvent{
 				InstanceId: instanceId,
 			}
+		case *types.InstanceEvent_RestartedEvent:
+			return InstanceRestartedEvent{
+				InstanceId: instanceId,
+			}
 		case *types.InstanceEvent_DeletedEvent:
 			return InstanceDeletedEvent{
 				InstanceId: instanceId,

@@ -8,6 +8,7 @@ import (
 	"os"
 	"path"
 	"sync"
+	"time"
 
 	"beanstack/internal/qemumanager/config"
 
@@ -78,9 +79,10 @@ type vmConfig struct {
 }
 
 type manager struct {
-	drivers  map[uuid.UUID]driver.Driver
-	vms      map[uuid.UUID]vmConfig
-	sdWaiter systemd.Waiter
+	drivers      map[uuid.UUID]driver.Driver
+	vms          map[uuid.UUID]vmConfig
+	sdWaiter     systemd.Waiter
+	eventHandler EventHandler
 
 	terminalServerAgentApi       string
 	terminalServerExecutablePath string
@@ -95,7 +97,7 @@ type manager struct {
 
 var Instance Manager
 
-func Init(config config.Config) {
+func Init(config config.Config, eventHandler EventHandler) {
 	waiter, err := systemd.NewWaiter("beanstack-qemu-")
 	if err != nil {
 		panic(fmt.Errorf("failed to create systemd waiter: %w", err))
@@ -112,6 +114,7 @@ func Init(config config.Config) {
 		drivers:                      make(map[uuid.UUID]driver.Driver),
 		vms:                          make(map[uuid.UUID]vmConfig),
 		sdWaiter:                     waiter,
+		eventHandler:                 eventHandler,
 	}
 }
 
@@ -355,6 +358,33 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 		return d, nil
 	}
 
+	driverEvents := make(chan driver.Event)
+	go func() {
+		for {
+			event := <-driverEvents
+
+			switch event := event.(type) {
+			case driver.StartedEvent:
+				m.eventHandler.HandleEvent(VmStartedEvent{
+					InstanceId: instanceId,
+					Timestamp:  time.Now(),
+				})
+			case driver.StoppedEvent:
+				m.eventHandler.HandleEvent(VmStoppedEvent{
+					InstanceId:     instanceId,
+					Timestamp:      time.Now(),
+					GuestInitiated: event.Guest,
+				})
+			case driver.RestartedEvent:
+				m.eventHandler.HandleEvent(VmRestartedEvent{
+					InstanceId:     instanceId,
+					Timestamp:      time.Now(),
+					GuestInitiated: event.Guest,
+				})
+			}
+		}
+	}()
+
 	d, err := driver.New(
 		driver.WithSystemId(instanceId),
 		driver.WithStorageDirectory(m.getStorageDirectory(instanceId)),
@@ -365,6 +395,7 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 			UnitNamePrefix: "beanstack-qemu-",
 			SELinuxContext: "system_u:system_r:svirt_t:s0",
 		}, m.sdWaiter),
+		driver.WithEventChannel(driverEvents),
 	)
 	if err != nil {
 		return nil, fmt.Errorf("creating driver: %w", err)

@@ -35,9 +35,13 @@ message InstanceCreatedEvent {}
 
 message InstanceStartedEvent {}
 
-message InstanceStoppedEvent {}
+message InstanceStoppedEvent {
+  bool guest_initiated = 1;
+}
 
-message InstanceRestartedEvent {}
+message InstanceRestartedEvent {
+  bool guest_initiated = 1;
+}
 
 message InstanceDeletedEvent {}
 

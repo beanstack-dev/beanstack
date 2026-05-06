@@ -17,7 +17,9 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	QemuService_NotifyAboutQemuManagerRestart_FullMethodName = "/qemu.QemuService/NotifyAboutQemuManagerRestart"
-	QemuService_NotifyVmStateChange_FullMethodName           = "/qemu.QemuService/NotifyVmStateChange"
+	QemuService_NotifyVmStarted_FullMethodName               = "/qemu.QemuService/NotifyVmStarted"
+	QemuService_NotifyVmStopped_FullMethodName               = "/qemu.QemuService/NotifyVmStopped"
+	QemuService_NotifyVmRestarted_FullMethodName             = "/qemu.QemuService/NotifyVmRestarted"
 )
 
 // QemuServiceClient is the client API for QemuService service.
@@ -25,7 +27,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type QemuServiceClient interface {
 	NotifyAboutQemuManagerRestart(ctx context.Context, in *QemuManagerRestartedRequest, opts ...grpc.CallOption) (*QemuManagerRestartedResponse, error)
-	NotifyVmStateChange(ctx context.Context, in *NotifyVmStateChangeRequest, opts ...grpc.CallOption) (*NotifyVmStateChangeResponse, error)
+	NotifyVmStarted(ctx context.Context, in *NotifyVmStartedRequest, opts ...grpc.CallOption) (*NotifyVmStartedResponse, error)
+	NotifyVmStopped(ctx context.Context, in *NotifyVmStoppedRequest, opts ...grpc.CallOption) (*NotifyVmStoppedResponse, error)
+	NotifyVmRestarted(ctx context.Context, in *NotifyVmRestartedRequest, opts ...grpc.CallOption) (*NotifyVmRestartedResponse, error)
 }
 
 type qemuServiceClient struct {
@@ -46,10 +50,30 @@ func (c *qemuServiceClient) NotifyAboutQemuManagerRestart(ctx context.Context, i
 	return out, nil
 }
 
-func (c *qemuServiceClient) NotifyVmStateChange(ctx context.Context, in *NotifyVmStateChangeRequest, opts ...grpc.CallOption) (*NotifyVmStateChangeResponse, error) {
+func (c *qemuServiceClient) NotifyVmStarted(ctx context.Context, in *NotifyVmStartedRequest, opts ...grpc.CallOption) (*NotifyVmStartedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NotifyVmStateChangeResponse)
-	err := c.cc.Invoke(ctx, QemuService_NotifyVmStateChange_FullMethodName, in, out, cOpts...)
+	out := new(NotifyVmStartedResponse)
+	err := c.cc.Invoke(ctx, QemuService_NotifyVmStarted_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) NotifyVmStopped(ctx context.Context, in *NotifyVmStoppedRequest, opts ...grpc.CallOption) (*NotifyVmStoppedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotifyVmStoppedResponse)
+	err := c.cc.Invoke(ctx, QemuService_NotifyVmStopped_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *qemuServiceClient) NotifyVmRestarted(ctx context.Context, in *NotifyVmRestartedRequest, opts ...grpc.CallOption) (*NotifyVmRestartedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotifyVmRestartedResponse)
+	err := c.cc.Invoke(ctx, QemuService_NotifyVmRestarted_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -61,7 +85,9 @@ func (c *qemuServiceClient) NotifyVmStateChange(ctx context.Context, in *NotifyV
 // for forward compatibility.
 type QemuServiceServer interface {
 	NotifyAboutQemuManagerRestart(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error)
-	NotifyVmStateChange(context.Context, *NotifyVmStateChangeRequest) (*NotifyVmStateChangeResponse, error)
+	NotifyVmStarted(context.Context, *NotifyVmStartedRequest) (*NotifyVmStartedResponse, error)
+	NotifyVmStopped(context.Context, *NotifyVmStoppedRequest) (*NotifyVmStoppedResponse, error)
+	NotifyVmRestarted(context.Context, *NotifyVmRestartedRequest) (*NotifyVmRestartedResponse, error)
 	mustEmbedUnimplementedQemuServiceServer()
 }
 
@@ -75,8 +101,14 @@ type UnimplementedQemuServiceServer struct{}
 func (UnimplementedQemuServiceServer) NotifyAboutQemuManagerRestart(context.Context, *QemuManagerRestartedRequest) (*QemuManagerRestartedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NotifyAboutQemuManagerRestart not implemented")
 }
-func (UnimplementedQemuServiceServer) NotifyVmStateChange(context.Context, *NotifyVmStateChangeRequest) (*NotifyVmStateChangeResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NotifyVmStateChange not implemented")
+func (UnimplementedQemuServiceServer) NotifyVmStarted(context.Context, *NotifyVmStartedRequest) (*NotifyVmStartedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyVmStarted not implemented")
+}
+func (UnimplementedQemuServiceServer) NotifyVmStopped(context.Context, *NotifyVmStoppedRequest) (*NotifyVmStoppedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyVmStopped not implemented")
+}
+func (UnimplementedQemuServiceServer) NotifyVmRestarted(context.Context, *NotifyVmRestartedRequest) (*NotifyVmRestartedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyVmRestarted not implemented")
 }
 func (UnimplementedQemuServiceServer) mustEmbedUnimplementedQemuServiceServer() {}
 func (UnimplementedQemuServiceServer) testEmbeddedByValue()                     {}
@@ -117,20 +149,56 @@ func _QemuService_NotifyAboutQemuManagerRestart_Handler(srv interface{}, ctx con
 	return interceptor(ctx, in, info, handler)
 }
 
-func _QemuService_NotifyVmStateChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NotifyVmStateChangeRequest)
+func _QemuService_NotifyVmStarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyVmStartedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(QemuServiceServer).NotifyVmStateChange(ctx, in)
+		return srv.(QemuServiceServer).NotifyVmStarted(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: QemuService_NotifyVmStateChange_FullMethodName,
+		FullMethod: QemuService_NotifyVmStarted_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(QemuServiceServer).NotifyVmStateChange(ctx, req.(*NotifyVmStateChangeRequest))
+		return srv.(QemuServiceServer).NotifyVmStarted(ctx, req.(*NotifyVmStartedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_NotifyVmStopped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyVmStoppedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).NotifyVmStopped(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_NotifyVmStopped_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).NotifyVmStopped(ctx, req.(*NotifyVmStoppedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _QemuService_NotifyVmRestarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyVmRestartedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).NotifyVmRestarted(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_NotifyVmRestarted_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).NotifyVmRestarted(ctx, req.(*NotifyVmRestartedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -147,8 +215,16 @@ var QemuService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _QemuService_NotifyAboutQemuManagerRestart_Handler,
 		},
 		{
-			MethodName: "NotifyVmStateChange",
-			Handler:    _QemuService_NotifyVmStateChange_Handler,
+			MethodName: "NotifyVmStarted",
+			Handler:    _QemuService_NotifyVmStarted_Handler,
+		},
+		{
+			MethodName: "NotifyVmStopped",
+			Handler:    _QemuService_NotifyVmStopped_Handler,
+		},
+		{
+			MethodName: "NotifyVmRestarted",
+			Handler:    _QemuService_NotifyVmRestarted_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

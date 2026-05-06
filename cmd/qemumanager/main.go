@@ -47,7 +47,7 @@ func main() {
 		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
 
-	manager.Init(config.C)
+	manager.Init(config.C, &eventHandler{})
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {
@@ -71,6 +71,50 @@ func main() {
 	}
 
 	shutdown.Wait(ctx, cancel)
+}
+
+type eventHandler struct {
+}
+
+func (e *eventHandler) HandleEvent(event manager.VmEvent) {
+	go func() {
+		conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			logging.Logger.With("error", err).Error("creating grpc client")
+		}
+
+		agentClient := qemu.NewQemuServiceClient(conn)
+
+		switch event := event.(type) {
+		case manager.VmStartedEvent:
+			_, err := agentClient.NotifyVmStarted(context.TODO(), &qemu.NotifyVmStartedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		case manager.VmStoppedEvent:
+			_, err := agentClient.NotifyVmStopped(context.TODO(), &qemu.NotifyVmStoppedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+				Guest:           event.GuestInitiated,
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		case manager.VmRestartedEvent:
+			_, err := agentClient.NotifyVmRestarted(context.TODO(), &qemu.NotifyVmRestartedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+				Guest:           event.GuestInitiated,
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		}
+
+	}()
 }
 
 func requestCurrentInstanceStates(ctx context.Context) error {

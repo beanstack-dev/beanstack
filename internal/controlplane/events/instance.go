@@ -14,18 +14,26 @@ import (
 type InstanceCreatedEvent struct {
 	InstanceId uuid.UUID
 }
+
 type InstanceStartedEvent struct {
 	InstanceId uuid.UUID
 }
+
 type InstanceStoppedEvent struct {
 	InstanceId uuid.UUID
 }
+
+type InstanceRestartedEvent struct {
+	InstanceId uuid.UUID
+}
+
 type InstanceDeletedEvent struct {
 	InstanceId uuid.UUID
 }
 
 func handleInstanceCreated(ctx context.Context, event InstanceCreatedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateRunning) // TODO: should be created actually or something, or maybe just stopped? depends on whether it is auto-started or not...
+	// TODO: record that the instance is created
+	return nil, nil
 }
 
 func handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any, error) {
@@ -34,6 +42,10 @@ func handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any
 
 func handleInstanceStopped(ctx context.Context, event InstanceStoppedEvent) (any, error) {
 	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateStopped)
+}
+
+func handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) (any, error) {
+	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateRunning)
 }
 
 func handleInstanceDeleted(ctx context.Context, event InstanceDeletedEvent) (any, error) {
@@ -53,7 +65,7 @@ func updateInstanceState(ctx context.Context, instanceId uuid.UUID, state reposi
 	if err != nil {
 		return fmt.Errorf("retrieving instance: %w", err)
 	}
-	instance.SetCurrentState(state) // TODO: should be created actually or something, or maybe just stopped? depends on whether it is auto-started or not...
+	instance.SetCurrentState(state)
 	dbContext.Instances().Update(instance)
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

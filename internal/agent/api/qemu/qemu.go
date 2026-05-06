@@ -11,7 +11,6 @@ import (
 	"beanstack/internal/utils/fanout"
 	"context"
 	"fmt"
-	"time"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -65,11 +64,25 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	return &proto.QemuManagerRestartedResponse{}, nil
 }
 
-func (s *QemuServiceServer) NotifyVmStateChange(ctx context.Context, req *proto.NotifyVmStateChangeRequest) (*proto.NotifyVmStateChangeResponse, error) {
+func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.NotifyVmStartedRequest) (*proto.NotifyVmStartedResponse, error) {
 	id := uuid.MustParse(req.Id)
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_StartedEvent{
+					StartedEvent: &protoTypes.InstanceStartedEvent{},
+				},
+			},
+		},
+	})
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
@@ -81,37 +94,96 @@ func (s *QemuServiceServer) NotifyVmStateChange(ctx context.Context, req *proto.
 		return nil, fmt.Errorf("finding vm: %w", err)
 	}
 
-	vm.SetState(types.VmState(req.State))
+	vm.SetState(types.VmStateRunning)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	event := &protoTypes.InstanceEvent{
-		InstanceId: id.String(),
-	}
+	return nil, nil
+}
 
-	if vm.GetState() == types.VmStateRunning {
-		event.Kind = &protoTypes.InstanceEvent_StartedEvent{
-			StartedEvent: &protoTypes.InstanceStartedEvent{},
-		}
-	} else if vm.GetState() == types.VmStateStopped {
-		event.Kind = &protoTypes.InstanceEvent_StoppedEvent{
-			StoppedEvent: &protoTypes.InstanceStoppedEvent{},
-		}
-	} else {
-		return nil, fmt.Errorf("unknown vm state %q", vm.GetState())
-	}
+func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.NotifyVmStoppedRequest) (*proto.NotifyVmStoppedResponse, error) {
+	id := uuid.MustParse(req.Id)
 
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: req.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
-			InstanceEvent: event,
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_StoppedEvent{
+					StoppedEvent: &protoTypes.InstanceStoppedEvent{
+						GuestInitiated: req.Guest,
+					},
+				},
+			},
 		},
 	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	vm, err := dbContext.Vms().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding vm: %w", err)
+	}
+
+	vm.SetState(types.VmStateStopped)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
+}
+
+func (s *QemuServiceServer) NotifyVmRestarted(ctx context.Context, req *proto.NotifyVmRestartedRequest) (*proto.NotifyVmRestartedResponse, error) {
+	id := uuid.MustParse(req.Id)
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_RestartedEvent{
+					RestartedEvent: &protoTypes.InstanceRestartedEvent{
+						GuestInitiated: req.Guest,
+					},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	vm, err := dbContext.Vms().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding vm: %w", err)
+	}
+
+	vm.SetState(types.VmStateRunning)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
 
 	return nil, nil
 }
