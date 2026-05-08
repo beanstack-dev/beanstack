@@ -373,10 +373,9 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		port = agentResponse.GetPort()
 	}
 
-	terminalAddress := fmt.Sprintf("%s:%d", node.GetAddress(), port)
-
 	return &northbound.OpenSerialConsoleResponse{
-		Address: terminalAddress,
+		Host: node.GetAddress(),
+		Port: port,
 	}, nil
 }
 

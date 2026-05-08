@@ -1363,7 +1363,8 @@ func (x *OpenSerialConsoleRequest) GetIdentifier() string {
 
 type OpenSerialConsoleResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	Host          string                 `protobuf:"bytes,1,opt,name=host,proto3" json:"host,omitempty"`
+	Port          int32                  `protobuf:"varint,2,opt,name=port,proto3" json:"port,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1398,11 +1399,18 @@ func (*OpenSerialConsoleResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_instance_proto_rawDescGZIP(), []int{23}
 }
 
-func (x *OpenSerialConsoleResponse) GetAddress() string {
+func (x *OpenSerialConsoleResponse) GetHost() string {
 	if x != nil {
-		return x.Address
+		return x.Host
 	}
 	return ""
+}
+
+func (x *OpenSerialConsoleResponse) GetPort() int32 {
+	if x != nil {
+		return x.Port
+	}
+	return 0
 }
 
 var File_controlplane_northbound_instance_proto protoreflect.FileDescriptor
@@ -1517,9 +1525,10 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\x18OpenSerialConsoleRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
-	"identifier\"5\n" +
-	"\x19OpenSerialConsoleResponse\x12\x18\n" +
-	"\aaddress\x18\x01 \x01(\tR\aaddress2\xff\x06\n" +
+	"identifier\"C\n" +
+	"\x19OpenSerialConsoleResponse\x12\x12\n" +
+	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
+	"\x04port\x18\x02 \x01(\x05R\x04port2\xff\x06\n" +
 	"\x0fInstanceService\x12W\n" +
 	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponse\x12W\n" +
 	"\x0eModifyInstance\x12!.northbound.ModifyInstanceRequest\x1a\".northbound.ModifyInstanceResponse\x12Z\n" +

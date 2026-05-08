@@ -151,5 +151,6 @@ message OpenSerialConsoleRequest {
 }
 
 message OpenSerialConsoleResponse {
-  string address = 1;
+  string host = 1;
+  int32 port = 2;
 }

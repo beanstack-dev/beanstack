@@ -4,12 +4,10 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/console"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 	"net"
-	"strings"
 
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
@@ -72,7 +70,9 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("calling northbound open serial console endpoint: %w", err)
 	}
 
-	terminalConnection, err := dial(openSerialConsoleResponse.Address)
+	address := net.JoinHostPort(openSerialConsoleResponse.Host, fmt.Sprintf("%d", openSerialConsoleResponse.Port))
+
+	terminalConnection, err := net.Dial("tcp", address)
 	if err != nil {
 		return fmt.Errorf("connecting: %w", err)
 	}
@@ -80,12 +80,4 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 	defer terminalConnection.Close()
 
 	return console.NewSimple(terminalConnection, ConsoleCommandOptions.EscapeChar).Run()
-}
-
-func dial(endpoint string) (net.Conn, error) {
-	logging.Logger.Debugf("dialing %s", endpoint)
-	if strings.HasPrefix(endpoint, "unix://") {
-		return net.Dial("unix", strings.TrimPrefix(endpoint, "unix://"))
-	}
-	return net.Dial("tcp", endpoint)
 }
