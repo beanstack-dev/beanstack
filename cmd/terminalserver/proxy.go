@@ -108,24 +108,36 @@ func (p *proxy) handleConnection(c net.Conn) {
 	logging.Logger.Infof("proxying client %s to terminal", c.RemoteAddr())
 
 	// Bidirectional copy
-	done := make(chan struct{}, 2)
+	result := make(chan error)
 	go func() {
 		_, err := io.Copy(p.terminalConn, c)
 		if err != nil {
 			logging.Logger.Infof("failed to copy from client to terminal: %s", err)
+		} else {
+			logging.Logger.Infof("Copy(p.terminalConn, c) stopped without error")
 		}
-		done <- struct{}{}
+		result <- err
 	}()
 	go func() {
 		_, err := io.Copy(c, p.terminalConn)
 		if err != nil {
 			logging.Logger.Infof("failed to copy from terminal to client: %s", err)
+			result <- err
+		} else {
+			logging.Logger.Infof("Copy(c, p.terminalConn) stopped without error")
+			result <- io.EOF
 		}
-		done <- struct{}{}
 	}()
-	<-done
+	err := <-result
 
-	logging.Logger.Infof("client %s disconnected", c.RemoteAddr())
+	logging.Logger.With("error", err).Infof("client %s disconnected", c.RemoteAddr())
+
+	if err == io.EOF {
+		logging.Logger.Errorf("terminal connection is broken")
+		os.Exit(2)
+	}
+
+	_ = c.Close()
 
 	now := time.Now()
 	p.mu.Lock()
