@@ -5,8 +5,8 @@ import (
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
-	"beanstack/internal/utils/fanout"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 )
 

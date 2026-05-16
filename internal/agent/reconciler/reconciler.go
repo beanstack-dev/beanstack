@@ -9,11 +9,11 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/utils/fanout"
 	"context"
 	"fmt"
 	"time"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"

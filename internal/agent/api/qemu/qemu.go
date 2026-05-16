@@ -8,10 +8,10 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/types"
-	"beanstack/internal/utils/fanout"
 	"context"
 	"fmt"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )

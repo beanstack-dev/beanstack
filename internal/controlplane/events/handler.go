@@ -3,11 +3,11 @@ package events
 import (
 	"beanstack/api/types"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/utils/fanout"
 	"context"
 	"fmt"
 	"sync"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 	"github.com/google/uuid"

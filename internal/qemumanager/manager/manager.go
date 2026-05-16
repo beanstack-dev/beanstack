@@ -283,8 +283,10 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("stopping VM: %w", err)
 	}
 
-	if d.GetStatus() != driver.Stopped {
-		return fmt.Errorf("vm is not stopped after stopping it")
+	status := d.GetStatus()
+
+	if status != driver.Stopped {
+		return fmt.Errorf("vm status is %s after stopping it", status)
 	}
 
 	volumes := make([]driver.Volume, 0, len(cfg.volumes))

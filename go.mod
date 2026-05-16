@@ -3,6 +3,7 @@ module beanstack
 go 1.25.4
 
 require (
+	codeberg.org/gwenya/go-fanout v0.1.0
 	github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
@@ -10,13 +11,13 @@ require (
 	github.com/c9s/goprocinfo v0.0.0-20210130143923-c95fcf8c64a8
 	github.com/ceph/go-ceph v0.36.0
 	github.com/cilium/ebpf v0.20.0
-	github.com/coreos/go-systemd/v22 v22.6.0
+	github.com/coreos/go-systemd/v22 v22.7.0
 	github.com/dustin/go-humanize v1.0.1
 	github.com/firecracker-microvm/firecracker-go-sdk v1.0.1-0.20251224190957-6fb280e993d4
-	github.com/godbus/dbus/v5 v5.1.0
+	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.1-0.20210315223345-82c243799c99
-	github.com/gwenya/qemu-driver v0.0.0-20260506181515-1388b455e71e
+	github.com/gwenya/qemu-driver v0.0.0-20260516154711-dfd7723eade7
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/jaypipes/pcidb v1.1.1
 	github.com/jedib0t/go-pretty/v6 v6.7.8
@@ -33,11 +34,11 @@ require (
 	github.com/prometheus/client_golang v1.23.2
 	github.com/rqlite/rqlite-go-http v0.0.0-20251121133644-2cd6b123bd56
 	github.com/rubenv/sql-migrate v1.8.1
-	github.com/urfave/cli/v3 v3.6.1
+	github.com/urfave/cli/v3 v3.9.0
 	github.com/vishvananda/netlink v1.3.1
 	go.uber.org/zap v1.27.1
 	golang.org/x/sync v0.20.0
-	golang.org/x/sys v0.42.0
+	golang.org/x/sys v0.44.0
 	golang.org/x/term v0.41.0
 	google.golang.org/grpc v1.77.0
 	google.golang.org/protobuf v1.36.10

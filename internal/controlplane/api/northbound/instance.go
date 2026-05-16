@@ -475,6 +475,54 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	return &northbound.StartInstanceResponse{}, nil
 }
 
+func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northbound.RestartInstanceRequest) (*northbound.RestartInstanceResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instance, err := dbContext.Instances().First(ctx, instanceFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	node, err := dbContext.Nodes().First(ctx, nodeFilter)
+	if err != nil {
+		return nil, fmt.Errorf("getting node: %w", err)
+	}
+
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	agentClient := agent.NewVmServiceClient(conn)
+
+	// TODO: handle other types of instances
+	_, err = agentClient.RestartVm(ctx, &agent.RestartVmRequest{
+		VmId: instanceId.String(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("calling agent to start vm: %w", err)
+	}
+
+	return &northbound.RestartInstanceResponse{}, nil
+}
+
 func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northbound.InspectInstanceRequest) (*northbound.InspectInstanceResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)

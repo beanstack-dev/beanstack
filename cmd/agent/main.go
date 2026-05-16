@@ -16,7 +16,6 @@ import (
 	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
-	"beanstack/internal/utils/fanout"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"bytes"
@@ -27,6 +26,7 @@ import (
 	"os"
 	"time"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
@@ -109,7 +109,7 @@ func main() {
 	setup.Services(dc)
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
-		return fanout.New[*types.Event](ctx)
+		return fanout.New[*types.Event]()
 	})
 
 	err = retry.Do(

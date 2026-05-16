@@ -4,9 +4,9 @@ import (
 	"beanstack/api/agent/management"
 	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/utils/fanout"
 	"fmt"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"google.golang.org/grpc"
 )
