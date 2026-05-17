@@ -17,6 +17,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	NetworkService_CreateNetwork_FullMethodName = "/northbound.NetworkService/CreateNetwork"
+	NetworkService_DeleteNetwork_FullMethodName = "/northbound.NetworkService/DeleteNetwork"
 	NetworkService_ListNetworks_FullMethodName  = "/northbound.NetworkService/ListNetworks"
 )
 
@@ -25,6 +26,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NetworkServiceClient interface {
 	CreateNetwork(ctx context.Context, in *CreateNetworkRequest, opts ...grpc.CallOption) (*CreateNetworkResponse, error)
+	DeleteNetwork(ctx context.Context, in *DeleteNetworkRequest, opts ...grpc.CallOption) (*DeleteNetworkResponse, error)
 	ListNetworks(ctx context.Context, in *ListNetworksRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNetworksResponse], error)
 }
 
@@ -40,6 +42,16 @@ func (c *networkServiceClient) CreateNetwork(ctx context.Context, in *CreateNetw
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateNetworkResponse)
 	err := c.cc.Invoke(ctx, NetworkService_CreateNetwork_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *networkServiceClient) DeleteNetwork(ctx context.Context, in *DeleteNetworkRequest, opts ...grpc.CallOption) (*DeleteNetworkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteNetworkResponse)
+	err := c.cc.Invoke(ctx, NetworkService_DeleteNetwork_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -70,6 +82,7 @@ type NetworkService_ListNetworksClient = grpc.ServerStreamingClient[ListNetworks
 // for forward compatibility.
 type NetworkServiceServer interface {
 	CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error)
+	DeleteNetwork(context.Context, *DeleteNetworkRequest) (*DeleteNetworkResponse, error)
 	ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error
 	mustEmbedUnimplementedNetworkServiceServer()
 }
@@ -83,6 +96,9 @@ type UnimplementedNetworkServiceServer struct{}
 
 func (UnimplementedNetworkServiceServer) CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateNetwork not implemented")
+}
+func (UnimplementedNetworkServiceServer) DeleteNetwork(context.Context, *DeleteNetworkRequest) (*DeleteNetworkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error {
 	return status.Error(codes.Unimplemented, "method ListNetworks not implemented")
@@ -126,6 +142,24 @@ func _NetworkService_CreateNetwork_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NetworkService_DeleteNetwork_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteNetworkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).DeleteNetwork(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_DeleteNetwork_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).DeleteNetwork(ctx, req.(*DeleteNetworkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _NetworkService_ListNetworks_Handler(srv interface{}, stream grpc.ServerStream) error {
 	m := new(ListNetworksRequest)
 	if err := stream.RecvMsg(m); err != nil {
@@ -147,6 +181,10 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateNetwork",
 			Handler:    _NetworkService_CreateNetwork_Handler,
+		},
+		{
+			MethodName: "DeleteNetwork",
+			Handler:    _NetworkService_DeleteNetwork_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

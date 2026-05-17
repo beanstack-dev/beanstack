@@ -110,4 +110,5 @@ type NetworkRepository interface {
 	Find(ctx context.Context, id uuid.UUID) (*Network, error)
 	List(ctx context.Context, filter *NetworkFilter) ([]*Network, error)
 	Insert(network *Network)
+	Delete(network *Network)
 }

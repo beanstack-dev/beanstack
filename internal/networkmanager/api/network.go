@@ -12,12 +12,10 @@ import (
 	"sync"
 
 	"github.com/vishvananda/netlink"
-	"golang.org/x/sys/unix"
 )
 
 type NetworkServiceOptions struct {
-	BridgePrefix string
-	VxlanPrefix  string
+	Parent string
 }
 
 type NetworkServiceServer struct {
@@ -47,15 +45,10 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 	ctx context.Context,
 	request *networkmanager.ConfigureNetworkRequest,
 ) (*networkmanager.ConfigureNetworkResponse, error) {
-	vni := int(request.GetVni())
-	port := uint16(request.GetVxlanPort())
-	sourceAddr := net.ParseIP(request.GetVxlanSourceAddr())
-	if sourceAddr == nil {
-		return nil, fmt.Errorf("invalid source address %q", request.GetVxlanSourceAddr())
-	}
+	vlanId := int(request.GetVlanId())
 
-	err := n.runLockedNetwork(vni, func() error {
-		return n.configureNetwork(ctx, vni, port, sourceAddr)
+	err := n.runLockedNetwork(vlanId, func() error {
+		return n.configureNetwork(ctx, vlanId)
 	})
 	if err != nil {
 		return nil, err
@@ -68,10 +61,10 @@ func (n *NetworkServiceServer) RemoveNetwork(
 	ctx context.Context,
 	request *networkmanager.RemoveNetworkRequest,
 ) (*networkmanager.RemoveNetworkResponse, error) {
-	vni := int(request.GetVni())
+	vlanId := int(request.GetVlanId())
 
-	err := n.runLockedNetwork(vni, func() error {
-		return n.removeNetwork(ctx, vni)
+	err := n.runLockedNetwork(vlanId, func() error {
+		return n.removeNetwork(ctx, vlanId)
 	})
 	if err != nil {
 		return nil, err
@@ -81,12 +74,15 @@ func (n *NetworkServiceServer) RemoveNetwork(
 }
 
 func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *networkmanager.ConfigureAdapterRequest) (*networkmanager.ConfigureAdapterResponse, error) {
-	vni := int(request.GetVni())
+	vlanId := int(request.GetVlanId())
 	name := request.GetName()
-	multiQueueTap := request.GetMultiQueueTap()
+	macAddr, err := net.ParseMAC(request.GetMacAddr())
+	if err != nil {
+		return nil, fmt.Errorf("invalid MAC address %q: %w", request.GetMacAddr(), err)
+	}
 
 	n.mu.Lock()
-	_, networkLocked := n.networkLocks[vni]
+	_, networkLocked := n.networkLocks[vlanId]
 
 	if networkLocked {
 		n.mu.Unlock()
@@ -101,18 +97,18 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 		return nil, busyError
 	}
 
-	n.networkLocks[vni] = struct{}{}
+	n.networkLocks[vlanId] = struct{}{}
 	n.adapterLocks[name] = struct{}{}
 	n.mu.Unlock()
 
 	defer func() {
 		n.mu.Lock()
-		delete(n.networkLocks, vni)
+		delete(n.networkLocks, vlanId)
 		delete(n.adapterLocks, name)
 		n.mu.Unlock()
 	}()
 
-	err := n.configureAdapter(ctx, name, vni, multiQueueTap)
+	err = n.configureAdapter(ctx, name, vlanId, macAddr)
 	if err != nil {
 		return nil, err
 	}
@@ -150,9 +146,9 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 
 var busyError = errors.New("busy")
 
-func (n *NetworkServiceServer) runLockedNetwork(vni int, fn func() error) error {
+func (n *NetworkServiceServer) runLockedNetwork(vlanId int, fn func() error) error {
 	n.mu.Lock()
-	_, locked := n.networkLocks[vni]
+	_, locked := n.networkLocks[vlanId]
 
 	if locked {
 		n.mu.Unlock()
@@ -160,132 +156,79 @@ func (n *NetworkServiceServer) runLockedNetwork(vni int, fn func() error) error 
 		return busyError
 	}
 
-	n.networkLocks[vni] = struct{}{}
+	n.networkLocks[vlanId] = struct{}{}
 	n.mu.Unlock()
 
 	defer func() {
 		n.mu.Lock()
-		delete(n.networkLocks, vni)
+		delete(n.networkLocks, vlanId)
 		n.mu.Unlock()
 	}()
 
 	return fn()
 }
 
-func (n *NetworkServiceServer) configureNetwork(_ context.Context, vni int, port uint16, sourceAddr net.IP) error {
-	logging.Logger.Infof("configuring network %d", vni)
-	bridge, err := n.configureBridge(vni)
+func (n *NetworkServiceServer) configureNetwork(_ context.Context, vlanId int) error {
+	logging.Logger.Infof("configuring vlan %d", vlanId)
+	vlan, err := n.configureVlan(vlanId)
 	if err != nil {
 		return err
 	}
 
-	// TODO: reenable vxlan
-	/*vxlan, err := n.configureVxlan(vni, port, sourceAddr)
+	err = netlink.LinkSetUp(vlan)
 	if err != nil {
-		return err
-	}
-
-	err = netlink.LinkSetMaster(vxlan, bridge)
-	if err != nil {
-		return fmt.Errorf("connecting vxlan to bridge: %w", err)
-	}
-
-	err = netlink.LinkSetUp(vxlan)
-	if err != nil {
-		return fmt.Errorf("bringing up vxlan: %w", err)
-	}*/
-
-	err = netlink.LinkSetUp(bridge)
-	if err != nil {
-		return fmt.Errorf("bringing up bridge: %w", err)
+		return fmt.Errorf("bringing up vlan %d: %w", vlanId, err)
 	}
 
 	return nil
 }
 
-func (n *NetworkServiceServer) configureBridge(vni int) (netlink.Link, error) {
-	name := n.bridgeName(vni)
+func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
+	parent, err := netlink.LinkByName(n.opts.Parent)
+	if err != nil {
+		return nil, fmt.Errorf("getting parent interface %q: %w", n.opts.Parent, err)
+	}
 
-	bridge, err := netlink.LinkByName(name)
+	name := n.vlanName(vlanId)
+
+	vlan, err := netlink.LinkByName(name)
 	if err == nil {
-		return bridge, nil
+		return vlan, nil
 	}
 
 	if !errIsLinkNotFound(err) {
-		return nil, fmt.Errorf("getting bridge: %w", err)
+		return nil, fmt.Errorf("getting vlan %q: %w", name, err)
 	}
 
 	linkAttrs := netlink.NewLinkAttrs()
 	linkAttrs.Name = name
+	linkAttrs.ParentIndex = parent.Attrs().Index
 
-	bridge = &netlink.Bridge{
-		LinkAttrs: linkAttrs,
+	vlan = &netlink.Vlan{
+		LinkAttrs:    linkAttrs,
+		VlanId:       vlanId,
+		VlanProtocol: netlink.VLAN_PROTOCOL_8021Q,
 	}
 
-	err = netlink.LinkAdd(bridge)
+	err = netlink.LinkAdd(vlan)
 	if err != nil {
-		return nil, fmt.Errorf("creating bridge: %w", err)
+		return nil, fmt.Errorf("creating vlan %q: %w", name, err)
 	}
 
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
-	if err != nil {
-		return nil, fmt.Errorf("configuring address generation mode on bridge: %w", err)
-	}
-
-	return bridge, nil
+	return vlan, nil
 }
 
-func (n *NetworkServiceServer) configureVxlan(vni int, port uint16, sourceAddr net.IP) (netlink.Link, error) {
-	name := n.vxlanName(vni)
-
-	vxlan, err := netlink.LinkByName(name)
-	if err == nil {
-		return vxlan, nil
-	}
-
-	if !errIsLinkNotFound(err) {
-		return nil, fmt.Errorf("getting vxlan: %w", err)
-	}
-
-	linkAttrs := netlink.NewLinkAttrs()
-	linkAttrs.Name = name
-
-	vxlan = &netlink.Vxlan{
-		LinkAttrs: linkAttrs,
-		VxlanId:   vni,
-		SrcAddr:   sourceAddr,
-		Port:      int(port),
-	}
-
-	err = netlink.LinkAdd(vxlan)
+func (n *NetworkServiceServer) removeNetwork(_ context.Context, vlanId int) error {
+	err := n.removeLink(n.vlanName(vlanId))
 	if err != nil {
-		return nil, fmt.Errorf("creating vxlan adapter: %w", err)
-	}
-
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
-	if err != nil {
-		return nil, fmt.Errorf("configuring address generation mode on vxlan: %w", err)
-	}
-
-	return vxlan, nil
-}
-
-func (n *NetworkServiceServer) removeNetwork(_ context.Context, vni int) error {
-	err := n.removeLink(n.vxlanName(vni))
-	if err != nil {
-		return fmt.Errorf("removing vxlan: %w", err)
-	}
-
-	err = n.removeLink(n.bridgeName(vni))
-	if err != nil {
-		return fmt.Errorf("removing bridge: %w", err)
+		return fmt.Errorf("removing vlan: %w", err)
 	}
 
 	return nil
 }
 
 func (n *NetworkServiceServer) removeLink(name string) error {
-	bridge, err := netlink.LinkByName(name)
+	link, err := netlink.LinkByName(name)
 	if errIsLinkNotFound(err) {
 		return nil
 	}
@@ -293,7 +236,7 @@ func (n *NetworkServiceServer) removeLink(name string) error {
 		return fmt.Errorf("getting link %s: %w", name, err)
 	}
 
-	err = netlink.LinkDel(bridge)
+	err = netlink.LinkDel(link)
 	if err != nil {
 		return fmt.Errorf("deleting link %s: %w", name, err)
 	}
@@ -301,80 +244,59 @@ func (n *NetworkServiceServer) removeLink(name string) error {
 	return nil
 }
 
-func (n *NetworkServiceServer) bridgeName(vni int) string {
-	return fmt.Sprintf("%s%d", n.opts.BridgePrefix, vni)
+func (n *NetworkServiceServer) vlanName(vlanId int) string {
+	return fmt.Sprintf("%s.%d", n.opts.Parent, vlanId)
 }
 
-func (n *NetworkServiceServer) vxlanName(vni int) string {
-	return fmt.Sprintf("%s%d", n.opts.VxlanPrefix, vni)
-}
+func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.HardwareAddr, parentIndex int) (netlink.Link, error) {
+	linkAttrs := netlink.NewLinkAttrs()
+	linkAttrs.Name = name
+	linkAttrs.ParentIndex = parentIndex
+	linkAttrs.HardwareAddr = macAddr
 
-func createTap(name string, multiQueue bool) (retErr error) {
-	fd, err := os.OpenFile("/dev/net/tun", os.O_RDWR, 0)
-	if err != nil {
-		return fmt.Errorf("opening /dev/net/tun: %w", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer fd.Close()
-
-	ifr, err := unix.NewIfreq(name)
-	if err != nil {
-		return fmt.Errorf("creating ifreq for %s: %w", name, err)
-	}
-
-	var flags uint16 = unix.IFF_TAP | unix.IFF_NO_PI | unix.IFF_VNET_HDR
-	if multiQueue {
-		flags |= unix.IFF_MULTI_QUEUE
-	}
-
-	ifr.SetUint16(flags)
-
-	err = unix.IoctlIfreq(int(fd.Fd()), unix.TUNSETIFF, ifr)
-	if err != nil {
-		return fmt.Errorf("configuring tap on %s: %w", name, err)
-	}
-
-	_, _, errno := unix.Syscall(unix.SYS_IOCTL, fd.Fd(), unix.TUNSETPERSIST, 1)
-	if errno != 0 {
-		return fmt.Errorf("persisting tap %s: %w", name, err)
-	}
-
-	return nil
-}
-
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vni int, multiQueueTap bool) error {
-	_, err := netlink.LinkByName(name)
-	if err != nil {
-		var notFound netlink.LinkNotFoundError
-		if !errors.As(err, &notFound) {
-			return fmt.Errorf("getting tap: %w", err)
-		}
-
-		err := createTap(name, multiQueueTap)
-
-		//linkAttrs := netlink.NewLinkAttrs()
-		//linkAttrs.Name = name
-		//err := netlink.LinkAdd(&netlink.Tuntap{
-		//	LinkAttrs:  linkAttrs,
-		//	Mode:       netlink.TUNTAP_MODE_TAP,
-		//	Flags:      netlink.TUNTAP_MULTI_QUEUE_DEFAULTS | netlink.TUNTAP_VNET_HDR,
-		//	NonPersist: false,
-		//})
-		if err != nil {
-			return fmt.Errorf("creating tap: %w", err)
-		}
+	tapLink := &netlink.Macvtap{
+		Macvlan: netlink.Macvlan{
+			LinkAttrs: linkAttrs,
+			Mode:      netlink.MACVLAN_MODE_BRIDGE,
+		},
 	}
 
 	tap, err := netlink.LinkByName(name)
-	if err != nil {
-		return fmt.Errorf("getting tap after creation: %w", err)
+	var notFound netlink.LinkNotFoundError
+	if errors.As(err, &notFound) {
+		err := netlink.LinkAdd(tapLink)
+		if err != nil {
+			return nil, fmt.Errorf("creating macvtap %q: %w", name, err)
+		}
+
+		tap = tapLink
+	} else if err != nil {
+		return nil, fmt.Errorf("getting tap: %w", err)
+	} else {
+		tapLink.Index = tap.Attrs().Index
+		err := netlink.LinkModify(tapLink)
+		if err != nil {
+			return nil, fmt.Errorf("updating macvtap %q: %w", name, err)
+		}
+
+		tap = tapLink
 	}
 
-	bridge, err := netlink.LinkByName(n.bridgeName(vni))
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
 	if err != nil {
-		return fmt.Errorf("getting bridge: %w", err)
+		return nil, fmt.Errorf("configuring address generation mode: %w", err)
 	}
+
+	return tap, nil
+}
+
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vlanId int, macAddr net.HardwareAddr) error {
+	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
+	if err != nil {
+		return fmt.Errorf("getting vlan: %w", err)
+	}
+
+	tap, err := n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
 
 	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
 	if err != nil {
@@ -384,13 +306,6 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 	err = netlink.LinkSetUp(tap)
 	if err != nil {
 		return fmt.Errorf("bringing tap up: %w", err)
-	}
-
-	if tap.Attrs().MasterIndex != bridge.Attrs().Index {
-		err := netlink.LinkSetMaster(tap, bridge)
-		if err != nil {
-			return fmt.Errorf("error joining tap to bridge: %w", err)
-		}
 	}
 
 	err = n.ebpf.AttachVmXDP(tap.Attrs().Index)

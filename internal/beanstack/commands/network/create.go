@@ -50,8 +50,9 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
-	Id   string
-	Name string
+	Id     string
+	Name   string
+	VlanId uint32
 }
 
 func CreateCommand() *cli.Command {
@@ -70,6 +71,13 @@ func CreateCommand() *cli.Command {
 				Usage:       "name of the network to create",
 				Destination: &CreateCommandOptions.Name,
 				OnlyOnce:    true,
+			},
+			&cli.Uint32Flag{
+				Name:        "vlan",
+				Usage:       "Vlan ID for the network",
+				Destination: &CreateCommandOptions.VlanId,
+				OnlyOnce:    true,
+				Required:    true,
 			},
 		},
 		Action:  createCmd,
@@ -93,6 +101,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	createResponse, err := client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
 		Id:   CreateCommandOptions.Id,
 		Name: CreateCommandOptions.Name,
+		Vni:  CreateCommandOptions.VlanId,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound create network endpoint: %w", err)

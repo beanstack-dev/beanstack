@@ -226,3 +226,20 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		PositionalParams: params,
 	}
 }
+
+func (r *NetworkRepository) CreateDeleteStatement(network *repositories.Network) *rqlitehttp.SQLStatement {
+	s := sqlbuilder.DeleteFrom("networks")
+	s.Where(s.Equal("id", network.GetId()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+	logging.Logger.Debugf("executing query: %s", query)
+
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}
+}
+
+func (r *NetworkRepository) Delete(network *repositories.Network) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, network))
+}

@@ -12,8 +12,7 @@ import (
 
 type Config struct {
 	SocketPath                     string
-	BridgePrefix                   string
-	VxlanPrefix                    string
+	ParentInterface                string
 	MetadataInterface              string
 	MetadataSourceAddressBase      net.IP
 	MetadataDestinationAddressBase net.IP

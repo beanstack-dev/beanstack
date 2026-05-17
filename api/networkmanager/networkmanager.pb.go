@@ -19,12 +19,10 @@ const (
 )
 
 type ConfigureNetworkRequest struct {
-	state           protoimpl.MessageState `protogen:"open.v1"`
-	Vni             uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
-	VxlanSourceAddr string                 `protobuf:"bytes,2,opt,name=vxlanSourceAddr,proto3" json:"vxlanSourceAddr,omitempty"`
-	VxlanPort       uint32                 `protobuf:"varint,3,opt,name=vxlanPort,proto3" json:"vxlanPort,omitempty"`
-	unknownFields   protoimpl.UnknownFields
-	sizeCache       protoimpl.SizeCache
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VlanId        uint32                 `protobuf:"varint,1,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
 }
 
 func (x *ConfigureNetworkRequest) Reset() {
@@ -57,23 +55,9 @@ func (*ConfigureNetworkRequest) Descriptor() ([]byte, []int) {
 	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ConfigureNetworkRequest) GetVni() uint32 {
+func (x *ConfigureNetworkRequest) GetVlanId() uint32 {
 	if x != nil {
-		return x.Vni
-	}
-	return 0
-}
-
-func (x *ConfigureNetworkRequest) GetVxlanSourceAddr() string {
-	if x != nil {
-		return x.VxlanSourceAddr
-	}
-	return ""
-}
-
-func (x *ConfigureNetworkRequest) GetVxlanPort() uint32 {
-	if x != nil {
-		return x.VxlanPort
+		return x.VlanId
 	}
 	return 0
 }
@@ -116,7 +100,7 @@ func (*ConfigureNetworkResponse) Descriptor() ([]byte, []int) {
 
 type RemoveNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
+	VlanId        uint32                 `protobuf:"varint,1,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -151,9 +135,9 @@ func (*RemoveNetworkRequest) Descriptor() ([]byte, []int) {
 	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *RemoveNetworkRequest) GetVni() uint32 {
+func (x *RemoveNetworkRequest) GetVlanId() uint32 {
 	if x != nil {
-		return x.Vni
+		return x.VlanId
 	}
 	return 0
 }
@@ -197,8 +181,8 @@ func (*RemoveNetworkResponse) Descriptor() ([]byte, []int) {
 type ConfigureAdapterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
-	Vni           uint32                 `protobuf:"varint,2,opt,name=vni,proto3" json:"vni,omitempty"`
-	MultiQueueTap bool                   `protobuf:"varint,3,opt,name=multi_queue_tap,json=multiQueueTap,proto3" json:"multi_queue_tap,omitempty"`
+	VlanId        uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	MacAddr       string                 `protobuf:"bytes,3,opt,name=mac_addr,json=macAddr,proto3" json:"mac_addr,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -240,18 +224,18 @@ func (x *ConfigureAdapterRequest) GetName() string {
 	return ""
 }
 
-func (x *ConfigureAdapterRequest) GetVni() uint32 {
+func (x *ConfigureAdapterRequest) GetVlanId() uint32 {
 	if x != nil {
-		return x.Vni
+		return x.VlanId
 	}
 	return 0
 }
 
-func (x *ConfigureAdapterRequest) GetMultiQueueTap() bool {
+func (x *ConfigureAdapterRequest) GetMacAddr() string {
 	if x != nil {
-		return x.MultiQueueTap
+		return x.MacAddr
 	}
-	return false
+	return ""
 }
 
 type ConfigureAdapterResponse struct {
@@ -374,19 +358,17 @@ var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"s\n" +
-	"\x17ConfigureNetworkRequest\x12\x10\n" +
-	"\x03vni\x18\x01 \x01(\rR\x03vni\x12(\n" +
-	"\x0fvxlanSourceAddr\x18\x02 \x01(\tR\x0fvxlanSourceAddr\x12\x1c\n" +
-	"\tvxlanPort\x18\x03 \x01(\rR\tvxlanPort\"\x1a\n" +
-	"\x18ConfigureNetworkResponse\"(\n" +
-	"\x14RemoveNetworkRequest\x12\x10\n" +
-	"\x03vni\x18\x01 \x01(\rR\x03vni\"\x17\n" +
-	"\x15RemoveNetworkResponse\"g\n" +
+	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"2\n" +
+	"\x17ConfigureNetworkRequest\x12\x17\n" +
+	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x1a\n" +
+	"\x18ConfigureNetworkResponse\"/\n" +
+	"\x14RemoveNetworkRequest\x12\x17\n" +
+	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +
+	"\x15RemoveNetworkResponse\"a\n" +
 	"\x17ConfigureAdapterRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x10\n" +
-	"\x03vni\x18\x02 \x01(\rR\x03vni\x12&\n" +
-	"\x0fmulti_queue_tap\x18\x03 \x01(\bR\rmultiQueueTap\"\x1a\n" +
+	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
+	"\avlan_id\x18\x02 \x01(\rR\x06vlanId\x12\x19\n" +
+	"\bmac_addr\x18\x03 \x01(\tR\amacAddr\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"*\n" +
 	"\x14RemoveAdapterRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +

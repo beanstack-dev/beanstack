@@ -5,11 +5,11 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
+	"github.com/google/uuid"
 )
 
 type NetworkServiceServer struct {
@@ -29,11 +29,6 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vni, err := s.reserveVni(ctx, scope)
-	if err != nil {
-		return nil, fmt.Errorf("reserving vni: %w", err)
-	}
-
 	id, name, err := ParseIdAndName(req.Id, req.Name)
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
@@ -42,12 +37,9 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	network := repositories.NewNetwork(
 		id,
 		name,
-		vni.GetVni(),
+		req.GetVni(),
 	)
 	dbContext.Networks().Insert(network)
-
-	vni.SetNetworkId(pointer.To(network.GetId()))
-	dbContext.Vnis().Update(vni)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -59,38 +51,29 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	}, nil
 }
 
-func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositories.Vni, error) {
-	innerScope := scope.NewScope()
-	//goland:noinspection GoUnhandledErrorResult
-	defer innerScope.Close()
+func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northbound.DeleteNetworkRequest) (*northbound.DeleteNetworkResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("getting inner transaction: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vni, err := dbContext.Vnis().FindFree(ctx)
+	id := uuid.MustParse(req.Id)
+	network, err := dbContext.Networks().Find(ctx, id)
 	if err != nil {
-		return nil, fmt.Errorf("getting free vni: %w", err)
+		return nil, fmt.Errorf("network not found: %w", err)
 	}
-
-	if vni == nil {
-		nextVni, err := dbContext.Vnis().GetNextVni(ctx)
-		if err != nil {
-			return nil, fmt.Errorf("getting next vni: %w", err)
-		}
-
-		vni = repositories.NewVni(nextVni)
-		dbContext.Vnis().Insert(vni)
-	}
+	dbContext.Networks().Delete(network)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return vni, nil
+	return &northbound.DeleteNetworkResponse{}, nil
+
 }
 
 func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, stream northbound.NetworkService_ListNetworksServer) error {

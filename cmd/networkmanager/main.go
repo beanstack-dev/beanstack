@@ -40,6 +40,8 @@ func main() {
 		logging.Logger.Panicf("failed to initialize config: %s", err)
 	}
 
+	logging.Logger.Infof("config: %+v", config.C)
+
 	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to start health server: %s", err)

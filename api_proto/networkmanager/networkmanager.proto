@@ -11,16 +11,15 @@ service NetworkService {
   rpc RemoveAdapter(RemoveAdapterRequest) returns (RemoveAdapterResponse);
 }
 
+
 message ConfigureNetworkRequest {
-  uint32 vni = 1;
-  string vxlanSourceAddr = 2;
-  uint32 vxlanPort = 3;
+  uint32 vlan_id = 1;
 }
 
 message ConfigureNetworkResponse {}
 
 message RemoveNetworkRequest {
-  uint32 vni = 1;
+  uint32 vlan_id = 1;
 }
 
 message RemoveNetworkResponse {}
@@ -28,8 +27,8 @@ message RemoveNetworkResponse {}
 
 message ConfigureAdapterRequest {
   string name = 1;
-  uint32 vni = 2;
-  bool multi_queue_tap = 3;
+  uint32 vlan_id = 2;
+  string mac_addr = 3;
 }
 
 message ConfigureAdapterResponse {}

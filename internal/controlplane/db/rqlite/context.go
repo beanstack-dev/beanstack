@@ -231,6 +231,8 @@ func (t *Context) getNetworkChange(c *change.Entry) (*rqlitehttp.SQLStatement, e
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.networks.CreateInsertStatement(c.GetItem().(*repositories.Network)), nil
+	case change.Deleted:
+		return t.networks.CreateDeleteStatement(c.GetItem().(*repositories.Network)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

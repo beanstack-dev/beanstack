@@ -1,6 +1,5 @@
 socketPath: unix:///run/beanstack/networkmanager/networkmanager.sock
-bridgePrefix: br
-vxlanPrefix: vxlan
+parentInterface: enp3s0f0
 metadataInterface: bean-meta
 metadataSourceAddressBase: 'fd00:6672:6f67::'
 metadataDestinationAddressBase: 'fd00:6265:616e::'

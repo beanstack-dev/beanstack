@@ -392,9 +392,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 
 		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			Vni:             uint32(network.GetVni()),
-			VxlanSourceAddr: "127.0.0.1", // TODO: get them from somewhere
-			VxlanPort:       4789,        // TODO: get them from somewhere
+			VlanId: uint32(network.GetVni()),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
@@ -402,9 +400,9 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			Vni:           uint32(network.GetVni()),
-			Name:          adapter.GetAdapterName(),
-			MultiQueueTap: true,
+			VlanId:  uint32(network.GetVni()),
+			Name:    adapter.GetAdapterName(),
+			MacAddr: adapter.GetMacAddress(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
@@ -530,9 +528,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 
 		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			Vni:             uint32(network.GetVni()),
-			VxlanSourceAddr: "127.0.0.1", // TODO: get them from somewhere
-			VxlanPort:       4789,        // TODO: get them from somewhere
+			VlanId: uint32(network.GetVni()),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
@@ -540,9 +536,9 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			Vni:           uint32(network.GetVni()),
-			Name:          adapter.GetAdapterName(),
-			MultiQueueTap: true,
+			VlanId:  uint32(network.GetVni()),
+			Name:    adapter.GetAdapterName(),
+			MacAddr: adapter.GetMacAddress(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
