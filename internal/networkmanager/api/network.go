@@ -175,6 +175,11 @@ func (n *NetworkServiceServer) configureNetwork(_ context.Context, vlanId int) e
 		return err
 	}
 
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", n.vlanName(vlanId)), []byte("1"), 0o644)
+	if err != nil {
+		return fmt.Errorf("configuring address generation mode: %w", err)
+	}
+
 	err = netlink.LinkSetUp(vlan)
 	if err != nil {
 		return fmt.Errorf("bringing up vlan %d: %w", vlanId, err)
@@ -297,11 +302,6 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 	}
 
 	tap, err := n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
-
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
-	if err != nil {
-		return fmt.Errorf("configuring address generation mode: %w", err)
-	}
 
 	err = netlink.LinkSetUp(tap)
 	if err != nil {
