@@ -23,9 +23,7 @@ type NetworkServiceServer struct {
 
 	opts NetworkServiceOptions
 
-	mu           sync.Mutex
-	networkLocks map[int]struct{}
-	adapterLocks map[string]struct{}
+	mu sync.Mutex
 
 	ebpf bpf.Manager
 }
@@ -33,9 +31,6 @@ type NetworkServiceServer struct {
 func NewNetworkServiceServer(opts NetworkServiceOptions) *NetworkServiceServer {
 	return &NetworkServiceServer{
 		opts: opts,
-
-		networkLocks: make(map[int]struct{}),
-		adapterLocks: make(map[string]struct{}),
 
 		ebpf: bpf.Instance,
 	}
@@ -47,9 +42,10 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 ) (*networkmanager.ConfigureNetworkResponse, error) {
 	vlanId := int(request.GetVlanId())
 
-	err := n.runLockedNetwork(vlanId, func() error {
-		return n.configureNetwork(ctx, vlanId)
-	})
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	err := n.configureNetwork(ctx, vlanId)
 	if err != nil {
 		return nil, err
 	}
@@ -63,9 +59,10 @@ func (n *NetworkServiceServer) RemoveNetwork(
 ) (*networkmanager.RemoveNetworkResponse, error) {
 	vlanId := int(request.GetVlanId())
 
-	err := n.runLockedNetwork(vlanId, func() error {
-		return n.removeNetwork(ctx, vlanId)
-	})
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	err := n.removeNetwork(ctx, vlanId)
 	if err != nil {
 		return nil, err
 	}
@@ -82,31 +79,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	}
 
 	n.mu.Lock()
-	_, networkLocked := n.networkLocks[vlanId]
-
-	if networkLocked {
-		n.mu.Unlock()
-		// TODO: use some kind of error code so that the agent can detect and retry this
-		return nil, busyError
-	}
-
-	_, adapterLocked := n.adapterLocks[name]
-
-	if adapterLocked {
-		n.mu.Unlock()
-		return nil, busyError
-	}
-
-	n.networkLocks[vlanId] = struct{}{}
-	n.adapterLocks[name] = struct{}{}
-	n.mu.Unlock()
-
-	defer func() {
-		n.mu.Lock()
-		delete(n.networkLocks, vlanId)
-		delete(n.adapterLocks, name)
-		n.mu.Unlock()
-	}()
+	defer n.mu.Unlock()
 
 	err = n.configureAdapter(ctx, name, vlanId, macAddr)
 	if err != nil {
@@ -120,21 +93,7 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	name := request.GetName()
 
 	n.mu.Lock()
-	_, adapterLocked := n.adapterLocks[name]
-
-	if adapterLocked {
-		n.mu.Unlock()
-		return nil, busyError
-	}
-
-	n.adapterLocks[name] = struct{}{}
-	n.mu.Unlock()
-
-	defer func() {
-		n.mu.Lock()
-		delete(n.adapterLocks, name)
-		n.mu.Unlock()
-	}()
+	defer n.mu.Unlock()
 
 	err := n.removeAdapter(ctx, name)
 	if err != nil {
@@ -142,30 +101,6 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	}
 
 	return &networkmanager.RemoveAdapterResponse{}, nil
-}
-
-var busyError = errors.New("busy")
-
-func (n *NetworkServiceServer) runLockedNetwork(vlanId int, fn func() error) error {
-	n.mu.Lock()
-	_, locked := n.networkLocks[vlanId]
-
-	if locked {
-		n.mu.Unlock()
-		// TODO: use some kind of error code so that the agent can detect and retry this
-		return busyError
-	}
-
-	n.networkLocks[vlanId] = struct{}{}
-	n.mu.Unlock()
-
-	defer func() {
-		n.mu.Lock()
-		delete(n.networkLocks, vlanId)
-		n.mu.Unlock()
-	}()
-
-	return fn()
 }
 
 func (n *NetworkServiceServer) configureNetwork(_ context.Context, vlanId int) error {
