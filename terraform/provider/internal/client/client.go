@@ -1,6 +1,7 @@
 package client
 
 import (
+	"beanstack/api/controlplane/northbound"
 	"fmt"
 
 	"google.golang.org/grpc"
@@ -28,4 +29,16 @@ func (b *Client) Close() error {
 		return fmt.Errorf("closing grpc client: %w", err)
 	}
 	return nil
+}
+
+func (b *Client) InstanceService() northbound.InstanceServiceClient {
+	return northbound.NewInstanceServiceClient(b.Conn)
+}
+
+func (b *Client) NetworkService() northbound.NetworkServiceClient {
+	return northbound.NewNetworkServiceClient(b.Conn)
+}
+
+func (b *Client) VolumeService() northbound.VolumeServiceClient {
+	return northbound.NewVolumeServiceClient(b.Conn)
 }

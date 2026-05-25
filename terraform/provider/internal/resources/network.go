@@ -21,8 +21,9 @@ type NetworkResource struct {
 }
 
 type NetworkResourceModel struct {
-	Id   types.String `tfsdk:"id"`
-	Name types.String `tfsdk:"name"`
+	Id     types.String `tfsdk:"id"`
+	Name   types.String `tfsdk:"name"`
+	VlanId types.Int32  `tfsdk:"vlan_id"`
 }
 
 func (r *NetworkResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -34,11 +35,16 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
+				Optional:    true,
 				Description: "The ID of the network.",
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
 				Description: "The name of the network.",
+			},
+			"vlan_id": schema.Int32Attribute{
+				Required:    true,
+				Description: "The VLAN ID of the network",
 			},
 		},
 	}
