@@ -1,14 +1,12 @@
 id: "d0db5509-05e1-4dc4-9863-4cd9fcf1cb31"
 name: "bean-vm"
 kind: "vm"
+arch: "x86_64"
 
 resources:
   cpu: 2
   memory: "2GiB"
   disk: "0GB"
-
-scheduling:
-  arch: "x86_64"
 
 image:
   url: "https://fastly.mirror.pkgbuild.com/images/v20260315.500742/Arch-Linux-x86_64-cloudimg.qcow2"

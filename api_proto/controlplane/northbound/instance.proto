@@ -38,6 +38,7 @@ message CreateInstanceRequest {
     MicroVmDetails micro_vm_details = 10;
   }
   bool start_immediately = 11;
+  string arch = 12;
 }
 
 message VmDetails {
@@ -62,6 +63,7 @@ message NetworkInfo {
 
 message CreateInstanceResponse {
   string id = 1;
+  repeated NetworkInfo networks = 2;
 }
 
 message ModifyInstanceRequest {
@@ -75,9 +77,11 @@ message ModifyInstanceRequest {
     ContainerDetails container_details = 7;
     MicroVmDetails micro_vm_details = 8;
   }
+  string arch = 9;
 }
 
 message ModifyInstanceResponse {
+  repeated NetworkInfo networks = 1;
 }
 
 
@@ -99,6 +103,7 @@ message InspectInstanceResponse {
     MicroVmDetails micro_vm_details = 10;
   }
   InstanceStatus status = 11;
+  string arch = 12;
 }
 
 message GetStatusRequest {

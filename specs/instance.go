@@ -15,7 +15,6 @@ const (
 type SchedulingInfo struct {
 	NodePool        *string `yaml:"nodePool"`
 	SchedulingGroup *string `yaml:"schedulingGroup"`
-	Arch            *string `yaml:"arch"`
 }
 
 func (s SchedulingInfo) Merge(other SchedulingInfo) SchedulingInfo {
@@ -25,10 +24,6 @@ func (s SchedulingInfo) Merge(other SchedulingInfo) SchedulingInfo {
 
 	if other.SchedulingGroup != nil {
 		s.SchedulingGroup = other.SchedulingGroup
-	}
-
-	if other.Arch != nil {
-		s.Arch = other.Arch
 	}
 
 	return s
@@ -93,6 +88,7 @@ type InstanceSpec struct {
 	Id   *string      `yaml:"id,omitempty"`
 	Name *string      `yaml:"name,omitempty"`
 	Kind InstanceKind `yaml:"kind"`
+	Arch *string      `yaml:"arch"`
 
 	Image      ImageInfo      `yaml:"image"`
 	Scheduling SchedulingInfo `yaml:"scheduling"`
@@ -118,6 +114,10 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 
 	if other.Kind != i.Kind {
 		return i, fmt.Errorf("cannot merge instances with different kinds")
+	}
+
+	if other.Arch != nil {
+		i.Arch = other.Arch
 	}
 
 	i.Image = i.Image.Merge(other.Image)

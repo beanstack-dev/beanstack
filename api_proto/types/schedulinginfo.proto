@@ -6,5 +6,4 @@ option csharp_namespace="Beanstack.Api.Types";
 message SchedulingInfo {
   string group = 1;
   string node_pool = 2;
-  string arch = 3;
 }

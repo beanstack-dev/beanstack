@@ -42,7 +42,7 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 		*o.Spec.Resources.Disk,
 		*o.Spec.Scheduling.NodePool,
 		*o.Spec.Scheduling.SchedulingGroup,
-		*o.Spec.Scheduling.Arch,
+		*o.Spec.Arch,
 	})
 
 	tw.Render()
@@ -116,6 +116,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 		Spec: &specs.InstanceSpec{
 			Id:   &response.Id,
 			Name: &response.Name,
+			Arch: &response.Arch,
 			Image: specs.ImageInfo{
 				Url:  response.ImageInfo.Url,
 				Hash: &response.ImageInfo.Digest,
@@ -123,7 +124,6 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 			Scheduling: specs.SchedulingInfo{
 				NodePool:        &response.SchedulingInfo.NodePool,
 				SchedulingGroup: &response.SchedulingInfo.Group,
-				Arch:            &response.SchedulingInfo.Arch,
 			},
 			Resources: specs.Resources{
 				Cpu:    &response.MachineSpec.CpuCores,

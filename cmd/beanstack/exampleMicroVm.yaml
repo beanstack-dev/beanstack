@@ -1,14 +1,12 @@
 id: "6f4fe877-840b-4a03-b740-a473ba283f40"
 name: "example-micro-vm"
 kind: "microvm"
+arch: "x86_64"
 
 resources:
   cpu: 2
   memory: "2GB"
   disk: "0GB"
-
-scheduling:
-  arch: "x86_64"
 
 image:
   url: "oci://alpine"

@@ -130,7 +130,7 @@ func CreateCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "arch",
 				Usage:       "architecture of the instance (overrides spec file)",
-				Destination: CreateCommandOptions.flagSpec.Scheduling.Arch,
+				Destination: CreateCommandOptions.flagSpec.Arch,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
@@ -254,6 +254,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	createInstanceRequest := &northbound.CreateInstanceRequest{
 		Id:   pointer.DerefOrZero(spec.Id),
 		Name: pointer.DerefOrZero(spec.Name),
+		Arch: pointer.DerefOrZero(spec.Arch),
 		ImageInfo: &types.ImageInfo{
 			Url:    spec.Image.Url,
 			Digest: pointer.DerefOrZero(spec.Image.Hash),
@@ -267,7 +268,6 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		SchedulingInfo: &types.SchedulingInfo{
 			Group:    pointer.DerefOrZero(spec.Scheduling.SchedulingGroup),
 			NodePool: pointer.DerefOrZero(spec.Scheduling.NodePool),
-			Arch:     pointer.DerefOrZero(spec.Scheduling.Arch),
 		},
 		Networks:         networks,
 		StartImmediately: CreateCommandOptions.startImmediately,

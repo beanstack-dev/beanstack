@@ -1,13 +1,11 @@
 id: "11e1af3e-0a48-4d48-8687-028357cb7c11"
 name: "example-container-11"
 kind: "container"
+arch: "x86_64"
 
 resources:
   cpu: 2
   memory: "2GB"
-
-scheduling:
-  arch: "x86_64"
 
 image:
   url: "nginx"

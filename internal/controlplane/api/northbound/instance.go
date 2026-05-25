@@ -89,9 +89,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	}
 
 	schedulingFilter := repositories.SchedulingFilter{
+		Arch:            req.GetArch(),
 		NodePool:        req.GetSchedulingInfo().GetNodePool(),
 		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
-		Arch:            req.GetSchedulingInfo().GetArch(),
 		CpuCount:        req.GetMachineSpec().GetCpuCores(),
 		RamBytes:        req.GetMachineSpec().GetRamBytes(),
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
@@ -236,7 +236,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetImageInfo().GetUrl(),
 		req.GetImageInfo().GetDigest(),
 		req.GetSchedulingInfo().GetNodePool(),
-		req.GetSchedulingInfo().GetArch(),
+		req.GetArch(),
 		req.GetSchedulingInfo().GetGroup(),
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
@@ -577,7 +577,8 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	response := &northbound.InspectInstanceResponse{
-		Id: instance.GetId().String(),
+		Id:   instance.GetId().String(),
+		Arch: instance.GetArch(),
 		ImageInfo: &types.ImageInfo{
 			Url:    instance.GetImageUrl(),
 			Digest: instance.GetImageHash(),
@@ -591,7 +592,6 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		SchedulingInfo: &types.SchedulingInfo{
 			Group:    instance.GetSchedulingGroup(),
 			NodePool: instance.GetNodePool(),
-			Arch:     instance.GetArch(),
 		},
 		Networks: networkInfos,
 		Name:     instance.GetName(),
