@@ -12,7 +12,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
-	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -40,7 +39,7 @@ type InstanceResourceModel struct {
 	Source    types.Object `tfsdk:"source"`
 	Vm        types.Object `tfsdk:"vm"`
 	Networks  types.List   `tfsdk:"network"`
-	Volumes   types.List   `tfsdk:"volume"`
+	//Volumes   types.List   `tfsdk:"volume"`
 }
 
 type InstanceResourceResourcesModel struct {
@@ -55,25 +54,25 @@ type InstanceResourceSourceModel struct {
 }
 
 type InstanceResourceVmModel struct {
-	CloudInit types.Object `tfsdk:"cloud-init"`
+	CloudInit types.Object `tfsdk:"cloud_init"`
 }
 
 type InstanceResourceVmCloudInitModel struct {
 	Metadata   types.String `tfsdk:"metadata"`
 	Network    types.String `tfsdk:"network"`
-	UserData   types.String `tfsdk:"user-data"`
-	VendorData types.String `tfsdk:"vendor-data"`
+	UserData   types.String `tfsdk:"user_data"`
+	VendorData types.String `tfsdk:"vendor_data"`
 }
 
 type InstanceResourceNetworkModel struct {
 	Id         types.String `tfsdk:"id"`
-	MacAddress types.String `tfsdk:"mac-address"`
+	MacAddress types.String `tfsdk:"mac_address"`
 }
 
 func (m InstanceResourceNetworkModel) AttributeTypes() map[string]attr.Type {
 	return map[string]attr.Type{
 		"id":          types.StringType,
-		"mac-address": types.StringType,
+		"mac_address": types.StringType,
 	}
 }
 
@@ -147,33 +146,34 @@ func (r *InstanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 						Description: "The url from which the disk image should be fetched",
 					},
 					"digest": schema.StringAttribute{
-						Required:    false,
+						Computed:    true,
+						Optional:    true,
 						Description: "The SHA256 hash of the disk image",
 					},
 				},
 			},
 			"vm": schema.SingleNestedAttribute{
-				Required:    false,
+				Optional:    true,
 				Description: "VM-specific configuration",
 				Attributes: map[string]schema.Attribute{
-					"cloud-init": schema.SingleNestedAttribute{
-						Required:    false,
+					"cloud_init": schema.SingleNestedAttribute{
+						Optional:    true,
 						Description: "Cloud-Init",
 						Attributes: map[string]schema.Attribute{
 							"metadata": schema.StringAttribute{
-								Required:    false,
+								Optional:    true,
 								Description: "Cloud-init metadata",
 							},
 							"network": schema.StringAttribute{
-								Required:    false,
+								Optional:    true,
 								Description: "Cloud-init network configuration",
 							},
-							"user-data": schema.StringAttribute{
-								Required:    false,
+							"user_data": schema.StringAttribute{
+								Optional:    true,
 								Description: "Cloud-init user data",
 							},
-							"vendor-data": schema.StringAttribute{
-								Required:    false,
+							"vendor_data": schema.StringAttribute{
+								Optional:    true,
 								Description: "Cloud-init vendor data",
 							},
 						},
@@ -192,7 +192,7 @@ func (r *InstanceResource) Schema(_ context.Context, _ resource.SchemaRequest, r
 								validators.Uuid(),
 							},
 						},
-						"mac-address": schema.StringAttribute{
+						"mac_address": schema.StringAttribute{
 							Optional:    true,
 							Computed:    true,
 							Description: "MAC address of the network adapter",
@@ -239,10 +239,12 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 	resp.Diagnostics.Append(diags...)
 
 	var networks []InstanceResourceNetworkModel
-	config.Networks.ElementsAs(ctx, &networks, false)
+	diags = config.Networks.ElementsAs(ctx, &networks, false)
+	resp.Diagnostics.Append(diags...)
 
-	var volumes []InstanceResourceVolumeModel
-	config.Volumes.ElementsAs(ctx, &volumes, false)
+	//var volumes []InstanceResourceVolumeModel
+	//diags = config.Volumes.ElementsAs(ctx, &volumes, false)
+	//resp.Diagnostics.Append(diags...)
 
 	createInstanceRequest := &northbound.CreateInstanceRequest{
 		MachineSpec:      &beanstackTypes.MachineSpec{},
@@ -316,10 +318,10 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	if config.Id.IsUnknown() {
-		resp.State.SetAttribute(ctx, path.Root("id"), response.Id)
-	} else if config.Id.ValueString() != response.Id {
+	if !config.Id.IsUnknown() && !config.Id.IsNull() && config.Id.ValueString() != response.Id {
 		resp.Diagnostics.AddError("id mismatch", "the instance ID sent to the server does not match the instance ID the server sent back")
+	} else {
+		config.Id = types.StringValue(response.Id)
 	}
 
 	var networkModels []types.Object
@@ -336,16 +338,30 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 		networkModels = append(networkModels, obj)
 	}
 
-	listValue, diags := types.ListValueFrom(ctx, types.ObjectType{AttrTypes: InstanceResourceNetworkModel{}.AttributeTypes()}, networkModels)
+	config.Networks, diags = types.ListValueFrom(ctx, types.ObjectType{AttrTypes: InstanceResourceNetworkModel{}.AttributeTypes()}, networkModels)
 	resp.Diagnostics.Append(diags...)
-	resp.State.SetAttribute(ctx, path.Root(""), listValue)
+
+	diags = resp.State.Set(ctx, config)
+	resp.Diagnostics.Append(diags...)
 }
 
-func (r *InstanceResource) Read(_ context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
-	resp.Diagnostics.AddError(
-		"Not implemented",
-		"Read is not implemented",
-	)
+func (r *InstanceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state InstanceResourceModel
+	diags := req.State.Get(ctx, &state)
+	resp.Diagnostics.Append(diags...)
+
+	response, err := r.client.InstanceService().InspectInstance(ctx, &northbound.InspectInstanceRequest{
+		Identifier: state.Id.ValueString(),
+	})
+	if err != nil {
+		resp.Diagnostics.AddError("request to beanstack failed", err.Error())
+	}
+
+	// TODO: update state
+	_ = response
+
+	diags = resp.State.Set(ctx, state)
+	resp.Diagnostics.Append(diags...)
 }
 
 func (r *InstanceResource) Update(_ context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {

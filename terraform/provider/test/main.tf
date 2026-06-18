@@ -1,33 +1,33 @@
 terraform {
   required_providers {
     beanstack = {
-      source  = "local/beanstack"
+      source  = "registry.terraform.io/raccooncloud/beanstack"
     }
   }
 }
 
 
 provider "beanstack" {
-  endpoint = "localhost:50051"
+  endpoint = "localhost:4546"
 }
 
 # noinspection TfUnknownResource
-resource "beanstack_network" "test_net" {
-  name = "tf-test-network"
-  vlan_id = 1001
-}
+# resource "beanstack_network" "test_net" {
+#   name = "tf-test-network"
+#   vlan_id = 1001
+# }
 
 # noinspection TfUnknownResource
-resource "beanstack_network" "test_net2" {
-  name = "tf-test-network2"
-  vlan_id = 1002
-}
+# resource "beanstack_network" "test_net2" {
+#   name = "tf-test-network2"
+#   vlan_id = 1002
+# }
 
 # noinspection TfUnknownResource
-resource "beanstack_volume" "test_volume" {
-  name = "tf-test-volume"
-  size = "10GB"
-}
+# resource "beanstack_volume" "test_volume" {
+#   name = "tf-test-volume"
+#   size = "10GB"
+# }
 
 # noinspection TfUnknownResource
 resource "beanstack_instance" "test_vm" {
@@ -48,11 +48,11 @@ resource "beanstack_instance" "test_vm" {
   }
 
   vm = {
-    cloud-init = {
+    cloud_init = {
       metadata = <<EOF
 instance-id: d0db5509-05e1-4dc4-9863-4cd9fcf1cb31
 EOF
-      user-data = <<EOF
+      user_data = <<EOF
 #cloud-config
 users:
   - name: root
@@ -72,17 +72,17 @@ EOF
   }
 
   # noinspection TfUnknownBlockType
-  network {
-    name = beanstack_network.test_net.id
-  }
+  # network {
+  #   id = beanstack_network.test_net.id
+  # }
 
   # noinspection TfUnknownBlockType
-  network {
-    name = beanstack_network.test_net2.id
-  }
+  # network {
+  #   id = beanstack_network.test_net2.id
+  # }
 
   # noinspection TfUnknownBlockType
-  volume {
-    name = beanstack_volume.test_volume.id
-  }
+  # volume {
+  #   id = beanstack_volume.test_volume.id
+  # }
 }

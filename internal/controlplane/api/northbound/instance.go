@@ -101,12 +101,12 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 
-	err = s.createReservation(ctx, scope, req, node)
+	id, err := s.createReservation(ctx, scope, req, node)
 	if err != nil {
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(uuid.MustParse(req.Id)))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
@@ -126,14 +126,14 @@ func (s *InstanceServiceServer) ModifyInstance(ctx context.Context, req *northbo
 	panic("implement me")
 }
 
-func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) error {
+func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) (uuid.UUID, error) {
 	innerScope := scope.NewScope()
 	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return fmt.Errorf("creating db context: %w", err)
+		return uuid.UUID{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
@@ -147,7 +147,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 		networkId, err := identifierCache.NetworkId(ctx, networkIdentifier)
 		if err != nil {
-			return fmt.Errorf("getting network id: %w", err)
+			return uuid.UUID{}, fmt.Errorf("getting network id: %w", err)
 		}
 
 		networkIds = append(networkIds, networkId)
@@ -155,11 +155,11 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIds(networkIds))
 	if err != nil {
-		return fmt.Errorf("getting networks: %w", err)
+		return uuid.UUID{}, fmt.Errorf("getting networks: %w", err)
 	}
 
 	if len(networks) != len(networkIds) {
-		return fmt.Errorf("not all networks exist")
+		return uuid.UUID{}, fmt.Errorf("not all networks exist")
 	}
 
 	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
@@ -170,7 +170,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	id, name, err := ParseIdAndName(req.Id, req.Name)
 	if err != nil {
-		return fmt.Errorf("parsing id and name: %w", err)
+		return uuid.UUID{}, fmt.Errorf("parsing id and name: %w", err)
 	}
 
 	var details repositories.InstanceDetails
@@ -225,7 +225,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		)
 
 	default:
-		return fmt.Errorf("unsupported instance details type: %T", req.GetDetails())
+		return uuid.UUID{}, fmt.Errorf("unsupported instance details type: %T", req.GetDetails())
 	}
 
 	instance := repositories.NewInstance(
@@ -262,10 +262,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
-		return fmt.Errorf("saving changes: %w", err)
+		return uuid.UUID{}, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil
+	return id, nil
 }
 
 func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest, stream grpc.ServerStreamingServer[northbound.ListInstanceResponse]) error {

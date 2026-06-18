@@ -23,6 +23,10 @@ func (v uuidValidator) MarkdownDescription(ctx context.Context) string {
 }
 
 func (v uuidValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+	if request.ConfigValue.IsUnknown() || request.ConfigValue.IsNull() {
+		return
+	}
+
 	_, err := uuid.ParseUUID(request.ConfigValue.ValueString())
 	if err != nil {
 		response.Diagnostics.AddAttributeError(request.Path, "invalid uuid", fmt.Sprintf("failed to parse %q as uuid: %s", request.ConfigValue.ValueString(), err))

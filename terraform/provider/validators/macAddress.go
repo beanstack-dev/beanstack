@@ -22,6 +22,10 @@ func (v macAddressValidator) MarkdownDescription(ctx context.Context) string {
 }
 
 func (v macAddressValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+	if request.ConfigValue.IsUnknown() || request.ConfigValue.IsNull() {
+		return
+	}
+
 	_, err := net.ParseMAC(request.ConfigValue.ValueString())
 	if err != nil {
 		response.Diagnostics.AddAttributeError(request.Path, "invalid MAC", err.Error())

@@ -2,14 +2,22 @@ package main
 
 import (
 	"context"
+	"flag"
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 )
 
 func main() {
+
+	var debug bool
+
+	flag.BoolVar(&debug, "debug", false, "set to true to run the provider with support for debuggers like delve")
+	flag.Parse()
+
 	err := providerserver.Serve(context.Background(), New, providerserver.ServeOpts{
-		Address: "registry.terraform.io/your-username/your-provider",
+		Address: "registry.terraform.io/raccooncloud/beanstack",
+		Debug:   debug,
 	})
 	if err != nil {
 		panic(fmt.Errorf("failed to serve: %w", err))
