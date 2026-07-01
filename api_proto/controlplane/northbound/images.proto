@@ -1,0 +1,70 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+option csharp_namespace="Beanstack.Api";
+package northbound;
+
+service ImagesService {
+  rpc CreateImageFromUpload(stream CreateImageFromUploadRequest) returns (stream CreateImageFromUploadResponse);
+  rpc CreateImageFromUrl(CreateImageFromUrlRequest) returns (stream CreateImageFromUrlResponse);
+  rpc ListImages(ListImagesRequest) returns (ListImagesResponse);
+  rpc DeleteImage(DeleteImageRequest) returns (DeleteImageResponse);
+}
+
+enum ImageType {
+  VmImage = 0;
+}
+
+message ImageMetadata {
+  ImageType type = 1;
+  optional uint64 size = 2;
+  optional string name = 3;
+  optional string description = 4;
+  optional string sha256 = 5;
+}
+
+message CreateImageFromUploadRequest {
+  optional ImageMetadata metadata = 1;
+  bytes data = 2;
+}
+
+message CreateImageFromUploadResponse {
+  uint64 progressBytes = 1;
+  optional uint64 totalBytes = 2;
+  optional string sha256 = 3;
+}
+
+message CreateImageFromUrlRequest {
+  ImageMetadata metadata = 1;
+  string source = 2;
+}
+
+message CreateImageFromUrlResponse {
+  uint64 progressBytes = 1;
+  optional uint64 totalBytes = 2;
+  optional string sha256 = 3;
+}
+
+message ListImagesRequest{
+
+}
+
+message ImageInfo {
+  ImageType type = 1;
+  uint64 size = 2;
+  optional string name = 3;
+  optional string description = 4;
+  string sha256 = 5;
+}
+
+message ListImagesResponse {
+  repeated ImageInfo images = 1;
+}
+
+message DeleteImageRequest {
+  string identifier = 1; // name or sha256
+}
+
+message DeleteImageResponse {
+
+}
