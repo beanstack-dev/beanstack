@@ -24,6 +24,7 @@ type Context interface {
 	NetworkAdapters() repositories.NetworkAdapterRepository
 	InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository
 	JoinedNodes() repositories.JoinedNodeRepository
+	Images() repositories.ImageRepository
 
 	SaveChanges(ctx context.Context) error
 }

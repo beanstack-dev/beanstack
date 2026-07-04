@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/controlplane/config"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
@@ -40,6 +41,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	northbound.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer())
 	northbound.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
 	northbound.RegisterEventServiceServer(grpcServer, NewEventServiceServer())
+	northbound.RegisterImagesServiceServer(grpcServer, NewImagesServiceServer(config.C.Images.StoragePath, config.C.Images.TempPath))
 
 	network.GrpcServe(ctx, grpcServer, "northbound", listener)
 

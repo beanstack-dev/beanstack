@@ -14,6 +14,7 @@ type Config struct {
 	Cluster        ClusterConfig
 	Nats           NatsConfig
 	Db             DbConfig
+	Images         ImagesConfig
 	CephConfigPath string
 	Metrics        struct {
 		Address string
@@ -49,6 +50,11 @@ const (
 type DbConfig struct {
 	Mode   DbMode
 	Rqlite RqliteConfig
+}
+
+type ImagesConfig struct {
+	StoragePath string
+	TempPath    string
 }
 
 type RqliteConfig struct {
@@ -93,6 +99,31 @@ func setDefaults() error {
 	err = setNatsDefaults()
 	if err != nil {
 		return fmt.Errorf("setting nats defaults: %w", err)
+	}
+
+	err = setImagesDefaults()
+	if err != nil {
+		return fmt.Errorf("setting images defaults: %w", err)
+	}
+
+	return nil
+}
+
+func setImagesDefaults() error {
+
+	if C.Images.TempPath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Images.TempPath must be set")
+		}
+
+		C.Images.TempPath = "/var/lib/beanstack/images-temp"
+	}
+
+	if C.Images.StoragePath == "" {
+		if args.IsProduction() {
+			return fmt.Errorf("Images.StoragePath must be set")
+		}
+		C.Images.StoragePath = "/var/lib/beanstack/images"
 	}
 
 	return nil

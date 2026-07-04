@@ -1,0 +1,167 @@
+package repositories
+
+import (
+	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/pointer"
+	"context"
+	"errors"
+
+	"github.com/google/uuid"
+)
+
+type ImageType string
+
+const (
+	ImageTypeVmImage ImageType = "vm-image"
+)
+
+type ImageChange int
+
+const (
+	ImageNameChange        ImageChange = iota
+	ImageDescriptionChange ImageChange = iota
+)
+
+type Image struct {
+	Base
+	change.List[ImageChange]
+
+	sha256 string
+
+	typ ImageType
+
+	name        *string
+	description *string
+
+	size uint64
+}
+
+func NewImage(
+	id uuid.UUID,
+	sha256 string,
+	typ ImageType,
+	name *string,
+	description *string,
+	size uint64,
+) *Image {
+	return &Image{
+		Base:        NewBaseWithId(id),
+		List:        change.NewChanges[ImageChange](),
+		sha256:      sha256,
+		typ:         typ,
+		name:        name,
+		description: description,
+		size:        size,
+	}
+}
+
+func NewImageFromDb(
+	sha256 string,
+	typ ImageType,
+	name *string,
+	description *string,
+	size uint64,
+	base Base,
+) *Image {
+	return &Image{
+		Base:        base,
+		List:        change.NewChanges[ImageChange](),
+		sha256:      sha256,
+		typ:         typ,
+		name:        name,
+		description: description,
+		size:        size,
+	}
+}
+
+func (i *Image) GetName() *string {
+	return i.name
+}
+
+func (i *Image) SetName(name *string) {
+	if name == i.name {
+		return
+	}
+
+	i.name = name
+	i.TrackChange(ImageNameChange)
+}
+
+func (i *Image) GetDescription() *string {
+	return i.description
+}
+
+func (i *Image) SetDescription(description *string) {
+	if description == i.description {
+		return
+	}
+
+	i.description = description
+	i.TrackChange(ImageDescriptionChange)
+}
+
+func (i *Image) GetSha256() string {
+	return i.sha256
+}
+
+func (i *Image) GetType() ImageType {
+	return i.typ
+}
+
+func (i *Image) GetSize() uint64 {
+	return i.size
+}
+
+type ImageFilter struct {
+	id         *uuid.UUID
+	identifier *string
+}
+
+func NewImageFilter() *ImageFilter {
+	return &ImageFilter{}
+}
+
+func (f *ImageFilter) Clone() *ImageFilter {
+	clone := *f
+	return &clone
+}
+
+func (f *ImageFilter) WithId(id uuid.UUID) *ImageFilter {
+	result := f.Clone()
+	result.id = &id
+	return result
+}
+
+func (f *ImageFilter) HasId() bool {
+	return f.id != nil
+}
+
+func (f *ImageFilter) GetId() uuid.UUID {
+	return pointer.DerefOrZero(f.id)
+}
+
+func (f *ImageFilter) WithIdentifier(identifier string) *ImageFilter {
+	result := f.Clone()
+	result.identifier = &identifier
+	return result
+}
+
+func (f *ImageFilter) HasIdentifier() bool {
+	return f.identifier != nil
+}
+
+func (f *ImageFilter) GetIdentifier() string {
+	return pointer.DerefOrZero(f.identifier)
+}
+
+var ErrImageNotFound = errors.New("image not found")
+
+type ImageRepository interface {
+	Any(ctx context.Context, filter *ImageFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *ImageFilter) (*Image, error)
+	First(ctx context.Context, filter *ImageFilter) (*Image, error)
+	List(ctx context.Context, filter *ImageFilter) ([]*Image, error)
+	Insert(image *Image)
+	Update(image *Image)
+	Delete(image *Image)
+}

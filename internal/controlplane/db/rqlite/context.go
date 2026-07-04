@@ -20,6 +20,7 @@ const (
 	networkAdaptersType
 	instanceReconciliationStatesType
 	joinedNodesType
+	imagesType
 )
 
 type Context struct {
@@ -35,6 +36,7 @@ type Context struct {
 	networkAdapters              *rqlite.NetworkAdapterRepository
 	instanceReconciliationStates *rqlite.InstanceReconciliationStateRespository
 	joinedNodes                  *rqlite.JoinedNodeRepository
+	images                       *rqlite.ImageRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -42,6 +44,14 @@ func newContext(client *rqlitehttp.Client) db.Context {
 		client:        client,
 		changeTracker: change.NewTracker(),
 	}
+}
+
+func (t *Context) Images() repositories.ImageRepository {
+	if t.images == nil {
+		t.images = rqlite.NewRqliteImageRepository(t.client, t.changeTracker, imagesType)
+	}
+
+	return t.images
 }
 
 func (t *Context) Nodes() repositories.NodeRepository {
@@ -177,6 +187,9 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 	case joinedNodesType:
 		return t.getJoinedNodeChange(c)
 
+	case imagesType:
+		return t.getImageChange(c)
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -276,6 +289,22 @@ func (t *Context) getJoinedNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement
 
 	case change.Deleted:
 		return t.joinedNodes.CreateDeleteStatement(c.GetItem().(*repositories.JoinedNode)), nil
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) getImageChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.images.CreateInsertStatement(c.GetItem().(*repositories.Image)), nil
+
+	case change.Updated:
+		return t.images.CreateUpdateStatement(c.GetItem().(*repositories.Image))
+
+	case change.Deleted:
+		return t.images.CreateDeleteStatement(c.GetItem().(*repositories.Image))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

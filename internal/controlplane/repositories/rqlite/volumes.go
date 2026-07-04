@@ -240,7 +240,7 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 		mapped.sizeBytes,
 	)
 
-	query, params := s.Build()
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 	logging.Logger.Debugf("executing query: %s", query)
 
 	volume.SetVersion(1)
