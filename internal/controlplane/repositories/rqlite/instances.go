@@ -217,14 +217,14 @@ func (i *instance) Map() *repositories.Instance {
 }
 
 type InstanceRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteInstanceRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *InstanceRepository {
+func NewRqliteInstanceRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *InstanceRepository {
 	return &InstanceRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -291,8 +291,8 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -324,8 +324,8 @@ func (r *InstanceRepository) List(ctx context.Context, filter *repositories.Inst
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -410,7 +410,6 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	instance.SetVersion(1)
 	instance.ClearChanges()
@@ -454,7 +453,6 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	instance.SetVersion(mapped.version + 1)
 	instance.ClearChanges()
@@ -473,7 +471,6 @@ func (r *InstanceRepository) CreateDeleteStatement(instance *repositories.Instan
 	s.Where(s.Equal("id", instance.GetId()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

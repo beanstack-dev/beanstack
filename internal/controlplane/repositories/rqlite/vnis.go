@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
@@ -82,14 +81,14 @@ func (v *vni) Map() *repositories.Vni {
 }
 
 type VniRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteVniRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *VniRepository {
+func NewRqliteVniRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *VniRepository {
 	return &VniRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -133,8 +132,8 @@ func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilte
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -172,8 +171,8 @@ func (r *VniRepository) FindFree(ctx context.Context) (*repositories.Vni, error)
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -207,9 +206,8 @@ func (r *VniRepository) GetNextVni(ctx context.Context) (uint32, error) {
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
-	response, err := r.client.QuerySingle(ctx, query, args...)
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return 0, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -264,7 +262,6 @@ func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	vni.SetVersion(1)
 	vni.ClearChanges()
@@ -301,7 +298,6 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	vni.SetVersion(mapped.version + 1)
 	vni.ClearChanges()

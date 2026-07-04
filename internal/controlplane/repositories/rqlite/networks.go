@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -65,14 +64,14 @@ func (n *network) Map() *repositories.Network {
 }
 
 type NetworkRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteNetworkRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *NetworkRepository {
+func NewRqliteNetworkRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *NetworkRepository {
 	return &NetworkRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -129,8 +128,8 @@ func (r *NetworkRepository) First(ctx context.Context, filter *repositories.Netw
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -166,8 +165,8 @@ func (r *NetworkRepository) List(ctx context.Context, filter *repositories.Netwo
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -218,7 +217,6 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	network.SetVersion(1)
 	return &rqlitehttp.SQLStatement{
@@ -232,7 +230,6 @@ func (r *NetworkRepository) CreateDeleteStatement(network *repositories.Network)
 	s.Where(s.Equal("id", network.GetId()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

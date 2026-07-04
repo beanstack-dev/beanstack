@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -51,14 +50,14 @@ func (s *instanceReconciliationState) Map() *repositories.InstanceReconciliation
 }
 
 type InstanceReconciliationStateRespository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteInstanceReconciliationStateRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *InstanceReconciliationStateRespository {
+func NewRqliteInstanceReconciliationStateRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *InstanceReconciliationStateRespository {
 	return &InstanceReconciliationStateRespository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -100,8 +99,8 @@ func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filt
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -136,8 +135,8 @@ func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx c
 	s.Where("instance_reconciliation_states.last_reconciled_version < instances.version")
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -185,7 +184,6 @@ func (r *InstanceReconciliationStateRespository) CreateUpsertStatement(state *re
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

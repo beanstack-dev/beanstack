@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -95,14 +94,14 @@ func (i *image) Map() *repositories.Image {
 }
 
 type ImageRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteImageRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *ImageRepository {
+func NewRqliteImageRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *ImageRepository {
 	return &ImageRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -153,8 +152,8 @@ func (r *ImageRepository) First(ctx context.Context, filter *repositories.ImageF
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -186,8 +185,8 @@ func (r *ImageRepository) List(ctx context.Context, filter *repositories.ImageFi
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -243,7 +242,6 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	image.SetVersion(1)
 	image.ClearChanges()
@@ -284,7 +282,6 @@ func (r *ImageRepository) CreateUpdateStatement(image *repositories.Image) (*rql
 	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	image.SetVersion(mapped.version + 1)
 	image.ClearChanges()
@@ -303,7 +300,6 @@ func (r *ImageRepository) CreateDeleteStatement(image *repositories.Image) (*rql
 	s.Where(s.Equal("id", image.GetId()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

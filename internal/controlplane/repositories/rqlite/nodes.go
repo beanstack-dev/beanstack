@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -174,14 +173,14 @@ func (n *node) Map() (*repositories.Node, error) {
 }
 
 type NodeRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteNodeRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *NodeRepository {
+func NewRqliteNodeRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *NodeRepository {
 	return &NodeRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -248,8 +247,8 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -308,8 +307,8 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -341,8 +340,8 @@ func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilt
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -384,8 +383,8 @@ func (r *NodeRepository) ListNodePools(ctx context.Context) ([]string, error) {
 	s := sqlbuilder.Select("node_pool").Distinct().From("nodes")
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -452,7 +451,6 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	node.SetVersion(1)
 	node.ClearChanges()
@@ -508,7 +506,6 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	n.SetVersion(mapped.version + 1)
 	n.ClearChanges()

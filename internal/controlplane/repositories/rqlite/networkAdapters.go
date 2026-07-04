@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -75,14 +74,14 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 }
 
 type NetworkAdapterRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteNetworkAdapterRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *NetworkAdapterRepository {
+func NewRqliteNetworkAdapterRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *NetworkAdapterRepository {
 	return &NetworkAdapterRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -136,8 +135,8 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -173,8 +172,8 @@ func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositorie
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -229,7 +228,6 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	networkAdapter.SetVersion(1)
 	return &rqlitehttp.SQLStatement{
@@ -247,7 +245,6 @@ func (r *NetworkAdapterRepository) CreateDeleteStatement(networkAdapter *reposit
 	s.Where(s.Equal("id", networkAdapter.GetId()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

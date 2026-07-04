@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
@@ -92,14 +91,14 @@ func (v *volume) Map() *repositories.Volume {
 }
 
 type VolumeRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteVolumeRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *VolumeRepository {
+func NewRqliteVolumeRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *VolumeRepository {
 	return &VolumeRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -153,8 +152,8 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -186,8 +185,8 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -241,7 +240,6 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	volume.SetVersion(1)
 	volume.ClearChanges()
@@ -279,7 +277,6 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	volume.SetVersion(mapped.version + 1)
 	volume.ClearChanges()
@@ -298,7 +295,6 @@ func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) (*
 	s.Where(s.Equal("id", volume.GetId()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

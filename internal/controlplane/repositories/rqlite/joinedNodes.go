@@ -2,7 +2,6 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -38,14 +37,14 @@ func (j *joinedNode) Map() *repositories.JoinedNode {
 }
 
 type JoinedNodeRepository struct {
-	client        *rqlitehttp.Client
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteJoinedNodeRepository(client *rqlitehttp.Client, tracker *change.Tracker, itemType int) *JoinedNodeRepository {
+func NewRqliteJoinedNodeRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *JoinedNodeRepository {
 	return &JoinedNodeRepository{
-		client:        client,
+		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
@@ -70,8 +69,8 @@ func (r *JoinedNodeRepository) List(ctx context.Context) ([]*repositories.Joined
 	s := r.selectQuery()
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	response, err := r.client.QuerySingle(ctx, query, args...)
+
+	response, err := r.dbFacade.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying rqlite: %w", err)
 	}
@@ -108,7 +107,6 @@ func (r *JoinedNodeRepository) CreateUpsertStatement(joinedNode *repositories.Jo
 		Values(mapped.id)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
@@ -123,7 +121,6 @@ func (r *JoinedNodeRepository) CreateDeleteStatement(joinedNode *repositories.Jo
 	s.Where(s.Equal("id", mapped.id))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

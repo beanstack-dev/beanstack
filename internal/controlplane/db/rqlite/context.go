@@ -25,6 +25,7 @@ const (
 
 type Context struct {
 	client        *rqlitehttp.Client
+	dbFacade      rqlite.DbFacade
 	changeTracker *change.Tracker
 	commitErr     error
 
@@ -42,13 +43,14 @@ type Context struct {
 func newContext(client *rqlitehttp.Client) db.Context {
 	return &Context{
 		client:        client,
+		dbFacade:      NewLoggingFacade(client),
 		changeTracker: change.NewTracker(),
 	}
 }
 
 func (t *Context) Images() repositories.ImageRepository {
 	if t.images == nil {
-		t.images = rqlite.NewRqliteImageRepository(t.client, t.changeTracker, imagesType)
+		t.images = rqlite.NewRqliteImageRepository(t.dbFacade, t.changeTracker, imagesType)
 	}
 
 	return t.images
@@ -56,7 +58,7 @@ func (t *Context) Images() repositories.ImageRepository {
 
 func (t *Context) Nodes() repositories.NodeRepository {
 	if t.nodes == nil {
-		t.nodes = rqlite.NewRqliteNodeRepository(t.client, t.changeTracker, nodesType)
+		t.nodes = rqlite.NewRqliteNodeRepository(t.dbFacade, t.changeTracker, nodesType)
 	}
 
 	return t.nodes
@@ -64,7 +66,7 @@ func (t *Context) Nodes() repositories.NodeRepository {
 
 func (t *Context) Instances() repositories.InstanceRepository {
 	if t.instances == nil {
-		t.instances = rqlite.NewRqliteInstanceRepository(t.client, t.changeTracker, instancesType)
+		t.instances = rqlite.NewRqliteInstanceRepository(t.dbFacade, t.changeTracker, instancesType)
 	}
 
 	return t.instances
@@ -72,7 +74,7 @@ func (t *Context) Instances() repositories.InstanceRepository {
 
 func (t *Context) Volumes() repositories.VolumeRepository {
 	if t.volumes == nil {
-		t.volumes = rqlite.NewRqliteVolumeRepository(t.client, t.changeTracker, volumesType)
+		t.volumes = rqlite.NewRqliteVolumeRepository(t.dbFacade, t.changeTracker, volumesType)
 	}
 
 	return t.volumes
@@ -80,7 +82,7 @@ func (t *Context) Volumes() repositories.VolumeRepository {
 
 func (t *Context) Networks() repositories.NetworkRepository {
 	if t.networks == nil {
-		t.networks = rqlite.NewRqliteNetworkRepository(t.client, t.changeTracker, networksType)
+		t.networks = rqlite.NewRqliteNetworkRepository(t.dbFacade, t.changeTracker, networksType)
 	}
 
 	return t.networks
@@ -88,7 +90,7 @@ func (t *Context) Networks() repositories.NetworkRepository {
 
 func (t *Context) Vnis() repositories.VniRepository {
 	if t.vnis == nil {
-		t.vnis = rqlite.NewRqliteVniRepository(t.client, t.changeTracker, vnisType)
+		t.vnis = rqlite.NewRqliteVniRepository(t.dbFacade, t.changeTracker, vnisType)
 	}
 
 	return t.vnis
@@ -96,7 +98,7 @@ func (t *Context) Vnis() repositories.VniRepository {
 
 func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 	if t.networkAdapters == nil {
-		t.networkAdapters = rqlite.NewRqliteNetworkAdapterRepository(t.client, t.changeTracker, networkAdaptersType)
+		t.networkAdapters = rqlite.NewRqliteNetworkAdapterRepository(t.dbFacade, t.changeTracker, networkAdaptersType)
 	}
 
 	return t.networkAdapters
@@ -104,7 +106,7 @@ func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 
 func (t *Context) InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository {
 	if t.instanceReconciliationStates == nil {
-		t.instanceReconciliationStates = rqlite.NewRqliteInstanceReconciliationStateRepository(t.client, t.changeTracker, instanceReconciliationStatesType)
+		t.instanceReconciliationStates = rqlite.NewRqliteInstanceReconciliationStateRepository(t.dbFacade, t.changeTracker, instanceReconciliationStatesType)
 	}
 
 	return t.instanceReconciliationStates
@@ -112,7 +114,7 @@ func (t *Context) InstanceReconciliationStates() repositories.InstanceReconcilia
 
 func (t *Context) JoinedNodes() repositories.JoinedNodeRepository {
 	if t.joinedNodes == nil {
-		t.joinedNodes = rqlite.NewRqliteJoinedNodeRepository(t.client, t.changeTracker, joinedNodesType)
+		t.joinedNodes = rqlite.NewRqliteJoinedNodeRepository(t.dbFacade, t.changeTracker, joinedNodesType)
 	}
 
 	return t.joinedNodes
