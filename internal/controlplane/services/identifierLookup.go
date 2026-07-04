@@ -13,6 +13,7 @@ type IdentifierLookup interface {
 	VolumeId(ctx context.Context, identifier string) (uuid.UUID, error)
 	InstanceId(ctx context.Context, identifier string) (uuid.UUID, error)
 	NetworkId(ctx context.Context, identifier string) (uuid.UUID, error)
+	ImageId(ctx context.Context, identifier string) (uuid.UUID, error)
 }
 
 type dbIdentifierLookup struct {
@@ -62,6 +63,15 @@ func (n *dbIdentifierLookup) NetworkId(ctx context.Context, identifier string) (
 	network, err := n.dbContext.Networks().First(ctx, repositories.NewNetworkFilter().WithName(identifier))
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("getting network: %w", err)
+	}
+
+	return network.GetId(), nil
+}
+
+func (n *dbIdentifierLookup) ImageId(ctx context.Context, identifier string) (uuid.UUID, error) {
+	network, err := n.dbContext.Images().First(ctx, repositories.NewImageFilter().WithIdentifier(identifier))
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("getting image %q: %w", identifier, err)
 	}
 
 	return network.GetId(), nil

@@ -7,7 +7,6 @@ package northbound;
 import "types/machinespec.proto";
 import "types/cloudinit.proto";
 import "types/schedulinginfo.proto";
-import "types/imageinfo.proto";
 import "types/container_types.proto";
 import "types/status.proto";
 
@@ -26,7 +25,7 @@ service InstanceService {
 
 message CreateInstanceRequest {
   string id = 1;
-  ImageInfo image_info = 2;
+  string image = 2;
   MachineSpec machine_spec = 3;
   bool readonly_disk = 4;
   SchedulingInfo scheduling_info = 5;
@@ -91,7 +90,6 @@ message InspectInstanceRequest {
 
 message InspectInstanceResponse {
   string id = 1;
-  ImageInfo image_info = 2;
   MachineSpec machine_spec = 3;
   bool readonly_disk = 4;
   SchedulingInfo scheduling_info = 5;

@@ -15,7 +15,6 @@ type Config struct {
 	ImageStorageDirectory      string
 	KernelStorageDirectory     string
 	ConvertedOciImageDirectory string
-	ImageTempStorageDirectory  string
 	OciStorageDirectory        string
 
 	ContainerManagerApi string
@@ -99,10 +98,6 @@ func setDefaults() error {
 		return fmt.Errorf("ConvertedOciImageDirectory must be set")
 	}
 
-	if C.ImageTempStorageDirectory == "" {
-		return fmt.Errorf("ImageTempStorageDirectory must be set")
-	}
-
 	if C.OciStorageDirectory == "" {
 		return fmt.Errorf("OciStorageDirectory must be set")
 	}
@@ -116,11 +111,6 @@ func setDefaults() error {
 		err = os.MkdirAll(C.ImageStorageDirectory, 0755)
 		if err != nil {
 			return fmt.Errorf("failed to create image storage directory: %w", err)
-		}
-
-		err = os.MkdirAll(C.ImageTempStorageDirectory, 0755)
-		if err != nil {
-			return fmt.Errorf("failed to create image temp storage directory: %w", err)
 		}
 
 		err = os.MkdirAll(C.OciStorageDirectory, 0755)

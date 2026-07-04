@@ -22,7 +22,7 @@ const (
 type CreateInstanceRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ImageInfo      *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
+	Image          string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk   bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,5,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
@@ -77,11 +77,11 @@ func (x *CreateInstanceRequest) GetId() string {
 	return ""
 }
 
-func (x *CreateInstanceRequest) GetImageInfo() *types.ImageInfo {
+func (x *CreateInstanceRequest) GetImage() string {
 	if x != nil {
-		return x.ImageInfo
+		return x.Image
 	}
-	return nil
+	return ""
 }
 
 func (x *CreateInstanceRequest) GetMachineSpec() *types.MachineSpec {
@@ -686,7 +686,6 @@ func (x *InspectInstanceRequest) GetIdentifier() string {
 type InspectInstanceResponse struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	Id             string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
-	ImageInfo      *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
 	MachineSpec    *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk   bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	SchedulingInfo *types.SchedulingInfo  `protobuf:"bytes,5,opt,name=scheduling_info,json=schedulingInfo,proto3" json:"scheduling_info,omitempty"`
@@ -739,13 +738,6 @@ func (x *InspectInstanceResponse) GetId() string {
 		return x.Id
 	}
 	return ""
-}
-
-func (x *InspectInstanceResponse) GetImageInfo() *types.ImageInfo {
-	if x != nil {
-		return x.ImageInfo
-	}
-	return nil
 }
 
 func (x *InspectInstanceResponse) GetMachineSpec() *types.MachineSpec {
@@ -1458,12 +1450,10 @@ var File_controlplane_northbound_instance_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\n" +
 	"&controlplane/northbound/instance.proto\x12\n" +
-	"northbound\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x15types/imageinfo.proto\x1a\x1btypes/container_types.proto\x1a\x12types/status.proto\"\xc4\x04\n" +
+	"northbound\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\x1a\x1atypes/schedulinginfo.proto\x1a\x1btypes/container_types.proto\x1a\x12types/status.proto\"\xaf\x04\n" +
 	"\x15CreateInstanceRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
-	"\n" +
-	"image_info\x18\x02 \x01(\v2\n" +
-	".ImageInfoR\timageInfo\x12/\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x128\n" +
 	"\x0fscheduling_info\x18\x05 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x123\n" +
@@ -1516,12 +1506,9 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\x16InspectInstanceRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
-	"identifier\"\xc2\x04\n" +
+	"identifier\"\x97\x04\n" +
 	"\x17InspectInstanceResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
-	"\n" +
-	"image_info\x18\x02 \x01(\v2\n" +
-	".ImageInfoR\timageInfo\x12/\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x128\n" +
 	"\x0fscheduling_info\x18\x05 \x01(\v2\x0f.SchedulingInfoR\x0eschedulingInfo\x123\n" +
@@ -1624,67 +1611,64 @@ var file_controlplane_northbound_instance_proto_goTypes = []any{
 	(*DeleteInstanceResponse)(nil),    // 21: northbound.DeleteInstanceResponse
 	(*OpenSerialConsoleRequest)(nil),  // 22: northbound.OpenSerialConsoleRequest
 	(*OpenSerialConsoleResponse)(nil), // 23: northbound.OpenSerialConsoleResponse
-	(*types.ImageInfo)(nil),           // 24: ImageInfo
-	(*types.MachineSpec)(nil),         // 25: MachineSpec
-	(*types.SchedulingInfo)(nil),      // 26: SchedulingInfo
-	(*types.CloudInitData)(nil),       // 27: CloudInitData
-	(*types.ContainerProcess)(nil),    // 28: ContainerProcess
-	(*types.ContainerUser)(nil),       // 29: ContainerUser
-	(types.InstanceStatus)(0),         // 30: InstanceStatus
+	(*types.MachineSpec)(nil),         // 24: MachineSpec
+	(*types.SchedulingInfo)(nil),      // 25: SchedulingInfo
+	(*types.CloudInitData)(nil),       // 26: CloudInitData
+	(*types.ContainerProcess)(nil),    // 27: ContainerProcess
+	(*types.ContainerUser)(nil),       // 28: ContainerUser
+	(types.InstanceStatus)(0),         // 29: InstanceStatus
 }
 var file_controlplane_northbound_instance_proto_depIdxs = []int32{
-	24, // 0: northbound.CreateInstanceRequest.image_info:type_name -> ImageInfo
-	25, // 1: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
-	26, // 2: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
-	4,  // 3: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
-	1,  // 4: northbound.CreateInstanceRequest.vm_details:type_name -> northbound.VmDetails
-	3,  // 5: northbound.CreateInstanceRequest.container_details:type_name -> northbound.ContainerDetails
-	2,  // 6: northbound.CreateInstanceRequest.micro_vm_details:type_name -> northbound.MicroVmDetails
-	27, // 7: northbound.VmDetails.cloud_init:type_name -> CloudInitData
-	28, // 8: northbound.ContainerDetails.process:type_name -> ContainerProcess
-	29, // 9: northbound.ContainerDetails.user:type_name -> ContainerUser
-	4,  // 10: northbound.CreateInstanceResponse.networks:type_name -> northbound.NetworkInfo
-	25, // 11: northbound.ModifyInstanceRequest.machine_spec:type_name -> MachineSpec
-	26, // 12: northbound.ModifyInstanceRequest.scheduling_info:type_name -> SchedulingInfo
-	4,  // 13: northbound.ModifyInstanceRequest.networks:type_name -> northbound.NetworkInfo
-	1,  // 14: northbound.ModifyInstanceRequest.vm_details:type_name -> northbound.VmDetails
-	3,  // 15: northbound.ModifyInstanceRequest.container_details:type_name -> northbound.ContainerDetails
-	2,  // 16: northbound.ModifyInstanceRequest.micro_vm_details:type_name -> northbound.MicroVmDetails
-	4,  // 17: northbound.ModifyInstanceResponse.networks:type_name -> northbound.NetworkInfo
-	24, // 18: northbound.InspectInstanceResponse.image_info:type_name -> ImageInfo
-	25, // 19: northbound.InspectInstanceResponse.machine_spec:type_name -> MachineSpec
-	26, // 20: northbound.InspectInstanceResponse.scheduling_info:type_name -> SchedulingInfo
-	4,  // 21: northbound.InspectInstanceResponse.networks:type_name -> northbound.NetworkInfo
-	1,  // 22: northbound.InspectInstanceResponse.vm_details:type_name -> northbound.VmDetails
-	3,  // 23: northbound.InspectInstanceResponse.container_details:type_name -> northbound.ContainerDetails
-	2,  // 24: northbound.InspectInstanceResponse.micro_vm_details:type_name -> northbound.MicroVmDetails
-	30, // 25: northbound.InspectInstanceResponse.status:type_name -> InstanceStatus
-	30, // 26: northbound.GetStatusResponse.status:type_name -> InstanceStatus
-	0,  // 27: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	6,  // 28: northbound.InstanceService.ModifyInstance:input_type -> northbound.ModifyInstanceRequest
-	8,  // 29: northbound.InstanceService.InspectInstance:input_type -> northbound.InspectInstanceRequest
-	10, // 30: northbound.InstanceService.GetStatus:input_type -> northbound.GetStatusRequest
-	12, // 31: northbound.InstanceService.StartInstance:input_type -> northbound.StartInstanceRequest
-	14, // 32: northbound.InstanceService.RestartInstance:input_type -> northbound.RestartInstanceRequest
-	16, // 33: northbound.InstanceService.StopInstance:input_type -> northbound.StopInstanceRequest
-	18, // 34: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
-	20, // 35: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	22, // 36: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
-	5,  // 37: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	7,  // 38: northbound.InstanceService.ModifyInstance:output_type -> northbound.ModifyInstanceResponse
-	9,  // 39: northbound.InstanceService.InspectInstance:output_type -> northbound.InspectInstanceResponse
-	11, // 40: northbound.InstanceService.GetStatus:output_type -> northbound.GetStatusResponse
-	13, // 41: northbound.InstanceService.StartInstance:output_type -> northbound.StartInstanceResponse
-	15, // 42: northbound.InstanceService.RestartInstance:output_type -> northbound.RestartInstanceResponse
-	17, // 43: northbound.InstanceService.StopInstance:output_type -> northbound.StopInstanceResponse
-	19, // 44: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
-	21, // 45: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	23, // 46: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
-	37, // [37:47] is the sub-list for method output_type
-	27, // [27:37] is the sub-list for method input_type
-	27, // [27:27] is the sub-list for extension type_name
-	27, // [27:27] is the sub-list for extension extendee
-	0,  // [0:27] is the sub-list for field type_name
+	24, // 0: northbound.CreateInstanceRequest.machine_spec:type_name -> MachineSpec
+	25, // 1: northbound.CreateInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	4,  // 2: northbound.CreateInstanceRequest.networks:type_name -> northbound.NetworkInfo
+	1,  // 3: northbound.CreateInstanceRequest.vm_details:type_name -> northbound.VmDetails
+	3,  // 4: northbound.CreateInstanceRequest.container_details:type_name -> northbound.ContainerDetails
+	2,  // 5: northbound.CreateInstanceRequest.micro_vm_details:type_name -> northbound.MicroVmDetails
+	26, // 6: northbound.VmDetails.cloud_init:type_name -> CloudInitData
+	27, // 7: northbound.ContainerDetails.process:type_name -> ContainerProcess
+	28, // 8: northbound.ContainerDetails.user:type_name -> ContainerUser
+	4,  // 9: northbound.CreateInstanceResponse.networks:type_name -> northbound.NetworkInfo
+	24, // 10: northbound.ModifyInstanceRequest.machine_spec:type_name -> MachineSpec
+	25, // 11: northbound.ModifyInstanceRequest.scheduling_info:type_name -> SchedulingInfo
+	4,  // 12: northbound.ModifyInstanceRequest.networks:type_name -> northbound.NetworkInfo
+	1,  // 13: northbound.ModifyInstanceRequest.vm_details:type_name -> northbound.VmDetails
+	3,  // 14: northbound.ModifyInstanceRequest.container_details:type_name -> northbound.ContainerDetails
+	2,  // 15: northbound.ModifyInstanceRequest.micro_vm_details:type_name -> northbound.MicroVmDetails
+	4,  // 16: northbound.ModifyInstanceResponse.networks:type_name -> northbound.NetworkInfo
+	24, // 17: northbound.InspectInstanceResponse.machine_spec:type_name -> MachineSpec
+	25, // 18: northbound.InspectInstanceResponse.scheduling_info:type_name -> SchedulingInfo
+	4,  // 19: northbound.InspectInstanceResponse.networks:type_name -> northbound.NetworkInfo
+	1,  // 20: northbound.InspectInstanceResponse.vm_details:type_name -> northbound.VmDetails
+	3,  // 21: northbound.InspectInstanceResponse.container_details:type_name -> northbound.ContainerDetails
+	2,  // 22: northbound.InspectInstanceResponse.micro_vm_details:type_name -> northbound.MicroVmDetails
+	29, // 23: northbound.InspectInstanceResponse.status:type_name -> InstanceStatus
+	29, // 24: northbound.GetStatusResponse.status:type_name -> InstanceStatus
+	0,  // 25: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	6,  // 26: northbound.InstanceService.ModifyInstance:input_type -> northbound.ModifyInstanceRequest
+	8,  // 27: northbound.InstanceService.InspectInstance:input_type -> northbound.InspectInstanceRequest
+	10, // 28: northbound.InstanceService.GetStatus:input_type -> northbound.GetStatusRequest
+	12, // 29: northbound.InstanceService.StartInstance:input_type -> northbound.StartInstanceRequest
+	14, // 30: northbound.InstanceService.RestartInstance:input_type -> northbound.RestartInstanceRequest
+	16, // 31: northbound.InstanceService.StopInstance:input_type -> northbound.StopInstanceRequest
+	18, // 32: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
+	20, // 33: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	22, // 34: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
+	5,  // 35: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	7,  // 36: northbound.InstanceService.ModifyInstance:output_type -> northbound.ModifyInstanceResponse
+	9,  // 37: northbound.InstanceService.InspectInstance:output_type -> northbound.InspectInstanceResponse
+	11, // 38: northbound.InstanceService.GetStatus:output_type -> northbound.GetStatusResponse
+	13, // 39: northbound.InstanceService.StartInstance:output_type -> northbound.StartInstanceResponse
+	15, // 40: northbound.InstanceService.RestartInstance:output_type -> northbound.RestartInstanceResponse
+	17, // 41: northbound.InstanceService.StopInstance:output_type -> northbound.StopInstanceResponse
+	19, // 42: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
+	21, // 43: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	23, // 44: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
+	35, // [35:45] is the sub-list for method output_type
+	25, // [25:35] is the sub-list for method input_type
+	25, // [25:25] is the sub-list for extension type_name
+	25, // [25:25] is the sub-list for extension extendee
+	0,  // [0:25] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_instance_proto_init() }

@@ -14,8 +14,7 @@ create table instances(
     node_id text not null,
     reservation_status text not null,
 
-    image_url text not null,
-    image_hash text not null,
+    image_id text null,
 
     node_pool text not null,
     arch text not null,
@@ -32,6 +31,7 @@ create table instances(
     details text not null,
 
     foreign key (node_id) references nodes (id),
+    foreign key (image_id) references images (id) on delete set null,
     unique (name)
 );
 

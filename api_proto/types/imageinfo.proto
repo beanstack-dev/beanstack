@@ -1,9 +1,0 @@
-syntax = 'proto3';
-
-option go_package="beanstack/api/types";
-option csharp_namespace="Beanstack.Api.Types";
-
-message ImageInfo {
-  string url = 1;
-  string digest = 2;
-}

@@ -62,15 +62,6 @@ func scanImage(values []any) (*image, error) {
 	}, nil
 }
 
-func scanNullable[T any](v any) *T {
-	if v == nil {
-		return nil
-	}
-
-	vAsT := v.(T)
-	return &vAsT
-}
-
 func mapImage(i *repositories.Image) *image {
 	return &image{
 		base:        mapBase(i.Base),

@@ -271,12 +271,14 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 		vmClient := agent.NewVmServiceClient(conn)
 		vmDetails := instance.GetDetails().(*repositories.VmDetails)
 
+		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithId(*instance.GetImageId()))
+		if err != nil {
+			return fmt.Errorf("image not found: %w", err)
+		}
+
 		_, err = vmClient.CreateVm(ctx, &agent.CreateVmRequest{
-			VmId: instance.GetId().String(),
-			ImageInfo: &types.ImageInfo{
-				Url:    instance.GetImageUrl(),
-				Digest: instance.GetImageHash(),
-			},
+			VmId:  instance.GetId().String(),
+			Image: image.GetSha256(),
 			MachineSpec: &types.MachineSpec{
 				CpuCores:  instance.GetCpuCount(),
 				RamBytes:  instance.GetRamBytes(),
@@ -381,7 +383,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 		createContainerRequest := &agent.ReconcileContainerRequest{
 			State:          desiredState,
 			ContainerId:    instance.GetId().String(),
-			Image:          instance.GetImageUrl(),
+			Image:          "TODO", // TODO: container images are not implemented yet
 			ReadonlyRootfs: instance.GetReadonlyDisk(),
 			ContainerSpec: &types.ContainerSpec{
 				CpuQuotaUs:       0,

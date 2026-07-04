@@ -138,6 +138,11 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
 
+	imageId, err := identifierCache.ImageId(ctx, req.GetImage())
+	if err != nil {
+		return uuid.UUID{}, fmt.Errorf("looking up image id: %w", err)
+	}
+
 	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 	for _, networkInfo := range req.GetNetworks() {
 		networkIdentifier := networkInfo.GetId()
@@ -233,8 +238,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		name,
 		repositories.InstanceStateRunning,
 		node.GetId(),
-		req.GetImageInfo().GetUrl(),
-		req.GetImageInfo().GetDigest(),
+		imageId,
 		req.GetSchedulingInfo().GetNodePool(),
 		req.GetArch(),
 		req.GetSchedulingInfo().GetGroup(),
@@ -579,10 +583,6 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	response := &northbound.InspectInstanceResponse{
 		Id:   instance.GetId().String(),
 		Arch: instance.GetArch(),
-		ImageInfo: &types.ImageInfo{
-			Url:    instance.GetImageUrl(),
-			Digest: instance.GetImageHash(),
-		},
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  instance.GetCpuCount(),
 			RamBytes:  instance.GetRamBytes(),

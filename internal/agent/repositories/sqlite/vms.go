@@ -24,8 +24,7 @@ type vm struct {
 
 	readonlyDisk bool
 
-	imageUrl  string
-	imageHash string
+	image string
 
 	networkOrder string
 
@@ -45,8 +44,7 @@ func (i *vm) scan(row scan.Row) error {
 		&i.ramBytes,
 		&i.diskBytes,
 		&i.readonlyDisk,
-		&i.imageUrl,
-		&i.imageHash,
+		&i.image,
 		&i.networkOrder,
 		&i.cloudInitMetaData,
 		&i.cloudInitVendorData,
@@ -76,8 +74,7 @@ func mapVm(i *repositories.Vm) *vm {
 		ramBytes:               i.GetRamBytes(),
 		diskBytes:              i.GetDiskBytes(),
 		readonlyDisk:           i.GetReadonlyDisk(),
-		imageUrl:               i.GetImageUrl(),
-		imageHash:              i.GetImageHash(),
+		image:                  i.GetImage(),
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      i.GetCloudInitMetaData(),
 		cloudInitVendorData:    i.GetCloudInitVendorData(),
@@ -104,8 +101,7 @@ func (i *vm) Map() *repositories.Vm {
 		i.ramBytes,
 		i.diskBytes,
 		i.readonlyDisk,
-		i.imageUrl,
-		i.imageHash,
+		i.image,
 		networkOrder,
 		i.cloudInitMetaData,
 		i.cloudInitVendorData,
@@ -138,8 +134,7 @@ func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.Se
 		"ram_bytes",
 		"disk_bytes",
 		"readonly_disk",
-		"image_url",
-		"image_hash",
+		"image",
 		"network_order",
 		"cloud_init_meta_data",
 		"cloud_init_vendor_data",
@@ -237,8 +232,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		"ram_bytes",
 		"disk_bytes",
 		"readonly_disk",
-		"image_url",
-		"image_hash",
+		"image",
 		"network_order",
 		"cloud_init_meta_data",
 		"cloud_init_vendor_data",
@@ -253,8 +247,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		mapped.ramBytes,
 		mapped.diskBytes,
 		mapped.readonlyDisk,
-		mapped.imageUrl,
-		mapped.imageHash,
+		mapped.image,
 		mapped.networkOrder,
 		mapped.cloudInitMetaData,
 		mapped.cloudInitVendorData,

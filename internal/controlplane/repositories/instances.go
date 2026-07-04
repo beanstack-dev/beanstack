@@ -127,8 +127,7 @@ type Instance struct {
 	nodeId            uuid.UUID
 	reservationStatus string
 
-	imageUrl  string
-	imageHash string
+	imageId *uuid.UUID
 
 	nodePool        string
 	arch            string
@@ -150,8 +149,7 @@ func NewInstance(
 	name string,
 	desiredState InstanceState,
 	nodeId uuid.UUID,
-	imageUrl string,
-	imageHash string,
+	imageId uuid.UUID,
 	nodePool string,
 	arch string,
 	schedulingGroup string,
@@ -183,8 +181,7 @@ func NewInstance(
 		currentState:      InstanceStateUnknown,
 		nodeId:            nodeId,
 		reservationStatus: "pending",
-		imageUrl:          imageUrl,
-		imageHash:         imageHash,
+		imageId:           &imageId,
 		nodePool:          nodePool,
 		arch:              arch,
 		schedulingGroup:   schedulingGroup,
@@ -203,8 +200,7 @@ func NewInstanceFromDb(
 	currentState InstanceState,
 	nodeId uuid.UUID,
 	reservationStatus string,
-	imageUrl string,
-	imageHash string,
+	imageId *uuid.UUID,
 	nodePool string,
 	arch string,
 	schedulingGroup string,
@@ -237,8 +233,7 @@ func NewInstanceFromDb(
 		currentState:      currentState,
 		nodeId:            nodeId,
 		reservationStatus: reservationStatus,
-		imageUrl:          imageUrl,
-		imageHash:         imageHash,
+		imageId:           imageId,
 		nodePool:          nodePool,
 		arch:              arch,
 		schedulingGroup:   schedulingGroup,
@@ -298,12 +293,8 @@ func (i *Instance) SetReservationStatus(reservationStatus string) {
 	i.TrackChange(InstanceReservationStatusChange)
 }
 
-func (i *Instance) GetImageUrl() string {
-	return i.imageUrl
-}
-
-func (i *Instance) GetImageHash() string {
-	return i.imageHash
+func (i *Instance) GetImageId() *uuid.UUID {
+	return i.imageId
 }
 
 func (i *Instance) GetNodePool() string {

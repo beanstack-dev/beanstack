@@ -90,7 +90,7 @@ type InstanceSpec struct {
 	Kind InstanceKind `yaml:"kind"`
 	Arch *string      `yaml:"arch"`
 
-	Image      ImageInfo      `yaml:"image"`
+	Image      *string        `yaml:"image"`
 	Scheduling SchedulingInfo `yaml:"scheduling"`
 
 	Resources Resources `yaml:"resources"`
@@ -120,7 +120,9 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 		i.Arch = other.Arch
 	}
 
-	i.Image = i.Image.Merge(other.Image)
+	if other.Image != nil {
+		i.Image = other.Image
+	}
 	i.Scheduling = i.Scheduling.Merge(other.Scheduling)
 
 	i.Resources = i.Resources.Merge(other.Resources)

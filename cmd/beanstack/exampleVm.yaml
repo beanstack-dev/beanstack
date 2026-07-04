@@ -8,9 +8,7 @@ resources:
   memory: "2GiB"
   disk: "0GB"
 
-image:
-  url: "https://fastly.mirror.pkgbuild.com/images/v20260315.500742/Arch-Linux-x86_64-cloudimg.qcow2"
-  hash: "74403af7ca9ec85766f0143d33b5b7a6717413a6a0fb9c276d403e21f057cd72"
+image: "arch"
 
 networks:
   - id: "02965801-f548-40dd-b1f6-393f34b73eef"

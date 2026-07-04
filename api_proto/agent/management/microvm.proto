@@ -5,7 +5,6 @@ package agent;
 
 import "types/vmNetworkInfo.proto";
 import "types/machinespec.proto";
-import "types/imageinfo.proto";
 
 service MicroVmService {
   rpc CreateMicroVm(CreateMicroVmRequest) returns (CreateMicroVmResponse);
@@ -19,7 +18,7 @@ service MicroVmService {
 
 message CreateMicroVmRequest {
   string micro_vm_id = 1;
-  ImageInfo image_info = 2;
+  string image = 2;
   MachineSpec machine_spec = 3;
   bool readonly_disk = 4;
   repeated VmNetworkInfo networks = 5;

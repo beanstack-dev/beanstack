@@ -11,6 +11,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
+	"path"
 	"time"
 
 	"codeberg.org/gwenya/go-fanout"
@@ -29,6 +30,7 @@ type Reconciler interface {
 type reconciler struct {
 	dbFactory           db.Factory
 	eventFanout         fanout.Fanout[*types.Event]
+	imageDirectory      string
 	qemuManagerApi      string
 	microVmManagerApi   string
 	containerManagerApi string
@@ -39,6 +41,7 @@ type reconciler struct {
 func New(
 	dbFactory db.Factory,
 	eventFanout fanout.Fanout[*types.Event],
+	imageDirectory string,
 	qemuManagerApi string,
 	microVmManagerApi string,
 	containerManagerApi string,
@@ -48,6 +51,7 @@ func New(
 	return &reconciler{
 		dbFactory:           dbFactory,
 		eventFanout:         eventFanout,
+		imageDirectory:      imageDirectory,
 		qemuManagerApi:      qemuManagerApi,
 		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
@@ -329,27 +333,6 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		return fmt.Errorf("getting vm %s from db: %w", id, err)
 	}
 
-	logger.Infof("Downloading image")
-	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating image manager grpc client: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
-
-	imageManagerClient := imagemanager.NewImageServiceClient(conn)
-	image, err := imageManagerClient.EnsureQcow2Image(ctx, &imagemanager.EnsureQcow2ImageRequest{
-		Source: &imagemanager.EnsureQcow2ImageRequest_Url{
-			Url: vm.GetImageUrl(),
-		},
-		Hash: nil,
-	})
-	if err != nil {
-		return fmt.Errorf("downloading image: %w", err)
-	}
-
-	logger.Infof("Finished downloading image")
-
 	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
 	if err != nil {
 		return fmt.Errorf("querying volumes: %w", err)
@@ -425,7 +408,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 			DiskBytes: vm.GetDiskBytes(),
 		},
 		ReadonlyDisk: vm.GetReadonlyDisk(),
-		Image:        image.Path,
+		Image:        r.imagePath(vm.GetImage()),
 		Networks:     networkAdapters,
 		Volumes:      volumes,
 		CloudInit: &types.CloudInitData{
@@ -462,6 +445,12 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	}
 
 	return nil
+}
+
+func (r *reconciler) imagePath(sha256 string) string {
+	first := sha256[0:2]
+	second := sha256[2:4]
+	return path.Join(r.imageDirectory, first, second, sha256)
 }
 
 func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {

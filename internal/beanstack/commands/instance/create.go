@@ -146,15 +146,9 @@ func CreateCommand() *cli.Command {
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
-				Name:        "image-url",
-				Usage:       "url of the image to use for the instance (overrides spec file)",
-				Destination: &CreateCommandOptions.flagSpec.Image.Url,
-				OnlyOnce:    true,
-			},
-			&cli.StringFlag{
-				Name:        "image-hash",
-				Usage:       "hash of the image to use for the instance (overrides spec file)",
-				Destination: CreateCommandOptions.flagSpec.Image.Hash,
+				Name:        "image",
+				Usage:       "image to use for the instance (overrides spec file)",
+				Destination: CreateCommandOptions.flagSpec.Image,
 				OnlyOnce:    true,
 			},
 			&cli.BoolFlag{
@@ -252,13 +246,10 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	createInstanceRequest := &northbound.CreateInstanceRequest{
-		Id:   pointer.DerefOrZero(spec.Id),
-		Name: pointer.DerefOrZero(spec.Name),
-		Arch: pointer.DerefOrZero(spec.Arch),
-		ImageInfo: &types.ImageInfo{
-			Url:    spec.Image.Url,
-			Digest: pointer.DerefOrZero(spec.Image.Hash),
-		},
+		Id:    pointer.DerefOrZero(spec.Id),
+		Name:  pointer.DerefOrZero(spec.Name),
+		Arch:  pointer.DerefOrZero(spec.Arch),
+		Image: *spec.Image, // TODO: allow nil image
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  pointer.DerefOrZero(spec.Resources.Cpu),
 			RamBytes:  ramBytes,
@@ -334,7 +325,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 
 	createResponse, err := client.CreateInstance(ctx, createInstanceRequest)
 	if err != nil {
-		return fmt.Errorf("calling agent to create instance: %w", err)
+		return fmt.Errorf("calling controlplane to create instance: %w", err)
 	}
 
 	createOutput := CreateOutput{

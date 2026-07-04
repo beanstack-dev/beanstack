@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
 	"fmt"
@@ -98,19 +97,20 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 		logger.Infof("Created network adapter %s for network %d", adapterName, vni)
 	}
 
-	microVm := repositories.NewMicroVm(
-		microVmId,
-		req.GetMachineSpec().GetCpuCores(),
-		req.GetMachineSpec().GetRamBytes(),
-		req.GetMachineSpec().GetDiskBytes(),
-		req.GetReadonlyDisk(),
-		req.GetImageInfo().GetUrl(),
-		req.GetImageInfo().GetDigest(),
-		networkAdapterIds,
-		req.GetKernel(),
-		types.MicroVmStateRunning,
-	)
-	dbContext.MicroVms().Insert(microVm)
+	// TODO
+	//microVm := repositories.NewMicroVm(
+	//	microVmId,
+	//	req.GetMachineSpec().GetCpuCores(),
+	//	req.GetMachineSpec().GetRamBytes(),
+	//	req.GetMachineSpec().GetDiskBytes(),
+	//	req.GetReadonlyDisk(),
+	//	req.GetImageInfo().GetUrl(),
+	//	req.GetImageInfo().GetDigest(),
+	//	networkAdapterIds,
+	//	req.GetKernel(),
+	//	types.MicroVmStateRunning,
+	//)
+	//dbContext.MicroVms().Insert(microVm)
 
 	return nil
 }

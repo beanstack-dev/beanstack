@@ -17,7 +17,7 @@ require (
 	github.com/godbus/dbus/v5 v5.2.2
 	github.com/google/uuid v1.6.0
 	github.com/grpc-ecosystem/go-grpc-prometheus v1.2.1-0.20210315223345-82c243799c99
-	github.com/gwenya/qemu-driver v0.0.0-20260517133738-f266a9dea2fa
+	github.com/gwenya/qemu-driver v0.0.0-20260704134030-716afbaf6863
 	github.com/huandu/go-sqlbuilder v1.38.1
 	github.com/jaypipes/pcidb v1.1.1
 	github.com/jedib0t/go-pretty/v6 v6.7.8

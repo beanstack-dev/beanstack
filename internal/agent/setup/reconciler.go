@@ -17,6 +17,7 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 		return reconciler.New(
 			dbFactory,
 			eventFanout,
+			c.ImageStorageDirectory,
 			c.QemuManagerApi,
 			c.MicroVmManagerApi,
 			c.ContainerManagerApi,

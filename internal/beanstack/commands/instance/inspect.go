@@ -30,13 +30,12 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"KIND", "ID", "NAME", "IMAGE", "DIGEST", "CPU", "MEMORY", "DISK", "NODE POOL", "GROUP", "ARCH"})
+	tw.AppendHeader(table.Row{"KIND", "ID", "NAME", "IMAGE", "CPU", "MEMORY", "DISK", "NODE POOL", "GROUP", "ARCH"})
 	tw.AppendRow(table.Row{
 		o.Spec.Kind,
 		*o.Spec.Id,
 		*o.Spec.Name,
-		o.Spec.Image.Url,
-		*o.Spec.Image.Hash,
+		o.Spec.Image,
 		*o.Spec.Resources.Cpu,
 		*o.Spec.Resources.Memory,
 		*o.Spec.Resources.Disk,
@@ -114,13 +113,10 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	o := InspectCommandOutput{
 		Spec: &specs.InstanceSpec{
-			Id:   &response.Id,
-			Name: &response.Name,
-			Arch: &response.Arch,
-			Image: specs.ImageInfo{
-				Url:  response.ImageInfo.Url,
-				Hash: &response.ImageInfo.Digest,
-			},
+			Id:    &response.Id,
+			Name:  &response.Name,
+			Arch:  &response.Arch,
+			Image: nil, // TODO
 			Scheduling: specs.SchedulingInfo{
 				NodePool:        &response.SchedulingInfo.NodePool,
 				SchedulingGroup: &response.SchedulingInfo.Group,

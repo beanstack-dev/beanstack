@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"errors"
@@ -28,8 +29,7 @@ type instance struct {
 	nodeId            string
 	reservationStatus string
 
-	imageUrl  string
-	imageHash string
+	imageId *string
 
 	nodePool        string
 	arch            string
@@ -66,8 +66,7 @@ func scanInstance(values []any) (*instance, error) {
 	nodeId := values[idx.Next()].(string)
 	reservationStatus := values[idx.Next()].(string)
 
-	imageUrl := values[idx.Next()]
-	imageHash := values[idx.Next()]
+	imageId := scanNullable[string](values[idx.Next()])
 
 	nodePool := values[idx.Next()].(string)
 	arch := values[idx.Next()].(string)
@@ -103,8 +102,7 @@ func scanInstance(values []any) (*instance, error) {
 		name:              name,
 		desiredState:      desiredState,
 		currentState:      currentState,
-		imageUrl:          imageUrl.(string),
-		imageHash:         imageHash.(string),
+		imageId:           imageId,
 		nodeId:            nodeId,
 		reservationStatus: reservationStatus,
 		nodePool:          nodePool,
@@ -132,6 +130,11 @@ func mapInstance(i *repositories.Instance) *instance {
 		logging.Logger.Panicf("failed to marshal instance details: %s", err)
 	}
 
+	var imageId *string
+	if i.GetImageId() != nil {
+		imageId = pointer.To(i.GetImageId().String())
+	}
+
 	return &instance{
 		base:              mapBase(i.Base),
 		kind:              string(i.GetKind()),
@@ -140,8 +143,7 @@ func mapInstance(i *repositories.Instance) *instance {
 		currentState:      string(i.GetCurrentState()),
 		nodeId:            i.GetNodeId().String(),
 		reservationStatus: i.GetReservationStatus(),
-		imageUrl:          i.GetImageUrl(),
-		imageHash:         i.GetImageHash(),
+		imageId:           imageId,
 		nodePool:          i.GetNodePool(),
 		arch:              i.GetArch(),
 		schedulingGroup:   i.GetSchedulingGroup(),
@@ -195,14 +197,18 @@ func (i *instance) Map() *repositories.Instance {
 		logging.Logger.Panicf("unknown instance kind: %s", i.kind)
 	}
 
+	var imageId *uuid.UUID
+	if i.imageId != nil {
+		imageId = pointer.To(uuid.MustParse(*i.imageId))
+	}
+
 	return repositories.NewInstanceFromDb(
 		i.name,
 		repositories.InstanceState(i.desiredState),
 		repositories.InstanceState(i.currentState),
 		uuid.MustParse(i.nodeId),
 		i.reservationStatus,
-		i.imageUrl,
-		i.imageHash,
+		imageId,
 		i.nodePool,
 		i.arch,
 		i.schedulingGroup,
@@ -240,8 +246,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"current_state",
 		"node_id",
 		"reservation_status",
-		"image_url",
-		"image_hash",
+		"image_id",
 		"node_pool",
 		"arch",
 		"scheduling_group",
@@ -375,8 +380,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"current_state",
 		"node_id",
 		"reservation_status",
-		"image_url",
-		"image_hash",
+		"image_id",
 		"node_pool",
 		"arch",
 		"scheduling_group",
@@ -396,8 +400,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.currentState,
 		mapped.nodeId,
 		mapped.reservationStatus,
-		mapped.imageUrl,
-		mapped.imageHash,
+		mapped.imageId,
 		mapped.nodePool,
 		mapped.arch,
 		mapped.schedulingGroup,

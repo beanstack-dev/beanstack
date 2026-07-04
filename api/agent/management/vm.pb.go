@@ -22,7 +22,7 @@ const (
 type CreateVmRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	VmId             string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
-	ImageInfo        *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
+	Image            string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
 	MachineSpec      *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk     bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	Networks         []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
@@ -70,11 +70,11 @@ func (x *CreateVmRequest) GetVmId() string {
 	return ""
 }
 
-func (x *CreateVmRequest) GetImageInfo() *types.ImageInfo {
+func (x *CreateVmRequest) GetImage() string {
 	if x != nil {
-		return x.ImageInfo
+		return x.Image
 	}
-	return nil
+	return ""
 }
 
 func (x *CreateVmRequest) GetMachineSpec() *types.MachineSpec {
@@ -687,12 +687,10 @@ var File_agent_management_vm_proto protoreflect.FileDescriptor
 
 const file_agent_management_vm_proto_rawDesc = "" +
 	"\n" +
-	"\x19agent/management/vm.proto\x12\x05agent\x1a\x15types/imageinfo.proto\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xd8\x02\n" +
+	"\x19agent/management/vm.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xc3\x02\n" +
 	"\x0fCreateVmRequest\x12\x13\n" +
-	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12)\n" +
-	"\n" +
-	"image_info\x18\x02 \x01(\v2\n" +
-	".ImageInfoR\timageInfo\x12/\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x12*\n" +
 	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
@@ -764,41 +762,39 @@ var file_agent_management_vm_proto_goTypes = []any{
 	(*DeleteVmResponse)(nil),            // 11: agent.DeleteVmResponse
 	(*OpenVmSerialConsoleRequest)(nil),  // 12: agent.OpenVmSerialConsoleRequest
 	(*OpenVmSerialConsoleResponse)(nil), // 13: agent.OpenVmSerialConsoleResponse
-	(*types.ImageInfo)(nil),             // 14: ImageInfo
-	(*types.MachineSpec)(nil),           // 15: MachineSpec
-	(*types.VmNetworkInfo)(nil),         // 16: VmNetworkInfo
-	(*types.VmVolumeInfo)(nil),          // 17: VmVolumeInfo
-	(*types.CloudInitData)(nil),         // 18: CloudInitData
+	(*types.MachineSpec)(nil),           // 14: MachineSpec
+	(*types.VmNetworkInfo)(nil),         // 15: VmNetworkInfo
+	(*types.VmVolumeInfo)(nil),          // 16: VmVolumeInfo
+	(*types.CloudInitData)(nil),         // 17: CloudInitData
 }
 var file_agent_management_vm_proto_depIdxs = []int32{
-	14, // 0: agent.CreateVmRequest.image_info:type_name -> ImageInfo
-	15, // 1: agent.CreateVmRequest.machine_spec:type_name -> MachineSpec
-	16, // 2: agent.CreateVmRequest.networks:type_name -> VmNetworkInfo
-	17, // 3: agent.CreateVmRequest.volumes:type_name -> VmVolumeInfo
-	18, // 4: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
-	15, // 5: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
-	16, // 6: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
-	17, // 7: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
-	18, // 8: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
-	0,  // 9: agent.VmService.CreateVm:input_type -> agent.CreateVmRequest
-	2,  // 10: agent.VmService.ModifyVm:input_type -> agent.ModifyVmRequest
-	4,  // 11: agent.VmService.StartVm:input_type -> agent.StartVmRequest
-	6,  // 12: agent.VmService.StopVm:input_type -> agent.StopVmRequest
-	8,  // 13: agent.VmService.RestartVm:input_type -> agent.RestartVmRequest
-	10, // 14: agent.VmService.DeleteVm:input_type -> agent.DeleteVmRequest
-	12, // 15: agent.VmService.OpenSerialConsole:input_type -> agent.OpenVmSerialConsoleRequest
-	1,  // 16: agent.VmService.CreateVm:output_type -> agent.CreateVmResponse
-	3,  // 17: agent.VmService.ModifyVm:output_type -> agent.ModifyVmResponse
-	5,  // 18: agent.VmService.StartVm:output_type -> agent.StartVmResponse
-	7,  // 19: agent.VmService.StopVm:output_type -> agent.StopVmResponse
-	9,  // 20: agent.VmService.RestartVm:output_type -> agent.RestartVmResponse
-	11, // 21: agent.VmService.DeleteVm:output_type -> agent.DeleteVmResponse
-	13, // 22: agent.VmService.OpenSerialConsole:output_type -> agent.OpenVmSerialConsoleResponse
-	16, // [16:23] is the sub-list for method output_type
-	9,  // [9:16] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	14, // 0: agent.CreateVmRequest.machine_spec:type_name -> MachineSpec
+	15, // 1: agent.CreateVmRequest.networks:type_name -> VmNetworkInfo
+	16, // 2: agent.CreateVmRequest.volumes:type_name -> VmVolumeInfo
+	17, // 3: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
+	14, // 4: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
+	15, // 5: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
+	16, // 6: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
+	17, // 7: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	0,  // 8: agent.VmService.CreateVm:input_type -> agent.CreateVmRequest
+	2,  // 9: agent.VmService.ModifyVm:input_type -> agent.ModifyVmRequest
+	4,  // 10: agent.VmService.StartVm:input_type -> agent.StartVmRequest
+	6,  // 11: agent.VmService.StopVm:input_type -> agent.StopVmRequest
+	8,  // 12: agent.VmService.RestartVm:input_type -> agent.RestartVmRequest
+	10, // 13: agent.VmService.DeleteVm:input_type -> agent.DeleteVmRequest
+	12, // 14: agent.VmService.OpenSerialConsole:input_type -> agent.OpenVmSerialConsoleRequest
+	1,  // 15: agent.VmService.CreateVm:output_type -> agent.CreateVmResponse
+	3,  // 16: agent.VmService.ModifyVm:output_type -> agent.ModifyVmResponse
+	5,  // 17: agent.VmService.StartVm:output_type -> agent.StartVmResponse
+	7,  // 18: agent.VmService.StopVm:output_type -> agent.StopVmResponse
+	9,  // 19: agent.VmService.RestartVm:output_type -> agent.RestartVmResponse
+	11, // 20: agent.VmService.DeleteVm:output_type -> agent.DeleteVmResponse
+	13, // 21: agent.VmService.OpenSerialConsole:output_type -> agent.OpenVmSerialConsoleResponse
+	15, // [15:22] is the sub-list for method output_type
+	8,  // [8:15] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_vm_proto_init() }

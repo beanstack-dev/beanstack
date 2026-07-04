@@ -26,8 +26,7 @@ type Vm struct {
 
 	readonlyDisk bool
 
-	imageUrl  string
-	imageHash string
+	image string
 
 	networkOrder []uuid.UUID
 
@@ -45,8 +44,7 @@ func NewVm(
 	ramBytes uint64,
 	diskBytes uint64,
 	readonlyDisk bool,
-	imageUrl string,
-	imageHash string,
+	image string,
 	networkOrder []uuid.UUID,
 	cloudInitMetaData string,
 	cloudInitVendorData string,
@@ -61,8 +59,7 @@ func NewVm(
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
 		readonlyDisk:           readonlyDisk,
-		imageUrl:               imageUrl,
-		imageHash:              imageHash,
+		image:                  image,
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      cloudInitMetaData,
 		cloudInitVendorData:    cloudInitVendorData,
@@ -77,8 +74,7 @@ func NewVmFromDB(
 	ramBytes uint64,
 	diskBytes uint64,
 	readonlyDisk bool,
-	imageUrl string,
-	imageHash string,
+	image string,
 	networkOrder []uuid.UUID,
 	cloudInitMetaData string,
 	cloudInitVendorData string,
@@ -94,8 +90,7 @@ func NewVmFromDB(
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
 		readonlyDisk:           readonlyDisk,
-		imageUrl:               imageUrl,
-		imageHash:              imageHash,
+		image:                  image,
 		networkOrder:           networkOrder,
 		cloudInitMetaData:      cloudInitMetaData,
 		cloudInitVendorData:    cloudInitVendorData,
@@ -121,12 +116,8 @@ func (v *Vm) GetReadonlyDisk() bool {
 	return v.readonlyDisk
 }
 
-func (v *Vm) GetImageUrl() string {
-	return v.imageUrl
-}
-
-func (v *Vm) GetImageHash() string {
-	return v.imageHash
+func (v *Vm) GetImage() string {
+	return v.image
 }
 
 func (v *Vm) GetNetworkOrder() []uuid.UUID {

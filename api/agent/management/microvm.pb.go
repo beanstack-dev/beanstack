@@ -22,7 +22,7 @@ const (
 type CreateMicroVmRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	MicroVmId     string                 `protobuf:"bytes,1,opt,name=micro_vm_id,json=microVmId,proto3" json:"micro_vm_id,omitempty"`
-	ImageInfo     *types.ImageInfo       `protobuf:"bytes,2,opt,name=image_info,json=imageInfo,proto3" json:"image_info,omitempty"`
+	Image         string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
 	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk  bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	Networks      []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
@@ -68,11 +68,11 @@ func (x *CreateMicroVmRequest) GetMicroVmId() string {
 	return ""
 }
 
-func (x *CreateMicroVmRequest) GetImageInfo() *types.ImageInfo {
+func (x *CreateMicroVmRequest) GetImage() string {
 	if x != nil {
-		return x.ImageInfo
+		return x.Image
 	}
-	return nil
+	return ""
 }
 
 func (x *CreateMicroVmRequest) GetMachineSpec() *types.MachineSpec {
@@ -655,12 +655,10 @@ var File_agent_management_microvm_proto protoreflect.FileDescriptor
 
 const file_agent_management_microvm_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x19types/vmNetworkInfo.proto\x1a\x17types/machinespec.proto\x1a\x15types/imageinfo.proto\"\xfb\x01\n" +
+	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x19types/vmNetworkInfo.proto\x1a\x17types/machinespec.proto\"\xe6\x01\n" +
 	"\x14CreateMicroVmRequest\x12\x1e\n" +
-	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12)\n" +
-	"\n" +
-	"image_info\x18\x02 \x01(\v2\n" +
-	".ImageInfoR\timageInfo\x12/\n" +
+	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x12*\n" +
 	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12\x16\n" +
@@ -726,35 +724,33 @@ var file_agent_management_microvm_proto_goTypes = []any{
 	(*DeleteMicroVmResponse)(nil),            // 11: agent.DeleteMicroVmResponse
 	(*OpenMicrovmSerialConsoleRequest)(nil),  // 12: agent.OpenMicrovmSerialConsoleRequest
 	(*OpenMicrovmSerialConsoleResponse)(nil), // 13: agent.OpenMicrovmSerialConsoleResponse
-	(*types.ImageInfo)(nil),                  // 14: ImageInfo
-	(*types.MachineSpec)(nil),                // 15: MachineSpec
-	(*types.VmNetworkInfo)(nil),              // 16: VmNetworkInfo
+	(*types.MachineSpec)(nil),                // 14: MachineSpec
+	(*types.VmNetworkInfo)(nil),              // 15: VmNetworkInfo
 }
 var file_agent_management_microvm_proto_depIdxs = []int32{
-	14, // 0: agent.CreateMicroVmRequest.image_info:type_name -> ImageInfo
-	15, // 1: agent.CreateMicroVmRequest.machine_spec:type_name -> MachineSpec
-	16, // 2: agent.CreateMicroVmRequest.networks:type_name -> VmNetworkInfo
-	15, // 3: agent.ModifyMicroVmRequest.machine_spec:type_name -> MachineSpec
-	16, // 4: agent.ModifyMicroVmRequest.networks:type_name -> VmNetworkInfo
-	0,  // 5: agent.MicroVmService.CreateMicroVm:input_type -> agent.CreateMicroVmRequest
-	2,  // 6: agent.MicroVmService.ModifyMicroVm:input_type -> agent.ModifyMicroVmRequest
-	4,  // 7: agent.MicroVmService.StartMicroVm:input_type -> agent.StartMicroVmRequest
-	6,  // 8: agent.MicroVmService.StopMicroVm:input_type -> agent.StopMicroVmRequest
-	8,  // 9: agent.MicroVmService.RestartMicroVm:input_type -> agent.RestartMicroVmRequest
-	10, // 10: agent.MicroVmService.DeleteMicroVm:input_type -> agent.DeleteMicroVmRequest
-	12, // 11: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenMicrovmSerialConsoleRequest
-	1,  // 12: agent.MicroVmService.CreateMicroVm:output_type -> agent.CreateMicroVmResponse
-	3,  // 13: agent.MicroVmService.ModifyMicroVm:output_type -> agent.ModifyMicroVmResponse
-	5,  // 14: agent.MicroVmService.StartMicroVm:output_type -> agent.StartMicroVmResponse
-	7,  // 15: agent.MicroVmService.StopMicroVm:output_type -> agent.StopMicroVmResponse
-	9,  // 16: agent.MicroVmService.RestartMicroVm:output_type -> agent.RestartMicroVmResponse
-	11, // 17: agent.MicroVmService.DeleteMicroVm:output_type -> agent.DeleteMicroVmResponse
-	13, // 18: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenMicrovmSerialConsoleResponse
-	12, // [12:19] is the sub-list for method output_type
-	5,  // [5:12] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	14, // 0: agent.CreateMicroVmRequest.machine_spec:type_name -> MachineSpec
+	15, // 1: agent.CreateMicroVmRequest.networks:type_name -> VmNetworkInfo
+	14, // 2: agent.ModifyMicroVmRequest.machine_spec:type_name -> MachineSpec
+	15, // 3: agent.ModifyMicroVmRequest.networks:type_name -> VmNetworkInfo
+	0,  // 4: agent.MicroVmService.CreateMicroVm:input_type -> agent.CreateMicroVmRequest
+	2,  // 5: agent.MicroVmService.ModifyMicroVm:input_type -> agent.ModifyMicroVmRequest
+	4,  // 6: agent.MicroVmService.StartMicroVm:input_type -> agent.StartMicroVmRequest
+	6,  // 7: agent.MicroVmService.StopMicroVm:input_type -> agent.StopMicroVmRequest
+	8,  // 8: agent.MicroVmService.RestartMicroVm:input_type -> agent.RestartMicroVmRequest
+	10, // 9: agent.MicroVmService.DeleteMicroVm:input_type -> agent.DeleteMicroVmRequest
+	12, // 10: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenMicrovmSerialConsoleRequest
+	1,  // 11: agent.MicroVmService.CreateMicroVm:output_type -> agent.CreateMicroVmResponse
+	3,  // 12: agent.MicroVmService.ModifyMicroVm:output_type -> agent.ModifyMicroVmResponse
+	5,  // 13: agent.MicroVmService.StartMicroVm:output_type -> agent.StartMicroVmResponse
+	7,  // 14: agent.MicroVmService.StopMicroVm:output_type -> agent.StopMicroVmResponse
+	9,  // 15: agent.MicroVmService.RestartMicroVm:output_type -> agent.RestartMicroVmResponse
+	11, // 16: agent.MicroVmService.DeleteMicroVm:output_type -> agent.DeleteMicroVmResponse
+	13, // 17: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenMicrovmSerialConsoleResponse
+	11, // [11:18] is the sub-list for method output_type
+	4,  // [4:11] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_microvm_proto_init() }

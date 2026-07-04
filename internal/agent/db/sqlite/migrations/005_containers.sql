@@ -11,8 +11,7 @@ create table containers
 
     readonly_root boolean not null,
 
-    image_url text not null,
-    image_hash text not null,
+    image text not null,
 
     network_order text not null,
 
