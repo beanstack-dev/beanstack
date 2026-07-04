@@ -3,6 +3,7 @@ package cli
 import (
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/commands/cluster"
+	"beanstack/internal/beanstack/commands/image"
 	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/commands/network"
 	"beanstack/internal/beanstack/commands/profile"
@@ -58,6 +59,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 			cluster.Command(),
 			network.Command(),
 			instance.Command(),
+			image.Command(),
 		},
 	}
 }
