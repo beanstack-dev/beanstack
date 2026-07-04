@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"beanstack/internal/utils/scan"
@@ -87,14 +86,14 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 }
 
 type NetworkAdapterRepository struct {
-	db            *sql.DB
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteNetworkAdapterRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *NetworkAdapterRepository {
+func NewSqliteNetworkAdapterRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *NetworkAdapterRepository {
 	return &NetworkAdapterRepository{
-		db:            db,
+		dbFacade:      dbFacade,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
@@ -153,8 +152,8 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 	s.Limit(1)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	row := r.db.QueryRowContext(ctx, query, params...)
+
+	row := r.dbFacade.QueryRowContext(ctx, query, params...)
 
 	a := &networkAdapter{}
 	err := a.scan(row)
@@ -201,7 +200,6 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	_, err := tx.ExecContext(context.Background(), query, params...)
 	if err != nil {

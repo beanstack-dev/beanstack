@@ -14,6 +14,7 @@ import (
 
 type Context struct {
 	db            *sql.DB
+	dbFacade      sqlite.DbFacade
 	changeTracker *change.Tracker
 
 	vms             *sqlite.VmRepository
@@ -27,13 +28,14 @@ type Context struct {
 func newContext(db *sql.DB) db.Context {
 	return &Context{
 		db:            db,
+		dbFacade:      NewLoggingFacade(db),
 		changeTracker: change.NewTracker(),
 	}
 }
 
 func (c *Context) Vms() repositories.VmRepository {
 	if c.vms == nil {
-		c.vms = sqlite.NewSqliteVmRepository(c.db, c.changeTracker, db.VmType)
+		c.vms = sqlite.NewSqliteVmRepository(c.dbFacade, c.changeTracker, db.VmType)
 	}
 
 	return c.vms
@@ -41,7 +43,7 @@ func (c *Context) Vms() repositories.VmRepository {
 
 func (c *Context) Networks() repositories.NetworkRepository {
 	if c.networks == nil {
-		c.networks = sqlite.NewSqliteNetworkRepository(c.db, c.changeTracker, db.NetworkType)
+		c.networks = sqlite.NewSqliteNetworkRepository(c.dbFacade, c.changeTracker, db.NetworkType)
 	}
 
 	return c.networks
@@ -49,7 +51,7 @@ func (c *Context) Networks() repositories.NetworkRepository {
 
 func (c *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 	if c.networkAdapters == nil {
-		c.networkAdapters = sqlite.NewSqliteNetworkAdapterRepository(c.db, c.changeTracker, db.NetworkAdapterType)
+		c.networkAdapters = sqlite.NewSqliteNetworkAdapterRepository(c.dbFacade, c.changeTracker, db.NetworkAdapterType)
 	}
 
 	return c.networkAdapters
@@ -57,7 +59,7 @@ func (c *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 
 func (c *Context) Volumes() repositories.VolumeRepository {
 	if c.volumes == nil {
-		c.volumes = sqlite.NewSqliteVolumeRepository(c.db, c.changeTracker, db.VolumeType)
+		c.volumes = sqlite.NewSqliteVolumeRepository(c.dbFacade, c.changeTracker, db.VolumeType)
 	}
 
 	return c.volumes
@@ -65,7 +67,7 @@ func (c *Context) Volumes() repositories.VolumeRepository {
 
 func (c *Context) Containers() repositories.ContainerRepository {
 	if c.containers == nil {
-		c.containers = sqlite.NewSqliteContainerRepository(c.db, c.changeTracker, db.ContainerType)
+		c.containers = sqlite.NewSqliteContainerRepository(c.dbFacade, c.changeTracker, db.ContainerType)
 	}
 
 	return c.containers
@@ -73,7 +75,7 @@ func (c *Context) Containers() repositories.ContainerRepository {
 
 func (c *Context) MicroVms() repositories.MicroVmRepository {
 	if c.microVms == nil {
-		c.microVms = sqlite.NewSqliteMicroVmRepository(c.db, c.changeTracker, db.MicroVmType)
+		c.microVms = sqlite.NewSqliteMicroVmRepository(c.dbFacade, c.changeTracker, db.MicroVmType)
 	}
 
 	return c.microVms

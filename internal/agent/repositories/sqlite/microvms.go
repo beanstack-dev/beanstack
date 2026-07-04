@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/scan"
@@ -105,14 +104,14 @@ func (m *microVm) Map() *repositories.MicroVm {
 }
 
 type MicroVmRepository struct {
-	db            *sql.DB
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteMicroVmRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *MicroVmRepository {
+func NewSqliteMicroVmRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *MicroVmRepository {
 	return &MicroVmRepository{
-		db:            db,
+		dbFacade:      dbFacade,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
@@ -163,8 +162,8 @@ func (r *MicroVmRepository) First(ctx context.Context, filter *repositories.Micr
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	row := r.db.QueryRowContext(ctx, query, args...)
+
+	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	m := &microVm{}
 	err := m.scan(row)
@@ -186,8 +185,8 @@ func (r *MicroVmRepository) List(ctx context.Context, filter *repositories.Micro
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	rows, err := r.db.QueryContext(ctx, query, args...)
+
+	rows, err := r.dbFacade.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying database: %w", err)
 	}
@@ -243,7 +242,6 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	_, err := tx.ExecContext(context.Background(), query, parms...)
 	if err != nil {
@@ -284,7 +282,6 @@ func (r *MicroVmRepository) ExecuteUpdate(tx *sql.Tx, microVm *repositories.Micr
 	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	result, err := tx.ExecContext(context.Background(), query, params...)
 	if err != nil {

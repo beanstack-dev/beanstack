@@ -2,7 +2,6 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/scan"
 	"context"
@@ -61,14 +60,14 @@ func (v *volume) Map() *repositories.Volume {
 }
 
 type VolumeRepository struct {
-	db            *sql.DB
+	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteVolumeRepository(db *sql.DB, changeTracker *change.Tracker, itemType int) *VolumeRepository {
+func NewSqliteVolumeRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *VolumeRepository {
 	return &VolumeRepository{
-		db:            db,
+		dbFacade:      dbFacade,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
@@ -114,8 +113,8 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 	s.Limit(1)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	row := r.db.QueryRowContext(ctx, query, args...)
+
+	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	v := &volume{}
 	err := v.scan(row)
@@ -137,8 +136,8 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
-	rows, err := r.db.QueryContext(ctx, query, args...)
+
+	rows, err := r.dbFacade.QueryContext(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("querying sqlite: %w", err)
 	}
@@ -184,7 +183,6 @@ func (r *VolumeRepository) ExecuteInsert(tx *sql.Tx, volume *repositories.Volume
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
-	logging.Logger.Debugf("executing query: %s", query)
 
 	_, err := tx.ExecContext(context.Background(), query, params...)
 	if err != nil {
