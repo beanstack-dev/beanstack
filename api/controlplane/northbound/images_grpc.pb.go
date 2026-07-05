@@ -19,6 +19,7 @@ const (
 	ImagesService_CreateImageFromUpload_FullMethodName = "/northbound.ImagesService/CreateImageFromUpload"
 	ImagesService_CreateImageFromUrl_FullMethodName    = "/northbound.ImagesService/CreateImageFromUrl"
 	ImagesService_ListImages_FullMethodName            = "/northbound.ImagesService/ListImages"
+	ImagesService_RenameImage_FullMethodName           = "/northbound.ImagesService/RenameImage"
 	ImagesService_DeleteImage_FullMethodName           = "/northbound.ImagesService/DeleteImage"
 )
 
@@ -29,6 +30,7 @@ type ImagesServiceClient interface {
 	CreateImageFromUpload(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[CreateImageFromUploadRequest, CreateImageFromUploadResponse], error)
 	CreateImageFromUrl(ctx context.Context, in *CreateImageFromUrlRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CreateImageFromUrlResponse], error)
 	ListImages(ctx context.Context, in *ListImagesRequest, opts ...grpc.CallOption) (*ListImagesResponse, error)
+	RenameImage(ctx context.Context, in *RenameImageRequest, opts ...grpc.CallOption) (*RenameImageResponse, error)
 	DeleteImage(ctx context.Context, in *DeleteImageRequest, opts ...grpc.CallOption) (*DeleteImageResponse, error)
 }
 
@@ -82,6 +84,16 @@ func (c *imagesServiceClient) ListImages(ctx context.Context, in *ListImagesRequ
 	return out, nil
 }
 
+func (c *imagesServiceClient) RenameImage(ctx context.Context, in *RenameImageRequest, opts ...grpc.CallOption) (*RenameImageResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RenameImageResponse)
+	err := c.cc.Invoke(ctx, ImagesService_RenameImage_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *imagesServiceClient) DeleteImage(ctx context.Context, in *DeleteImageRequest, opts ...grpc.CallOption) (*DeleteImageResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(DeleteImageResponse)
@@ -99,6 +111,7 @@ type ImagesServiceServer interface {
 	CreateImageFromUpload(grpc.BidiStreamingServer[CreateImageFromUploadRequest, CreateImageFromUploadResponse]) error
 	CreateImageFromUrl(*CreateImageFromUrlRequest, grpc.ServerStreamingServer[CreateImageFromUrlResponse]) error
 	ListImages(context.Context, *ListImagesRequest) (*ListImagesResponse, error)
+	RenameImage(context.Context, *RenameImageRequest) (*RenameImageResponse, error)
 	DeleteImage(context.Context, *DeleteImageRequest) (*DeleteImageResponse, error)
 	mustEmbedUnimplementedImagesServiceServer()
 }
@@ -118,6 +131,9 @@ func (UnimplementedImagesServiceServer) CreateImageFromUrl(*CreateImageFromUrlRe
 }
 func (UnimplementedImagesServiceServer) ListImages(context.Context, *ListImagesRequest) (*ListImagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListImages not implemented")
+}
+func (UnimplementedImagesServiceServer) RenameImage(context.Context, *RenameImageRequest) (*RenameImageResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RenameImage not implemented")
 }
 func (UnimplementedImagesServiceServer) DeleteImage(context.Context, *DeleteImageRequest) (*DeleteImageResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteImage not implemented")
@@ -179,6 +195,24 @@ func _ImagesService_ListImages_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ImagesService_RenameImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RenameImageRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ImagesServiceServer).RenameImage(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ImagesService_RenameImage_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ImagesServiceServer).RenameImage(ctx, req.(*RenameImageRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _ImagesService_DeleteImage_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(DeleteImageRequest)
 	if err := dec(in); err != nil {
@@ -207,6 +241,10 @@ var ImagesService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ListImages",
 			Handler:    _ImagesService_ListImages_Handler,
+		},
+		{
+			MethodName: "RenameImage",
+			Handler:    _ImagesService_RenameImage_Handler,
 		},
 		{
 			MethodName: "DeleteImage",

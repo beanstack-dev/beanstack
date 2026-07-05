@@ -17,6 +17,7 @@ import (
 	"net/http"
 	"os"
 	"path"
+	"strings"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -188,6 +189,10 @@ func mapImageTypeFromProto(imageType northbound.ImageType) repositories.ImageTyp
 	switch imageType {
 	case northbound.ImageType_VmImage:
 		return repositories.ImageTypeVmImage
+	case northbound.ImageType_MicroVmRootFs:
+		return repositories.ImageTypeMicroVmRootFs
+	case northbound.ImageType_MicroVmKernel:
+		return repositories.ImageTypeMicroVmKernel
 	default:
 		panic(fmt.Sprintf("unknown image type %q", imageType))
 	}
@@ -213,6 +218,15 @@ func (s *ImagesServiceServer) makeTempPath(id uuid.UUID) string {
 }
 
 func (s *ImagesServiceServer) CreateImageFromUrl(req *northbound.CreateImageFromUrlRequest, resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse]) error {
+	switch {
+	case strings.HasPrefix(req.Source, "oci://"):
+		return s.createImageFromOciUrl(req, resp)
+	default:
+		return s.createImageFromHttpUrl(req, resp)
+	}
+}
+
+func (s *ImagesServiceServer) createImageFromHttpUrl(req *northbound.CreateImageFromUrlRequest, resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse]) error {
 	scope := interceptors.GetScope(resp.Context())
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -350,6 +364,54 @@ func (s *ImagesServiceServer) CreateImageFromUrl(req *northbound.CreateImageFrom
 
 	return nil
 
+}
+
+func (s *ImagesServiceServer) createImageFromOciUrl(req *northbound.CreateImageFromUrlRequest, resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse]) error {
+	ref, err := parseOciRef(req.Source)
+	if err != nil {
+		return err
+	}
+
+}
+
+type ociRef struct {
+	registry   string
+	repository string
+	version    string
+}
+
+var ociRepositoryOverrides = map[string]string{
+	"docker.io": "registry-1.docker.io",
+}
+
+func parseOciRef(url string) (ociRef, error) {
+	url, ok := strings.CutPrefix(url, "oci://")
+	if !ok {
+		return ociRef{}, fmt.Errorf("not an oci url: %q", url)
+	}
+
+	parts := strings.SplitN(url, "/", 2)
+	if len(parts) < 2 {
+		return ociRef{}, fmt.Errorf("invalid oci url")
+	}
+
+	var ref ociRef
+
+	ref.registry = parts[0]
+	if override, ok := ociRepositoryOverrides[ref.registry]; ok {
+		ref.registry = override
+	}
+
+	parts = strings.SplitN(parts[1], ":", 2)
+	ref.repository = parts[0]
+
+	if len(parts) < 2 {
+		ref.version = "latest"
+	} else {
+		ref.version = parts[1]
+	}
+
+	return ref, nil
 }
 
 type callbackWriter struct {

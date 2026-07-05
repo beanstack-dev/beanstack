@@ -21,16 +21,22 @@ const (
 type ImageType int32
 
 const (
-	ImageType_VmImage ImageType = 0
+	ImageType_VmImage       ImageType = 0
+	ImageType_MicroVmRootFs ImageType = 1
+	ImageType_MicroVmKernel ImageType = 2
 )
 
 // Enum value maps for ImageType.
 var (
 	ImageType_name = map[int32]string{
 		0: "VmImage",
+		1: "MicroVmRootFs",
+		2: "MicroVmKernel",
 	}
 	ImageType_value = map[string]int32{
-		"VmImage": 0,
+		"VmImage":       0,
+		"MicroVmRootFs": 1,
+		"MicroVmKernel": 2,
 	}
 )
 
@@ -63,11 +69,13 @@ func (ImageType) EnumDescriptor() ([]byte, []int) {
 
 type ImageMetadata struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Type          ImageType              `protobuf:"varint,1,opt,name=type,proto3,enum=northbound.ImageType" json:"type,omitempty"`
-	Size          *uint64                `protobuf:"varint,2,opt,name=size,proto3,oneof" json:"size,omitempty"`
-	Name          *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Description   *string                `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	Sha256        *string                `protobuf:"bytes,5,opt,name=sha256,proto3,oneof" json:"sha256,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Type          ImageType              `protobuf:"varint,2,opt,name=type,proto3,enum=northbound.ImageType" json:"type,omitempty"`
+	Arch          string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
+	Size          *uint64                `protobuf:"varint,4,opt,name=size,proto3,oneof" json:"size,omitempty"`
+	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Description   *string                `protobuf:"bytes,6,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Sha256        *string                `protobuf:"bytes,7,opt,name=sha256,proto3,oneof" json:"sha256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -102,11 +110,25 @@ func (*ImageMetadata) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{0}
 }
 
+func (x *ImageMetadata) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 func (x *ImageMetadata) GetType() ImageType {
 	if x != nil {
 		return x.Type
 	}
 	return ImageType_VmImage
+}
+
+func (x *ImageMetadata) GetArch() string {
+	if x != nil {
+		return x.Arch
+	}
+	return ""
 }
 
 func (x *ImageMetadata) GetSize() uint64 {
@@ -399,11 +421,13 @@ func (*ListImagesRequest) Descriptor() ([]byte, []int) {
 
 type ImageInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Type          ImageType              `protobuf:"varint,1,opt,name=type,proto3,enum=northbound.ImageType" json:"type,omitempty"`
-	Size          uint64                 `protobuf:"varint,2,opt,name=size,proto3" json:"size,omitempty"`
-	Name          *string                `protobuf:"bytes,3,opt,name=name,proto3,oneof" json:"name,omitempty"`
-	Description   *string                `protobuf:"bytes,4,opt,name=description,proto3,oneof" json:"description,omitempty"`
-	Sha256        string                 `protobuf:"bytes,5,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Type          ImageType              `protobuf:"varint,2,opt,name=type,proto3,enum=northbound.ImageType" json:"type,omitempty"`
+	Arch          string                 `protobuf:"bytes,3,opt,name=arch,proto3" json:"arch,omitempty"`
+	Size          uint64                 `protobuf:"varint,4,opt,name=size,proto3" json:"size,omitempty"`
+	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
+	Description   *string                `protobuf:"bytes,6,opt,name=description,proto3,oneof" json:"description,omitempty"`
+	Sha256        string                 `protobuf:"bytes,7,opt,name=sha256,proto3" json:"sha256,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -438,11 +462,25 @@ func (*ImageInfo) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{6}
 }
 
+func (x *ImageInfo) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
 func (x *ImageInfo) GetType() ImageType {
 	if x != nil {
 		return x.Type
 	}
 	return ImageType_VmImage
+}
+
+func (x *ImageInfo) GetArch() string {
+	if x != nil {
+		return x.Arch
+	}
+	return ""
 }
 
 func (x *ImageInfo) GetSize() uint64 {
@@ -519,7 +557,7 @@ func (x *ListImagesResponse) GetImages() []*ImageInfo {
 
 type DeleteImageRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"` // name or sha256
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"` // name or id
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -597,18 +635,108 @@ func (*DeleteImageResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{9}
 }
 
+type RenameImageRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"` // name or id
+	NewName       string                 `protobuf:"bytes,2,opt,name=new_name,json=newName,proto3" json:"new_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenameImageRequest) Reset() {
+	*x = RenameImageRequest{}
+	mi := &file_controlplane_northbound_images_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenameImageRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenameImageRequest) ProtoMessage() {}
+
+func (x *RenameImageRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_images_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenameImageRequest.ProtoReflect.Descriptor instead.
+func (*RenameImageRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *RenameImageRequest) GetIdentifier() string {
+	if x != nil {
+		return x.Identifier
+	}
+	return ""
+}
+
+func (x *RenameImageRequest) GetNewName() string {
+	if x != nil {
+		return x.NewName
+	}
+	return ""
+}
+
+type RenameImageResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RenameImageResponse) Reset() {
+	*x = RenameImageResponse{}
+	mi := &file_controlplane_northbound_images_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RenameImageResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RenameImageResponse) ProtoMessage() {}
+
+func (x *RenameImageResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_images_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RenameImageResponse.ProtoReflect.Descriptor instead.
+func (*RenameImageResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{11}
+}
+
 var File_controlplane_northbound_images_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\n" +
 	"$controlplane/northbound/images.proto\x12\n" +
-	"northbound\"\xdd\x01\n" +
-	"\rImageMetadata\x12)\n" +
-	"\x04type\x18\x01 \x01(\x0e2\x15.northbound.ImageTypeR\x04type\x12\x17\n" +
-	"\x04size\x18\x02 \x01(\x04H\x00R\x04size\x88\x01\x01\x12\x17\n" +
-	"\x04name\x18\x03 \x01(\tH\x01R\x04name\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\x04 \x01(\tH\x02R\vdescription\x88\x01\x01\x12\x1b\n" +
-	"\x06sha256\x18\x05 \x01(\tH\x03R\x06sha256\x88\x01\x01B\a\n" +
+	"northbound\"\x81\x02\n" +
+	"\rImageMetadata\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x15.northbound.ImageTypeR\x04type\x12\x12\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\x12\x17\n" +
+	"\x04size\x18\x04 \x01(\x04H\x00R\x04size\x88\x01\x01\x12\x17\n" +
+	"\x04name\x18\x05 \x01(\tH\x01R\x04name\x88\x01\x01\x12%\n" +
+	"\vdescription\x18\x06 \x01(\tH\x02R\vdescription\x88\x01\x01\x12\x1b\n" +
+	"\x06sha256\x18\a \x01(\tH\x03R\x06sha256\x88\x01\x01B\a\n" +
 	"\x05_sizeB\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_descriptionB\t\n" +
@@ -636,13 +764,15 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\x06sha256\x18\x03 \x01(\tH\x01R\x06sha256\x88\x01\x01B\r\n" +
 	"\v_totalBytesB\t\n" +
 	"\a_sha256\"\x13\n" +
-	"\x11ListImagesRequest\"\xbb\x01\n" +
-	"\tImageInfo\x12)\n" +
-	"\x04type\x18\x01 \x01(\x0e2\x15.northbound.ImageTypeR\x04type\x12\x12\n" +
-	"\x04size\x18\x02 \x01(\x04R\x04size\x12\x17\n" +
-	"\x04name\x18\x03 \x01(\tH\x00R\x04name\x88\x01\x01\x12%\n" +
-	"\vdescription\x18\x04 \x01(\tH\x01R\vdescription\x88\x01\x01\x12\x16\n" +
-	"\x06sha256\x18\x05 \x01(\tR\x06sha256B\a\n" +
+	"\x11ListImagesRequest\"\xdf\x01\n" +
+	"\tImageInfo\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
+	"\x04type\x18\x02 \x01(\x0e2\x15.northbound.ImageTypeR\x04type\x12\x12\n" +
+	"\x04arch\x18\x03 \x01(\tR\x04arch\x12\x12\n" +
+	"\x04size\x18\x04 \x01(\x04R\x04size\x12\x17\n" +
+	"\x04name\x18\x05 \x01(\tH\x00R\x04name\x88\x01\x01\x12%\n" +
+	"\vdescription\x18\x06 \x01(\tH\x01R\vdescription\x88\x01\x01\x12\x16\n" +
+	"\x06sha256\x18\a \x01(\tR\x06sha256B\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_description\"C\n" +
 	"\x12ListImagesResponse\x12-\n" +
@@ -651,14 +781,23 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"\x15\n" +
-	"\x13DeleteImageResponse*\x18\n" +
+	"\x13DeleteImageResponse\"O\n" +
+	"\x12RenameImageRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\x12\x19\n" +
+	"\bnew_name\x18\x02 \x01(\tR\anewName\"\x15\n" +
+	"\x13RenameImageResponse*>\n" +
 	"\tImageType\x12\v\n" +
-	"\aVmImage\x10\x002\x85\x03\n" +
+	"\aVmImage\x10\x00\x12\x11\n" +
+	"\rMicroVmRootFs\x10\x01\x12\x11\n" +
+	"\rMicroVmKernel\x10\x022\xd5\x03\n" +
 	"\rImagesService\x12p\n" +
 	"\x15CreateImageFromUpload\x12(.northbound.CreateImageFromUploadRequest\x1a).northbound.CreateImageFromUploadResponse(\x010\x01\x12e\n" +
 	"\x12CreateImageFromUrl\x12%.northbound.CreateImageFromUrlRequest\x1a&.northbound.CreateImageFromUrlResponse0\x01\x12K\n" +
 	"\n" +
 	"ListImages\x12\x1d.northbound.ListImagesRequest\x1a\x1e.northbound.ListImagesResponse\x12N\n" +
+	"\vRenameImage\x12\x1e.northbound.RenameImageRequest\x1a\x1f.northbound.RenameImageResponse\x12N\n" +
 	"\vDeleteImage\x12\x1e.northbound.DeleteImageRequest\x1a\x1f.northbound.DeleteImageResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
 
 var (
@@ -674,7 +813,7 @@ func file_controlplane_northbound_images_proto_rawDescGZIP() []byte {
 }
 
 var file_controlplane_northbound_images_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_controlplane_northbound_images_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_controlplane_northbound_images_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_controlplane_northbound_images_proto_goTypes = []any{
 	(ImageType)(0),                        // 0: northbound.ImageType
 	(*ImageMetadata)(nil),                 // 1: northbound.ImageMetadata
@@ -687,6 +826,8 @@ var file_controlplane_northbound_images_proto_goTypes = []any{
 	(*ListImagesResponse)(nil),            // 8: northbound.ListImagesResponse
 	(*DeleteImageRequest)(nil),            // 9: northbound.DeleteImageRequest
 	(*DeleteImageResponse)(nil),           // 10: northbound.DeleteImageResponse
+	(*RenameImageRequest)(nil),            // 11: northbound.RenameImageRequest
+	(*RenameImageResponse)(nil),           // 12: northbound.RenameImageResponse
 }
 var file_controlplane_northbound_images_proto_depIdxs = []int32{
 	0,  // 0: northbound.ImageMetadata.type:type_name -> northbound.ImageType
@@ -697,13 +838,15 @@ var file_controlplane_northbound_images_proto_depIdxs = []int32{
 	2,  // 5: northbound.ImagesService.CreateImageFromUpload:input_type -> northbound.CreateImageFromUploadRequest
 	4,  // 6: northbound.ImagesService.CreateImageFromUrl:input_type -> northbound.CreateImageFromUrlRequest
 	6,  // 7: northbound.ImagesService.ListImages:input_type -> northbound.ListImagesRequest
-	9,  // 8: northbound.ImagesService.DeleteImage:input_type -> northbound.DeleteImageRequest
-	3,  // 9: northbound.ImagesService.CreateImageFromUpload:output_type -> northbound.CreateImageFromUploadResponse
-	5,  // 10: northbound.ImagesService.CreateImageFromUrl:output_type -> northbound.CreateImageFromUrlResponse
-	8,  // 11: northbound.ImagesService.ListImages:output_type -> northbound.ListImagesResponse
-	10, // 12: northbound.ImagesService.DeleteImage:output_type -> northbound.DeleteImageResponse
-	9,  // [9:13] is the sub-list for method output_type
-	5,  // [5:9] is the sub-list for method input_type
+	11, // 8: northbound.ImagesService.RenameImage:input_type -> northbound.RenameImageRequest
+	9,  // 9: northbound.ImagesService.DeleteImage:input_type -> northbound.DeleteImageRequest
+	3,  // 10: northbound.ImagesService.CreateImageFromUpload:output_type -> northbound.CreateImageFromUploadResponse
+	5,  // 11: northbound.ImagesService.CreateImageFromUrl:output_type -> northbound.CreateImageFromUrlResponse
+	8,  // 12: northbound.ImagesService.ListImages:output_type -> northbound.ListImagesResponse
+	12, // 13: northbound.ImagesService.RenameImage:output_type -> northbound.RenameImageResponse
+	10, // 14: northbound.ImagesService.DeleteImage:output_type -> northbound.DeleteImageResponse
+	10, // [10:15] is the sub-list for method output_type
+	5,  // [5:10] is the sub-list for method input_type
 	5,  // [5:5] is the sub-list for extension type_name
 	5,  // [5:5] is the sub-list for extension extendee
 	0,  // [0:5] is the sub-list for field type_name
@@ -725,7 +868,7 @@ func file_controlplane_northbound_images_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_images_proto_rawDesc), len(file_controlplane_northbound_images_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   10,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

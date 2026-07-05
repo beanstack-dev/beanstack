@@ -23,15 +23,26 @@ var ImportCommandOptions struct {
 	Sha256      string
 	Name        string
 	Description string
+	Arch        string
+	Type        string
 }
 
 func ImportCommand() *cli.Command {
 	return &cli.Command{
-		Name:    "import",
-		Usage:   "import an image from a file or url",
-		Action:  importCmd,
-		Suggest: true,
+		Name:        "import",
+		Usage:       "import an image from a file or url",
+		Description: "Specify either a file path to upload or a URL to retrieve the image from. Use the oci:// scheme for OCI (container) registries like docker.io.",
+		Action:      importCmd,
+		Suggest:     true,
 		Arguments: []cli.Argument{
+			&cli.StringArg{
+				Name:        "type",
+				Destination: &ImportCommandOptions.Type,
+				UsageText:   "type of image (vm, rootfs, kernel)",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+			},
 			&cli.StringArg{
 				Name:        "source",
 				Destination: &ImportCommandOptions.Source,
@@ -61,11 +72,37 @@ func ImportCommand() *cli.Command {
 				Usage:       "Optional description for the image",
 				OnlyOnce:    true,
 			},
+			&cli.StringFlag{
+				Name:        "arch",
+				Destination: &ImportCommandOptions.Arch,
+				Usage:       "Machine architecture of the image",
+				DefaultText: "x86_64",
+				Value:       "x86_64",
+				OnlyOnce:    true,
+			},
 		},
 	}
 }
 
+func getImageType(imageType string, cmd *cli.Command) (northbound.ImageType, error) {
+	switch imageType {
+	case "vm":
+		return northbound.ImageType_VmImage, nil
+	case "rootfs", "microvm-rootfs":
+		return northbound.ImageType_MicroVmRootFs, nil
+	case "kernel", "microvm-kernel":
+		return northbound.ImageType_MicroVmKernel, nil
+	default:
+		return 0, cliError.NewUsageError(cmd, "image type can only be one of: vm, rootfs, kernel")
+	}
+}
+
 func importCmd(ctx context.Context, cmd *cli.Command) error {
+	imageType, err := getImageType(ImportCommandOptions.Type, cmd)
+	if err != nil {
+		return err
+	}
+
 	if ImportCommandOptions.Source == "" {
 		return cliError.NewUsageError(cmd, "source is required")
 	}
@@ -82,17 +119,27 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 
 	client := northbound.NewImagesServiceClient(conn)
 
-	if strings.HasPrefix(ImportCommandOptions.Source, "http://") || strings.HasPrefix(ImportCommandOptions.Source, "https://") {
-		return importFromUrl(ctx, client)
+	if isUrl(ImportCommandOptions.Source) {
+		return importFromUrl(ctx, client, imageType)
 	} else {
-		return importFromPath(ctx, client)
+		return importFromPath(ctx, client, imageType)
 	}
 
 }
 
-func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient) error {
+func isUrl(source string) bool {
+	for _, prefix := range []string{"http://", "https://", "oci://"} {
+		if strings.HasPrefix(source, prefix) {
+			return true
+		}
+	}
+
+	return false
+}
+
+func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType) error {
 	metadata := &northbound.ImageMetadata{
-		Type: northbound.ImageType_VmImage,
+		Type: imageType,
 	}
 
 	if ImportCommandOptions.Name != "" {
@@ -106,6 +153,8 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient) e
 	if ImportCommandOptions.Sha256 != "" {
 		metadata.Sha256 = &ImportCommandOptions.Sha256
 	}
+
+	metadata.Arch = ImportCommandOptions.Arch
 
 	stream, err := client.CreateImageFromUrl(ctx, &northbound.CreateImageFromUrlRequest{
 		Metadata: metadata,
@@ -148,7 +197,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient) e
 	return nil
 }
 
-func importFromPath(ctx context.Context, client northbound.ImagesServiceClient) error {
+func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType) error {
 	f, err := os.Open(ImportCommandOptions.Source)
 	if err != nil {
 		return fmt.Errorf("failed to open %q: %w", ImportCommandOptions.Source, err)
@@ -162,7 +211,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient) 
 	}
 
 	metadata := &northbound.ImageMetadata{
-		Type: northbound.ImageType_VmImage,
+		Type: imageType,
 		Size: pointer.To(uint64(stat.Size())),
 	}
 

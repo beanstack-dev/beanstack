@@ -12,7 +12,9 @@ import (
 type ImageType string
 
 const (
-	ImageTypeVmImage ImageType = "vm-image"
+	ImageTypeVmImage       ImageType = "vm-image"
+	ImageTypeMicroVmRootFs ImageType = "microvm-rootfs"
+	ImageTypeMicroVmKernel ImageType = "microvm-kernel"
 )
 
 type ImageChange int
