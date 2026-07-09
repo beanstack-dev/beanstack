@@ -167,7 +167,15 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	moved = true
 
-	dbContext.Images().Insert(repositories.NewImage(id, hexHash, mapImageTypeFromProto(metadata.Type), metadata.Name, metadata.Description, *size))
+	dbContext.Images().Insert(repositories.NewImage(
+		id,
+		hexHash,
+		mapImageTypeFromProto(metadata.Type),
+		metadata.Name,
+		metadata.Description,
+		nil,
+		*size,
+	))
 	err = dbContext.SaveChanges(bidi.Context())
 	if err != nil {
 		return err
@@ -193,6 +201,8 @@ func mapImageTypeFromProto(imageType northbound.ImageType) repositories.ImageTyp
 		return repositories.ImageTypeMicroVmRootFs
 	case northbound.ImageType_MicroVmKernel:
 		return repositories.ImageTypeMicroVmKernel
+	case northbound.ImageType_ContainerImage:
+		return repositories.ImageTypeContainerImage
 	default:
 		panic(fmt.Sprintf("unknown image type %q", imageType))
 	}
@@ -217,7 +227,10 @@ func (s *ImagesServiceServer) makeTempPath(id uuid.UUID) string {
 	return path.Join(s.tempPath, id.String())
 }
 
-func (s *ImagesServiceServer) CreateImageFromUrl(req *northbound.CreateImageFromUrlRequest, resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse]) error {
+func (s *ImagesServiceServer) CreateImageFromUrl(
+	req *northbound.CreateImageFromUrlRequest,
+	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
+) error {
 	switch {
 	case strings.HasPrefix(req.Source, "oci://"):
 		return s.createImageFromOciUrl(req, resp)
@@ -226,7 +239,10 @@ func (s *ImagesServiceServer) CreateImageFromUrl(req *northbound.CreateImageFrom
 	}
 }
 
-func (s *ImagesServiceServer) createImageFromHttpUrl(req *northbound.CreateImageFromUrlRequest, resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse]) error {
+func (s *ImagesServiceServer) createImageFromHttpUrl(
+	req *northbound.CreateImageFromUrlRequest,
+	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
+) error {
 	scope := interceptors.GetScope(resp.Context())
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -347,7 +363,15 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(req *northbound.CreateImage
 
 	moved = true
 
-	dbContext.Images().Insert(repositories.NewImage(id, hexHash, mapImageTypeFromProto(req.Metadata.Type), req.Metadata.Name, req.Metadata.Description, *size))
+	dbContext.Images().Insert(repositories.NewImage(
+		id,
+		hexHash,
+		mapImageTypeFromProto(req.Metadata.Type),
+		req.Metadata.Name,
+		req.Metadata.Description,
+		nil,
+		*size,
+	))
 	err = dbContext.SaveChanges(resp.Context())
 	if err != nil {
 		return err
@@ -366,7 +390,10 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(req *northbound.CreateImage
 
 }
 
-func (s *ImagesServiceServer) createImageFromOciUrl(req *northbound.CreateImageFromUrlRequest, resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse]) error {
+func (s *ImagesServiceServer) createImageFromOciUrl(
+	req *northbound.CreateImageFromUrlRequest,
+	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
+) error {
 	ref, err := parseOciRef(req.Source)
 	if err != nil {
 		return err

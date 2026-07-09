@@ -24,6 +24,8 @@ type image struct {
 	name        *string
 	description *string
 
+	metadata *string
+
 	size uint64
 }
 
@@ -44,6 +46,8 @@ func scanImage(values []any) (*image, error) {
 	name := scanNullable[string](values[idx.Next()])
 	description := scanNullable[string](values[idx.Next()])
 
+	metadata := scanNullable[string](values[idx.Next()])
+
 	size, err := values[idx.Next()].(json.Number).Int64()
 	if err != nil {
 		return nil, fmt.Errorf("parsing size: %w", err)
@@ -58,6 +62,7 @@ func scanImage(values []any) (*image, error) {
 		_type:       _type,
 		name:        name,
 		description: description,
+		metadata:    metadata,
 		size:        uint64(size),
 	}, nil
 }
@@ -69,6 +74,7 @@ func mapImage(i *repositories.Image) *image {
 		_type:       string(i.GetType()),
 		name:        i.GetName(),
 		description: i.GetDescription(),
+		metadata:    i.GetMetadata(),
 		size:        i.GetSize(),
 	}
 }
@@ -79,6 +85,7 @@ func (i *image) Map() *repositories.Image {
 		repositories.ImageType(i._type),
 		i.name,
 		i.description,
+		i.metadata,
 		i.size,
 		i.MapBase(),
 	)
@@ -106,6 +113,7 @@ func (r *ImageRepository) selectQuery(filter *repositories.ImageFilter) *sqlbuil
 		"type",
 		"name",
 		"description",
+		"metadata",
 		"size",
 	).From("images")
 
@@ -220,6 +228,7 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 		"type",
 		"name",
 		"description",
+		"metadata",
 		"size",
 	)
 	s.Values(
@@ -229,6 +238,7 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 		mapped._type,
 		mapped.name,
 		mapped.description,
+		mapped.metadata,
 		mapped.size,
 	)
 

@@ -92,6 +92,8 @@ func getImageType(imageType string, cmd *cli.Command) (northbound.ImageType, err
 		return northbound.ImageType_MicroVmRootFs, nil
 	case "kernel", "microvm-kernel":
 		return northbound.ImageType_MicroVmKernel, nil
+	case "oci":
+		return northbound.ImageType_ContainerImage, nil
 	default:
 		return 0, cliError.NewUsageError(cmd, "image type can only be one of: vm, rootfs, kernel")
 	}

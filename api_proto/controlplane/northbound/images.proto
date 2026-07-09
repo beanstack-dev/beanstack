@@ -16,6 +16,7 @@ enum ImageType {
   VmImage = 0;
   MicroVmRootFs = 1;
   MicroVmKernel = 2;
+  ContainerImage = 3;
 }
 
 message ImageMetadata {

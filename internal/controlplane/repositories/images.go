@@ -12,9 +12,10 @@ import (
 type ImageType string
 
 const (
-	ImageTypeVmImage       ImageType = "vm-image"
-	ImageTypeMicroVmRootFs ImageType = "microvm-rootfs"
-	ImageTypeMicroVmKernel ImageType = "microvm-kernel"
+	ImageTypeVmImage        ImageType = "vm-image"
+	ImageTypeMicroVmRootFs  ImageType = "microvm-rootfs"
+	ImageTypeMicroVmKernel  ImageType = "microvm-kernel"
+	ImageTypeContainerImage ImageType = "container-image"
 )
 
 type ImageChange int
@@ -35,6 +36,8 @@ type Image struct {
 	name        *string
 	description *string
 
+	metadata *string
+
 	size uint64
 }
 
@@ -44,6 +47,7 @@ func NewImage(
 	typ ImageType,
 	name *string,
 	description *string,
+	metadata *string,
 	size uint64,
 ) *Image {
 	return &Image{
@@ -53,6 +57,7 @@ func NewImage(
 		typ:         typ,
 		name:        name,
 		description: description,
+		metadata:    metadata,
 		size:        size,
 	}
 }
@@ -62,6 +67,7 @@ func NewImageFromDb(
 	typ ImageType,
 	name *string,
 	description *string,
+	metadata *string,
 	size uint64,
 	base Base,
 ) *Image {
@@ -72,6 +78,7 @@ func NewImageFromDb(
 		typ:         typ,
 		name:        name,
 		description: description,
+		metadata:    metadata,
 		size:        size,
 	}
 }
@@ -91,6 +98,10 @@ func (i *Image) SetName(name *string) {
 
 func (i *Image) GetDescription() *string {
 	return i.description
+}
+
+func (i *Image) GetMetadata() *string {
+	return i.metadata
 }
 
 func (i *Image) SetDescription(description *string) {

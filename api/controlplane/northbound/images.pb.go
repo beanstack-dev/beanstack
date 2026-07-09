@@ -21,9 +21,10 @@ const (
 type ImageType int32
 
 const (
-	ImageType_VmImage       ImageType = 0
-	ImageType_MicroVmRootFs ImageType = 1
-	ImageType_MicroVmKernel ImageType = 2
+	ImageType_VmImage        ImageType = 0
+	ImageType_MicroVmRootFs  ImageType = 1
+	ImageType_MicroVmKernel  ImageType = 2
+	ImageType_ContainerImage ImageType = 3
 )
 
 // Enum value maps for ImageType.
@@ -32,11 +33,13 @@ var (
 		0: "VmImage",
 		1: "MicroVmRootFs",
 		2: "MicroVmKernel",
+		3: "ContainerImage",
 	}
 	ImageType_value = map[string]int32{
-		"VmImage":       0,
-		"MicroVmRootFs": 1,
-		"MicroVmKernel": 2,
+		"VmImage":        0,
+		"MicroVmRootFs":  1,
+		"MicroVmKernel":  2,
+		"ContainerImage": 3,
 	}
 )
 
@@ -787,11 +790,12 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\x12\x19\n" +
 	"\bnew_name\x18\x02 \x01(\tR\anewName\"\x15\n" +
-	"\x13RenameImageResponse*>\n" +
+	"\x13RenameImageResponse*R\n" +
 	"\tImageType\x12\v\n" +
 	"\aVmImage\x10\x00\x12\x11\n" +
 	"\rMicroVmRootFs\x10\x01\x12\x11\n" +
-	"\rMicroVmKernel\x10\x022\xd5\x03\n" +
+	"\rMicroVmKernel\x10\x02\x12\x12\n" +
+	"\x0eContainerImage\x10\x032\xd5\x03\n" +
 	"\rImagesService\x12p\n" +
 	"\x15CreateImageFromUpload\x12(.northbound.CreateImageFromUploadRequest\x1a).northbound.CreateImageFromUploadResponse(\x010\x01\x12e\n" +
 	"\x12CreateImageFromUrl\x12%.northbound.CreateImageFromUrlRequest\x1a&.northbound.CreateImageFromUrlResponse0\x01\x12K\n" +
