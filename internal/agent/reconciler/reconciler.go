@@ -2,7 +2,6 @@ package reconciler
 
 import (
 	"beanstack/api/containermanager"
-	"beanstack/api/imagemanager"
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
@@ -219,16 +218,16 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	imageManagerClient := imagemanager.NewImageServiceClient(conn)
-	image, err := imageManagerClient.EnsureOciImage(ctx, &imagemanager.EnsureOciImageRequest{
-		Source: &imagemanager.EnsureOciImageRequest_OciRef{
-			OciRef: container.GetImageUrl(),
-		},
-		Hash: nil,
-	})
-	if err != nil {
-		return fmt.Errorf("downloading container image: %w", err)
-	}
+	//imageManagerClient := imagemanager.NewImageServiceClient(conn)
+	//image, err := imageManagerClient.EnsureOciImage(ctx, &imagemanager.EnsureOciImageRequest{
+	//	Source: &imagemanager.EnsureOciImageRequest_OciRef{
+	//		OciRef: container.GetImageUrl(),
+	//	},
+	//	Hash: nil,
+	//})
+	//if err != nil {
+	//	return fmt.Errorf("downloading container image: %w", err)
+	//}
 
 	logger.Infof("Finished downloading image")
 
@@ -275,7 +274,7 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 
 	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
 		Id:             container.GetId().String(),
-		Image:          image.Path,
+		Image:          "TBD", // TODO: manage image
 		ReadonlyRootfs: container.GetReadonlyRoot(),
 		State:          string(container.GetState()),
 		Hostname:       container.GetHostName(),

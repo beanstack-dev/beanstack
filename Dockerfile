@@ -9,7 +9,6 @@ WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
     go build -o .  \
     "./cmd/osmanager"  \
-    "./cmd/imagemanager"  \
     "./cmd/networkmanager"  \
     "./cmd/qemumanager"  \
     "./cmd/containermanager"  \
@@ -28,7 +27,6 @@ COPY --from=builder /src/osmanager /beanstack-osmanager
 COPY --from=builder /src/controlplane /beanstack-controlplane
 COPY --from=builder /src/agent /beanstack-agent
 COPY --from=builder /src/supervisor /beanstack-supervisor
-COPY --from=builder /src/imagemanager /beanstack-imagemanager
 COPY --from=builder /src/qemumanager /beanstack-qemumanager
 COPY --from=builder /src/containermanager /beanstack-containermanager
 COPY --from=builder /src/firecrackermanager /beanstack-firecrackermanager
