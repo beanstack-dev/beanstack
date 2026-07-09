@@ -7,20 +7,27 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
+	"beanstack/oci/archive"
+	"beanstack/oci/download"
 	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
 	"net/http"
 	"os"
+	"os/exec"
 	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	v1 "github.com/opencontainers/image-spec/specs-go/v1"
+	"golang.org/x/sys/unix"
 	"google.golang.org/grpc"
 )
 
@@ -37,6 +44,20 @@ func NewImagesServiceServer(storagePath string, tempPath string) *ImagesServiceS
 	}
 }
 
+func (s *ImagesServiceServer) ensureReady() error {
+	err := os.MkdirAll(s.tempPath, 0600)
+	if err != nil {
+		return fmt.Errorf("ensuring temp directory: %w", err)
+	}
+
+	err = os.MkdirAll(s.storagePath, 0600)
+	if err != nil {
+		return fmt.Errorf("ensuring storage directory: %w", err)
+	}
+
+	return nil
+}
+
 func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServer[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]) error {
 	scope := interceptors.GetScope(bidi.Context())
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -48,12 +69,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	var metadata *northbound.ImageMetadata
 
-	err = os.MkdirAll(s.tempPath, 0600)
-	if err != nil {
-		return err
-	}
-
-	err = os.MkdirAll(s.storagePath, 0600)
+	err = s.ensureReady()
 	if err != nil {
 		return err
 	}
@@ -171,6 +187,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 		id,
 		hexHash,
 		mapImageTypeFromProto(metadata.Type),
+		metadata.Arch,
 		metadata.Name,
 		metadata.Description,
 		nil,
@@ -231,6 +248,11 @@ func (s *ImagesServiceServer) CreateImageFromUrl(
 	req *northbound.CreateImageFromUrlRequest,
 	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
 ) error {
+	err := s.ensureReady()
+	if err != nil {
+		return err
+	}
+
 	switch {
 	case strings.HasPrefix(req.Source, "oci://"):
 		return s.createImageFromOciUrl(req, resp)
@@ -249,16 +271,6 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	dbContext, err := dbFactory.NewContext(resp.Context())
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
-	}
-
-	err = os.MkdirAll(s.tempPath, 0600)
-	if err != nil {
-		return err
-	}
-
-	err = os.MkdirAll(s.storagePath, 0600)
-	if err != nil {
-		return err
 	}
 
 	id := uuid.New()
@@ -367,6 +379,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		id,
 		hexHash,
 		mapImageTypeFromProto(req.Metadata.Type),
+		req.Metadata.Arch,
 		req.Metadata.Name,
 		req.Metadata.Description,
 		nil,
@@ -394,11 +407,263 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	req *northbound.CreateImageFromUrlRequest,
 	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
 ) error {
-	ref, err := parseOciRef(req.Source)
+	ref, err := download.ParseImageRef(req.Source)
 	if err != nil {
 		return err
 	}
 
+	id := uuid.New()
+	tempDirPath := s.makeTempPath(id)
+	err = os.MkdirAll(tempDirPath, 0600)
+	if err != nil {
+		return err
+	}
+
+	defer func() {
+		err = os.RemoveAll(tempDirPath)
+		if err != nil {
+			logging.Logger.Errorf("removing temp dir: %v\n", err)
+			return
+		}
+	}()
+
+	// start download session
+	downloadSession, err := download.NewSession(ref)
+	if err != nil {
+		return fmt.Errorf("creating download session: %w", err)
+	}
+
+	// download manifest and config
+	manifest, err := downloadSession.FetchManifest()
+	if err != nil {
+		return fmt.Errorf("fetching manifest: %w", err)
+	}
+
+	ociConfig, err := downloadSession.FetchConfig(manifest.Config.Digest)
+	if err != nil {
+		return fmt.Errorf("fetching config: %w", err)
+	}
+
+	// download layers
+	for _, layer := range manifest.Layers {
+		err = s.downloadOciLayer(downloadSession, layer, tempDirPath)
+		if err != nil {
+			return fmt.Errorf("materializing layer: %w", err)
+		}
+	}
+
+	// create untar dir
+	combinedFsPath := path.Join(tempDirPath, "tmp")
+	err = os.Mkdir(combinedFsPath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating tmp untar directory: %w", err)
+	}
+
+	// untar layers
+	for _, layer := range manifest.Layers {
+		err = s.untarOciLayer(layer, tempDirPath)
+		if err != nil {
+			return fmt.Errorf("untaring layer: %w", err)
+		}
+	}
+
+	// create fs
+	fsSize, err := s.calculateImageSize(combinedFsPath)
+	if err != nil {
+		return fmt.Errorf("calculating fs size: %w", err)
+	}
+
+	imagePath := path.Join(tempDirPath, "ext4.img")
+	err = s.createExt4Image(imagePath, fsSize)
+	if err != nil {
+		return fmt.Errorf("creating ext4 image: %w", err)
+	}
+
+	// mount and copy
+	mntPath := path.Join(tempDirPath, "mnt")
+	err = os.Mkdir(mntPath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating mount directory: %w", err)
+	}
+
+	err = run("mount", "-o", "loop", imagePath, mntPath)
+	if err != nil {
+		return fmt.Errorf("mounting ext4 filesystem: %w", err)
+	}
+
+	defer func() {
+		err = unix.Unmount(mntPath, unix.MNT_DETACH)
+		if err != nil {
+			logging.Logger.Errorf("unmounting ext4 filesystem: %v\n", err)
+			return
+		}
+
+		err = os.Remove(mntPath)
+		if err != nil {
+			logging.Logger.Errorf("removing mount directory: %v\n", err)
+			return
+		}
+	}()
+
+	fmt.Printf("mntPath: %s\n", mntPath)
+	err = os.CopyFS(combinedFsPath, os.DirFS(mntPath))
+	if err != nil {
+		return fmt.Errorf("copying untarred layers: %w", err)
+	}
+
+	// move image to storage path
+	destPath := s.makeStoragePath("TBDHASHME")
+	err = os.MkdirAll(path.Dir(destPath), 0600)
+	if err != nil {
+		return err
+	}
+
+	err = os.Rename(imagePath, s.makeStoragePath("TBDHASHME"))
+	if err != nil {
+		return err
+	}
+
+	// save image in db
+	scope := interceptors.GetScope(resp.Context())
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(resp.Context())
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	metadataBytes, err := json.Marshal(ociConfig)
+	if err != nil {
+		return fmt.Errorf("marshaling oci config: %w", err)
+	}
+
+	dbContext.Images().Insert(repositories.NewImage(
+		id,
+		"TBDHASHME", // TODO: hash the image
+		mapImageTypeFromProto(req.Metadata.Type),
+		req.Metadata.Arch,
+		req.Metadata.Name,
+		req.Metadata.Description,
+		pointer.To(string(metadataBytes)),
+		uint64(fsSize),
+	))
+	err = dbContext.SaveChanges(resp.Context())
+	if err != nil {
+		return err
+	}
+
+	return nil
+}
+
+func (rm *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64) error {
+	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	if err != nil {
+		return fmt.Errorf("opening ext4 image file: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer f.Close()
+
+	err = f.Truncate(imageSize)
+	if err != nil {
+		return fmt.Errorf("truncating ext4 image file: %w", err)
+	}
+
+	err = f.Close()
+	if err != nil {
+		return fmt.Errorf("closing ext4 image file: %w", err)
+	}
+
+	err = run("mkfs.ext4", "-F", "-m", "0", imagePath)
+	if err != nil {
+		return fmt.Errorf("creating ext4 filesystem: %w", err)
+	}
+
+	return nil
+}
+
+func run(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err := cmd.Run()
+	if err != nil {
+		return fmt.Errorf("running %s: %w", name, err)
+	}
+
+	return nil
+}
+
+func (rm *ImagesServiceServer) calculateImageSize(path string) (int64, error) {
+	imageSize, err := dirSize(path)
+	if err != nil {
+		return 0, fmt.Errorf("calculating image size: %w", err)
+	}
+
+	imageSize = imageSize * 13 / 10 // add 30% overhead
+
+	const round = int64(256 * 1024 * 1024)              // 256MiB
+	imageSize = (imageSize + round - 1) / round * round // round up to the nearest 256MiB
+
+	imageSize = max(imageSize, 2*1024*1024*1024) // use at least 2GiB
+
+	return imageSize, nil
+}
+
+func dirSize(path string) (int64, error) {
+	var size int64
+	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
+		if err != nil {
+			return err
+		}
+		if !info.IsDir() {
+			size += info.Size()
+		}
+		return err
+	})
+	return size, err
+}
+
+func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath string) error {
+	layerFilePath := path.Join(tempDirPath, layer.Digest.Hex())
+	layerFile, err := os.Open(layerFilePath)
+	if err != nil {
+		return fmt.Errorf("opening layer file: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer layerFile.Close()
+
+	err = archive.Untar(path.Join(tempDirPath, "tmp"), layerFile)
+	if err != nil {
+		return fmt.Errorf("untarring layer: %w", err)
+	}
+
+	return nil
+}
+
+func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session, layer v1.Descriptor, tempDirPath string) error {
+	layerReadCloser, err := downloadSession.FetchLayer(layer.Digest, layer.MediaType)
+	if err != nil {
+		return fmt.Errorf("fetching layer %q: %w", layer.Digest.Hex(), err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer layerReadCloser.Close()
+
+	layerPath := path.Join(tempDirPath, layer.Digest.Hex())
+	layerFile, err := os.Create(layerPath)
+	if err != nil {
+		return fmt.Errorf("creating layer file: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer layerFile.Close()
+
+	_, err = io.Copy(layerFile, layerReadCloser)
+	if err != nil {
+		return fmt.Errorf("copying layer: %w", err)
+	}
+
+	return nil
 }
 
 type ociRef struct {

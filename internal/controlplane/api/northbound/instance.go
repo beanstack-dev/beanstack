@@ -138,7 +138,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
 
-	imageId, err := identifierCache.ImageId(ctx, req.GetImage(), req.GetArch())
+	imageId, err := identifierCache.ImageId(ctx, req.GetImage())
 	if err != nil {
 		return uuid.UUID{}, fmt.Errorf("looking up image id: %w", err)
 	}

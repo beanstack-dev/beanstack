@@ -20,6 +20,7 @@ type image struct {
 	sha256 string
 
 	_type string
+	arch  string
 
 	name        *string
 	description *string
@@ -42,6 +43,7 @@ func scanImage(values []any) (*image, error) {
 	sha256 := values[idx.Next()].(string)
 
 	_type := values[idx.Next()].(string)
+	arch := values[idx.Next()].(string)
 
 	name := scanNullable[string](values[idx.Next()])
 	description := scanNullable[string](values[idx.Next()])
@@ -60,6 +62,7 @@ func scanImage(values []any) (*image, error) {
 		},
 		sha256:      sha256,
 		_type:       _type,
+		arch:        arch,
 		name:        name,
 		description: description,
 		metadata:    metadata,
@@ -72,6 +75,7 @@ func mapImage(i *repositories.Image) *image {
 		base:        mapBase(i.Base),
 		sha256:      i.GetSha256(),
 		_type:       string(i.GetType()),
+		arch:        string(i.GetArch()),
 		name:        i.GetName(),
 		description: i.GetDescription(),
 		metadata:    i.GetMetadata(),
@@ -83,6 +87,7 @@ func (i *image) Map() *repositories.Image {
 	return repositories.NewImageFromDb(
 		i.sha256,
 		repositories.ImageType(i._type),
+		i.arch,
 		i.name,
 		i.description,
 		i.metadata,
@@ -111,6 +116,7 @@ func (r *ImageRepository) selectQuery(filter *repositories.ImageFilter) *sqlbuil
 		"version",
 		"sha256",
 		"type",
+		"arch",
 		"name",
 		"description",
 		"metadata",
@@ -226,6 +232,7 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 		"version",
 		"sha256",
 		"type",
+		"arch",
 		"name",
 		"description",
 		"metadata",
@@ -236,6 +243,7 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 		1,
 		mapped.sha256,
 		mapped._type,
+		mapped.arch,
 		mapped.name,
 		mapped.description,
 		mapped.metadata,

@@ -52,7 +52,7 @@ func ImportCommand() *cli.Command {
 				},
 			},
 		},
-		ArgsUsage: "<source>",
+		ArgsUsage: "<type> <source>",
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "sha256",

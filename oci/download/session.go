@@ -121,17 +121,15 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer resp.Body.Close()
 
 	if resp.StatusCode != http.StatusOK {
 		var msg string
 		if resp.ContentLength > 0 {
-			buf := make([]byte, resp.ContentLength)
-			if _, err := resp.Body.Read(buf); err != nil {
+			body, err := io.ReadAll(resp.Body)
+			if err != nil {
 				return nil, fmt.Errorf("reading response body: %w", err)
 			}
-			msg = string(buf)
+			msg = string(body)
 		}
 		//goland:noinspection GoUnhandledErrorResult
 		resp.Body.Close()

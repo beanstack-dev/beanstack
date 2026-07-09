@@ -31,7 +31,8 @@ type Image struct {
 
 	sha256 string
 
-	typ ImageType
+	typ  ImageType
+	arch string
 
 	name        *string
 	description *string
@@ -45,6 +46,7 @@ func NewImage(
 	id uuid.UUID,
 	sha256 string,
 	typ ImageType,
+	arch string,
 	name *string,
 	description *string,
 	metadata *string,
@@ -55,6 +57,7 @@ func NewImage(
 		List:        change.NewChanges[ImageChange](),
 		sha256:      sha256,
 		typ:         typ,
+		arch:        arch,
 		name:        name,
 		description: description,
 		metadata:    metadata,
@@ -65,6 +68,7 @@ func NewImage(
 func NewImageFromDb(
 	sha256 string,
 	typ ImageType,
+	arch string,
 	name *string,
 	description *string,
 	metadata *string,
@@ -76,11 +80,16 @@ func NewImageFromDb(
 		List:        change.NewChanges[ImageChange](),
 		sha256:      sha256,
 		typ:         typ,
+		arch:        arch,
 		name:        name,
 		description: description,
 		metadata:    metadata,
 		size:        size,
 	}
+}
+
+func (i *Image) GetArch() string {
+	return i.arch
 }
 
 func (i *Image) GetName() *string {
