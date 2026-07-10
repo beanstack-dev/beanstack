@@ -405,6 +405,13 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	req *northbound.CreateImageFromUrlRequest,
 	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
 ) error {
+	switch req.GetMetadata().GetType() {
+	case northbound.ImageType_ContainerImage, northbound.ImageType_MicroVmRootFs:
+		break
+	default:
+		return fmt.Errorf("unsupported image type for oci download: %s", req.GetMetadata().GetType())
+	}
+
 	ref, err := download.ParseImageRef(req.Source)
 	if err != nil {
 		return err
@@ -432,10 +439,12 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	}
 
 	// download manifest and config
-	manifest, err := downloadSession.FetchManifest()
+	manifest, computedHash, err := downloadSession.FetchManifest()
 	if err != nil {
 		return fmt.Errorf("fetching manifest: %w", err)
 	}
+
+	hexHash := hex.EncodeToString(computedHash)
 
 	ociConfig, err := downloadSession.FetchConfig(manifest.Config.Digest)
 	if err != nil {
@@ -471,52 +480,67 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		return fmt.Errorf("calculating fs size: %w", err)
 	}
 
-	imagePath := path.Join(tempDirPath, "ext4.img")
-	err = s.createExt4Image(imagePath, fsSize)
-	if err != nil {
-		return fmt.Errorf("creating ext4 image: %w", err)
-	}
+	var imagePath string
+	switch req.GetMetadata().GetType() {
+	case northbound.ImageType_ContainerImage:
+		imagePath = path.Join(tempDirPath, "erofs.img")
 
-	// mount and copy
-	mntPath := path.Join(tempDirPath, "mnt")
-	err = os.Mkdir(mntPath, 0755)
-	if err != nil {
-		return fmt.Errorf("creating mount directory: %w", err)
-	}
-
-	err = run("mount", "-o", "loop", imagePath, mntPath)
-	if err != nil {
-		return fmt.Errorf("mounting ext4 filesystem: %w", err)
-	}
-
-	defer func() {
-		err = unix.Unmount(mntPath, unix.MNT_DETACH)
+		err = s.createErofsImage(imagePath, combinedFsPath)
 		if err != nil {
-			logging.Logger.Errorf("unmounting ext4 filesystem: %v\n", err)
-			return
+			return fmt.Errorf("creating erofs image: %w", err)
 		}
 
-		err = os.Remove(mntPath)
-		if err != nil {
-			logging.Logger.Errorf("removing mount directory: %v\n", err)
-			return
-		}
-	}()
+	case northbound.ImageType_MicroVmRootFs:
+		imagePath = path.Join(tempDirPath, "ext4.img")
 
-	fmt.Printf("mntPath: %s\n", mntPath)
-	err = os.CopyFS(combinedFsPath, os.DirFS(mntPath))
-	if err != nil {
-		return fmt.Errorf("copying untarred layers: %w", err)
+		err = s.createExt4Image(imagePath, fsSize)
+		if err != nil {
+			return fmt.Errorf("creating image: %w", err)
+		}
+
+		// mount and copy
+		mntPath := path.Join(tempDirPath, "mnt")
+		err = os.Mkdir(mntPath, 0755)
+		if err != nil {
+			return fmt.Errorf("creating mount directory: %w", err)
+		}
+
+		err = run("mount", "-o", "loop", imagePath, mntPath)
+		if err != nil {
+			return fmt.Errorf("mounting image filesystem: %w", err)
+		}
+
+		defer func() {
+			err = unix.Unmount(mntPath, unix.MNT_DETACH)
+			if err != nil {
+				logging.Logger.Errorf("unmounting image filesystem: %v\n", err)
+				return
+			}
+
+			err = os.Remove(mntPath)
+			if err != nil {
+				logging.Logger.Errorf("removing mount directory: %v\n", err)
+				return
+			}
+		}()
+
+		err = os.CopyFS(combinedFsPath, os.DirFS(mntPath))
+		if err != nil {
+			return fmt.Errorf("copying untarred layers: %w", err)
+		}
+
+	default:
+		return fmt.Errorf("unreachable")
 	}
 
 	// move image to storage path
-	destPath := s.makeStoragePath("TBDHASHME")
+	destPath := s.makeStoragePath(hexHash)
 	err = os.MkdirAll(path.Dir(destPath), 0600)
 	if err != nil {
 		return err
 	}
 
-	err = os.Rename(imagePath, s.makeStoragePath("TBDHASHME"))
+	err = os.Rename(imagePath, s.makeStoragePath(hexHash))
 	if err != nil {
 		return err
 	}
@@ -537,7 +561,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
-		"TBDHASHME", // TODO: hash the image
+		hexHash,
 		mapImageTypeFromProto(req.Metadata.Type),
 		req.Metadata.Arch,
 		req.Metadata.Name,
@@ -553,7 +577,20 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	return nil
 }
 
-func (rm *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64) error {
+func (s *ImagesServiceServer) createErofsImage(imagePath string, rootDir string) error {
+	err := run(
+		"mkfs.erofs",
+		imagePath,
+		rootDir,
+	)
+	if err != nil {
+		return fmt.Errorf("creating erofs image: %w", err)
+	}
+
+	return nil
+}
+
+func (s *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64) error {
 	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
 	if err != nil {
 		return fmt.Errorf("opening ext4 image file: %w", err)

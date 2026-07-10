@@ -1,7 +1,9 @@
 package download
 
 import (
+	"bytes"
 	"compress/gzip"
+	"crypto/sha256"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -185,15 +187,15 @@ func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
 	return &config, nil
 }
 
-func (s *Session) FetchManifest() (*ociSpecs.Manifest, error) {
+func (s *Session) FetchManifest() (*ociSpecs.Manifest, []byte, error) {
 	manifestUrl := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), s.imageRef.GetTag())
 	return s.fetchManifestInternal(manifestUrl)
 }
 
-func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest, error) {
+func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest, []byte, error) {
 	req, err := http.NewRequest("GET", manifestUrl, nil)
 	if err != nil {
-		return nil, fmt.Errorf("creating manifest request: %w", err)
+		return nil, nil, fmt.Errorf("creating manifest request: %w", err)
 	}
 
 	req.Header.Set("Accept", "application/vnd.oci.image.manifest.v1+json")
@@ -202,25 +204,33 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 
 	resp, err := s.do(req)
 	if err != nil {
-		return nil, fmt.Errorf("requesting manifest url: %w", err)
+		return nil, nil, fmt.Errorf("requesting manifest url: %w", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer resp.Body.Close()
+
+	body, err := io.ReadAll(resp.Body)
+	if err != nil {
+		return nil, nil, fmt.Errorf("reading manifest response: %w", err)
+	}
+
+	sum := sha256.Sum256(body)
+	computedHash := sum[:]
 
 	contentType := resp.Header.Get("Content-Type")
 	switch contentType {
 	case "application/vnd.oci.image.manifest.v1+json", "application/vnd.docker.distribution.manifest.v2+json":
 		var manifest ociSpecs.Manifest
-		if err := json.NewDecoder(resp.Body).Decode(&manifest); err != nil {
-			return nil, fmt.Errorf("decoding manifest response: %w", err)
+		if err := json.NewDecoder(bytes.NewBuffer(body)).Decode(&manifest); err != nil {
+			return nil, nil, fmt.Errorf("decoding manifest response: %w", err)
 		}
 
-		return &manifest, nil
+		return &manifest, computedHash, nil
 
 	case "application/vnd.oci.image.index.v1+json":
 		var index ociSpecs.Index
 		if err := json.NewDecoder(resp.Body).Decode(&index); err != nil {
-			return nil, fmt.Errorf("decoding index response: %w", err)
+			return nil, nil, fmt.Errorf("decoding index response: %w", err)
 		}
 
 		for _, manifest := range index.Manifests {
@@ -230,9 +240,9 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 			}
 		}
 
-		return nil, fmt.Errorf("no matching manifest found for os=%s arch=%s", s.os, s.arch)
+		return nil, nil, fmt.Errorf("no matching manifest found for os=%s arch=%s", s.os, s.arch)
 
 	default:
-		return nil, fmt.Errorf("unsupported manifest content type: %s", contentType)
+		return nil, nil, fmt.Errorf("unsupported manifest content type: %s", contentType)
 	}
 }
