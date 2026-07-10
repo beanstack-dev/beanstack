@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"hash"
 	"io"
 	"net/http"
 	"os"
@@ -300,18 +301,6 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	size := req.Metadata.Size
 	var currentBytes uint64 = 0
 
-	hasher := sha256.New()
-	counter := &callbackWriter{
-		cb: func(p []byte) error {
-			currentBytes += uint64(len(p))
-			return resp.Send(&northbound.CreateImageFromUrlResponse{
-				ProgressBytes: currentBytes,
-				TotalBytes:    size,
-			})
-		},
-	}
-	writer := io.MultiWriter(hasher, counter, f)
-
 	res, err := http.Get(req.Source)
 	if err != nil {
 		return err
@@ -331,7 +320,18 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		}
 	}
 
-	_, err = io.Copy(writer, res.Body)
+	reporter := NewHashAndProgressReporter(res.Body, func(progress int64) error {
+		currentBytes = uint64(progress)
+		return resp.Send(&northbound.CreateImageFromUrlResponse{
+			Progress: &northbound.Progress{
+				Name:    "downloading",
+				Current: currentBytes,
+				Total:   size,
+			},
+		})
+	})
+
+	_, err = io.Copy(f, reporter)
 	if err != nil {
 		return err
 	}
@@ -347,7 +347,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		size = pointer.To(currentBytes)
 	}
 
-	hash := hasher.Sum(nil)
+	computedHash := reporter.Hash()
 
 	if req.Metadata.Sha256 != nil {
 		expectedHash, err := hex.DecodeString(*req.Metadata.Sha256)
@@ -355,12 +355,12 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 			return err
 		}
 
-		if !bytes.Equal(expectedHash, hash) {
-			return fmt.Errorf("uploaded file has hash %q but expected hash %q", hash, expectedHash)
+		if !bytes.Equal(expectedHash, computedHash) {
+			return fmt.Errorf("uploaded file has hash %q but expected hash %q", computedHash, expectedHash)
 		}
 	}
 
-	hexHash := hex.EncodeToString(hash)
+	hexHash := hex.EncodeToString(computedHash)
 
 	destPath := s.makeStoragePath(hexHash)
 	err = os.MkdirAll(path.Dir(destPath), 0600)
@@ -391,9 +391,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	}
 
 	err = resp.Send(&northbound.CreateImageFromUrlResponse{
-		ProgressBytes: currentBytes,
-		TotalBytes:    size,
-		Sha256:        &hexHash,
+		Sha256: &hexHash,
 	})
 	if err != nil {
 		return err
@@ -706,15 +704,6 @@ func parseOciRef(url string) (ociRef, error) {
 	return ref, nil
 }
 
-type callbackWriter struct {
-	cb func([]byte) error
-}
-
-func (w *callbackWriter) Write(p []byte) (int, error) {
-	err := w.cb(p)
-	return len(p), err
-}
-
 func (s *ImagesServiceServer) ListImages(ctx context.Context, req *northbound.ListImagesRequest) (*northbound.ListImagesResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -770,4 +759,43 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 	}
 
 	return &northbound.DeleteImageResponse{}, nil
+}
+
+type HashAndProgressReporter struct {
+	reader          io.Reader
+	hasher          hash.Hash
+	progressCb      func(int64) error
+	currentProgress int64
+}
+
+func NewHashAndProgressReporter(
+	reader io.Reader,
+	progressCb func(progress int64) error,
+) *HashAndProgressReporter {
+	return &HashAndProgressReporter{
+		reader:     reader,
+		progressCb: progressCb,
+		hasher:     sha256.New(),
+	}
+}
+
+func (h *HashAndProgressReporter) Read(p []byte) (int, error) {
+	n, err := h.reader.Read(p)
+	if err != nil {
+		return n, err
+	}
+
+	h.hasher.Write(p[:n])
+
+	h.currentProgress += int64(n)
+	err = h.progressCb(h.currentProgress)
+	if err != nil {
+		return n, fmt.Errorf("reporting progress: %w", err)
+	}
+
+	return n, err
+}
+
+func (h *HashAndProgressReporter) Hash() []byte {
+	return h.hasher.Sum(nil)
 }

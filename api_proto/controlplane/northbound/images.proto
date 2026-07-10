@@ -45,10 +45,15 @@ message CreateImageFromUrlRequest {
   string source = 2;
 }
 
+message Progress {
+  string name = 1;
+  uint64 current = 2;
+  optional uint64 total = 3;
+}
+
 message CreateImageFromUrlResponse {
-  uint64 progressBytes = 1;
-  optional uint64 totalBytes = 2;
-  optional string sha256 = 3;
+  optional string sha256 = 1;
+  optional Progress progress = 2;
 }
 
 message ListImagesRequest{
