@@ -63,10 +63,10 @@ func ListCommand() *cli.Command {
 	}
 }
 
-func listCmd(_ context.Context, _ *cli.Command) error {
+func listCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
-	logging.Logger.Debugf("listing profiles")
+	logging.FromContext(ctx).Debugf("listing profiles")
 
 	profiles := configManager.ListProfiles()
 	listOutput := ListProfilesOutput{Profiles: make([]ListProfilesItem, 0)}

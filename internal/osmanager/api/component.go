@@ -50,7 +50,7 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ 
 		var size int64
 		fileInfo, err := entry.Info()
 		if err != nil {
-			logging.Logger.Warnf("failed to stat component %q", entry.Name())
+			logging.FromContext(ctx).Warnf("failed to stat component %q", entry.Name())
 			size = -1
 		} else {
 			size = fileInfo.Size()
@@ -116,7 +116,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 	for _, file := range req.ConfigFiles {
 		path := filepath.Join(configDir, file.Name)
 		if filepath.Dir(path) != configDir {
-			logging.Logger.Warnf("skipping config file %s: outside of component config dir", path)
+			logging.FromContext(ctx).Warnf("skipping config file %s: outside of component config dir", path)
 			continue
 		}
 

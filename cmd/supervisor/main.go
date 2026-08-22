@@ -66,7 +66,7 @@ func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection)
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
 		if err != nil {
-			logging.Logger.Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
+			logging.FromContext(ctx).Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
 		}
 
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
@@ -86,7 +86,7 @@ func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection)
 			},
 		})
 		if err != nil {
-			logging.Logger.Panicf("failed to create tls config: %v", err)
+			logging.FromContext(ctx).Panicf("failed to create tls config: %v", err)
 		}
 
 		return provider
@@ -97,21 +97,21 @@ func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection)
 
 func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	if !a.isBootstrapped {
-		logging.Logger.Info("starting bootstrap")
+		logging.FromContext(ctx).Info("starting bootstrap")
 		a.bootstrapDone = make(chan struct{})
 
 		apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
 		if err != nil {
-			logging.Logger.Panicf("failed to create listener: %s", err)
+			logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 		}
 		a.apiListener = apiListener
 
 		err = api.StartGrpc(ctx, apiListener, dp, a.bootstrapDone)
 		if err != nil {
-			logging.Logger.Panicf("failed to start grpc server: %s", err)
+			logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 		}
 	} else {
-		logging.Logger.Info("starting as node")
+		logging.FromContext(ctx).Info("starting as node")
 		health.StartHealthServer(config.C.HealthApi)
 	}
 

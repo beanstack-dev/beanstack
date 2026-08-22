@@ -64,7 +64,7 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
 		if err != nil {
-			logging.Logger.Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
+			logging.FromContext(ctx).Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
 		}
 
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
@@ -84,7 +84,7 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 			},
 		})
 		if err != nil {
-			logging.Logger.Panicf("failed to create tls config: %v", err)
+			logging.FromContext(ctx).Panicf("failed to create tls config: %v", err)
 		}
 
 		return provider
@@ -100,19 +100,19 @@ func (a *OsManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) er
 
 	apiListener, err := network.ListenerForUrl(config.C.OsApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	if !a.isBootstrapped {
-		logging.Logger.Info("starting bootstrap")
+		logging.FromContext(ctx).Info("starting bootstrap")
 		a.bootstrapDone = make(chan struct{})
 	} else {
-		logging.Logger.Info("starting as node")
+		logging.FromContext(ctx).Info("starting as node")
 	}
 
 	err = api.StartGrpc(ctx, apiListener, dp, a.bootstrapDone)
 	if err != nil {
-		logging.Logger.Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}
 
 	return nil

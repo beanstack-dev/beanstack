@@ -12,7 +12,7 @@ func UnaryRecoverInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp interface{}, err error) {
 		defer func() {
 			if r := recover(); r != nil {
-				logging.Logger.Errorf("panic recovered in %s: %v", info.FullMethod, r)
+				logging.FromContext(ctx).Errorf("panic recovered in %s: %v", info.FullMethod, r)
 				castErr, ok := r.(error)
 				if ok {
 					err = castErr

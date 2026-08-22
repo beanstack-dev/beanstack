@@ -33,17 +33,17 @@ func UseCommand() *cli.Command {
 	}
 }
 
-func useCmd(_ context.Context, _ *cli.Command) error {
+func useCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
-	logging.Logger.Debugf("setting current profile to %q", UseCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("setting current profile to %q", UseCommandOptions.Name)
 
 	err := configManager.SetCurrentProfile(UseCommandOptions.Name)
 	if err != nil {
 		return fmt.Errorf("setting current profile: %w", err)
 	}
 
-	logging.Logger.Debugf("current profile set to %q", UseCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("current profile set to %q", UseCommandOptions.Name)
 
 	return nil
 }

@@ -28,12 +28,12 @@ func main() {
 	err := args.Parse()
 	logging.Init(args.IsProduction())
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		logging.FromContext(ctx).Panicf("failed to initialize config: %s", err)
 	}
 
 	sdNotifier, err := sdnotify.New()
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
+		logging.FromContext(ctx).Panicf("failed to create systemd notifier: %v", err)
 	}
 
 	//goland:noinspection GoUnhandledErrorResult
@@ -41,18 +41,18 @@ func main() {
 
 	tcpListener, err := net.Listen("tcp", "0.0.0.0:0")
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	port := tcpListener.Addr().(*net.TCPAddr).Port
 
-	logging.Logger.Infof("starting terminal server at %s", tcpListener.Addr().String())
+	logging.FromContext(ctx).Infof("starting terminal server at %s", tcpListener.Addr().String())
 
 	notifyAgent(ctx, port)
 
 	err = sdNotifier.Notify(sdnotify.Ready)
 	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
+		logging.FromContext(ctx).Panicf("failed to notify systemd")
 	}
 
 	var terminalConn io.ReadWriteCloser
@@ -62,7 +62,7 @@ func main() {
 		terminalConn, err = net.DialUnix("unix", nil, &net.UnixAddr{Net: "unix", Name: args.GetTerminalSocketPath()})
 	}
 	if err != nil {
-		logging.Logger.Panicf("failed to create terminal listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create terminal listener: %s", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer terminalConn.Close()
@@ -83,7 +83,7 @@ loop:
 			notifyAgent(ctx, port)
 			err = sdNotifier.Notify(sdnotify.Ready)
 			if err != nil {
-				logging.Logger.Panicf("failed to notify systemd")
+				logging.FromContext(ctx).Panicf("failed to notify systemd")
 			}
 
 		case syscall.SIGTERM, syscall.SIGINT:
@@ -157,7 +157,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 func notifyAgent(ctx context.Context, port int) {
 	conn, err := grpc.NewClient(args.GetAgentTerminalApi(), grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		logging.Logger.Panicf("failed to create agent terminal client: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create agent terminal client: %s", err)
 	}
 
 	terminalServiceClient := terminal.NewTerminalServiceClient(conn)
@@ -167,12 +167,12 @@ func notifyAgent(ctx context.Context, port int) {
 		Port:       int32(port),
 	})
 	if err != nil {
-		logging.Logger.Panicf("failed to notify agent terminal server started: %s", err)
+		logging.FromContext(ctx).Panicf("failed to notify agent terminal server started: %s", err)
 	}
 
 	err = conn.Close()
 	if err != nil {
-		logging.Logger.Panicf("failed to close agent terminal client: %s", err)
+		logging.FromContext(ctx).Panicf("failed to close agent terminal client: %s", err)
 	}
 
 }

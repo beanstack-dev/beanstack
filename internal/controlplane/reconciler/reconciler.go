@@ -90,11 +90,11 @@ func (r *reconciler) SetMode(mode reconcilerMode) {
 
 func (r *reconciler) runPickupMissedReconciliationLoop(ctx context.Context) {
 	for {
-		logging.Logger.Info("picking up missed reconciliations...")
+		logging.FromContext(ctx).Info("picking up missed reconciliations...")
 
 		err := r.pickupMissedReconciliations(ctx)
 		if err != nil {
-			logging.Logger.Errorf("pickup missed reconciliations failed: %v", err)
+			logging.FromContext(ctx).Errorf("pickup missed reconciliations failed: %v", err)
 		}
 
 		select {
@@ -161,7 +161,7 @@ func (r *reconciler) CreateInstance(id uuid.UUID, startImmediately bool) {
 
 		if err != nil {
 			// TODO: proper error handling
-			logging.Logger.Errorf("creating instance %s failed: %v", id, err)
+			logging.FromContext(ctx).Errorf("creating instance %s failed: %v", id, err)
 		}
 	}()
 }
@@ -189,7 +189,7 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 
 		if err != nil {
 			// TODO: proper error handling
-			logging.Logger.Errorf("modifying instance %s failed: %v", id, err)
+			logging.FromContext(ctx).Errorf("modifying instance %s failed: %v", id, err)
 		}
 	}()
 }
@@ -199,15 +199,15 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 	if err != nil { // an error here means that we did not get the lock
 		// for now we just log and return, later we could queue a pending reconciliation for the instance
 		// for now it will just get picked up by the next reconciliation loop
-		logging.Logger.Infof("instance %s is already being reconciled, retrying later", id)
+		logging.FromContext(ctx).Infof("instance %s is already being reconciled, retrying later", id)
 		return nil
 	}
 	defer r.instanceLocks.Unlock(id)
 
-	logging.Logger.Infof("reconciling instance %s", id)
+	logging.FromContext(ctx).Infof("reconciling instance %s", id)
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
-		logging.Logger.Panicf("creating db context: %v", err)
+		logging.FromContext(ctx).Panicf("creating db context: %v", err)
 	}
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
@@ -420,15 +420,15 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	if err != nil { // an error here means that we did not get the lock
 		// for now we just log and return, later we could queue a pending reconciliation for the instance
 		// for now it will just get picked up by the next reconciliation loop
-		logging.Logger.Infof("instance %s is already being reconciled, retrying later", id)
+		logging.FromContext(ctx).Infof("instance %s is already being reconciled, retrying later", id)
 		return nil
 	}
 	defer r.instanceLocks.Unlock(id)
 
-	logging.Logger.Infof("reconciling instance %s", id)
+	logging.FromContext(ctx).Infof("reconciling instance %s", id)
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
-		logging.Logger.Panicf("creating db context: %v", err)
+		logging.FromContext(ctx).Panicf("creating db context: %v", err)
 	}
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))

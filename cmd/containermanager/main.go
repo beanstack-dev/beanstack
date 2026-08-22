@@ -45,29 +45,29 @@ func (a *ContainerManagerApp) Setup(ctx context.Context, dc *ioc.DependencyColle
 func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to start health server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
 	sdNotifier := ioc.GetDependency[*sdnotify.Notifier](dp)
 
 	err = manager.Init(config.C, sdNotifier)
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize container manager: %s", err)
+		logging.FromContext(ctx).Panicf("failed to initialize container manager: %s", err)
 	}
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = api.StartGrpc(ctx, listener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}
 
 	err = requestCurrentContainerStates(ctx)
 	if err != nil {
-		logging.Logger.Panicf("failed to request current container states: %s", err)
+		logging.FromContext(ctx).Panicf("failed to request current container states: %s", err)
 	}
 
 	return nil

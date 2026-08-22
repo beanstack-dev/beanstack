@@ -82,7 +82,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 			},
 		})
 		if err != nil {
-			logging.Logger.Panicf("failed to create tls config: %v", err)
+			logging.FromContext(ctx).Panicf("failed to create tls config: %v", err)
 		}
 
 		return provider
@@ -109,7 +109,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 		retry.Delay(time.Second*5),
 		retry.DelayType(retry.FixedDelay),
 		retry.OnRetry(func(n uint, err error) {
-			logging.Logger.Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
+			logging.FromContext(ctx).Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
 		}),
 	)
 	if err != nil {
@@ -122,67 +122,67 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.Monitoring.HealthSocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to start health server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
 	mgmtListener, err := network.ListenerForUrl(config.C.Server.ManagementApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = management.StartGrpc(ctx, dp, mgmtListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}
 
 	metadataListener, err := network.ListenerForUrl(config.C.Server.MetadataApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = metadata.StartGrpc(ctx, dp, metadataListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start metadata grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start metadata grpc server: %s", err)
 	}
 
 	terminalListener, err := network.ListenerForUrl(config.C.Server.TerminalApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = terminal.StartGrpc(ctx, dp, terminalListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start terminal grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start terminal grpc server: %s", err)
 	}
 
 	qemuListener, err := network.ListenerForUrl(config.C.Server.QemuApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = qemu.StartGrpc(ctx, dp, qemuListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start qemu grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start qemu grpc server: %s", err)
 	}
 
 	containerListener, err := network.ListenerForUrl(config.C.Server.ContainerApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = container.StartGrpc(ctx, dp, containerListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start container grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start container grpc server: %s", err)
 	}
 
 	microVmListener, err := network.ListenerForUrl(config.C.Server.MicroVmApi)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = microvm.StartGrpc(ctx, dp, microVmListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start micro vm grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start micro vm grpc server: %s", err)
 	}
 
 	if config.C.Monitoring.Metrics != "" {

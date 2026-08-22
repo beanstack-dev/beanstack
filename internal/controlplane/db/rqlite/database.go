@@ -39,7 +39,7 @@ type migrationScript struct {
 }
 
 func (d *database) Migrate(ctx context.Context) error {
-	logging.Logger.Infof("applying migrations...")
+	logging.FromContext(ctx).Infof("applying migrations...")
 
 	var n = 0
 	createMigrationsTableSql := `
@@ -120,7 +120,7 @@ func (d *database) Migrate(ctx context.Context) error {
 		n++
 	}
 
-	logging.Logger.Infof("applied %d migrations", n)
+	logging.FromContext(ctx).Infof("applied %d migrations", n)
 	return nil
 }
 

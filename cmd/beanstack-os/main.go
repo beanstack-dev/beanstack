@@ -40,14 +40,14 @@ func main() {
 	err := app.Run(ctx, os.Args)
 
 	if err != nil {
-		logging.Logger.Error(err)
+		logging.FromContext(ctx).Error(err)
 	}
 
 	var usageError cliError.UsageError
 	if errors.As(err, &usageError) {
 		err := urfave.ShowSubcommandHelp(usageError.Command())
 		if err != nil {
-			logging.Logger.Panic(fmt.Errorf("failed to show subcommand help: %w", err))
+			logging.FromContext(ctx).Panic(fmt.Errorf("failed to show subcommand help: %w", err))
 		}
 	}
 

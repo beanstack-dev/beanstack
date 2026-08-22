@@ -103,8 +103,8 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	return &networkmanager.RemoveAdapterResponse{}, nil
 }
 
-func (n *NetworkServiceServer) configureNetwork(_ context.Context, vlanId int) error {
-	logging.Logger.Infof("configuring vlan %d", vlanId)
+func (n *NetworkServiceServer) configureNetwork(ctx context.Context, vlanId int) error {
+	logging.FromContext(ctx).Infof("configuring vlan %d", vlanId)
 	vlan, err := n.configureVlan(vlanId)
 	if err != nil {
 		return err

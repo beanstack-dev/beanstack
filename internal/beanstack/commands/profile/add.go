@@ -53,16 +53,16 @@ func AddCommand() *cli.Command {
 	}
 }
 
-func addCmd(_ context.Context, _ *cli.Command) error {
+func addCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
-	logging.Logger.Debugf("adding profile %q", AddCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("adding profile %q", AddCommandOptions.Name)
 
 	err := configManager.AddProfile(AddCommandOptions.Name, config.NewProfile(AddCommandOptions.Endpoint), AddCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("adding profile: %w", err)
 	}
 
-	logging.Logger.Debugf("added profile %q", AddCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("added profile %q", AddCommandOptions.Name)
 	return nil
 }

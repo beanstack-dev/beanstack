@@ -44,24 +44,24 @@ func (a *QemuManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection
 func (a *QemuManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to start health server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
 	manager.Init(config.C, &eventHandler{})
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = api.StartGrpc(ctx, listener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}
 
 	err = requestCurrentInstanceStates(ctx)
 	if err != nil {
-		logging.Logger.Panicf("failed to request current instance states: %s", err)
+		logging.FromContext(ctx).Panicf("failed to request current instance states: %s", err)
 	}
 
 	return nil

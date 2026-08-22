@@ -61,19 +61,19 @@ var defaultDiscoverPaths = []string{
 	"/etc/beanstack",
 }
 
-func discoverCmd(_ context.Context, _ *cli.Command) error {
+func discoverCmd(ctx context.Context, _ *cli.Command) error {
 	configFilePath := ""
 
 	discoverPaths := defaultDiscoverPaths
 	if DiscoverCommandOptions.Path != "" {
-		logging.Logger.Debugf("using custom path for beanstack installation discovery: %q", DiscoverCommandOptions.Path)
+		logging.FromContext(ctx).Debugf("using custom path for beanstack installation discovery: %q", DiscoverCommandOptions.Path)
 		discoverPaths = []string{
 			DiscoverCommandOptions.Path,
 		}
 	}
 
 	for _, discoverPath := range discoverPaths {
-		logging.Logger.Debugf("discovering beanstack installation at %q", discoverPath)
+		logging.FromContext(ctx).Debugf("discovering beanstack installation at %q", discoverPath)
 		filePath := discoverPath
 		if !strings.HasSuffix(filePath, ".yaml") {
 			filePath = path.Join(filePath, "controlplane.yaml")
@@ -81,7 +81,7 @@ func discoverCmd(_ context.Context, _ *cli.Command) error {
 
 		stat, err := os.Stat(filePath)
 		if err == nil && !stat.IsDir() {
-			logging.Logger.Debugf("beanstack installation found at %q", filePath)
+			logging.FromContext(ctx).Debugf("beanstack installation found at %q", filePath)
 			configFilePath = filePath
 			break
 		}

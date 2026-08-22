@@ -61,7 +61,7 @@ func (m *manager) startReconciliation(request ReconcileMicroVmRequest) {
 
 		err := m.runReconciliation(ctx, request)
 		if err != nil {
-			logging.Logger.Errorf("reonciliation failed: %v", err)
+			logging.FromContext(ctx).Errorf("reonciliation failed: %v", err)
 		}
 
 		// check if there is another reconciliation queued for the same instance and run it
@@ -85,8 +85,8 @@ func (m *manager) startReconciliation(request ReconcileMicroVmRequest) {
 	}()
 }
 
-func (m *manager) runReconciliation(_ context.Context, request ReconcileMicroVmRequest) error {
-	logging.Logger.Infof("Reconciling microvm: %v", request.Id)
+func (m *manager) runReconciliation(ctx context.Context, request ReconcileMicroVmRequest) error {
+	logging.FromContext(ctx).Infof("Reconciling microvm: %v", request.Id)
 
 	// check if microvm exists
 	// TODO: implement microvm existence check

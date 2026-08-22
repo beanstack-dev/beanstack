@@ -45,18 +45,18 @@ func (a *NetworkManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollect
 func (a *NetworkManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to start health server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
 	bpf.Init()
 
 	metadataInterface, err := netlink.LinkByName(config.C.MetadataInterface)
 	if err != nil {
-		logging.Logger.Panicf("failed to get metadata interface %q: %v", config.C.MetadataInterface, err)
+		logging.FromContext(ctx).Panicf("failed to get metadata interface %q: %v", config.C.MetadataInterface, err)
 	}
 
 	if _, ok := metadataInterface.(*netlink.Netkit); !ok {
-		logging.Logger.Panicf("metadata interface must be netkit")
+		logging.FromContext(ctx).Panicf("metadata interface must be netkit")
 	}
 
 	err = bpf.Instance.Configure(bpf.Options{
@@ -67,17 +67,17 @@ func (a *NetworkManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvide
 		DestinationAddressBase: config.C.MetadataDestinationAddressBase,
 	})
 	if err != nil {
-		logging.Logger.Panicf("failed to configure metadata interface in ebpf map: %v", err)
+		logging.FromContext(ctx).Panicf("failed to configure metadata interface in ebpf map: %v", err)
 	}
 
 	listener, err := network.ListenerForUrl(config.C.SocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to create listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
 	err = api.StartGrpc(ctx, listener, config.C)
 	if err != nil {
-		logging.Logger.Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}
 
 	return nil

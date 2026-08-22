@@ -52,10 +52,10 @@ func CurrentCommand() *cli.Command {
 	}
 }
 
-func currentCmd(_ context.Context, _ *cli.Command) error {
+func currentCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
-	logging.Logger.Debugf("getting current profile")
+	logging.FromContext(ctx).Debugf("getting current profile")
 
 	name, profile := configManager.GetCurrentProfile()
 	currentPfrofile := CurrentProfileOutput{

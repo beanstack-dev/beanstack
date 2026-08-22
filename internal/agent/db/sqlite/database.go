@@ -39,14 +39,14 @@ func (d database) Migrate(ctx context.Context) error {
 		Root:       "migrations",
 	}
 
-	logging.Logger.Infof("applying migrations...")
+	logging.FromContext(ctx).Infof("applying migrations...")
 
 	n, err := migrate.ExecContext(ctx, d.db, "sqlite3", migrationSource, migrate.Up)
 	if err != nil {
 		return fmt.Errorf("failed to apply migrations: %v", err)
 	}
 
-	logging.Logger.Infof("applied %d migrations", n)
+	logging.FromContext(ctx).Infof("applied %d migrations", n)
 	return nil
 }
 

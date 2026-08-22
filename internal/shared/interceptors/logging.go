@@ -9,10 +9,10 @@ import (
 
 func UnaryLoggingInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp interface{}, err error) {
-		logging.Logger.Debugf("GRPC CALL %s: %+v", info.FullMethod, req)
+		logging.FromContext(ctx).Debugf("GRPC CALL %s: %+v", info.FullMethod, req)
 		resp, err = handler(ctx, req)
 		if err != nil {
-			logging.Logger.Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
+			logging.FromContext(ctx).Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
 		}
 		return resp, err
 	}

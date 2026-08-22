@@ -192,13 +192,13 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 			event, err := events.Recv()
 			if err != nil {
 				if !errors.Is(err, io.EOF) {
-					logging.Logger.Errorf("error receiving event: %s", err)
+					logging.FromContext(ctx).Errorf("error receiving event: %s", err)
 				}
 
 				return
 			}
 
-			logging.Logger.Debugf("received event: %+v", event.Event)
+			logging.FromContext(ctx).Debugf("received event: %+v", event.Event)
 
 			eventFanout.Publish(event.Event)
 		}

@@ -39,7 +39,7 @@ func (a *MetadataApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) e
 func (a *MetadataApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to start health server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
 	api.StartMetadataServer(config.C.MetadataBaseAddress)

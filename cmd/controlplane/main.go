@@ -88,7 +88,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 			},
 		})
 		if err != nil {
-			logging.Logger.Panicf("failed to create tls config: %v", err)
+			logging.FromContext(ctx).Panicf("failed to create tls config: %v", err)
 		}
 
 		return provider
@@ -109,7 +109,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 
 	peer, err := hub.NewPeer(ctx, config.C.Nats.Address)
 	if err != nil {
-		logging.Logger.Panicf("failed to connect to nats: %s", err)
+		logging.FromContext(ctx).Panicf("failed to connect to nats: %s", err)
 	}
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) *hub.Peer {
 		return peer
@@ -128,7 +128,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		peer := ioc.GetDependency[*hub.Peer](dp)
 
 		if isLeader {
-			logging.Logger.Info("elected as leader")
+			logging.FromContext(ctx).Info("elected as leader")
 
 			err := retry.Do(
 				func() error {
@@ -138,23 +138,23 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 				retry.Delay(time.Second*5),
 				retry.DelayType(retry.FixedDelay),
 				retry.OnRetry(func(n uint, err error) {
-					logging.Logger.Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
+					logging.FromContext(ctx).Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
 				}),
 			)
 			if err != nil {
-				logging.Logger.Panicf("giving up migrating database: %s", err)
+				logging.FromContext(ctx).Panicf("giving up migrating database: %s", err)
 			}
 
 			err = nodeConnector.Start(ctx)
 			if err != nil {
-				logging.Logger.Fatalf("failed to start agent connector: %s", err)
+				logging.FromContext(ctx).Fatalf("failed to start agent connector: %s", err)
 			}
 
 			eventHandler.Start()
 
 			err = peer.ConnectLeader(ctx, leaderService)
 			if err != nil {
-				logging.Logger.Fatalf("failed to connect to leader: %s", err)
+				logging.FromContext(ctx).Fatalf("failed to connect to leader: %s", err)
 			}
 
 			r.SetMode(reconciler.ModeLeader)
@@ -163,12 +163,12 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 
 			err := peer.DisconnectLeader(ctx)
 			if err != nil {
-				logging.Logger.Fatalf("failed to disconnect from leader: %s", err)
+				logging.FromContext(ctx).Fatalf("failed to disconnect from leader: %s", err)
 			}
 
 			err = nodeConnector.Stop(ctx)
 			if err != nil {
-				logging.Logger.Fatalf("failed to stop agent connector: %s", err)
+				logging.FromContext(ctx).Fatalf("failed to stop agent connector: %s", err)
 			}
 
 			eventHandler.Stop()
@@ -177,32 +177,32 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 
 	northboundListener, err := network.ListenerForUrl(config.C.Server.Northbound)
 	if err != nil {
-		logging.Logger.Panicf("failed to create northbound listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create northbound listener: %s", err)
 	}
 
 	err = northbound.StartGrpc(ctx, dp, northboundListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start northbound grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start northbound grpc server: %s", err)
 	}
 
 	southboundListener, err := network.ListenerForUrl(config.C.Server.Southbound)
 	if err != nil {
-		logging.Logger.Panicf("failed to create southbound listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create southbound listener: %s", err)
 	}
 
 	err = southbound.StartGrpc(ctx, dp, southboundListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start southbound grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start southbound grpc server: %s", err)
 	}
 
 	clusterListener, err := network.ListenerForUrl(config.C.Server.Cluster)
 	if err != nil {
-		logging.Logger.Panicf("failed to create cluster listener: %s", err)
+		logging.FromContext(ctx).Panicf("failed to create cluster listener: %s", err)
 	}
 
 	err = cluster.StartGrpc(ctx, dp, clusterListener)
 	if err != nil {
-		logging.Logger.Panicf("failed to start cluster grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start cluster grpc server: %s", err)
 	}
 
 	if config.C.Metrics.Address != "" {

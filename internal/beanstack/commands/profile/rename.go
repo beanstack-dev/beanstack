@@ -42,10 +42,10 @@ func RenameCommand() *cli.Command {
 	}
 }
 
-func renameCmd(_ context.Context, _ *cli.Command) error {
+func renameCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
-	logging.Logger.Debugf("renaming profile %q to %q", RenameCommandOptions.OldName, RenameCommandOptions.NewName)
+	logging.FromContext(ctx).Debugf("renaming profile %q to %q", RenameCommandOptions.OldName, RenameCommandOptions.NewName)
 
 	err := configManager.Rename(RenameCommandOptions.OldName, RenameCommandOptions.NewName)
 	if err != nil {

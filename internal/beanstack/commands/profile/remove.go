@@ -33,17 +33,17 @@ func RemoveCommand() *cli.Command {
 	}
 }
 
-func removeCmd(_ context.Context, _ *cli.Command) error {
+func removeCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
-	logging.Logger.Debugf("removing profile %q", RemoveCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("removing profile %q", RemoveCommandOptions.Name)
 
 	err := configManager.RemoveProfile(RemoveCommandOptions.Name)
 	if err != nil {
 		return fmt.Errorf("removing profile: %w", err)
 	}
 
-	logging.Logger.Debugf("removed profile %q", RemoveCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("removed profile %q", RemoveCommandOptions.Name)
 
 	return nil
 }

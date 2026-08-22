@@ -39,15 +39,15 @@ func Exec(app App) {
 	// init application
 	err := app.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize application: %v", err)
+		logging.FromContext(ctx).Panicf("failed to initialize application: %v", err)
 	}
 
-	logging.Logger.Infof("starting %s", app.Name())
+	logging.FromContext(ctx).Infof("starting %s", app.Name())
 
 	// create systemd notifier
 	sdNotifier, err := sdnotify.New()
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
+		logging.FromContext(ctx).Panicf("failed to create systemd notifier: %v", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer sdNotifier.Close()
@@ -58,7 +58,7 @@ func Exec(app App) {
 
 	err = app.Setup(ctx, dc)
 	if err != nil {
-		logging.Logger.Panicf("failed to setup application services: %v", err)
+		logging.FromContext(ctx).Panicf("failed to setup application services: %v", err)
 	}
 
 	dp := dc.BuildProvider()
@@ -66,19 +66,19 @@ func Exec(app App) {
 	// host background services
 	err = app.Serve(ctx, dp)
 	if err != nil {
-		logging.Logger.Panicf("failed to serve application services: %v", err)
+		logging.FromContext(ctx).Panicf("failed to serve application services: %v", err)
 	}
 
 	// run application
-	logging.Logger.Info("ready")
+	logging.FromContext(ctx).Info("ready")
 	err = sdNotifier.Notify(sdnotify.Ready)
 	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
+		logging.FromContext(ctx).Panicf("failed to notify systemd")
 	}
 
 	err = app.Run(ctx, cancel, dp)
 	if err != nil {
-		logging.Logger.Panicf("failed to run application: %v", err)
+		logging.FromContext(ctx).Panicf("failed to run application: %v", err)
 	}
 }
 

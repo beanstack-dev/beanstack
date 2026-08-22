@@ -44,7 +44,7 @@ func EditCommand() *cli.Command {
 	}
 }
 
-func editCmd(_ context.Context, _ *cli.Command) error {
+func editCmd(ctx context.Context, _ *cli.Command) error {
 	configManager := config.NewManager()
 
 	profile, ok := configManager.GetProfile(EditCommandOptions.Name)
@@ -53,7 +53,7 @@ func editCmd(_ context.Context, _ *cli.Command) error {
 	}
 
 	if EditCommandOptions.Endpoint != "" {
-		logging.Logger.Debugf("updating endpoint for profile %q to %q", EditCommandOptions.Name, EditCommandOptions.Endpoint)
+		logging.FromContext(ctx).Debugf("updating endpoint for profile %q to %q", EditCommandOptions.Name, EditCommandOptions.Endpoint)
 		profile.Endpoint = EditCommandOptions.Endpoint
 	}
 
@@ -62,7 +62,7 @@ func editCmd(_ context.Context, _ *cli.Command) error {
 		return fmt.Errorf("updating profile: %w", err)
 	}
 
-	logging.Logger.Debugf("updated profile %q", EditCommandOptions.Name)
+	logging.FromContext(ctx).Debugf("updated profile %q", EditCommandOptions.Name)
 
 	return nil
 }

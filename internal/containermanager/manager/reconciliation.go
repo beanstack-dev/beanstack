@@ -64,7 +64,7 @@ func (m *manager) startReconciliation(request ReconcileContainerRequest) {
 
 		err := m.runReconciliation(ctx, request)
 		if err != nil {
-			logging.Logger.Errorf("reonciliation failed: %v", err)
+			logging.FromContext(ctx).Errorf("reonciliation failed: %v", err)
 		}
 
 		// check if there is another reconciliation queued for the same instance and run it
@@ -88,8 +88,8 @@ func (m *manager) startReconciliation(request ReconcileContainerRequest) {
 	}()
 }
 
-func (m *manager) runReconciliation(_ context.Context, request ReconcileContainerRequest) error {
-	logging.Logger.Infof("Reconciling container: %v", request.Id)
+func (m *manager) runReconciliation(ctx context.Context, request ReconcileContainerRequest) error {
+	logging.FromContext(ctx).Infof("Reconciling container: %v", request.Id)
 
 	// check if container exists
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
@@ -98,7 +98,7 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 	_, err := ociRuntime.State(containerId)
 	exists := err == nil // we assume it does not exist if our call to state fails
 
-	logging.Logger.Infof("Container exists: %v", exists)
+	logging.FromContext(ctx).Infof("Container exists: %v", exists)
 
 	if !exists {
 		/*logging.Logger.Infof("Container does not exist, creating it: %v", request.Id)
@@ -179,7 +179,7 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 		*/
 	}
 
-	logging.Logger.Infof("Reconciling: %v", request.Id)
+	logging.FromContext(ctx).Infof("Reconciling: %v", request.Id)
 	switch request.State {
 	case types.ContainerStateRunning:
 		err := m.ensureContainerRunning(ociRuntime, request)
@@ -203,7 +203,7 @@ func (m *manager) runReconciliation(_ context.Context, request ReconcileContaine
 		return fmt.Errorf("unsupported state: %s", request.State)
 	}
 
-	logging.Logger.Infof("Reconciled: %v", request.Id)
+	logging.FromContext(ctx).Infof("Reconciled: %v", request.Id)
 	return nil
 }
 

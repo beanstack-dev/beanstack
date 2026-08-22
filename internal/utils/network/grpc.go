@@ -11,15 +11,15 @@ import (
 func GrpcServe(ctx context.Context, server *grpc.Server, name string, listener net.Listener) {
 	go func() {
 		<-ctx.Done()
-		logging.Logger.Infof("stopping %s server", name)
+		logging.FromContext(ctx).Infof("stopping %s server", name)
 		server.GracefulStop()
 	}()
 
 	go func() {
-		logging.Logger.Infof("%s server started on %s://%s", name, listener.Addr().Network(), listener.Addr().String())
+		logging.FromContext(ctx).Infof("%s server started on %s://%s", name, listener.Addr().Network(), listener.Addr().String())
 		err := server.Serve(listener)
 		if err != nil {
-			logging.Logger.Panicf("management server failed: %s", err)
+			logging.FromContext(ctx).Panicf("management server failed: %s", err)
 		}
 	}()
 }

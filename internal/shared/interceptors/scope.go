@@ -45,15 +45,15 @@ func StreamScopeInterceptor(dp *ioc.DependencyProvider) grpc.StreamServerInterce
 	}
 }
 
-func GetScope(context context.Context) *ioc.DependencyProvider {
-	providerRaw := context.Value(scopeKey)
+func GetScope(ctx context.Context) *ioc.DependencyProvider {
+	providerRaw := ctx.Value(scopeKey)
 	if providerRaw == nil {
-		logging.Logger.Panic("scope not found")
+		logging.FromContext(ctx).Panic("scope not found")
 	}
 
 	provider, ok := providerRaw.(*ioc.DependencyProvider)
 	if !ok {
-		logging.Logger.Panic("invalid scope type")
+		logging.FromContext(ctx).Panic("invalid scope type")
 	}
 
 	return provider
