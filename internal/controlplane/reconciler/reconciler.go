@@ -407,6 +407,8 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
+	instance.SetReservationStatus("dispatched")
+
 	err = r.updateReconciliationState(ctx, instance)
 	if err != nil {
 		return fmt.Errorf("updating instance reconciliation state: %w", err)
@@ -547,6 +549,7 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 	}
 
 	dbContext.InstanceReconciliationStates().Upsert(instanceReconciliationState)
+	dbContext.Instances().Update(instance)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
