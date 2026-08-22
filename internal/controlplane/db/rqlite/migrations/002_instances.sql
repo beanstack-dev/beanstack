@@ -13,6 +13,7 @@ create table instances(
 
     node_id text not null,
     reservation_status text not null,
+    reservation_error text null,
 
     image_id text null,
 

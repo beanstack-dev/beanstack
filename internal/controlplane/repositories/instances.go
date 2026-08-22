@@ -25,6 +25,7 @@ const (
 	InstanceReservationStatusChange InstanceChange = iota
 	InstanceDesiredStateChange      InstanceChange = iota
 	InstanceCurrentStateChange      InstanceChange = iota
+	InstanceReservationErrorChange  InstanceChange = iota
 )
 
 type InstanceDetails interface {
@@ -126,6 +127,7 @@ type Instance struct {
 
 	nodeId            uuid.UUID
 	reservationStatus string
+	reservationError  *string
 
 	imageId *uuid.UUID
 
@@ -200,6 +202,7 @@ func NewInstanceFromDb(
 	currentState InstanceState,
 	nodeId uuid.UUID,
 	reservationStatus string,
+	reservationError *string,
 	imageId *uuid.UUID,
 	nodePool string,
 	arch string,
@@ -233,6 +236,7 @@ func NewInstanceFromDb(
 		currentState:      currentState,
 		nodeId:            nodeId,
 		reservationStatus: reservationStatus,
+		reservationError:  reservationError,
 		imageId:           imageId,
 		nodePool:          nodePool,
 		arch:              arch,
@@ -293,6 +297,15 @@ func (i *Instance) SetReservationStatus(reservationStatus string) {
 	i.TrackChange(InstanceReservationStatusChange)
 }
 
+func (i *Instance) GetReservationError() *string {
+	return i.reservationError
+}
+
+func (i *Instance) SetReservationError(reservationError *string) {
+	i.reservationError = reservationError
+	i.TrackChange(InstanceReservationErrorChange)
+}
+
 func (i *Instance) GetImageId() *uuid.UUID {
 	return i.imageId
 }
@@ -338,9 +351,10 @@ func (i *Instance) GetDetails() InstanceDetails {
 }
 
 type InstanceFilter struct {
-	id     *uuid.UUID
-	name   *string
-	nodeId *uuid.UUID
+	id                *uuid.UUID
+	name              *string
+	nodeId            *uuid.UUID
+	reservationStatus *string
 }
 
 func NewInstanceFilter() *InstanceFilter {
@@ -392,6 +406,20 @@ func (f *InstanceFilter) HasNodeId() bool {
 
 func (f *InstanceFilter) GetNodeId() uuid.UUID {
 	return pointer.DerefOrZero(f.nodeId)
+}
+
+func (f *InstanceFilter) WithReservationStatus(reservationStatus string) *InstanceFilter {
+	result := f.Clone()
+	result.reservationStatus = &reservationStatus
+	return result
+}
+
+func (f *InstanceFilter) HasReservationStatus() bool {
+	return f.reservationStatus != nil
+}
+
+func (f *InstanceFilter) GetReservationStatus() string {
+	return pointer.DerefOrZero(f.reservationStatus)
 }
 
 var ErrInstanceNotFound = errors.New("instance not found")

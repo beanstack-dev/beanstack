@@ -28,6 +28,7 @@ type instance struct {
 
 	nodeId            string
 	reservationStatus string
+	reservationError  *string
 
 	imageId *string
 
@@ -65,6 +66,7 @@ func scanInstance(values []any) (*instance, error) {
 
 	nodeId := values[idx.Next()].(string)
 	reservationStatus := values[idx.Next()].(string)
+	reservationError := scanNullable[string](values[idx.Next()])
 
 	imageId := scanNullable[string](values[idx.Next()])
 
@@ -105,6 +107,7 @@ func scanInstance(values []any) (*instance, error) {
 		imageId:           imageId,
 		nodeId:            nodeId,
 		reservationStatus: reservationStatus,
+		reservationError:  reservationError,
 		nodePool:          nodePool,
 		arch:              arch,
 		schedulingGroup:   schedulingGroup,
@@ -143,6 +146,7 @@ func mapInstance(i *repositories.Instance) *instance {
 		currentState:      string(i.GetCurrentState()),
 		nodeId:            i.GetNodeId().String(),
 		reservationStatus: i.GetReservationStatus(),
+		reservationError:  i.GetReservationError(),
 		imageId:           imageId,
 		nodePool:          i.GetNodePool(),
 		arch:              i.GetArch(),
@@ -208,6 +212,7 @@ func (i *instance) Map() *repositories.Instance {
 		repositories.InstanceState(i.currentState),
 		uuid.MustParse(i.nodeId),
 		i.reservationStatus,
+		i.reservationError,
 		imageId,
 		i.nodePool,
 		i.arch,
@@ -246,6 +251,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"current_state",
 		"node_id",
 		"reservation_status",
+		"reservation_error",
 		"image_id",
 		"node_pool",
 		"arch",
@@ -268,6 +274,10 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 
 	if filter.HasName() {
 		s.Where(s.Equal("name", filter.GetName()))
+	}
+
+	if filter.HasReservationStatus() {
+		s.Where(s.Equal("reservation_status", filter.GetReservationStatus()))
 	}
 
 	return s
@@ -380,6 +390,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"current_state",
 		"node_id",
 		"reservation_status",
+		"reservation_error",
 		"image_id",
 		"node_pool",
 		"arch",
@@ -400,6 +411,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.currentState,
 		mapped.nodeId,
 		mapped.reservationStatus,
+		mapped.reservationError,
 		mapped.imageId,
 		mapped.nodePool,
 		mapped.arch,
@@ -446,6 +458,9 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 
 		case repositories.InstanceCurrentStateChange:
 			s.SetMore(s.Assign("current_state", mapped.currentState))
+
+		case repositories.InstanceReservationErrorChange:
+			s.SetMore(s.Assign("reservation_error", mapped.reservationError))
 
 		default:
 			return nil, fmt.Errorf("unsupported change: %v", field)

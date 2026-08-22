@@ -144,7 +144,67 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}()
 	}
 
+	dispatched, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus("dispatched"))
+	if err != nil {
+		return fmt.Errorf("listing dispatched instances: %w", err)
+	}
+
+	for _, instance := range dispatched {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		if err := r.pollInstancePlacement(ctx, instance); err != nil {
+			logging.FromContext(ctx).Errorf("polling placement status for instance %s failed: %v", instance.GetId(), err)
+		}
+	}
+
 	return nil
+}
+
+func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *repositories.Instance) error {
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
+	if err != nil {
+		return fmt.Errorf("getting node: %w", err)
+	}
+
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	vmClient := agent.NewVmServiceClient(conn)
+	resp, err := vmClient.GetVm(ctx, &agent.GetVmRequest{
+		VmId: instance.GetId().String(),
+	})
+	if err != nil {
+		return fmt.Errorf("calling agent to get vm: %w", err)
+	}
+
+	switch resp.GetPlacementStatus() {
+	case agent.VmPlacementStatus_Placed:
+		instance.SetReservationStatus("placed")
+
+	case agent.VmPlacementStatus_Failed:
+		instance.SetReservationStatus("failed")
+		instance.SetReservationError(resp.PlacementError)
+
+	default:
+		return nil
+	}
+
+	dbContext.Instances().Update(instance)
+	return dbContext.SaveChanges(ctx)
 }
 
 func (r *reconciler) CreateInstance(id uuid.UUID) {
