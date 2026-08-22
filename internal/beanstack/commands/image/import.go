@@ -2,10 +2,13 @@ package image
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
+	"beanstack/internal/utils/output"
 	"beanstack/internal/utils/pointer"
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
 	"io"
@@ -16,6 +19,7 @@ import (
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
+	"gopkg.in/yaml.v3"
 )
 
 var ImportCommandOptions struct {
@@ -150,7 +154,7 @@ func (noopProgressReporter) Set64(int64) error { return nil }
 func (noopProgressReporter) Finish() error     { return nil }
 
 func newProgressReporter(label string, max int64) progressReporter {
-	if ImportCommandOptions.Quiet {
+	if ImportCommandOptions.Quiet || commands.GlobalFlags.OutputFormat != "plain" {
 		return noopProgressReporter{}
 	}
 
@@ -159,6 +163,31 @@ func newProgressReporter(label string, max int64) progressReporter {
 	}
 
 	return progressbar.New64(max)
+}
+
+type ImportCommandOutput struct {
+	Sha256 string `json:"sha256" yaml:"sha256"`
+}
+
+func (i ImportCommandOutput) FormatPlain(writer io.Writer) error {
+	_, err := fmt.Fprintf(writer, "completed import with hash %q\n", i.Sha256)
+	return err
+}
+
+func (i ImportCommandOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(i)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (i ImportCommandOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(i)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
 }
 
 func isUrl(source string) bool {
@@ -198,7 +227,9 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 		return fmt.Errorf("calling northbound import image endpoint: %w", err)
 	}
 
-	fmt.Printf("importing from %s\n", ImportCommandOptions.Source)
+	if commands.GlobalFlags.OutputFormat == "plain" {
+		fmt.Printf("importing from %s\n", ImportCommandOptions.Source)
+	}
 
 	bar := newProgressReporter("importing", -1)
 
@@ -228,7 +259,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 
 	_ = bar.Finish()
 
-	fmt.Printf("completed import with hash %q\n", sha256)
+	output.WriteOutput(ImportCommandOutput{Sha256: sha256}, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }
@@ -359,7 +390,7 @@ loop:
 
 	_ = bar.Finish()
 
-	fmt.Printf("completed import with hash %q\n", sha256)
+	output.WriteOutput(ImportCommandOutput{Sha256: sha256}, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }
