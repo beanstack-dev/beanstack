@@ -188,10 +188,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	switch d := req.GetDetails().(type) {
 	case *northbound.CreateInstanceRequest_VmDetails:
 		details = repositories.NewVmDetails(
-			d.VmDetails.GetCloudInit().Meta,
-			d.VmDetails.GetCloudInit().Vendor,
-			d.VmDetails.GetCloudInit().User,
-			d.VmDetails.GetCloudInit().Network,
+			d.VmDetails.GetCloudInit().GetMeta(),
+			d.VmDetails.GetCloudInit().GetVendor(),
+			d.VmDetails.GetCloudInit().GetUser(),
+			d.VmDetails.GetCloudInit().GetNetwork(),
 		)
 
 	case *northbound.CreateInstanceRequest_MicroVmDetails:

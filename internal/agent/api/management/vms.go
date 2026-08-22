@@ -77,10 +77,10 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 		req.GetReadonlyDisk(),
 		req.GetImage(),
 		networkAdapterIds,
-		req.GetCloudInit().Meta,
-		req.GetCloudInit().Vendor,
-		req.GetCloudInit().User,
-		req.GetCloudInit().Network,
+		req.GetCloudInit().GetMeta(),
+		req.GetCloudInit().GetVendor(),
+		req.GetCloudInit().GetUser(),
+		req.GetCloudInit().GetNetwork(),
 		types.VmStateRunning,
 	)
 
