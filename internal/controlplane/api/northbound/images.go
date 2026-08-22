@@ -791,9 +791,19 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 		return nil, err
 	}
 
-	err = os.Remove(s.makeStoragePath(image.GetSha256()))
+	// images are content-addressed by sha256 and can be deduplicated across
+	// multiple names/records, so only remove the on-disk file once no other
+	// image row still references it
+	stillReferenced, err := dbContext.Images().Any(ctx, repositories.NewImageFilter().WithSha256(image.GetSha256()))
 	if err != nil {
-		return nil, err
+		return nil, fmt.Errorf("checking for other images sharing this file: %w", err)
+	}
+
+	if !stillReferenced {
+		err = os.Remove(s.makeStoragePath(image.GetSha256()))
+		if err != nil && !os.IsNotExist(err) {
+			return nil, err
+		}
 	}
 
 	return &northbound.DeleteImageResponse{}, nil

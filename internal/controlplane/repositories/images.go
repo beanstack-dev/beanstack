@@ -137,6 +137,7 @@ func (i *Image) GetSize() uint64 {
 type ImageFilter struct {
 	id         *uuid.UUID
 	identifier *string
+	sha256     *string
 }
 
 func NewImageFilter() *ImageFilter {
@@ -174,6 +175,20 @@ func (f *ImageFilter) HasIdentifier() bool {
 
 func (f *ImageFilter) GetIdentifier() string {
 	return pointer.DerefOrZero(f.identifier)
+}
+
+func (f *ImageFilter) WithSha256(sha256 string) *ImageFilter {
+	result := f.Clone()
+	result.sha256 = &sha256
+	return result
+}
+
+func (f *ImageFilter) HasSha256() bool {
+	return f.sha256 != nil
+}
+
+func (f *ImageFilter) GetSha256() string {
+	return pointer.DerefOrZero(f.sha256)
 }
 
 var ErrImageNotFound = errors.New("image not found")
