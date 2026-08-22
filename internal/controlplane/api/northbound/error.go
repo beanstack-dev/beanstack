@@ -56,6 +56,9 @@ func mapErr(err error) error {
 		if strings.Contains(saveChangesError.Msg, "UNIQUE constraint failed") {
 			return status.Errorf(codes.AlreadyExists, "unique constraint violation: %s", err.Error())
 		}
+		if strings.Contains(saveChangesError.Msg, "optimistic lock failed") {
+			return status.Errorf(codes.Aborted, "%s", saveChangesError.Msg)
+		}
 		return status.Errorf(codes.Internal, "saving changes: %s", err.Error())
 
 	default:
