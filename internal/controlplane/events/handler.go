@@ -33,6 +33,8 @@ func NewHandler(dp *ioc.DependencyProvider) Handler {
 	mediatr.RegisterHandler(m, handleInstanceStarted)
 	mediatr.RegisterHandler(m, handleInstanceStopped)
 	mediatr.RegisterHandler(m, handleInstanceDeleted)
+	mediatr.RegisterHandler(m, handleInstancePlaced)
+	mediatr.RegisterHandler(m, handleInstancePlacementFailed)
 
 	return &handler{
 		dp:       dp,
@@ -136,6 +138,15 @@ func mapEvent(e *types.Event) any {
 		case *types.InstanceEvent_DeletedEvent:
 			return InstanceDeletedEvent{
 				InstanceId: instanceId,
+			}
+		case *types.InstanceEvent_PlacedEvent:
+			return InstancePlacedEvent{
+				InstanceId: instanceId,
+			}
+		case *types.InstanceEvent_PlacementFailedEvent:
+			return InstancePlacementFailedEvent{
+				InstanceId: instanceId,
+				Error:      kind.InstanceEvent.GetPlacementFailedEvent().GetError(),
 			}
 		}
 	}

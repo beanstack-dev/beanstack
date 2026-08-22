@@ -31,6 +31,7 @@ type Reconciler interface {
 	CreateInstance(id uuid.UUID)
 	ModifyInstance(id uuid.UUID)
 	SetMode(mode reconcilerMode)
+	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
 }
 
 type reconciler struct {
@@ -203,7 +204,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 		return nil
 	}
 
-	return r.updateReconciliationState(ctx, instance)
+	return r.UpdateReconciliationState(ctx, instance)
 }
 
 func (r *reconciler) CreateInstance(id uuid.UUID) {
@@ -479,7 +480,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 
 	instance.SetReservationStatus("dispatched")
 
-	err = r.updateReconciliationState(ctx, instance)
+	err = r.UpdateReconciliationState(ctx, instance)
 	if err != nil {
 		return fmt.Errorf("updating instance reconciliation state: %w", err)
 	}
@@ -589,7 +590,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
-	err = r.updateReconciliationState(ctx, instance)
+	err = r.UpdateReconciliationState(ctx, instance)
 	if err != nil {
 		return fmt.Errorf("updating instance reconciliation state: %w", err)
 	}
@@ -597,7 +598,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) updateReconciliationState(ctx context.Context, instance *repositories.Instance) error {
+func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
