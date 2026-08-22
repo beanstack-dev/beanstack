@@ -246,13 +246,14 @@ func (d *database) RawSql(ctx context.Context, query string, args ...interface{}
 
 	queryResults := response.GetQueryResults()
 	if len(queryResults) == 0 {
-		return nil, nil
+		return &types.SqlResult{
+			Result: &types.SqlResult_Success{
+				Success: &types.SqlResultSuccess{},
+			},
+		}, nil
 	}
 
 	queryResult := queryResults[0]
-	if len(queryResult.Values) == 0 {
-		return nil, nil
-	}
 
 	rows := make([]*types.SqlRow, 0, len(queryResult.Values))
 	for _, values := range queryResult.Values {
