@@ -1,22 +1,18 @@
 package args
 
 import (
+	"beanstack/internal/shared/args"
 	"flag"
 )
 
-var configFilePath string
-var environment string
+var flags = args.WithConfig{DefaultConfigPath: "/etc/beanstack/metadata.yaml"}
 
-func IsProduction() bool {
-	return environment == "PRODUCTION"
-}
-
-func ConfigFilePath() string {
-	return configFilePath
-}
+var (
+	ConfigFilePath = flags.ConfigFilePath
+	IsProduction   = flags.IsProduction
+)
 
 func Parse() {
-	flag.StringVar(&configFilePath, "config", "/etc/beanstack/metadata.yaml", "The path for the config file.")
-	flag.StringVar(&environment, "environment", "PRODUCTION", "The environment that this application is running in (can be PRODUCTION or DEVELOPMENT).")
+	flags.Register(flag.CommandLine)
 	flag.Parse()
 }

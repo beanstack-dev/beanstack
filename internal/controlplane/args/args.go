@@ -1,26 +1,32 @@
 package args
 
-import "flag"
+import (
+	"beanstack/internal/shared/args"
+	"flag"
+)
 
-var configFilePath string
-var environment string
-var singleNode bool
-
-func ConfigFilePath() string {
-	return configFilePath
+type controlPlaneArgs struct {
+	args.WithConfig
+	singleNode bool
 }
 
-func IsProduction() bool {
-	return environment == "PRODUCTION"
+func (c *controlPlaneArgs) Register(fs *flag.FlagSet) {
+	c.WithConfig.Register(fs)
+	fs.BoolVar(&c.singleNode, "single-node", false, "Whether to run in single-node mode.")
 }
+
+var flags = controlPlaneArgs{WithConfig: args.WithConfig{DefaultConfigPath: "/etc/beanstack/controlplane.yaml"}}
+
+var (
+	ConfigFilePath = flags.ConfigFilePath
+	IsProduction   = flags.IsProduction
+)
 
 func IsSingleNode() bool {
-	return singleNode
+	return flags.singleNode
 }
 
 func Parse() {
-	flag.StringVar(&configFilePath, "config", "/etc/beanstack/controlplane.yaml", "The path for the config file.")
-	flag.StringVar(&environment, "environment", "PRODUCTION", "The environment that this application is running in (can be PRODUCTION or DEVELOPMENT).")
-	flag.BoolVar(&singleNode, "single-node", false, "Whether to run in single-node mode.")
+	flags.Register(flag.CommandLine)
 	flag.Parse()
 }

@@ -1,27 +1,19 @@
 package args
 
 import (
+	"beanstack/internal/shared/args"
 	"flag"
 )
 
-var configFilePath string
-var environment string
+var flags = args.WithConfig{DefaultConfigPath: "/etc/beanstack/qemumanager.yaml"}
 
-func ConfigFilePath() string {
-	return configFilePath
-}
-
-func IsProduction() bool {
-	return environment == "PRODUCTION"
-}
-
-//goland:noinspection GoUnusedExportedFunction
-func IsDevelopment() bool {
-	return !IsProduction()
-}
+var (
+	ConfigFilePath = flags.ConfigFilePath
+	IsProduction   = flags.IsProduction
+	IsDevelopment  = flags.IsDevelopment
+)
 
 func Parse() {
-	flag.StringVar(&configFilePath, "config", "/etc/beanstack/qemumanager.yaml", "The path for the config file.")
-	flag.StringVar(&environment, "environment", "PRODUCTION", "The environment that this application is running in (can be PRODUCTION or DEVELOPMENT).")
+	flags.Register(flag.CommandLine)
 	flag.Parse()
 }

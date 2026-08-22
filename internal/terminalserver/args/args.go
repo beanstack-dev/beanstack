@@ -1,70 +1,77 @@
 package args
 
 import (
+	"beanstack/internal/shared/args"
 	"flag"
 	"fmt"
 	"strings"
 	"time"
 )
 
-var environment string
-var instanceId string
-var agentTerminalApi string
-var terminalSocketPath string
-var socketPassing bool
-var idleTimeout int
-
-func IsProduction() bool {
-	return environment == "PRODUCTION"
+type terminalServerArgs struct {
+	args.Environment
+	instanceId         string
+	agentTerminalApi   string
+	terminalSocketPath string
+	socketPassing      bool
+	idleTimeout        int
 }
 
+func (c *terminalServerArgs) Register(fs *flag.FlagSet) {
+	c.Environment.Register(fs)
+	fs.StringVar(&c.instanceId, "instance-id", "", "The id of the instance.")
+	fs.StringVar(&c.agentTerminalApi, "agent-terminal-api", "", "The url of the agent terminal api.")
+	fs.StringVar(&c.terminalSocketPath, "terminal-socket-path", "", "The path to the unix socket for the terminal.")
+	fs.IntVar(&c.idleTimeout, "idle-timeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted and after the connection was closed. Set to 0 to disable.")
+	fs.BoolVar(&c.socketPassing, "socket-passing", false, "If enabled, the terminal server will read the a fd from the socket path instead of using the socket path as the pty socket.")
+}
+
+var flags terminalServerArgs
+
+var IsProduction = flags.IsProduction
+
 func GetInstanceId() string {
-	return instanceId
+	return flags.instanceId
 }
 
 func GetAgentTerminalApi() string {
-	return agentTerminalApi
+	return flags.agentTerminalApi
 }
 
 func GetTerminalSocketPath() string {
-	return terminalSocketPath
+	return flags.terminalSocketPath
 }
 
 func IsSocketPassing() bool {
-	return socketPassing
+	return flags.socketPassing
 }
 
 func GetIdleTimeout() time.Duration {
-	return time.Second * time.Duration(idleTimeout)
+	return time.Second * time.Duration(flags.idleTimeout)
 }
 
 func Parse() error {
-	flag.StringVar(&environment, "environment", "PRODUCTION", "The environment that this application is running in (can be PRODUCTION or DEVELOPMENT).")
-	flag.StringVar(&instanceId, "instance-id", "", "The id of the instance.")
-	flag.StringVar(&agentTerminalApi, "agent-terminal-api", "", "The url of the agent terminal api.")
-	flag.StringVar(&terminalSocketPath, "terminal-socket-path", "", "The path to the unix socket for the terminal.")
-	flag.IntVar(&idleTimeout, "idle-timeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted and after the connection was closed. Set to 0 to disable.")
-	flag.BoolVar(&socketPassing, "socket-passing", false, "If enabled, the terminal server will read the a fd from the socket path instead of using the socket path as the pty socket.")
+	flags.Register(flag.CommandLine)
 	flag.Parse()
 
 	return validate()
 }
 
 func validate() error {
-	if instanceId == "" {
+	if flags.instanceId == "" {
 		return fmt.Errorf("instanceId must be set")
 	}
 
-	if agentTerminalApi == "" {
+	if flags.agentTerminalApi == "" {
 		return fmt.Errorf("agentTerminalApi must be set")
 	}
 
-	if terminalSocketPath == "" {
+	if flags.terminalSocketPath == "" {
 		return fmt.Errorf("terminalSocketPath must be set")
 	}
 
-	if strings.HasPrefix(terminalSocketPath, "unix://") {
-		return fmt.Errorf("must be an absolute path to a unix socket, not a unix url: %s", terminalSocketPath)
+	if strings.HasPrefix(flags.terminalSocketPath, "unix://") {
+		return fmt.Errorf("must be an absolute path to a unix socket, not a unix url: %s", flags.terminalSocketPath)
 	}
 
 	return nil
