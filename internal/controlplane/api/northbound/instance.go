@@ -649,9 +649,11 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 			Group:    instance.GetSchedulingGroup(),
 			NodePool: instance.GetNodePool(),
 		},
-		Networks: networkInfos,
-		Name:     instance.GetName(),
-		Status:   mapInstanceState(instance.GetCurrentState()),
+		Networks:          networkInfos,
+		Name:              instance.GetName(),
+		Status:            mapInstanceState(instance.GetCurrentState()),
+		ReservationStatus: instance.GetReservationStatus(),
+		ReservationError:  instance.GetReservationError(),
 	}
 
 	switch d := instance.GetDetails().(type) {

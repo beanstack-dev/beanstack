@@ -16,6 +16,7 @@ import (
 	"math/rand"
 	"net"
 	"os"
+	"time"
 
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
@@ -25,8 +26,14 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+const (
+	waitPollInterval = time.Second
+	waitTimeout      = 5 * time.Minute
+)
+
 type CreateOutput struct {
-	Id string `json:"id" yaml:"id"`
+	Id                string `json:"id" yaml:"id"`
+	ReservationStatus string `json:"reservationStatus,omitempty" yaml:"reservationStatus,omitempty"`
 }
 
 func (c CreateOutput) FormatPlain(writer io.Writer) error {
@@ -34,8 +41,13 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"ID"})
-	tw.AppendRow(table.Row{c.Id})
+	if c.ReservationStatus == "" {
+		tw.AppendHeader(table.Row{"ID"})
+		tw.AppendRow(table.Row{c.Id})
+	} else {
+		tw.AppendHeader(table.Row{"ID", "RESERVATION STATUS"})
+		tw.AppendRow(table.Row{c.Id, c.ReservationStatus})
+	}
 
 	tw.Render()
 	return nil
@@ -61,6 +73,7 @@ var CreateCommandOptions struct {
 	kindFlag         string
 	specFilePath     string
 	startImmediately bool
+	wait             bool
 	flagSpec         specs.InstanceSpec
 }
 
@@ -155,6 +168,12 @@ func CreateCommand() *cli.Command {
 				Name:        "start",
 				Usage:       "start the VM automatically after it is created",
 				Destination: &CreateCommandOptions.startImmediately,
+				OnlyOnce:    true,
+			},
+			&cli.BoolFlag{
+				Name:        "wait",
+				Usage:       "wait for the instance to be placed (or fail) before returning",
+				Destination: &CreateCommandOptions.wait,
 				OnlyOnce:    true,
 			},
 		},
@@ -332,6 +351,51 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		Id: createResponse.GetId(),
 	}
 
+	if CreateCommandOptions.wait {
+		reservationStatus, reservationError, err := waitForPlacement(ctx, client, createResponse.GetId())
+		if err != nil {
+			return err
+		}
+
+		createOutput.ReservationStatus = reservationStatus
+		if reservationStatus == "failed" {
+			output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
+			return fmt.Errorf("instance failed to place: %s", reservationError)
+		}
+	}
+
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 	return nil
+}
+
+// waitForPlacement polls InspectInstance until the instance's reservation
+// reaches a terminal state (placed or failed) or the wait times out.
+func waitForPlacement(ctx context.Context, client northbound.InstanceServiceClient, identifier string) (string, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, waitTimeout)
+	defer cancel()
+
+	ticker := time.NewTicker(waitPollInterval)
+	defer ticker.Stop()
+
+	for {
+		response, err := client.InspectInstance(ctx, &northbound.InspectInstanceRequest{
+			Identifier: identifier,
+		})
+		if err != nil {
+			return "", "", fmt.Errorf("inspecting instance: %w", err)
+		}
+
+		switch response.GetReservationStatus() {
+		case "placed":
+			return "placed", "", nil
+		case "failed":
+			return "failed", response.GetReservationError(), nil
+		}
+
+		select {
+		case <-ctx.Done():
+			return "", "", fmt.Errorf("timed out waiting for instance to be placed: %w", ctx.Err())
+		case <-ticker.C:
+		}
+	}
 }

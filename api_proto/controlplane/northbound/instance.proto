@@ -102,6 +102,8 @@ message InspectInstanceResponse {
   }
   InstanceStatus status = 11;
   string arch = 12;
+  string reservation_status = 13;
+  optional string reservation_error = 14;
 }
 
 message GetStatusRequest {

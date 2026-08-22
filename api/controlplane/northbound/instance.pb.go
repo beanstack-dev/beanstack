@@ -696,11 +696,13 @@ type InspectInstanceResponse struct {
 	//	*InspectInstanceResponse_VmDetails
 	//	*InspectInstanceResponse_ContainerDetails
 	//	*InspectInstanceResponse_MicroVmDetails
-	Details       isInspectInstanceResponse_Details `protobuf_oneof:"details"`
-	Status        types.InstanceStatus              `protobuf:"varint,11,opt,name=status,proto3,enum=InstanceStatus" json:"status,omitempty"`
-	Arch          string                            `protobuf:"bytes,12,opt,name=arch,proto3" json:"arch,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Details           isInspectInstanceResponse_Details `protobuf_oneof:"details"`
+	Status            types.InstanceStatus              `protobuf:"varint,11,opt,name=status,proto3,enum=InstanceStatus" json:"status,omitempty"`
+	Arch              string                            `protobuf:"bytes,12,opt,name=arch,proto3" json:"arch,omitempty"`
+	ReservationStatus string                            `protobuf:"bytes,13,opt,name=reservation_status,json=reservationStatus,proto3" json:"reservation_status,omitempty"`
+	ReservationError  *string                           `protobuf:"bytes,14,opt,name=reservation_error,json=reservationError,proto3,oneof" json:"reservation_error,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *InspectInstanceResponse) Reset() {
@@ -819,6 +821,20 @@ func (x *InspectInstanceResponse) GetStatus() types.InstanceStatus {
 func (x *InspectInstanceResponse) GetArch() string {
 	if x != nil {
 		return x.Arch
+	}
+	return ""
+}
+
+func (x *InspectInstanceResponse) GetReservationStatus() string {
+	if x != nil {
+		return x.ReservationStatus
+	}
+	return ""
+}
+
+func (x *InspectInstanceResponse) GetReservationError() string {
+	if x != nil && x.ReservationError != nil {
+		return *x.ReservationError
 	}
 	return ""
 }
@@ -1514,7 +1530,7 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\x16InspectInstanceRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
-	"identifier\"\x97\x04\n" +
+	"identifier\"\x8e\x05\n" +
 	"\x17InspectInstanceResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
@@ -1528,8 +1544,11 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\x10micro_vm_details\x18\n" +
 	" \x01(\v2\x1a.northbound.MicroVmDetailsH\x00R\x0emicroVmDetails\x12'\n" +
 	"\x06status\x18\v \x01(\x0e2\x0f.InstanceStatusR\x06status\x12\x12\n" +
-	"\x04arch\x18\f \x01(\tR\x04archB\t\n" +
-	"\adetails\"2\n" +
+	"\x04arch\x18\f \x01(\tR\x04arch\x12-\n" +
+	"\x12reservation_status\x18\r \x01(\tR\x11reservationStatus\x120\n" +
+	"\x11reservation_error\x18\x0e \x01(\tH\x01R\x10reservationError\x88\x01\x01B\t\n" +
+	"\adetailsB\x14\n" +
+	"\x12_reservation_error\"2\n" +
 	"\x10GetStatusRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
