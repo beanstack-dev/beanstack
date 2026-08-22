@@ -267,7 +267,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	switch spec.Kind {
 	case specs.InstanceKindVM:
 		var cloudInit *types.CloudInitData
-		if spec.VmDetails.CloudInit != nil {
+		if spec.VmDetails != nil && spec.VmDetails.CloudInit != nil {
 			cloudInit = &types.CloudInitData{
 				Vendor:  pointer.DerefOrZero(spec.VmDetails.CloudInit.Vendor),
 				Meta:    pointer.DerefOrZero(spec.VmDetails.CloudInit.Metadata),
