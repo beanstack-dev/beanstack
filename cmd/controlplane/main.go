@@ -15,6 +15,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/controlplane/setup"
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/caching"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
@@ -23,46 +24,35 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
-	"os"
 	"time"
 
 	"codeberg.org/gwenya/go-fanout"
-	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
-	"github.com/mdlayher/sdnotify"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type ControlPlaneApp struct {
+	dbConnection db.Database
+}
 
+func (a *ControlPlaneApp) Name() string {
+	return "ControlPlane"
+}
+
+func (a *ControlPlaneApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack control plane")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
-	dc := ioc.NewDependencyCollection()
+	return nil
+}
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
-		return clock.NewSystemClock()
-	})
-
+func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		fingerprintCache := caching.NewMemoryCache[string, []byte]()
 
@@ -106,8 +96,9 @@ func main() {
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
-		logging.Logger.Panicf("failed to setup database: %s", err)
+		return fmt.Errorf("failed to setup database: %w", err)
 	}
+	a.dbConnection = dbConnection
 
 	setup.Reconciler(dc)
 	setup.Services(dc)
@@ -124,21 +115,24 @@ func main() {
 		return peer
 	})
 
-	dp := dc.BuildProvider()
+	return nil
+}
 
+func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	nodeConnector := hub.NewNodeConnector(dp)
 	eventHandler := events.NewHandler(dp)
 	leaderService := services.NewLeaderService(dp)
 
-	quorum.RunLeaderElector(ctx, dbConnection, args.IsSingleNode(), func(isLeader bool) {
+	quorum.RunLeaderElector(ctx, a.dbConnection, args.IsSingleNode(), func(isLeader bool) {
 		r := ioc.GetDependency[reconciler.Reconciler](dp)
+		peer := ioc.GetDependency[*hub.Peer](dp)
 
 		if isLeader {
 			logging.Logger.Info("elected as leader")
 
-			err = retry.Do(
+			err := retry.Do(
 				func() error {
-					return dbConnection.Migrate(ctx)
+					return a.dbConnection.Migrate(ctx)
 				},
 				retry.Attempts(5),
 				retry.Delay(time.Second*5),
@@ -167,7 +161,7 @@ func main() {
 		} else {
 			r.SetMode(reconciler.ModeReplica)
 
-			err = peer.DisconnectLeader(ctx)
+			err := peer.DisconnectLeader(ctx)
 			if err != nil {
 				logging.Logger.Fatalf("failed to disconnect from leader: %s", err)
 			}
@@ -215,11 +209,14 @@ func main() {
 		metrics.StartMetricsServer(config.C.Metrics.Address)
 	}
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
-	}
+	return nil
+}
 
+func (a *ControlPlaneApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&ControlPlaneApp{})
 }
