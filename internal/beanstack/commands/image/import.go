@@ -25,6 +25,7 @@ var ImportCommandOptions struct {
 	Description string
 	Arch        string
 	Type        string
+	Quiet       bool
 }
 
 func ImportCommand() *cli.Command {
@@ -80,6 +81,12 @@ func ImportCommand() *cli.Command {
 				Value:       "x86_64",
 				OnlyOnce:    true,
 			},
+			&cli.BoolFlag{
+				Name:        "quiet",
+				Destination: &ImportCommandOptions.Quiet,
+				Usage:       "suppress progress output",
+				OnlyOnce:    true,
+			},
 		},
 	}
 }
@@ -129,6 +136,31 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 
 }
 
+// progressReporter is satisfied by *progressbar.ProgressBar as-is.
+type progressReporter interface {
+	ChangeMax64(newMax int64)
+	Set64(num int64) error
+	Finish() error
+}
+
+type noopProgressReporter struct{}
+
+func (noopProgressReporter) ChangeMax64(int64) {}
+func (noopProgressReporter) Set64(int64) error { return nil }
+func (noopProgressReporter) Finish() error     { return nil }
+
+func newProgressReporter(label string, max int64) progressReporter {
+	if ImportCommandOptions.Quiet {
+		return noopProgressReporter{}
+	}
+
+	if max > 0 {
+		return progressbar.DefaultBytes(max, label)
+	}
+
+	return progressbar.New64(max)
+}
+
 func isUrl(source string) bool {
 	for _, prefix := range []string{"http://", "https://", "oci://"} {
 		if strings.HasPrefix(source, prefix) {
@@ -168,7 +200,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 
 	fmt.Printf("importing from %s\n", ImportCommandOptions.Source)
 
-	bar := progressbar.New64(-1)
+	bar := newProgressReporter("importing", -1)
 
 	var sha256 string
 
@@ -296,7 +328,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 	var errs []error
 	var sha256 string
 
-	bar := progressbar.DefaultBytes(int64(*metadata.Size), "uploading image")
+	bar := newProgressReporter("uploading image", int64(*metadata.Size))
 
 loop:
 	for {
