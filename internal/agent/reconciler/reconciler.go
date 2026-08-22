@@ -343,7 +343,23 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		dbContext.Vms().Update(vm)
 		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
 			logger.Errorf("failed to persist placement failure for vm %s: %v", id, saveErr)
+			return
 		}
+
+		r.eventFanout.Publish(&types.Event{
+			EventId:         uuid.New().String(),
+			UnixTimestampMs: uint64(time.Now().UnixMilli()),
+			Kind: &types.Event_InstanceEvent{
+				InstanceEvent: &types.InstanceEvent{
+					InstanceId: id.String(),
+					Kind: &types.InstanceEvent_PlacementFailedEvent{
+						PlacementFailedEvent: &types.InstancePlacementFailedEvent{
+							Error: errMsg,
+						},
+					},
+				},
+			},
+		})
 	}()
 
 	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
@@ -441,6 +457,17 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		return fmt.Errorf("persisting placement status: %w", err)
 	}
 	placed = true
+
+	r.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: id.String(),
+				Kind:       &types.InstanceEvent_PlacedEvent{},
+			},
+		},
+	})
 
 	logger.Debug("publishing create event")
 	r.eventFanout.Publish(&types.Event{
