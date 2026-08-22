@@ -4,50 +4,54 @@ import (
 	"beanstack/internal/metadata/api"
 	"beanstack/internal/metadata/args"
 	"beanstack/internal/metadata/config"
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"errors"
-	"os"
+	"fmt"
 
-	"github.com/mdlayher/sdnotify"
+	"github.com/The127/ioc"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type MetadataApp struct{}
 
+func (a *MetadataApp) Name() string {
+	return "Metadata"
+}
+
+func (a *MetadataApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack metadata service")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
-	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	return nil
+}
+
+func (a *MetadataApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+	return nil
+}
+
+func (a *MetadataApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
 
 	api.StartMetadataServer(config.C.MetadataBaseAddress)
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
-	}
+	return nil
+}
 
+func (a *MetadataApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&MetadataApp{})
 }

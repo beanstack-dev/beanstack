@@ -54,7 +54,7 @@ func Exec(app App) {
 
 	// setup application services
 	dc := ioc.NewDependencyCollection()
-	registerCommonServices(dc)
+	registerCommonServices(dc, sdNotifier)
 
 	err = app.Setup(ctx, dc)
 	if err != nil {
@@ -82,8 +82,14 @@ func Exec(app App) {
 	}
 }
 
-func registerCommonServices(dp *ioc.DependencyCollection) {
-	ioc.RegisterSingleton(dp, func(_ *ioc.DependencyProvider) clock.Service {
+func registerCommonServices(dc *ioc.DependencyCollection, sdNotifier *sdnotify.Notifier) {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) clock.Service {
 		return clock.NewSystemClock()
+	})
+
+	// The Notifier is nil-safe: calling methods on a nil *sdnotify.Notifier is a no-op,
+	// so this is safe to register even when the process isn't running under systemd.
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) *sdnotify.Notifier {
+		return sdNotifier
 	})
 }

@@ -6,43 +6,43 @@ import (
 	"beanstack/internal/qemumanager/args"
 	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/qemumanager/manager"
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"errors"
 	"fmt"
-	"os"
 
-	"github.com/mdlayher/sdnotify"
+	"github.com/The127/ioc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type QemuManagerApp struct{}
 
+func (a *QemuManagerApp) Name() string {
+	return "QemuManager"
+}
+
+func (a *QemuManagerApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack qemu manager")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
-	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	return nil
+}
+
+func (a *QemuManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+	return nil
+}
+
+func (a *QemuManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
@@ -64,13 +64,16 @@ func main() {
 		logging.Logger.Panicf("failed to request current instance states: %s", err)
 	}
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
-	}
+	return nil
+}
 
+func (a *QemuManagerApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&QemuManagerApp{})
 }
 
 type eventHandler struct {

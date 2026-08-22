@@ -5,44 +5,45 @@ import (
 	"beanstack/internal/networkmanager/args"
 	"beanstack/internal/networkmanager/bpf"
 	"beanstack/internal/networkmanager/config"
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"errors"
+	"fmt"
 	"net"
-	"os"
 
-	"github.com/mdlayher/sdnotify"
+	"github.com/The127/ioc"
 	"github.com/vishvananda/netlink"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type NetworkManagerApp struct{}
 
+func (a *NetworkManagerApp) Name() string {
+	return "NetworkManager"
+}
+
+func (a *NetworkManagerApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack network manager")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
 	logging.Logger.Infof("config: %+v", config.C)
 
-	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	return nil
+}
+
+func (a *NetworkManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+	return nil
+}
+
+func (a *NetworkManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
@@ -79,11 +80,14 @@ func main() {
 		logging.Logger.Panicf("failed to start grpc server: %s", err)
 	}
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
-	}
+	return nil
+}
 
+func (a *NetworkManagerApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&NetworkManagerApp{})
 }

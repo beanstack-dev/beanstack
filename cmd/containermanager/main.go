@@ -6,46 +6,49 @@ import (
 	"beanstack/internal/containermanager/args"
 	"beanstack/internal/containermanager/config"
 	"beanstack/internal/containermanager/manager"
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
-	"errors"
 	"fmt"
-	"os"
 
+	"github.com/The127/ioc"
 	"github.com/mdlayher/sdnotify"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type ContainerManagerApp struct{}
 
+func (a *ContainerManagerApp) Name() string {
+	return "ContainerManager"
+}
+
+func (a *ContainerManagerApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack container manager")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
-	err = healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	return nil
+}
+
+func (a *ContainerManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+	return nil
+}
+
+func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
+
+	sdNotifier := ioc.GetDependency[*sdnotify.Notifier](dp)
 
 	err = manager.Init(config.C, sdNotifier)
 	if err != nil {
@@ -67,13 +70,16 @@ func main() {
 		logging.Logger.Panicf("failed to request current container states: %s", err)
 	}
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
-	}
+	return nil
+}
 
+func (a *ContainerManagerApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&ContainerManagerApp{})
 }
 
 func requestCurrentContainerStates(ctx context.Context) error {

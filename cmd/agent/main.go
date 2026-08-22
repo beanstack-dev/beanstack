@@ -11,6 +11,7 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/metrics"
@@ -21,63 +22,51 @@ import (
 	"bytes"
 	"context"
 	"encoding/hex"
-	"errors"
 	"fmt"
 	"os"
 	"time"
 
 	"codeberg.org/gwenya/go-fanout"
-	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
-	"github.com/mdlayher/sdnotify"
 	"gopkg.in/yaml.v3"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type AgentApp struct{}
 
+func (a *AgentApp) Name() string {
+	return "Agent"
+}
+
+func (a *AgentApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack agent")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
+	return nil
+}
+
+func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
 	nodeConfigBytes, err := os.ReadFile(config.C.NodeConfigPath)
 	if err != nil {
-		logging.Logger.Panicf("failed to read node config")
+		return fmt.Errorf("failed to read node config: %w", err)
 	}
 
 	var nodeConfig node.Config
 
 	err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
 	if err != nil {
-		logging.Logger.Panicf("failed to parse node config")
+		return fmt.Errorf("failed to parse node config: %w", err)
 	}
 
 	controlPlaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
 	if err != nil {
-		logging.Logger.Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
+		return fmt.Errorf("failed to parse ControlPlaneFingerprint in node config: %w", err)
 	}
-
-	dc := ioc.NewDependencyCollection()
-
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) clock.Service {
-		return clock.NewSystemClock()
-	})
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
@@ -103,7 +92,7 @@ func main() {
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
-		logging.Logger.Panicf("failed to setup database: %v", err)
+		return fmt.Errorf("failed to setup database: %w", err)
 	}
 
 	setup.Services(dc)
@@ -124,12 +113,14 @@ func main() {
 		}),
 	)
 	if err != nil {
-		logging.Logger.Panicf("failed to migrate database: %s", err)
+		return fmt.Errorf("failed to migrate database: %w", err)
 	}
 
-	dp := dc.BuildProvider()
+	return nil
+}
 
-	err = healthCheck.RunHealthServer(config.C.Monitoring.HealthSocketPath)
+func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+	err := healthCheck.RunHealthServer(config.C.Monitoring.HealthSocketPath)
 	if err != nil {
 		logging.Logger.Panicf("failed to start health server: %s", err)
 	}
@@ -198,11 +189,14 @@ func main() {
 		metrics.StartMetricsServer(config.C.Monitoring.Metrics)
 	}
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
-	}
+	return nil
+}
 
+func (a *AgentApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&AgentApp{})
 }

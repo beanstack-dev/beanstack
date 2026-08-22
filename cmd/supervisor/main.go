@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
@@ -15,54 +16,52 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"net"
 	"os"
 
 	"github.com/The127/ioc"
-	"github.com/mdlayher/sdnotify"
 	"gopkg.in/yaml.v3"
 )
 
-func main() {
-	ctx, cancel := context.WithCancel(context.Background())
-	defer cancel()
+type SupervisorApp struct {
+	isBootstrapped bool
+	bootstrapDone  chan struct{}
+	apiListener    net.Listener
+}
 
+func (a *SupervisorApp) Name() string {
+	return "Supervisor"
+}
+
+func (a *SupervisorApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
-	logging.Logger.Info("starting beanstack supervisor")
-
-	sdNotifier, err := sdnotify.New()
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		logging.Logger.Panicf("failed to create systemd notifier: %v", err)
-	}
-
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
-
-	err = config.Init()
+	err := config.Init()
 	if err != nil {
-		logging.Logger.Panicf("failed to initialize config: %s", err)
+		return fmt.Errorf("failed to initialize config: %w", err)
 	}
 
+	return nil
+}
+
+func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
 	var nodeConfig node.Config
-	var isBootstrapped bool
 
 	nodeConfigBytes, err := os.ReadFile(config.C.NodeConfigPath)
 	if errors.Is(err, os.ErrNotExist) {
-		isBootstrapped = false
+		a.isBootstrapped = false
 
 	} else if err != nil {
-		logging.Logger.Panicf("failed to read node config")
+		return fmt.Errorf("failed to read node config: %w", err)
 
 	} else {
-		isBootstrapped = true
+		a.isBootstrapped = true
 		err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
 		if err != nil {
-			logging.Logger.Panicf("failed to unmarshal node config: %s", err)
+			return fmt.Errorf("failed to unmarshal node config: %w", err)
 		}
 	}
-
-	dc := ioc.NewDependencyCollection()
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
@@ -75,7 +74,7 @@ func main() {
 			PrivateKeyPath:       config.C.PrivateKeyPath,
 			InsecureSkipVerify:   config.C.NoPeerVerification && !args.IsProduction(),
 			ValidatePeerFingerprint: func(_ string, fingerprint []byte) error {
-				if !isBootstrapped {
+				if !a.isBootstrapped {
 					return nil
 				}
 
@@ -93,41 +92,50 @@ func main() {
 		return provider
 	})
 
-	dp := dc.BuildProvider()
+	return nil
+}
 
-	var bootstrapDone chan struct{}
-	if !isBootstrapped {
+func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+	if !a.isBootstrapped {
 		logging.Logger.Info("starting bootstrap")
-		bootstrapDone = make(chan struct{})
+		a.bootstrapDone = make(chan struct{})
 
 		apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
 		if err != nil {
 			logging.Logger.Panicf("failed to create listener: %s", err)
 		}
+		a.apiListener = apiListener
 
-		//goland:noinspection GoUnhandledErrorResult
-		defer apiListener.Close()
-
-		err = api.StartGrpc(ctx, apiListener, dp, bootstrapDone)
+		err = api.StartGrpc(ctx, apiListener, dp, a.bootstrapDone)
 		if err != nil {
 			logging.Logger.Panicf("failed to start grpc server: %s", err)
 		}
-
-		go func() {
-			<-bootstrapDone
-			// we stop the application and let it get restarted by systemd
-			cancel()
-		}()
 	} else {
 		logging.Logger.Info("starting as node")
 		health.StartHealthServer(config.C.HealthApi)
 	}
 
-	logging.Logger.Info("ready")
-	err = sdNotifier.Notify(sdnotify.Ready)
-	if err != nil {
-		logging.Logger.Panicf("failed to notify systemd")
+	return nil
+}
+
+func (a *SupervisorApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+	if a.apiListener != nil {
+		//goland:noinspection GoUnhandledErrorResult
+		defer a.apiListener.Close()
+	}
+
+	if a.bootstrapDone != nil {
+		go func() {
+			<-a.bootstrapDone
+			// we stop the application and let it get restarted by systemd
+			cancel()
+		}()
 	}
 
 	shutdown.Wait(ctx, cancel)
+	return nil
+}
+
+func main() {
+	app.Exec(&SupervisorApp{})
 }
