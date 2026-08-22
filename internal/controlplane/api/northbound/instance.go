@@ -68,6 +68,16 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	agentClient := agent.NewVmServiceClient(conn)
 
+	if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+		// TODO: handle other types of instances
+		_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+			VmId: instanceId.String(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling agent to stop vm: %w", err)
+		}
+	}
+
 	// TODO: handle other types of instances
 	_, err = agentClient.DeleteVm(ctx, &agent.DeleteVmRequest{
 		VmId: instanceId.String(),

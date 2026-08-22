@@ -1272,6 +1272,7 @@ func (x *ListInstanceResponse) GetKind() string {
 type DeleteInstanceRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
+	Force         bool                   `protobuf:"varint,2,opt,name=force,proto3" json:"force,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -1311,6 +1312,13 @@ func (x *DeleteInstanceRequest) GetIdentifier() string {
 		return x.Identifier
 	}
 	return ""
+}
+
+func (x *DeleteInstanceRequest) GetForce() bool {
+	if x != nil {
+		return x.Force
+	}
+	return false
 }
 
 type DeleteInstanceResponse struct {
@@ -1548,11 +1556,12 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
-	"\x04kind\x18\x03 \x01(\tR\x04kind\"7\n" +
+	"\x04kind\x18\x03 \x01(\tR\x04kind\"M\n" +
 	"\x15DeleteInstanceRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
-	"identifier\"\x18\n" +
+	"identifier\x12\x14\n" +
+	"\x05force\x18\x02 \x01(\bR\x05force\"\x18\n" +
 	"\x16DeleteInstanceResponse\":\n" +
 	"\x18OpenSerialConsoleRequest\x12\x1e\n" +
 	"\n" +

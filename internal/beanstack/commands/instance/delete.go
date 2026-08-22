@@ -14,6 +14,7 @@ import (
 
 var DeleteCommandOptions struct {
 	Identifier string
+	Force      bool
 }
 
 func DeleteCommand() *cli.Command {
@@ -30,6 +31,14 @@ func DeleteCommand() *cli.Command {
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
+			},
+		},
+		Flags: []cli.Flag{
+			&cli.BoolFlag{
+				Name:        "force",
+				Usage:       "stop the instance first if it isn't already stopped",
+				Destination: &DeleteCommandOptions.Force,
+				OnlyOnce:    true,
 			},
 		},
 		ArgsUsage: "<identifier>",
@@ -54,6 +63,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	client := northbound.NewInstanceServiceClient(conn)
 	_, err = client.DeleteInstance(ctx, &northbound.DeleteInstanceRequest{
 		Identifier: DeleteCommandOptions.Identifier,
+		Force:      DeleteCommandOptions.Force,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound delete instance endpoint: %w", err)
