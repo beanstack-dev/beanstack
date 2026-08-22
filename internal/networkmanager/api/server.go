@@ -17,10 +17,12 @@ func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) er
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
+			interceptors.UnaryValidationInterceptor(),
 		),
 		grpc.ChainStreamInterceptor(
 			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
+			interceptors.StreamValidationInterceptor(),
 		),
 	)
 	reflection.Register(grpcServer)

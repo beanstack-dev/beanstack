@@ -17,11 +17,13 @@ func StartGrpc(ctx context.Context, listener net.Listener) error {
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
+			interceptors.UnaryValidationInterceptor(),
 			grpcprometheus.UnaryServerInterceptor,
 		),
 		grpc.ChainStreamInterceptor(
 			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
+			interceptors.StreamValidationInterceptor(),
 			grpcprometheus.StreamServerInterceptor,
 		),
 	)
