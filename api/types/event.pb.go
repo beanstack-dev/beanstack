@@ -178,6 +178,8 @@ type InstanceEvent struct {
 	//	*InstanceEvent_NetworkDetachedEvent
 	//	*InstanceEvent_VolumeAttachedEvent
 	//	*InstanceEvent_VolumeDetachedEvent
+	//	*InstanceEvent_PlacedEvent
+	//	*InstanceEvent_PlacementFailedEvent
 	Kind          isInstanceEvent_Kind `protobuf_oneof:"kind"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
@@ -308,6 +310,24 @@ func (x *InstanceEvent) GetVolumeDetachedEvent() *InstanceVolumeDetachedEvent {
 	return nil
 }
 
+func (x *InstanceEvent) GetPlacedEvent() *InstancePlacedEvent {
+	if x != nil {
+		if x, ok := x.Kind.(*InstanceEvent_PlacedEvent); ok {
+			return x.PlacedEvent
+		}
+	}
+	return nil
+}
+
+func (x *InstanceEvent) GetPlacementFailedEvent() *InstancePlacementFailedEvent {
+	if x != nil {
+		if x, ok := x.Kind.(*InstanceEvent_PlacementFailedEvent); ok {
+			return x.PlacementFailedEvent
+		}
+	}
+	return nil
+}
+
 type isInstanceEvent_Kind interface {
 	isInstanceEvent_Kind()
 }
@@ -348,6 +368,14 @@ type InstanceEvent_VolumeDetachedEvent struct {
 	VolumeDetachedEvent *InstanceVolumeDetachedEvent `protobuf:"bytes,10,opt,name=volume_detached_event,json=volumeDetachedEvent,proto3,oneof"`
 }
 
+type InstanceEvent_PlacedEvent struct {
+	PlacedEvent *InstancePlacedEvent `protobuf:"bytes,11,opt,name=placed_event,json=placedEvent,proto3,oneof"`
+}
+
+type InstanceEvent_PlacementFailedEvent struct {
+	PlacementFailedEvent *InstancePlacementFailedEvent `protobuf:"bytes,12,opt,name=placement_failed_event,json=placementFailedEvent,proto3,oneof"`
+}
+
 func (*InstanceEvent_CreatedEvent) isInstanceEvent_Kind() {}
 
 func (*InstanceEvent_StartedEvent) isInstanceEvent_Kind() {}
@@ -365,6 +393,10 @@ func (*InstanceEvent_NetworkDetachedEvent) isInstanceEvent_Kind() {}
 func (*InstanceEvent_VolumeAttachedEvent) isInstanceEvent_Kind() {}
 
 func (*InstanceEvent_VolumeDetachedEvent) isInstanceEvent_Kind() {}
+
+func (*InstanceEvent_PlacedEvent) isInstanceEvent_Kind() {}
+
+func (*InstanceEvent_PlacementFailedEvent) isInstanceEvent_Kind() {}
 
 type InstanceCreatedEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
@@ -402,6 +434,86 @@ func (*InstanceCreatedEvent) Descriptor() ([]byte, []int) {
 	return file_types_event_proto_rawDescGZIP(), []int{2}
 }
 
+type InstancePlacedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstancePlacedEvent) Reset() {
+	*x = InstancePlacedEvent{}
+	mi := &file_types_event_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstancePlacedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstancePlacedEvent) ProtoMessage() {}
+
+func (x *InstancePlacedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_types_event_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstancePlacedEvent.ProtoReflect.Descriptor instead.
+func (*InstancePlacedEvent) Descriptor() ([]byte, []int) {
+	return file_types_event_proto_rawDescGZIP(), []int{3}
+}
+
+type InstancePlacementFailedEvent struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Error         string                 `protobuf:"bytes,1,opt,name=error,proto3" json:"error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstancePlacementFailedEvent) Reset() {
+	*x = InstancePlacementFailedEvent{}
+	mi := &file_types_event_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstancePlacementFailedEvent) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstancePlacementFailedEvent) ProtoMessage() {}
+
+func (x *InstancePlacementFailedEvent) ProtoReflect() protoreflect.Message {
+	mi := &file_types_event_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstancePlacementFailedEvent.ProtoReflect.Descriptor instead.
+func (*InstancePlacementFailedEvent) Descriptor() ([]byte, []int) {
+	return file_types_event_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *InstancePlacementFailedEvent) GetError() string {
+	if x != nil {
+		return x.Error
+	}
+	return ""
+}
+
 type InstanceStartedEvent struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -410,7 +522,7 @@ type InstanceStartedEvent struct {
 
 func (x *InstanceStartedEvent) Reset() {
 	*x = InstanceStartedEvent{}
-	mi := &file_types_event_proto_msgTypes[3]
+	mi := &file_types_event_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -422,7 +534,7 @@ func (x *InstanceStartedEvent) String() string {
 func (*InstanceStartedEvent) ProtoMessage() {}
 
 func (x *InstanceStartedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[3]
+	mi := &file_types_event_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -435,7 +547,7 @@ func (x *InstanceStartedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceStartedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceStartedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{3}
+	return file_types_event_proto_rawDescGZIP(), []int{5}
 }
 
 type InstanceStoppedEvent struct {
@@ -447,7 +559,7 @@ type InstanceStoppedEvent struct {
 
 func (x *InstanceStoppedEvent) Reset() {
 	*x = InstanceStoppedEvent{}
-	mi := &file_types_event_proto_msgTypes[4]
+	mi := &file_types_event_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -459,7 +571,7 @@ func (x *InstanceStoppedEvent) String() string {
 func (*InstanceStoppedEvent) ProtoMessage() {}
 
 func (x *InstanceStoppedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[4]
+	mi := &file_types_event_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -472,7 +584,7 @@ func (x *InstanceStoppedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceStoppedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceStoppedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{4}
+	return file_types_event_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *InstanceStoppedEvent) GetGuestInitiated() bool {
@@ -491,7 +603,7 @@ type InstanceRestartedEvent struct {
 
 func (x *InstanceRestartedEvent) Reset() {
 	*x = InstanceRestartedEvent{}
-	mi := &file_types_event_proto_msgTypes[5]
+	mi := &file_types_event_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -503,7 +615,7 @@ func (x *InstanceRestartedEvent) String() string {
 func (*InstanceRestartedEvent) ProtoMessage() {}
 
 func (x *InstanceRestartedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[5]
+	mi := &file_types_event_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -516,7 +628,7 @@ func (x *InstanceRestartedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceRestartedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceRestartedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{5}
+	return file_types_event_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *InstanceRestartedEvent) GetGuestInitiated() bool {
@@ -534,7 +646,7 @@ type InstanceDeletedEvent struct {
 
 func (x *InstanceDeletedEvent) Reset() {
 	*x = InstanceDeletedEvent{}
-	mi := &file_types_event_proto_msgTypes[6]
+	mi := &file_types_event_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -546,7 +658,7 @@ func (x *InstanceDeletedEvent) String() string {
 func (*InstanceDeletedEvent) ProtoMessage() {}
 
 func (x *InstanceDeletedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[6]
+	mi := &file_types_event_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -559,7 +671,7 @@ func (x *InstanceDeletedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceDeletedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceDeletedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{6}
+	return file_types_event_proto_rawDescGZIP(), []int{8}
 }
 
 type InstanceNetworkAttachedEvent struct {
@@ -571,7 +683,7 @@ type InstanceNetworkAttachedEvent struct {
 
 func (x *InstanceNetworkAttachedEvent) Reset() {
 	*x = InstanceNetworkAttachedEvent{}
-	mi := &file_types_event_proto_msgTypes[7]
+	mi := &file_types_event_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -583,7 +695,7 @@ func (x *InstanceNetworkAttachedEvent) String() string {
 func (*InstanceNetworkAttachedEvent) ProtoMessage() {}
 
 func (x *InstanceNetworkAttachedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[7]
+	mi := &file_types_event_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -596,7 +708,7 @@ func (x *InstanceNetworkAttachedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceNetworkAttachedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceNetworkAttachedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{7}
+	return file_types_event_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *InstanceNetworkAttachedEvent) GetNetworkId() string {
@@ -615,7 +727,7 @@ type InstanceNetworkDetachedEvent struct {
 
 func (x *InstanceNetworkDetachedEvent) Reset() {
 	*x = InstanceNetworkDetachedEvent{}
-	mi := &file_types_event_proto_msgTypes[8]
+	mi := &file_types_event_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -627,7 +739,7 @@ func (x *InstanceNetworkDetachedEvent) String() string {
 func (*InstanceNetworkDetachedEvent) ProtoMessage() {}
 
 func (x *InstanceNetworkDetachedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[8]
+	mi := &file_types_event_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -640,7 +752,7 @@ func (x *InstanceNetworkDetachedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceNetworkDetachedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceNetworkDetachedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{8}
+	return file_types_event_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *InstanceNetworkDetachedEvent) GetNetworkId() string {
@@ -659,7 +771,7 @@ type InstanceVolumeAttachedEvent struct {
 
 func (x *InstanceVolumeAttachedEvent) Reset() {
 	*x = InstanceVolumeAttachedEvent{}
-	mi := &file_types_event_proto_msgTypes[9]
+	mi := &file_types_event_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -671,7 +783,7 @@ func (x *InstanceVolumeAttachedEvent) String() string {
 func (*InstanceVolumeAttachedEvent) ProtoMessage() {}
 
 func (x *InstanceVolumeAttachedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[9]
+	mi := &file_types_event_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -684,7 +796,7 @@ func (x *InstanceVolumeAttachedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceVolumeAttachedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceVolumeAttachedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{9}
+	return file_types_event_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *InstanceVolumeAttachedEvent) GetVolumeId() string {
@@ -703,7 +815,7 @@ type InstanceVolumeDetachedEvent struct {
 
 func (x *InstanceVolumeDetachedEvent) Reset() {
 	*x = InstanceVolumeDetachedEvent{}
-	mi := &file_types_event_proto_msgTypes[10]
+	mi := &file_types_event_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -715,7 +827,7 @@ func (x *InstanceVolumeDetachedEvent) String() string {
 func (*InstanceVolumeDetachedEvent) ProtoMessage() {}
 
 func (x *InstanceVolumeDetachedEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[10]
+	mi := &file_types_event_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -728,7 +840,7 @@ func (x *InstanceVolumeDetachedEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InstanceVolumeDetachedEvent.ProtoReflect.Descriptor instead.
 func (*InstanceVolumeDetachedEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{10}
+	return file_types_event_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *InstanceVolumeDetachedEvent) GetVolumeId() string {
@@ -746,7 +858,7 @@ type NetworkEvent struct {
 
 func (x *NetworkEvent) Reset() {
 	*x = NetworkEvent{}
-	mi := &file_types_event_proto_msgTypes[11]
+	mi := &file_types_event_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -758,7 +870,7 @@ func (x *NetworkEvent) String() string {
 func (*NetworkEvent) ProtoMessage() {}
 
 func (x *NetworkEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[11]
+	mi := &file_types_event_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -771,7 +883,7 @@ func (x *NetworkEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NetworkEvent.ProtoReflect.Descriptor instead.
 func (*NetworkEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{11}
+	return file_types_event_proto_rawDescGZIP(), []int{13}
 }
 
 type VolumeEvent struct {
@@ -782,7 +894,7 @@ type VolumeEvent struct {
 
 func (x *VolumeEvent) Reset() {
 	*x = VolumeEvent{}
-	mi := &file_types_event_proto_msgTypes[12]
+	mi := &file_types_event_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -794,7 +906,7 @@ func (x *VolumeEvent) String() string {
 func (*VolumeEvent) ProtoMessage() {}
 
 func (x *VolumeEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[12]
+	mi := &file_types_event_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -807,7 +919,7 @@ func (x *VolumeEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VolumeEvent.ProtoReflect.Descriptor instead.
 func (*VolumeEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{12}
+	return file_types_event_proto_rawDescGZIP(), []int{14}
 }
 
 type NodeEvent struct {
@@ -818,7 +930,7 @@ type NodeEvent struct {
 
 func (x *NodeEvent) Reset() {
 	*x = NodeEvent{}
-	mi := &file_types_event_proto_msgTypes[13]
+	mi := &file_types_event_proto_msgTypes[15]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -830,7 +942,7 @@ func (x *NodeEvent) String() string {
 func (*NodeEvent) ProtoMessage() {}
 
 func (x *NodeEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[13]
+	mi := &file_types_event_proto_msgTypes[15]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -843,7 +955,7 @@ func (x *NodeEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NodeEvent.ProtoReflect.Descriptor instead.
 func (*NodeEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{13}
+	return file_types_event_proto_rawDescGZIP(), []int{15}
 }
 
 type ClusterEvent struct {
@@ -854,7 +966,7 @@ type ClusterEvent struct {
 
 func (x *ClusterEvent) Reset() {
 	*x = ClusterEvent{}
-	mi := &file_types_event_proto_msgTypes[14]
+	mi := &file_types_event_proto_msgTypes[16]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -866,7 +978,7 @@ func (x *ClusterEvent) String() string {
 func (*ClusterEvent) ProtoMessage() {}
 
 func (x *ClusterEvent) ProtoReflect() protoreflect.Message {
-	mi := &file_types_event_proto_msgTypes[14]
+	mi := &file_types_event_proto_msgTypes[16]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -879,7 +991,7 @@ func (x *ClusterEvent) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ClusterEvent.ProtoReflect.Descriptor instead.
 func (*ClusterEvent) Descriptor() ([]byte, []int) {
-	return file_types_event_proto_rawDescGZIP(), []int{14}
+	return file_types_event_proto_rawDescGZIP(), []int{16}
 }
 
 var File_types_event_proto protoreflect.FileDescriptor
@@ -897,7 +1009,7 @@ const file_types_event_proto_rawDesc = "" +
 	"node_event\x18\x06 \x01(\v2\n" +
 	".NodeEventH\x00R\tnodeEvent\x124\n" +
 	"\rcluster_event\x18\a \x01(\v2\r.ClusterEventH\x00R\fclusterEventB\x06\n" +
-	"\x04kind\"\xca\x05\n" +
+	"\x04kind\"\xdc\x06\n" +
 	"\rInstanceEvent\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12<\n" +
@@ -910,9 +1022,14 @@ const file_types_event_proto_rawDesc = "" +
 	"\x16network_detached_event\x18\b \x01(\v2\x1d.InstanceNetworkDetachedEventH\x00R\x14networkDetachedEvent\x12R\n" +
 	"\x15volume_attached_event\x18\t \x01(\v2\x1c.InstanceVolumeAttachedEventH\x00R\x13volumeAttachedEvent\x12R\n" +
 	"\x15volume_detached_event\x18\n" +
-	" \x01(\v2\x1c.InstanceVolumeDetachedEventH\x00R\x13volumeDetachedEventB\x06\n" +
+	" \x01(\v2\x1c.InstanceVolumeDetachedEventH\x00R\x13volumeDetachedEvent\x129\n" +
+	"\fplaced_event\x18\v \x01(\v2\x14.InstancePlacedEventH\x00R\vplacedEvent\x12U\n" +
+	"\x16placement_failed_event\x18\f \x01(\v2\x1d.InstancePlacementFailedEventH\x00R\x14placementFailedEventB\x06\n" +
 	"\x04kind\"\x16\n" +
-	"\x14InstanceCreatedEvent\"\x16\n" +
+	"\x14InstanceCreatedEvent\"\x15\n" +
+	"\x13InstancePlacedEvent\"4\n" +
+	"\x1cInstancePlacementFailedEvent\x12\x14\n" +
+	"\x05error\x18\x01 \x01(\tR\x05error\"\x16\n" +
 	"\x14InstanceStartedEvent\"?\n" +
 	"\x14InstanceStoppedEvent\x12'\n" +
 	"\x0fguest_initiated\x18\x01 \x01(\bR\x0eguestInitiated\"A\n" +
@@ -946,44 +1063,48 @@ func file_types_event_proto_rawDescGZIP() []byte {
 	return file_types_event_proto_rawDescData
 }
 
-var file_types_event_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_types_event_proto_msgTypes = make([]protoimpl.MessageInfo, 17)
 var file_types_event_proto_goTypes = []any{
 	(*Event)(nil),                        // 0: Event
 	(*InstanceEvent)(nil),                // 1: InstanceEvent
 	(*InstanceCreatedEvent)(nil),         // 2: InstanceCreatedEvent
-	(*InstanceStartedEvent)(nil),         // 3: InstanceStartedEvent
-	(*InstanceStoppedEvent)(nil),         // 4: InstanceStoppedEvent
-	(*InstanceRestartedEvent)(nil),       // 5: InstanceRestartedEvent
-	(*InstanceDeletedEvent)(nil),         // 6: InstanceDeletedEvent
-	(*InstanceNetworkAttachedEvent)(nil), // 7: InstanceNetworkAttachedEvent
-	(*InstanceNetworkDetachedEvent)(nil), // 8: InstanceNetworkDetachedEvent
-	(*InstanceVolumeAttachedEvent)(nil),  // 9: InstanceVolumeAttachedEvent
-	(*InstanceVolumeDetachedEvent)(nil),  // 10: InstanceVolumeDetachedEvent
-	(*NetworkEvent)(nil),                 // 11: NetworkEvent
-	(*VolumeEvent)(nil),                  // 12: VolumeEvent
-	(*NodeEvent)(nil),                    // 13: NodeEvent
-	(*ClusterEvent)(nil),                 // 14: ClusterEvent
+	(*InstancePlacedEvent)(nil),          // 3: InstancePlacedEvent
+	(*InstancePlacementFailedEvent)(nil), // 4: InstancePlacementFailedEvent
+	(*InstanceStartedEvent)(nil),         // 5: InstanceStartedEvent
+	(*InstanceStoppedEvent)(nil),         // 6: InstanceStoppedEvent
+	(*InstanceRestartedEvent)(nil),       // 7: InstanceRestartedEvent
+	(*InstanceDeletedEvent)(nil),         // 8: InstanceDeletedEvent
+	(*InstanceNetworkAttachedEvent)(nil), // 9: InstanceNetworkAttachedEvent
+	(*InstanceNetworkDetachedEvent)(nil), // 10: InstanceNetworkDetachedEvent
+	(*InstanceVolumeAttachedEvent)(nil),  // 11: InstanceVolumeAttachedEvent
+	(*InstanceVolumeDetachedEvent)(nil),  // 12: InstanceVolumeDetachedEvent
+	(*NetworkEvent)(nil),                 // 13: NetworkEvent
+	(*VolumeEvent)(nil),                  // 14: VolumeEvent
+	(*NodeEvent)(nil),                    // 15: NodeEvent
+	(*ClusterEvent)(nil),                 // 16: ClusterEvent
 }
 var file_types_event_proto_depIdxs = []int32{
 	1,  // 0: Event.instance_event:type_name -> InstanceEvent
-	11, // 1: Event.network_event:type_name -> NetworkEvent
-	12, // 2: Event.volume_event:type_name -> VolumeEvent
-	13, // 3: Event.node_event:type_name -> NodeEvent
-	14, // 4: Event.cluster_event:type_name -> ClusterEvent
+	13, // 1: Event.network_event:type_name -> NetworkEvent
+	14, // 2: Event.volume_event:type_name -> VolumeEvent
+	15, // 3: Event.node_event:type_name -> NodeEvent
+	16, // 4: Event.cluster_event:type_name -> ClusterEvent
 	2,  // 5: InstanceEvent.created_event:type_name -> InstanceCreatedEvent
-	3,  // 6: InstanceEvent.started_event:type_name -> InstanceStartedEvent
-	4,  // 7: InstanceEvent.stopped_event:type_name -> InstanceStoppedEvent
-	5,  // 8: InstanceEvent.restarted_event:type_name -> InstanceRestartedEvent
-	6,  // 9: InstanceEvent.deleted_event:type_name -> InstanceDeletedEvent
-	7,  // 10: InstanceEvent.network_attached_event:type_name -> InstanceNetworkAttachedEvent
-	8,  // 11: InstanceEvent.network_detached_event:type_name -> InstanceNetworkDetachedEvent
-	9,  // 12: InstanceEvent.volume_attached_event:type_name -> InstanceVolumeAttachedEvent
-	10, // 13: InstanceEvent.volume_detached_event:type_name -> InstanceVolumeDetachedEvent
-	14, // [14:14] is the sub-list for method output_type
-	14, // [14:14] is the sub-list for method input_type
-	14, // [14:14] is the sub-list for extension type_name
-	14, // [14:14] is the sub-list for extension extendee
-	0,  // [0:14] is the sub-list for field type_name
+	5,  // 6: InstanceEvent.started_event:type_name -> InstanceStartedEvent
+	6,  // 7: InstanceEvent.stopped_event:type_name -> InstanceStoppedEvent
+	7,  // 8: InstanceEvent.restarted_event:type_name -> InstanceRestartedEvent
+	8,  // 9: InstanceEvent.deleted_event:type_name -> InstanceDeletedEvent
+	9,  // 10: InstanceEvent.network_attached_event:type_name -> InstanceNetworkAttachedEvent
+	10, // 11: InstanceEvent.network_detached_event:type_name -> InstanceNetworkDetachedEvent
+	11, // 12: InstanceEvent.volume_attached_event:type_name -> InstanceVolumeAttachedEvent
+	12, // 13: InstanceEvent.volume_detached_event:type_name -> InstanceVolumeDetachedEvent
+	3,  // 14: InstanceEvent.placed_event:type_name -> InstancePlacedEvent
+	4,  // 15: InstanceEvent.placement_failed_event:type_name -> InstancePlacementFailedEvent
+	16, // [16:16] is the sub-list for method output_type
+	16, // [16:16] is the sub-list for method input_type
+	16, // [16:16] is the sub-list for extension type_name
+	16, // [16:16] is the sub-list for extension extendee
+	0,  // [0:16] is the sub-list for field type_name
 }
 
 func init() { file_types_event_proto_init() }
@@ -1008,6 +1129,8 @@ func file_types_event_proto_init() {
 		(*InstanceEvent_NetworkDetachedEvent)(nil),
 		(*InstanceEvent_VolumeAttachedEvent)(nil),
 		(*InstanceEvent_VolumeDetachedEvent)(nil),
+		(*InstanceEvent_PlacedEvent)(nil),
+		(*InstanceEvent_PlacementFailedEvent)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -1015,7 +1138,7 @@ func file_types_event_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_event_proto_rawDesc), len(file_types_event_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   15,
+			NumMessages:   17,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

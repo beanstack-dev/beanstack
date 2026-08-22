@@ -28,10 +28,18 @@ message InstanceEvent {
     InstanceNetworkDetachedEvent network_detached_event = 8;
     InstanceVolumeAttachedEvent volume_attached_event = 9;
     InstanceVolumeDetachedEvent volume_detached_event = 10;
+    InstancePlacedEvent placed_event = 11;
+    InstancePlacementFailedEvent placement_failed_event = 12;
   }
 }
 
 message InstanceCreatedEvent {}
+
+message InstancePlacedEvent {}
+
+message InstancePlacementFailedEvent {
+  string error = 1;
+}
 
 message InstanceStartedEvent {}
 
