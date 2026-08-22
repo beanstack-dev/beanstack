@@ -29,10 +29,9 @@ type handler struct {
 func NewHandler(dp *ioc.DependencyProvider) Handler {
 	m := mediatr.NewMediator()
 
-	mediatr.RegisterHandler(m, handleInstanceCreated)
 	mediatr.RegisterHandler(m, handleInstanceStarted)
 	mediatr.RegisterHandler(m, handleInstanceStopped)
-	mediatr.RegisterHandler(m, handleInstanceDeleted)
+	mediatr.RegisterHandler(m, handleInstanceRestarted)
 	mediatr.RegisterHandler(m, handleInstancePlaced)
 	mediatr.RegisterHandler(m, handleInstancePlacementFailed)
 
@@ -119,10 +118,6 @@ func mapEvent(e *types.Event) any {
 	case *types.Event_InstanceEvent:
 		instanceId := uuid.MustParse(kind.InstanceEvent.InstanceId)
 		switch kind.InstanceEvent.Kind.(type) {
-		case *types.InstanceEvent_CreatedEvent:
-			return InstanceCreatedEvent{
-				InstanceId: instanceId,
-			}
 		case *types.InstanceEvent_StartedEvent:
 			return InstanceStartedEvent{
 				InstanceId: instanceId,
@@ -133,10 +128,6 @@ func mapEvent(e *types.Event) any {
 			}
 		case *types.InstanceEvent_RestartedEvent:
 			return InstanceRestartedEvent{
-				InstanceId: instanceId,
-			}
-		case *types.InstanceEvent_DeletedEvent:
-			return InstanceDeletedEvent{
 				InstanceId: instanceId,
 			}
 		case *types.InstanceEvent_PlacedEvent:

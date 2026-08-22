@@ -16,7 +16,9 @@ import (
 	"time"
 
 	proto "beanstack/api/agent/management"
+	protoTypes "beanstack/api/types"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -197,6 +199,20 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
+
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.VmId,
+				Kind: &protoTypes.InstanceEvent_DeletedEvent{
+					DeletedEvent: &protoTypes.InstanceDeletedEvent{},
+				},
+			},
+		},
+	})
 
 	return &proto.DeleteVmResponse{}, nil
 }

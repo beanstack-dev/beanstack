@@ -12,10 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type InstanceCreatedEvent struct {
-	InstanceId uuid.UUID
-}
-
 type InstanceStartedEvent struct {
 	InstanceId uuid.UUID
 }
@@ -28,10 +24,6 @@ type InstanceRestartedEvent struct {
 	InstanceId uuid.UUID
 }
 
-type InstanceDeletedEvent struct {
-	InstanceId uuid.UUID
-}
-
 type InstancePlacedEvent struct {
 	InstanceId uuid.UUID
 }
@@ -39,11 +31,6 @@ type InstancePlacedEvent struct {
 type InstancePlacementFailedEvent struct {
 	InstanceId uuid.UUID
 	Error      string
-}
-
-func handleInstanceCreated(ctx context.Context, event InstanceCreatedEvent) (any, error) {
-	// TODO: record that the instance is created
-	return nil, nil
 }
 
 func handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any, error) {
@@ -56,11 +43,6 @@ func handleInstanceStopped(ctx context.Context, event InstanceStoppedEvent) (any
 
 func handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) (any, error) {
 	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateRunning)
-}
-
-func handleInstanceDeleted(ctx context.Context, event InstanceDeletedEvent) (any, error) {
-	// TODO: release instance allocation in db? or just mark it as deleted and wait for something to pick it up?
-	return nil, nil
 }
 
 func handleInstancePlaced(ctx context.Context, event InstancePlacedEvent) (any, error) {
