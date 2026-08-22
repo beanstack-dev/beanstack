@@ -76,8 +76,24 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("calling agent to delete vm: %w", err)
 	}
 
-	instance.SetReservationStatus("deprovisioned")
-	dbContext.Instances().Update(instance)
+	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId))
+	if err != nil {
+		return nil, fmt.Errorf("listing network adapters: %w", err)
+	}
+	for _, networkAdapter := range networkAdapters {
+		dbContext.NetworkAdapters().Delete(networkAdapter)
+	}
+
+	node.SetCpuCountReserved(node.GetCpuCountReserved() - instance.GetCpuCount())
+	node.SetRamBytesReserved(node.GetRamBytesReserved() - instance.GetRamBytes())
+	node.SetDiskBytesReserved(node.GetDiskBytesReserved() - instance.GetDiskBytes())
+	dbContext.Nodes().Update(node)
+
+	dbContext.Instances().Delete(instance)
+
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
 
 	return &northbound.DeleteInstanceResponse{}, nil
 }

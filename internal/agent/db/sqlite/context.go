@@ -149,6 +149,9 @@ func (c *Context) applyVmChange(tx *sql.Tx, ch *change.Entry) error {
 	case change.Updated:
 		return c.vms.ExecuteUpdate(tx, ch.GetItem().(*repositories.Vm))
 
+	case change.Deleted:
+		return c.vms.ExecuteDelete(tx, ch.GetItem().(*repositories.Vm))
+
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}

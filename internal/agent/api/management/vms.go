@@ -180,6 +180,24 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		return nil, err
 	}
 
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	vm, err := dbContext.Vms().Find(ctx, uuid.MustParse(req.VmId))
+	if err != nil {
+		return nil, fmt.Errorf("getting vm: %w", err)
+	}
+
+	dbContext.Vms().Delete(vm)
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
 	return &proto.DeleteVmResponse{}, nil
 }
 

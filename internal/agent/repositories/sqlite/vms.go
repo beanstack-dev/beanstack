@@ -335,3 +335,21 @@ func (r *VmRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.Vm) error {
 	vm.ClearChanges()
 	return nil
 }
+
+func (r *VmRepository) Delete(vm *repositories.Vm) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
+}
+
+func (r *VmRepository) ExecuteDelete(tx *sql.Tx, vm *repositories.Vm) error {
+	s := sqlbuilder.DeleteFrom("vms")
+	s.Where(s.Equal("id", vm.GetId().String()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	return nil
+}

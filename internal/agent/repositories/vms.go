@@ -221,4 +221,5 @@ type VmRepository interface {
 	List(ctx context.Context, filter *VmFilter) ([]*Vm, error)
 	Insert(vm *Vm)
 	Update(vm *Vm)
+	Delete(vm *Vm)
 }
