@@ -267,7 +267,9 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 	}
 
-	reconciliationState := repositories.NewInstanceReconciliationState(instance.GetId(), 0)
+	// seeded below the instance's initial version (0) so a never-yet-reconciled
+	// instance is immediately visible to ListMissedReconciliations
+	reconciliationState := repositories.NewInstanceReconciliationState(instance.GetId(), -1)
 	dbContext.InstanceReconciliationStates().Upsert(reconciliationState)
 
 	err = dbContext.SaveChanges(ctx)
