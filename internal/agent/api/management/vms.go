@@ -217,3 +217,37 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 		return nil, fmt.Errorf("starting terminal server timed out")
 	}
 }
+
+func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*proto.GetVmResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	vmId := uuid.MustParse(req.GetVmId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
+	vm, err := dbContext.Vms().Find(ctx, vmId)
+	if err != nil {
+		return nil, fmt.Errorf("getting vm: %w", err)
+	}
+
+	return &proto.GetVmResponse{
+		PlacementStatus: mapPlacementStatus(vm.GetPlacementStatus()),
+		PlacementError:  vm.GetPlacementError(),
+	}, nil
+}
+
+func mapPlacementStatus(status repositories.VmPlacementStatus) proto.VmPlacementStatus {
+	switch status {
+	case repositories.VmPlacementStatusPlaced:
+		return proto.VmPlacementStatus_Placed
+	case repositories.VmPlacementStatusFailed:
+		return proto.VmPlacementStatus_Failed
+	default:
+		return proto.VmPlacementStatus_Pending
+	}
+}

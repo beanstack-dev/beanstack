@@ -19,6 +19,55 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type VmPlacementStatus int32
+
+const (
+	VmPlacementStatus_Pending VmPlacementStatus = 0
+	VmPlacementStatus_Placed  VmPlacementStatus = 1
+	VmPlacementStatus_Failed  VmPlacementStatus = 2
+)
+
+// Enum value maps for VmPlacementStatus.
+var (
+	VmPlacementStatus_name = map[int32]string{
+		0: "Pending",
+		1: "Placed",
+		2: "Failed",
+	}
+	VmPlacementStatus_value = map[string]int32{
+		"Pending": 0,
+		"Placed":  1,
+		"Failed":  2,
+	}
+)
+
+func (x VmPlacementStatus) Enum() *VmPlacementStatus {
+	p := new(VmPlacementStatus)
+	*p = x
+	return p
+}
+
+func (x VmPlacementStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (VmPlacementStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_agent_management_vm_proto_enumTypes[0].Descriptor()
+}
+
+func (VmPlacementStatus) Type() protoreflect.EnumType {
+	return &file_agent_management_vm_proto_enumTypes[0]
+}
+
+func (x VmPlacementStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use VmPlacementStatus.Descriptor instead.
+func (VmPlacementStatus) EnumDescriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{0}
+}
+
 type CreateVmRequest struct {
 	state            protoimpl.MessageState `protogen:"open.v1"`
 	VmId             string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
@@ -683,6 +732,102 @@ func (x *OpenVmSerialConsoleResponse) GetPort() int32 {
 	return 0
 }
 
+type GetVmRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVmRequest) Reset() {
+	*x = GetVmRequest{}
+	mi := &file_agent_management_vm_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVmRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVmRequest) ProtoMessage() {}
+
+func (x *GetVmRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVmRequest.ProtoReflect.Descriptor instead.
+func (*GetVmRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetVmRequest) GetVmId() string {
+	if x != nil {
+		return x.VmId
+	}
+	return ""
+}
+
+type GetVmResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PlacementStatus VmPlacementStatus      `protobuf:"varint,1,opt,name=placement_status,json=placementStatus,proto3,enum=agent.VmPlacementStatus" json:"placement_status,omitempty"`
+	PlacementError  *string                `protobuf:"bytes,2,opt,name=placement_error,json=placementError,proto3,oneof" json:"placement_error,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetVmResponse) Reset() {
+	*x = GetVmResponse{}
+	mi := &file_agent_management_vm_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVmResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVmResponse) ProtoMessage() {}
+
+func (x *GetVmResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_vm_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVmResponse.ProtoReflect.Descriptor instead.
+func (*GetVmResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_vm_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetVmResponse) GetPlacementStatus() VmPlacementStatus {
+	if x != nil {
+		return x.PlacementStatus
+	}
+	return VmPlacementStatus_Pending
+}
+
+func (x *GetVmResponse) GetPlacementError() string {
+	if x != nil && x.PlacementError != nil {
+		return *x.PlacementError
+	}
+	return ""
+}
+
 var File_agent_management_vm_proto protoreflect.FileDescriptor
 
 const file_agent_management_vm_proto_rawDesc = "" +
@@ -724,7 +869,19 @@ const file_agent_management_vm_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"1\n" +
 	"\x1bOpenVmSerialConsoleResponse\x12\x12\n" +
-	"\x04port\x18\x01 \x01(\x05R\x04port2\xcf\x03\n" +
+	"\x04port\x18\x01 \x01(\x05R\x04port\"#\n" +
+	"\fGetVmRequest\x12\x13\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x96\x01\n" +
+	"\rGetVmResponse\x12C\n" +
+	"\x10placement_status\x18\x01 \x01(\x0e2\x18.agent.VmPlacementStatusR\x0fplacementStatus\x12,\n" +
+	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01B\x12\n" +
+	"\x10_placement_error*8\n" +
+	"\x11VmPlacementStatus\x12\v\n" +
+	"\aPending\x10\x00\x12\n" +
+	"\n" +
+	"\x06Placed\x10\x01\x12\n" +
+	"\n" +
+	"\x06Failed\x10\x022\x83\x04\n" +
 	"\tVmService\x12;\n" +
 	"\bCreateVm\x12\x16.agent.CreateVmRequest\x1a\x17.agent.CreateVmResponse\x12;\n" +
 	"\bModifyVm\x12\x16.agent.ModifyVmRequest\x1a\x17.agent.ModifyVmResponse\x128\n" +
@@ -732,7 +889,8 @@ const file_agent_management_vm_proto_rawDesc = "" +
 	"\x06StopVm\x12\x14.agent.StopVmRequest\x1a\x15.agent.StopVmResponse\x12>\n" +
 	"\tRestartVm\x12\x17.agent.RestartVmRequest\x1a\x18.agent.RestartVmResponse\x12;\n" +
 	"\bDeleteVm\x12\x16.agent.DeleteVmRequest\x1a\x17.agent.DeleteVmResponse\x12Z\n" +
-	"\x11OpenSerialConsole\x12!.agent.OpenVmSerialConsoleRequest\x1a\".agent.OpenVmSerialConsoleResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
+	"\x11OpenSerialConsole\x12!.agent.OpenVmSerialConsoleRequest\x1a\".agent.OpenVmSerialConsoleResponse\x122\n" +
+	"\x05GetVm\x12\x13.agent.GetVmRequest\x1a\x14.agent.GetVmResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
 	file_agent_management_vm_proto_rawDescOnce sync.Once
@@ -746,55 +904,62 @@ func file_agent_management_vm_proto_rawDescGZIP() []byte {
 	return file_agent_management_vm_proto_rawDescData
 }
 
-var file_agent_management_vm_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_agent_management_vm_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_agent_management_vm_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_agent_management_vm_proto_goTypes = []any{
-	(*CreateVmRequest)(nil),             // 0: agent.CreateVmRequest
-	(*CreateVmResponse)(nil),            // 1: agent.CreateVmResponse
-	(*ModifyVmRequest)(nil),             // 2: agent.ModifyVmRequest
-	(*ModifyVmResponse)(nil),            // 3: agent.ModifyVmResponse
-	(*StartVmRequest)(nil),              // 4: agent.StartVmRequest
-	(*StartVmResponse)(nil),             // 5: agent.StartVmResponse
-	(*StopVmRequest)(nil),               // 6: agent.StopVmRequest
-	(*StopVmResponse)(nil),              // 7: agent.StopVmResponse
-	(*RestartVmRequest)(nil),            // 8: agent.RestartVmRequest
-	(*RestartVmResponse)(nil),           // 9: agent.RestartVmResponse
-	(*DeleteVmRequest)(nil),             // 10: agent.DeleteVmRequest
-	(*DeleteVmResponse)(nil),            // 11: agent.DeleteVmResponse
-	(*OpenVmSerialConsoleRequest)(nil),  // 12: agent.OpenVmSerialConsoleRequest
-	(*OpenVmSerialConsoleResponse)(nil), // 13: agent.OpenVmSerialConsoleResponse
-	(*types.MachineSpec)(nil),           // 14: MachineSpec
-	(*types.VmNetworkInfo)(nil),         // 15: VmNetworkInfo
-	(*types.VmVolumeInfo)(nil),          // 16: VmVolumeInfo
-	(*types.CloudInitData)(nil),         // 17: CloudInitData
+	(VmPlacementStatus)(0),              // 0: agent.VmPlacementStatus
+	(*CreateVmRequest)(nil),             // 1: agent.CreateVmRequest
+	(*CreateVmResponse)(nil),            // 2: agent.CreateVmResponse
+	(*ModifyVmRequest)(nil),             // 3: agent.ModifyVmRequest
+	(*ModifyVmResponse)(nil),            // 4: agent.ModifyVmResponse
+	(*StartVmRequest)(nil),              // 5: agent.StartVmRequest
+	(*StartVmResponse)(nil),             // 6: agent.StartVmResponse
+	(*StopVmRequest)(nil),               // 7: agent.StopVmRequest
+	(*StopVmResponse)(nil),              // 8: agent.StopVmResponse
+	(*RestartVmRequest)(nil),            // 9: agent.RestartVmRequest
+	(*RestartVmResponse)(nil),           // 10: agent.RestartVmResponse
+	(*DeleteVmRequest)(nil),             // 11: agent.DeleteVmRequest
+	(*DeleteVmResponse)(nil),            // 12: agent.DeleteVmResponse
+	(*OpenVmSerialConsoleRequest)(nil),  // 13: agent.OpenVmSerialConsoleRequest
+	(*OpenVmSerialConsoleResponse)(nil), // 14: agent.OpenVmSerialConsoleResponse
+	(*GetVmRequest)(nil),                // 15: agent.GetVmRequest
+	(*GetVmResponse)(nil),               // 16: agent.GetVmResponse
+	(*types.MachineSpec)(nil),           // 17: MachineSpec
+	(*types.VmNetworkInfo)(nil),         // 18: VmNetworkInfo
+	(*types.VmVolumeInfo)(nil),          // 19: VmVolumeInfo
+	(*types.CloudInitData)(nil),         // 20: CloudInitData
 }
 var file_agent_management_vm_proto_depIdxs = []int32{
-	14, // 0: agent.CreateVmRequest.machine_spec:type_name -> MachineSpec
-	15, // 1: agent.CreateVmRequest.networks:type_name -> VmNetworkInfo
-	16, // 2: agent.CreateVmRequest.volumes:type_name -> VmVolumeInfo
-	17, // 3: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
-	14, // 4: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
-	15, // 5: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
-	16, // 6: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
-	17, // 7: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
-	0,  // 8: agent.VmService.CreateVm:input_type -> agent.CreateVmRequest
-	2,  // 9: agent.VmService.ModifyVm:input_type -> agent.ModifyVmRequest
-	4,  // 10: agent.VmService.StartVm:input_type -> agent.StartVmRequest
-	6,  // 11: agent.VmService.StopVm:input_type -> agent.StopVmRequest
-	8,  // 12: agent.VmService.RestartVm:input_type -> agent.RestartVmRequest
-	10, // 13: agent.VmService.DeleteVm:input_type -> agent.DeleteVmRequest
-	12, // 14: agent.VmService.OpenSerialConsole:input_type -> agent.OpenVmSerialConsoleRequest
-	1,  // 15: agent.VmService.CreateVm:output_type -> agent.CreateVmResponse
-	3,  // 16: agent.VmService.ModifyVm:output_type -> agent.ModifyVmResponse
-	5,  // 17: agent.VmService.StartVm:output_type -> agent.StartVmResponse
-	7,  // 18: agent.VmService.StopVm:output_type -> agent.StopVmResponse
-	9,  // 19: agent.VmService.RestartVm:output_type -> agent.RestartVmResponse
-	11, // 20: agent.VmService.DeleteVm:output_type -> agent.DeleteVmResponse
-	13, // 21: agent.VmService.OpenSerialConsole:output_type -> agent.OpenVmSerialConsoleResponse
-	15, // [15:22] is the sub-list for method output_type
-	8,  // [8:15] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	17, // 0: agent.CreateVmRequest.machine_spec:type_name -> MachineSpec
+	18, // 1: agent.CreateVmRequest.networks:type_name -> VmNetworkInfo
+	19, // 2: agent.CreateVmRequest.volumes:type_name -> VmVolumeInfo
+	20, // 3: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
+	17, // 4: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
+	18, // 5: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
+	19, // 6: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
+	20, // 7: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	0,  // 8: agent.GetVmResponse.placement_status:type_name -> agent.VmPlacementStatus
+	1,  // 9: agent.VmService.CreateVm:input_type -> agent.CreateVmRequest
+	3,  // 10: agent.VmService.ModifyVm:input_type -> agent.ModifyVmRequest
+	5,  // 11: agent.VmService.StartVm:input_type -> agent.StartVmRequest
+	7,  // 12: agent.VmService.StopVm:input_type -> agent.StopVmRequest
+	9,  // 13: agent.VmService.RestartVm:input_type -> agent.RestartVmRequest
+	11, // 14: agent.VmService.DeleteVm:input_type -> agent.DeleteVmRequest
+	13, // 15: agent.VmService.OpenSerialConsole:input_type -> agent.OpenVmSerialConsoleRequest
+	15, // 16: agent.VmService.GetVm:input_type -> agent.GetVmRequest
+	2,  // 17: agent.VmService.CreateVm:output_type -> agent.CreateVmResponse
+	4,  // 18: agent.VmService.ModifyVm:output_type -> agent.ModifyVmResponse
+	6,  // 19: agent.VmService.StartVm:output_type -> agent.StartVmResponse
+	8,  // 20: agent.VmService.StopVm:output_type -> agent.StopVmResponse
+	10, // 21: agent.VmService.RestartVm:output_type -> agent.RestartVmResponse
+	12, // 22: agent.VmService.DeleteVm:output_type -> agent.DeleteVmResponse
+	14, // 23: agent.VmService.OpenSerialConsole:output_type -> agent.OpenVmSerialConsoleResponse
+	16, // 24: agent.VmService.GetVm:output_type -> agent.GetVmResponse
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_vm_proto_init() }
@@ -802,18 +967,20 @@ func file_agent_management_vm_proto_init() {
 	if File_agent_management_vm_proto != nil {
 		return
 	}
+	file_agent_management_vm_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_vm_proto_rawDesc), len(file_agent_management_vm_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   14,
+			NumEnums:      1,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_agent_management_vm_proto_goTypes,
 		DependencyIndexes: file_agent_management_vm_proto_depIdxs,
+		EnumInfos:         file_agent_management_vm_proto_enumTypes,
 		MessageInfos:      file_agent_management_vm_proto_msgTypes,
 	}.Build()
 	File_agent_management_vm_proto = out.File

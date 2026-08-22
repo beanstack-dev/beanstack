@@ -16,6 +16,7 @@ service VmService {
   rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
   rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
   rpc OpenSerialConsole(OpenVmSerialConsoleRequest) returns (OpenVmSerialConsoleResponse);
+  rpc GetVm(GetVmRequest) returns (GetVmResponse);
 }
 
 message CreateVmRequest {
@@ -75,4 +76,19 @@ message OpenVmSerialConsoleRequest {
 
 message OpenVmSerialConsoleResponse {
   int32 port = 1;
+}
+
+enum VmPlacementStatus {
+  Pending = 0;
+  Placed = 1;
+  Failed = 2;
+}
+
+message GetVmRequest {
+  string vm_id = 1;
+}
+
+message GetVmResponse {
+  VmPlacementStatus placement_status = 1;
+  optional string placement_error = 2;
 }

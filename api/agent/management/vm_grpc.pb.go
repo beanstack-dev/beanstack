@@ -23,6 +23,7 @@ const (
 	VmService_RestartVm_FullMethodName         = "/agent.VmService/RestartVm"
 	VmService_DeleteVm_FullMethodName          = "/agent.VmService/DeleteVm"
 	VmService_OpenSerialConsole_FullMethodName = "/agent.VmService/OpenSerialConsole"
+	VmService_GetVm_FullMethodName             = "/agent.VmService/GetVm"
 )
 
 // VmServiceClient is the client API for VmService service.
@@ -36,6 +37,7 @@ type VmServiceClient interface {
 	RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error)
 	DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenVmSerialConsoleRequest, opts ...grpc.CallOption) (*OpenVmSerialConsoleResponse, error)
+	GetVm(ctx context.Context, in *GetVmRequest, opts ...grpc.CallOption) (*GetVmResponse, error)
 }
 
 type vmServiceClient struct {
@@ -116,6 +118,16 @@ func (c *vmServiceClient) OpenSerialConsole(ctx context.Context, in *OpenVmSeria
 	return out, nil
 }
 
+func (c *vmServiceClient) GetVm(ctx context.Context, in *GetVmRequest, opts ...grpc.CallOption) (*GetVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetVmResponse)
+	err := c.cc.Invoke(ctx, VmService_GetVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VmServiceServer is the server API for VmService service.
 // All implementations must embed UnimplementedVmServiceServer
 // for forward compatibility.
@@ -127,6 +139,7 @@ type VmServiceServer interface {
 	RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error)
 	DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error)
 	OpenSerialConsole(context.Context, *OpenVmSerialConsoleRequest) (*OpenVmSerialConsoleResponse, error)
+	GetVm(context.Context, *GetVmRequest) (*GetVmResponse, error)
 	mustEmbedUnimplementedVmServiceServer()
 }
 
@@ -157,6 +170,9 @@ func (UnimplementedVmServiceServer) DeleteVm(context.Context, *DeleteVmRequest) 
 }
 func (UnimplementedVmServiceServer) OpenSerialConsole(context.Context, *OpenVmSerialConsoleRequest) (*OpenVmSerialConsoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
+}
+func (UnimplementedVmServiceServer) GetVm(context.Context, *GetVmRequest) (*GetVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetVm not implemented")
 }
 func (UnimplementedVmServiceServer) mustEmbedUnimplementedVmServiceServer() {}
 func (UnimplementedVmServiceServer) testEmbeddedByValue()                   {}
@@ -305,6 +321,24 @@ func _VmService_OpenSerialConsole_Handler(srv interface{}, ctx context.Context, 
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VmService_GetVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VmServiceServer).GetVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VmService_GetVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VmServiceServer).GetVm(ctx, req.(*GetVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VmService_ServiceDesc is the grpc.ServiceDesc for VmService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -339,6 +373,10 @@ var VmService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OpenSerialConsole",
 			Handler:    _VmService_OpenSerialConsole_Handler,
+		},
+		{
+			MethodName: "GetVm",
+			Handler:    _VmService_GetVm_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},
