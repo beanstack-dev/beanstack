@@ -203,8 +203,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 		return nil
 	}
 
-	dbContext.Instances().Update(instance)
-	return dbContext.SaveChanges(ctx)
+	return r.updateReconciliationState(ctx, instance)
 }
 
 func (r *reconciler) CreateInstance(id uuid.UUID) {
@@ -604,6 +603,11 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
+	reconciledVersion := instance.GetVersion()
+	if instance.HasChanges() {
+		reconciledVersion = instance.NextVersion()
+	}
+
 	instanceReconciliationStateFilter := repositories.NewInstanceReconciliationStateFilter().WithInstanceId(instance.GetId())
 	instanceReconciliationState, err := dbContext.InstanceReconciliationStates().FirstOrNil(ctx, instanceReconciliationStateFilter)
 	if err != nil {
@@ -613,10 +617,10 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 	if instanceReconciliationState == nil {
 		instanceReconciliationState = repositories.NewInstanceReconciliationState(
 			instance.GetId(),
-			instance.GetVersion(),
+			reconciledVersion,
 		)
 	} else {
-		instanceReconciliationState.SetLastReconciledVersion(instance.GetVersion())
+		instanceReconciliationState.SetLastReconciledVersion(reconciledVersion)
 	}
 
 	dbContext.InstanceReconciliationStates().Upsert(instanceReconciliationState)
