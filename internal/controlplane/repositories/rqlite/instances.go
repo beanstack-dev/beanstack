@@ -467,11 +467,11 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 		}
 	}
 
-	s.SetMore(s.Assign("version", mapped.version+1))
+	s.SetMore(s.Assign("version", instance.NextVersion()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	instance.SetVersion(mapped.version + 1)
+	instance.SetVersion(instance.NextVersion())
 	instance.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

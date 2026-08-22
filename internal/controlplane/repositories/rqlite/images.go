@@ -291,11 +291,11 @@ func (r *ImageRepository) CreateUpdateStatement(image *repositories.Image) (*rql
 		}
 	}
 
-	s.SetMore(s.Assign("version", mapped.version+1))
+	s.SetMore(s.Assign("version", image.NextVersion()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	image.SetVersion(mapped.version + 1)
+	image.SetVersion(image.NextVersion())
 	image.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

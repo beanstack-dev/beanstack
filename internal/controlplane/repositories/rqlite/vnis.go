@@ -294,11 +294,11 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 		}
 	}
 
-	s.SetMore(s.Assign("version", mapped.version+1))
+	s.SetMore(s.Assign("version", vni.NextVersion()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	vni.SetVersion(mapped.version + 1)
+	vni.SetVersion(vni.NextVersion())
 	vni.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

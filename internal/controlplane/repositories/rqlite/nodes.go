@@ -502,11 +502,11 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 		}
 	}
 
-	s.SetMore(s.Assign("version", mapped.version+1))
+	s.SetMore(s.Assign("version", n.NextVersion()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	n.SetVersion(mapped.version + 1)
+	n.SetVersion(n.NextVersion())
 	n.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,

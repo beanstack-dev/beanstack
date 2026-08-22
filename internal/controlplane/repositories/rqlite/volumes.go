@@ -273,11 +273,11 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 		}
 	}
 
-	s.SetMore(s.Assign("version", mapped.version+1))
+	s.SetMore(s.Assign("version", volume.NextVersion()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	volume.SetVersion(mapped.version + 1)
+	volume.SetVersion(volume.NextVersion())
 	volume.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
