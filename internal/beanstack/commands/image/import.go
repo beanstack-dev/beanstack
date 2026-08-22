@@ -181,11 +181,11 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 			return err
 		}
 
-		if resp.TotalBytes != nil {
-			bar.ChangeMax64(int64(*resp.TotalBytes))
+		if resp.Progress.Total != nil {
+			bar.ChangeMax64(int64(*resp.Progress.Total))
 		}
 
-		_ = bar.Set64(int64(resp.ProgressBytes))
+		_ = bar.Set64(int64(resp.Progress.Current))
 
 		if resp.Sha256 != nil {
 			sha256 = *resp.Sha256
