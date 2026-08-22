@@ -28,7 +28,7 @@ const (
 )
 
 type Reconciler interface {
-	CreateInstance(id uuid.UUID, startImmediately bool)
+	CreateInstance(id uuid.UUID)
 	ModifyInstance(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 }
@@ -107,38 +107,47 @@ func (r *reconciler) runPickupMissedReconciliationLoop(ctx context.Context) {
 }
 
 func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
-	// TODO
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
 
-	//dbContext, err := r.dbFactory.NewContext(ctx)
-	//if err != nil {
-	//	return fmt.Errorf("creating db context: %w", err)
-	//}
-	//
-	//missedReconciliations, err := dbContext.InstanceReconciliationStates().ListMissedReconciliations(ctx)
-	//if err != nil {
-	//	return fmt.Errorf("getting missed reconciliations: %w", err)
-	//}
-	//
-	//for _, missedReconciliation := range missedReconciliations {
-	//	// if context is done, we break
-	//	if ctx.Err() != nil {
-	//		return nil
-	//	}
-	//
-	//	instanceId := missedReconciliation.GetInstanceId()
-	//	go func() {
-	//		err := r.reconcileInstance(ctx, instanceId)
-	//		if err != nil {
-	//			// TODO: proper error handling
-	//			logging.Logger.Errorf("reconciling vm %s failed: %v", instanceId, err)
-	//		}
-	//	}()
-	//}
+	missedReconciliations, err := dbContext.InstanceReconciliationStates().ListMissedReconciliations(ctx)
+	if err != nil {
+		return fmt.Errorf("getting missed reconciliations: %w", err)
+	}
+
+	for _, missedReconciliation := range missedReconciliations {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		instanceId := missedReconciliation.GetInstanceId()
+
+		instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(instanceId))
+		if err != nil {
+			logging.FromContext(ctx).Errorf("getting instance %s for missed reconciliation: %v", instanceId, err)
+			continue
+		}
+
+		go func() {
+			var err error
+			if instance.GetReservationStatus() == "confirmed" {
+				err = r.createInstance(ctx, instanceId)
+			} else {
+				err = r.modifyInstance(ctx, instanceId)
+			}
+
+			if err != nil {
+				logging.FromContext(ctx).Errorf("picking up missed reconciliation for instance %s failed: %v", instanceId, err)
+			}
+		}()
+	}
 
 	return nil
 }
 
-func (r *reconciler) CreateInstance(id uuid.UUID, startImmediately bool) {
+func (r *reconciler) CreateInstance(id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
@@ -150,10 +159,10 @@ func (r *reconciler) CreateInstance(id uuid.UUID, startImmediately bool) {
 
 		switch mode {
 		case ModeLeader:
-			err = r.createInstance(ctx, id, startImmediately)
+			err = r.createInstance(ctx, id)
 
 		case ModeReplica:
-			err = r.forwardCreateCallToLeader(ctx, id, startImmediately)
+			err = r.forwardCreateCallToLeader(ctx, id)
 
 		default:
 			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
@@ -194,7 +203,7 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImmediately bool) error {
+func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 	err := r.instanceLocks.TryLock(id)
 	if err != nil { // an error here means that we did not get the lock
 		// for now we just log and return, later we could queue a pending reconciliation for the instance
@@ -214,6 +223,8 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID, startImme
 	if err != nil {
 		return fmt.Errorf("getting instance: %w", err)
 	}
+
+	startImmediately := instance.GetDesiredState() == repositories.InstanceStateRunning
 
 	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(id))
 	if err != nil {
@@ -558,12 +569,11 @@ func (r *reconciler) updateReconciliationState(ctx context.Context, instance *re
 	return nil
 }
 
-func (r *reconciler) forwardCreateCallToLeader(ctx context.Context, id uuid.UUID, startImmediately bool) error {
+func (r *reconciler) forwardCreateCallToLeader(ctx context.Context, id uuid.UUID) error {
 	peer := ioc.GetDependency[*hub.Peer](r.dp)
 
 	_, err := peer.ForwardCreateInstanceToLeader(ctx, hub.ForwardCreateInstanceToLeaderMessage{
-		Id:               id,
-		StartImmediately: startImmediately,
+		Id: id,
 	})
 	if err != nil {
 		return fmt.Errorf("forwarding create instance to leader: %w", err)

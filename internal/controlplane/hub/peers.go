@@ -87,8 +87,7 @@ func (p *Peer) DisconnectLeader(ctx context.Context) error {
 }
 
 type ForwardCreateInstanceToLeaderMessage struct {
-	Id               uuid.UUID
-	StartImmediately bool
+	Id uuid.UUID
 }
 
 type ForwardCreateInstanceToLeaderResponse struct{}

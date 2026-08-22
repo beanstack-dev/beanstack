@@ -20,7 +20,7 @@ func NewLeaderService(dp *ioc.DependencyProvider) *LeaderServiceImpl {
 
 func (l *LeaderServiceImpl) OnForwardCreateInstance(ctx context.Context, msg hub.ForwardCreateInstanceToLeaderMessage) (hub.ForwardCreateInstanceToLeaderResponse, error) {
 	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
-	r.CreateInstance(msg.Id, msg.StartImmediately)
+	r.CreateInstance(msg.Id)
 	return hub.ForwardCreateInstanceToLeaderResponse{}, nil
 }
 

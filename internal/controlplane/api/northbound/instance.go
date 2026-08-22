@@ -121,7 +121,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	dbContext.Instances().Update(instance)
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateInstance(instance.GetId(), req.StartImmediately)
+	r.CreateInstance(instance.GetId())
 
 	return &northbound.CreateInstanceResponse{
 		Id: instance.GetId().String(),
@@ -239,10 +239,15 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		return uuid.UUID{}, fmt.Errorf("unsupported instance details type: %T", req.GetDetails())
 	}
 
+	desiredState := repositories.InstanceStateStopped
+	if req.GetStartImmediately() {
+		desiredState = repositories.InstanceStateRunning
+	}
+
 	instance := repositories.NewInstance(
 		id,
 		name,
-		repositories.InstanceStateRunning,
+		desiredState,
 		node.GetId(),
 		imageId,
 		req.GetSchedulingInfo().GetNodePool(),
