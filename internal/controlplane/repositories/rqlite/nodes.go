@@ -503,7 +503,6 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 	}
 
 	s.SetMore(s.Assign("version", mapped.version+1))
-	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

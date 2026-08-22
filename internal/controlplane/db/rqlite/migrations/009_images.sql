@@ -16,4 +16,13 @@ create table images
     unique (type, name)
 );
 
+create trigger images_version_check
+    before update
+    on images
+    for each row
+    when new.version <> old.version + 1
+begin
+select raise(fail, 'optimistic lock failed: images(' || old.id || ') version mismatch');
+end;
+
 -- +migrate Down

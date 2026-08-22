@@ -21,7 +21,7 @@ create trigger volumes_version_check
     for each row
     when new.version <> old.version + 1
 begin
-    select raise(fail, 'optimistic lock failed: version mismatch');
+    select raise(fail, 'optimistic lock failed: volumes(' || old.id || ') version mismatch');
 end;
 
 -- +migrate Down

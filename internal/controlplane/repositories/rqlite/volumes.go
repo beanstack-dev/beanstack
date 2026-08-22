@@ -274,7 +274,6 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 	}
 
 	s.SetMore(s.Assign("version", mapped.version+1))
-	s.Where(s.Equal("version", mapped.version))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
