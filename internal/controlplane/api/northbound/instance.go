@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils"
 	"context"
@@ -42,6 +43,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
@@ -105,6 +107,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", id))
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
 	if err != nil {
@@ -315,6 +318,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
@@ -397,6 +401,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
@@ -445,6 +450,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
@@ -493,6 +499,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
@@ -541,6 +548,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
@@ -690,6 +698,7 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)

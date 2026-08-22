@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
@@ -66,6 +67,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 
 func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.NotifyVmStartedRequest) (*proto.NotifyVmStartedResponse, error) {
 	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -106,6 +108,7 @@ func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.Noti
 
 func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.NotifyVmStoppedRequest) (*proto.NotifyVmStoppedResponse, error) {
 	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -148,6 +151,7 @@ func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.Noti
 
 func (s *QemuServiceServer) NotifyVmRestarted(ctx context.Context, req *proto.NotifyVmRestartedRequest) (*proto.NotifyVmRestartedResponse, error) {
 	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)

@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
@@ -38,6 +39,8 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 	}
 
 	containerId := uuid.MustParse(req.GetContainerId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
+
 	container, err := dbContext.Containers().FirstOrNil(ctx, repositories.NewContainerFilter().WithId(containerId))
 	if err != nil {
 		return nil, fmt.Errorf("getting container: %w", err)
@@ -134,8 +137,11 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenContainerConsoleRequest) (*proto.OpenContainerConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
+	instanceId := uuid.MustParse(req.GetInstanceId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
-	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetInstanceId()))
+	waitChannel := terminalService.WaitForTerminalReady(instanceId)
 
 	containerManagerConn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {

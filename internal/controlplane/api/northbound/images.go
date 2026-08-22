@@ -783,6 +783,7 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 	if err != nil {
 		return nil, err
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("image_sha256", image.GetSha256()))
 
 	dbContext.Images().Delete(image)
 	err = dbContext.SaveChanges(ctx)

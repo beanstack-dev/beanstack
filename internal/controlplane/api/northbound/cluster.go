@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/supervisor/health"
 	"context"
@@ -116,6 +117,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 			return nil, fmt.Errorf("saving changes: %w", err)
 		}
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
 
 	_, err = bootstrapClient.ConfirmBootstrap(ctx, &supervisor.ConfirmBootstrapRequest{})
 	if err != nil {
@@ -220,6 +222,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
 
 	response, err := http.Get(fmt.Sprintf("http://%s:%d/health", node.GetAddress(), node.GetHealthPort()))
 	if err != nil {
@@ -284,6 +287,7 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 

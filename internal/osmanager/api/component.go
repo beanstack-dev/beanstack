@@ -77,6 +77,8 @@ func (s *ComponentServiceServer) UninstallComponent(_ context.Context, _ *osmana
 }
 
 func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osmanager.EnableComponentRequest) (*osmanager.EnableComponentResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("component_name", req.Name))
+
 	bus, err := dbus.SystemBus()
 	if err != nil {
 		return nil, fmt.Errorf("getting system bus: %w", err)
@@ -165,6 +167,8 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 }
 
 func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osmanager.DisableComponentRequest) (*osmanager.DisableComponentResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("component_name", req.Name))
+
 	bus, err := dbus.SystemBus()
 	if err != nil {
 		return nil, fmt.Errorf("getting system bus: %w", err)

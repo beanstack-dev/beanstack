@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -47,6 +48,7 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vm.GetId()))
 
 	return &proto.GetMetadataResponse{
 		CloudInit: &types.CloudInitData{

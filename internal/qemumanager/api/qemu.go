@@ -3,6 +3,7 @@ package api
 import (
 	"beanstack/api/qemumanager"
 	"beanstack/internal/qemumanager/manager"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"net"
@@ -44,8 +45,11 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 		})
 	}
 
+	vmId := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
 	err := s.manager.CreateVm(ctx, manager.CreateVmOptions{
-		Id:           uuid.MustParse(req.Id),
+		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
 		RamBytes:     req.Spec.RamBytes,
 		DiskBytes:    req.Spec.DiskBytes,
@@ -89,8 +93,11 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 		})
 	}
 
+	vmId := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
 	err := s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
-		Id:           uuid.MustParse(req.Id),
+		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
 		RamBytes:     req.Spec.RamBytes,
 		DiskBytes:    req.Spec.DiskBytes,
@@ -112,7 +119,10 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 }
 
 func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartVmRequest) (*qemumanager.StartVmResponse, error) {
-	err := s.manager.StartVm(ctx, uuid.MustParse(req.Id))
+	vmId := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
+	err := s.manager.StartVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
@@ -121,7 +131,10 @@ func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartV
 }
 
 func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmRequest) (*qemumanager.StopVmResponse, error) {
-	err := s.manager.StopVm(ctx, uuid.MustParse(req.Id))
+	vmId := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
+	err := s.manager.StopVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("stopping vm: %w", err)
 	}
@@ -130,7 +143,10 @@ func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmR
 }
 
 func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.RestartVmRequest) (*qemumanager.RestartVmResponse, error) {
-	err := s.manager.RestartVm(ctx, uuid.MustParse(req.Id))
+	vmId := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
+	err := s.manager.RestartVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
@@ -139,7 +155,10 @@ func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.Rest
 }
 
 func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.DeleteVmRequest) (*qemumanager.DeleteVmResponse, error) {
-	err := s.manager.DeleteVm(ctx, uuid.MustParse(req.Id))
+	vmId := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+
+	err := s.manager.DeleteVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("deleting vm: %w", err)
 	}

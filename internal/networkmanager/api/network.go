@@ -41,6 +41,7 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 	request *networkmanager.ConfigureNetworkRequest,
 ) (*networkmanager.ConfigureNetworkResponse, error) {
 	vlanId := int(request.GetVlanId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -58,6 +59,7 @@ func (n *NetworkServiceServer) RemoveNetwork(
 	request *networkmanager.RemoveNetworkRequest,
 ) (*networkmanager.RemoveNetworkResponse, error) {
 	vlanId := int(request.GetVlanId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -77,6 +79,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	if err != nil {
 		return nil, fmt.Errorf("invalid MAC address %q: %w", request.GetMacAddr(), err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_name", name))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -91,6 +94,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 
 func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *networkmanager.RemoveAdapterRequest) (*networkmanager.RemoveAdapterResponse, error) {
 	name := request.GetName()
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("adapter_name", name))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()

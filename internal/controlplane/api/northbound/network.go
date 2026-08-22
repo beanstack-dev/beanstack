@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -33,6 +34,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
 	network := repositories.NewNetwork(
 		id,
@@ -61,6 +63,8 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 	}
 
 	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
+
 	network, err := dbContext.Networks().Find(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("network not found: %w", err)

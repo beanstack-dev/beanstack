@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"context"
 	"fmt"
@@ -36,6 +37,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", id))
 
 	volume := repositories.NewVolume(id, name, req.Serial, req.DiskBytes)
 	dbContext.Volumes().Insert(volume)

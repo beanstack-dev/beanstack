@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -29,7 +30,10 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 		return nil, err
 	}
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(uuid.MustParse(req.InstanceId))
+	instanceId := uuid.MustParse(req.InstanceId)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+
+	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
 	instance, err := dbContext.Instances().FirstOrNil(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)

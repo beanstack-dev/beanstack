@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
@@ -40,6 +41,7 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 	}
 
 	vmId := uuid.MustParse(req.GetVmId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
@@ -110,6 +112,8 @@ func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, error) {
 }
 
 func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest) (*proto.StartVmResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
+
 	qemuManager, err := s.qemuManager()
 	if err != nil {
 		return nil, err
@@ -126,6 +130,8 @@ func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest
 }
 
 func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) (*proto.StopVmResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
+
 	qemuManager, err := s.qemuManager()
 	if err != nil {
 		return nil, err
@@ -142,6 +148,8 @@ func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) 
 }
 
 func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmRequest) (*proto.RestartVmResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
+
 	qemuManager, err := s.qemuManager()
 	if err != nil {
 		return nil, err
@@ -158,6 +166,8 @@ func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmReq
 }
 
 func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmRequest) (*proto.DeleteVmResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
+
 	qemuManager, err := s.qemuManager()
 	if err != nil {
 		return nil, err
@@ -176,8 +186,11 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
+	instanceId := uuid.MustParse(req.GetInstanceId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
-	waitChannel := terminalService.WaitForTerminalReady(uuid.MustParse(req.GetInstanceId()))
+	waitChannel := terminalService.WaitForTerminalReady(instanceId)
 
 	qemuManager, err := s.qemuManager()
 	if err != nil {
