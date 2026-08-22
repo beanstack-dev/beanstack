@@ -21,7 +21,10 @@ create table vms
     cloud_init_user_data text not null,
     cloud_init_network_config text not null,
 
-    state text not null
+    state text not null,
+
+    placement_status text not null,
+    placement_error text null
 );
 
 -- +migrate Down

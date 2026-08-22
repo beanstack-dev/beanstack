@@ -14,6 +14,15 @@ type VmChange int
 
 const (
 	VmStateChange VmChange = iota
+	VmPlacementStatusChange
+)
+
+type VmPlacementStatus string
+
+const (
+	VmPlacementStatusPending VmPlacementStatus = "pending"
+	VmPlacementStatusPlaced  VmPlacementStatus = "placed"
+	VmPlacementStatusFailed  VmPlacementStatus = "failed"
 )
 
 type Vm struct {
@@ -36,6 +45,9 @@ type Vm struct {
 	cloudInitNetworkConfig string
 
 	state types.VmState
+
+	placementStatus VmPlacementStatus
+	placementError  *string
 }
 
 func NewVm(
@@ -66,6 +78,7 @@ func NewVm(
 		cloudInitUserData:      cloudInitUserData,
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
 		state:                  state,
+		placementStatus:        VmPlacementStatusPending,
 	}
 }
 
@@ -81,6 +94,8 @@ func NewVmFromDB(
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
 	state types.VmState,
+	placementStatus VmPlacementStatus,
+	placementError *string,
 	base Base,
 ) *Vm {
 	return &Vm{
@@ -97,6 +112,8 @@ func NewVmFromDB(
 		cloudInitUserData:      cloudInitUserData,
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
 		state:                  state,
+		placementStatus:        placementStatus,
+		placementError:         placementError,
 	}
 }
 
@@ -151,6 +168,20 @@ func (v *Vm) SetState(state types.VmState) {
 
 	v.state = state
 	v.TrackChange(VmStateChange)
+}
+
+func (v *Vm) GetPlacementStatus() VmPlacementStatus {
+	return v.placementStatus
+}
+
+func (v *Vm) GetPlacementError() *string {
+	return v.placementError
+}
+
+func (v *Vm) SetPlacementStatus(status VmPlacementStatus, placementError *string) {
+	v.placementStatus = status
+	v.placementError = placementError
+	v.TrackChange(VmPlacementStatusChange)
 }
 
 type VmFilter struct {

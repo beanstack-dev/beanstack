@@ -318,7 +318,7 @@ func (r *reconciler) ModifyVm(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediately bool) error {
+func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediately bool) (err error) {
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Creating VM: %v", id)
@@ -331,6 +331,20 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	if err != nil {
 		return fmt.Errorf("getting vm %s from db: %w", id, err)
 	}
+
+	placed := false
+	defer func() {
+		if err == nil || placed {
+			return
+		}
+
+		errMsg := err.Error()
+		vm.SetPlacementStatus(repositories.VmPlacementStatusFailed, &errMsg)
+		dbContext.Vms().Update(vm)
+		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
+			logger.Errorf("failed to persist placement failure for vm %s: %v", id, saveErr)
+		}
+	}()
 
 	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
 	if err != nil {
@@ -420,6 +434,13 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	if err != nil {
 		return fmt.Errorf("calling qemu manager to create VM: %w", err)
 	}
+
+	vm.SetPlacementStatus(repositories.VmPlacementStatusPlaced, nil)
+	dbContext.Vms().Update(vm)
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return fmt.Errorf("persisting placement status: %w", err)
+	}
+	placed = true
 
 	logger.Debug("publishing create event")
 	r.eventFanout.Publish(&types.Event{

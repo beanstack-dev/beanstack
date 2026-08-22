@@ -34,6 +34,9 @@ type vm struct {
 	cloudInitNetworkConfig string
 
 	state string
+
+	placementStatus string
+	placementError  *string
 }
 
 func (i *vm) scan(row scan.Row) error {
@@ -51,6 +54,8 @@ func (i *vm) scan(row scan.Row) error {
 		&i.cloudInitUserData,
 		&i.cloudInitNetworkConfig,
 		&i.state,
+		&i.placementStatus,
+		&i.placementError,
 	)
 
 	if err != nil {
@@ -81,6 +86,8 @@ func mapVm(i *repositories.Vm) *vm {
 		cloudInitUserData:      i.GetCloudInitUserData(),
 		cloudInitNetworkConfig: i.GetCloudInitNetworkConfig(),
 		state:                  string(i.GetState()),
+		placementStatus:        string(i.GetPlacementStatus()),
+		placementError:         i.GetPlacementError(),
 	}
 }
 
@@ -108,6 +115,8 @@ func (i *vm) Map() *repositories.Vm {
 		i.cloudInitUserData,
 		i.cloudInitNetworkConfig,
 		types.VmState(i.state),
+		repositories.VmPlacementStatus(i.placementStatus),
+		i.placementError,
 		i.MapBase(),
 	)
 }
@@ -141,6 +150,8 @@ func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.Se
 		"cloud_init_user_data",
 		"cloud_init_network_config",
 		"state",
+		"placement_status",
+		"placement_error",
 	).From("vms")
 
 	if filter.HasId() {
@@ -239,6 +250,8 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		"cloud_init_user_data",
 		"cloud_init_network_config",
 		"state",
+		"placement_status",
+		"placement_error",
 	)
 	s.Values(
 		mapped.id,
@@ -254,6 +267,8 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		mapped.cloudInitUserData,
 		mapped.cloudInitNetworkConfig,
 		mapped.state,
+		mapped.placementStatus,
+		mapped.placementError,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -287,6 +302,10 @@ func (r *VmRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.Vm) error {
 		switch field {
 		case repositories.VmStateChange:
 			s.SetMore(s.Assign("state", mapped.state))
+
+		case repositories.VmPlacementStatusChange:
+			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
+			s.SetMore(s.Assign("placement_error", mapped.placementError))
 
 		default:
 			return fmt.Errorf("unsupported change: %v", field)
