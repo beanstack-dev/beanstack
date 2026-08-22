@@ -13,6 +13,7 @@ import (
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/The127/ioc"
@@ -99,7 +100,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
 	}
 	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
-	if err != nil {
+	if errors.Is(err, repositories.ErrNodeNotFound) {
+		return nil, repositories.ErrInsufficientCapacity
+	} else if err != nil {
 		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 

@@ -46,6 +46,9 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrNodeNotFound):
 		return status.Errorf(codes.NotFound, "node not found")
 
+	case errors.Is(err, repositories.ErrInsufficientCapacity):
+		return status.Errorf(codes.ResourceExhausted, "no node with sufficient capacity")
+
 	case errors.Is(err, repositories.ErrVniNotFound):
 		return status.Errorf(codes.NotFound, "VNI not found")
 
