@@ -26,8 +26,10 @@ bpf:
 
 install:
     sudo mkdir -p /usr/local/bin
+    sudo find /usr/local/bin -maxdepth 1 -name 'beanstack*' -delete
     sudo cp build/* /usr/local/bin/
     sudo mkdir -p /usr/local/lib/systemd/system
+    sudo find /usr/local/lib/systemd/system -maxdepth 1 -name 'beanstack-*' -delete
     sudo cp systemd/beanstack* /usr/local/lib/systemd/system/
     sudo mkdir -p /usr/local/lib/tmpfiles.d
     sudo cp systemd/tmpfiles.d/beanstack.conf /usr/local/lib/tmpfiles.d/
