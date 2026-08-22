@@ -419,6 +419,12 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
+	instance.SetDesiredState(repositories.InstanceStateStopped)
+	dbContext.Instances().Update(instance)
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
@@ -466,6 +472,12 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
+	}
+
+	instance.SetDesiredState(repositories.InstanceStateRunning)
+	dbContext.Instances().Update(instance)
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
