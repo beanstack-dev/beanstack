@@ -2,11 +2,16 @@ FROM golang:1.25.5-trixie AS builder
 
 RUN --mount=type=cache,target=/var/cache/apt \
     apt-get update && \
-    apt-get -y install libbtrfs-dev libgpgme-dev librados-dev librbd-dev pkg-config
+    apt-get -y install --no-install-recommends libbtrfs-dev libgpgme-dev librados-dev librbd-dev pkg-config
+
+WORKDIR /src
+COPY go.mod go.sum ./
+RUN --mount=type=cache,target=/go/pkg/mod \
+    go mod download
 
 COPY . /src
-WORKDIR /src
 RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
     go build -o .  \
     "./cmd/osmanager"  \
     "./cmd/networkmanager"  \
