@@ -2,14 +2,19 @@ package microvm
 
 import (
 	proto "beanstack/api/agent/microvm"
+	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
+	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
@@ -42,4 +47,131 @@ func (s *MicroVmServiceServer) NotifyAboutMicroVmManagerRestart(ctx context.Cont
 	}
 
 	return &proto.MicroVmManagerRestartedResponse{}, nil
+}
+
+func (s *MicroVmServiceServer) NotifyMicroVmStarted(ctx context.Context, req *proto.NotifyMicroVmStartedRequest) (*proto.NotifyMicroVmStartedResponse, error) {
+	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_StartedEvent{
+					StartedEvent: &protoTypes.InstanceStartedEvent{},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding microvm: %w", err)
+	}
+
+	microVm.SetState(types.MicroVmStateRunning)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
+}
+
+func (s *MicroVmServiceServer) NotifyMicroVmStopped(ctx context.Context, req *proto.NotifyMicroVmStoppedRequest) (*proto.NotifyMicroVmStoppedResponse, error) {
+	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_StoppedEvent{
+					StoppedEvent: &protoTypes.InstanceStoppedEvent{
+						GuestInitiated: req.Guest,
+					},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding microvm: %w", err)
+	}
+
+	microVm.SetState(types.MicroVmStateStopped)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
+}
+
+func (s *MicroVmServiceServer) NotifyMicroVmRestarted(ctx context.Context, req *proto.NotifyMicroVmRestartedRequest) (*proto.NotifyMicroVmRestartedResponse, error) {
+	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_RestartedEvent{
+					RestartedEvent: &protoTypes.InstanceRestartedEvent{
+						GuestInitiated: req.Guest,
+					},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding microvm: %w", err)
+	}
+
+	microVm.SetState(types.MicroVmStateRunning)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
 }

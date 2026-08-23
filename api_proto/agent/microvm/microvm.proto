@@ -5,10 +5,39 @@ package microvm;
 
 service MicroVmService {
   rpc NotifyAboutMicroVmManagerRestart(MicroVmManagerRestartedRequest) returns (MicroVmManagerRestartedResponse);
+  rpc NotifyMicroVmStarted(NotifyMicroVmStartedRequest) returns (NotifyMicroVmStartedResponse);
+  rpc NotifyMicroVmStopped(NotifyMicroVmStoppedRequest) returns (NotifyMicroVmStoppedResponse);
+  rpc NotifyMicroVmRestarted(NotifyMicroVmRestartedRequest) returns (NotifyMicroVmRestartedResponse);
 }
 
 message MicroVmManagerRestartedRequest {
 }
 
 message MicroVmManagerRestartedResponse {
+}
+
+message NotifyMicroVmStartedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+}
+
+message NotifyMicroVmStartedResponse {
+}
+
+message NotifyMicroVmStoppedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+  bool guest = 3;
+}
+
+message NotifyMicroVmStoppedResponse {
+}
+
+message NotifyMicroVmRestartedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+  bool guest = 3;
+}
+
+message NotifyMicroVmRestartedResponse {
 }

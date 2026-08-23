@@ -90,15 +90,312 @@ func (*MicroVmManagerRestartedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{1}
 }
 
+type NotifyMicroVmStartedRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NotifyMicroVmStartedRequest) Reset() {
+	*x = NotifyMicroVmStartedRequest{}
+	mi := &file_agent_microvm_microvm_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyMicroVmStartedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyMicroVmStartedRequest) ProtoMessage() {}
+
+func (x *NotifyMicroVmStartedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_microvm_microvm_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyMicroVmStartedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyMicroVmStartedRequest) Descriptor() ([]byte, []int) {
+	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *NotifyMicroVmStartedRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyMicroVmStartedRequest) GetUnixTimestampMs() uint64 {
+	if x != nil {
+		return x.UnixTimestampMs
+	}
+	return 0
+}
+
+type NotifyMicroVmStartedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyMicroVmStartedResponse) Reset() {
+	*x = NotifyMicroVmStartedResponse{}
+	mi := &file_agent_microvm_microvm_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyMicroVmStartedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyMicroVmStartedResponse) ProtoMessage() {}
+
+func (x *NotifyMicroVmStartedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_microvm_microvm_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyMicroVmStartedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyMicroVmStartedResponse) Descriptor() ([]byte, []int) {
+	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{3}
+}
+
+type NotifyMicroVmStoppedRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
+	Guest           bool                   `protobuf:"varint,3,opt,name=guest,proto3" json:"guest,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NotifyMicroVmStoppedRequest) Reset() {
+	*x = NotifyMicroVmStoppedRequest{}
+	mi := &file_agent_microvm_microvm_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyMicroVmStoppedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyMicroVmStoppedRequest) ProtoMessage() {}
+
+func (x *NotifyMicroVmStoppedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_microvm_microvm_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyMicroVmStoppedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyMicroVmStoppedRequest) Descriptor() ([]byte, []int) {
+	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *NotifyMicroVmStoppedRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyMicroVmStoppedRequest) GetUnixTimestampMs() uint64 {
+	if x != nil {
+		return x.UnixTimestampMs
+	}
+	return 0
+}
+
+func (x *NotifyMicroVmStoppedRequest) GetGuest() bool {
+	if x != nil {
+		return x.Guest
+	}
+	return false
+}
+
+type NotifyMicroVmStoppedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyMicroVmStoppedResponse) Reset() {
+	*x = NotifyMicroVmStoppedResponse{}
+	mi := &file_agent_microvm_microvm_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyMicroVmStoppedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyMicroVmStoppedResponse) ProtoMessage() {}
+
+func (x *NotifyMicroVmStoppedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_microvm_microvm_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyMicroVmStoppedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyMicroVmStoppedResponse) Descriptor() ([]byte, []int) {
+	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{5}
+}
+
+type NotifyMicroVmRestartedRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
+	Guest           bool                   `protobuf:"varint,3,opt,name=guest,proto3" json:"guest,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NotifyMicroVmRestartedRequest) Reset() {
+	*x = NotifyMicroVmRestartedRequest{}
+	mi := &file_agent_microvm_microvm_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyMicroVmRestartedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyMicroVmRestartedRequest) ProtoMessage() {}
+
+func (x *NotifyMicroVmRestartedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_microvm_microvm_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyMicroVmRestartedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyMicroVmRestartedRequest) Descriptor() ([]byte, []int) {
+	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *NotifyMicroVmRestartedRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyMicroVmRestartedRequest) GetUnixTimestampMs() uint64 {
+	if x != nil {
+		return x.UnixTimestampMs
+	}
+	return 0
+}
+
+func (x *NotifyMicroVmRestartedRequest) GetGuest() bool {
+	if x != nil {
+		return x.Guest
+	}
+	return false
+}
+
+type NotifyMicroVmRestartedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyMicroVmRestartedResponse) Reset() {
+	*x = NotifyMicroVmRestartedResponse{}
+	mi := &file_agent_microvm_microvm_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyMicroVmRestartedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyMicroVmRestartedResponse) ProtoMessage() {}
+
+func (x *NotifyMicroVmRestartedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_microvm_microvm_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyMicroVmRestartedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyMicroVmRestartedResponse) Descriptor() ([]byte, []int) {
+	return file_agent_microvm_microvm_proto_rawDescGZIP(), []int{7}
+}
+
 var File_agent_microvm_microvm_proto protoreflect.FileDescriptor
 
 const file_agent_microvm_microvm_proto_rawDesc = "" +
 	"\n" +
 	"\x1bagent/microvm/microvm.proto\x12\amicrovm\" \n" +
 	"\x1eMicroVmManagerRestartedRequest\"!\n" +
-	"\x1fMicroVmManagerRestartedResponse2\x87\x01\n" +
+	"\x1fMicroVmManagerRestartedResponse\"Y\n" +
+	"\x1bNotifyMicroVmStartedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\"\x1e\n" +
+	"\x1cNotifyMicroVmStartedResponse\"o\n" +
+	"\x1bNotifyMicroVmStoppedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\x12\x14\n" +
+	"\x05guest\x18\x03 \x01(\bR\x05guest\"\x1e\n" +
+	"\x1cNotifyMicroVmStoppedResponse\"q\n" +
+	"\x1dNotifyMicroVmRestartedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\x12\x14\n" +
+	"\x05guest\x18\x03 \x01(\bR\x05guest\" \n" +
+	"\x1eNotifyMicroVmRestartedResponse2\xbc\x03\n" +
 	"\x0eMicroVmService\x12u\n" +
-	" NotifyAboutMicroVmManagerRestart\x12'.microvm.MicroVmManagerRestartedRequest\x1a(.microvm.MicroVmManagerRestartedResponseB\x1dZ\x1bbeanstack/api/agent/microvmb\x06proto3"
+	" NotifyAboutMicroVmManagerRestart\x12'.microvm.MicroVmManagerRestartedRequest\x1a(.microvm.MicroVmManagerRestartedResponse\x12c\n" +
+	"\x14NotifyMicroVmStarted\x12$.microvm.NotifyMicroVmStartedRequest\x1a%.microvm.NotifyMicroVmStartedResponse\x12c\n" +
+	"\x14NotifyMicroVmStopped\x12$.microvm.NotifyMicroVmStoppedRequest\x1a%.microvm.NotifyMicroVmStoppedResponse\x12i\n" +
+	"\x16NotifyMicroVmRestarted\x12&.microvm.NotifyMicroVmRestartedRequest\x1a'.microvm.NotifyMicroVmRestartedResponseB\x1dZ\x1bbeanstack/api/agent/microvmb\x06proto3"
 
 var (
 	file_agent_microvm_microvm_proto_rawDescOnce sync.Once
@@ -112,16 +409,28 @@ func file_agent_microvm_microvm_proto_rawDescGZIP() []byte {
 	return file_agent_microvm_microvm_proto_rawDescData
 }
 
-var file_agent_microvm_microvm_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_agent_microvm_microvm_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_agent_microvm_microvm_proto_goTypes = []any{
 	(*MicroVmManagerRestartedRequest)(nil),  // 0: microvm.MicroVmManagerRestartedRequest
 	(*MicroVmManagerRestartedResponse)(nil), // 1: microvm.MicroVmManagerRestartedResponse
+	(*NotifyMicroVmStartedRequest)(nil),     // 2: microvm.NotifyMicroVmStartedRequest
+	(*NotifyMicroVmStartedResponse)(nil),    // 3: microvm.NotifyMicroVmStartedResponse
+	(*NotifyMicroVmStoppedRequest)(nil),     // 4: microvm.NotifyMicroVmStoppedRequest
+	(*NotifyMicroVmStoppedResponse)(nil),    // 5: microvm.NotifyMicroVmStoppedResponse
+	(*NotifyMicroVmRestartedRequest)(nil),   // 6: microvm.NotifyMicroVmRestartedRequest
+	(*NotifyMicroVmRestartedResponse)(nil),  // 7: microvm.NotifyMicroVmRestartedResponse
 }
 var file_agent_microvm_microvm_proto_depIdxs = []int32{
 	0, // 0: microvm.MicroVmService.NotifyAboutMicroVmManagerRestart:input_type -> microvm.MicroVmManagerRestartedRequest
-	1, // 1: microvm.MicroVmService.NotifyAboutMicroVmManagerRestart:output_type -> microvm.MicroVmManagerRestartedResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: microvm.MicroVmService.NotifyMicroVmStarted:input_type -> microvm.NotifyMicroVmStartedRequest
+	4, // 2: microvm.MicroVmService.NotifyMicroVmStopped:input_type -> microvm.NotifyMicroVmStoppedRequest
+	6, // 3: microvm.MicroVmService.NotifyMicroVmRestarted:input_type -> microvm.NotifyMicroVmRestartedRequest
+	1, // 4: microvm.MicroVmService.NotifyAboutMicroVmManagerRestart:output_type -> microvm.MicroVmManagerRestartedResponse
+	3, // 5: microvm.MicroVmService.NotifyMicroVmStarted:output_type -> microvm.NotifyMicroVmStartedResponse
+	5, // 6: microvm.MicroVmService.NotifyMicroVmStopped:output_type -> microvm.NotifyMicroVmStoppedResponse
+	7, // 7: microvm.MicroVmService.NotifyMicroVmRestarted:output_type -> microvm.NotifyMicroVmRestartedResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -138,7 +447,7 @@ func file_agent_microvm_microvm_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_microvm_microvm_proto_rawDesc), len(file_agent_microvm_microvm_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

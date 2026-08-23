@@ -79,9 +79,44 @@ func main() {
 type eventHandler struct{}
 
 func (e *eventHandler) HandleEvent(event manager.VmEvent) {
-	// TODO: notify the agent once its microvm proto grows the equivalent of
-	// qemu's NotifyVmStarted/NotifyVmStopped/NotifyVmRestarted RPCs.
-	logging.Logger.With("event", event).Info("unhandled microvm event")
+	go func() {
+		conn, err := grpc.NewClient(config.C.MicroVmServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			logging.Logger.With("error", err).Error("creating grpc client")
+			return
+		}
+
+		agentClient := microvm.NewMicroVmServiceClient(conn)
+
+		switch event := event.(type) {
+		case manager.VmStartedEvent:
+			_, err := agentClient.NotifyMicroVmStarted(context.TODO(), &microvm.NotifyMicroVmStartedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		case manager.VmStoppedEvent:
+			_, err := agentClient.NotifyMicroVmStopped(context.TODO(), &microvm.NotifyMicroVmStoppedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+				Guest:           event.GuestInitiated,
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		case manager.VmRestartedEvent:
+			_, err := agentClient.NotifyMicroVmRestarted(context.TODO(), &microvm.NotifyMicroVmRestartedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+				Guest:           event.GuestInitiated,
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		}
+	}()
 }
 
 func requestCurrentMicroVmStates(ctx context.Context) error {
