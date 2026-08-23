@@ -7,35 +7,67 @@ import "types/containerspec.proto";
 import "types/container_types.proto";
 import "types/vmNetworkInfo.proto";
 import "types/vmVolumeInfo.proto";
-
+import "agent/management/vm.proto";
 
 service ContainerService {
-  rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+  rpc CreateContainer(CreateContainerRequest) returns (CreateContainerResponse);
+  rpc ModifyContainer(ModifyContainerRequest) returns (ModifyContainerResponse);
+  rpc StartContainer(StartContainerRequest) returns (StartContainerResponse);
+  rpc StopContainer(StopContainerRequest) returns (StopContainerResponse);
+  rpc RestartContainer(RestartContainerRequest) returns (RestartContainerResponse);
+  rpc DeleteContainer(DeleteContainerRequest) returns (DeleteContainerResponse);
   rpc OpenSerialConsole(OpenContainerConsoleRequest) returns (OpenContainerConsoleResponse);
+  rpc GetContainer(GetContainerRequest) returns (GetContainerResponse);
 }
 
-enum ContainerState {
-  ContainerRunning = 0;
-  ContainerStopped = 1;
-  ContainerDeleted = 2;
+message CreateContainerRequest {
+  string container_id = 1;
+  string image = 2;
+  bool readonly_rootfs = 3;
+  ContainerSpec container_spec = 4;
+  repeated VmNetworkInfo networks = 5;
+  repeated VmVolumeInfo volumes = 6;
+  string hostname = 7;
+  ContainerProcess process = 8;
+  ContainerUser user = 9;
+  string image_metadata = 10;
+  bool start_immediately = 11;
 }
 
-message ReconcileContainerRequest {
-  ContainerState state = 1;
-  string container_id = 2;
-  string image = 3;
-  bool readonly_rootfs = 4;
-  ContainerSpec container_spec = 5;
-  bool readonly_root = 6;
-  repeated VmNetworkInfo networks = 7;
-  repeated VmVolumeInfo volumes = 8;
-  string hostname = 9;
-  ContainerProcess process = 10;
-  ContainerUser user = 11;
+message CreateContainerResponse {}
+
+message ModifyContainerRequest {
+  string container_id = 1;
+  ContainerSpec container_spec = 2;
+  repeated VmNetworkInfo networks = 3;
+  repeated VmVolumeInfo volumes = 4;
 }
 
-message ReconcileContainerResponse {
+message ModifyContainerResponse {}
+
+message StartContainerRequest {
+  string container_id = 1;
 }
+
+message StartContainerResponse {}
+
+message StopContainerRequest {
+  string container_id = 1;
+}
+
+message StopContainerResponse {}
+
+message RestartContainerRequest {
+  string container_id = 1;
+}
+
+message RestartContainerResponse {}
+
+message DeleteContainerRequest {
+  string container_id = 1;
+}
+
+message DeleteContainerResponse {}
 
 message OpenContainerConsoleRequest {
   string instance_id = 1;
@@ -43,4 +75,13 @@ message OpenContainerConsoleRequest {
 
 message OpenContainerConsoleResponse {
   int32 port = 1;
+}
+
+message GetContainerRequest {
+  string container_id = 1;
+}
+
+message GetContainerResponse {
+  VmPlacementStatus placement_status = 1;
+  optional string placement_error = 2;
 }

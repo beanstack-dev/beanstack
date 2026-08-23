@@ -16,16 +16,28 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	ContainerService_ReconcileContainer_FullMethodName = "/agent.ContainerService/ReconcileContainer"
-	ContainerService_OpenSerialConsole_FullMethodName  = "/agent.ContainerService/OpenSerialConsole"
+	ContainerService_CreateContainer_FullMethodName   = "/agent.ContainerService/CreateContainer"
+	ContainerService_ModifyContainer_FullMethodName   = "/agent.ContainerService/ModifyContainer"
+	ContainerService_StartContainer_FullMethodName    = "/agent.ContainerService/StartContainer"
+	ContainerService_StopContainer_FullMethodName     = "/agent.ContainerService/StopContainer"
+	ContainerService_RestartContainer_FullMethodName  = "/agent.ContainerService/RestartContainer"
+	ContainerService_DeleteContainer_FullMethodName   = "/agent.ContainerService/DeleteContainer"
+	ContainerService_OpenSerialConsole_FullMethodName = "/agent.ContainerService/OpenSerialConsole"
+	ContainerService_GetContainer_FullMethodName      = "/agent.ContainerService/GetContainer"
 )
 
 // ContainerServiceClient is the client API for ContainerService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContainerServiceClient interface {
-	ReconcileContainer(ctx context.Context, in *ReconcileContainerRequest, opts ...grpc.CallOption) (*ReconcileContainerResponse, error)
+	CreateContainer(ctx context.Context, in *CreateContainerRequest, opts ...grpc.CallOption) (*CreateContainerResponse, error)
+	ModifyContainer(ctx context.Context, in *ModifyContainerRequest, opts ...grpc.CallOption) (*ModifyContainerResponse, error)
+	StartContainer(ctx context.Context, in *StartContainerRequest, opts ...grpc.CallOption) (*StartContainerResponse, error)
+	StopContainer(ctx context.Context, in *StopContainerRequest, opts ...grpc.CallOption) (*StopContainerResponse, error)
+	RestartContainer(ctx context.Context, in *RestartContainerRequest, opts ...grpc.CallOption) (*RestartContainerResponse, error)
+	DeleteContainer(ctx context.Context, in *DeleteContainerRequest, opts ...grpc.CallOption) (*DeleteContainerResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenContainerConsoleRequest, opts ...grpc.CallOption) (*OpenContainerConsoleResponse, error)
+	GetContainer(ctx context.Context, in *GetContainerRequest, opts ...grpc.CallOption) (*GetContainerResponse, error)
 }
 
 type containerServiceClient struct {
@@ -36,10 +48,60 @@ func NewContainerServiceClient(cc grpc.ClientConnInterface) ContainerServiceClie
 	return &containerServiceClient{cc}
 }
 
-func (c *containerServiceClient) ReconcileContainer(ctx context.Context, in *ReconcileContainerRequest, opts ...grpc.CallOption) (*ReconcileContainerResponse, error) {
+func (c *containerServiceClient) CreateContainer(ctx context.Context, in *CreateContainerRequest, opts ...grpc.CallOption) (*CreateContainerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ReconcileContainerResponse)
-	err := c.cc.Invoke(ctx, ContainerService_ReconcileContainer_FullMethodName, in, out, cOpts...)
+	out := new(CreateContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_CreateContainer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) ModifyContainer(ctx context.Context, in *ModifyContainerRequest, opts ...grpc.CallOption) (*ModifyContainerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModifyContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_ModifyContainer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) StartContainer(ctx context.Context, in *StartContainerRequest, opts ...grpc.CallOption) (*StartContainerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StartContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_StartContainer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) StopContainer(ctx context.Context, in *StopContainerRequest, opts ...grpc.CallOption) (*StopContainerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(StopContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_StopContainer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) RestartContainer(ctx context.Context, in *RestartContainerRequest, opts ...grpc.CallOption) (*RestartContainerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestartContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_RestartContainer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) DeleteContainer(ctx context.Context, in *DeleteContainerRequest, opts ...grpc.CallOption) (*DeleteContainerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DeleteContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_DeleteContainer_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -56,12 +118,28 @@ func (c *containerServiceClient) OpenSerialConsole(ctx context.Context, in *Open
 	return out, nil
 }
 
+func (c *containerServiceClient) GetContainer(ctx context.Context, in *GetContainerRequest, opts ...grpc.CallOption) (*GetContainerResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetContainerResponse)
+	err := c.cc.Invoke(ctx, ContainerService_GetContainer_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ContainerServiceServer is the server API for ContainerService service.
 // All implementations must embed UnimplementedContainerServiceServer
 // for forward compatibility.
 type ContainerServiceServer interface {
-	ReconcileContainer(context.Context, *ReconcileContainerRequest) (*ReconcileContainerResponse, error)
+	CreateContainer(context.Context, *CreateContainerRequest) (*CreateContainerResponse, error)
+	ModifyContainer(context.Context, *ModifyContainerRequest) (*ModifyContainerResponse, error)
+	StartContainer(context.Context, *StartContainerRequest) (*StartContainerResponse, error)
+	StopContainer(context.Context, *StopContainerRequest) (*StopContainerResponse, error)
+	RestartContainer(context.Context, *RestartContainerRequest) (*RestartContainerResponse, error)
+	DeleteContainer(context.Context, *DeleteContainerRequest) (*DeleteContainerResponse, error)
 	OpenSerialConsole(context.Context, *OpenContainerConsoleRequest) (*OpenContainerConsoleResponse, error)
+	GetContainer(context.Context, *GetContainerRequest) (*GetContainerResponse, error)
 	mustEmbedUnimplementedContainerServiceServer()
 }
 
@@ -72,11 +150,29 @@ type ContainerServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedContainerServiceServer struct{}
 
-func (UnimplementedContainerServiceServer) ReconcileContainer(context.Context, *ReconcileContainerRequest) (*ReconcileContainerResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ReconcileContainer not implemented")
+func (UnimplementedContainerServiceServer) CreateContainer(context.Context, *CreateContainerRequest) (*CreateContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateContainer not implemented")
+}
+func (UnimplementedContainerServiceServer) ModifyContainer(context.Context, *ModifyContainerRequest) (*ModifyContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyContainer not implemented")
+}
+func (UnimplementedContainerServiceServer) StartContainer(context.Context, *StartContainerRequest) (*StartContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartContainer not implemented")
+}
+func (UnimplementedContainerServiceServer) StopContainer(context.Context, *StopContainerRequest) (*StopContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StopContainer not implemented")
+}
+func (UnimplementedContainerServiceServer) RestartContainer(context.Context, *RestartContainerRequest) (*RestartContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestartContainer not implemented")
+}
+func (UnimplementedContainerServiceServer) DeleteContainer(context.Context, *DeleteContainerRequest) (*DeleteContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteContainer not implemented")
 }
 func (UnimplementedContainerServiceServer) OpenSerialConsole(context.Context, *OpenContainerConsoleRequest) (*OpenContainerConsoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
+}
+func (UnimplementedContainerServiceServer) GetContainer(context.Context, *GetContainerRequest) (*GetContainerResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetContainer not implemented")
 }
 func (UnimplementedContainerServiceServer) mustEmbedUnimplementedContainerServiceServer() {}
 func (UnimplementedContainerServiceServer) testEmbeddedByValue()                          {}
@@ -99,20 +195,110 @@ func RegisterContainerServiceServer(s grpc.ServiceRegistrar, srv ContainerServic
 	s.RegisterService(&ContainerService_ServiceDesc, srv)
 }
 
-func _ContainerService_ReconcileContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ReconcileContainerRequest)
+func _ContainerService_CreateContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateContainerRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ContainerServiceServer).ReconcileContainer(ctx, in)
+		return srv.(ContainerServiceServer).CreateContainer(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ContainerService_ReconcileContainer_FullMethodName,
+		FullMethod: ContainerService_CreateContainer_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ContainerServiceServer).ReconcileContainer(ctx, req.(*ReconcileContainerRequest))
+		return srv.(ContainerServiceServer).CreateContainer(ctx, req.(*CreateContainerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_ModifyContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).ModifyContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_ModifyContainer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).ModifyContainer(ctx, req.(*ModifyContainerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_StartContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).StartContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_StartContainer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).StartContainer(ctx, req.(*StartContainerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_StopContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StopContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).StopContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_StopContainer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).StopContainer(ctx, req.(*StopContainerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_RestartContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestartContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).RestartContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_RestartContainer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).RestartContainer(ctx, req.(*RestartContainerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_DeleteContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).DeleteContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_DeleteContainer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).DeleteContainer(ctx, req.(*DeleteContainerRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -135,6 +321,24 @@ func _ContainerService_OpenSerialConsole_Handler(srv interface{}, ctx context.Co
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContainerService_GetContainer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetContainerRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).GetContainer(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_GetContainer_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).GetContainer(ctx, req.(*GetContainerRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContainerService_ServiceDesc is the grpc.ServiceDesc for ContainerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -143,12 +347,36 @@ var ContainerService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*ContainerServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "ReconcileContainer",
-			Handler:    _ContainerService_ReconcileContainer_Handler,
+			MethodName: "CreateContainer",
+			Handler:    _ContainerService_CreateContainer_Handler,
+		},
+		{
+			MethodName: "ModifyContainer",
+			Handler:    _ContainerService_ModifyContainer_Handler,
+		},
+		{
+			MethodName: "StartContainer",
+			Handler:    _ContainerService_StartContainer_Handler,
+		},
+		{
+			MethodName: "StopContainer",
+			Handler:    _ContainerService_StopContainer_Handler,
+		},
+		{
+			MethodName: "RestartContainer",
+			Handler:    _ContainerService_RestartContainer_Handler,
+		},
+		{
+			MethodName: "DeleteContainer",
+			Handler:    _ContainerService_DeleteContainer_Handler,
 		},
 		{
 			MethodName: "OpenSerialConsole",
 			Handler:    _ContainerService_OpenSerialConsole_Handler,
+		},
+		{
+			MethodName: "GetContainer",
+			Handler:    _ContainerService_GetContainer_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -14,6 +14,15 @@ type ContainerChange int
 
 const (
 	ContainerStatusChange ContainerChange = iota
+	ContainerPlacementStatusChange
+)
+
+type ContainerPlacementStatus string
+
+const (
+	ContainerPlacementStatusPending ContainerPlacementStatus = "pending"
+	ContainerPlacementStatusPlaced  ContainerPlacementStatus = "placed"
+	ContainerPlacementStatusFailed  ContainerPlacementStatus = "failed"
 )
 
 type ContainerUser struct {
@@ -56,8 +65,8 @@ type Container struct {
 
 	readonlyRoot bool
 
-	imageUrl  string
-	imageHash string
+	image         string
+	imageMetadata string
 
 	networkOrder []uuid.UUID
 
@@ -66,6 +75,9 @@ type Container struct {
 	process  *ContainerProcess
 
 	state types.ContainerState
+
+	placementStatus ContainerPlacementStatus
+	placementError  *string
 }
 
 func NewContainer(
@@ -74,8 +86,8 @@ func NewContainer(
 	cpuPeriodUs uint32,
 	memoryLimitBytes uint64,
 	readonlyRoot bool,
-	imageUrl string,
-	imageHash string,
+	image string,
+	imageMetadata string,
 	networkOrder []uuid.UUID,
 	hostName string,
 	user *ContainerUser,
@@ -89,13 +101,14 @@ func NewContainer(
 		cpuPeriodUs:      cpuPeriodUs,
 		memoryLimitBytes: memoryLimitBytes,
 		readonlyRoot:     readonlyRoot,
-		imageUrl:         imageUrl,
-		imageHash:        imageHash,
+		image:            image,
+		imageMetadata:    imageMetadata,
 		networkOrder:     networkOrder,
 		hostName:         hostName,
 		user:             user,
 		process:          process,
 		state:            state,
+		placementStatus:  ContainerPlacementStatusPending,
 	}
 }
 
@@ -104,13 +117,15 @@ func NewContainerFromDB(
 	cpuPeriodUs uint32,
 	memoryLimitBytes uint64,
 	readonlyRoot bool,
-	imageUrl string,
-	imageHash string,
+	image string,
+	imageMetadata string,
 	networkOrder []uuid.UUID,
 	hostName string,
 	user *ContainerUser,
 	process *ContainerProcess,
 	state types.ContainerState,
+	placementStatus ContainerPlacementStatus,
+	placementError *string,
 	base Base,
 ) *Container {
 	return &Container{
@@ -120,13 +135,15 @@ func NewContainerFromDB(
 		cpuPeriodUs:      cpuPeriodUs,
 		memoryLimitBytes: memoryLimitBytes,
 		readonlyRoot:     readonlyRoot,
-		imageUrl:         imageUrl,
-		imageHash:        imageHash,
+		image:            image,
+		imageMetadata:    imageMetadata,
 		networkOrder:     networkOrder,
 		hostName:         hostName,
 		user:             user,
 		process:          process,
 		state:            state,
+		placementStatus:  placementStatus,
+		placementError:   placementError,
 	}
 }
 
@@ -146,12 +163,12 @@ func (c *Container) GetReadonlyRoot() bool {
 	return c.readonlyRoot
 }
 
-func (c *Container) GetImageUrl() string {
-	return c.imageUrl
+func (c *Container) GetImage() string {
+	return c.image
 }
 
-func (c *Container) GetImageHash() string {
-	return c.imageHash
+func (c *Container) GetImageMetadata() string {
+	return c.imageMetadata
 }
 
 func (c *Container) GetNetworkOrder() []uuid.UUID {
@@ -181,6 +198,20 @@ func (c *Container) SetState(newState types.ContainerState) {
 
 	c.state = newState
 	c.TrackChange(ContainerStatusChange)
+}
+
+func (c *Container) GetPlacementStatus() ContainerPlacementStatus {
+	return c.placementStatus
+}
+
+func (c *Container) GetPlacementError() *string {
+	return c.placementError
+}
+
+func (c *Container) SetPlacementStatus(status ContainerPlacementStatus, placementError *string) {
+	c.placementStatus = status
+	c.placementError = placementError
+	c.TrackChange(ContainerPlacementStatusChange)
 }
 
 type ContainerFilter struct {
@@ -220,4 +251,5 @@ type ContainerRepository interface {
 	List(ctx context.Context, filter *ContainerFilter) ([]*Container, error)
 	Insert(container *Container)
 	Update(container *Container)
+	Delete(container *Container)
 }

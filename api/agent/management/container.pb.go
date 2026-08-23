@@ -19,86 +19,37 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type ContainerState int32
-
-const (
-	ContainerState_ContainerRunning ContainerState = 0
-	ContainerState_ContainerStopped ContainerState = 1
-	ContainerState_ContainerDeleted ContainerState = 2
-)
-
-// Enum value maps for ContainerState.
-var (
-	ContainerState_name = map[int32]string{
-		0: "ContainerRunning",
-		1: "ContainerStopped",
-		2: "ContainerDeleted",
-	}
-	ContainerState_value = map[string]int32{
-		"ContainerRunning": 0,
-		"ContainerStopped": 1,
-		"ContainerDeleted": 2,
-	}
-)
-
-func (x ContainerState) Enum() *ContainerState {
-	p := new(ContainerState)
-	*p = x
-	return p
+type CreateContainerRequest struct {
+	state            protoimpl.MessageState  `protogen:"open.v1"`
+	ContainerId      string                  `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	Image            string                  `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	ReadonlyRootfs   bool                    `protobuf:"varint,3,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
+	ContainerSpec    *types.ContainerSpec    `protobuf:"bytes,4,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
+	Networks         []*types.VmNetworkInfo  `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes          []*types.VmVolumeInfo   `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	Hostname         string                  `protobuf:"bytes,7,opt,name=hostname,proto3" json:"hostname,omitempty"`
+	Process          *types.ContainerProcess `protobuf:"bytes,8,opt,name=process,proto3" json:"process,omitempty"`
+	User             *types.ContainerUser    `protobuf:"bytes,9,opt,name=user,proto3" json:"user,omitempty"`
+	ImageMetadata    string                  `protobuf:"bytes,10,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
+	StartImmediately bool                    `protobuf:"varint,11,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
-func (x ContainerState) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (ContainerState) Descriptor() protoreflect.EnumDescriptor {
-	return file_agent_management_container_proto_enumTypes[0].Descriptor()
-}
-
-func (ContainerState) Type() protoreflect.EnumType {
-	return &file_agent_management_container_proto_enumTypes[0]
-}
-
-func (x ContainerState) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use ContainerState.Descriptor instead.
-func (ContainerState) EnumDescriptor() ([]byte, []int) {
-	return file_agent_management_container_proto_rawDescGZIP(), []int{0}
-}
-
-type ReconcileContainerRequest struct {
-	state          protoimpl.MessageState  `protogen:"open.v1"`
-	State          ContainerState          `protobuf:"varint,1,opt,name=state,proto3,enum=agent.ContainerState" json:"state,omitempty"`
-	ContainerId    string                  `protobuf:"bytes,2,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
-	Image          string                  `protobuf:"bytes,3,opt,name=image,proto3" json:"image,omitempty"`
-	ReadonlyRootfs bool                    `protobuf:"varint,4,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
-	ContainerSpec  *types.ContainerSpec    `protobuf:"bytes,5,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
-	ReadonlyRoot   bool                    `protobuf:"varint,6,opt,name=readonly_root,json=readonlyRoot,proto3" json:"readonly_root,omitempty"`
-	Networks       []*types.VmNetworkInfo  `protobuf:"bytes,7,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes        []*types.VmVolumeInfo   `protobuf:"bytes,8,rep,name=volumes,proto3" json:"volumes,omitempty"`
-	Hostname       string                  `protobuf:"bytes,9,opt,name=hostname,proto3" json:"hostname,omitempty"`
-	Process        *types.ContainerProcess `protobuf:"bytes,10,opt,name=process,proto3" json:"process,omitempty"`
-	User           *types.ContainerUser    `protobuf:"bytes,11,opt,name=user,proto3" json:"user,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
-}
-
-func (x *ReconcileContainerRequest) Reset() {
-	*x = ReconcileContainerRequest{}
+func (x *CreateContainerRequest) Reset() {
+	*x = CreateContainerRequest{}
 	mi := &file_agent_management_container_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReconcileContainerRequest) String() string {
+func (x *CreateContainerRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReconcileContainerRequest) ProtoMessage() {}
+func (*CreateContainerRequest) ProtoMessage() {}
 
-func (x *ReconcileContainerRequest) ProtoReflect() protoreflect.Message {
+func (x *CreateContainerRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_management_container_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -110,108 +61,108 @@ func (x *ReconcileContainerRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReconcileContainerRequest.ProtoReflect.Descriptor instead.
-func (*ReconcileContainerRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateContainerRequest.ProtoReflect.Descriptor instead.
+func (*CreateContainerRequest) Descriptor() ([]byte, []int) {
 	return file_agent_management_container_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *ReconcileContainerRequest) GetState() ContainerState {
-	if x != nil {
-		return x.State
-	}
-	return ContainerState_ContainerRunning
-}
-
-func (x *ReconcileContainerRequest) GetContainerId() string {
+func (x *CreateContainerRequest) GetContainerId() string {
 	if x != nil {
 		return x.ContainerId
 	}
 	return ""
 }
 
-func (x *ReconcileContainerRequest) GetImage() string {
+func (x *CreateContainerRequest) GetImage() string {
 	if x != nil {
 		return x.Image
 	}
 	return ""
 }
 
-func (x *ReconcileContainerRequest) GetReadonlyRootfs() bool {
+func (x *CreateContainerRequest) GetReadonlyRootfs() bool {
 	if x != nil {
 		return x.ReadonlyRootfs
 	}
 	return false
 }
 
-func (x *ReconcileContainerRequest) GetContainerSpec() *types.ContainerSpec {
+func (x *CreateContainerRequest) GetContainerSpec() *types.ContainerSpec {
 	if x != nil {
 		return x.ContainerSpec
 	}
 	return nil
 }
 
-func (x *ReconcileContainerRequest) GetReadonlyRoot() bool {
-	if x != nil {
-		return x.ReadonlyRoot
-	}
-	return false
-}
-
-func (x *ReconcileContainerRequest) GetNetworks() []*types.VmNetworkInfo {
+func (x *CreateContainerRequest) GetNetworks() []*types.VmNetworkInfo {
 	if x != nil {
 		return x.Networks
 	}
 	return nil
 }
 
-func (x *ReconcileContainerRequest) GetVolumes() []*types.VmVolumeInfo {
+func (x *CreateContainerRequest) GetVolumes() []*types.VmVolumeInfo {
 	if x != nil {
 		return x.Volumes
 	}
 	return nil
 }
 
-func (x *ReconcileContainerRequest) GetHostname() string {
+func (x *CreateContainerRequest) GetHostname() string {
 	if x != nil {
 		return x.Hostname
 	}
 	return ""
 }
 
-func (x *ReconcileContainerRequest) GetProcess() *types.ContainerProcess {
+func (x *CreateContainerRequest) GetProcess() *types.ContainerProcess {
 	if x != nil {
 		return x.Process
 	}
 	return nil
 }
 
-func (x *ReconcileContainerRequest) GetUser() *types.ContainerUser {
+func (x *CreateContainerRequest) GetUser() *types.ContainerUser {
 	if x != nil {
 		return x.User
 	}
 	return nil
 }
 
-type ReconcileContainerResponse struct {
+func (x *CreateContainerRequest) GetImageMetadata() string {
+	if x != nil {
+		return x.ImageMetadata
+	}
+	return ""
+}
+
+func (x *CreateContainerRequest) GetStartImmediately() bool {
+	if x != nil {
+		return x.StartImmediately
+	}
+	return false
+}
+
+type CreateContainerResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ReconcileContainerResponse) Reset() {
-	*x = ReconcileContainerResponse{}
+func (x *CreateContainerResponse) Reset() {
+	*x = CreateContainerResponse{}
 	mi := &file_agent_management_container_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ReconcileContainerResponse) String() string {
+func (x *CreateContainerResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ReconcileContainerResponse) ProtoMessage() {}
+func (*CreateContainerResponse) ProtoMessage() {}
 
-func (x *ReconcileContainerResponse) ProtoReflect() protoreflect.Message {
+func (x *CreateContainerResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_management_container_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -223,9 +174,433 @@ func (x *ReconcileContainerResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ReconcileContainerResponse.ProtoReflect.Descriptor instead.
-func (*ReconcileContainerResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateContainerResponse.ProtoReflect.Descriptor instead.
+func (*CreateContainerResponse) Descriptor() ([]byte, []int) {
 	return file_agent_management_container_proto_rawDescGZIP(), []int{1}
+}
+
+type ModifyContainerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	ContainerSpec *types.ContainerSpec   `protobuf:"bytes,2,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
+	Networks      []*types.VmNetworkInfo `protobuf:"bytes,3,rep,name=networks,proto3" json:"networks,omitempty"`
+	Volumes       []*types.VmVolumeInfo  `protobuf:"bytes,4,rep,name=volumes,proto3" json:"volumes,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModifyContainerRequest) Reset() {
+	*x = ModifyContainerRequest{}
+	mi := &file_agent_management_container_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModifyContainerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModifyContainerRequest) ProtoMessage() {}
+
+func (x *ModifyContainerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModifyContainerRequest.ProtoReflect.Descriptor instead.
+func (*ModifyContainerRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ModifyContainerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+func (x *ModifyContainerRequest) GetContainerSpec() *types.ContainerSpec {
+	if x != nil {
+		return x.ContainerSpec
+	}
+	return nil
+}
+
+func (x *ModifyContainerRequest) GetNetworks() []*types.VmNetworkInfo {
+	if x != nil {
+		return x.Networks
+	}
+	return nil
+}
+
+func (x *ModifyContainerRequest) GetVolumes() []*types.VmVolumeInfo {
+	if x != nil {
+		return x.Volumes
+	}
+	return nil
+}
+
+type ModifyContainerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ModifyContainerResponse) Reset() {
+	*x = ModifyContainerResponse{}
+	mi := &file_agent_management_container_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ModifyContainerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ModifyContainerResponse) ProtoMessage() {}
+
+func (x *ModifyContainerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ModifyContainerResponse.ProtoReflect.Descriptor instead.
+func (*ModifyContainerResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{3}
+}
+
+type StartContainerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartContainerRequest) Reset() {
+	*x = StartContainerRequest{}
+	mi := &file_agent_management_container_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartContainerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartContainerRequest) ProtoMessage() {}
+
+func (x *StartContainerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartContainerRequest.ProtoReflect.Descriptor instead.
+func (*StartContainerRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *StartContainerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+type StartContainerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StartContainerResponse) Reset() {
+	*x = StartContainerResponse{}
+	mi := &file_agent_management_container_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StartContainerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StartContainerResponse) ProtoMessage() {}
+
+func (x *StartContainerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StartContainerResponse.ProtoReflect.Descriptor instead.
+func (*StartContainerResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{5}
+}
+
+type StopContainerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopContainerRequest) Reset() {
+	*x = StopContainerRequest{}
+	mi := &file_agent_management_container_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopContainerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopContainerRequest) ProtoMessage() {}
+
+func (x *StopContainerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopContainerRequest.ProtoReflect.Descriptor instead.
+func (*StopContainerRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *StopContainerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+type StopContainerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *StopContainerResponse) Reset() {
+	*x = StopContainerResponse{}
+	mi := &file_agent_management_container_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *StopContainerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*StopContainerResponse) ProtoMessage() {}
+
+func (x *StopContainerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use StopContainerResponse.ProtoReflect.Descriptor instead.
+func (*StopContainerResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{7}
+}
+
+type RestartContainerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestartContainerRequest) Reset() {
+	*x = RestartContainerRequest{}
+	mi := &file_agent_management_container_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestartContainerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestartContainerRequest) ProtoMessage() {}
+
+func (x *RestartContainerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestartContainerRequest.ProtoReflect.Descriptor instead.
+func (*RestartContainerRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *RestartContainerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+type RestartContainerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *RestartContainerResponse) Reset() {
+	*x = RestartContainerResponse{}
+	mi := &file_agent_management_container_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *RestartContainerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*RestartContainerResponse) ProtoMessage() {}
+
+func (x *RestartContainerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use RestartContainerResponse.ProtoReflect.Descriptor instead.
+func (*RestartContainerResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{9}
+}
+
+type DeleteContainerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteContainerRequest) Reset() {
+	*x = DeleteContainerRequest{}
+	mi := &file_agent_management_container_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteContainerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteContainerRequest) ProtoMessage() {}
+
+func (x *DeleteContainerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteContainerRequest.ProtoReflect.Descriptor instead.
+func (*DeleteContainerRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *DeleteContainerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+type DeleteContainerResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DeleteContainerResponse) Reset() {
+	*x = DeleteContainerResponse{}
+	mi := &file_agent_management_container_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DeleteContainerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DeleteContainerResponse) ProtoMessage() {}
+
+func (x *DeleteContainerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DeleteContainerResponse.ProtoReflect.Descriptor instead.
+func (*DeleteContainerResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{11}
 }
 
 type OpenContainerConsoleRequest struct {
@@ -237,7 +612,7 @@ type OpenContainerConsoleRequest struct {
 
 func (x *OpenContainerConsoleRequest) Reset() {
 	*x = OpenContainerConsoleRequest{}
-	mi := &file_agent_management_container_proto_msgTypes[2]
+	mi := &file_agent_management_container_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -249,7 +624,7 @@ func (x *OpenContainerConsoleRequest) String() string {
 func (*OpenContainerConsoleRequest) ProtoMessage() {}
 
 func (x *OpenContainerConsoleRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_container_proto_msgTypes[2]
+	mi := &file_agent_management_container_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -262,7 +637,7 @@ func (x *OpenContainerConsoleRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenContainerConsoleRequest.ProtoReflect.Descriptor instead.
 func (*OpenContainerConsoleRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_container_proto_rawDescGZIP(), []int{2}
+	return file_agent_management_container_proto_rawDescGZIP(), []int{12}
 }
 
 func (x *OpenContainerConsoleRequest) GetInstanceId() string {
@@ -281,7 +656,7 @@ type OpenContainerConsoleResponse struct {
 
 func (x *OpenContainerConsoleResponse) Reset() {
 	*x = OpenContainerConsoleResponse{}
-	mi := &file_agent_management_container_proto_msgTypes[3]
+	mi := &file_agent_management_container_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -293,7 +668,7 @@ func (x *OpenContainerConsoleResponse) String() string {
 func (*OpenContainerConsoleResponse) ProtoMessage() {}
 
 func (x *OpenContainerConsoleResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_container_proto_msgTypes[3]
+	mi := &file_agent_management_container_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -306,7 +681,7 @@ func (x *OpenContainerConsoleResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use OpenContainerConsoleResponse.ProtoReflect.Descriptor instead.
 func (*OpenContainerConsoleResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_container_proto_rawDescGZIP(), []int{3}
+	return file_agent_management_container_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *OpenContainerConsoleResponse) GetPort() int32 {
@@ -316,37 +691,159 @@ func (x *OpenContainerConsoleResponse) GetPort() int32 {
 	return 0
 }
 
+type GetContainerRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetContainerRequest) Reset() {
+	*x = GetContainerRequest{}
+	mi := &file_agent_management_container_proto_msgTypes[14]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetContainerRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetContainerRequest) ProtoMessage() {}
+
+func (x *GetContainerRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[14]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetContainerRequest.ProtoReflect.Descriptor instead.
+func (*GetContainerRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{14}
+}
+
+func (x *GetContainerRequest) GetContainerId() string {
+	if x != nil {
+		return x.ContainerId
+	}
+	return ""
+}
+
+type GetContainerResponse struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	PlacementStatus VmPlacementStatus      `protobuf:"varint,1,opt,name=placement_status,json=placementStatus,proto3,enum=agent.VmPlacementStatus" json:"placement_status,omitempty"`
+	PlacementError  *string                `protobuf:"bytes,2,opt,name=placement_error,json=placementError,proto3,oneof" json:"placement_error,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *GetContainerResponse) Reset() {
+	*x = GetContainerResponse{}
+	mi := &file_agent_management_container_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetContainerResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetContainerResponse) ProtoMessage() {}
+
+func (x *GetContainerResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_container_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetContainerResponse.ProtoReflect.Descriptor instead.
+func (*GetContainerResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_container_proto_rawDescGZIP(), []int{15}
+}
+
+func (x *GetContainerResponse) GetPlacementStatus() VmPlacementStatus {
+	if x != nil {
+		return x.PlacementStatus
+	}
+	return VmPlacementStatus_Pending
+}
+
+func (x *GetContainerResponse) GetPlacementError() string {
+	if x != nil && x.PlacementError != nil {
+		return *x.PlacementError
+	}
+	return ""
+}
+
 var File_agent_management_container_proto protoreflect.FileDescriptor
 
 const file_agent_management_container_proto_rawDesc = "" +
 	"\n" +
-	" agent/management/container.proto\x12\x05agent\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\"\xc8\x03\n" +
-	"\x19ReconcileContainerRequest\x12+\n" +
-	"\x05state\x18\x01 \x01(\x0e2\x15.agent.ContainerStateR\x05state\x12!\n" +
-	"\fcontainer_id\x18\x02 \x01(\tR\vcontainerId\x12\x14\n" +
-	"\x05image\x18\x03 \x01(\tR\x05image\x12'\n" +
-	"\x0freadonly_rootfs\x18\x04 \x01(\bR\x0ereadonlyRootfs\x125\n" +
-	"\x0econtainer_spec\x18\x05 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12#\n" +
-	"\rreadonly_root\x18\x06 \x01(\bR\freadonlyRoot\x12*\n" +
-	"\bnetworks\x18\a \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
-	"\avolumes\x18\b \x03(\v2\r.VmVolumeInfoR\avolumes\x12\x1a\n" +
-	"\bhostname\x18\t \x01(\tR\bhostname\x12+\n" +
-	"\aprocess\x18\n" +
-	" \x01(\v2\x11.ContainerProcessR\aprocess\x12\"\n" +
-	"\x04user\x18\v \x01(\v2\x0e.ContainerUserR\x04user\"\x1c\n" +
-	"\x1aReconcileContainerResponse\">\n" +
+	" agent/management/container.proto\x12\x05agent\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x19agent/management/vm.proto\"\xc7\x03\n" +
+	"\x16CreateContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x14\n" +
+	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
+	"\x0freadonly_rootfs\x18\x03 \x01(\bR\x0ereadonlyRootfs\x125\n" +
+	"\x0econtainer_spec\x18\x04 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12*\n" +
+	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
+	"\avolumes\x18\x06 \x03(\v2\r.VmVolumeInfoR\avolumes\x12\x1a\n" +
+	"\bhostname\x18\a \x01(\tR\bhostname\x12+\n" +
+	"\aprocess\x18\b \x01(\v2\x11.ContainerProcessR\aprocess\x12\"\n" +
+	"\x04user\x18\t \x01(\v2\x0e.ContainerUserR\x04user\x12%\n" +
+	"\x0eimage_metadata\x18\n" +
+	" \x01(\tR\rimageMetadata\x12+\n" +
+	"\x11start_immediately\x18\v \x01(\bR\x10startImmediately\"\x19\n" +
+	"\x17CreateContainerResponse\"\xc7\x01\n" +
+	"\x16ModifyContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x125\n" +
+	"\x0econtainer_spec\x18\x02 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12*\n" +
+	"\bnetworks\x18\x03 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
+	"\avolumes\x18\x04 \x03(\v2\r.VmVolumeInfoR\avolumes\"\x19\n" +
+	"\x17ModifyContainerResponse\":\n" +
+	"\x15StartContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x18\n" +
+	"\x16StartContainerResponse\"9\n" +
+	"\x14StopContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x17\n" +
+	"\x15StopContainerResponse\"<\n" +
+	"\x17RestartContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x1a\n" +
+	"\x18RestartContainerResponse\";\n" +
+	"\x16DeleteContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x19\n" +
+	"\x17DeleteContainerResponse\">\n" +
 	"\x1bOpenContainerConsoleRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"2\n" +
 	"\x1cOpenContainerConsoleResponse\x12\x12\n" +
-	"\x04port\x18\x01 \x01(\x05R\x04port*R\n" +
-	"\x0eContainerState\x12\x14\n" +
-	"\x10ContainerRunning\x10\x00\x12\x14\n" +
-	"\x10ContainerStopped\x10\x01\x12\x14\n" +
-	"\x10ContainerDeleted\x10\x022\xcb\x01\n" +
-	"\x10ContainerService\x12Y\n" +
-	"\x12ReconcileContainer\x12 .agent.ReconcileContainerRequest\x1a!.agent.ReconcileContainerResponse\x12\\\n" +
-	"\x11OpenSerialConsole\x12\".agent.OpenContainerConsoleRequest\x1a#.agent.OpenContainerConsoleResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
+	"\x04port\x18\x01 \x01(\x05R\x04port\"8\n" +
+	"\x13GetContainerRequest\x12!\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x9d\x01\n" +
+	"\x14GetContainerResponse\x12C\n" +
+	"\x10placement_status\x18\x01 \x01(\x0e2\x18.agent.VmPlacementStatusR\x0fplacementStatus\x12,\n" +
+	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01B\x12\n" +
+	"\x10_placement_error2\x9f\x05\n" +
+	"\x10ContainerService\x12P\n" +
+	"\x0fCreateContainer\x12\x1d.agent.CreateContainerRequest\x1a\x1e.agent.CreateContainerResponse\x12P\n" +
+	"\x0fModifyContainer\x12\x1d.agent.ModifyContainerRequest\x1a\x1e.agent.ModifyContainerResponse\x12M\n" +
+	"\x0eStartContainer\x12\x1c.agent.StartContainerRequest\x1a\x1d.agent.StartContainerResponse\x12J\n" +
+	"\rStopContainer\x12\x1b.agent.StopContainerRequest\x1a\x1c.agent.StopContainerResponse\x12S\n" +
+	"\x10RestartContainer\x12\x1e.agent.RestartContainerRequest\x1a\x1f.agent.RestartContainerResponse\x12P\n" +
+	"\x0fDeleteContainer\x12\x1d.agent.DeleteContainerRequest\x1a\x1e.agent.DeleteContainerResponse\x12\\\n" +
+	"\x11OpenSerialConsole\x12\".agent.OpenContainerConsoleRequest\x1a#.agent.OpenContainerConsoleResponse\x12G\n" +
+	"\fGetContainer\x12\x1a.agent.GetContainerRequest\x1a\x1b.agent.GetContainerResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
 	file_agent_management_container_proto_rawDescOnce sync.Once
@@ -360,36 +857,62 @@ func file_agent_management_container_proto_rawDescGZIP() []byte {
 	return file_agent_management_container_proto_rawDescData
 }
 
-var file_agent_management_container_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_agent_management_container_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_agent_management_container_proto_msgTypes = make([]protoimpl.MessageInfo, 16)
 var file_agent_management_container_proto_goTypes = []any{
-	(ContainerState)(0),                  // 0: agent.ContainerState
-	(*ReconcileContainerRequest)(nil),    // 1: agent.ReconcileContainerRequest
-	(*ReconcileContainerResponse)(nil),   // 2: agent.ReconcileContainerResponse
-	(*OpenContainerConsoleRequest)(nil),  // 3: agent.OpenContainerConsoleRequest
-	(*OpenContainerConsoleResponse)(nil), // 4: agent.OpenContainerConsoleResponse
-	(*types.ContainerSpec)(nil),          // 5: ContainerSpec
-	(*types.VmNetworkInfo)(nil),          // 6: VmNetworkInfo
-	(*types.VmVolumeInfo)(nil),           // 7: VmVolumeInfo
-	(*types.ContainerProcess)(nil),       // 8: ContainerProcess
-	(*types.ContainerUser)(nil),          // 9: ContainerUser
+	(*CreateContainerRequest)(nil),       // 0: agent.CreateContainerRequest
+	(*CreateContainerResponse)(nil),      // 1: agent.CreateContainerResponse
+	(*ModifyContainerRequest)(nil),       // 2: agent.ModifyContainerRequest
+	(*ModifyContainerResponse)(nil),      // 3: agent.ModifyContainerResponse
+	(*StartContainerRequest)(nil),        // 4: agent.StartContainerRequest
+	(*StartContainerResponse)(nil),       // 5: agent.StartContainerResponse
+	(*StopContainerRequest)(nil),         // 6: agent.StopContainerRequest
+	(*StopContainerResponse)(nil),        // 7: agent.StopContainerResponse
+	(*RestartContainerRequest)(nil),      // 8: agent.RestartContainerRequest
+	(*RestartContainerResponse)(nil),     // 9: agent.RestartContainerResponse
+	(*DeleteContainerRequest)(nil),       // 10: agent.DeleteContainerRequest
+	(*DeleteContainerResponse)(nil),      // 11: agent.DeleteContainerResponse
+	(*OpenContainerConsoleRequest)(nil),  // 12: agent.OpenContainerConsoleRequest
+	(*OpenContainerConsoleResponse)(nil), // 13: agent.OpenContainerConsoleResponse
+	(*GetContainerRequest)(nil),          // 14: agent.GetContainerRequest
+	(*GetContainerResponse)(nil),         // 15: agent.GetContainerResponse
+	(*types.ContainerSpec)(nil),          // 16: ContainerSpec
+	(*types.VmNetworkInfo)(nil),          // 17: VmNetworkInfo
+	(*types.VmVolumeInfo)(nil),           // 18: VmVolumeInfo
+	(*types.ContainerProcess)(nil),       // 19: ContainerProcess
+	(*types.ContainerUser)(nil),          // 20: ContainerUser
+	(VmPlacementStatus)(0),               // 21: agent.VmPlacementStatus
 }
 var file_agent_management_container_proto_depIdxs = []int32{
-	0, // 0: agent.ReconcileContainerRequest.state:type_name -> agent.ContainerState
-	5, // 1: agent.ReconcileContainerRequest.container_spec:type_name -> ContainerSpec
-	6, // 2: agent.ReconcileContainerRequest.networks:type_name -> VmNetworkInfo
-	7, // 3: agent.ReconcileContainerRequest.volumes:type_name -> VmVolumeInfo
-	8, // 4: agent.ReconcileContainerRequest.process:type_name -> ContainerProcess
-	9, // 5: agent.ReconcileContainerRequest.user:type_name -> ContainerUser
-	1, // 6: agent.ContainerService.ReconcileContainer:input_type -> agent.ReconcileContainerRequest
-	3, // 7: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenContainerConsoleRequest
-	2, // 8: agent.ContainerService.ReconcileContainer:output_type -> agent.ReconcileContainerResponse
-	4, // 9: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenContainerConsoleResponse
-	8, // [8:10] is the sub-list for method output_type
-	6, // [6:8] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	16, // 0: agent.CreateContainerRequest.container_spec:type_name -> ContainerSpec
+	17, // 1: agent.CreateContainerRequest.networks:type_name -> VmNetworkInfo
+	18, // 2: agent.CreateContainerRequest.volumes:type_name -> VmVolumeInfo
+	19, // 3: agent.CreateContainerRequest.process:type_name -> ContainerProcess
+	20, // 4: agent.CreateContainerRequest.user:type_name -> ContainerUser
+	16, // 5: agent.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
+	17, // 6: agent.ModifyContainerRequest.networks:type_name -> VmNetworkInfo
+	18, // 7: agent.ModifyContainerRequest.volumes:type_name -> VmVolumeInfo
+	21, // 8: agent.GetContainerResponse.placement_status:type_name -> agent.VmPlacementStatus
+	0,  // 9: agent.ContainerService.CreateContainer:input_type -> agent.CreateContainerRequest
+	2,  // 10: agent.ContainerService.ModifyContainer:input_type -> agent.ModifyContainerRequest
+	4,  // 11: agent.ContainerService.StartContainer:input_type -> agent.StartContainerRequest
+	6,  // 12: agent.ContainerService.StopContainer:input_type -> agent.StopContainerRequest
+	8,  // 13: agent.ContainerService.RestartContainer:input_type -> agent.RestartContainerRequest
+	10, // 14: agent.ContainerService.DeleteContainer:input_type -> agent.DeleteContainerRequest
+	12, // 15: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenContainerConsoleRequest
+	14, // 16: agent.ContainerService.GetContainer:input_type -> agent.GetContainerRequest
+	1,  // 17: agent.ContainerService.CreateContainer:output_type -> agent.CreateContainerResponse
+	3,  // 18: agent.ContainerService.ModifyContainer:output_type -> agent.ModifyContainerResponse
+	5,  // 19: agent.ContainerService.StartContainer:output_type -> agent.StartContainerResponse
+	7,  // 20: agent.ContainerService.StopContainer:output_type -> agent.StopContainerResponse
+	9,  // 21: agent.ContainerService.RestartContainer:output_type -> agent.RestartContainerResponse
+	11, // 22: agent.ContainerService.DeleteContainer:output_type -> agent.DeleteContainerResponse
+	13, // 23: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenContainerConsoleResponse
+	15, // 24: agent.ContainerService.GetContainer:output_type -> agent.GetContainerResponse
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_container_proto_init() }
@@ -397,19 +920,20 @@ func file_agent_management_container_proto_init() {
 	if File_agent_management_container_proto != nil {
 		return
 	}
+	file_agent_management_vm_proto_init()
+	file_agent_management_container_proto_msgTypes[15].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_container_proto_rawDesc), len(file_agent_management_container_proto_rawDesc)),
-			NumEnums:      1,
-			NumMessages:   4,
+			NumEnums:      0,
+			NumMessages:   16,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_agent_management_container_proto_goTypes,
 		DependencyIndexes: file_agent_management_container_proto_depIdxs,
-		EnumInfos:         file_agent_management_container_proto_enumTypes,
 		MessageInfos:      file_agent_management_container_proto_msgTypes,
 	}.Build()
 	File_agent_management_container_proto = out.File

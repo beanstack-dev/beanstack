@@ -23,7 +23,7 @@ import (
 type Reconciler interface {
 	CreateVm(id uuid.UUID, startImmediately bool)
 	ModifyVm(id uuid.UUID)
-	ReconcileContainer(id uuid.UUID)
+	CreateContainer(id uuid.UUID, startImmediately bool)
 	CreateMicroVm(id uuid.UUID, startImmediately bool)
 	ModifyMicroVm(id uuid.UUID)
 }
@@ -327,25 +327,21 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) ReconcileContainer(id uuid.UUID) {
+func (r *reconciler) CreateContainer(id uuid.UUID, startImmediately bool) {
 	go func() {
-		logger := logging.Logger.With("container", id)
-
 		ctx := context.TODO()
-		ctx = logging.WithLogger(ctx, logger)
 
-		err := r.reconcileContainer(ctx, id)
+		err := r.createContainer(ctx, id, startImmediately)
 		if err != nil {
-			// TODO: proper logging and reporting to control plane
-			logger.Errorf("reconciling container: %v", err)
+			logging.FromContext(ctx).Errorf("creating container: %v", err)
 		}
 	}()
 }
 
-func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error {
+func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImmediately bool) (err error) {
 	logger := logging.FromContext(ctx)
 
-	logger.Infof("Reconciling container: %v", id)
+	logger.Infof("Creating container: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -356,40 +352,43 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 		return fmt.Errorf("getting container %s from db: %w", id, err)
 	}
 
-	// download image
-	logger.Infof("Downloading image")
-	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating image manager grpc client: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	placed := false
+	defer func() {
+		if err == nil || placed {
+			return
+		}
 
-	//imageManagerClient := imagemanager.NewImageServiceClient(conn)
-	//image, err := imageManagerClient.EnsureOciImage(ctx, &imagemanager.EnsureOciImageRequest{
-	//	Source: &imagemanager.EnsureOciImageRequest_OciRef{
-	//		OciRef: container.GetImageUrl(),
-	//	},
-	//	Hash: nil,
-	//})
-	//if err != nil {
-	//	return fmt.Errorf("downloading container image: %w", err)
-	//}
+		errMsg := err.Error()
+		container.SetPlacementStatus(repositories.ContainerPlacementStatusFailed, &errMsg)
+		dbContext.Containers().Update(container)
+		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
+			logger.Errorf("failed to persist placement failure for container %s: %v", id, saveErr)
+			return
+		}
 
-	logger.Infof("Finished downloading image")
+		r.eventFanout.Publish(&types.Event{
+			EventId:         uuid.New().String(),
+			UnixTimestampMs: uint64(time.Now().UnixMilli()),
+			Kind: &types.Event_InstanceEvent{
+				InstanceEvent: &types.InstanceEvent{
+					InstanceId: id.String(),
+					Kind: &types.InstanceEvent_PlacementFailedEvent{
+						PlacementFailedEvent: &types.InstancePlacementFailedEvent{
+							Error: errMsg,
+						},
+					},
+				},
+			},
+		})
+	}()
 
-	// call network manager
-	// prepare volumes
-
-	// call container manager
 	containerManagerConn, err := grpc.NewClient(r.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+		return fmt.Errorf("creating container manager grpc client: %w", err)
 	}
 
 	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
-	logger.Infof("Calling container manager to start container")
 	var user *types.ContainerUser
 	if container.GetUser() != nil {
 		user = &types.ContainerUser{
@@ -419,17 +418,60 @@ func (r *reconciler) reconcileContainer(ctx context.Context, id uuid.UUID) error
 		}
 	}
 
-	_, err = containerManager.ReconcileContainer(ctx, &containermanager.ReconcileContainerRequest{
+	_, err = containerManager.CreateContainer(ctx, &containermanager.CreateContainerRequest{
 		Id:             container.GetId().String(),
-		Image:          "TBD", // TODO: manage image
+		Image:          r.imagePath(container.GetImage()),
+		ImageMetadata:  container.GetImageMetadata(),
 		ReadonlyRootfs: container.GetReadonlyRoot(),
-		State:          string(container.GetState()),
-		Hostname:       container.GetHostName(),
-		User:           user,
-		Process:        process,
+		ContainerSpec: &types.ContainerSpec{
+			CpuQuotaUs:       container.GetCpuQuotaUs(),
+			CpuPeriodUs:      container.GetCpuPeriodUs(),
+			MemoryLimitBytes: container.GetMemoryLimitBytes(),
+		},
+		Hostname: container.GetHostName(),
+		User:     user,
+		Process:  process,
 	})
 	if err != nil {
-		return fmt.Errorf("calling container manager: %w", err)
+		return fmt.Errorf("calling container manager to create container: %w", err)
+	}
+
+	container.SetPlacementStatus(repositories.ContainerPlacementStatusPlaced, nil)
+	dbContext.Containers().Update(container)
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return fmt.Errorf("persisting placement status: %w", err)
+	}
+	placed = true
+
+	r.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: id.String(),
+				Kind:       &types.InstanceEvent_PlacedEvent{},
+			},
+		},
+	})
+
+	r.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: id.String(),
+				Kind:       &types.InstanceEvent_CreatedEvent{},
+			},
+		},
+	})
+
+	if startImmediately {
+		_, err := containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
+			Id: container.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling container manager to start container: %w", err)
+		}
 	}
 
 	return nil

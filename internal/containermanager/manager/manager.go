@@ -1,8 +1,8 @@
 package manager
 
 import (
+	rpcTypes "beanstack/api/types"
 	"beanstack/internal/containermanager/config"
-	"context"
 	"io"
 	"os"
 	"sync"
@@ -12,8 +12,23 @@ import (
 )
 
 type Manager interface {
-	ScheduleContainer(container ReconcileContainerRequest) error
+	CreateContainer(id uuid.UUID, cfg ContainerConfig) error
+	ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) error
+	StartContainer(id uuid.UUID) error
+	StopContainer(id uuid.UUID) error
+	RestartContainer(id uuid.UUID) error
+	DeleteContainer(id uuid.UUID) error
 	StartTerminalServer(containerId uuid.UUID) error
+}
+
+type ContainerConfig struct {
+	Image          string
+	ImageMetadata  string
+	ReadonlyRootFs bool
+	ContainerSpec  *rpcTypes.ContainerSpec
+	Hostname       string
+	User           *rpcTypes.ContainerUser
+	Process        *rpcTypes.ContainerProcess
 }
 
 type knownContainer struct {
@@ -67,9 +82,8 @@ func (p *drainer) detach() {
 }
 
 type manager struct {
-	activeReconciliations map[uuid.UUID]*reconciliation
-	queuedReconciliations map[uuid.UUID]ReconcileContainerRequest
-	knownContainers       map[uuid.UUID]knownContainer
+	containers      map[uuid.UUID]ContainerConfig
+	knownContainers map[uuid.UUID]knownContainer
 
 	ociRuntimeExecutable string
 
@@ -82,19 +96,21 @@ type manager struct {
 	sdNotifier *sdnotify.Notifier
 
 	mu sync.RWMutex
+
+	containerLocks sync.Map
 }
 
-type reconciliation struct {
-	cancel context.CancelFunc
+func (m *manager) containerLock(id uuid.UUID) *sync.Mutex {
+	actual, _ := m.containerLocks.LoadOrStore(id, &sync.Mutex{})
+	return actual.(*sync.Mutex)
 }
 
 var Instance Manager
 
 func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 	Instance = &manager{
-		activeReconciliations: make(map[uuid.UUID]*reconciliation),
-		queuedReconciliations: make(map[uuid.UUID]ReconcileContainerRequest),
-		knownContainers:       make(map[uuid.UUID]knownContainer),
+		containers:      make(map[uuid.UUID]ContainerConfig),
+		knownContainers: make(map[uuid.UUID]knownContainer),
 
 		ociContainerStorageDirectory: config.OciContainerStorageDirectory,
 		ociRuntimeStorageDirectory:   config.OciRuntimeStorageDirectory,

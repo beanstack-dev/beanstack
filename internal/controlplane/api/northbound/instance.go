@@ -105,6 +105,25 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 			return nil, fmt.Errorf("calling agent to delete microvm: %w", err)
 		}
 
+	case repositories.InstanceKindContainer:
+		agentClient := agent.NewContainerServiceClient(conn)
+
+		if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+			_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
+				ContainerId: instanceId.String(),
+			})
+			if err != nil {
+				return nil, fmt.Errorf("calling agent to stop container: %w", err)
+			}
+		}
+
+		_, err = agentClient.DeleteContainer(ctx, &agent.DeleteContainerRequest{
+			ContainerId: instanceId.String(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling agent to delete container: %w", err)
+		}
+
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
@@ -506,6 +525,12 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 			MicroVmId: instanceId.String(),
 		})
 
+	case repositories.InstanceKindContainer:
+		agentClient := agent.NewContainerServiceClient(conn)
+		_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
+			ContainerId: instanceId.String(),
+		})
+
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
@@ -571,6 +596,12 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 			MicroVmId: instanceId.String(),
 		})
 
+	case repositories.InstanceKindContainer:
+		agentClient := agent.NewContainerServiceClient(conn)
+		_, err = agentClient.StartContainer(ctx, &agent.StartContainerRequest{
+			ContainerId: instanceId.String(),
+		})
+
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
@@ -628,6 +659,12 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 		agentClient := agent.NewMicroVmServiceClient(conn)
 		_, err = agentClient.RestartMicroVm(ctx, &agent.RestartMicroVmRequest{
 			MicroVmId: instanceId.String(),
+		})
+
+	case repositories.InstanceKindContainer:
+		agentClient := agent.NewContainerServiceClient(conn)
+		_, err = agentClient.RestartContainer(ctx, &agent.RestartContainerRequest{
+			ContainerId: instanceId.String(),
 		})
 
 	default:

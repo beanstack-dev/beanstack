@@ -195,6 +195,9 @@ func (c *Context) applyContainerChange(tx *sql.Tx, ch *change.Entry) error {
 	case change.Updated:
 		return c.containers.ExecuteUpdate(tx, ch.GetItem().(*repositories.Container))
 
+	case change.Deleted:
+		return c.containers.ExecuteDelete(tx, ch.GetItem().(*repositories.Container))
+
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}

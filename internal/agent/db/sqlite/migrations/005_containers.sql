@@ -12,6 +12,7 @@ create table containers
     readonly_root boolean not null,
 
     image text not null,
+    image_metadata text not null,
 
     network_order text not null,
 
@@ -20,7 +21,10 @@ create table containers
     user_json text,
     process_json text,
 
-    state text not null
+    state text not null,
+
+    placement_status text not null,
+    placement_error text null
 );
 
 -- +migrate Down

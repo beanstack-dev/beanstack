@@ -2,18 +2,13 @@ package manager
 
 import (
 	rpcTypes "beanstack/api/types"
-	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/types"
-	"beanstack/oci/archive"
 	"beanstack/oci/runtime"
-	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
 	"os"
+	"os/exec"
 	"path"
-	"slices"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -22,264 +17,213 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-type ReconcileContainerRequest struct {
-	Id             uuid.UUID
-	Image          string
-	ReadonlyRootFs bool
-	State          types.ContainerState
-	Hostname       string
-	User           *rpcTypes.ContainerUser
-	Process        *rpcTypes.ContainerProcess
+func (m *manager) getContainerConfig(id uuid.UUID) (ContainerConfig, bool) {
+	m.mu.RLock()
+	defer m.mu.RUnlock()
+
+	cfg, ok := m.containers[id]
+	return cfg, ok
 }
 
-func (m *manager) ScheduleContainer(request ReconcileContainerRequest) error {
+func (m *manager) setContainerConfig(id uuid.UUID, cfg ContainerConfig) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	activeReconciliation, hasActive := m.activeReconciliations[request.Id]
-	if hasActive {
-		// TODO: under certain circumstances (e.g. delete, maybe force stop, maybe even others), the active reconciliation should be cancelled and the new one started immediately
-		_ = activeReconciliation
-
-		// it is fine to overwrite whatever reconciliation was queued previously, since it has not started yet
-		m.queuedReconciliations[request.Id] = request
-	} else {
-		m.startReconciliation(request)
-	}
-
-	return nil
+	m.containers[id] = cfg
 }
 
-func (m *manager) startReconciliation(request ReconcileContainerRequest) {
-	ctx, cancel := context.WithCancel(context.Background())
-	r := &reconciliation{
-		cancel: cancel,
-	}
+func (m *manager) deleteContainerConfig(id uuid.UUID) {
+	m.mu.Lock()
+	defer m.mu.Unlock()
 
-	m.activeReconciliations[request.Id] = r
-
-	go func() {
-		// ensure that the context is cleaned up
-		defer r.cancel()
-
-		err := m.runReconciliation(ctx, request)
-		if err != nil {
-			logging.FromContext(ctx).Errorf("reonciliation failed: %v", err)
-		}
-
-		// check if there is another reconciliation queued for the same instance and run it
-		m.mu.Lock()
-		defer m.mu.Unlock()
-		delete(m.activeReconciliations, request.Id)
-
-		_, ok := m.queuedReconciliations[request.Id]
-
-		if !ok {
-			return
-		}
-
-		scheduled, ok := m.queuedReconciliations[request.Id]
-		if !ok {
-			return
-		}
-
-		delete(m.queuedReconciliations, request.Id)
-		m.startReconciliation(scheduled)
-	}()
+	delete(m.containers, id)
 }
 
-func (m *manager) runReconciliation(ctx context.Context, request ReconcileContainerRequest) error {
-	logging.FromContext(ctx).Infof("Reconciling container: %v", request.Id)
+func (m *manager) CreateContainer(id uuid.UUID, cfg ContainerConfig) error {
+	lock := m.containerLock(id)
+	lock.Lock()
+	defer lock.Unlock()
 
-	// check if container exists
+	m.setContainerConfig(id, cfg)
+
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
-	containerId := request.Id.String()
+	return m.ensureExists(ociRuntime, id, cfg)
+}
 
-	_, err := ociRuntime.State(containerId)
-	exists := err == nil // we assume it does not exist if our call to state fails
+func (m *manager) ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) error {
+	lock := m.containerLock(id)
+	lock.Lock()
+	defer lock.Unlock()
 
-	logging.FromContext(ctx).Infof("Container exists: %v", exists)
-
-	if !exists {
-		/*logging.Logger.Infof("Container does not exist, creating it: %v", request.Id)
-		if request.State == types.ContainerStateDeleted {
-			err := m.sdNotifier.Notify("FDSTOREREMOVE=1", fmt.Sprintf("FDNAME=pty-%s", containerId))
-			if err != nil {
-				return fmt.Errorf("notifying systemd: %w", err)
-			}
-
-			err = ociRuntime.Delete(containerId)
-			if err != nil {
-				return fmt.Errorf("deleting container: %w", err)
-			}
-
-			return nil
-		}*/
-
-		err := m.prepareContainerDirectory(request)
-		if err != nil {
-			return fmt.Errorf("preparing container directory: %w", err)
-		}
-
-		/*
-			logging.Logger.Infof("Creating tty listener for container: %v", request.Id)
-			socketPath := filepath.Join("/tmp", fmt.Sprintf("beanstack-%s-receive-tty.sock", containerId))
-			_ = os.Remove(socketPath)
-			ttyListener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
-			if err != nil {
-				return fmt.Errorf("creating tty listener: %w", err)
-			}
-			defer ttyListener.Close()
-
-			logging.Logger.Infof("Setting deadline for tty listener: %v", request.Id)
-			err = ttyListener.SetDeadline(time.Now().Add(5 * time.Second))
-			if err != nil {
-				return fmt.Errorf("setting tty listener deadline: %w", err)
-			}
-
-			logging.Logger.Infof("Starting go routine for tty connection: %v", request.Id)
-			receiveChannel := make(chan *os.File)
-			go func() {
-				logging.Logger.Infof("Waiting for tty connection: %v", request.Id)
-				conn, err := ttyListener.Accept()
-				if err != nil {
-					logging.Logger.Errorf("failed accepting tty connection: %v", err)
-					return
-				}
-				defer conn.Close()
-
-				fd, err := recvFD(conn.(*net.UnixConn))
-				if err != nil {
-					logging.Logger.Errorf("failed receiving tty fd: %v", err)
-					return
-				}
-
-				logging.Logger.Infof("Received tty fd: %v", request.Id)
-				receiveChannel <- fd
-			}()
-		*/
-
-		err = m.createContainer(ociRuntime, request)
-		if err != nil {
-			return fmt.Errorf("creating container: %w", err)
-		}
-
-		/*logging.Logger.Infof("Waiting for tty fd: %v", request.Id)
-		select {
-		case <-ctx.Done():
-			logging.Logger.Infof("Context cancelled: %v", request.Id)
-			return ctx.Err()
-
-		case fd := <-receiveChannel:
-			err = StoreFdInSystemd(fmt.Sprintf("pty-%s", containerId), int(fd.Fd()))
-			if err != nil {
-				return fmt.Errorf("storing tty fd in systemd: %w", err)
-			}
-		}
-		*/
+	cfg, ok := m.getContainerConfig(id)
+	if !ok {
+		return fmt.Errorf("unknown container %s", id)
 	}
 
-	logging.FromContext(ctx).Infof("Reconciling: %v", request.Id)
-	switch request.State {
-	case types.ContainerStateRunning:
-		err := m.ensureContainerRunning(ociRuntime, request)
-		if err != nil {
-			return err
-		}
-
-	case types.ContainerStateStopped:
-		err := m.ensureContainerStopped(ociRuntime, request)
-		if err != nil {
-			return err
-		}
-
-	case types.ContainerStateDeleted:
-		err := m.ensureContainerDeleted(ociRuntime, request)
-		if err != nil {
-			return err
-		}
-
-	default:
-		return fmt.Errorf("unsupported state: %s", request.State)
-	}
-
-	logging.FromContext(ctx).Infof("Reconciled: %v", request.Id)
+	cfg.ContainerSpec = spec
+	m.setContainerConfig(id, cfg)
 	return nil
 }
 
-func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContainerRequest) error {
-	name := request.Id.String()
+func (m *manager) StartContainer(id uuid.UUID) error {
+	lock := m.containerLock(id)
+	lock.Lock()
+	defer lock.Unlock()
+
+	cfg, ok := m.getContainerConfig(id)
+	if !ok {
+		return fmt.Errorf("unknown container %s", id)
+	}
+
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	if err := m.ensureExists(ociRuntime, id, cfg); err != nil {
+		return fmt.Errorf("creating container: %w", err)
+	}
+
+	return m.ensureContainerRunning(ociRuntime, id)
+}
+
+func (m *manager) StopContainer(id uuid.UUID) error {
+	lock := m.containerLock(id)
+	lock.Lock()
+	defer lock.Unlock()
+
+	_, ok := m.getContainerConfig(id)
+	if !ok {
+		return fmt.Errorf("unknown container %s", id)
+	}
+
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	return m.ensureContainerStopped(ociRuntime, id)
+}
+
+func (m *manager) RestartContainer(id uuid.UUID) error {
+	lock := m.containerLock(id)
+	lock.Lock()
+	defer lock.Unlock()
+
+	_, ok := m.getContainerConfig(id)
+	if !ok {
+		return fmt.Errorf("unknown container %s", id)
+	}
+
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+
+	err := m.ensureContainerStopped(ociRuntime, id)
+	if err != nil {
+		return fmt.Errorf("stopping container: %w", err)
+	}
+
+	err = m.ensureContainerRunning(ociRuntime, id)
+	if err != nil {
+		return fmt.Errorf("starting container: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) DeleteContainer(id uuid.UUID) error {
+	lock := m.containerLock(id)
+	lock.Lock()
+	defer lock.Unlock()
+
+	_, ok := m.getContainerConfig(id)
+	if !ok {
+		return nil
+	}
+
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+
+	err := m.ensureContainerDeleted(ociRuntime, id)
+	if err != nil {
+		return err
+	}
+
+	m.deleteContainerConfig(id)
+	return nil
+}
+
+func (m *manager) ensureExists(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
+	containerId := id.String()
+
+	if _, err := ociRuntime.State(containerId); err == nil {
+		return nil
+	}
+
+	return m.createContainer(ociRuntime, id, cfg)
+}
+
+func mountLoop(fsType string, source string, target string) error {
+	cmd := exec.Command("mount", "-o", "loop,ro", "-t", fsType, source, target)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err := cmd.Run()
+	if err != nil {
+		return fmt.Errorf("running mount: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
+	name := id.String()
+
+	var imageConfig v1.Image
+	if cfg.ImageMetadata != "" {
+		err := json.Unmarshal([]byte(cfg.ImageMetadata), &imageConfig)
+		if err != nil {
+			return fmt.Errorf("parsing image metadata: %w", err)
+		}
+	}
 
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
+	_ = unix.Unmount(path.Join(m.ociContainerStorageDirectory, name, "lower"), 0)
 
-	var manifest v1.Manifest
-	manifestFile, err := os.Open(path.Join(m.ociContainerStorageDirectory, name, "manifest.json"))
-	if err != nil {
-		return fmt.Errorf("opening manifest file: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer manifestFile.Close()
-
-	err = json.NewDecoder(manifestFile).Decode(&manifest)
-	if err != nil {
-		return fmt.Errorf("decoding manifest file: %w", err)
-	}
-
-	var config v1.Image
-	configFile, err := os.Open(path.Join(m.ociContainerStorageDirectory, name, "config.json"))
-	if err != nil {
-		return fmt.Errorf("opening config file: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer configFile.Close()
-
-	err = json.NewDecoder(configFile).Decode(&config)
-	if err != nil {
-		return fmt.Errorf("decoding config file: %w", err)
-	}
-
-	err = os.RemoveAll(path.Join(m.ociRuntimeStorageDirectory, name))
+	err := os.RemoveAll(path.Join(m.ociRuntimeStorageDirectory, name))
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return fmt.Errorf("removing existing container runtime directory: %w", err)
 	}
-	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name), 0755)
+
+	lowerPath := path.Join(m.ociContainerStorageDirectory, name, "lower")
+	err = os.MkdirAll(lowerPath, 0755)
 	if err != nil {
-		return fmt.Errorf("creating container runtime directory: %w", err)
+		return fmt.Errorf("creating container lower directory: %w", err)
 	}
 
-	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs"), 0755)
+	err = mountLoop("erofs", cfg.Image, lowerPath)
 	if err != nil {
-		return fmt.Errorf("creating container rootfs directory: %w", err)
-	}
-	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"), 0755)
-	if err != nil {
-		return fmt.Errorf("creating container work directory: %w", err)
-	}
-	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"), 0755)
-	if err != nil {
-		return fmt.Errorf("creating container upper directory: %w", err)
-	}
-	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0755)
-	if err != nil {
-		return fmt.Errorf("creating container merged directory: %w", err)
+		return fmt.Errorf("mounting image: %w", err)
 	}
 
-	var lowerDirs []string
-	for _, layer := range manifest.Layers {
-		lowerDirs = append(lowerDirs, path.Join(m.ociContainerStorageDirectory, name, "layers", layer.Digest.Hex()))
-	}
-	slices.Reverse(lowerDirs)
+	rootPath := lowerPath
+	if !cfg.ReadonlyRootFs {
+		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"), 0755)
+		if err != nil {
+			return fmt.Errorf("creating container work directory: %w", err)
+		}
+		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"), 0755)
+		if err != nil {
+			return fmt.Errorf("creating container upper directory: %w", err)
+		}
+		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0755)
+		if err != nil {
+			return fmt.Errorf("creating container merged directory: %w", err)
+		}
 
-	opts := fmt.Sprintf(
-		"lowerdir=%s,upperdir=%s,workdir=%s",
-		strings.Join(lowerDirs, ":"),
-		path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"),
-		path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"),
-	)
+		opts := fmt.Sprintf(
+			"lowerdir=%s,upperdir=%s,workdir=%s",
+			lowerPath,
+			path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"),
+			path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"),
+		)
 
-	err = unix.Mount("overlay", path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), "overlay", 0, opts)
-	if err != nil {
-		return fmt.Errorf("mounting overlay: %w", err)
+		err = unix.Mount("overlay", path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), "overlay", 0, opts)
+		if err != nil {
+			return fmt.Errorf("mounting overlay: %w", err)
+		}
+
+		rootPath = path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged")
 	}
 
 	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), 0755)
@@ -288,7 +232,7 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	}
 
 	err = unix.Symlink(
-		path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"),
+		rootPath,
 		path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "rootfs"),
 	)
 	if err != nil {
@@ -296,20 +240,10 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	}
 
 	var args []string
+	args = append(args, imageConfig.Config.Entrypoint...)
+	args = append(args, imageConfig.Config.Cmd...)
 
-	for _, entrypoint := range config.Config.Entrypoint {
-		args = append(args, entrypoint)
-	}
-
-	for _, cmd := range config.Config.Cmd {
-		args = append(args, cmd)
-	}
-
-	if len(args) == 0 {
-		return fmt.Errorf("no entrypoint or cmd specified in container config")
-	}
-
-	cwd := config.Config.WorkingDir
+	cwd := imageConfig.Config.WorkingDir
 	if cwd == "" {
 		cwd = "/"
 	}
@@ -320,13 +254,13 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 
 		Root: &specs.Root{
 			Path:     path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "rootfs"),
-			Readonly: false,
+			Readonly: cfg.ReadonlyRootFs,
 		},
 
 		Process: &specs.Process{
 			Args: args,
 			Cwd:  cwd,
-			Env:  config.Config.Env,
+			Env:  imageConfig.Config.Env,
 			Capabilities: &specs.LinuxCapabilities{
 				Bounding:  []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
 				Effective: []string{"CAP_CHOWN", "CAP_DAC_OVERRIDE", "CAP_FOWNER", "CAP_FSETID", "CAP_KILL", "CAP_NET_BIND_SERVICE", "CAP_SETFCAP", "CAP_SETGID", "CAP_SETPCAP", "CAP_SETUID", "CAP_SYS_CHROOT"},
@@ -359,7 +293,11 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 		},
 	}
 
-	m.applyBundleOverrides(spec, request)
+	m.applyBundleOverrides(spec, cfg)
+
+	if len(spec.Process.Args) == 0 {
+		return fmt.Errorf("no entrypoint or cmd specified in container image or process spec")
+	}
 
 	bundleFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "config.json"))
 	if err != nil {
@@ -379,9 +317,6 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 	if spec.Process.Terminal {
 		ioOptions, recCh, errCh = runtime.PtyIo()
 	} else {
-		_ = os.Remove(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
-
-		fmt.Println("Creating container log file...")
 		logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
 		if err != nil {
 			return fmt.Errorf("creating container log file: %w", err)
@@ -392,7 +327,6 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 
 	_ = crun.Delete(name, true)
 
-	fmt.Println("Creating container...")
 	err = crun.Create(name, path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), &runtime.CreateOpts{
 		IoOptions: ioOptions,
 	})
@@ -402,7 +336,6 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 
 	var ptmx *os.File
 	if spec.Process.Terminal {
-		logging.Logger.Infof("Waiting for pty fd: %v", request.Id)
 		select {
 		case err = <-errCh:
 			if err != nil {
@@ -410,151 +343,78 @@ func (m *manager) createContainer(crun runtime.Runtime, request ReconcileContain
 			}
 
 		case recFile := <-recCh:
-			logging.Logger.Infof("Received pty fd: %v", request.Id)
-			/*err = StoreFdInSystemd(fmt.Sprintf("pty-%s", name), int(ptmx.Fd()))
-			if err != nil {
-				return fmt.Errorf("storing pty fd in systemd: %w", err)
-			}*/
 			ptmx = recFile
 
 		case <-time.Tick(time.Second * 10):
-			return fmt.Errorf(
-				"pty io timeout: container did not send a pty fd within 10 seconds",
-			)
+			return fmt.Errorf("pty io timeout: container did not send a pty fd within 10 seconds")
 		}
 	}
 
-	logging.Logger.Infof("Adding container to manager: %v", request.Id)
 	container := knownContainer{
-		id: request.Id,
+		id: id,
 	}
 
 	if ptmx != nil {
 		container.ptmx = newDrainer(ptmx)
 	}
 
-	m.knownContainers[request.Id] = container
-
-	logging.Logger.Infof("Starting container: %v", request.Id)
-	err = crun.Start(name)
-	if err != nil {
-		return fmt.Errorf("starting container with crun: %w", err)
-	}
+	m.mu.Lock()
+	m.knownContainers[id] = container
+	m.mu.Unlock()
 
 	return nil
 }
 
-func (m *manager) applyBundleOverrides(spec *specs.Spec, request ReconcileContainerRequest) {
-	if request.Hostname != "" {
-		spec.Hostname = request.Hostname
+func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
+	if cfg.Hostname != "" {
+		spec.Hostname = cfg.Hostname
 	}
 
-	if request.User != nil {
-		spec.Process.User.UID = request.User.Uid
-		spec.Process.User.GID = request.User.Gid
+	if cfg.User != nil {
+		spec.Process.User.UID = cfg.User.Uid
+		spec.Process.User.GID = cfg.User.Gid
 	}
 
-	if request.Process != nil {
-		if len(request.Process.Args) > 0 {
-			spec.Process.Args = request.Process.Args
+	if cfg.Process != nil {
+		if len(cfg.Process.Args) > 0 {
+			spec.Process.Args = cfg.Process.Args
 		}
 
-		if request.Process.Cwd != "" {
-			spec.Process.Cwd = request.Process.Cwd
+		if cfg.Process.Cwd != "" {
+			spec.Process.Cwd = cfg.Process.Cwd
 		}
 
-		if len(request.Process.Env) > 0 {
+		if len(cfg.Process.Env) > 0 {
 			var envStrings []string
-			for k, v := range request.Process.Env {
+			for k, v := range cfg.Process.Env {
 				envStrings = append(envStrings, k+"="+v)
 			}
 			spec.Process.Env = envStrings
 		}
 
-		if request.Process.Terminal != nil {
-			spec.Process.Terminal = request.Process.Terminal.Value
+		if cfg.Process.Terminal != nil {
+			spec.Process.Terminal = cfg.Process.Terminal.Value
 		}
 
-		if request.Process.NoNewPrivileges != nil {
-			spec.Process.NoNewPrivileges = request.Process.NoNewPrivileges.Value
+		if cfg.Process.NoNewPrivileges != nil {
+			spec.Process.NoNewPrivileges = cfg.Process.NoNewPrivileges.Value
 		}
 	}
+
 }
 
-func (m *manager) prepareContainerDirectory(request ReconcileContainerRequest) error {
-	containerPath := path.Join(m.ociContainerStorageDirectory, request.Id.String())
-
-	err := os.RemoveAll(containerPath)
-	if err != nil && !errors.Is(err, os.ErrNotExist) {
-		return fmt.Errorf("removing existing container directory: %w", err)
-	}
-	err = os.MkdirAll(containerPath, 0755)
-	if err != nil {
-		return fmt.Errorf("creating container directory: %w", err)
-	}
-
-	err = os.CopyFS(containerPath, os.DirFS(request.Image))
-	if err != nil {
-		return fmt.Errorf("copying image to container directory: %w", err)
-	}
-
-	manifestFile, err := os.Open(path.Join(request.Image, "manifest.json"))
-	if err != nil {
-		return fmt.Errorf("opening manifest file: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer manifestFile.Close()
-
-	var manifest v1.Manifest
-	err = json.NewDecoder(manifestFile).Decode(&manifest)
-	if err != nil {
-		return fmt.Errorf("decoding manifest: %w", err)
-	}
-
-	for _, layer := range manifest.Layers {
-		layerDirPath := path.Join(containerPath, "layers", layer.Digest.Hex())
-		err = os.MkdirAll(layerDirPath, 0755)
-		if err != nil {
-			return fmt.Errorf("creating layer directory: %w", err)
-		}
-
-		tarFile, err := os.Open(path.Join(containerPath, layer.Digest.Hex()))
-		if err != nil {
-			return fmt.Errorf("opening layer tar file: %w", err)
-		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer tarFile.Close()
-
-		err = archive.Untar(layerDirPath, tarFile)
-		if err != nil {
-			return fmt.Errorf("untarring layer tar file: %w", err)
-		}
-
-		err = os.Remove(path.Join(containerPath, layer.Digest.Hex()))
-		if err != nil {
-			return fmt.Errorf("removing layer tar file: %w", err)
-		}
-	}
-
-	return nil
-}
-
-func (m *manager) ensureContainerRunning(runtime runtime.Runtime, request ReconcileContainerRequest) error {
-	containerId := request.Id.String()
+func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) error {
+	containerId := id.String()
 	state, err := runtime.State(containerId)
 	if err != nil {
 		return fmt.Errorf("getting container state: %w", err)
 	}
 
-	logging.Logger.Infof("Container state: %+v", state)
-
 	switch state.Status {
 	case specs.StateRunning:
-		logging.Logger.Infof("Container already running: %v", request.Id)
 		return nil
 
 	case specs.StateCreated, specs.StateStopped:
-		logging.Logger.Infof("Starting container: %v", request.Id)
 		err := runtime.Start(containerId)
 		if err != nil {
 			return fmt.Errorf("starting container: %w", err)
@@ -567,8 +427,8 @@ func (m *manager) ensureContainerRunning(runtime runtime.Runtime, request Reconc
 	}
 }
 
-func (m *manager) ensureContainerStopped(runtime runtime.Runtime, request ReconcileContainerRequest) error {
-	containerId := request.Id.String()
+func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) error {
+	containerId := id.String()
 	state, err := runtime.State(containerId)
 	if err != nil {
 		return fmt.Errorf("getting container state: %w", err)
@@ -581,7 +441,7 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, request Reconc
 	case specs.StateRunning:
 		err := runtime.Kill(containerId, unix.SIGKILL)
 		if err != nil {
-			return fmt.Errorf("starting container: %w", err)
+			return fmt.Errorf("stopping container: %w", err)
 		}
 		return nil
 
@@ -590,19 +450,29 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, request Reconc
 	}
 }
 
-func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, request ReconcileContainerRequest) error {
-	err := m.ensureContainerStopped(runtime, request)
-	if err != nil {
-		return fmt.Errorf("stopping container: %w", err)
+func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, id uuid.UUID) error {
+	containerId := id.String()
+
+	if state, err := runtime.State(containerId); err == nil {
+		if state.Status == specs.StateRunning {
+			return fmt.Errorf("container is not stopped")
+		}
+
+		err = runtime.Delete(containerId, true)
+		if err != nil {
+			return fmt.Errorf("deleting container: %w", err)
+		}
 	}
 
-	containerId := request.Id.String()
-	err = runtime.Delete(containerId, true)
-	if err != nil {
-		return fmt.Errorf("deleting container: %w", err)
-	}
+	name := containerId
+	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
+	_ = unix.Unmount(path.Join(m.ociContainerStorageDirectory, name, "lower"), 0)
+	_ = os.RemoveAll(path.Join(m.ociRuntimeStorageDirectory, name))
+	_ = os.RemoveAll(path.Join(m.ociContainerStorageDirectory, name))
 
-	delete(m.knownContainers, request.Id)
+	m.mu.Lock()
+	delete(m.knownContainers, id)
+	m.mu.Unlock()
 
 	return nil
 }

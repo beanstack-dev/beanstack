@@ -1,27 +1,64 @@
 syntax = 'proto3';
 
+import "types/containerspec.proto";
 import "types/container_types.proto";
 
 option go_package="beanstack/api/containermanager";
 package containermanager;
 
 service ContainerService {
-  rpc ReconcileContainer(ReconcileContainerRequest) returns (ReconcileContainerResponse);
+  rpc CreateContainer(CreateContainerRequest) returns (CreateContainerResponse);
+  rpc ModifyContainer(ModifyContainerRequest) returns (ModifyContainerResponse);
+  rpc StartContainer(StartContainerRequest) returns (StartContainerResponse);
+  rpc StopContainer(StopContainerRequest) returns (StopContainerResponse);
+  rpc RestartContainer(RestartContainerRequest) returns (RestartContainerResponse);
+  rpc DeleteContainer(DeleteContainerRequest) returns (DeleteContainerResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
-message ReconcileContainerRequest {
+message CreateContainerRequest {
   string id = 1;
   string image = 2;
   bool readonly_rootfs = 3;
-  string state = 4;
+  ContainerSpec container_spec = 4;
   string hostname = 5;
   ContainerUser user = 6;
   ContainerProcess process = 7;
+  string image_metadata = 8;
 }
 
-message ReconcileContainerResponse {
+message CreateContainerResponse {}
+
+message ModifyContainerRequest {
+  string id = 1;
+  ContainerSpec container_spec = 2;
 }
+
+message ModifyContainerResponse {}
+
+message StartContainerRequest {
+  string id = 1;
+}
+
+message StartContainerResponse {}
+
+message StopContainerRequest {
+  string id = 1;
+}
+
+message StopContainerResponse {}
+
+message RestartContainerRequest {
+  string id = 1;
+}
+
+message RestartContainerResponse {}
+
+message DeleteContainerRequest {
+  string id = 1;
+}
+
+message DeleteContainerResponse {}
 
 message StartTerminalServerRequest {
   string container_id = 1;

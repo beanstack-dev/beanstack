@@ -3,6 +3,7 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/containermanager"
+	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
@@ -15,6 +16,7 @@ import (
 	"fmt"
 	"time"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
@@ -29,7 +31,7 @@ func NewContainerServiceServer() *ContainerServiceServer {
 	return &ContainerServiceServer{}
 }
 
-func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *proto.ReconcileContainerRequest) (*proto.ReconcileContainerResponse, error) {
+func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto.CreateContainerRequest) (*proto.CreateContainerResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -41,56 +43,11 @@ func (s *ContainerServiceServer) ReconcileContainer(ctx context.Context, req *pr
 	containerId := uuid.MustParse(req.GetContainerId())
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
 
-	container, err := dbContext.Containers().FirstOrNil(ctx, repositories.NewContainerFilter().WithId(containerId))
-	if err != nil {
-		return nil, fmt.Errorf("getting container: %w", err)
-	}
-
-	if container == nil {
-		err := s.createContainer(ctx, dbContext, req)
-		if err != nil {
-			return nil, fmt.Errorf("creating container: %w", err)
-		}
-	} else {
-		var state types.ContainerState
-		switch req.GetState() {
-		case proto.ContainerState_ContainerStopped:
-			state = types.ContainerStateStopped
-		case proto.ContainerState_ContainerRunning:
-			state = types.ContainerStateRunning
-		default:
-			return nil, fmt.Errorf("unknown container state: %s", req.GetState())
-		}
-
-		container.SetState(state)
-
-		// TODO: sync networks etc
-
-		dbContext.Containers().Update(container)
-	}
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileContainer(containerId)
-
-	return &proto.ReconcileContainerResponse{}, nil
-}
-
-func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext db.Context, req *proto.ReconcileContainerRequest) error {
-	containerId := uuid.MustParse(req.GetContainerId())
-
-	// TODO: networks
-	// TODO: volumes
-
 	var user *repositories.ContainerUser
 	if req.GetUser() != nil {
 		user = repositories.NewContainerUser(
-			req.GetUser().GetGid(),
 			req.GetUser().GetUid(),
+			req.GetUser().GetGid(),
 		)
 	}
 
@@ -120,18 +77,144 @@ func (s *ContainerServiceServer) createContainer(ctx context.Context, dbContext 
 		req.GetContainerSpec().GetCpuQuotaUs(),
 		req.GetContainerSpec().GetCpuPeriodUs(),
 		req.GetContainerSpec().GetMemoryLimitBytes(),
-		req.GetReadonlyRoot(),
+		req.GetReadonlyRootfs(),
 		req.GetImage(),
-		"",
+		req.GetImageMetadata(),
 		[]uuid.UUID{},
 		req.GetHostname(),
 		user,
 		process,
-		types.ContainerStateRunning,
+		types.ContainerStateStopped,
 	)
+
 	dbContext.Containers().Insert(container)
 
-	return nil
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.CreateContainer(containerId, req.GetStartImmediately())
+
+	return &proto.CreateContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) ModifyContainer(ctx context.Context, req *proto.ModifyContainerRequest) (*proto.ModifyContainerResponse, error) {
+	panic("implement me")
+}
+
+func (s *ContainerServiceServer) containerManager() (containermanager.ContainerServiceClient, error) {
+	conn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return containermanager.NewContainerServiceClient(conn), nil
+}
+
+func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.StartContainerRequest) (*proto.StartContainerResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
+
+	containerManager, err := s.containerManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
+		Id: req.ContainerId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.StartContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) StopContainer(ctx context.Context, req *proto.StopContainerRequest) (*proto.StopContainerResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
+
+	containerManager, err := s.containerManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = containerManager.StopContainer(ctx, &containermanager.StopContainerRequest{
+		Id: req.ContainerId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.StopContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) RestartContainer(ctx context.Context, req *proto.RestartContainerRequest) (*proto.RestartContainerResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
+
+	containerManager, err := s.containerManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = containerManager.RestartContainer(ctx, &containermanager.RestartContainerRequest{
+		Id: req.ContainerId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.RestartContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto.DeleteContainerRequest) (*proto.DeleteContainerResponse, error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
+
+	containerManager, err := s.containerManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = containerManager.DeleteContainer(ctx, &containermanager.DeleteContainerRequest{
+		Id: req.ContainerId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	container, err := dbContext.Containers().Find(ctx, uuid.MustParse(req.ContainerId))
+	if err != nil {
+		return nil, fmt.Errorf("getting container: %w", err)
+	}
+
+	dbContext.Containers().Delete(container)
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.ContainerId,
+				Kind: &protoTypes.InstanceEvent_DeletedEvent{
+					DeletedEvent: &protoTypes.InstanceDeletedEvent{},
+				},
+			},
+		},
+	})
+
+	return &proto.DeleteContainerResponse{}, nil
 }
 
 func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenContainerConsoleRequest) (*proto.OpenContainerConsoleResponse, error) {
@@ -143,12 +226,10 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 	waitChannel := terminalService.WaitForTerminalReady(instanceId)
 
-	containerManagerConn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	containerManager, err := s.containerManager()
 	if err != nil {
-		return nil, fmt.Errorf("creating container manager grpc client: %w", err)
+		return nil, err
 	}
-
-	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
 	_, err = containerManager.StartTerminalServer(ctx, &containermanager.StartTerminalServerRequest{
 		ContainerId: req.GetInstanceId(),
@@ -168,5 +249,39 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 
 	case <-time.After(time.Second * 5):
 		return nil, fmt.Errorf("starting terminal server timed out")
+	}
+}
+
+func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *proto.GetContainerRequest) (*proto.GetContainerResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	containerId := uuid.MustParse(req.GetContainerId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
+
+	container, err := dbContext.Containers().Find(ctx, containerId)
+	if err != nil {
+		return nil, fmt.Errorf("getting container: %w", err)
+	}
+
+	return &proto.GetContainerResponse{
+		PlacementStatus: mapContainerPlacementStatus(container.GetPlacementStatus()),
+		PlacementError:  container.GetPlacementError(),
+	}, nil
+}
+
+func mapContainerPlacementStatus(status repositories.ContainerPlacementStatus) proto.VmPlacementStatus {
+	switch status {
+	case repositories.ContainerPlacementStatusPlaced:
+		return proto.VmPlacementStatus_Placed
+	case repositories.ContainerPlacementStatusFailed:
+		return proto.VmPlacementStatus_Failed
+	default:
+		return proto.VmPlacementStatus_Pending
 	}
 }

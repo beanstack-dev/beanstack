@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/lock"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 	"sync"
@@ -26,6 +27,8 @@ const (
 	ModeLeader  reconcilerMode = "leader"
 	ModeReplica reconcilerMode = "replica"
 )
+
+const containerCpuPeriodUs = 100000
 
 type Reconciler interface {
 	CreateInstance(id uuid.UUID)
@@ -184,21 +187,54 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	vmClient := agent.NewVmServiceClient(conn)
-	resp, err := vmClient.GetVm(ctx, &agent.GetVmRequest{
-		VmId: instance.GetId().String(),
-	})
-	if err != nil {
-		return fmt.Errorf("calling agent to get vm: %w", err)
+	var placementStatus agent.VmPlacementStatus
+	var placementError *string
+
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		vmClient := agent.NewVmServiceClient(conn)
+		resp, err := vmClient.GetVm(ctx, &agent.GetVmRequest{
+			VmId: instance.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent to get vm: %w", err)
+		}
+		placementStatus = resp.GetPlacementStatus()
+		placementError = resp.PlacementError
+
+	case repositories.InstanceKindMicroVM:
+		microVmClient := agent.NewMicroVmServiceClient(conn)
+		resp, err := microVmClient.GetMicroVm(ctx, &agent.GetMicroVmRequest{
+			MicroVmId: instance.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent to get microvm: %w", err)
+		}
+		placementStatus = resp.GetPlacementStatus()
+		placementError = resp.PlacementError
+
+	case repositories.InstanceKindContainer:
+		containerClient := agent.NewContainerServiceClient(conn)
+		resp, err := containerClient.GetContainer(ctx, &agent.GetContainerRequest{
+			ContainerId: instance.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent to get container: %w", err)
+		}
+		placementStatus = resp.GetPlacementStatus()
+		placementError = resp.PlacementError
+
+	default:
+		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
-	switch resp.GetPlacementStatus() {
+	switch placementStatus {
 	case agent.VmPlacementStatus_Placed:
 		instance.SetReservationStatus("placed")
 
 	case agent.VmPlacementStatus_Failed:
 		instance.SetReservationStatus("failed")
-		instance.SetReservationError(resp.PlacementError)
+		instance.SetReservationError(placementError)
 
 	default:
 		return nil
@@ -402,9 +438,13 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 
 	case repositories.InstanceKindContainer:
-		// TODO: switch to create/modify mechanism instead of reconcile
 		containerClient := agent.NewContainerServiceClient(conn)
 		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
+
+		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithId(*instance.GetImageId()))
+		if err != nil {
+			return fmt.Errorf("image not found: %w", err)
+		}
 
 		var user *types.ContainerUser
 		if containerDetails.User != nil {
@@ -435,37 +475,25 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		var desiredState agent.ContainerState
-		switch instance.GetDesiredState() {
-		case repositories.InstanceStateStopped:
-			desiredState = agent.ContainerState_ContainerStopped
-		case repositories.InstanceStateRunning:
-			desiredState = agent.ContainerState_ContainerRunning
-		default:
-			return fmt.Errorf("unsupported instance state: %v", instance.GetDesiredState())
-		}
-
-		createContainerRequest := &agent.ReconcileContainerRequest{
-			State:          desiredState,
+		_, err = containerClient.CreateContainer(ctx, &agent.CreateContainerRequest{
 			ContainerId:    instance.GetId().String(),
-			Image:          "TODO", // TODO: container images are not implemented yet
+			Image:          image.GetSha256(),
+			ImageMetadata:  pointer.DerefOrZero(image.GetMetadata()),
 			ReadonlyRootfs: instance.GetReadonlyDisk(),
 			ContainerSpec: &types.ContainerSpec{
-				CpuQuotaUs:       0,
-				CpuPeriodUs:      0,
-				MemoryLimitBytes: 0,
+				CpuQuotaUs:       instance.GetCpuCount() * containerCpuPeriodUs,
+				CpuPeriodUs:      containerCpuPeriodUs,
+				MemoryLimitBytes: instance.GetRamBytes(),
 			},
-			ReadonlyRoot: instance.GetReadonlyDisk(),
-			Networks:     nil,
-			Volumes:      nil,
-			Hostname:     containerDetails.Hostname,
-			User:         user,
-			Process:      process,
-		}
-
-		_, err = containerClient.ReconcileContainer(ctx, createContainerRequest)
+			Networks:         networkInfos,
+			Volumes:          volumeInfos,
+			Hostname:         containerDetails.Hostname,
+			User:             user,
+			Process:          process,
+			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
+		})
 		if err != nil {
-			return fmt.Errorf("calling agent to reconcile container: %w", err)
+			return fmt.Errorf("calling agent to create container: %w", err)
 		}
 
 	default:
@@ -578,6 +606,23 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
+		}
+
+	case repositories.InstanceKindContainer:
+		containerClient := agent.NewContainerServiceClient(conn)
+
+		_, err = containerClient.ModifyContainer(ctx, &agent.ModifyContainerRequest{
+			ContainerId: instance.GetId().String(),
+			ContainerSpec: &types.ContainerSpec{
+				CpuQuotaUs:       instance.GetCpuCount() * containerCpuPeriodUs,
+				CpuPeriodUs:      containerCpuPeriodUs,
+				MemoryLimitBytes: instance.GetRamBytes(),
+			},
+			Networks: networkInfos,
+			Volumes:  volumeInfos,
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent to modify container: %w", err)
 		}
 
 	default:

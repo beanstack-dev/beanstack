@@ -26,8 +26,8 @@ type container struct {
 
 	readonlyRoot bool
 
-	imageUrl  string
-	imageHash string
+	image         string
+	imageMetadata string
 
 	networkOrder string
 
@@ -36,6 +36,9 @@ type container struct {
 	process  *string
 
 	state string
+
+	placementStatus string
+	placementError  *string
 }
 
 func (c *container) scan(row scan.Row) error {
@@ -46,13 +49,15 @@ func (c *container) scan(row scan.Row) error {
 		&c.cpuPeriodUs,
 		&c.memoryLimitBytes,
 		&c.readonlyRoot,
-		&c.imageUrl,
-		&c.imageHash,
+		&c.image,
+		&c.imageMetadata,
 		&c.networkOrder,
 		&c.hostname,
 		&c.user,
 		&c.process,
 		&c.state,
+		&c.placementStatus,
+		&c.placementError,
 	)
 
 	if err != nil {
@@ -88,13 +93,15 @@ func mapContainer(c *repositories.Container) *container {
 		cpuPeriodUs:      c.GetCpuPeriodUs(),
 		memoryLimitBytes: c.GetMemoryLimitBytes(),
 		readonlyRoot:     c.GetReadonlyRoot(),
-		imageUrl:         c.GetImageUrl(),
-		imageHash:        c.GetImageHash(),
+		image:            c.GetImage(),
+		imageMetadata:    c.GetImageMetadata(),
 		networkOrder:     networkOrder,
 		hostname:         c.GetHostName(),
 		user:             userJson,
 		process:          processJson,
 		state:            string(c.GetState()),
+		placementStatus:  string(c.GetPlacementStatus()),
+		placementError:   c.GetPlacementError(),
 	}
 }
 
@@ -125,13 +132,15 @@ func (c *container) Map() *repositories.Container {
 		c.cpuPeriodUs,
 		c.memoryLimitBytes,
 		c.readonlyRoot,
-		c.imageUrl,
-		c.imageHash,
+		c.image,
+		c.imageMetadata,
 		networkOrder,
 		c.hostname,
 		user,
 		process,
 		types.ContainerState(c.state),
+		repositories.ContainerPlacementStatus(c.placementStatus),
+		c.placementError,
 		c.MapBase(),
 	)
 }
@@ -159,11 +168,14 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"memory_limit_bytes",
 		"readonly_root",
 		"image",
+		"image_metadata",
 		"network_order",
 		"hostname",
 		"user_json",
 		"process_json",
 		"state",
+		"placement_status",
+		"placement_error",
 	).From("containers")
 
 	if filter.HasId() {
@@ -256,11 +268,14 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		"memory_limit_bytes",
 		"readonly_root",
 		"image",
+		"image_metadata",
 		"network_order",
 		"hostname",
 		"user_json",
 		"process_json",
 		"state",
+		"placement_status",
+		"placement_error",
 	)
 	s.Values(
 		mapped.id,
@@ -269,13 +284,15 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		mapped.cpuPeriodUs,
 		mapped.memoryLimitBytes,
 		mapped.readonlyRoot,
-		mapped.imageUrl,
-		mapped.imageHash,
+		mapped.image,
+		mapped.imageMetadata,
 		mapped.networkOrder,
 		mapped.hostname,
 		mapped.user,
 		mapped.process,
 		mapped.state,
+		mapped.placementStatus,
+		mapped.placementError,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -310,6 +327,10 @@ func (r *ContainerRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Containe
 		case repositories.ContainerStatusChange:
 			s.SetMore(s.Assign("state", mapped.state))
 
+		case repositories.ContainerPlacementStatusChange:
+			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
+			s.SetMore(s.Assign("placement_error", mapped.placementError))
+
 		default:
 			return fmt.Errorf("unsupported change: %v", field)
 		}
@@ -336,5 +357,23 @@ func (r *ContainerRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Containe
 
 	c.SetVersion(newVersion)
 	c.ClearChanges()
+	return nil
+}
+
+func (r *ContainerRepository) Delete(c *repositories.Container) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, c))
+}
+
+func (r *ContainerRepository) ExecuteDelete(tx *sql.Tx, c *repositories.Container) error {
+	s := sqlbuilder.DeleteFrom("containers")
+	s.Where(s.Equal("id", c.GetId().String()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
 	return nil
 }

@@ -100,19 +100,19 @@ const SocketPassingClientReady = "requesting-fd"
 const SocketPassingServerSend = "sending-fd"
 
 func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
-	listener, err := net.ListenUnixgram("unixgram", &net.UnixAddr{Net: "unixgram"})
+	requestConn, err := net.DialUnix("unixgram", nil, &net.UnixAddr{Net: "unixgram", Name: socketPath})
 	if err != nil {
-		return nil, fmt.Errorf("creating socket listener: %w", err)
+		return nil, fmt.Errorf("dialing socket: %w", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
-	defer listener.Close()
+	defer requestConn.Close()
 
-	err = listener.SetReadDeadline(time.Now().Add(5 * time.Second))
+	err = requestConn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	if err != nil {
 		return nil, fmt.Errorf("setting read deadline: %w", err)
 	}
 
-	_, _, err = listener.WriteMsgUnix([]byte(SocketPassingClientReady), nil, nil)
+	_, _, err = requestConn.WriteMsgUnix([]byte(SocketPassingClientReady), nil, nil)
 	if err != nil {
 		return nil, fmt.Errorf("initiating socket passing: %w", err)
 	}
@@ -120,7 +120,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 	b := make([]byte, 128)
 	oob := make([]byte, unix.CmsgSpace(4*5)) // space for 5 FD, enough for these tests
 
-	n, oobn, _, _, err := listener.ReadMsgUnix(b, oob)
+	n, oobn, _, _, err := requestConn.ReadMsgUnix(b, oob)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read: %w", err)
 	}

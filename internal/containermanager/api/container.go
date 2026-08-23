@@ -3,7 +3,6 @@ package api
 import (
 	"beanstack/api/containermanager"
 	"beanstack/internal/containermanager/manager"
-	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
 
@@ -18,21 +17,66 @@ func NewContainerServiceServer() *ContainerServiceServer {
 	return &ContainerServiceServer{}
 }
 
-func (s *ContainerServiceServer) ReconcileContainer(_ context.Context, req *containermanager.ReconcileContainerRequest) (*containermanager.ReconcileContainerResponse, error) {
-	err := manager.Instance.ScheduleContainer(manager.ReconcileContainerRequest{
-		Id:             uuid.MustParse(req.GetId()),
-		Image:          req.Image,
-		ReadonlyRootFs: req.ReadonlyRootfs,
-		State:          types.ContainerState(req.State),
+func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *containermanager.CreateContainerRequest) (*containermanager.CreateContainerResponse, error) {
+	err := manager.Instance.CreateContainer(uuid.MustParse(req.GetId()), manager.ContainerConfig{
+		Image:          req.GetImage(),
+		ImageMetadata:  req.GetImageMetadata(),
+		ReadonlyRootFs: req.GetReadonlyRootfs(),
+		ContainerSpec:  req.GetContainerSpec(),
 		Hostname:       req.GetHostname(),
 		User:           req.GetUser(),
 		Process:        req.GetProcess(),
 	})
 	if err != nil {
-		return nil, fmt.Errorf("scheduling reconciliation: %w", err)
+		return nil, fmt.Errorf("creating container: %w", err)
 	}
 
-	return &containermanager.ReconcileContainerResponse{}, nil
+	return &containermanager.CreateContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) ModifyContainer(_ context.Context, req *containermanager.ModifyContainerRequest) (*containermanager.ModifyContainerResponse, error) {
+	err := manager.Instance.ModifyContainer(uuid.MustParse(req.GetId()), req.GetContainerSpec())
+	if err != nil {
+		return nil, fmt.Errorf("modifying container: %w", err)
+	}
+
+	return &containermanager.ModifyContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) StartContainer(_ context.Context, req *containermanager.StartContainerRequest) (*containermanager.StartContainerResponse, error) {
+	err := manager.Instance.StartContainer(uuid.MustParse(req.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("starting container: %w", err)
+	}
+
+	return &containermanager.StartContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) StopContainer(_ context.Context, req *containermanager.StopContainerRequest) (*containermanager.StopContainerResponse, error) {
+	err := manager.Instance.StopContainer(uuid.MustParse(req.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("stopping container: %w", err)
+	}
+
+	return &containermanager.StopContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) RestartContainer(_ context.Context, req *containermanager.RestartContainerRequest) (*containermanager.RestartContainerResponse, error) {
+	err := manager.Instance.RestartContainer(uuid.MustParse(req.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("restarting container: %w", err)
+	}
+
+	return &containermanager.RestartContainerResponse{}, nil
+}
+
+func (s *ContainerServiceServer) DeleteContainer(_ context.Context, req *containermanager.DeleteContainerRequest) (*containermanager.DeleteContainerResponse, error) {
+	err := manager.Instance.DeleteContainer(uuid.MustParse(req.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("deleting container: %w", err)
+	}
+
+	return &containermanager.DeleteContainerResponse{}, nil
 }
 
 func (s *ContainerServiceServer) StartTerminalServer(_ context.Context, req *containermanager.StartTerminalServerRequest) (*containermanager.StartTerminalServerResponse, error) {
