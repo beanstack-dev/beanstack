@@ -19,9 +19,14 @@ const (
 )
 
 type VmNetworkInfo struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
-	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	state      protoimpl.MessageState `protogen:"open.v1"`
+	NetworkId  string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	MacAddress string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	// Types that are valid to be assigned to Details:
+	//
+	//	*VmNetworkInfo_Vlan
+	//	*VmNetworkInfo_Vxlan
+	Details       isVmNetworkInfo_Details `protobuf_oneof:"details"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -56,11 +61,11 @@ func (*VmNetworkInfo) Descriptor() ([]byte, []int) {
 	return file_types_vmNetworkInfo_proto_rawDescGZIP(), []int{0}
 }
 
-func (x *VmNetworkInfo) GetVni() uint32 {
+func (x *VmNetworkInfo) GetNetworkId() string {
 	if x != nil {
-		return x.Vni
+		return x.NetworkId
 	}
-	return 0
+	return ""
 }
 
 func (x *VmNetworkInfo) GetMacAddress() string {
@@ -70,15 +75,152 @@ func (x *VmNetworkInfo) GetMacAddress() string {
 	return ""
 }
 
+func (x *VmNetworkInfo) GetDetails() isVmNetworkInfo_Details {
+	if x != nil {
+		return x.Details
+	}
+	return nil
+}
+
+func (x *VmNetworkInfo) GetVlan() *VlanNetworkDetails {
+	if x != nil {
+		if x, ok := x.Details.(*VmNetworkInfo_Vlan); ok {
+			return x.Vlan
+		}
+	}
+	return nil
+}
+
+func (x *VmNetworkInfo) GetVxlan() *VxlanNetworkDetails {
+	if x != nil {
+		if x, ok := x.Details.(*VmNetworkInfo_Vxlan); ok {
+			return x.Vxlan
+		}
+	}
+	return nil
+}
+
+type isVmNetworkInfo_Details interface {
+	isVmNetworkInfo_Details()
+}
+
+type VmNetworkInfo_Vlan struct {
+	Vlan *VlanNetworkDetails `protobuf:"bytes,3,opt,name=vlan,proto3,oneof"`
+}
+
+type VmNetworkInfo_Vxlan struct {
+	Vxlan *VxlanNetworkDetails `protobuf:"bytes,4,opt,name=vxlan,proto3,oneof"`
+}
+
+func (*VmNetworkInfo_Vlan) isVmNetworkInfo_Details() {}
+
+func (*VmNetworkInfo_Vxlan) isVmNetworkInfo_Details() {}
+
+type VlanNetworkDetails struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	VlanId        uint32                 `protobuf:"varint,1,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VlanNetworkDetails) Reset() {
+	*x = VlanNetworkDetails{}
+	mi := &file_types_vmNetworkInfo_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VlanNetworkDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VlanNetworkDetails) ProtoMessage() {}
+
+func (x *VlanNetworkDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_types_vmNetworkInfo_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VlanNetworkDetails.ProtoReflect.Descriptor instead.
+func (*VlanNetworkDetails) Descriptor() ([]byte, []int) {
+	return file_types_vmNetworkInfo_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *VlanNetworkDetails) GetVlanId() uint32 {
+	if x != nil {
+		return x.VlanId
+	}
+	return 0
+}
+
+type VxlanNetworkDetails struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Vni           uint32                 `protobuf:"varint,1,opt,name=vni,proto3" json:"vni,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VxlanNetworkDetails) Reset() {
+	*x = VxlanNetworkDetails{}
+	mi := &file_types_vmNetworkInfo_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VxlanNetworkDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VxlanNetworkDetails) ProtoMessage() {}
+
+func (x *VxlanNetworkDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_types_vmNetworkInfo_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VxlanNetworkDetails.ProtoReflect.Descriptor instead.
+func (*VxlanNetworkDetails) Descriptor() ([]byte, []int) {
+	return file_types_vmNetworkInfo_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *VxlanNetworkDetails) GetVni() uint32 {
+	if x != nil {
+		return x.Vni
+	}
+	return 0
+}
+
 var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\"B\n" +
-	"\rVmNetworkInfo\x12\x10\n" +
-	"\x03vni\x18\x01 \x01(\rR\x03vni\x12\x1f\n" +
+	"\x19types/vmNetworkInfo.proto\"\xb3\x01\n" +
+	"\rVmNetworkInfo\x12\x1d\n" +
+	"\n" +
+	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddressB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"macAddress\x12)\n" +
+	"\x04vlan\x18\x03 \x01(\v2\x13.VlanNetworkDetailsH\x00R\x04vlan\x12,\n" +
+	"\x05vxlan\x18\x04 \x01(\v2\x14.VxlanNetworkDetailsH\x00R\x05vxlanB\t\n" +
+	"\adetails\"-\n" +
+	"\x12VlanNetworkDetails\x12\x17\n" +
+	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"'\n" +
+	"\x13VxlanNetworkDetails\x12\x10\n" +
+	"\x03vni\x18\x01 \x01(\rR\x03vniB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_vmNetworkInfo_proto_rawDescOnce sync.Once
@@ -92,16 +234,20 @@ func file_types_vmNetworkInfo_proto_rawDescGZIP() []byte {
 	return file_types_vmNetworkInfo_proto_rawDescData
 }
 
-var file_types_vmNetworkInfo_proto_msgTypes = make([]protoimpl.MessageInfo, 1)
+var file_types_vmNetworkInfo_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_types_vmNetworkInfo_proto_goTypes = []any{
-	(*VmNetworkInfo)(nil), // 0: VmNetworkInfo
+	(*VmNetworkInfo)(nil),       // 0: VmNetworkInfo
+	(*VlanNetworkDetails)(nil),  // 1: VlanNetworkDetails
+	(*VxlanNetworkDetails)(nil), // 2: VxlanNetworkDetails
 }
 var file_types_vmNetworkInfo_proto_depIdxs = []int32{
-	0, // [0:0] is the sub-list for method output_type
-	0, // [0:0] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	1, // 0: VmNetworkInfo.vlan:type_name -> VlanNetworkDetails
+	2, // 1: VmNetworkInfo.vxlan:type_name -> VxlanNetworkDetails
+	2, // [2:2] is the sub-list for method output_type
+	2, // [2:2] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_types_vmNetworkInfo_proto_init() }
@@ -109,13 +255,17 @@ func file_types_vmNetworkInfo_proto_init() {
 	if File_types_vmNetworkInfo_proto != nil {
 		return
 	}
+	file_types_vmNetworkInfo_proto_msgTypes[0].OneofWrappers = []any{
+		(*VmNetworkInfo_Vlan)(nil),
+		(*VmNetworkInfo_Vxlan)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_vmNetworkInfo_proto_rawDesc), len(file_types_vmNetworkInfo_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   1,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

@@ -340,7 +340,6 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 			instance.GetId(),
 			networkId,
 			req.GetNetworks()[i].GetMacAddress(),
-			networks[i].GetVni(),
 		)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 	}

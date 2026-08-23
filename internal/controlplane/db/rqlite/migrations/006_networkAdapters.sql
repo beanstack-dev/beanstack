@@ -9,7 +9,6 @@ create table network_adapters
     network_id text,
 
     mac_address text,
-    network_vni int not null,
 
     foreign key (instance_id) references instances (id),
     foreign key (network_id) references networks (id)

@@ -61,6 +61,44 @@ func New(
 	}
 }
 
+func (r *reconciler) configureNetworkAdapter(
+	ctx context.Context,
+	networkManager networkmanager.NetworkServiceClient,
+	network *repositories.Network,
+	adapter *repositories.NetworkAdapter,
+) error {
+	logger := logging.FromContext(ctx)
+
+	switch details := network.GetDetails().(type) {
+	case *repositories.VlanDetails:
+		logger.Infof("Calling network manager to configure network (vlan %d)", details.VlanId)
+		_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+			VlanId: details.VlanId,
+		})
+		if err != nil {
+			return fmt.Errorf("configuring network (vlan %d): %w", details.VlanId, err)
+		}
+
+		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+			VlanId:  details.VlanId,
+			Name:    adapter.GetAdapterName(),
+			MacAddr: adapter.GetMacAddress(),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+		}
+
+		return nil
+
+	case *repositories.VxlanDetails:
+		return fmt.Errorf("vxlan transport is not yet implemented (network vni %d)", details.Vni)
+
+	default:
+		return fmt.Errorf("unknown network kind %q", network.GetKind())
+	}
+}
+
 func (r *reconciler) CreateMicroVm(id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
@@ -156,25 +194,11 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		networkAdapters = append(networkAdapters, &microvmmanager.NetworkAdapterInfo{
 			AdapterName: adapter.GetAdapterName(),
 			MacAddress:  adapter.GetMacAddress(),
-			BridgeName:  network.GetBridgeName(),
 		})
 
-		logger.Infof("Calling network manager to configure network %d", network.GetVni())
-		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			VlanId: uint32(network.GetVni()),
-		})
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
 		if err != nil {
-			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
-		}
-
-		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
-		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:  uint32(network.GetVni()),
-			Name:    adapter.GetAdapterName(),
-			MacAddr: adapter.GetMacAddress(),
-		})
-		if err != nil {
-			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+			return err
 		}
 	}
 
@@ -280,25 +304,11 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 		networkAdapters = append(networkAdapters, &microvmmanager.NetworkAdapterInfo{
 			AdapterName: adapter.GetAdapterName(),
 			MacAddress:  adapter.GetMacAddress(),
-			BridgeName:  network.GetBridgeName(),
 		})
 
-		logger.Infof("Calling network manager to configure network %d", network.GetVni())
-		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			VlanId: uint32(network.GetVni()),
-		})
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
 		if err != nil {
-			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
-		}
-
-		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
-		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:  uint32(network.GetVni()),
-			Name:    adapter.GetAdapterName(),
-			MacAddr: adapter.GetMacAddress(),
-		})
-		if err != nil {
-			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+			return err
 		}
 	}
 
@@ -588,25 +598,11 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		networkAdapters = append(networkAdapters, &qemu.NetworkAdapterInfo{
 			AdapterName: adapter.GetAdapterName(),
 			MacAddress:  adapter.GetMacAddress(),
-			BridgeName:  network.GetBridgeName(),
 		})
 
-		logger.Infof("Calling network manager to configure network %d", network.GetVni())
-		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			VlanId: uint32(network.GetVni()),
-		})
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
 		if err != nil {
-			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
-		}
-
-		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
-		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:  uint32(network.GetVni()),
-			Name:    adapter.GetAdapterName(),
-			MacAddr: adapter.GetMacAddress(),
-		})
-		if err != nil {
-			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+			return err
 		}
 	}
 
@@ -748,25 +744,11 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 		networkAdapters = append(networkAdapters, &qemu.NetworkAdapterInfo{
 			AdapterName: adapter.GetAdapterName(),
 			MacAddress:  adapter.GetMacAddress(),
-			BridgeName:  network.GetBridgeName(),
 		})
 
-		logger.Infof("Calling network manager to configure network %d", network.GetVni())
-		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			VlanId: uint32(network.GetVni()),
-		})
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
 		if err != nil {
-			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
-		}
-
-		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
-		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:  uint32(network.GetVni()),
-			Name:    adapter.GetAdapterName(),
-			MacAddr: adapter.GetMacAddress(),
-		})
-		if err != nil {
-			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+			return err
 		}
 	}
 

@@ -299,6 +299,40 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 	}()
 }
 
+func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (*types.VmNetworkInfo, error) {
+	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+	if err != nil {
+		return nil, fmt.Errorf("getting network: %w", err)
+	}
+
+	networkInfo := &types.VmNetworkInfo{
+		NetworkId:  network.GetId().String(),
+		MacAddress: adapter.GetMacAddress(),
+	}
+
+	switch details := network.GetDetails().(type) {
+	case *repositories.VlanDetails:
+		networkInfo.Details = &types.VmNetworkInfo_Vlan{
+			Vlan: &types.VlanNetworkDetails{VlanId: details.VlanId},
+		}
+
+	case *repositories.VxlanVtepDetails:
+		networkInfo.Details = &types.VmNetworkInfo_Vxlan{
+			Vxlan: &types.VxlanNetworkDetails{Vni: details.Vni},
+		}
+
+	case *repositories.VxlanEvpnDetails:
+		networkInfo.Details = &types.VmNetworkInfo_Vxlan{
+			Vxlan: &types.VxlanNetworkDetails{Vni: details.Vni},
+		}
+
+	default:
+		return nil, fmt.Errorf("unknown network details type for network %s", network.GetId())
+	}
+
+	return networkInfo, nil
+}
+
 func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 	err := r.instanceLocks.TryLock(id)
 	if err != nil { // an error here means that we did not get the lock
@@ -336,10 +370,12 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 				continue
 			}
 
-			networkInfos = append(networkInfos, &types.VmNetworkInfo{
-				Vni:        adapter.GetNetworkVni(),
-				MacAddress: adapter.GetMacAddress(),
-			})
+			networkInfo, err := r.buildVmNetworkInfo(ctx, dbContext, adapter)
+			if err != nil {
+				return fmt.Errorf("building network info: %w", err)
+			}
+
+			networkInfos = append(networkInfos, networkInfo)
 		}
 	}
 
@@ -545,10 +581,12 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 				continue
 			}
 
-			networkInfos = append(networkInfos, &types.VmNetworkInfo{
-				Vni:        adapter.GetNetworkVni(),
-				MacAddress: adapter.GetMacAddress(),
-			})
+			networkInfo, err := r.buildVmNetworkInfo(ctx, dbContext, adapter)
+			if err != nil {
+				return fmt.Errorf("building network info: %w", err)
+			}
+
+			networkInfos = append(networkInfos, networkInfo)
 		}
 	}
 

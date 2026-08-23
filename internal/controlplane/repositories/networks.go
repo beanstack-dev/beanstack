@@ -1,32 +1,110 @@
 package repositories
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
+	"reflect"
 
 	"github.com/google/uuid"
 )
 
-type Network struct {
-	Base
-	name string
-	vni  uint32
+type NetworkKind string
+
+const (
+	NetworkKindVlan      NetworkKind = "vlan"
+	NetworkKindVxlanVtep NetworkKind = "vxlan_vtep"
+	NetworkKindVxlanEvpn NetworkKind = "vxlan_evpn"
+)
+
+type NetworkDetails interface {
+	IsDirty() bool
 }
 
-func NewNetwork(id uuid.UUID, name string, vni uint32) *Network {
-	return &Network{
-		Base: NewBaseWithId(id),
-		name: name,
-		vni:  vni,
+type VlanDetails struct {
+	VlanId uint32 `json:"vlanId"`
+}
+
+func NewVlanDetails(vlanId uint32) *VlanDetails {
+	return &VlanDetails{
+		VlanId: vlanId,
 	}
 }
 
-func NewNetworkFromDB(name string, vni uint32, base Base) *Network {
+func (d *VlanDetails) IsDirty() bool {
+	return false
+}
+
+type VxlanVtepDetails struct {
+	Vni uint32 `json:"vni"`
+}
+
+func NewVxlanVtepDetails(vni uint32) *VxlanVtepDetails {
+	return &VxlanVtepDetails{
+		Vni: vni,
+	}
+}
+
+func (d *VxlanVtepDetails) IsDirty() bool {
+	return false
+}
+
+type VxlanEvpnDetails struct {
+	Vni uint32 `json:"vni"`
+}
+
+func NewVxlanEvpnDetails(vni uint32) *VxlanEvpnDetails {
+	return &VxlanEvpnDetails{
+		Vni: vni,
+	}
+}
+
+func (d *VxlanEvpnDetails) IsDirty() bool {
+	return false
+}
+
+type Network struct {
+	Base
+	name string
+
+	kind    NetworkKind
+	details NetworkDetails
+
+	natEnabled bool
+}
+
+func kindOf(details NetworkDetails) NetworkKind {
+	switch details.(type) {
+	case *VlanDetails:
+		return NetworkKindVlan
+	case *VxlanVtepDetails:
+		return NetworkKindVxlanVtep
+	case *VxlanEvpnDetails:
+		return NetworkKindVxlanEvpn
+	default:
+		logging.Logger.Panicf("unsupported network details: %q", reflect.TypeOf(details).Name())
+		return ""
+	}
+}
+
+func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool) *Network {
 	return &Network{
-		Base: base,
-		name: name,
-		vni:  vni,
+		Base:       NewBaseWithId(id),
+		name:       name,
+		kind:       kindOf(details),
+		details:    details,
+		natEnabled: natEnabled,
+	}
+}
+
+func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, base Base) *Network {
+	return &Network{
+		Base:       base,
+		name:       name,
+		kind:       kindOf(details),
+		details:    details,
+		natEnabled: natEnabled,
 	}
 }
 
@@ -34,13 +112,20 @@ func (n *Network) GetName() string {
 	return n.name
 }
 
-func (n *Network) GetVni() uint32 {
-	return n.vni
+func (n *Network) GetKind() NetworkKind {
+	return n.kind
+}
+
+func (n *Network) GetDetails() NetworkDetails {
+	return n.details
+}
+
+func (n *Network) GetNatEnabled() bool {
+	return n.natEnabled
 }
 
 type NetworkFilter struct {
 	ids  *[]uuid.UUID
-	vni  *uint32
 	name *string
 }
 
@@ -71,20 +156,6 @@ func (f *NetworkFilter) HasIds() bool {
 
 func (f *NetworkFilter) GetIds() []uuid.UUID {
 	return pointer.DerefOrZero(f.ids)
-}
-
-func (f *NetworkFilter) WithVni(vni uint32) *NetworkFilter {
-	result := f.Clone()
-	result.vni = &vni
-	return result
-}
-
-func (f *NetworkFilter) HasVni() bool {
-	return f.vni != nil
-}
-
-func (f *NetworkFilter) GetVni() uint32 {
-	return pointer.DerefOrZero(f.vni)
 }
 
 func (f *NetworkFilter) WithName(name string) *NetworkFilter {

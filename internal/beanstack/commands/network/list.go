@@ -27,9 +27,9 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"ID", "Name", "VLAN"})
+	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT"})
 	for _, network := range l.Networks {
-		tw.AppendRow(table.Row{network.Id, network.Name, network.VlanId})
+		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled})
 	}
 
 	tw.Render()
@@ -53,9 +53,30 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id     string `json:"id" yaml:"id"`
-	Name   string `json:"name" yaml:"name"`
-	VlanId int    `json:"vlan_id" yaml:"vlan_id"`
+	Id         string `json:"id" yaml:"id"`
+	Name       string `json:"name" yaml:"name"`
+	Transport  string `json:"transport" yaml:"transport"`
+	NatEnabled bool   `json:"nat_enabled" yaml:"nat_enabled"`
+}
+
+func formatTransport(resp *northbound.ListNetworksResponse) string {
+	switch transport := resp.GetTransport().(type) {
+	case *northbound.ListNetworksResponse_Vlan:
+		return fmt.Sprintf("vlan(%d)", transport.Vlan.GetVlanId())
+
+	case *northbound.ListNetworksResponse_Vxlan:
+		switch transport.Vxlan.GetFdb().(type) {
+		case *northbound.VxlanTransport_Vtep:
+			return "vxlan(vtep)"
+		case *northbound.VxlanTransport_Evpn:
+			return "vxlan(evpn)"
+		default:
+			return "vxlan(unknown)"
+		}
+
+	default:
+		return "unknown"
+	}
 }
 
 func ListCommand() *cli.Command {
@@ -97,9 +118,10 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Networks = append(listOutput.Networks, ListCommandOutputItem{
-			Id:     resp.Id,
-			Name:   resp.Name,
-			VlanId: int(resp.Vni),
+			Id:         resp.Id,
+			Name:       resp.Name,
+			Transport:  formatTransport(resp),
+			NatEnabled: resp.GetNatEnabled(),
 		})
 	}
 

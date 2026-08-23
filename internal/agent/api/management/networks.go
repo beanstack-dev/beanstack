@@ -1,0 +1,51 @@
+package management
+
+import (
+	protoTypes "beanstack/api/types"
+	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/repositories"
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/google/uuid"
+)
+
+func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *protoTypes.VmNetworkInfo) (*repositories.Network, error) {
+	networkId, err := uuid.Parse(networkInfo.GetNetworkId())
+	if err != nil {
+		return nil, fmt.Errorf("parsing network id %q: %w", networkInfo.GetNetworkId(), err)
+	}
+
+	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithId(networkId))
+	if err != nil {
+		return nil, fmt.Errorf("getting network %s from database: %w", networkId, err)
+	}
+
+	if network != nil {
+		return network, nil
+	}
+
+	details, err := networkDetailsFromWire(networkInfo)
+	if err != nil {
+		return nil, err
+	}
+
+	network = repositories.NewNetwork(networkId, details)
+	dbContext.Networks().Insert(network)
+
+	return network, nil
+}
+
+func networkDetailsFromWire(networkInfo *protoTypes.VmNetworkInfo) (repositories.NetworkDetails, error) {
+	switch details := networkInfo.GetDetails().(type) {
+	case *protoTypes.VmNetworkInfo_Vlan:
+		return repositories.NewVlanDetails(details.Vlan.GetVlanId()), nil
+
+	case *protoTypes.VmNetworkInfo_Vxlan:
+		return repositories.NewVxlanDetails(details.Vxlan.GetVni()), nil
+
+	default:
+		return nil, errors.New("network info is missing transport details")
+	}
+}

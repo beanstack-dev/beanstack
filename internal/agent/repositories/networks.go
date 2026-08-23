@@ -1,56 +1,99 @@
 package repositories
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
+	"reflect"
 
 	"github.com/google/uuid"
 )
 
+type NetworkKind string
+
+const (
+	NetworkKindVlan  NetworkKind = "vlan"
+	NetworkKindVxlan NetworkKind = "vxlan"
+)
+
+type NetworkDetails interface {
+	IsDirty() bool
+}
+
+type VlanDetails struct {
+	VlanId uint32 `json:"vlanId"`
+}
+
+func NewVlanDetails(vlanId uint32) *VlanDetails {
+	return &VlanDetails{
+		VlanId: vlanId,
+	}
+}
+
+func (d *VlanDetails) IsDirty() bool {
+	return false
+}
+
+type VxlanDetails struct {
+	Vni uint32 `json:"vni"`
+}
+
+func NewVxlanDetails(vni uint32) *VxlanDetails {
+	return &VxlanDetails{
+		Vni: vni,
+	}
+}
+
+func (d *VxlanDetails) IsDirty() bool {
+	return false
+}
+
 type Network struct {
 	Base
 
-	vni              int
-	bridgeName       string
-	vxlanAdapterName string
+	kind    NetworkKind
+	details NetworkDetails
 }
 
-func NewNetwork(vni int, bridgeName string, vxlanAdapterName string) *Network {
-	return &Network{
-		Base:             NewBase(),
-		vni:              vni,
-		bridgeName:       bridgeName,
-		vxlanAdapterName: vxlanAdapterName,
+func kindOf(details NetworkDetails) NetworkKind {
+	switch details.(type) {
+	case *VlanDetails:
+		return NetworkKindVlan
+	case *VxlanDetails:
+		return NetworkKindVxlan
+	default:
+		logging.Logger.Panicf("unsupported network details: %q", reflect.TypeOf(details).Name())
+		return ""
 	}
 }
 
-func NewNetworkFromDB(vni int, bridgeName string, vxlanAdapterName string, base Base) *Network {
+func NewNetwork(id uuid.UUID, details NetworkDetails) *Network {
 	return &Network{
-		Base:             base,
-		vni:              vni,
-		bridgeName:       bridgeName,
-		vxlanAdapterName: vxlanAdapterName,
+		Base:    NewBaseWithId(id),
+		kind:    kindOf(details),
+		details: details,
 	}
 }
 
-func (n *Network) GetVni() int {
-	return n.vni
+func NewNetworkFromDB(details NetworkDetails, base Base) *Network {
+	return &Network{
+		Base:    base,
+		kind:    kindOf(details),
+		details: details,
+	}
 }
 
-func (n *Network) GetBridgeName() string {
-	return n.bridgeName
+func (n *Network) GetKind() NetworkKind {
+	return n.kind
 }
 
-func (n *Network) GetVxlanAdapterName() string {
-	return n.vxlanAdapterName
+func (n *Network) GetDetails() NetworkDetails {
+	return n.details
 }
 
 type NetworkFilter struct {
-	id               *uuid.UUID
-	vni              *int
-	bridgeName       *string
-	vxlanAdapterName *string
+	id *uuid.UUID
 }
 
 func NewNetworkFilter() *NetworkFilter {
@@ -74,48 +117,6 @@ func (f *NetworkFilter) HasId() bool {
 
 func (f *NetworkFilter) GetId() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
-}
-
-func (f *NetworkFilter) WithVni(vni int) *NetworkFilter {
-	result := f.clone()
-	result.vni = &vni
-	return result
-}
-
-func (f *NetworkFilter) HasVni() bool {
-	return f.vni != nil
-}
-
-func (f *NetworkFilter) GetVni() int {
-	return pointer.DerefOrZero(f.vni)
-}
-
-func (f *NetworkFilter) WithBridgeName(bridgeName string) *NetworkFilter {
-	result := f.clone()
-	result.bridgeName = &bridgeName
-	return result
-}
-
-func (f *NetworkFilter) HasBridgeName() bool {
-	return f.bridgeName != nil
-}
-
-func (f *NetworkFilter) GetBridgeName() string {
-	return pointer.DerefOrZero(f.bridgeName)
-}
-
-func (f *NetworkFilter) WithVxlanAdapterName(vxlanAdapterName string) *NetworkFilter {
-	result := f.clone()
-	result.vxlanAdapterName = &vxlanAdapterName
-	return result
-}
-
-func (f *NetworkFilter) HasVxlanAdapterName() bool {
-	return f.vxlanAdapterName != nil
-}
-
-func (f *NetworkFilter) GetVxlanAdapterName() string {
-	return pointer.DerefOrZero(f.vxlanAdapterName)
 }
 
 var ErrNetworkNotFound = errors.New("network not found")

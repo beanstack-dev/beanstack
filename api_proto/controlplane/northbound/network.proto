@@ -13,7 +13,28 @@ service NetworkService {
 message CreateNetworkRequest {
   string id = 1;
   string name = 2;
-  uint32 vni = 3;
+  oneof transport {
+    VxlanTransport vxlan = 3;
+    VlanTransport vlan = 4;
+  }
+  bool nat_enabled = 5;
+}
+
+message VxlanTransport {
+  oneof fdb {
+    VtepFdb vtep = 1;
+    EvpnFdb evpn = 2;
+  }
+}
+
+message VtepFdb {
+}
+
+message EvpnFdb {
+}
+
+message VlanTransport {
+  uint32 vlan_id = 1;
 }
 
 message CreateNetworkResponse {
@@ -33,5 +54,9 @@ message ListNetworksRequest {
 message ListNetworksResponse {
   string id = 1;
   string name = 2;
-  uint32 vni = 3;
+  oneof transport {
+    VxlanTransport vxlan = 3;
+    VlanTransport vlan = 4;
+  }
+  bool nat_enabled = 5;
 }

@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -17,7 +18,11 @@ import (
 type network struct {
 	base
 	name string
-	vni  uint32
+
+	kind    string
+	details string
+
+	natEnabled bool
 }
 
 func scanNetwork(values []any) (*network, error) {
@@ -32,33 +37,74 @@ func scanNetwork(values []any) (*network, error) {
 
 	name := values[idx.Next()].(string)
 
-	vniValue, err := values[idx.Next()].(json.Number).Int64()
-	if err != nil {
-		return nil, fmt.Errorf("parsing vni: %w", err)
-	}
+	kind := values[idx.Next()].(string)
+
+	details := values[idx.Next()].(string)
+
+	natEnabled := values[idx.Next()].(bool)
 
 	return &network{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
-		name: name,
-		vni:  uint32(vniValue),
+		name:       name,
+		kind:       kind,
+		details:    details,
+		natEnabled: natEnabled,
 	}, nil
 }
 
 func mapNetwork(n *repositories.Network) *network {
+	detailsJson, err := json.Marshal(n.GetDetails())
+	if err != nil {
+		logging.Logger.Panicf("failed to marshal network details: %s", err)
+	}
+
 	return &network{
-		base: mapBase(n.Base),
-		name: n.GetName(),
-		vni:  n.GetVni(),
+		base:       mapBase(n.Base),
+		name:       n.GetName(),
+		kind:       string(n.GetKind()),
+		details:    string(detailsJson),
+		natEnabled: n.GetNatEnabled(),
 	}
 }
 
 func (n *network) Map() *repositories.Network {
+	var details repositories.NetworkDetails
+	switch repositories.NetworkKind(n.kind) {
+	case repositories.NetworkKindVlan:
+		var vlanDetails repositories.VlanDetails
+		err := json.Unmarshal([]byte(n.details), &vlanDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal vlan details: %s", err)
+		}
+		details = &vlanDetails
+
+	case repositories.NetworkKindVxlanVtep:
+		var vxlanVtepDetails repositories.VxlanVtepDetails
+		err := json.Unmarshal([]byte(n.details), &vxlanVtepDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal vxlan vtep details: %s", err)
+		}
+		details = &vxlanVtepDetails
+
+	case repositories.NetworkKindVxlanEvpn:
+		var vxlanEvpnDetails repositories.VxlanEvpnDetails
+		err := json.Unmarshal([]byte(n.details), &vxlanEvpnDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal vxlan evpn details: %s", err)
+		}
+		details = &vxlanEvpnDetails
+
+	default:
+		logging.Logger.Panicf("unknown network kind: %s", n.kind)
+	}
+
 	return repositories.NewNetworkFromDB(
 		n.name,
-		n.vni,
+		details,
+		n.natEnabled,
 		n.base.MapBase(),
 	)
 }
@@ -82,7 +128,9 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"id",
 		"version",
 		"name",
-		"vni",
+		"kind",
+		"details",
+		"nat_enabled",
 	).From("networks")
 
 	if filter.HasIds() {
@@ -92,10 +140,6 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		} else {
 			s.Where(s.In("id", ids))
 		}
-	}
-
-	if filter.HasVni() {
-		s.Where(s.Equal("vni", filter.GetVni()))
 	}
 
 	if filter.HasName() {
@@ -207,13 +251,17 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		"id",
 		"version",
 		"name",
-		"vni",
+		"kind",
+		"details",
+		"nat_enabled",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.name,
-		mapped.vni,
+		mapped.kind,
+		mapped.details,
+		mapped.natEnabled,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

@@ -2,10 +2,12 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -16,18 +18,16 @@ import (
 type network struct {
 	sqliteBase
 
-	vni              int
-	bridgeName       string
-	vxlanAdapterName string
+	kind    string
+	details string
 }
 
 func (n *network) scan(row scan.Row) error {
 	err := row.Scan(
 		&n.id,
 		&n.version,
-		&n.vni,
-		&n.bridgeName,
-		&n.vxlanAdapterName,
+		&n.kind,
+		&n.details,
 	)
 
 	if err != nil {
@@ -38,19 +38,43 @@ func (n *network) scan(row scan.Row) error {
 }
 
 func mapNetwork(n *repositories.Network) *network {
+	detailsJson, err := json.Marshal(n.GetDetails())
+	if err != nil {
+		logging.Logger.Panicf("failed to marshal network details: %s", err)
+	}
+
 	return &network{
-		sqliteBase:       mapBase(n.Base),
-		vni:              n.GetVni(),
-		bridgeName:       n.GetBridgeName(),
-		vxlanAdapterName: n.GetVxlanAdapterName(),
+		sqliteBase: mapBase(n.Base),
+		kind:       string(n.GetKind()),
+		details:    string(detailsJson),
 	}
 }
 
 func (n *network) Map() *repositories.Network {
+	var details repositories.NetworkDetails
+	switch repositories.NetworkKind(n.kind) {
+	case repositories.NetworkKindVlan:
+		var vlanDetails repositories.VlanDetails
+		err := json.Unmarshal([]byte(n.details), &vlanDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal vlan details: %s", err)
+		}
+		details = &vlanDetails
+
+	case repositories.NetworkKindVxlan:
+		var vxlanDetails repositories.VxlanDetails
+		err := json.Unmarshal([]byte(n.details), &vxlanDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal vxlan details: %s", err)
+		}
+		details = &vxlanDetails
+
+	default:
+		logging.Logger.Panicf("unknown network kind: %s", n.kind)
+	}
+
 	return repositories.NewNetworkFromDB(
-		n.vni,
-		n.bridgeName,
-		n.vxlanAdapterName,
+		details,
 		n.MapBase(),
 	)
 }
@@ -73,25 +97,12 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 	s := sqlbuilder.Select(
 		"id",
 		"version",
-		"vni",
-		"bridge_name",
-		"vxlan_adapter_name",
+		"kind",
+		"details",
 	).From("networks")
 
 	if filter.HasId() {
 		s.Where(s.Equal("id", filter.GetId()))
-	}
-
-	if filter.HasVni() {
-		s.Where(s.Equal("vni", filter.GetVni()))
-	}
-
-	if filter.HasBridgeName() {
-		s.Where(s.Equal("bridge_name", filter.GetBridgeName()))
-	}
-
-	if filter.HasVxlanAdapterName() {
-		s.Where(s.Equal("vxlan_adapter_name", filter.GetVxlanAdapterName()))
 	}
 
 	return s
@@ -151,16 +162,14 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 	s.Cols(
 		"id",
 		"version",
-		"vni",
-		"bridge_name",
-		"vxlan_adapter_name",
+		"kind",
+		"details",
 	)
 	s.Values(
 		mapped.id,
 		1,
-		mapped.vni,
-		mapped.bridgeName,
-		mapped.vxlanAdapterName,
+		mapped.kind,
+		mapped.details,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

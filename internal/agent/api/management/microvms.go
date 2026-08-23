@@ -47,15 +47,9 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
 	for _, networkInfo := range req.GetNetworks() {
-		vni := int(networkInfo.GetVni())
-		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithVni(vni))
+		network, err := resolveNetwork(ctx, dbContext, networkInfo)
 		if err != nil {
-			return nil, fmt.Errorf("getting network %d from database: %w", vni, err)
-		}
-
-		if network == nil {
-			network = repositories.NewNetwork(vni, fmt.Sprintf("br%d", vni), fmt.Sprintf("vxlan%d", vni))
-			dbContext.Networks().Insert(network)
+			return nil, fmt.Errorf("resolving network: %w", err)
 		}
 
 		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))

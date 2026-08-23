@@ -4,6 +4,18 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 message VmNetworkInfo {
-  uint32 vni = 1;
+  string network_id = 1;
   string mac_address = 2;
+  oneof details {
+    VlanNetworkDetails vlan = 3;
+    VxlanNetworkDetails vxlan = 4;
+  }
+}
+
+message VlanNetworkDetails {
+  uint32 vlan_id = 1;
+}
+
+message VxlanNetworkDetails {
+  uint32 vni = 1;
 }

@@ -7,9 +7,11 @@ create table networks
 
     name                 text   not null,
 
-    vni                  int    not null,
+    kind                 text    not null,
+    details              text    not null,
 
-    unique (vni),
+    nat_enabled          boolean not null,
+
     unique (name)
 );
 

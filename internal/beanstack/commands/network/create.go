@@ -50,9 +50,12 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
-	Id     string
-	Name   string
-	VlanId uint32
+	Id        string
+	Name      string
+	Transport string
+	Fdb       string
+	VlanId    uint32
+	Nat       bool
 }
 
 func CreateCommand() *cli.Command {
@@ -72,12 +75,31 @@ func CreateCommand() *cli.Command {
 				Destination: &CreateCommandOptions.Name,
 				OnlyOnce:    true,
 			},
+			&cli.StringFlag{
+				Name:        "transport",
+				Usage:       "how this network's segments reach each other across nodes: vxlan (default) or vlan",
+				Value:       "vxlan",
+				Destination: &CreateCommandOptions.Transport,
+				OnlyOnce:    true,
+			},
+			&cli.StringFlag{
+				Name:        "fdb",
+				Usage:       "vxlan only: who owns the forwarding-database entries, vtep (default, beanstack-managed) or evpn (fabric-managed via frr)",
+				Value:       "vtep",
+				Destination: &CreateCommandOptions.Fdb,
+				OnlyOnce:    true,
+			},
 			&cli.Uint32Flag{
-				Name:        "vlan",
-				Usage:       "Vlan ID for the network",
+				Name:        "vlan-id",
+				Usage:       "vlan only: the existing, operator-trunked vlan id this network maps to",
 				Destination: &CreateCommandOptions.VlanId,
 				OnlyOnce:    true,
-				Required:    true,
+			},
+			&cli.BoolFlag{
+				Name:        "nat",
+				Usage:       "give this network outbound internet access via nat",
+				Destination: &CreateCommandOptions.Nat,
+				OnlyOnce:    true,
 			},
 		},
 		Action:  createCmd,
@@ -85,7 +107,50 @@ func CreateCommand() *cli.Command {
 	}
 }
 
+func buildTransport() (*northbound.CreateNetworkRequest_Vlan, *northbound.CreateNetworkRequest_Vxlan, error) {
+	switch CreateCommandOptions.Transport {
+	case "vlan":
+		if CreateCommandOptions.VlanId == 0 {
+			return nil, nil, fmt.Errorf("--vlan-id is required when --transport=vlan")
+		}
+		return &northbound.CreateNetworkRequest_Vlan{
+			Vlan: &northbound.VlanTransport{VlanId: CreateCommandOptions.VlanId},
+		}, nil, nil
+
+	case "vxlan":
+		vxlan := &northbound.VxlanTransport{}
+		switch CreateCommandOptions.Fdb {
+		case "vtep":
+			vxlan.Fdb = &northbound.VxlanTransport_Vtep{Vtep: &northbound.VtepFdb{}}
+		case "evpn":
+			vxlan.Fdb = &northbound.VxlanTransport_Evpn{Evpn: &northbound.EvpnFdb{}}
+		default:
+			return nil, nil, fmt.Errorf("unknown --fdb %q, expected vtep or evpn", CreateCommandOptions.Fdb)
+		}
+		return nil, &northbound.CreateNetworkRequest_Vxlan{Vxlan: vxlan}, nil
+
+	default:
+		return nil, nil, fmt.Errorf("unknown --transport %q, expected vxlan or vlan", CreateCommandOptions.Transport)
+	}
+}
+
 func createCmd(ctx context.Context, _ *cli.Command) error {
+	vlan, vxlan, err := buildTransport()
+	if err != nil {
+		return err
+	}
+
+	req := &northbound.CreateNetworkRequest{
+		Id:         CreateCommandOptions.Id,
+		Name:       CreateCommandOptions.Name,
+		NatEnabled: CreateCommandOptions.Nat,
+	}
+	if vlan != nil {
+		req.Transport = vlan
+	} else {
+		req.Transport = vxlan
+	}
+
 	configManager := config.NewManager()
 	_, profile := configManager.GetCurrentProfile()
 
@@ -98,11 +163,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewNetworkServiceClient(conn)
 
-	createResponse, err := client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
-		Id:   CreateCommandOptions.Id,
-		Name: CreateCommandOptions.Name,
-		Vni:  CreateCommandOptions.VlanId,
-	})
+	createResponse, err := client.CreateNetwork(ctx, req)
 	if err != nil {
 		return fmt.Errorf("calling northbound create network endpoint: %w", err)
 	}
