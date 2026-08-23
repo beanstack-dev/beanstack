@@ -39,6 +39,8 @@ const (
 	createdFlagFileName StorageFilename = "created"
 	apiSocketFileName   RuntimeFilename = "api.sock"
 	unitNameFileName    RuntimeFilename = "unit-name"
+
+	ConsoleSocketFileName RuntimeFilename = "console.sock"
 )
 
 type driver struct {
@@ -177,6 +179,10 @@ func (d *driver) Start(opts StartOptions) error {
 		return fmt.Errorf("removing old api socket: %w", err)
 	}
 
+	if err := os.RemoveAll(d.runtimePath(ConsoleSocketFileName)); err != nil {
+		return fmt.Errorf("removing old console socket: %w", err)
+	}
+
 	// cloud-hypervisor's --api-socket accepts fd=<fd> for a pre-bound listening socket, so we
 	// bind it ourselves before exec instead of racing the child to create the path.
 	apiSocketFile, err := d.makeUnixListener(d.runtimePath(apiSocketFileName))
@@ -215,6 +221,7 @@ func (d *driver) Start(opts StartOptions) error {
 	}
 
 	rootDiskPath := d.storagePath(rootDiskFileName)
+	consoleSocketPath := d.runtimePath(ConsoleSocketFileName)
 
 	cfg := chclient.VmConfig{
 		Cpus: &chclient.CpusConfig{
@@ -234,6 +241,13 @@ func (d *driver) Start(opts StartOptions) error {
 			ImageType: pointer.To(chclient.ImageType("Raw")),
 		}},
 		Net: &nets,
+		Serial: &chclient.SerialConfig{
+			Mode:   "Socket",
+			Socket: &consoleSocketPath,
+		},
+		Console: &chclient.ConsoleConfig{
+			Mode: "Off",
+		},
 	}
 
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
@@ -247,6 +261,11 @@ func (d *driver) Start(opts StartOptions) error {
 	if err := checkResponseStatus(createResp.StatusCode(), createResp.Body); err != nil {
 		_ = d.executionStrategy.Kill()
 		return err
+	}
+
+	if err := os.Chmod(consoleSocketPath, 0o777); err != nil {
+		_ = d.executionStrategy.Kill()
+		return fmt.Errorf("changing permissions on console socket: %w", err)
 	}
 
 	bootResp, err := client.BootVMWithResponse(ctx)

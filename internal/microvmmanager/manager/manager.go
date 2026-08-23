@@ -60,7 +60,7 @@ type vmConfig struct {
 	networks     []NetworkOptions
 }
 
-const defaultKernelCmdline = "console=hvc0 root=/dev/vda rw"
+const defaultKernelCmdline = "console=ttyS0 root=/dev/vda rw"
 
 type manager struct {
 	drivers      map[uuid.UUID]driver.Driver
@@ -326,13 +326,6 @@ func toDriverNetworkAdapters(networks []NetworkOptions) []driver.NetworkAdapter 
 		adapters = append(adapters, driver.NewTapNetworkAdapter(network.AdapterName, network.MacAddress))
 	}
 	return adapters
-}
-
-func (m *manager) StartTerminalServer(_ uuid.UUID) error {
-	//TODO implement me: needs the driver to expose a console socket first (cloud-hypervisor's
-	// --serial socket=<path>), which it doesn't yet - see terminalserver.go for how
-	// qemumanager does this against qemu-driver's chardev-based console socket.
-	panic("implement me")
 }
 
 type logger struct{}

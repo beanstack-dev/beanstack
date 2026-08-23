@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
@@ -207,7 +208,38 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 }
 
 func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenMicrovmSerialConsoleRequest) (*proto.OpenMicrovmSerialConsoleResponse, error) {
-	return nil, fmt.Errorf("not implemented")
+	scope := interceptors.GetScope(ctx)
+
+	instanceId := uuid.MustParse(req.GetInstanceId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+
+	terminalService := ioc.GetDependency[services.TerminalService](scope)
+	waitChannel := terminalService.WaitForTerminalReady(instanceId)
+
+	microVmManager, err := s.microVmManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = microVmManager.StartTerminalServer(ctx, &microvmmanager.StartTerminalServerRequest{
+		VmId: req.GetInstanceId(),
+	})
+	if err != nil {
+		return nil, fmt.Errorf("starting terminal server: %w", err)
+	}
+
+	select {
+	case terminalResponse := <-waitChannel:
+		return &proto.OpenMicrovmSerialConsoleResponse{
+			Port: int32(terminalResponse.Port),
+		}, nil
+
+	case <-ctx.Done():
+		return nil, ctx.Err()
+
+	case <-time.After(time.Second * 5):
+		return nil, fmt.Errorf("starting terminal server timed out")
+	}
 }
 
 func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMicroVmRequest) (*proto.GetMicroVmResponse, error) {
