@@ -580,6 +580,13 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		return err
 	}
 
+	err = resp.Send(&northbound.CreateImageFromUrlResponse{
+		Sha256: &hexHash,
+	})
+	if err != nil {
+		return err
+	}
+
 	return nil
 }
 
