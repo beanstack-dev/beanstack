@@ -25,6 +25,7 @@ message CreateMicroVmRequest {
   bool readonly_disk = 4;
   repeated VmNetworkInfo networks = 5;
   string kernel = 6;
+  bool start_immediately = 7;
 }
 
 message CreateMicroVmResponse {

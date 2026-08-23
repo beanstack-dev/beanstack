@@ -392,21 +392,13 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 				RamBytes:  instance.GetRamBytes(),
 				DiskBytes: instance.GetDiskBytes(),
 			},
-			ReadonlyDisk: instance.GetReadonlyDisk(),
-			Networks:     networkInfos,
-			Kernel:       kernelImage.GetSha256(),
+			ReadonlyDisk:     instance.GetReadonlyDisk(),
+			Networks:         networkInfos,
+			Kernel:           kernelImage.GetSha256(),
+			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to create microvm: %w", err)
-		}
-
-		if instance.GetDesiredState() == repositories.InstanceStateRunning {
-			_, err = microVmClient.StartMicroVm(ctx, &agent.StartMicroVmRequest{
-				MicroVmId: instance.GetId().String(),
-			})
-			if err != nil {
-				return fmt.Errorf("calling agent to start microvm: %w", err)
-			}
 		}
 
 	case repositories.InstanceKindContainer:

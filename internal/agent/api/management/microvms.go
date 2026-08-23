@@ -85,7 +85,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateMicroVm(microVmId)
+	r.CreateMicroVm(microVmId, req.GetStartImmediately())
 
 	return &proto.CreateMicroVmResponse{}, nil
 }

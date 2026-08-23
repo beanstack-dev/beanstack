@@ -24,7 +24,7 @@ type Reconciler interface {
 	CreateVm(id uuid.UUID, startImmediately bool)
 	ModifyVm(id uuid.UUID)
 	ReconcileContainer(id uuid.UUID)
-	CreateMicroVm(id uuid.UUID)
+	CreateMicroVm(id uuid.UUID, startImmediately bool)
 	ModifyMicroVm(id uuid.UUID)
 }
 
@@ -61,14 +61,14 @@ func New(
 	}
 }
 
-func (r *reconciler) CreateMicroVm(id uuid.UUID) {
+func (r *reconciler) CreateMicroVm(id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
 
 		ctx := context.TODO()
 		ctx = logging.WithLogger(ctx, logger)
 
-		err := r.createMicroVm(ctx, id)
+		err := r.createMicroVm(ctx, id, startImmediately)
 		if err != nil {
 			logger.Errorf("creating microvm: %v", err)
 		}
@@ -89,7 +89,7 @@ func (r *reconciler) ModifyMicroVm(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID) (err error) {
+func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmediately bool) (err error) {
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Creating microvm: %v", id)
@@ -230,6 +230,15 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID) (err error
 			},
 		},
 	})
+
+	if startImmediately {
+		_, err := microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
+			Id: microVm.GetId().String(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling microvm manager to start vm: %w", err)
+		}
+	}
 
 	return nil
 }

@@ -20,15 +20,16 @@ const (
 )
 
 type CreateMicroVmRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	MicroVmId     string                 `protobuf:"bytes,1,opt,name=micro_vm_id,json=microVmId,proto3" json:"micro_vm_id,omitempty"`
-	Image         string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
-	MachineSpec   *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
-	ReadonlyDisk  bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
-	Networks      []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
-	Kernel        string                 `protobuf:"bytes,6,opt,name=kernel,proto3" json:"kernel,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	MicroVmId        string                 `protobuf:"bytes,1,opt,name=micro_vm_id,json=microVmId,proto3" json:"micro_vm_id,omitempty"`
+	Image            string                 `protobuf:"bytes,2,opt,name=image,proto3" json:"image,omitempty"`
+	MachineSpec      *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
+	ReadonlyDisk     bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
+	Networks         []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
+	Kernel           string                 `protobuf:"bytes,6,opt,name=kernel,proto3" json:"kernel,omitempty"`
+	StartImmediately bool                   `protobuf:"varint,7,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
 }
 
 func (x *CreateMicroVmRequest) Reset() {
@@ -101,6 +102,13 @@ func (x *CreateMicroVmRequest) GetKernel() string {
 		return x.Kernel
 	}
 	return ""
+}
+
+func (x *CreateMicroVmRequest) GetStartImmediately() bool {
+	if x != nil {
+		return x.StartImmediately
+	}
+	return false
 }
 
 type CreateMicroVmResponse struct {
@@ -751,14 +759,15 @@ var File_agent_management_microvm_proto protoreflect.FileDescriptor
 
 const file_agent_management_microvm_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x19types/vmNetworkInfo.proto\x1a\x17types/machinespec.proto\x1a\x19agent/management/vm.proto\"\xe6\x01\n" +
+	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x19types/vmNetworkInfo.proto\x1a\x17types/machinespec.proto\x1a\x19agent/management/vm.proto\"\x93\x02\n" +
 	"\x14CreateMicroVmRequest\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x12*\n" +
 	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12\x16\n" +
-	"\x06kernel\x18\x06 \x01(\tR\x06kernel\"\x17\n" +
+	"\x06kernel\x18\x06 \x01(\tR\x06kernel\x12+\n" +
+	"\x11start_immediately\x18\a \x01(\bR\x10startImmediately\"\x17\n" +
 	"\x15CreateMicroVmResponse\"\xb8\x01\n" +
 	"\x14ModifyMicroVmRequest\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12/\n" +
