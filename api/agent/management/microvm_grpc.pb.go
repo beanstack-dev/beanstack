@@ -23,6 +23,7 @@ const (
 	MicroVmService_RestartMicroVm_FullMethodName    = "/agent.MicroVmService/RestartMicroVm"
 	MicroVmService_DeleteMicroVm_FullMethodName     = "/agent.MicroVmService/DeleteMicroVm"
 	MicroVmService_OpenSerialConsole_FullMethodName = "/agent.MicroVmService/OpenSerialConsole"
+	MicroVmService_GetMicroVm_FullMethodName        = "/agent.MicroVmService/GetMicroVm"
 )
 
 // MicroVmServiceClient is the client API for MicroVmService service.
@@ -36,6 +37,7 @@ type MicroVmServiceClient interface {
 	RestartMicroVm(ctx context.Context, in *RestartMicroVmRequest, opts ...grpc.CallOption) (*RestartMicroVmResponse, error)
 	DeleteMicroVm(ctx context.Context, in *DeleteMicroVmRequest, opts ...grpc.CallOption) (*DeleteMicroVmResponse, error)
 	OpenSerialConsole(ctx context.Context, in *OpenMicrovmSerialConsoleRequest, opts ...grpc.CallOption) (*OpenMicrovmSerialConsoleResponse, error)
+	GetMicroVm(ctx context.Context, in *GetMicroVmRequest, opts ...grpc.CallOption) (*GetMicroVmResponse, error)
 }
 
 type microVmServiceClient struct {
@@ -116,6 +118,16 @@ func (c *microVmServiceClient) OpenSerialConsole(ctx context.Context, in *OpenMi
 	return out, nil
 }
 
+func (c *microVmServiceClient) GetMicroVm(ctx context.Context, in *GetMicroVmRequest, opts ...grpc.CallOption) (*GetMicroVmResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(GetMicroVmResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_GetMicroVm_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MicroVmServiceServer is the server API for MicroVmService service.
 // All implementations must embed UnimplementedMicroVmServiceServer
 // for forward compatibility.
@@ -127,6 +139,7 @@ type MicroVmServiceServer interface {
 	RestartMicroVm(context.Context, *RestartMicroVmRequest) (*RestartMicroVmResponse, error)
 	DeleteMicroVm(context.Context, *DeleteMicroVmRequest) (*DeleteMicroVmResponse, error)
 	OpenSerialConsole(context.Context, *OpenMicrovmSerialConsoleRequest) (*OpenMicrovmSerialConsoleResponse, error)
+	GetMicroVm(context.Context, *GetMicroVmRequest) (*GetMicroVmResponse, error)
 	mustEmbedUnimplementedMicroVmServiceServer()
 }
 
@@ -157,6 +170,9 @@ func (UnimplementedMicroVmServiceServer) DeleteMicroVm(context.Context, *DeleteM
 }
 func (UnimplementedMicroVmServiceServer) OpenSerialConsole(context.Context, *OpenMicrovmSerialConsoleRequest) (*OpenMicrovmSerialConsoleResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method OpenSerialConsole not implemented")
+}
+func (UnimplementedMicroVmServiceServer) GetMicroVm(context.Context, *GetMicroVmRequest) (*GetMicroVmResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetMicroVm not implemented")
 }
 func (UnimplementedMicroVmServiceServer) mustEmbedUnimplementedMicroVmServiceServer() {}
 func (UnimplementedMicroVmServiceServer) testEmbeddedByValue()                        {}
@@ -305,6 +321,24 @@ func _MicroVmService_OpenSerialConsole_Handler(srv interface{}, ctx context.Cont
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MicroVmService_GetMicroVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetMicroVmRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MicroVmServiceServer).GetMicroVm(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MicroVmService_GetMicroVm_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MicroVmServiceServer).GetMicroVm(ctx, req.(*GetMicroVmRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MicroVmService_ServiceDesc is the grpc.ServiceDesc for MicroVmService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -339,6 +373,10 @@ var MicroVmService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "OpenSerialConsole",
 			Handler:    _MicroVmService_OpenSerialConsole_Handler,
+		},
+		{
+			MethodName: "GetMicroVm",
+			Handler:    _MicroVmService_GetMicroVm_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

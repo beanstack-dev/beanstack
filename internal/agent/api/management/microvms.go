@@ -2,14 +2,25 @@ package management
 
 import (
 	proto "beanstack/api/agent/management"
+	"beanstack/api/microvmmanager"
+	protoTypes "beanstack/api/types"
+	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
 	"fmt"
+	"time"
 
+	"codeberg.org/gwenya/go-fanout"
+	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
 )
 
 type MicroVmServiceServer struct {
@@ -21,7 +32,7 @@ func NewMicroVmServiceServer() *MicroVmServiceServer {
 }
 
 func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.CreateMicroVmRequest) (*proto.CreateMicroVmResponse, error) {
-	/*scope := interceptors.GetScope(ctx)
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
 	dbContext, err := dbFactory.NewDbContext(ctx)
@@ -30,49 +41,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 	}
 
 	microVmId := uuid.MustParse(req.GetMicroVmId())
-	microVm, err := dbContext.MicroVms().FirstOrNil(ctx, repositories.NewMicroVmFilter().WithId(microVmId))
-	if err != nil {
-		return nil, fmt.Errorf("getting microvm: %w", err)
-	}
-
-	if microVm == nil {
-		err := s.createMicroVm(ctx, dbContext, req)
-		if err != nil {
-			return nil, fmt.Errorf("creating microvm: %w", err)
-		}
-	} else {
-		var state types.MicroVmState
-		switch req.GetState() {
-		case proto.MicroVmState_MicroVmStopped:
-			state = types.MicroVmStateStopped
-		case proto.MicroVmState_MicroVmRunning:
-			state = types.MicroVmStateRunning
-		default:
-			return nil, fmt.Errorf("unknown microvm state: %s", req.GetState().String())
-		}
-
-		microVm.SetState(state)
-
-		// TODO: sync networks etc
-
-		dbContext.MicroVms().Update(microVm)
-	}
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileMicroVm(microVmId)
-	*/
-
-	return &proto.CreateMicroVmResponse{}, nil
-}
-
-func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.Context, req *proto.CreateMicroVmRequest) error {
-	logger := logging.FromContext(ctx)
-	microVmId := uuid.MustParse(req.GetMicroVmId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", microVmId))
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
@@ -80,7 +49,7 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 		vni := int(networkInfo.GetVni())
 		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithVni(vni))
 		if err != nil {
-			return fmt.Errorf("getting network %d from database: %w", vni, err)
+			return nil, fmt.Errorf("getting network %d from database: %w", vni, err)
 		}
 
 		if network == nil {
@@ -93,48 +62,184 @@ func (s *MicroVmServiceServer) createMicroVm(ctx context.Context, dbContext db.C
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
-
-		logger.Infof("Created network adapter %s for network %d", adapterName, vni)
 	}
 
-	// TODO
-	//microVm := repositories.NewMicroVm(
-	//	microVmId,
-	//	req.GetMachineSpec().GetCpuCores(),
-	//	req.GetMachineSpec().GetRamBytes(),
-	//	req.GetMachineSpec().GetDiskBytes(),
-	//	req.GetReadonlyDisk(),
-	//	req.GetImageInfo().GetUrl(),
-	//	req.GetImageInfo().GetDigest(),
-	//	networkAdapterIds,
-	//	req.GetKernel(),
-	//	types.MicroVmStateRunning,
-	//)
-	//dbContext.MicroVms().Insert(microVm)
+	microVm := repositories.NewMicroVm(
+		microVmId,
+		req.GetMachineSpec().GetCpuCores(),
+		req.GetMachineSpec().GetRamBytes(),
+		req.GetMachineSpec().GetDiskBytes(),
+		req.GetReadonlyDisk(),
+		req.GetImage(),
+		networkAdapterIds,
+		req.GetKernel(),
+		types.MicroVmStateStopped,
+	)
 
-	return nil
+	dbContext.MicroVms().Insert(microVm)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.CreateMicroVm(microVmId)
+
+	return &proto.CreateMicroVmResponse{}, nil
 }
 
 func (s *MicroVmServiceServer) ModifyMicroVm(ctx context.Context, req *proto.ModifyMicroVmRequest) (*proto.ModifyMicroVmResponse, error) {
-	return nil, fmt.Errorf("not implemented")
+	panic("implement me")
+}
+
+func (s *MicroVmServiceServer) microVmManager() (microvmmanager.MicroVmServiceClient, error) {
+	conn, err := grpc.NewClient(config.C.MicroVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return microvmmanager.NewMicroVmServiceClient(conn), nil
 }
 
 func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.StartMicroVmRequest) (*proto.StartMicroVmResponse, error) {
-	return nil, fmt.Errorf("not implemented")
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
+
+	microVmManager, err := s.microVmManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
+		Id: req.MicroVmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.StartMicroVmResponse{}, nil
 }
 
 func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopMicroVmRequest) (*proto.StopMicroVmResponse, error) {
-	return nil, fmt.Errorf("not implemented")
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
+
+	microVmManager, err := s.microVmManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = microVmManager.StopVm(ctx, &microvmmanager.StopVmRequest{
+		Id: req.MicroVmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.StopMicroVmResponse{}, nil
 }
 
 func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.RestartMicroVmRequest) (*proto.RestartMicroVmResponse, error) {
-	return nil, fmt.Errorf("not implemented")
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
+
+	microVmManager, err := s.microVmManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = microVmManager.RestartVm(ctx, &microvmmanager.RestartVmRequest{
+		Id: req.MicroVmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	return &proto.RestartMicroVmResponse{}, nil
 }
 
 func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.DeleteMicroVmRequest) (*proto.DeleteMicroVmResponse, error) {
-	return nil, fmt.Errorf("not implemented")
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
+
+	microVmManager, err := s.microVmManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = microVmManager.DeleteVm(ctx, &microvmmanager.DeleteVmRequest{
+		Id: req.MicroVmId,
+	})
+	if err != nil {
+		return nil, err
+	}
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, uuid.MustParse(req.MicroVmId))
+	if err != nil {
+		return nil, fmt.Errorf("getting microvm: %w", err)
+	}
+
+	dbContext.MicroVms().Delete(microVm)
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.MicroVmId,
+				Kind: &protoTypes.InstanceEvent_DeletedEvent{
+					DeletedEvent: &protoTypes.InstanceDeletedEvent{},
+				},
+			},
+		},
+	})
+
+	return &proto.DeleteMicroVmResponse{}, nil
 }
 
 func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenMicrovmSerialConsoleRequest) (*proto.OpenMicrovmSerialConsoleResponse, error) {
 	return nil, fmt.Errorf("not implemented")
+}
+
+func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMicroVmRequest) (*proto.GetMicroVmResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVmId := uuid.MustParse(req.GetMicroVmId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", microVmId))
+
+	microVm, err := dbContext.MicroVms().Find(ctx, microVmId)
+	if err != nil {
+		return nil, fmt.Errorf("getting microvm: %w", err)
+	}
+
+	return &proto.GetMicroVmResponse{
+		PlacementStatus: mapMicroVmPlacementStatus(microVm.GetPlacementStatus()),
+		PlacementError:  microVm.GetPlacementError(),
+	}, nil
+}
+
+func mapMicroVmPlacementStatus(status repositories.MicroVmPlacementStatus) proto.VmPlacementStatus {
+	switch status {
+	case repositories.MicroVmPlacementStatusPlaced:
+		return proto.VmPlacementStatus_Placed
+	case repositories.MicroVmPlacementStatusFailed:
+		return proto.VmPlacementStatus_Failed
+	default:
+		return proto.VmPlacementStatus_Pending
+	}
 }
