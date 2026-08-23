@@ -1,6 +1,7 @@
 #!/usr/bin/env just --justfile
 
 build-all:
+    rm -rf build
     mkdir -p build
     podman build . -o build
 
