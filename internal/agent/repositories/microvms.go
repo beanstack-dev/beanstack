@@ -14,6 +14,15 @@ type MicroVmChange int
 
 const (
 	MicroVmStateChange MicroVmChange = iota
+	MicroVmPlacementStatusChange
+)
+
+type MicroVmPlacementStatus string
+
+const (
+	MicroVmPlacementStatusPending MicroVmPlacementStatus = "pending"
+	MicroVmPlacementStatusPlaced  MicroVmPlacementStatus = "placed"
+	MicroVmPlacementStatusFailed  MicroVmPlacementStatus = "failed"
 )
 
 type MicroVm struct {
@@ -26,14 +35,16 @@ type MicroVm struct {
 
 	readonlyDisk bool
 
-	imageUrl  string
-	imageHash string
+	image string
 
 	networkOrder []uuid.UUID
 
 	kernel string
 
 	state types.MicroVmState
+
+	placementStatus MicroVmPlacementStatus
+	placementError  *string
 }
 
 func NewMicroVm(
@@ -42,24 +53,23 @@ func NewMicroVm(
 	ramBytes uint64,
 	diskBytes uint64,
 	readonlyDisk bool,
-	imageUrl string,
-	imageHash string,
+	image string,
 	networkOrder []uuid.UUID,
 	kernel string,
 	state types.MicroVmState,
 ) *MicroVm {
 	return &MicroVm{
-		Base:         NewBaseWithId(id),
-		List:         change.NewChanges[MicroVmChange](),
-		cpuCount:     cpuCount,
-		ramBytes:     ramBytes,
-		diskBytes:    diskBytes,
-		readonlyDisk: readonlyDisk,
-		imageUrl:     imageUrl,
-		imageHash:    imageHash,
-		networkOrder: networkOrder,
-		kernel:       kernel,
-		state:        state,
+		Base:            NewBaseWithId(id),
+		List:            change.NewChanges[MicroVmChange](),
+		cpuCount:        cpuCount,
+		ramBytes:        ramBytes,
+		diskBytes:       diskBytes,
+		readonlyDisk:    readonlyDisk,
+		image:           image,
+		networkOrder:    networkOrder,
+		kernel:          kernel,
+		state:           state,
+		placementStatus: MicroVmPlacementStatusPending,
 	}
 }
 
@@ -68,25 +78,27 @@ func NewMicroVmFromDB(
 	ramBytes uint64,
 	diskBytes uint64,
 	readonlyDisk bool,
-	imageUrl string,
-	imageHash string,
+	image string,
 	networkOrder []uuid.UUID,
 	kernel string,
 	state types.MicroVmState,
+	placementStatus MicroVmPlacementStatus,
+	placementError *string,
 	base Base,
 ) *MicroVm {
 	return &MicroVm{
-		Base:         base,
-		List:         change.NewChanges[MicroVmChange](),
-		cpuCount:     cpuCount,
-		ramBytes:     ramBytes,
-		diskBytes:    diskBytes,
-		readonlyDisk: readonlyDisk,
-		imageUrl:     imageUrl,
-		imageHash:    imageHash,
-		networkOrder: networkOrder,
-		kernel:       kernel,
-		state:        state,
+		Base:            base,
+		List:            change.NewChanges[MicroVmChange](),
+		cpuCount:        cpuCount,
+		ramBytes:        ramBytes,
+		diskBytes:       diskBytes,
+		readonlyDisk:    readonlyDisk,
+		image:           image,
+		networkOrder:    networkOrder,
+		kernel:          kernel,
+		state:           state,
+		placementStatus: placementStatus,
+		placementError:  placementError,
 	}
 }
 
@@ -106,12 +118,8 @@ func (v *MicroVm) GetReadonlyDisk() bool {
 	return v.readonlyDisk
 }
 
-func (v *MicroVm) GetImageUrl() string {
-	return v.imageUrl
-}
-
-func (v *MicroVm) GetImageHash() string {
-	return v.imageHash
+func (v *MicroVm) GetImage() string {
+	return v.image
 }
 
 func (v *MicroVm) GetNetworkOrder() []uuid.UUID {
@@ -133,6 +141,20 @@ func (v *MicroVm) SetState(state types.MicroVmState) {
 
 	v.state = state
 	v.TrackChange(MicroVmStateChange)
+}
+
+func (v *MicroVm) GetPlacementStatus() MicroVmPlacementStatus {
+	return v.placementStatus
+}
+
+func (v *MicroVm) GetPlacementError() *string {
+	return v.placementError
+}
+
+func (v *MicroVm) SetPlacementStatus(status MicroVmPlacementStatus, placementError *string) {
+	v.placementStatus = status
+	v.placementError = placementError
+	v.TrackChange(MicroVmPlacementStatusChange)
 }
 
 type MicroVmFilter struct {
@@ -172,4 +194,5 @@ type MicroVmRepository interface {
 	List(ctx context.Context, filter *MicroVmFilter) ([]*MicroVm, error)
 	Insert(microVm *MicroVm)
 	Update(microVm *MicroVm)
+	Delete(microVm *MicroVm)
 }

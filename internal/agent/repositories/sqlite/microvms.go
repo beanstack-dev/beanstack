@@ -24,14 +24,16 @@ type microVm struct {
 
 	readonlyDisk bool
 
-	imageUrl  string
-	imageHash string
+	image string
 
 	networkOrder string
 
 	kernel string
 
 	state string
+
+	placementStatus string
+	placementError  *string
 }
 
 func (m *microVm) scan(row scan.Row) error {
@@ -42,11 +44,12 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.ramBytes,
 		&m.diskBytes,
 		&m.readonlyDisk,
-		&m.imageUrl,
-		&m.imageHash,
+		&m.image,
 		&m.networkOrder,
 		&m.kernel,
 		&m.state,
+		&m.placementStatus,
+		&m.placementError,
 	)
 
 	if err != nil {
@@ -65,15 +68,17 @@ func mapMicroVm(m *repositories.MicroVm) *microVm {
 	networkOrder := strings.Join(networkOrderIds, ",")
 
 	return &microVm{
-		sqliteBase:   mapBase(m.Base),
-		cpuCount:     m.GetCpuCount(),
-		ramBytes:     m.GetRamBytes(),
-		diskBytes:    m.GetDiskBytes(),
-		readonlyDisk: m.GetReadonlyDisk(),
-		imageUrl:     m.GetImageUrl(),
-		imageHash:    m.GetImageHash(),
-		networkOrder: networkOrder,
-		kernel:       m.GetKernel(),
+		sqliteBase:      mapBase(m.Base),
+		cpuCount:        m.GetCpuCount(),
+		ramBytes:        m.GetRamBytes(),
+		diskBytes:       m.GetDiskBytes(),
+		readonlyDisk:    m.GetReadonlyDisk(),
+		image:           m.GetImage(),
+		networkOrder:    networkOrder,
+		kernel:          m.GetKernel(),
+		state:           string(m.GetState()),
+		placementStatus: string(m.GetPlacementStatus()),
+		placementError:  m.GetPlacementError(),
 	}
 }
 
@@ -94,11 +99,12 @@ func (m *microVm) Map() *repositories.MicroVm {
 		m.ramBytes,
 		m.diskBytes,
 		m.readonlyDisk,
-		m.imageUrl,
-		m.imageHash,
+		m.image,
 		networkOrder,
 		m.kernel,
 		types.MicroVmState(m.state),
+		repositories.MicroVmPlacementStatus(m.placementStatus),
+		m.placementError,
 		m.MapBase(),
 	)
 }
@@ -129,6 +135,8 @@ func (r *MicroVmRepository) selectQuery(filter *repositories.MicroVmFilter) *sql
 		"network_order",
 		"kernel",
 		"state",
+		"placement_status",
+		"placement_error",
 	).From("microvms")
 
 	if filter.HasId() {
@@ -224,6 +232,8 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		"network_order",
 		"kernel",
 		"state",
+		"placement_status",
+		"placement_error",
 	)
 	s.Values(
 		mapped.id,
@@ -232,11 +242,12 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		mapped.ramBytes,
 		mapped.diskBytes,
 		mapped.readonlyDisk,
-		mapped.imageUrl,
-		mapped.imageHash,
+		mapped.image,
 		mapped.networkOrder,
 		mapped.kernel,
 		mapped.state,
+		mapped.placementStatus,
+		mapped.placementError,
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -264,12 +275,16 @@ func (r *MicroVmRepository) ExecuteUpdate(tx *sql.Tx, microVm *repositories.Micr
 	mapped := mapMicroVm(microVm)
 
 	s := sqlbuilder.Update("microvms")
-	s.Where(s.Equal("id", microVm.GetId()))
+	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range microVm.GetChanges() {
 		switch field {
 		case repositories.MicroVmStateChange:
 			s.SetMore(s.Assign("state", mapped.state))
+
+		case repositories.MicroVmPlacementStatusChange:
+			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
+			s.SetMore(s.Assign("placement_error", mapped.placementError))
 
 		default:
 			return fmt.Errorf("unsupported change: %v", field)
@@ -292,10 +307,28 @@ func (r *MicroVmRepository) ExecuteUpdate(tx *sql.Tx, microVm *repositories.Micr
 	}
 
 	if rowsAffected == 0 {
-		return fmt.Errorf("no rows affected by update")
+		return repositories.ErrConcurrentUpdate
 	}
 
 	microVm.SetVersion(newVersion)
 	microVm.ClearChanges()
+	return nil
+}
+
+func (r *MicroVmRepository) Delete(vm *repositories.MicroVm) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
+}
+
+func (r *MicroVmRepository) ExecuteDelete(tx *sql.Tx, microVm *repositories.MicroVm) error {
+	s := sqlbuilder.DeleteFrom("microvms")
+	s.Where(s.Equal("id", microVm.GetId().String()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
 	return nil
 }

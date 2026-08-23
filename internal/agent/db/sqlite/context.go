@@ -208,6 +208,9 @@ func (c *Context) applyMicroVmChange(tx *sql.Tx, ch *change.Entry) error {
 	case change.Updated:
 		return c.microVms.ExecuteUpdate(tx, ch.GetItem().(*repositories.MicroVm))
 
+	case change.Deleted:
+		return c.microVms.ExecuteDelete(tx, ch.GetItem().(*repositories.MicroVm))
+
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}

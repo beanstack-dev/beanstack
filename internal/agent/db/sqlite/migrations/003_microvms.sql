@@ -17,7 +17,10 @@ create table microvms
 
     kernel text not null,
 
-    state text not null
+    state text not null,
+
+    placement_status text not null,
+    placement_error text null
 );
 
 -- +migrate Down
