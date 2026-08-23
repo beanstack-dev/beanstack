@@ -842,16 +842,14 @@ func NewHashAndProgressReporter(
 
 func (h *HashAndProgressReporter) Read(p []byte) (int, error) {
 	n, err := h.reader.Read(p)
-	if err != nil {
-		return n, err
-	}
 
-	h.hasher.Write(p[:n])
+	if n > 0 {
+		h.hasher.Write(p[:n])
+		h.currentProgress += int64(n)
 
-	h.currentProgress += int64(n)
-	err = h.progressCb(h.currentProgress)
-	if err != nil {
-		return n, fmt.Errorf("reporting progress: %w", err)
+		if cbErr := h.progressCb(h.currentProgress); cbErr != nil && err == nil {
+			err = fmt.Errorf("reporting progress: %w", cbErr)
+		}
 	}
 
 	return n, err
