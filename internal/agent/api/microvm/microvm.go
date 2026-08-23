@@ -30,15 +30,15 @@ func (s *MicroVmServiceServer) NotifyAboutMicroVmManagerRestart(ctx context.Cont
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	containers, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVmFilter())
+	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVmFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting microvms: %w", err)
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
-	for _, container := range containers {
-		r.ReconcileMicroVm(container.GetId())
+	for _, microVm := range microVms {
+		r.CreateMicroVm(microVm.GetId())
 	}
 
 	return &proto.MicroVmManagerRestartedResponse{}, nil

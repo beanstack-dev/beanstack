@@ -2,6 +2,7 @@ package reconciler
 
 import (
 	"beanstack/api/containermanager"
+	"beanstack/api/microvmmanager"
 	"beanstack/api/networkmanager"
 	qemu "beanstack/api/qemumanager"
 	"beanstack/api/types"
@@ -23,7 +24,8 @@ type Reconciler interface {
 	CreateVm(id uuid.UUID, startImmediately bool)
 	ModifyVm(id uuid.UUID)
 	ReconcileContainer(id uuid.UUID)
-	ReconcileMicroVm(id uuid.UUID)
+	CreateMicroVm(id uuid.UUID)
+	ModifyMicroVm(id uuid.UUID)
 }
 
 type reconciler struct {
@@ -59,24 +61,38 @@ func New(
 	}
 }
 
-func (r *reconciler) ReconcileMicroVm(id uuid.UUID) {
+func (r *reconciler) CreateMicroVm(id uuid.UUID) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
 
 		ctx := context.TODO()
 		ctx = logging.WithLogger(ctx, logger)
 
-		err := r.reconcileMicroVm(ctx, id)
+		err := r.createMicroVm(ctx, id)
 		if err != nil {
-			logger.Errorf("reconciling microvm: %v", err)
+			logger.Errorf("creating microvm: %v", err)
 		}
 	}()
 }
 
-func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
-	/*logger := logging.FromContext(ctx)
+func (r *reconciler) ModifyMicroVm(id uuid.UUID) {
+	go func() {
+		logger := logging.Logger.With("microvm", id)
 
-	logger.Infof("Reconciling microvm: %v", id)
+		ctx := context.TODO()
+		ctx = logging.WithLogger(ctx, logger)
+
+		err := r.modifyMicroVm(ctx, id)
+		if err != nil {
+			logger.Errorf("modifying microvm: %v", err)
+		}
+	}()
+}
+
+func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID) (err error) {
+	logger := logging.FromContext(ctx)
+
+	logger.Infof("Creating microvm: %v", id)
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -87,32 +103,37 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting microvm %s from db: %w", id, err)
 	}
 
-	// download kernel
-	logger.Infof("Downloading kernel")
-	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating image manager grpc client: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	placed := false
+	defer func() {
+		if err == nil || placed {
+			return
+		}
 
-	imageManagerClient := imagemanager.NewImageServiceClient(conn)
-	image, err := imageManagerClient.EnsureMicroVmImage(ctx, &imagemanager.EnsureMicroVmImageRequest{
-		KernelSource: &imagemanager.EnsureMicroVmImageRequest_KernelUrl{
-			KernelUrl: microVm.GetKernel(),
-		},
-		RootfsSource: &imagemanager.EnsureMicroVmImageRequest_RootfsOciRef{
-			RootfsOciRef: microVm.GetImageUrl(),
-		},
-		Hash: nil,
-	})
-	if err != nil {
-		return fmt.Errorf("downloading microvm artifacts: %w", err)
-	}
+		errMsg := err.Error()
+		microVm.SetPlacementStatus(repositories.MicroVmPlacementStatusFailed, &errMsg)
+		dbContext.MicroVms().Update(microVm)
+		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
+			logger.Errorf("failed to persist placement failure for microvm %s: %v", id, saveErr)
+			return
+		}
 
-	logger.Infof("Finished preparing microvm kernel and rootfs")
+		r.eventFanout.Publish(&types.Event{
+			EventId:         uuid.New().String(),
+			UnixTimestampMs: uint64(time.Now().UnixMilli()),
+			Kind: &types.Event_InstanceEvent{
+				InstanceEvent: &types.InstanceEvent{
+					InstanceId: id.String(),
+					Kind: &types.InstanceEvent_PlacementFailedEvent{
+						PlacementFailedEvent: &types.InstancePlacementFailedEvent{
+							Error: errMsg,
+						},
+					},
+				},
+			},
+		})
+	}()
 
-	networkAdapters := make([]*firecrackermanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
+	networkAdapters := make([]*microvmmanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
 
 	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -132,16 +153,15 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
 		}
 
-		networkAdapters = append(networkAdapters, &firecrackermanager.NetworkAdapterInfo{
+		networkAdapters = append(networkAdapters, &microvmmanager.NetworkAdapterInfo{
 			AdapterName: adapter.GetAdapterName(),
 			MacAddress:  adapter.GetMacAddress(),
+			BridgeName:  network.GetBridgeName(),
 		})
 
 		logger.Infof("Calling network manager to configure network %d", network.GetVni())
 		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			Vni:             uint32(network.GetVni()),
-			VxlanSourceAddr: "127.0.0.1", // TODO: get them from somewhere
-			VxlanPort:       4789,        // TODO: get them from somewhere
+			VlanId: uint32(network.GetVni()),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
@@ -149,34 +169,152 @@ func (r *reconciler) reconcileMicroVm(ctx context.Context, id uuid.UUID) error {
 
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			Vni:           uint32(network.GetVni()),
-			Name:          adapter.GetAdapterName(),
-			MultiQueueTap: false,
+			VlanId:  uint32(network.GetVni()),
+			Name:    adapter.GetAdapterName(),
+			MacAddr: adapter.GetMacAddress(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
 		}
 	}
 
-	// call microVm manager
 	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
 
-	microVmManager := firecrackermanager.NewFirecrackerServiceClient(microVmManagerConn)
+	microVmManager := microvmmanager.NewMicroVmServiceClient(microVmManagerConn)
 
-	_, err = microVmManager.ReconcileMicroVm(ctx, &firecrackermanager.ReconcileMicroVmRequest{
-		Id:             microVm.GetId().String(),
-		Kernel:         image.KernelPath,
-		Image:          image.RootfsPath,
-		ReadonlyRootfs: microVm.GetReadonlyDisk(),
-		State:          string(microVm.GetState()),
+	logger.Infof("Calling microvm manager to create vm")
+	_, err = microVmManager.CreateVm(ctx, &microvmmanager.CreateVmRequest{
+		Id: microVm.GetId().String(),
+		Spec: &types.MachineSpec{
+			CpuCores:  microVm.GetCpuCount(),
+			RamBytes:  microVm.GetRamBytes(),
+			DiskBytes: microVm.GetDiskBytes(),
+		},
+		ReadonlyDisk: microVm.GetReadonlyDisk(),
+		Kernel:       r.imagePath(microVm.GetKernel()),
+		Image:        r.imagePath(microVm.GetImage()),
+		Networks:     networkAdapters,
+	})
+	if err != nil {
+		return fmt.Errorf("calling microvm manager to create vm: %w", err)
+	}
+
+	microVm.SetPlacementStatus(repositories.MicroVmPlacementStatusPlaced, nil)
+	dbContext.MicroVms().Update(microVm)
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return fmt.Errorf("persisting placement status: %w", err)
+	}
+	placed = true
+
+	r.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: id.String(),
+				Kind:       &types.InstanceEvent_PlacedEvent{},
+			},
+		},
+	})
+
+	r.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: id.String(),
+				Kind:       &types.InstanceEvent_CreatedEvent{},
+			},
+		},
+	})
+
+	return nil
+}
+
+func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
+	logger := logging.FromContext(ctx)
+
+	logger.Infof("Modifying microvm: %v", id)
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting microvm %s from db: %w", id, err)
+	}
+
+	networkAdapters := make([]*microvmmanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
+
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
+	for _, adapterId := range microVm.GetNetworkOrder() {
+		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
+		if err != nil {
+			return fmt.Errorf("getting network adapter %s from db: %w", adapterId, err)
+		}
+
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
+		}
+
+		networkAdapters = append(networkAdapters, &microvmmanager.NetworkAdapterInfo{
+			AdapterName: adapter.GetAdapterName(),
+			MacAddress:  adapter.GetMacAddress(),
+			BridgeName:  network.GetBridgeName(),
+		})
+
+		logger.Infof("Calling network manager to configure network %d", network.GetVni())
+		_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+			VlanId: uint32(network.GetVni()),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring network %d: %w", network.GetVni(), err)
+		}
+
+		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+			VlanId:  uint32(network.GetVni()),
+			Name:    adapter.GetAdapterName(),
+			MacAddr: adapter.GetMacAddress(),
+		})
+		if err != nil {
+			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+		}
+	}
+
+	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating microvm manager grpc client: %w", err)
+	}
+
+	microVmManager := microvmmanager.NewMicroVmServiceClient(microVmManagerConn)
+
+	logger.Infof("Calling microvm manager to modify vm")
+	_, err = microVmManager.ModifyVm(ctx, &microvmmanager.ModifyVmRequest{
+		Id: microVm.GetId().String(),
+		Spec: &types.MachineSpec{
+			CpuCores:  microVm.GetCpuCount(),
+			RamBytes:  microVm.GetRamBytes(),
+			DiskBytes: microVm.GetDiskBytes(),
+		},
+		ReadonlyDisk: microVm.GetReadonlyDisk(),
+		Networks:     networkAdapters,
 	})
 	if err != nil {
 		return fmt.Errorf("calling microvm manager: %w", err)
 	}
-	*/
+
 	return nil
 }
 
