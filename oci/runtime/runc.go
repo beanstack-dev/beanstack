@@ -97,11 +97,13 @@ func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
 }
 
 func (c *RuncRuntime) Delete(id string, force bool) error {
-	cmd := exec.Command(c.executablePath, "delete", id)
-
+	args := []string{"delete"}
 	if force {
-		cmd.Args = append(cmd.Args, "--force")
+		args = append(args, "--force")
 	}
+	args = append(args, id)
+
+	cmd := exec.Command(c.executablePath, args...)
 
 	err := cmd.Run()
 	if err != nil {
