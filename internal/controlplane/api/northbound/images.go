@@ -230,6 +230,12 @@ func mapImageTypeToProto(imageType repositories.ImageType) northbound.ImageType 
 	switch imageType {
 	case repositories.ImageTypeVmImage:
 		return northbound.ImageType_VmImage
+	case repositories.ImageTypeMicroVmRootFs:
+		return northbound.ImageType_MicroVmRootFs
+	case repositories.ImageTypeMicroVmKernel:
+		return northbound.ImageType_MicroVmKernel
+	case repositories.ImageTypeContainerImage:
+		return northbound.ImageType_ContainerImage
 	default:
 		panic(fmt.Sprintf("unknown image type %q", imageType))
 	}
