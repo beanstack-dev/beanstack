@@ -371,27 +371,22 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 
 	case repositories.InstanceKindMicroVM:
-		// TODO: switch to create/modify mechanism instead of reconcile
-		/*microVmClient := agent.NewMicroVmServiceClient(conn)
+		microVmClient := agent.NewMicroVmServiceClient(conn)
 		microVmDetails := instance.GetDetails().(*repositories.MicoVmDetails)
 
-		var desiredState agent.MicroVmState
-		switch instance.GetDesiredState() {
-		case repositories.InstanceStateStopped:
-			desiredState = agent.MicroVmState_MicroVmStopped
-		case repositories.InstanceStateRunning:
-			desiredState = agent.MicroVmState_MicroVmRunning
-		default:
-			return fmt.Errorf("unsupported instance state: %v", instance.GetDesiredState())
+		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithId(*instance.GetImageId()))
+		if err != nil {
+			return fmt.Errorf("rootfs image not found: %w", err)
 		}
 
-		createMicroVmRequest := &agent.ReconcileMicroVmRequest{
-			State:     desiredState,
+		kernelImage, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithId(microVmDetails.KernelImageId))
+		if err != nil {
+			return fmt.Errorf("kernel image not found: %w", err)
+		}
+
+		_, err = microVmClient.CreateMicroVm(ctx, &agent.CreateMicroVmRequest{
 			MicroVmId: instance.GetId().String(),
-			ImageInfo: &types.ImageInfo{
-				Url:    instance.GetImageUrl(),
-				Digest: instance.GetImageHash(),
-			},
+			Image:     image.GetSha256(),
 			MachineSpec: &types.MachineSpec{
 				CpuCores:  instance.GetCpuCount(),
 				RamBytes:  instance.GetRamBytes(),
@@ -399,13 +394,20 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			},
 			ReadonlyDisk: instance.GetReadonlyDisk(),
 			Networks:     networkInfos,
-			Kernel:       microVmDetails.Kernel,
+			Kernel:       kernelImage.GetSha256(),
+		})
+		if err != nil {
+			return fmt.Errorf("calling agent to create microvm: %w", err)
 		}
 
-		_, err = microVmClient.ReconcileMicroVm(ctx, createMicroVmRequest)
-		if err != nil {
-			return fmt.Errorf("calling agent to reconcile micro vm: %w", err)
-		}*/
+		if instance.GetDesiredState() == repositories.InstanceStateRunning {
+			_, err = microVmClient.StartMicroVm(ctx, &agent.StartMicroVmRequest{
+				MicroVmId: instance.GetId().String(),
+			})
+			if err != nil {
+				return fmt.Errorf("calling agent to start microvm: %w", err)
+			}
+		}
 
 	case repositories.InstanceKindContainer:
 		// TODO: switch to create/modify mechanism instead of reconcile

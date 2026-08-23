@@ -221,8 +221,13 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		)
 
 	case *northbound.CreateInstanceRequest_MicroVmDetails:
+		kernelImageId, err := identifierCache.ImageId(ctx, d.MicroVmDetails.Kernel)
+		if err != nil {
+			return uuid.UUID{}, fmt.Errorf("looking up kernel image id: %w", err)
+		}
+
 		details = repositories.NewMicoVmDetails(
-			d.MicroVmDetails.Kernel,
+			kernelImageId,
 		)
 
 	case *northbound.CreateInstanceRequest_ContainerDetails:
@@ -672,7 +677,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	case *repositories.MicoVmDetails:
 		response.Details = &northbound.InspectInstanceResponse_MicroVmDetails{
 			MicroVmDetails: &northbound.MicroVmDetails{
-				Kernel: d.Kernel,
+				Kernel: d.KernelImageId.String(),
 			},
 		}
 

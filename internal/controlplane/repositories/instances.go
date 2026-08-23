@@ -58,12 +58,12 @@ func (d *VmDetails) IsDirty() bool {
 }
 
 type MicoVmDetails struct {
-	Kernel string `json:"kernel"`
+	KernelImageId uuid.UUID `json:"kernelImageId"`
 }
 
-func NewMicoVmDetails(kernel string) *MicoVmDetails {
+func NewMicoVmDetails(kernelImageId uuid.UUID) *MicoVmDetails {
 	return &MicoVmDetails{
-		Kernel: kernel,
+		KernelImageId: kernelImageId,
 	}
 }
 
