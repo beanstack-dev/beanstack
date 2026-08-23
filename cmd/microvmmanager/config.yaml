@@ -1,6 +1,6 @@
 instanceStorageDirectory: /var/lib/beanstack/microvms
 instanceRuntimeDirectory: /run/beanstack/microvms
-cloudHypervisorPath: cloud-hypervisor
+cloudHypervisorPath: /usr/local/bin/cloud-hypervisor
 socketPath: unix:///run/beanstack/microvmmanager/microvmmanager.sock
 terminalServerAgentApi: unix:///run/beanstack/agent/agent-terminal.sock
 terminalServerExecutablePath: /usr/local/bin/beanstack-terminalserver
