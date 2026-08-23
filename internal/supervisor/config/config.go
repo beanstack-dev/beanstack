@@ -22,13 +22,14 @@ type Config struct {
 
 	NodeConfigPath string
 
-	AgentHealth            string
-	ContainerManagerHealth string
-	MicroVmManagerHealth   string
-	QemuManagerHealth      string
-	ImageManagerHealth     string
-	NetworkManagerHealth   string
-	MetadataServiceHealth  string
+	AgentHealth                  string
+	ContainerManagerHealth       string
+	MicroVmManagerHealth         string
+	CloudHypervisorManagerHealth string
+	QemuManagerHealth            string
+	ImageManagerHealth           string
+	NetworkManagerHealth         string
+	MetadataServiceHealth        string
 }
 
 var C Config
@@ -84,6 +85,10 @@ func setDefaults() error {
 
 	if C.MicroVmManagerHealth == "" {
 		return fmt.Errorf("MicroVmManagerHealth must be set")
+	}
+
+	if C.CloudHypervisorManagerHealth == "" {
+		return fmt.Errorf("CloudHypervisorManagerHealth must be set")
 	}
 
 	if C.QemuManagerHealth == "" {

@@ -42,6 +42,7 @@ install-dev: install
     sudo cp ./cmd/agent/config.yaml /etc/beanstack/agent.yaml
     sudo cp ./cmd/containermanager/config.yaml /etc/beanstack/containermanager.yaml
     sudo cp ./cmd/firecrackermanager/config.yaml /etc/beanstack/firecrackermanager.yaml
+    sudo cp ./cmd/microvmmanager/config.yaml /etc/beanstack/microvmmanager.yaml
     sudo cp ./cmd/qemumanager/config.yaml /etc/beanstack/qemumanager.yaml
     sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
     sudo cp ./cmd/metadata/config.yaml /etc/beanstack/metadata.yaml

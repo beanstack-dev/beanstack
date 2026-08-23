@@ -1,0 +1,12 @@
+[Unit]
+Description=The microvm manager service of the beanstack virtualization platform (cloud-hypervisor)
+PartOf=beanstack.target
+After=beanstack-agent.service beanstack-networkmanager.service
+ConditionPathExists=/etc/beanstack/node.yaml
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-microvmmanager --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/microvmmanager
+StateDirectory=beanstack
