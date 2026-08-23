@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"beanstack/internal/utils/files"
+	"beanstack/internal/utils/pointer"
 
 	chclient "github.com/the127/go-cloud-hypervisor-client"
 
@@ -228,8 +229,9 @@ func (d *driver) Start(opts StartOptions) error {
 			Cmdline: &opts.Cmdline,
 		},
 		Disks: &[]chclient.DiskConfig{{
-			Path:     &rootDiskPath,
-			Readonly: &opts.ReadonlyDisk,
+			Path:      &rootDiskPath,
+			Readonly:  &opts.ReadonlyDisk,
+			ImageType: pointer.To(chclient.ImageType("Raw")),
 		}},
 		Net: &nets,
 	}
