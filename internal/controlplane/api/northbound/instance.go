@@ -66,24 +66,47 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewVmServiceClient(conn)
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		agentClient := agent.NewVmServiceClient(conn)
 
-	if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
-		// TODO: handle other types of instances
-		_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+		if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+			_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+				VmId: instanceId.String(),
+			})
+			if err != nil {
+				return nil, fmt.Errorf("calling agent to stop vm: %w", err)
+			}
+		}
+
+		_, err = agentClient.DeleteVm(ctx, &agent.DeleteVmRequest{
 			VmId: instanceId.String(),
 		})
 		if err != nil {
-			return nil, fmt.Errorf("calling agent to stop vm: %w", err)
+			return nil, fmt.Errorf("calling agent to delete vm: %w", err)
 		}
-	}
 
-	// TODO: handle other types of instances
-	_, err = agentClient.DeleteVm(ctx, &agent.DeleteVmRequest{
-		VmId: instanceId.String(),
-	})
-	if err != nil {
-		return nil, fmt.Errorf("calling agent to delete vm: %w", err)
+	case repositories.InstanceKindMicroVM:
+		agentClient := agent.NewMicroVmServiceClient(conn)
+
+		if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+			_, err = agentClient.StopMicroVm(ctx, &agent.StopMicroVmRequest{
+				MicroVmId: instanceId.String(),
+			})
+			if err != nil {
+				return nil, fmt.Errorf("calling agent to stop microvm: %w", err)
+			}
+		}
+
+		_, err = agentClient.DeleteMicroVm(ctx, &agent.DeleteMicroVmRequest{
+			MicroVmId: instanceId.String(),
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling agent to delete microvm: %w", err)
+		}
+
+	default:
+		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
 	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId))
@@ -470,14 +493,24 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewVmServiceClient(conn)
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		agentClient := agent.NewVmServiceClient(conn)
+		_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+			VmId: instanceId.String(),
+		})
 
-	// TODO: handle other types of instances
-	_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
-		VmId: instanceId.String(),
-	})
+	case repositories.InstanceKindMicroVM:
+		agentClient := agent.NewMicroVmServiceClient(conn)
+		_, err = agentClient.StopMicroVm(ctx, &agent.StopMicroVmRequest{
+			MicroVmId: instanceId.String(),
+		})
+
+	default:
+		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
+	}
 	if err != nil {
-		return nil, fmt.Errorf("calling agent to stop vm: %w", err)
+		return nil, fmt.Errorf("calling agent to stop instance: %w", err)
 	}
 
 	return &northbound.StopInstanceResponse{}, nil
@@ -525,14 +558,24 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewVmServiceClient(conn)
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		agentClient := agent.NewVmServiceClient(conn)
+		_, err = agentClient.StartVm(ctx, &agent.StartVmRequest{
+			VmId: instanceId.String(),
+		})
 
-	// TODO: handle other types of instances
-	_, err = agentClient.StartVm(ctx, &agent.StartVmRequest{
-		VmId: instanceId.String(),
-	})
+	case repositories.InstanceKindMicroVM:
+		agentClient := agent.NewMicroVmServiceClient(conn)
+		_, err = agentClient.StartMicroVm(ctx, &agent.StartMicroVmRequest{
+			MicroVmId: instanceId.String(),
+		})
+
+	default:
+		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
+	}
 	if err != nil {
-		return nil, fmt.Errorf("calling agent to start vm: %w", err)
+		return nil, fmt.Errorf("calling agent to start instance: %w", err)
 	}
 
 	return &northbound.StartInstanceResponse{}, nil
@@ -574,14 +617,24 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	agentClient := agent.NewVmServiceClient(conn)
+	switch instance.GetKind() {
+	case repositories.InstanceKindVm:
+		agentClient := agent.NewVmServiceClient(conn)
+		_, err = agentClient.RestartVm(ctx, &agent.RestartVmRequest{
+			VmId: instanceId.String(),
+		})
 
-	// TODO: handle other types of instances
-	_, err = agentClient.RestartVm(ctx, &agent.RestartVmRequest{
-		VmId: instanceId.String(),
-	})
+	case repositories.InstanceKindMicroVM:
+		agentClient := agent.NewMicroVmServiceClient(conn)
+		_, err = agentClient.RestartMicroVm(ctx, &agent.RestartMicroVmRequest{
+			MicroVmId: instanceId.String(),
+		})
+
+	default:
+		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
+	}
 	if err != nil {
-		return nil, fmt.Errorf("calling agent to start vm: %w", err)
+		return nil, fmt.Errorf("calling agent to restart instance: %w", err)
 	}
 
 	return &northbound.RestartInstanceResponse{}, nil
