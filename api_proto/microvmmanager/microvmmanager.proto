@@ -1,0 +1,86 @@
+syntax = 'proto3';
+import "types/machinespec.proto";
+
+option go_package="beanstack/api/microvmmanager";
+package microvmmanager;
+
+service MicroVmService {
+  rpc CreateVm(CreateVmRequest) returns (CreateVmResponse);
+  rpc ModifyVm(ModifyVmRequest) returns (ModifyVmResponse);
+  rpc StartVm(StartVmRequest) returns (StartVmResponse);
+  rpc StopVm(StopVmRequest) returns (StopVmResponse);
+  rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
+  rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
+  rpc GetVms(GetVmsRequest) returns (GetVmsResponse);
+  rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
+}
+
+message CreateVmRequest {
+  string id = 1;
+  MachineSpec spec = 2;
+  bool readonly_disk = 3;
+  string kernel = 4;
+  string image = 5;
+  repeated NetworkAdapterInfo networks = 6;
+}
+
+message NetworkAdapterInfo {
+  string adapter_name = 1;
+  string mac_address = 2;
+  string bridge_name = 3;
+}
+
+message CreateVmResponse {}
+
+message ModifyVmRequest {
+  string id = 1;
+  MachineSpec spec = 2;
+  bool readonly_disk = 3;
+  repeated NetworkAdapterInfo networks = 4;
+}
+
+message ModifyVmResponse {}
+
+message StartVmRequest {
+  string id = 1;
+}
+
+message StartVmResponse {}
+
+message StopVmRequest {
+  string id = 1;
+}
+
+message StopVmResponse {}
+
+message RestartVmRequest {
+  string id = 1;
+}
+
+message RestartVmResponse {}
+
+message DeleteVmRequest {
+  string id = 1;
+}
+
+message DeleteVmResponse {}
+
+message GetVmsRequest {}
+
+message GetVmsResponse {
+  repeated GetVmInfo vms = 1;
+}
+
+message GetVmInfo {
+  string id = 1;
+  MachineSpec spec = 2;
+  bool readonly_disk = 3;
+  string kernel = 4;
+  repeated NetworkAdapterInfo networks = 5;
+}
+
+message StartTerminalServerRequest {
+  string vm_id = 1;
+}
+
+message StartTerminalServerResponse {}
