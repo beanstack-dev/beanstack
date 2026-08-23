@@ -17,7 +17,6 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     "./cmd/networkmanager"  \
     "./cmd/qemumanager"  \
     "./cmd/containermanager"  \
-    "./cmd/firecrackermanager"  \
     "./cmd/microvmmanager"  \
     "./cmd/metadata"  \
     "./cmd/terminalserver"  \
@@ -35,7 +34,6 @@ COPY --from=builder /src/agent /beanstack-agent
 COPY --from=builder /src/supervisor /beanstack-supervisor
 COPY --from=builder /src/qemumanager /beanstack-qemumanager
 COPY --from=builder /src/containermanager /beanstack-containermanager
-COPY --from=builder /src/firecrackermanager /beanstack-firecrackermanager
 COPY --from=builder /src/microvmmanager /beanstack-microvmmanager
 COPY --from=builder /src/networkmanager /beanstack-networkmanager
 COPY --from=builder /src/metadata /beanstack-metadata

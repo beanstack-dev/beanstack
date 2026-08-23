@@ -4,7 +4,6 @@ PartOf=beanstack.target
 After=beanstack-cert.service
 Wants=beanstack-agent.service
 Wants=beanstack-containermanager.service
-Wants=beanstack-firecrackermanager.service
 Wants=beanstack-metadata.service
 Wants=beanstack-metadata-net.service
 Wants=beanstack-microvmmanager.service

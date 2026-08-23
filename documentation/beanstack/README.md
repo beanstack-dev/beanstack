@@ -63,7 +63,7 @@ The beanstack qemu manager provides virtual machine capabilities to a beanstack 
 
 ## Micro-vm manager
 
-The beanstack micro-vm manager provides firecracker capabilities to a beanstack node.
+The beanstack micro-vm manager provides cloud-hypervisor capabilities to a beanstack node.
 
 
 ## Container manager

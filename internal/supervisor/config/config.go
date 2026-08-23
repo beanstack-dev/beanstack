@@ -24,7 +24,6 @@ type Config struct {
 
 	AgentHealth                  string
 	ContainerManagerHealth       string
-	MicroVmManagerHealth         string
 	CloudHypervisorManagerHealth string
 	QemuManagerHealth            string
 	ImageManagerHealth           string
@@ -81,10 +80,6 @@ func setDefaults() error {
 
 	if C.ContainerManagerHealth == "" {
 		return fmt.Errorf("ContainerManagerHealth must be set")
-	}
-
-	if C.MicroVmManagerHealth == "" {
-		return fmt.Errorf("MicroVmManagerHealth must be set")
 	}
 
 	if C.CloudHypervisorManagerHealth == "" {

@@ -69,10 +69,6 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			Endpoint:    config.C.ContainerManagerHealth,
 		},
 		{
-			ServiceName: "MicroVmManager",
-			Endpoint:    config.C.MicroVmManagerHealth,
-		},
-		{
 			ServiceName: "CloudHypervisorManager",
 			Endpoint:    config.C.CloudHypervisorManagerHealth,
 		},
