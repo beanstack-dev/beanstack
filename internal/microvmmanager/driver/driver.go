@@ -1,0 +1,409 @@
+package driver
+
+import (
+	"context"
+	"fmt"
+	"io"
+	"net"
+	"os"
+	"os/exec"
+	"path"
+	"sort"
+	"sync"
+	"time"
+
+	"beanstack/internal/utils/files"
+
+	chclient "github.com/the127/go-cloud-hypervisor-client"
+
+	"github.com/google/uuid"
+	"github.com/gwenya/qemu-driver/execution"
+)
+
+type Driver interface {
+	Create(opts CreateOptions) error
+	Start(opts StartOptions) error
+	Stop() error
+	Reboot() error
+	GetStatus() Status
+
+	io.Closer
+}
+
+type StorageFilename string
+type RuntimeFilename string
+
+const (
+	rootDiskFileName    StorageFilename = "rootfs.raw"
+	createdFlagFileName StorageFilename = "created"
+	apiSocketFileName   RuntimeFilename = "api.sock"
+	unitNameFileName    RuntimeFilename = "unit-name"
+)
+
+type driver struct {
+	logger              Logger
+	cloudHypervisorPath string
+	systemId            uuid.UUID
+	storageDirectory    string
+	runtimeDirectory    string
+
+	executionStrategy execution.Strategy
+
+	mu sync.Mutex
+}
+
+func New(opts ...Option) (Driver, error) {
+	d := &driver{}
+
+	sort.Slice(opts, func(i, j int) bool {
+		return opts[i].priority() < opts[j].priority()
+	})
+
+	for _, opt := range opts {
+		if err := opt.apply(d); err != nil {
+			return nil, err
+		}
+	}
+
+	if _, err := d.executionStrategy.FindRunning(); err != nil {
+		return nil, err
+	}
+
+	return d, nil
+}
+
+func (d *driver) Close() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.executionStrategy.Close()
+}
+
+func (d *driver) storagePath(name StorageFilename) string {
+	return path.Join(d.storageDirectory, string(name))
+}
+
+func (d *driver) runtimePath(name RuntimeFilename) string {
+	return path.Join(d.runtimeDirectory, string(name))
+}
+
+func (d *driver) newClient() (*chclient.ClientWithResponses, error) {
+	return newChClient(d.runtimePath(apiSocketFileName))
+}
+
+func (d *driver) Create(opts CreateOptions) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	isRunning, err := d.executionStrategy.IsRunning()
+	if err != nil {
+		return fmt.Errorf("checking if cloud-hypervisor is running: %w", err)
+	}
+	if isRunning {
+		return fmt.Errorf("cloud-hypervisor process is running")
+	}
+
+	if err := d.createRootDisk(opts.ImageSourcePath, opts.ImageSourceFormat); err != nil {
+		return fmt.Errorf("creating root disk: %w", err)
+	}
+
+	if err := os.WriteFile(d.storagePath(createdFlagFileName), nil, 0o644); err != nil {
+		return fmt.Errorf("creating flag file: %w", err)
+	}
+
+	return nil
+}
+
+func (d *driver) createRootDisk(sourcePath string, sourceFormat string) error {
+	rootDiskPath := d.storagePath(rootDiskFileName)
+
+	if err := os.RemoveAll(rootDiskPath); err != nil {
+		return fmt.Errorf("deleting existing root disk: %w", err)
+	}
+
+	args := []string{"convert"}
+	if sourceFormat != "" {
+		args = append(args, "-f", sourceFormat)
+	}
+	args = append(args, "-O", "raw", sourcePath, rootDiskPath)
+
+	if err := runCmd("qemu-img", args...); err != nil {
+		return fmt.Errorf("converting image: %w", err)
+	}
+
+	return nil
+}
+
+func (d *driver) resizeRootDisk(size uint64) error {
+	rootDiskPath := d.storagePath(rootDiskFileName)
+
+	stat, err := os.Stat(rootDiskPath)
+	if err != nil {
+		return fmt.Errorf("stat %q: %w", rootDiskPath, err)
+	}
+
+	if uint64(stat.Size()) == size {
+		return nil
+	}
+
+	if err := runCmd("truncate", "-s", fmt.Sprintf("%d", size), rootDiskPath); err != nil {
+		return fmt.Errorf("truncating root disk: %w", err)
+	}
+
+	if err := runCmd("resize2fs", rootDiskPath); err != nil {
+		return fmt.Errorf("resizing root filesystem: %w", err)
+	}
+
+	return nil
+}
+
+func (d *driver) Start(opts StartOptions) error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	status := d.getStatus()
+	if status == Running || status == Paused {
+		return fmt.Errorf("vm is already running")
+	}
+
+	if opts.DiskSize != 0 {
+		if err := d.resizeRootDisk(opts.DiskSize); err != nil {
+			return fmt.Errorf("resizing root disk: %w", err)
+		}
+	}
+
+	if err := os.RemoveAll(d.runtimePath(apiSocketFileName)); err != nil {
+		return fmt.Errorf("removing old api socket: %w", err)
+	}
+
+	// cloud-hypervisor's --api-socket accepts fd=<fd> for a pre-bound listening socket, so we
+	// bind it ourselves before exec instead of racing the child to create the path.
+	apiSocketFile, err := d.makeUnixListener(d.runtimePath(apiSocketFileName))
+	if err != nil {
+		return fmt.Errorf("creating api socket: %w", err)
+	}
+
+	cmd := []string{d.cloudHypervisorPath, "--api-socket", "fd=3"}
+
+	_, err = d.executionStrategy.Start(cmd, []*os.File{apiSocketFile})
+	if closeErr := apiSocketFile.Close(); closeErr != nil {
+		d.logger.Logf("closing parent's copy of the api socket fd: %v", closeErr)
+	}
+	if err != nil {
+		return fmt.Errorf("starting cloud-hypervisor: %w", err)
+	}
+
+	client, err := d.newClient()
+	if err != nil {
+		_ = d.executionStrategy.Kill()
+		return fmt.Errorf("creating api client: %w", err)
+	}
+
+	cpuCount := opts.CpuCount
+	if cpuCount == 0 {
+		cpuCount = 1
+	}
+
+	nets := make([]chclient.NetConfig, 0, len(opts.NetworkAdapters))
+	for _, adapter := range opts.NetworkAdapters {
+		mac := adapter.macAddress.String()
+		nets = append(nets, chclient.NetConfig{
+			Tap: &adapter.name,
+			Mac: &mac,
+		})
+	}
+
+	rootDiskPath := d.storagePath(rootDiskFileName)
+
+	cfg := chclient.VmConfig{
+		Cpus: &chclient.CpusConfig{
+			BootVcpus: int(cpuCount),
+			MaxVcpus:  int(cpuCount),
+		},
+		Memory: &chclient.MemoryConfig{
+			Size: int64(opts.MemorySize),
+		},
+		Payload: chclient.PayloadConfig{
+			Kernel:  &opts.Kernel,
+			Cmdline: &opts.Cmdline,
+		},
+		Disks: &[]chclient.DiskConfig{{
+			Path:     &rootDiskPath,
+			Readonly: &opts.ReadonlyDisk,
+		}},
+		Net: &nets,
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	createResp, err := client.CreateVMWithResponse(ctx, cfg)
+	if err != nil {
+		_ = d.executionStrategy.Kill()
+		return fmt.Errorf("creating vm via api: %w", err)
+	}
+	if err := checkResponseStatus(createResp.StatusCode(), createResp.Body); err != nil {
+		_ = d.executionStrategy.Kill()
+		return err
+	}
+
+	bootResp, err := client.BootVMWithResponse(ctx)
+	if err != nil {
+		_ = d.executionStrategy.Kill()
+		return fmt.Errorf("booting vm via api: %w", err)
+	}
+	if err := checkResponseStatus(bootResp.StatusCode(), bootResp.Body); err != nil {
+		_ = d.executionStrategy.Kill()
+		return err
+	}
+
+	return nil
+}
+
+func (d *driver) makeUnixListener(socketPath string) (*os.File, error) {
+	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
+	if err != nil {
+		return nil, fmt.Errorf("creating listener: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer listener.Close()
+
+	listener.SetUnlinkOnClose(false)
+
+	if err := os.Chmod(socketPath, 0o777); err != nil {
+		return nil, fmt.Errorf("changing permissions on socket path: %w", err)
+	}
+
+	socketFile, err := listener.File()
+	if err != nil {
+		return nil, fmt.Errorf("getting fd from listener: %w", err)
+	}
+
+	return socketFile, nil
+}
+
+func (d *driver) Stop() error {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	status := d.getStatus()
+	if status == Stopped || status == Uninitialized {
+		return nil
+	}
+	if status != Running && status != Paused {
+		return fmt.Errorf("cannot stop vm in state %s", status)
+	}
+
+	client, err := d.newClient()
+	if err != nil {
+		return fmt.Errorf("creating api client: %w", err)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	defer cancel()
+
+	powerButtonResp, err := client.PowerButtonVMWithResponse(ctx)
+	if err == nil {
+		err = checkResponseStatus(powerButtonResp.StatusCode(), powerButtonResp.Body)
+	}
+
+	if err != nil {
+		d.logger.Logf("graceful shutdown request failed, killing instead: %v", err)
+	} else {
+		d.waitForShutdown(15 * time.Second)
+	}
+
+	// A fresh cloud-hypervisor process is always spawned on the next Start(), so we always
+	// kill the process here rather than keeping it (and its VM config) alive across cycles.
+	if err := d.executionStrategy.Kill(); err != nil {
+		return fmt.Errorf("stopping cloud-hypervisor process: %w", err)
+	}
+
+	return nil
+}
+
+func (d *driver) waitForShutdown(timeout time.Duration) {
+	client, err := d.newClient()
+	if err != nil {
+		return
+	}
+
+	deadline := time.Now().Add(timeout)
+	for time.Now().Before(deadline) {
+		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
+		resp, err := client.GetVmInfoWithResponse(ctx)
+		cancel()
+
+		if err == nil && resp.JSON200 != nil && mapVmState(string(resp.JSON200.State)) == Stopped {
+			return
+		}
+
+		time.Sleep(250 * time.Millisecond)
+	}
+}
+
+func (d *driver) Reboot() error {
+	// unused: manager.RestartVm does Stop()+Start() itself, same as qemumanager's RestartVm
+	// does rather than calling qemu-driver's (also unimplemented) Driver.Reboot().
+	panic("implement me")
+}
+
+func (d *driver) getStatus() Status {
+	isRunning, err := d.executionStrategy.IsRunning()
+	if err != nil {
+		d.logger.Logf("checking if cloud-hypervisor is running failed: %v", err)
+		return Unknown
+	}
+
+	if !isRunning {
+		isCreated, err := files.Exists(d.storagePath(createdFlagFileName))
+		if err != nil {
+			d.logger.Logf("checking creation flag existence failed: %v", err)
+			return Unknown
+		}
+
+		if !isCreated {
+			return Uninitialized
+		}
+
+		return Stopped
+	}
+
+	client, err := d.newClient()
+	if err != nil {
+		d.logger.Logf("creating api client failed: %v", err)
+		return Unknown
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	resp, err := client.GetVmInfoWithResponse(ctx)
+	if err != nil {
+		d.logger.Logf("querying vm info failed: %v", err)
+		return Unknown
+	}
+	if err := checkResponseStatus(resp.StatusCode(), resp.Body); err != nil {
+		d.logger.Logf("querying vm info failed: %v", err)
+		return Unknown
+	}
+	if resp.JSON200 == nil {
+		return Unknown
+	}
+
+	return mapVmState(string(resp.JSON200.State))
+}
+
+func (d *driver) GetStatus() Status {
+	d.mu.Lock()
+	defer d.mu.Unlock()
+
+	return d.getStatus()
+}
+
+func runCmd(name string, args ...string) error {
+	cmd := exec.Command(name, args...)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+	return cmd.Run()
+}

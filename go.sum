@@ -316,6 +316,8 @@ github.com/stretchr/testify v1.6.1/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/
 github.com/stretchr/testify v1.7.0/go.mod h1:6Fq8oRcR53rry900zMqJjRRixrwX3KX962/h/Wwjteg=
 github.com/stretchr/testify v1.11.1 h1:7s2iGBzp5EwR7/aIZr8ao5+dra3wiQyKjjFuvgVKu7U=
 github.com/stretchr/testify v1.11.1/go.mod h1:wZwfW3scLgRK+23gO65QZefKpKQRnfz6sD981Nm4B6U=
+github.com/the127/go-cloud-hypervisor-client v0.53.1 h1:RVN77sltaptjo0lqe2Fp7ba4vo1JAj2XbAcVubfszq4=
+github.com/the127/go-cloud-hypervisor-client v0.53.1/go.mod h1:w9pmXuzdwLyMya20EkKPJ6kI44ndwMWmlXi+ekx2mRM=
 github.com/the127/rqlite-go-http v0.0.0-20251202004948-3df50cd85682 h1:oEN9fhewFGHRSnXYWvg0APHRwLbgjkVNgN1lHzcWQ+8=
 github.com/the127/rqlite-go-http v0.0.0-20251202004948-3df50cd85682/go.mod h1:nNeOouJt70PAJuWVtrtWNSa4Xe7Y7PxVcyFFommFAsQ=
 github.com/tidwall/pretty v1.0.0/go.mod h1:XNkn88O1ChpSDQmQeStsy+sBenx6DDtFZJxhVysOjyk=
