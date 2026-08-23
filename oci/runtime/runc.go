@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
+	"io"
 	"os/exec"
 	"syscall"
 
@@ -62,9 +63,16 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 
 	cmd.Args = args
 
+	var stderr bytes.Buffer
+	if cmd.Stderr != nil {
+		cmd.Stderr = io.MultiWriter(cmd.Stderr, &stderr)
+	} else {
+		cmd.Stderr = &stderr
+	}
+
 	err := cmd.Run()
 	if err != nil {
-		return fmt.Errorf("creating container %s: %s: %w", id, "stderr.String()", err)
+		return fmt.Errorf("creating container %s: %s: %w", id, stderr.String(), err)
 	}
 
 	return nil
@@ -75,12 +83,14 @@ func (c *RuncRuntime) Start(id string) error {
 
 	cmd.Stdin = nil
 	cmd.Stdout = nil
-	cmd.Stderr = nil
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
 
 	err := cmd.Run()
 
 	if err != nil {
-		return fmt.Errorf("starting container %s: %w", id, err)
+		return fmt.Errorf("starting container %s: %s: %w", id, stderr.String(), err)
 	}
 
 	return nil
@@ -88,9 +98,13 @@ func (c *RuncRuntime) Start(id string) error {
 
 func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
 	cmd := exec.Command(c.executablePath, "kill", id, fmt.Sprintf("%d", signal))
+
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
 	err := cmd.Run()
 	if err != nil {
-		return fmt.Errorf("killing container %s, %w", id, err)
+		return fmt.Errorf("killing container %s: %s: %w", id, stderr.String(), err)
 	}
 
 	return nil
@@ -105,9 +119,12 @@ func (c *RuncRuntime) Delete(id string, force bool) error {
 
 	cmd := exec.Command(c.executablePath, args...)
 
+	var stderr bytes.Buffer
+	cmd.Stderr = &stderr
+
 	err := cmd.Run()
 	if err != nil {
-		return fmt.Errorf("deleting container %s: %w", id, err)
+		return fmt.Errorf("deleting container %s: %s: %w", id, stderr.String(), err)
 	}
 
 	return nil
