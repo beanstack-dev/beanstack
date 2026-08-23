@@ -2,10 +2,18 @@ package manager
 
 import (
 	"beanstack/internal/microvmmanager/config"
+	"beanstack/internal/microvmmanager/driver"
+	"beanstack/internal/shared/logging"
 	"context"
+	"fmt"
 	"net"
+	"os"
+	"path"
+	"sync"
+	"time"
 
 	"github.com/google/uuid"
+	"github.com/gwenya/qemu-driver/systemd"
 )
 
 type Manager interface {
@@ -43,7 +51,21 @@ type NetworkOptions struct {
 	MacAddress  net.HardwareAddr
 }
 
+type vmConfig struct {
+	cpuCores     uint32
+	ramBytes     uint64
+	diskBytes    uint64
+	readonlyDisk bool
+	kernel       string
+	networks     []NetworkOptions
+}
+
+const defaultKernelCmdline = "console=hvc0 root=/dev/vda rw"
+
 type manager struct {
+	drivers      map[uuid.UUID]driver.Driver
+	vms          map[uuid.UUID]vmConfig
+	sdWaiter     systemd.Waiter
 	eventHandler EventHandler
 
 	terminalServerAgentApi       string
@@ -51,52 +73,270 @@ type manager struct {
 	instanceStorageDirectory     string
 	instanceRuntimeDirectory     string
 	cloudHypervisorPath          string
+
+	mu sync.RWMutex
 }
 
 var Instance Manager
 
 func Init(config config.Config, eventHandler EventHandler) {
+	waiter, err := systemd.NewWaiter("beanstack-microvm-")
+	if err != nil {
+		panic(fmt.Errorf("failed to create systemd waiter: %w", err))
+	}
+
 	Instance = &manager{
-		eventHandler:                 eventHandler,
 		terminalServerAgentApi:       config.TerminalServerAgentApi,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 		instanceStorageDirectory:     config.InstanceStorageDirectory,
 		instanceRuntimeDirectory:     config.InstanceRuntimeDirectory,
 		cloudHypervisorPath:          config.CloudHypervisorPath,
+		drivers:                      make(map[uuid.UUID]driver.Driver),
+		vms:                          make(map[uuid.UUID]vmConfig),
+		sdWaiter:                     waiter,
+		eventHandler:                 eventHandler,
 	}
 }
 
-func (m *manager) CreateVm(_ context.Context, _ CreateVmOptions) error {
-	//TODO implement me
-	panic("implement me")
+func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
+	d, err := m.getDriver(ctx, opts.Id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Uninitialized {
+		return fmt.Errorf("vm is already created")
+	}
+
+	if err := os.MkdirAll(m.getStorageDirectory(opts.Id), 0o777); err != nil {
+		return fmt.Errorf("creating instance storage directory: %w", err)
+	}
+
+	err = d.Create(driver.CreateOptions{
+		ImageSourcePath:   opts.Image,
+		ImageSourceFormat: "raw",
+	})
+	if err != nil {
+		return err
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	m.vms[opts.Id] = vmConfig{
+		cpuCores:     opts.CpuCores,
+		ramBytes:     opts.RamBytes,
+		diskBytes:    opts.DiskBytes,
+		readonlyDisk: opts.ReadonlyDisk,
+		kernel:       opts.Kernel,
+		networks:     opts.Networks,
+	}
+
+	return nil
 }
 
-func (m *manager) ModifyVm(_ context.Context, _ ModifyVmOptions) error {
-	//TODO implement me
-	panic("implement me")
+func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
+	if _, err := m.getDriver(ctx, opts.Id); err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	existing, ok := m.vms[opts.Id]
+	if !ok {
+		return fmt.Errorf("unknown VM %s", opts.Id)
+	}
+
+	m.vms[opts.Id] = vmConfig{
+		cpuCores:     opts.CpuCores,
+		ramBytes:     opts.RamBytes,
+		diskBytes:    opts.DiskBytes,
+		readonlyDisk: opts.ReadonlyDisk,
+		kernel:       existing.kernel,
+		networks:     opts.Networks,
+	}
+
+	return nil
 }
 
-func (m *manager) StartVm(_ context.Context, _ uuid.UUID) error {
-	//TODO implement me
-	panic("implement me")
+func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	cfg, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if err := os.MkdirAll(m.getRuntimeDirectory(id), 0o777); err != nil {
+		return fmt.Errorf("creating instance runtime directory: %w", err)
+	}
+
+	err = d.Start(driver.StartOptions{
+		CpuCount:        cfg.cpuCores,
+		MemorySize:      cfg.ramBytes,
+		DiskSize:        cfg.diskBytes,
+		ReadonlyDisk:    cfg.readonlyDisk,
+		Kernel:          cfg.kernel,
+		Cmdline:         defaultKernelCmdline,
+		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
+	})
+	if err != nil {
+		return fmt.Errorf("starting vm: %w", err)
+	}
+
+	m.eventHandler.HandleEvent(VmStartedEvent{
+		InstanceId: id,
+		Timestamp:  time.Now(),
+	})
+
+	return nil
 }
 
-func (m *manager) StopVm(_ context.Context, _ uuid.UUID) error {
-	//TODO implement me
-	panic("implement me")
+func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	_, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if err := d.Stop(); err != nil {
+		return fmt.Errorf("stopping vm: %w", err)
+	}
+
+	m.eventHandler.HandleEvent(VmStoppedEvent{
+		InstanceId: id,
+		Timestamp:  time.Now(),
+	})
+
+	return nil
 }
 
-func (m *manager) RestartVm(_ context.Context, _ uuid.UUID) error {
-	//TODO implement me
-	panic("implement me")
+func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
+	if err := m.StopVm(ctx, id); err != nil {
+		return fmt.Errorf("stopping vm: %w", err)
+	}
+
+	if err := m.StartVm(ctx, id); err != nil {
+		return fmt.Errorf("starting vm: %w", err)
+	}
+
+	m.eventHandler.HandleEvent(VmRestartedEvent{
+		InstanceId: id,
+		Timestamp:  time.Now(),
+	})
+
+	return nil
 }
 
-func (m *manager) DeleteVm(_ context.Context, _ uuid.UUID) error {
-	//TODO implement me
-	panic("implement me")
+func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	_, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
+	d, err := m.getDriver(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting driver: %w", err)
+	}
+
+	if d.GetStatus() != driver.Stopped {
+		return fmt.Errorf("VM is not stopped")
+	}
+
+	if err := os.RemoveAll(m.getStorageDirectory(id)); err != nil {
+		return fmt.Errorf("removing storage directory: %w", err)
+	}
+
+	if err := os.RemoveAll(m.getRuntimeDirectory(id)); err != nil {
+		return fmt.Errorf("removing runtime directory: %w", err)
+	}
+
+	if err := d.Close(); err != nil {
+		return fmt.Errorf("closing driver: %w", err)
+	}
+
+	m.mu.Lock()
+	delete(m.vms, id)
+	delete(m.drivers, id)
+	m.mu.Unlock()
+
+	return nil
+}
+
+func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {
+	m.mu.RLock()
+	d, ok := m.drivers[instanceId]
+	m.mu.RUnlock()
+	if ok {
+		return d, nil
+	}
+
+	m.mu.Lock()
+	defer m.mu.Unlock()
+
+	d, ok = m.drivers[instanceId]
+	if ok {
+		return d, nil
+	}
+
+	d, err := driver.New(
+		driver.WithSystemId(instanceId),
+		driver.WithStorageDirectory(m.getStorageDirectory(instanceId)),
+		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceId)),
+		driver.WithCloudHypervisorPath(m.cloudHypervisorPath),
+		driver.WithLogger(&logger{}),
+		driver.WithSystemdStrategy(driver.SystemdStrategyOptions{
+			UnitNamePrefix: "beanstack-microvm-",
+			SELinuxContext: "system_u:system_r:svirt_t:s0",
+		}, m.sdWaiter),
+	)
+	if err != nil {
+		return nil, fmt.Errorf("creating driver: %w", err)
+	}
+
+	m.drivers[instanceId] = d
+	return d, nil
+}
+
+func (m *manager) getStorageDirectory(instanceId uuid.UUID) string {
+	return path.Join(m.instanceStorageDirectory, instanceId.String())
+}
+
+func (m *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
+	return path.Join(m.instanceRuntimeDirectory, instanceId.String())
+}
+
+func toDriverNetworkAdapters(networks []NetworkOptions) []driver.NetworkAdapter {
+	adapters := make([]driver.NetworkAdapter, 0, len(networks))
+	for _, network := range networks {
+		adapters = append(adapters, driver.NewTapNetworkAdapter(network.AdapterName, network.MacAddress))
+	}
+	return adapters
 }
 
 func (m *manager) StartTerminalServer(_ uuid.UUID) error {
-	//TODO implement me
+	//TODO implement me: needs the driver to expose a console socket first (cloud-hypervisor's
+	// --serial socket=<path>), which it doesn't yet - see terminalserver.go for how
+	// qemumanager does this against qemu-driver's chardev-based console socket.
 	panic("implement me")
+}
+
+type logger struct{}
+
+func (l *logger) Logf(format string, v ...any) {
+	logging.Logger.Infof(format, v...)
 }
