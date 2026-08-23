@@ -229,7 +229,7 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 
 	case "application/vnd.oci.image.index.v1+json":
 		var index ociSpecs.Index
-		if err := json.NewDecoder(resp.Body).Decode(&index); err != nil {
+		if err := json.NewDecoder(bytes.NewBuffer(body)).Decode(&index); err != nil {
 			return nil, nil, fmt.Errorf("decoding index response: %w", err)
 		}
 
