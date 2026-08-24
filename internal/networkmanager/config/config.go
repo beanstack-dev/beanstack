@@ -13,6 +13,7 @@ import (
 type Config struct {
 	SocketPath                     string
 	ParentInterface                string
+	CreateParentInterface          bool
 	MetadataInterface              string
 	MetadataSourceAddressBase      net.IP
 	MetadataDestinationAddressBase net.IP

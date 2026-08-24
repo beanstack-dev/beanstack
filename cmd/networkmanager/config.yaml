@@ -1,5 +1,6 @@
 socketPath: unix:///run/beanstack/networkmanager/networkmanager.sock
-parentInterface: enp3s0f0
+parentInterface: bs0
+createParentInterface: true
 metadataInterface: bean-meta
 metadataSourceAddressBase: 'fd00:6672:6f67::'
 metadataDestinationAddressBase: 'fd00:6265:616e::'

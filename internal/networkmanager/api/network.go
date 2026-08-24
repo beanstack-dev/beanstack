@@ -134,6 +134,28 @@ func (n *NetworkServiceServer) configureNetwork(ctx context.Context, vlanId int,
 	return nil
 }
 
+func ensureParentInterface(name string) error {
+	_, err := netlink.LinkByName(name)
+	if err != nil {
+		if !errIsLinkNotFound(err) {
+			return fmt.Errorf("getting parent interface %q: %w", name, err)
+		}
+
+		linkAttrs := netlink.NewLinkAttrs()
+		linkAttrs.Name = name
+
+		dummy := &netlink.Dummy{LinkAttrs: linkAttrs}
+		err = netlink.LinkAdd(dummy)
+		if err != nil {
+			return fmt.Errorf("creating parent interface %q: %w", name, err)
+		}
+
+		return netlink.LinkSetUp(dummy)
+	}
+
+	return nil
+}
+
 func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
 	parent, err := netlink.LinkByName(n.opts.Parent)
 	if err != nil {

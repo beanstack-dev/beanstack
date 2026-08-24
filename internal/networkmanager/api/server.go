@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
 
 	"google.golang.org/grpc"
@@ -13,6 +14,13 @@ import (
 )
 
 func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) error {
+	if cfg.CreateParentInterface {
+		err := ensureParentInterface(cfg.ParentInterface)
+		if err != nil {
+			return fmt.Errorf("ensuring parent interface: %w", err)
+		}
+	}
+
 	grpcServer := grpc.NewServer(
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
