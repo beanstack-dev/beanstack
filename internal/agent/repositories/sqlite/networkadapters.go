@@ -172,8 +172,51 @@ func (r *NetworkAdapterRepository) Find(ctx context.Context, id uuid.UUID) (*rep
 	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithId(id))
 }
 
+func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositories.NetworkAdapterFilter) ([]*repositories.NetworkAdapter, error) {
+	s := r.selectQuery(filter)
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	rows, err := r.dbFacade.QueryContext(ctx, query, params...)
+	if err != nil {
+		return nil, fmt.Errorf("querying sqlite: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer rows.Close()
+
+	adapters := make([]*repositories.NetworkAdapter, 0)
+	for rows.Next() {
+		a := &networkAdapter{}
+		err := a.scan(rows)
+		if err != nil {
+			return nil, fmt.Errorf("scanning row: %w", err)
+		}
+		adapters = append(adapters, a.Map())
+	}
+
+	return adapters, nil
+}
+
 func (r *NetworkAdapterRepository) Insert(a *repositories.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, a))
+}
+
+func (r *NetworkAdapterRepository) Delete(a *repositories.NetworkAdapter) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, a))
+}
+
+func (r *NetworkAdapterRepository) ExecuteDelete(tx *sql.Tx, a *repositories.NetworkAdapter) error {
+	s := sqlbuilder.DeleteFrom("network_adapters")
+	s.Where(s.Equal("id", a.GetId().String()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	return nil
 }
 
 func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.NetworkAdapter) error {
