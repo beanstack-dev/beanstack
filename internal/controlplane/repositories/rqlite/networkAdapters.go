@@ -85,7 +85,6 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"instance_id",
 		"network_id",
 		"mac_address",
-		"network_vni",
 	).From("network_adapters")
 
 	if filter.HasId() {
