@@ -56,6 +56,7 @@ var CreateCommandOptions struct {
 	Fdb       string
 	VlanId    uint32
 	Nat       bool
+	Subnet    string
 }
 
 func CreateCommand() *cli.Command {
@@ -101,6 +102,12 @@ func CreateCommand() *cli.Command {
 				Destination: &CreateCommandOptions.Nat,
 				OnlyOnce:    true,
 			},
+			&cli.StringFlag{
+				Name:        "subnet",
+				Usage:       "CIDR subnet for this network's gateway (required when --nat is set), e.g. 10.66.0.0/24",
+				Destination: &CreateCommandOptions.Subnet,
+				OnlyOnce:    true,
+			},
 		},
 		Action:  createCmd,
 		Suggest: true,
@@ -140,10 +147,15 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		return err
 	}
 
+	if CreateCommandOptions.Nat && CreateCommandOptions.Subnet == "" {
+		return fmt.Errorf("--subnet is required when --nat is set")
+	}
+
 	req := &northbound.CreateNetworkRequest{
 		Id:         CreateCommandOptions.Id,
 		Name:       CreateCommandOptions.Name,
 		NatEnabled: CreateCommandOptions.Nat,
+		Subnet:     CreateCommandOptions.Subnet,
 	}
 	if vlan != nil {
 		req.Transport = vlan

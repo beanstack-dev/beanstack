@@ -1,0 +1,197 @@
+package api
+
+import (
+	"beanstack/internal/shared/logging"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"net/netip"
+	"os"
+
+	"github.com/google/nftables"
+	"github.com/google/nftables/expr"
+	"github.com/vishvananda/netlink"
+)
+
+const natTableName = "beanstack"
+
+func natChainName(vlanId int) string {
+	return fmt.Sprintf("bsnat%d", vlanId)
+}
+
+func gatewayAdapterName(vlanId int) string {
+	return fmt.Sprintf("bsgw%d", vlanId)
+}
+
+func gatewayMacAddress(vlanId int) net.HardwareAddr {
+	return net.HardwareAddr{0x02, 0xbe, 0xef, 0x00, byte(vlanId >> 8), byte(vlanId)}
+}
+
+func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vlanIndex int, subnet string) error {
+	logger := logging.FromContext(ctx)
+
+	prefix, err := netip.ParsePrefix(subnet)
+	if err != nil {
+		return fmt.Errorf("parsing subnet %q: %w", subnet, err)
+	}
+	prefix = prefix.Masked()
+
+	gatewayAddr := prefix.Addr().Next()
+
+	logger.Infof("configuring nat gateway adapter for vlan %d with address %s/%d", vlanId, gatewayAddr, prefix.Bits())
+
+	gateway, err := n.configureMacvtap(gatewayAdapterName(vlanId), gatewayMacAddress(vlanId), vlanIndex)
+	if err != nil {
+		return fmt.Errorf("configuring gateway adapter: %w", err)
+	}
+
+	err = netlink.LinkSetUp(gateway)
+	if err != nil {
+		return fmt.Errorf("bringing up gateway adapter: %w", err)
+	}
+
+	addr := &netlink.Addr{IPNet: &net.IPNet{
+		IP:   gatewayAddr.AsSlice(),
+		Mask: net.CIDRMask(prefix.Bits(), gatewayAddr.BitLen()),
+	}}
+	err = netlink.AddrAdd(gateway, addr)
+	if err != nil && !errors.Is(err, os.ErrExist) {
+		return fmt.Errorf("assigning gateway address: %w", err)
+	}
+
+	err = enableForwarding(prefix.Addr())
+	if err != nil {
+		return fmt.Errorf("enabling ip forwarding: %w", err)
+	}
+
+	err = n.ensureMasqueradeRule(vlanId, prefix)
+	if err != nil {
+		return fmt.Errorf("configuring masquerade rule: %w", err)
+	}
+
+	return nil
+}
+
+func enableForwarding(addr netip.Addr) error {
+	path := "/proc/sys/net/ipv4/ip_forward"
+	if addr.Is6() {
+		path = "/proc/sys/net/ipv6/conf/all/forwarding"
+	}
+
+	return os.WriteFile(path, []byte("1"), 0o644)
+}
+
+func natFamily(addr netip.Addr) nftables.TableFamily {
+	if addr.Is6() {
+		return nftables.TableFamilyIPv6
+	}
+
+	return nftables.TableFamilyIPv4
+}
+
+func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Prefix) error {
+	conn, err := nftables.New()
+	if err != nil {
+		return fmt.Errorf("connecting to nftables: %w", err)
+	}
+
+	table := &nftables.Table{Name: natTableName, Family: natFamily(subnet.Addr())}
+
+	chainName := natChainName(vlanId)
+	_, err = conn.ListChain(table, chainName)
+	if err == nil {
+		return nil
+	}
+
+	conn.AddTable(table)
+
+	acceptPolicy := nftables.ChainPolicyAccept
+	chain := conn.AddChain(&nftables.Chain{
+		Name:     chainName,
+		Table:    table,
+		Type:     nftables.ChainTypeNAT,
+		Hooknum:  nftables.ChainHookPostrouting,
+		Priority: nftables.ChainPriorityNATSource,
+		Policy:   &acceptPolicy,
+	})
+
+	addrLen := uint32(4)
+	offset := uint32(12)
+	if subnet.Addr().Is6() {
+		addrLen = 16
+		offset = 8
+	}
+
+	conn.AddRule(&nftables.Rule{
+		Table: table,
+		Chain: chain,
+		Exprs: []expr.Any{
+			&expr.Payload{
+				DestRegister: 1,
+				Base:         expr.PayloadBaseNetworkHeader,
+				Offset:       offset,
+				Len:          addrLen,
+			},
+			&expr.Bitwise{
+				SourceRegister: 1,
+				DestRegister:   1,
+				Len:            addrLen,
+				Mask:           net.CIDRMask(subnet.Bits(), int(addrLen)*8),
+				Xor:            make([]byte, addrLen),
+			},
+			&expr.Cmp{
+				Op:       expr.CmpOpEq,
+				Register: 1,
+				Data:     subnet.Addr().AsSlice(),
+			},
+			&expr.Masq{},
+		},
+	})
+
+	err = conn.Flush()
+	if err != nil {
+		return fmt.Errorf("flushing nftables changes: %w", err)
+	}
+
+	return nil
+}
+
+func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
+	for _, family := range []nftables.TableFamily{nftables.TableFamilyIPv4, nftables.TableFamilyIPv6} {
+		err := n.removeMasqueradeRule(vlanId, family)
+		if err != nil {
+			return fmt.Errorf("removing masquerade rule: %w", err)
+		}
+	}
+
+	err := n.removeLink(gatewayAdapterName(vlanId))
+	if err != nil {
+		return fmt.Errorf("removing gateway adapter: %w", err)
+	}
+
+	return nil
+}
+
+func (n *NetworkServiceServer) removeMasqueradeRule(vlanId int, family nftables.TableFamily) error {
+	conn, err := nftables.New()
+	if err != nil {
+		return fmt.Errorf("connecting to nftables: %w", err)
+	}
+
+	table := &nftables.Table{Name: natTableName, Family: family}
+
+	chain, err := conn.ListChain(table, natChainName(vlanId))
+	if err != nil {
+		return nil
+	}
+
+	conn.DelChain(chain)
+
+	err = conn.Flush()
+	if err != nil {
+		return fmt.Errorf("flushing nftables changes: %w", err)
+	}
+
+	return nil
+}

@@ -54,6 +54,9 @@ type Network struct {
 
 	kind    NetworkKind
 	details NetworkDetails
+
+	natEnabled bool
+	subnet     string
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -68,19 +71,23 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, details NetworkDetails) *Network {
+func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string) *Network {
 	return &Network{
-		Base:    NewBaseWithId(id),
-		kind:    kindOf(details),
-		details: details,
+		Base:       NewBaseWithId(id),
+		kind:       kindOf(details),
+		details:    details,
+		natEnabled: natEnabled,
+		subnet:     subnet,
 	}
 }
 
-func NewNetworkFromDB(details NetworkDetails, base Base) *Network {
+func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, base Base) *Network {
 	return &Network{
-		Base:    base,
-		kind:    kindOf(details),
-		details: details,
+		Base:       base,
+		kind:       kindOf(details),
+		details:    details,
+		natEnabled: natEnabled,
+		subnet:     subnet,
 	}
 }
 
@@ -90,6 +97,14 @@ func (n *Network) GetKind() NetworkKind {
 
 func (n *Network) GetDetails() NetworkDetails {
 	return n.details
+}
+
+func (n *Network) GetNatEnabled() bool {
+	return n.natEnabled
+}
+
+func (n *Network) GetSubnet() string {
+	return n.subnet
 }
 
 type NetworkFilter struct {

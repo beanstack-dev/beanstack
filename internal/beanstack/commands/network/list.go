@@ -27,9 +27,9 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT"})
+	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet"})
 	for _, network := range l.Networks {
-		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled})
+		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet})
 	}
 
 	tw.Render()
@@ -57,6 +57,7 @@ type ListCommandOutputItem struct {
 	Name       string `json:"name" yaml:"name"`
 	Transport  string `json:"transport" yaml:"transport"`
 	NatEnabled bool   `json:"nat_enabled" yaml:"nat_enabled"`
+	Subnet     string `json:"subnet" yaml:"subnet"`
 }
 
 func formatTransport(resp *northbound.ListNetworksResponse) string {
@@ -122,6 +123,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			Name:       resp.Name,
 			Transport:  formatTransport(resp),
 			NatEnabled: resp.GetNatEnabled(),
+			Subnet:     resp.GetSubnet(),
 		})
 	}
 

@@ -5,7 +5,10 @@ create table networks (
     version int not null,
 
     kind text not null,
-    details text not null
+    details text not null,
+
+    nat_enabled boolean not null,
+    subnet text not null
 );
 
 

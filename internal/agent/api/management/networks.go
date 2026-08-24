@@ -31,7 +31,7 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 		return nil, err
 	}
 
-	network = repositories.NewNetwork(networkId, details)
+	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet())
 	dbContext.Networks().Insert(network)
 
 	return network, nil

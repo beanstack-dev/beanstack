@@ -10,6 +10,8 @@ message VmNetworkInfo {
     VlanNetworkDetails vlan = 3;
     VxlanNetworkDetails vxlan = 4;
   }
+  bool nat_enabled = 5;
+  string subnet = 6;
 }
 
 message VlanNetworkDetails {

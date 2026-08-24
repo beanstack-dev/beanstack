@@ -21,6 +21,8 @@ const (
 type ConfigureNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VlanId        uint32                 `protobuf:"varint,1,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	NatEnabled    bool                   `protobuf:"varint,2,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet        string                 `protobuf:"bytes,3,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -60,6 +62,20 @@ func (x *ConfigureNetworkRequest) GetVlanId() uint32 {
 		return x.VlanId
 	}
 	return 0
+}
+
+func (x *ConfigureNetworkRequest) GetNatEnabled() bool {
+	if x != nil {
+		return x.NatEnabled
+	}
+	return false
+}
+
+func (x *ConfigureNetworkRequest) GetSubnet() string {
+	if x != nil {
+		return x.Subnet
+	}
+	return ""
 }
 
 type ConfigureNetworkResponse struct {
@@ -358,9 +374,12 @@ var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"2\n" +
+	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"k\n" +
 	"\x17ConfigureNetworkRequest\x12\x17\n" +
-	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x1a\n" +
+	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\x12\x1f\n" +
+	"\vnat_enabled\x18\x02 \x01(\bR\n" +
+	"natEnabled\x12\x16\n" +
+	"\x06subnet\x18\x03 \x01(\tR\x06subnet\"\x1a\n" +
 	"\x18ConfigureNetworkResponse\"/\n" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +

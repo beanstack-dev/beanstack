@@ -20,6 +20,9 @@ type network struct {
 
 	kind    string
 	details string
+
+	natEnabled bool
+	subnet     string
 }
 
 func (n *network) scan(row scan.Row) error {
@@ -28,6 +31,8 @@ func (n *network) scan(row scan.Row) error {
 		&n.version,
 		&n.kind,
 		&n.details,
+		&n.natEnabled,
+		&n.subnet,
 	)
 
 	if err != nil {
@@ -47,6 +52,8 @@ func mapNetwork(n *repositories.Network) *network {
 		sqliteBase: mapBase(n.Base),
 		kind:       string(n.GetKind()),
 		details:    string(detailsJson),
+		natEnabled: n.GetNatEnabled(),
+		subnet:     n.GetSubnet(),
 	}
 }
 
@@ -75,6 +82,8 @@ func (n *network) Map() *repositories.Network {
 
 	return repositories.NewNetworkFromDB(
 		details,
+		n.natEnabled,
+		n.subnet,
 		n.MapBase(),
 	)
 }
@@ -99,6 +108,8 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"version",
 		"kind",
 		"details",
+		"nat_enabled",
+		"subnet",
 	).From("networks")
 
 	if filter.HasId() {
@@ -164,12 +175,16 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 		"version",
 		"kind",
 		"details",
+		"nat_enabled",
+		"subnet",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.kind,
 		mapped.details,
+		mapped.natEnabled,
+		mapped.subnet,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

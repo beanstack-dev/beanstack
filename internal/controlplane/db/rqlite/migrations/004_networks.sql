@@ -11,6 +11,7 @@ create table networks
     details              text    not null,
 
     nat_enabled          boolean not null,
+    subnet               text    not null,
 
     unique (name)
 );

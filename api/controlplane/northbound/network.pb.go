@@ -28,6 +28,7 @@ type CreateNetworkRequest struct {
 	//	*CreateNetworkRequest_Vlan
 	Transport     isCreateNetworkRequest_Transport `protobuf_oneof:"transport"`
 	NatEnabled    bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet        string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -106,6 +107,13 @@ func (x *CreateNetworkRequest) GetNatEnabled() bool {
 		return x.NatEnabled
 	}
 	return false
+}
+
+func (x *CreateNetworkRequest) GetSubnet() string {
+	if x != nil {
+		return x.Subnet
+	}
+	return ""
 }
 
 type isCreateNetworkRequest_Transport interface {
@@ -492,6 +500,7 @@ type ListNetworksResponse struct {
 	//	*ListNetworksResponse_Vlan
 	Transport     isListNetworksResponse_Transport `protobuf_oneof:"transport"`
 	NatEnabled    bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet        string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -572,6 +581,13 @@ func (x *ListNetworksResponse) GetNatEnabled() bool {
 	return false
 }
 
+func (x *ListNetworksResponse) GetSubnet() string {
+	if x != nil {
+		return x.Subnet
+	}
+	return ""
+}
+
 type isListNetworksResponse_Transport interface {
 	isListNetworksResponse_Transport()
 }
@@ -593,14 +609,15 @@ var File_controlplane_northbound_network_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\n" +
 	"%controlplane/northbound/network.proto\x12\n" +
-	"northbound\"\xcd\x01\n" +
+	"northbound\"\xe5\x01\n" +
 	"\x14CreateNetworkRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
 	"\x05vxlan\x18\x03 \x01(\v2\x1a.northbound.VxlanTransportH\x00R\x05vxlan\x12/\n" +
 	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
-	"natEnabledB\v\n" +
+	"natEnabled\x12\x16\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnetB\v\n" +
 	"\ttransport\"m\n" +
 	"\x0eVxlanTransport\x12)\n" +
 	"\x04vtep\x18\x01 \x01(\v2\x13.northbound.VtepFdbH\x00R\x04vtep\x12)\n" +
@@ -615,14 +632,15 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\x14DeleteNetworkRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
 	"\x15DeleteNetworkResponse\"\x15\n" +
-	"\x13ListNetworksRequest\"\xcd\x01\n" +
+	"\x13ListNetworksRequest\"\xe5\x01\n" +
 	"\x14ListNetworksResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
 	"\x05vxlan\x18\x03 \x01(\v2\x1a.northbound.VxlanTransportH\x00R\x05vxlan\x12/\n" +
 	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
-	"natEnabledB\v\n" +
+	"natEnabled\x12\x16\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnetB\v\n" +
 	"\ttransport2\x91\x02\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12T\n" +

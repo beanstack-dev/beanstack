@@ -73,7 +73,9 @@ func (r *reconciler) configureNetworkAdapter(
 	case *repositories.VlanDetails:
 		logger.Infof("Calling network manager to configure network (vlan %d)", details.VlanId)
 		_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			VlanId: details.VlanId,
+			VlanId:     details.VlanId,
+			NatEnabled: network.GetNatEnabled(),
+			Subnet:     network.GetSubnet(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring network (vlan %d): %w", details.VlanId, err)

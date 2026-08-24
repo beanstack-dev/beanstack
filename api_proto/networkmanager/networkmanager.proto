@@ -14,6 +14,8 @@ service NetworkService {
 
 message ConfigureNetworkRequest {
   uint32 vlan_id = 1;
+  bool nat_enabled = 2;
+  string subnet = 3;
 }
 
 message ConfigureNetworkResponse {}

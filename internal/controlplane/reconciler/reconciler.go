@@ -308,6 +308,8 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 	networkInfo := &types.VmNetworkInfo{
 		NetworkId:  network.GetId().String(),
 		MacAddress: adapter.GetMacAddress(),
+		NatEnabled: network.GetNatEnabled(),
+		Subnet:     network.GetSubnet(),
 	}
 
 	switch details := network.GetDetails().(type) {

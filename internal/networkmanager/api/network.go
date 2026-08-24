@@ -46,7 +46,7 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.configureNetwork(ctx, vlanId)
+	err := n.configureNetwork(ctx, vlanId, request.GetNatEnabled(), request.GetSubnet())
 	if err != nil {
 		return nil, err
 	}
@@ -107,7 +107,7 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	return &networkmanager.RemoveAdapterResponse{}, nil
 }
 
-func (n *NetworkServiceServer) configureNetwork(ctx context.Context, vlanId int) error {
+func (n *NetworkServiceServer) configureNetwork(ctx context.Context, vlanId int, natEnabled bool, subnet string) error {
 	logging.FromContext(ctx).Infof("configuring vlan %d", vlanId)
 	vlan, err := n.configureVlan(vlanId)
 	if err != nil {
@@ -122,6 +122,13 @@ func (n *NetworkServiceServer) configureNetwork(ctx context.Context, vlanId int)
 	err = netlink.LinkSetUp(vlan)
 	if err != nil {
 		return fmt.Errorf("bringing up vlan %d: %w", vlanId, err)
+	}
+
+	if natEnabled {
+		err = n.configureNat(ctx, vlanId, vlan.Attrs().Index, subnet)
+		if err != nil {
+			return fmt.Errorf("configuring nat: %w", err)
+		}
 	}
 
 	return nil
@@ -162,8 +169,13 @@ func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
 	return vlan, nil
 }
 
-func (n *NetworkServiceServer) removeNetwork(_ context.Context, vlanId int) error {
-	err := n.removeLink(n.vlanName(vlanId))
+func (n *NetworkServiceServer) removeNetwork(ctx context.Context, vlanId int) error {
+	err := n.removeNat(ctx, vlanId)
+	if err != nil {
+		return fmt.Errorf("removing nat: %w", err)
+	}
+
+	err = n.removeLink(n.vlanName(vlanId))
 	if err != nil {
 		return fmt.Errorf("removing vlan: %w", err)
 	}

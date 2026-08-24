@@ -47,6 +47,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		name,
 		details,
 		req.GetNatEnabled(),
+		req.GetSubnet(),
 	)
 	dbContext.Networks().Insert(network)
 
@@ -163,6 +164,7 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			Id:         network.GetId().String(),
 			Name:       network.GetName(),
 			NatEnabled: network.GetNatEnabled(),
+			Subnet:     network.GetSubnet(),
 		}
 
 		switch details := network.GetDetails().(type) {
