@@ -178,6 +178,15 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		return nil, fmt.Errorf("getting microvm: %w", err)
 	}
 
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithMicroVmId(microVm.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	for _, adapter := range adapters {
+		dbContext.NetworkAdapters().Delete(adapter)
+	}
+
 	dbContext.MicroVms().Delete(microVm)
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

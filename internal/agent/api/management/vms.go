@@ -188,6 +188,15 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
 
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithVmId(vm.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	for _, adapter := range adapters {
+		dbContext.NetworkAdapters().Delete(adapter)
+	}
+
 	dbContext.Vms().Delete(vm)
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
