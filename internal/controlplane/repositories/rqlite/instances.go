@@ -45,6 +45,8 @@ type instance struct {
 	networkOrder string
 
 	details string
+
+	serialNumber string
 }
 
 func scanInstance(values []any) (*instance, error) {
@@ -95,6 +97,8 @@ func scanInstance(values []any) (*instance, error) {
 
 	details := values[idx.Next()].(string)
 
+	serialNumber := values[idx.Next()].(string)
+
 	return &instance{
 		base: base{
 			id:      id,
@@ -117,6 +121,7 @@ func scanInstance(values []any) (*instance, error) {
 		readonlyDisk:      readonlyDisk,
 		networkOrder:      networkOrder,
 		details:           details,
+		serialNumber:      serialNumber,
 	}, nil
 }
 
@@ -157,6 +162,7 @@ func mapInstance(i *repositories.Instance) *instance {
 		readonlyDisk:      i.GetReadonlyDisk(),
 		networkOrder:      networkOrder,
 		details:           string(detailsJson),
+		serialNumber:      i.GetSerialNumber(),
 	}
 }
 
@@ -223,6 +229,7 @@ func (i *instance) Map() *repositories.Instance {
 		i.readonlyDisk,
 		networkOrder,
 		details,
+		i.serialNumber,
 		i.MapBase(),
 	)
 }
@@ -262,6 +269,7 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"readonly_disk",
 		"network_order",
 		"details",
+		"serial_number",
 	).From("instances")
 
 	if filter.HasId() {
@@ -401,6 +409,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		"readonly_disk",
 		"network_order",
 		"details",
+		"serial_number",
 	)
 	s.Values(
 		mapped.id,
@@ -422,6 +431,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.readonlyDisk,
 		mapped.networkOrder,
 		mapped.details,
+		mapped.serialNumber,
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)

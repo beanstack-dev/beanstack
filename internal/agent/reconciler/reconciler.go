@@ -225,6 +225,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		Kernel:       r.imagePath(microVm.GetKernel()),
 		Image:        r.imagePath(microVm.GetImage()),
 		Networks:     networkAdapters,
+		SerialNumber: microVm.GetSerialNumber(),
 	})
 	if err != nil {
 		return fmt.Errorf("calling microvm manager to create vm: %w", err)
@@ -635,6 +636,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 			Vendor:  vm.GetCloudInitVendorData(),
 			User:    vm.GetCloudInitUserData(),
 		},
+		SerialNumber: vm.GetSerialNumber(),
 	})
 	if err != nil {
 		return fmt.Errorf("calling qemu manager to create VM: %w", err)

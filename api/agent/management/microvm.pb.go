@@ -28,6 +28,7 @@ type CreateMicroVmRequest struct {
 	Networks         []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
 	Kernel           string                 `protobuf:"bytes,6,opt,name=kernel,proto3" json:"kernel,omitempty"`
 	StartImmediately bool                   `protobuf:"varint,7,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	SerialNumber     string                 `protobuf:"bytes,8,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -109,6 +110,13 @@ func (x *CreateMicroVmRequest) GetStartImmediately() bool {
 		return x.StartImmediately
 	}
 	return false
+}
+
+func (x *CreateMicroVmRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
 }
 
 type CreateMicroVmResponse struct {
@@ -759,7 +767,7 @@ var File_agent_management_microvm_proto protoreflect.FileDescriptor
 
 const file_agent_management_microvm_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x19types/vmNetworkInfo.proto\x1a\x17types/machinespec.proto\x1a\x19agent/management/vm.proto\"\x93\x02\n" +
+	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x19types/vmNetworkInfo.proto\x1a\x17types/machinespec.proto\x1a\x19agent/management/vm.proto\"\xb8\x02\n" +
 	"\x14CreateMicroVmRequest\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
@@ -767,7 +775,8 @@ const file_agent_management_microvm_proto_rawDesc = "" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x12*\n" +
 	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12\x16\n" +
 	"\x06kernel\x18\x06 \x01(\tR\x06kernel\x12+\n" +
-	"\x11start_immediately\x18\a \x01(\bR\x10startImmediately\"\x17\n" +
+	"\x11start_immediately\x18\a \x01(\bR\x10startImmediately\x12#\n" +
+	"\rserial_number\x18\b \x01(\tR\fserialNumber\"\x17\n" +
 	"\x15CreateMicroVmResponse\"\xb8\x01\n" +
 	"\x14ModifyMicroVmRequest\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12/\n" +

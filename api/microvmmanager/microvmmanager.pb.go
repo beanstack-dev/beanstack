@@ -27,6 +27,7 @@ type CreateVmRequest struct {
 	Kernel        string                 `protobuf:"bytes,4,opt,name=kernel,proto3" json:"kernel,omitempty"`
 	Image         string                 `protobuf:"bytes,5,opt,name=image,proto3" json:"image,omitempty"`
 	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,6,rep,name=networks,proto3" json:"networks,omitempty"`
+	SerialNumber  string                 `protobuf:"bytes,7,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -101,6 +102,13 @@ func (x *CreateVmRequest) GetNetworks() []*NetworkAdapterInfo {
 		return x.Networks
 	}
 	return nil
+}
+
+func (x *CreateVmRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
 }
 
 type NetworkAdapterInfo struct {
@@ -863,14 +871,15 @@ var File_microvmmanager_microvmmanager_proto protoreflect.FileDescriptor
 
 const file_microvmmanager_microvmmanager_proto_rawDesc = "" +
 	"\n" +
-	"#microvmmanager/microvmmanager.proto\x12\x0emicrovmmanager\x1a\x17types/machinespec.proto\"\xd6\x01\n" +
+	"#microvmmanager/microvmmanager.proto\x12\x0emicrovmmanager\x1a\x17types/machinespec.proto\"\xfb\x01\n" +
 	"\x0fCreateVmRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12#\n" +
 	"\rreadonly_disk\x18\x03 \x01(\bR\freadonlyDisk\x12\x16\n" +
 	"\x06kernel\x18\x04 \x01(\tR\x06kernel\x12\x14\n" +
 	"\x05image\x18\x05 \x01(\tR\x05image\x12>\n" +
-	"\bnetworks\x18\x06 \x03(\v2\".microvmmanager.NetworkAdapterInfoR\bnetworks\"y\n" +
+	"\bnetworks\x18\x06 \x03(\v2\".microvmmanager.NetworkAdapterInfoR\bnetworks\x12#\n" +
+	"\rserial_number\x18\a \x01(\tR\fserialNumber\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +

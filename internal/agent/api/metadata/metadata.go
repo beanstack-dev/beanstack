@@ -2,16 +2,13 @@ package metadata
 
 import (
 	proto "beanstack/api/agent/metadata"
-	"beanstack/api/types"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
 	"github.com/The127/ioc"
-	"github.com/vishvananda/netlink"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
@@ -32,30 +29,52 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	iface, err := netlink.LinkByIndex(int(req.GetInterfaceIndex()))
+	instance, err := resolveInstance(ctx, dbContext, req.GetInterfaceIndex())
 	if err != nil {
-		return nil, fmt.Errorf("querying network interface: %w", err)
+		return nil, err
 	}
 
-	ifaceName := iface.Attrs().Name
-
-	networkAdapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithAdapterName(ifaceName))
-	if err != nil {
-		return nil, fmt.Errorf("getting ")
+	if err := verifySerialNumber(req.GetSerialNumber(), instance); err != nil {
+		return nil, err
 	}
 
-	vm, err := dbContext.Vms().First(ctx, repositories.NewVmFilter().WithId(*networkAdapter.GetVmId()))
-	if err != nil {
-		return nil, fmt.Errorf("getting vm: %w", err)
+	if instance.cloudInit == nil {
+		return nil, fmt.Errorf("instance %s has no cloud-init data", instance.id)
 	}
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vm.GetId()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", instance.id))
 
 	return &proto.GetMetadataResponse{
-		CloudInit: &types.CloudInitData{
-			Meta:    vm.GetCloudInitMetaData(),
-			Vendor:  vm.GetCloudInitVendorData(),
-			User:    vm.GetCloudInitUserData(),
-			Network: vm.GetCloudInitNetworkConfig(),
-		},
+		CloudInit: instance.cloudInit,
 	}, nil
+}
+
+func (s *MetadataServiceServer) ResolveInstance(ctx context.Context, req *proto.ResolveInstanceRequest) (*proto.ResolveInstanceResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	instance, err := resolveInstance(ctx, dbContext, req.GetInterfaceIndex())
+	if err != nil {
+		return nil, err
+	}
+
+	if err := verifySerialNumber(req.GetSerialNumber(), instance); err != nil {
+		return nil, err
+	}
+
+	return &proto.ResolveInstanceResponse{
+		InstanceId: instance.id.String(),
+	}, nil
+}
+
+func verifySerialNumber(presented string, instance *resolvedInstance) error {
+	if presented == "" || presented != instance.serialNumber {
+		return fmt.Errorf("instance identity verification failed")
+	}
+
+	return nil
 }

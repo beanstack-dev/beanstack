@@ -24,7 +24,9 @@ create table vms
     state text not null,
 
     placement_status text not null,
-    placement_error text null
+    placement_error text null,
+
+    serial_number text not null
 );
 
 -- +migrate Down

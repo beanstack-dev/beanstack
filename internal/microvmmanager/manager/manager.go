@@ -35,6 +35,7 @@ type CreateVmOptions struct {
 	Kernel       string
 	Image        string
 	Networks     []NetworkOptions
+	SerialNumber string
 }
 
 type ModifyVmOptions struct {
@@ -58,6 +59,7 @@ type vmConfig struct {
 	readonlyDisk bool
 	kernel       string
 	networks     []NetworkOptions
+	serialNumber string
 }
 
 const defaultKernelCmdline = "console=ttyS0 root=/dev/vda rw"
@@ -130,6 +132,7 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 		readonlyDisk: opts.ReadonlyDisk,
 		kernel:       opts.Kernel,
 		networks:     opts.Networks,
+		serialNumber: opts.SerialNumber,
 	}
 
 	return nil
@@ -155,6 +158,7 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 		readonlyDisk: opts.ReadonlyDisk,
 		kernel:       existing.kernel,
 		networks:     opts.Networks,
+		serialNumber: existing.serialNumber,
 	}
 
 	return nil
@@ -185,6 +189,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
 		Kernel:          cfg.kernel,
 		Cmdline:         defaultKernelCmdline,
 		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
+		OemStrings:      []string{cfg.serialNumber},
 	})
 	if err != nil {
 		return fmt.Errorf("starting vm: %w", err)

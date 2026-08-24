@@ -250,6 +250,12 @@ func (d *driver) Start(opts StartOptions) error {
 		},
 	}
 
+	if len(opts.OemStrings) > 0 {
+		cfg.Platform = &chclient.PlatformConfig{
+			OemStrings: &opts.OemStrings,
+		}
+	}
+
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()
 

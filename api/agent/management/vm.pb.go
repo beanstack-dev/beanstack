@@ -78,6 +78,7 @@ type CreateVmRequest struct {
 	Volumes          []*types.VmVolumeInfo  `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	CloudInit        *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	StartImmediately bool                   `protobuf:"varint,8,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	SerialNumber     string                 `protobuf:"bytes,9,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -166,6 +167,13 @@ func (x *CreateVmRequest) GetStartImmediately() bool {
 		return x.StartImmediately
 	}
 	return false
+}
+
+func (x *CreateVmRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
 }
 
 type CreateVmResponse struct {
@@ -832,7 +840,7 @@ var File_agent_management_vm_proto protoreflect.FileDescriptor
 
 const file_agent_management_vm_proto_rawDesc = "" +
 	"\n" +
-	"\x19agent/management/vm.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xc3\x02\n" +
+	"\x19agent/management/vm.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xe8\x02\n" +
 	"\x0fCreateVmRequest\x12\x13\n" +
 	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
@@ -842,7 +850,8 @@ const file_agent_management_vm_proto_rawDesc = "" +
 	"\avolumes\x18\x06 \x03(\v2\r.VmVolumeInfoR\avolumes\x12-\n" +
 	"\n" +
 	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12+\n" +
-	"\x11start_immediately\x18\b \x01(\bR\x10startImmediately\"\x12\n" +
+	"\x11start_immediately\x18\b \x01(\bR\x10startImmediately\x12#\n" +
+	"\rserial_number\x18\t \x01(\tR\fserialNumber\"\x12\n" +
 	"\x10CreateVmResponse\"\x80\x02\n" +
 	"\x0fModifyVmRequest\x12\x13\n" +
 	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12/\n" +

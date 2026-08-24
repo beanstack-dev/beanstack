@@ -22,6 +22,7 @@ func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
 	instanceMetadata, err := metadataServiceClient.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
 		InterfaceIndex: ifi,
+		SerialNumber:   r.PathValue("serial"),
 	})
 	if err != nil {
 		logging.Logger.Errorf("failed to get metadata: %s", err)

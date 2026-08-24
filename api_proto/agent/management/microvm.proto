@@ -26,6 +26,7 @@ message CreateMicroVmRequest {
   repeated VmNetworkInfo networks = 5;
   string kernel = 6;
   bool start_immediately = 7;
+  string serial_number = 8;
 }
 
 message CreateMicroVmResponse {

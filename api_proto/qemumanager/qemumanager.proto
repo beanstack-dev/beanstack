@@ -24,6 +24,7 @@ message CreateVmRequest {
   repeated NetworkAdapterInfo networks = 5;
   repeated VolumeInfo volumes = 6;
   CloudInitData cloud_init = 7;
+  string serial_number = 8;
 }
 
 message NetworkAdapterInfo {

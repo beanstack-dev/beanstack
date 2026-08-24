@@ -15,10 +15,10 @@ func StartMetadataServer(metadataBaseAddress net.IP) {
 
 	mux := http.NewServeMux()
 
-	mux.Handle("/cloud-init/no-cloud/meta-data", http.HandlerFunc(nocloud.HandleMetaData))
-	mux.Handle("/cloud-init/no-cloud/vendor-data", http.HandlerFunc(nocloud.HandleVendorData))
-	mux.Handle("/cloud-init/no-cloud/user-data", http.HandlerFunc(nocloud.HandleUserData))
-	mux.Handle("/cloud-init/no-cloud/network-config", http.HandlerFunc(nocloud.HandleNetworkConfig))
+	mux.Handle("/cloud-init/no-cloud/{serial}/meta-data", http.HandlerFunc(nocloud.HandleMetaData))
+	mux.Handle("/cloud-init/no-cloud/{serial}/vendor-data", http.HandlerFunc(nocloud.HandleVendorData))
+	mux.Handle("/cloud-init/no-cloud/{serial}/user-data", http.HandlerFunc(nocloud.HandleUserData))
+	mux.Handle("/cloud-init/no-cloud/{serial}/network-config", http.HandlerFunc(nocloud.HandleNetworkConfig))
 
 	server := http.Server{
 		Addr: "[::]:80",

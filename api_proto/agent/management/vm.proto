@@ -28,6 +28,7 @@ message CreateVmRequest {
   repeated VmVolumeInfo volumes = 6;
   CloudInitData cloud_init = 7;
   bool start_immediately = 8;
+  string serial_number = 9;
 }
 
 message CreateVmResponse{

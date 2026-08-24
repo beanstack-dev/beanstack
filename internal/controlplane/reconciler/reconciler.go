@@ -439,6 +439,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 				Network: vmDetails.CloudInitNetworkConfig,
 			},
 			StartImmediately: startImmediately,
+			SerialNumber:     instance.GetSerialNumber(),
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
@@ -470,6 +471,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			Networks:         networkInfos,
 			Kernel:           kernelImage.GetSha256(),
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
+			SerialNumber:     instance.GetSerialNumber(),
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to create microvm: %w", err)

@@ -37,6 +37,8 @@ type vm struct {
 
 	placementStatus string
 	placementError  *string
+
+	serialNumber string
 }
 
 func (i *vm) scan(row scan.Row) error {
@@ -56,6 +58,7 @@ func (i *vm) scan(row scan.Row) error {
 		&i.state,
 		&i.placementStatus,
 		&i.placementError,
+		&i.serialNumber,
 	)
 
 	if err != nil {
@@ -88,6 +91,7 @@ func mapVm(i *repositories.Vm) *vm {
 		state:                  string(i.GetState()),
 		placementStatus:        string(i.GetPlacementStatus()),
 		placementError:         i.GetPlacementError(),
+		serialNumber:           i.GetSerialNumber(),
 	}
 }
 
@@ -117,6 +121,7 @@ func (i *vm) Map() *repositories.Vm {
 		types.VmState(i.state),
 		repositories.VmPlacementStatus(i.placementStatus),
 		i.placementError,
+		i.serialNumber,
 		i.MapBase(),
 	)
 }
@@ -152,6 +157,7 @@ func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.Se
 		"state",
 		"placement_status",
 		"placement_error",
+		"serial_number",
 	).From("vms")
 
 	if filter.HasId() {
@@ -252,6 +258,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		"state",
 		"placement_status",
 		"placement_error",
+		"serial_number",
 	)
 	s.Values(
 		mapped.id,
@@ -269,6 +276,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 		mapped.state,
 		mapped.placementStatus,
 		mapped.placementError,
+		mapped.serialNumber,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

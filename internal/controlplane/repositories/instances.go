@@ -144,6 +144,8 @@ type Instance struct {
 	details InstanceDetails
 
 	networkOrder []uuid.UUID
+
+	serialNumber string
 }
 
 func NewInstance(
@@ -161,6 +163,7 @@ func NewInstance(
 	readonlyDisk bool,
 	networkOrder []uuid.UUID,
 	details InstanceDetails,
+	serialNumber string,
 ) *Instance {
 	var kind InstanceKind
 	switch details.(type) {
@@ -193,6 +196,7 @@ func NewInstance(
 		readonlyDisk:      readonlyDisk,
 		networkOrder:      networkOrder,
 		details:           details,
+		serialNumber:      serialNumber,
 	}
 }
 
@@ -213,6 +217,7 @@ func NewInstanceFromDb(
 	readonlyDisk bool,
 	networkOrder []uuid.UUID,
 	details InstanceDetails,
+	serialNumber string,
 	base Base,
 ) *Instance {
 	var kind InstanceKind
@@ -247,11 +252,16 @@ func NewInstanceFromDb(
 		readonlyDisk:      readonlyDisk,
 		networkOrder:      networkOrder,
 		details:           details,
+		serialNumber:      serialNumber,
 	}
 }
 
 func (i *Instance) GetName() string {
 	return i.name
+}
+
+func (i *Instance) GetSerialNumber() string {
+	return i.serialNumber
 }
 
 func (i *Instance) GetDesiredState() InstanceState {

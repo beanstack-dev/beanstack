@@ -41,6 +41,7 @@ func (s *MicroVmServiceServer) CreateVm(ctx context.Context, req *microvmmanager
 		Kernel:       req.Kernel,
 		Image:        req.Image,
 		Networks:     networks,
+		SerialNumber: req.GetSerialNumber(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating vm: %w", err)

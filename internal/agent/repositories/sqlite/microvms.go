@@ -34,6 +34,8 @@ type microVm struct {
 
 	placementStatus string
 	placementError  *string
+
+	serialNumber string
 }
 
 func (m *microVm) scan(row scan.Row) error {
@@ -50,6 +52,7 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.state,
 		&m.placementStatus,
 		&m.placementError,
+		&m.serialNumber,
 	)
 
 	if err != nil {
@@ -79,6 +82,7 @@ func mapMicroVm(m *repositories.MicroVm) *microVm {
 		state:           string(m.GetState()),
 		placementStatus: string(m.GetPlacementStatus()),
 		placementError:  m.GetPlacementError(),
+		serialNumber:    m.GetSerialNumber(),
 	}
 }
 
@@ -105,6 +109,7 @@ func (m *microVm) Map() *repositories.MicroVm {
 		types.MicroVmState(m.state),
 		repositories.MicroVmPlacementStatus(m.placementStatus),
 		m.placementError,
+		m.serialNumber,
 		m.MapBase(),
 	)
 }
@@ -137,6 +142,7 @@ func (r *MicroVmRepository) selectQuery(filter *repositories.MicroVmFilter) *sql
 		"state",
 		"placement_status",
 		"placement_error",
+		"serial_number",
 	).From("microvms")
 
 	if filter.HasId() {
@@ -234,6 +240,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		"state",
 		"placement_status",
 		"placement_error",
+		"serial_number",
 	)
 	s.Values(
 		mapped.id,
@@ -248,6 +255,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		mapped.state,
 		mapped.placementStatus,
 		mapped.placementError,
+		mapped.serialNumber,
 	)
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)

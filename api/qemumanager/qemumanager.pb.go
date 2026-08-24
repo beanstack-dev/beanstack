@@ -28,6 +28,7 @@ type CreateVmRequest struct {
 	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
 	Volumes       []*VolumeInfo          `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	CloudInit     *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	SerialNumber  string                 `protobuf:"bytes,8,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -109,6 +110,13 @@ func (x *CreateVmRequest) GetCloudInit() *types.CloudInitData {
 		return x.CloudInit
 	}
 	return nil
+}
+
+func (x *CreateVmRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
 }
 
 type NetworkAdapterInfo struct {
@@ -955,7 +963,7 @@ var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\n" +
-	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\x9d\x02\n" +
+	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xc2\x02\n" +
 	"\x0fCreateVmRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12#\n" +
@@ -964,7 +972,8 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\bnetworks\x18\x05 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x121\n" +
 	"\avolumes\x18\x06 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\x12-\n" +
 	"\n" +
-	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
+	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12#\n" +
+	"\rserial_number\x18\b \x01(\tR\fserialNumber\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +

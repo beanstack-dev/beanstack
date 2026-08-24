@@ -37,6 +37,7 @@ type CreateVmOptions struct {
 	Networks     []NetworkOptions
 	Volumes      []VolumeOptions
 	CloudInit    CloudInitOptions
+	SerialNumber string
 }
 
 type ModifyVmOptions struct {
@@ -76,6 +77,7 @@ type vmConfig struct {
 	networks     []NetworkOptions
 	volumes      []VolumeOptions
 	cloudInit    CloudInitOptions
+	serialNumber string
 }
 
 type manager struct {
@@ -152,6 +154,7 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 		networks:     opts.Networks,
 		volumes:      opts.Volumes,
 		cloudInit:    opts.CloudInit,
+		serialNumber: opts.SerialNumber,
 	}
 
 	return nil
@@ -177,6 +180,7 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 		networks:     opts.Networks,
 		volumes:      opts.Volumes,
 		cloudInit:    opts.CloudInit,
+		serialNumber: m.vms[opts.Id].serialNumber,
 	}
 
 	return nil
@@ -220,14 +224,15 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
 		DiskSize:     cfg.diskBytes,
 		ReadonlyDisk: cfg.readonlyDisk,
 		CloudInit: driver.CloudInit{
-			Meta:    cfg.cloudInit.Meta,
-			Network: cfg.cloudInit.Network,
 			Vendor:  cfg.cloudInit.Vendor,
+			Meta:    cfg.cloudInit.Meta,
 			User:    cfg.cloudInit.User,
+			Network: cfg.cloudInit.Network,
 		},
 		Volumes:         volumes,
 		NetworkAdapters: networks,
 		VsockCid:        0, // TODO
+		OemStrings:      []string{cfg.serialNumber},
 	})
 	if err != nil {
 		return fmt.Errorf("starting vm: %w", err)
@@ -305,14 +310,15 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 		DiskSize:     cfg.diskBytes,
 		ReadonlyDisk: cfg.readonlyDisk,
 		CloudInit: driver.CloudInit{
-			Meta:    cfg.cloudInit.Meta,
-			Network: cfg.cloudInit.Network,
 			Vendor:  cfg.cloudInit.Vendor,
+			Meta:    cfg.cloudInit.Meta,
 			User:    cfg.cloudInit.User,
+			Network: cfg.cloudInit.Network,
 		},
 		Volumes:         volumes,
 		NetworkAdapters: networks,
 		VsockCid:        0, // TODO
+		OemStrings:      []string{cfg.serialNumber},
 	})
 	if err != nil {
 		return fmt.Errorf("starting vm: %w", err)

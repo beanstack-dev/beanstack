@@ -6,12 +6,23 @@ import "types/cloudinit.proto";
 
 service MetadataService {
   rpc GetMetadata(GetMetadataRequest) returns (GetMetadataResponse);
+  rpc ResolveInstance(ResolveInstanceRequest) returns (ResolveInstanceResponse);
 }
 
 message GetMetadataRequest {
   uint32 interface_index = 1;
+  string serial_number = 2;
 }
 
 message GetMetadataResponse {
   CloudInitData cloud_init = 1;
+}
+
+message ResolveInstanceRequest {
+  uint32 interface_index = 1;
+  string serial_number = 2;
+}
+
+message ResolveInstanceResponse {
+  string instance_id = 1;
 }

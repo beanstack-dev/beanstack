@@ -69,6 +69,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 		networkAdapterIds,
 		req.GetKernel(),
 		types.MicroVmStateStopped,
+		req.GetSerialNumber(),
 	)
 
 	dbContext.MicroVms().Insert(microVm)

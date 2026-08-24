@@ -22,6 +22,7 @@ message CreateVmRequest {
   string kernel = 4;
   string image = 5;
   repeated NetworkAdapterInfo networks = 6;
+  string serial_number = 7;
 }
 
 message NetworkAdapterInfo {

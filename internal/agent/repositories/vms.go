@@ -48,6 +48,8 @@ type Vm struct {
 
 	placementStatus VmPlacementStatus
 	placementError  *string
+
+	serialNumber string
 }
 
 func NewVm(
@@ -63,6 +65,7 @@ func NewVm(
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
 	state types.VmState,
+	serialNumber string,
 ) *Vm {
 	return &Vm{
 		Base:                   NewBaseWithId(id),
@@ -79,6 +82,7 @@ func NewVm(
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
 		state:                  state,
 		placementStatus:        VmPlacementStatusPending,
+		serialNumber:           serialNumber,
 	}
 }
 
@@ -96,6 +100,7 @@ func NewVmFromDB(
 	state types.VmState,
 	placementStatus VmPlacementStatus,
 	placementError *string,
+	serialNumber string,
 	base Base,
 ) *Vm {
 	return &Vm{
@@ -114,11 +119,16 @@ func NewVmFromDB(
 		state:                  state,
 		placementStatus:        placementStatus,
 		placementError:         placementError,
+		serialNumber:           serialNumber,
 	}
 }
 
 func (v *Vm) GetCpuCount() uint32 {
 	return v.cpuCount
+}
+
+func (v *Vm) GetSerialNumber() string {
+	return v.serialNumber
 }
 
 func (v *Vm) GetRamBytes() uint64 {

@@ -31,6 +31,8 @@ create table instances(
 
     details text not null,
 
+    serial_number text not null,
+
     foreign key (node_id) references nodes (id),
     foreign key (image_id) references images (id) on delete set null,
     unique (name)

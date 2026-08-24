@@ -63,6 +63,7 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 			User:    req.CloudInit.User,
 			Network: req.CloudInit.Network,
 		},
+		SerialNumber: req.GetSerialNumber(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating vm: %w", err)

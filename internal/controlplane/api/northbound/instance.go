@@ -332,6 +332,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetReadonlyDisk(),
 		networkIds,
 		details,
+		uuid.New().String(),
 	)
 	dbContext.Instances().Insert(instance)
 

@@ -14,4 +14,6 @@ type StartOptions struct {
 	Cmdline string
 
 	NetworkAdapters []NetworkAdapter
+
+	OemStrings []string
 }

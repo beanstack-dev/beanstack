@@ -45,6 +45,8 @@ type MicroVm struct {
 
 	placementStatus MicroVmPlacementStatus
 	placementError  *string
+
+	serialNumber string
 }
 
 func NewMicroVm(
@@ -57,6 +59,7 @@ func NewMicroVm(
 	networkOrder []uuid.UUID,
 	kernel string,
 	state types.MicroVmState,
+	serialNumber string,
 ) *MicroVm {
 	return &MicroVm{
 		Base:            NewBaseWithId(id),
@@ -70,6 +73,7 @@ func NewMicroVm(
 		kernel:          kernel,
 		state:           state,
 		placementStatus: MicroVmPlacementStatusPending,
+		serialNumber:    serialNumber,
 	}
 }
 
@@ -84,6 +88,7 @@ func NewMicroVmFromDB(
 	state types.MicroVmState,
 	placementStatus MicroVmPlacementStatus,
 	placementError *string,
+	serialNumber string,
 	base Base,
 ) *MicroVm {
 	return &MicroVm{
@@ -99,11 +104,16 @@ func NewMicroVmFromDB(
 		state:           state,
 		placementStatus: placementStatus,
 		placementError:  placementError,
+		serialNumber:    serialNumber,
 	}
 }
 
 func (v *MicroVm) GetCpuCount() uint32 {
 	return v.cpuCount
+}
+
+func (v *MicroVm) GetSerialNumber() string {
+	return v.serialNumber
 }
 
 func (v *MicroVm) GetRamBytes() uint64 {
