@@ -28,16 +28,23 @@ func gatewayMacAddress(vlanId int) net.HardwareAddr {
 	return net.HardwareAddr{0x02, 0xbe, 0xef, 0x00, byte(vlanId >> 8), byte(vlanId)}
 }
 
+func parseGatewaySubnet(subnet string) (netip.Prefix, netip.Addr, error) {
+	prefix, err := netip.ParsePrefix(subnet)
+	if err != nil {
+		return netip.Prefix{}, netip.Addr{}, fmt.Errorf("parsing subnet %q: %w", subnet, err)
+	}
+
+	prefix = prefix.Masked()
+	return prefix, prefix.Addr().Next(), nil
+}
+
 func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vlanIndex int, subnet string) error {
 	logger := logging.FromContext(ctx)
 
-	prefix, err := netip.ParsePrefix(subnet)
+	prefix, gatewayAddr, err := parseGatewaySubnet(subnet)
 	if err != nil {
-		return fmt.Errorf("parsing subnet %q: %w", subnet, err)
+		return err
 	}
-	prefix = prefix.Masked()
-
-	gatewayAddr := prefix.Addr().Next()
 
 	logger.Infof("configuring nat gateway adapter for vlan %d with address %s/%d", vlanId, gatewayAddr, prefix.Bits())
 
@@ -152,6 +159,29 @@ func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Pre
 	err = conn.Flush()
 	if err != nil {
 		return fmt.Errorf("flushing nftables changes: %w", err)
+	}
+
+	return nil
+}
+
+func (n *NetworkServiceServer) configureGatewayRedirect(tapIfindex int, vlanId int, subnet string) error {
+	_, gatewayAddr, err := parseGatewaySubnet(subnet)
+	if err != nil {
+		return err
+	}
+
+	if !gatewayAddr.Is4() {
+		return nil
+	}
+
+	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanId))
+	if err != nil {
+		return fmt.Errorf("getting gateway adapter: %w", err)
+	}
+
+	err = n.ebpf.SetGatewayConfig(tapIfindex, net.IP(gatewayAddr.AsSlice()), gateway.Attrs().Index, gatewayMacAddress(vlanId))
+	if err != nil {
+		return fmt.Errorf("setting gateway redirect config: %w", err)
 	}
 
 	return nil

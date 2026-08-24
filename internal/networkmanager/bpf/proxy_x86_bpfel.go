@@ -13,6 +13,14 @@ import (
 	"github.com/cilium/ebpf"
 )
 
+type proxyGatewayConfig struct {
+	_              structs.HostLayout
+	GatewayAddr    uint32
+	GatewayIfindex uint32
+	GatewayMac     [6]uint8
+	_              [2]byte
+}
+
 type proxyMetaConfig struct {
 	_         structs.HostLayout
 	Iface     uint32
@@ -74,6 +82,7 @@ type proxyProgramSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyMapSpecs struct {
+	GatewayConfigs        *ebpf.MapSpec `ebpf:"gateway_configs"`
 	MetadataServiceConfig *ebpf.MapSpec `ebpf:"metadata_service_config"`
 }
 
@@ -104,11 +113,13 @@ func (o *proxyObjects) Close() error {
 //
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyMaps struct {
+	GatewayConfigs        *ebpf.Map `ebpf:"gateway_configs"`
 	MetadataServiceConfig *ebpf.Map `ebpf:"metadata_service_config"`
 }
 
 func (m *proxyMaps) Close() error {
 	return _ProxyClose(
+		m.GatewayConfigs,
 		m.MetadataServiceConfig,
 	)
 }

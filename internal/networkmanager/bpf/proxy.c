@@ -35,6 +35,38 @@ static __always_inline struct meta_config * load_config(void) {
 // in network byte order
 volatile const uint32_t metadata_addr_ipv4;
 
+struct gateway_config {
+    __u32 gateway_addr;
+    __u32 gateway_ifindex;
+    __u8 gateway_mac[6];
+};
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __type(key, __u32);
+    __type(value, struct gateway_config);
+    __uint(max_entries, 1024);
+} gateway_configs SEC(".maps");
+
+static __always_inline struct gateway_config * load_gateway_config(__u32 ifindex) {
+    return bpf_map_lookup_elem(&gateway_configs, &ifindex);
+}
+
+static __always_inline int build_arp_reply(struct ethhdr *eth, struct arphdr *arp, struct arpdata *arpdata, __u32 responder_addr, const __u8 responder_mac[6]) {
+    arpdata->tpa = arpdata->spa;
+    arpdata->spa = responder_addr;
+
+    __builtin_memcpy(arpdata->tha, arpdata->sha, 6);
+    __builtin_memcpy(eth->h_dest, arpdata->sha, 6);
+
+    __builtin_memcpy(arpdata->sha, responder_mac, 6);
+    __builtin_memcpy(eth->h_source, responder_mac, 6);
+
+    arp->ar_op = bpf_htons(2);
+
+    return XDP_TX;
+}
+
 SEC("xdp")
 int instance_addr_responder(struct xdp_md* ctx) {
     struct cursor c;
@@ -58,29 +90,26 @@ int instance_addr_responder(struct xdp_md* ctx) {
             arp->ar_hln != 6 ||
             arp->ar_pln != 4 ||
             arp->ar_op != bpf_htons(1) ||
-            !parse_arpdata(&c, &arpdata) ||
-            arpdata->tpa != metadata_addr_ipv4
+            !parse_arpdata(&c, &arpdata)
         ) {
             return XDP_PASS;
         }
 
-        struct meta_config *cfg = load_config();
-        if (cfg == NULL) {
-            return XDP_ABORTED;
+        if (arpdata->tpa == metadata_addr_ipv4) {
+            struct meta_config *cfg = load_config();
+            if (cfg == NULL) {
+                return XDP_ABORTED;
+            }
+
+            return build_arp_reply(eth, arp, arpdata, metadata_addr_ipv4, cfg->mac_addr);
         }
 
-        arpdata->tpa = arpdata->spa;
-        arpdata->spa = metadata_addr_ipv4;
+        struct gateway_config *gw = load_gateway_config(ctx->ingress_ifindex);
+        if (gw != NULL && arpdata->tpa == gw->gateway_addr) {
+            return build_arp_reply(eth, arp, arpdata, gw->gateway_addr, gw->gateway_mac);
+        }
 
-        __builtin_memcpy(arpdata->tha, arpdata->sha, 6);
-        __builtin_memcpy(eth->h_dest, arpdata->sha, 6);
-
-        __builtin_memcpy(arpdata->sha, cfg->mac_addr, 6);
-        __builtin_memcpy(eth->h_source, cfg->mac_addr, 6);
-
-        arp->ar_op = bpf_htons(2);
-
-        return XDP_TX;
+        return XDP_PASS;
     }
 
     return XDP_PASS;
@@ -107,6 +136,11 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
     }
 
     if (ip->daddr != metadata_addr_ipv4) {
+        struct gateway_config *gw = load_gateway_config(skb->ingress_ifindex);
+        if (gw != NULL && ip->daddr == gw->gateway_addr) {
+            return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
+        }
+
         return TCX_PASS;
     }
 

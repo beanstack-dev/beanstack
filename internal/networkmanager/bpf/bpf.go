@@ -18,6 +18,8 @@ type Manager interface {
 	AttachVmXDP(iface int) error
 	RemoveVmTCX(iface int) error
 	RemoveVmXDP(iface int) error
+	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error
+	RemoveGatewayConfig(iface int) error
 	io.Closer
 }
 
@@ -151,6 +153,35 @@ func (m *manager) AttachVmXDP(iface int) error {
 	err := attachXdp(iface, m.objs.InstanceAddrResponder, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching xdp program to vm interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error {
+	addr := gatewayAddr.To4()
+	if addr == nil {
+		return fmt.Errorf("invalid gateway address %s", gatewayAddr)
+	}
+
+	cfg := proxyGatewayConfig{
+		GatewayAddr:    binary.NativeEndian.Uint32(addr),
+		GatewayIfindex: uint32(gatewayIfindex),
+		GatewayMac:     [6]uint8(gatewayMac),
+	}
+
+	err := m.objs.GatewayConfigs.Update(uint32(iface), cfg, 0)
+	if err != nil {
+		return fmt.Errorf("updating gateway config map: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveGatewayConfig(iface int) error {
+	err := m.objs.GatewayConfigs.Delete(uint32(iface))
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("deleting gateway config map entry: %w", err)
 	}
 
 	return nil

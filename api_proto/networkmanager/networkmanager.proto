@@ -31,6 +31,8 @@ message ConfigureAdapterRequest {
   string name = 1;
   uint32 vlan_id = 2;
   string mac_addr = 3;
+  bool nat_enabled = 4;
+  string subnet = 5;
 }
 
 message ConfigureAdapterResponse {}

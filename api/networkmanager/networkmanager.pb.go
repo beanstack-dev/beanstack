@@ -199,6 +199,8 @@ type ConfigureAdapterRequest struct {
 	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
 	VlanId        uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
 	MacAddr       string                 `protobuf:"bytes,3,opt,name=mac_addr,json=macAddr,proto3" json:"mac_addr,omitempty"`
+	NatEnabled    bool                   `protobuf:"varint,4,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet        string                 `protobuf:"bytes,5,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -250,6 +252,20 @@ func (x *ConfigureAdapterRequest) GetVlanId() uint32 {
 func (x *ConfigureAdapterRequest) GetMacAddr() string {
 	if x != nil {
 		return x.MacAddr
+	}
+	return ""
+}
+
+func (x *ConfigureAdapterRequest) GetNatEnabled() bool {
+	if x != nil {
+		return x.NatEnabled
+	}
+	return false
+}
+
+func (x *ConfigureAdapterRequest) GetSubnet() string {
+	if x != nil {
+		return x.Subnet
 	}
 	return ""
 }
@@ -383,11 +399,14 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x18ConfigureNetworkResponse\"/\n" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +
-	"\x15RemoveNetworkResponse\"a\n" +
+	"\x15RemoveNetworkResponse\"\x9a\x01\n" +
 	"\x17ConfigureAdapterRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
 	"\avlan_id\x18\x02 \x01(\rR\x06vlanId\x12\x19\n" +
-	"\bmac_addr\x18\x03 \x01(\tR\amacAddr\"\x1a\n" +
+	"\bmac_addr\x18\x03 \x01(\tR\amacAddr\x12\x1f\n" +
+	"\vnat_enabled\x18\x04 \x01(\bR\n" +
+	"natEnabled\x12\x16\n" +
+	"\x06subnet\x18\x05 \x01(\tR\x06subnet\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"*\n" +
 	"\x14RemoveAdapterRequest\x12\x12\n" +
 	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +

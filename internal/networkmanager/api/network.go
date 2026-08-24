@@ -84,7 +84,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.configureAdapter(ctx, name, vlanId, macAddr)
+	err = n.configureAdapter(ctx, name, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet())
 	if err != nil {
 		return nil, err
 	}
@@ -246,13 +246,16 @@ func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.Hardwar
 	return tap, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vlanId int, macAddr net.HardwareAddr) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string) error {
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
 	if err != nil {
 		return fmt.Errorf("getting vlan: %w", err)
 	}
 
 	tap, err := n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
+	if err != nil {
+		return fmt.Errorf("configuring adapter: %w", err)
+	}
 
 	err = netlink.LinkSetUp(tap)
 	if err != nil {
@@ -269,12 +272,31 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 		return fmt.Errorf("configuring tcx on %s: %w", name, err)
 	}
 
+	if natEnabled {
+		err = n.configureGatewayRedirect(tap.Attrs().Index, vlanId, subnet)
+		if err != nil {
+			return fmt.Errorf("configuring gateway redirect on %s: %w", name, err)
+		}
+	}
+
 	return nil
 }
 
 func (n *NetworkServiceServer) removeAdapter(_ context.Context, name string) error {
-	// TODO: does this need to remove the ebpf objects or do they get cleaned up automatically?
-	err := n.removeLink(name)
+	link, err := netlink.LinkByName(name)
+	if errIsLinkNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("getting adapter: %w", err)
+	}
+
+	err = n.ebpf.RemoveGatewayConfig(link.Attrs().Index)
+	if err != nil {
+		return fmt.Errorf("removing gateway redirect config: %w", err)
+	}
+
+	err = n.removeLink(name)
 	if err != nil {
 		return fmt.Errorf("removing adapter: %w", err)
 	}

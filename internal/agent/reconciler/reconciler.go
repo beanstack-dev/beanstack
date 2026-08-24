@@ -83,9 +83,11 @@ func (r *reconciler) configureNetworkAdapter(
 
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:  details.VlanId,
-			Name:    adapter.GetAdapterName(),
-			MacAddr: adapter.GetMacAddress(),
+			VlanId:     details.VlanId,
+			Name:       adapter.GetAdapterName(),
+			MacAddr:    adapter.GetMacAddress(),
+			NatEnabled: network.GetNatEnabled(),
+			Subnet:     network.GetSubnet(),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
