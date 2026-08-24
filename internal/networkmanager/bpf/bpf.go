@@ -95,14 +95,14 @@ func (m *manager) Configure(opts Options) error {
 		return fmt.Errorf("updating ebpf cfg map: %w", err)
 	}
 
-	err = attachNetkit(int(opts.InterfaceIndex), m.objs.RedirectFromMetadataService, ebpf.AttachNetkitPeer, "/sys/fs/bpf/beanstack/metadata-peer")
+	err = attachNetkit(int(opts.InterfaceIndex), m.objs.NkPrimary, ebpf.AttachNetkitPrimary, "/sys/fs/bpf/beanstack/metadata-primary")
 	if err != nil {
 		return fmt.Errorf("attaching metadata tcx prog: %w", err)
 	}
 
-	err = attachNetkit(int(opts.InterfaceIndex), m.objs.NkPrimary, ebpf.AttachNetkitPrimary, "/sys/fs/bpf/beanstack/metadata-primary")
+	err = attachTcx(int(opts.InterfaceIndex), m.objs.DeliverMetadataResponseToVm, ebpf.AttachTCXIngress, "/sys/fs/bpf/beanstack/metadata-ingress")
 	if err != nil {
-		return fmt.Errorf("attaching metadata tcx prog: %w", err)
+		return fmt.Errorf("attaching metadata response-delivery tcx prog: %w", err)
 	}
 
 	return nil
@@ -139,7 +139,7 @@ func (m *manager) unpin(path string) error {
 
 func (m *manager) AttachVmTCX(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface)
-	err := attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXIngress, pinName)
+	err := attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXEgress, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching tcx program to vm interface %d: %w", iface, err)
 	}

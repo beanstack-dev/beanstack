@@ -4,7 +4,11 @@ Description=The metadata agent network namespace of the beanstack virtualization
 [Service]
 Type=oneshot
 ExecStart=/bin/sh -c 'ip netns add beanstack-metadata'
-ExecStart=/bin/sh -c 'ip link add name bean-meta type netkit peer vnet netns beanstack-metadata'
+ExecStart=/bin/sh -c 'ip link add name bean-meta type netkit mode l2 peer vnet netns beanstack-metadata'
+# must match networkmanager.yaml's metadataMacAddress -- the proxy.c redirect path addresses
+# frames to this MAC when delivering guest requests onto vnet; a mismatch is silently dropped
+# by the kernel (wrong L2 destination), not surfaced as an error anywhere.
+ExecStart=/bin/sh -c 'ip netns exec beanstack-metadata ip link set dev vnet address 00:00:5e:00:53:00'
 ExecStart=/bin/sh -c 'sysctl -w net.ipv6.conf.bean-meta.addr_gen_mode=1'
 ExecStart=/bin/sh -c 'ip link set dev bean-meta up'
 

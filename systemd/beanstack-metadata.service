@@ -2,7 +2,7 @@
 Description=The metadata agent of the beanstack virtualization platform
 PartOf=beanstack.target
 After=beanstack-agent.service
-After=beanstack-metadata-namespace.service
+After=beanstack-metadata-net.service
 ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
@@ -11,6 +11,11 @@ ExecStartPre=!/bin/sh -c 'sysctl -w net.ipv6.conf.vnet.addr_gen_mode=1'
 ExecStartPre=!/bin/sh -c 'ip link set dev lo up'
 ExecStartPre=!/bin/sh -c 'ip link set dev vnet up'
 ExecStartPre=!/bin/sh -c 'ip addr add fd00:6265:616e::/48 dev lo'
+# nothing answers real IPv6 neighbor discovery on this synthetic link, so any
+# route needing NDP for its next hop would never actually transmit -- the eBPF
+# path rewrites the Ethernet header itself before this reaches the real wire,
+# so address resolution on this link is meaningless; disable it outright.
+ExecStartPre=!/bin/sh -c 'ip link set dev vnet arp off'
 ExecStartPre=!/bin/sh -c 'ip -6 route add default dev vnet'
 ExecStartPre=!/bin/sh -c 'ip route add local fd00:6265:616e::/48 dev vnet'
 ExecStart=/usr/local/bin/beanstack-metadata --environment=DEVELOPMENT

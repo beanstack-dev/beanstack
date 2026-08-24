@@ -115,7 +115,7 @@ int instance_addr_responder(struct xdp_md* ctx) {
     return XDP_PASS;
 }
 
-SEC("tcx/ingress")
+SEC("tcx/egress")
 int redirect_to_metadata_service(struct __sk_buff *skb) {
     struct cursor c;
     cursor_from_skb(&c, skb);
@@ -136,15 +136,13 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
     }
 
     if (ip->daddr != metadata_addr_ipv4) {
-        struct gateway_config *gw = load_gateway_config(skb->ingress_ifindex);
+        struct gateway_config *gw = load_gateway_config(skb->ifindex);
         if (gw != NULL && ip->daddr == gw->gateway_addr) {
             return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
         }
 
         return TCX_PASS;
     }
-
-    __u32 ifi = skb->ingress_ifindex;
 
     struct ethhdr eth_copy = *eth;
     struct iphdr ip_copy = *ip;
@@ -188,10 +186,18 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
     __builtin_memcpy(ipv6->daddr.in6_u.u6_addr8, cfg->daddr_base, 16);
 
     ipv6->saddr.in6_u.u6_addr32[3] = ip_copy.saddr;
-    ipv6->daddr.in6_u.u6_addr32[3] = bpf_htonl(skb->ingress_ifindex);
+    ipv6->daddr.in6_u.u6_addr32[3] = bpf_htonl(skb->ifindex);
     __builtin_memcpy(ipv6->daddr.in6_u.u6_addr8 + 6, eth->h_source, 6);
 
-    return bpf_redirect_peer(cfg->iface, 0);
+    __builtin_memcpy(eth->h_dest, cfg->mac_addr, 6);
+    __builtin_memcpy(eth->h_source, cfg->mac_addr, 6);
+
+    if (ip_copy.protocol == IPPROTO_TCP) {
+        __wsum csum_delta = bpf_csum_diff((void *)&ip_copy.saddr, 8, (void *)&ipv6->saddr, 32, 0);
+        bpf_l4_csum_replace(skb, sizeof(struct ethhdr) + sizeof(struct ipv6hdr) + offsetof(struct tcphdr, check), 0, csum_delta, BPF_F_PSEUDO_HDR);
+    }
+
+    return bpf_redirect(cfg->iface, 0);
 }
 
 SEC("netkit/primary")
@@ -199,8 +205,10 @@ int nk_primary(struct __sk_buff *skb) {
     return TCX_PASS;
 }
 
-SEC("netkit/peer")
-int redirect_from_metadata_service(struct __sk_buff *skb) {
+// Runs after the reply crosses back from beanstack-metadata unconverted, still
+// carrying the target VM's tap ifindex/mac in its address bytes.
+SEC("tcx/ingress")
+int deliver_metadata_response_to_vm(struct __sk_buff *skb) {
     struct cursor c;
     cursor_from_skb(&c, skb);
     struct ethhdr *eth;
@@ -214,7 +222,6 @@ int redirect_from_metadata_service(struct __sk_buff *skb) {
         return TCX_PASS;
     }
 
-
     __u8 proto;
     if (!parse_ipv6(&c, &ipv6, 1, NULL, &proto)) {
         return TCX_DROP;
@@ -225,12 +232,11 @@ int redirect_from_metadata_service(struct __sk_buff *skb) {
         return TCX_DROP;
     }
 
-    // this is the response, so saddr and daddr are swapped
+    // response, so saddr/daddr are swapped relative to the request
     if (__builtin_memcmp(ipv6->saddr.in6_u.u6_addr8, cfg->daddr_base, 6) != 0) {
         return TCX_PASS;
     }
 
-    // see above
     if (__builtin_memcmp(ipv6->daddr.in6_u.u6_addr8, cfg->saddr_base, 12) != 0) {
         return TCX_PASS;
     }
@@ -273,7 +279,12 @@ int redirect_from_metadata_service(struct __sk_buff *skb) {
 
     ip->check = ~bpf_csum_diff(NULL, 0, (void*)ip, sizeof(*ip), 0);
 
-    return bpf_redirect(iface, 0);
+    if (ip->protocol == IPPROTO_TCP) {
+        __wsum csum_delta = bpf_csum_diff((void *)&ipv6_copy.saddr, 32, (void *)&ip->saddr, 8, 0);
+        bpf_l4_csum_replace(skb, sizeof(struct ethhdr) + sizeof(struct iphdr) + offsetof(struct tcphdr, check), 0, csum_delta, BPF_F_PSEUDO_HDR);
+    }
+
+    return bpf_redirect(iface, BPF_F_INGRESS);
 }
 
 
