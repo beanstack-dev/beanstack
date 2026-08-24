@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
+	"io"
 	"net"
 
 	"github.com/urfave/cli/v3"
@@ -63,21 +64,35 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
-	openSerialConsoleResponse, err := client.OpenSerialConsole(ctx, &northbound.OpenSerialConsoleRequest{
-		Identifier: ConsoleCommandOptions.Identifier,
-	})
-	if err != nil {
-		return fmt.Errorf("calling northbound open serial console endpoint: %w", err)
+
+	connectFn := func() (io.ReadWriter, error) {
+		openSerialConsoleResponse, err := client.OpenSerialConsole(ctx, &northbound.OpenSerialConsoleRequest{
+			Identifier: ConsoleCommandOptions.Identifier,
+		})
+		if err != nil {
+			return nil, fmt.Errorf("calling northbound open serial console endpoint: %w", err)
+		}
+
+		address := net.JoinHostPort(openSerialConsoleResponse.Host, fmt.Sprintf("%d", openSerialConsoleResponse.Port))
+
+		terminalConnection, err := net.Dial("tcp", address)
+		if err != nil {
+			return nil, fmt.Errorf("connecting: %w", err)
+		}
+
+		return terminalConnection, nil
 	}
 
-	address := net.JoinHostPort(openSerialConsoleResponse.Host, fmt.Sprintf("%d", openSerialConsoleResponse.Port))
+	restartFn := func() error {
+		_, err := client.RestartInstance(ctx, &northbound.RestartInstanceRequest{
+			Identifier: ConsoleCommandOptions.Identifier,
+		})
+		if err != nil {
+			return fmt.Errorf("calling northbound restart instance endpoint: %w", err)
+		}
 
-	terminalConnection, err := net.Dial("tcp", address)
-	if err != nil {
-		return fmt.Errorf("connecting: %w", err)
+		return nil
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer terminalConnection.Close()
 
-	return console.NewSimple(terminalConnection, ConsoleCommandOptions.EscapeChar).Run()
+	return console.NewSimple(connectFn, restartFn, ConsoleCommandOptions.EscapeChar).Run()
 }

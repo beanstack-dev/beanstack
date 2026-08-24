@@ -1,10 +1,12 @@
 package console
 
 import (
+	"errors"
 	"fmt"
 	"io"
 	"os"
 	"strings"
+	"sync/atomic"
 
 	"golang.org/x/term"
 )
@@ -23,20 +25,25 @@ func init() {
 	}
 }
 
+var errRestartRequested = errors.New("restart requested")
+
 type Console interface {
 	Run() error
 }
 
 type simpleConsole struct {
+	connectFn  func() (io.ReadWriter, error)
+	restartFn  func() error
 	conn       io.ReadWriter
 	escapeChar string
 	escapeByte byte
 	oldState   *term.State
 	ctrlCh     chan consoleCtrl
 	doneCh     chan error
+	restarting atomic.Bool
 }
 
-func NewSimple(remoteConnection io.ReadWriter, escapeChar string) Console {
+func NewSimple(connectFn func() (io.ReadWriter, error), restartFn func() error, escapeChar string) Console {
 	escapeByte, ok := escapeChars[strings.ToUpper(escapeChar)]
 	if !ok {
 		escapeChar = "]"
@@ -44,11 +51,10 @@ func NewSimple(remoteConnection io.ReadWriter, escapeChar string) Console {
 	}
 
 	return &simpleConsole{
-		conn:       remoteConnection,
+		connectFn:  connectFn,
+		restartFn:  restartFn,
 		escapeChar: escapeChar,
 		escapeByte: escapeByte,
-		ctrlCh:     make(chan consoleCtrl),
-		doneCh:     make(chan error, 2),
 	}
 }
 
@@ -63,6 +69,34 @@ const (
 
 func (c *simpleConsole) Run() error {
 	fmt.Printf("The escape character is Ctrl+%s\n", c.escapeChar)
+
+	for {
+		conn, err := c.connectFn()
+		if err != nil {
+			return err
+		}
+		c.conn = conn
+
+		err = c.runSession()
+
+		if closer, ok := conn.(io.Closer); ok {
+			//goland:noinspection GoUnhandledErrorResult
+			closer.Close()
+		}
+
+		if errors.Is(err, errRestartRequested) {
+			fmt.Println("Reconnecting...")
+			continue
+		}
+
+		return err
+	}
+}
+
+func (c *simpleConsole) runSession() error {
+	c.ctrlCh = make(chan consoleCtrl)
+	c.doneCh = make(chan error, 2)
+	c.restarting.Store(false)
 
 	err := c.makeRaw()
 	if err != nil {
@@ -89,12 +123,11 @@ func (c *simpleConsole) inputLoop() {
 
 			if data[0] == c.escapeByte {
 				exit, err := c.handleControl()
-				if err != nil {
+				if exit {
 					return err
 				}
-
-				if exit {
-					return nil
+				if err != nil {
+					return err
 				}
 			} else {
 				_, err := c.conn.Write(data)
@@ -151,8 +184,14 @@ func (c *simpleConsole) handleControl() (bool, error) {
 			fmt.Println("Bye")
 			return true, nil
 		case escapeChars["R"]:
-			fmt.Println("Not implemented yet :( please try another command")
-			continue
+			fmt.Println("Restarting instance...")
+			c.restarting.Store(true)
+			if err := c.restartFn(); err != nil {
+				c.restarting.Store(false)
+				fmt.Printf("Failed to restart instance: %v\n", err)
+				continue
+			}
+			return true, errRestartRequested
 		case escapeChars["E"]:
 			fmt.Println("Resuming")
 		default:
@@ -180,7 +219,10 @@ func (c *simpleConsole) outputLoop() {
 			data := make([]byte, 1024)
 			_, err := c.conn.Read(data)
 			if err != nil {
-				c.doneCh <- err
+				if !c.restarting.Load() {
+					c.doneCh <- err
+				}
+				return
 			}
 
 			dataCh <- data
