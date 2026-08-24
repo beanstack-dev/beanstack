@@ -6,6 +6,7 @@ Wants=beanstack-agent.service
 Wants=beanstack-containermanager.service
 Wants=beanstack-metadata.service
 Wants=beanstack-metadata-net.service
+Wants=beanstack-metadata-relay.service
 Wants=beanstack-microvmmanager.service
 Wants=beanstack-networkmanager.service
 Wants=beanstack-qemumanager.service

@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/internal/metadata/api/cloudinit/nocloud"
+	"beanstack/internal/metadata/api/extension"
 	"beanstack/internal/shared/logging"
 	"bytes"
 	"context"
@@ -10,7 +11,7 @@ import (
 	"net/http"
 )
 
-func StartMetadataServer(metadataBaseAddress net.IP) {
+func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string) {
 	logging.Logger.Infof("starting metadata server on [::]:80")
 
 	mux := http.NewServeMux()
@@ -19,6 +20,14 @@ func StartMetadataServer(metadataBaseAddress net.IP) {
 	mux.Handle("/cloud-init/no-cloud/{serial}/vendor-data", http.HandlerFunc(nocloud.HandleVendorData))
 	mux.Handle("/cloud-init/no-cloud/{serial}/user-data", http.HandlerFunc(nocloud.HandleUserData))
 	mux.Handle("/cloud-init/no-cloud/{serial}/network-config", http.HandlerFunc(nocloud.HandleNetworkConfig))
+
+	if extensionRelaySocket != "" {
+		extensionHandler, err := extension.NewHandler(extensionRelaySocket)
+		if err != nil {
+			logging.Logger.Panicf("failed to build extension proxy handler: %s", err)
+		}
+		mux.Handle("/", extensionHandler)
+	}
 
 	server := http.Server{
 		Addr: "[::]:80",

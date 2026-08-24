@@ -10,9 +10,10 @@ import (
 )
 
 type Config struct {
-	MetadataBaseAddress net.IP
-	AgentMetadataSocket string
-	HealthSocketPath    string
+	MetadataBaseAddress  net.IP
+	AgentMetadataSocket  string
+	ExtensionRelaySocket string
+	HealthSocketPath     string
 }
 
 var C Config

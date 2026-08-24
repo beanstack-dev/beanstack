@@ -1,0 +1,3 @@
+socketPath: unix:///run/beanstack/metadata-relay/metadata-relay.sock
+extensionServerAddress: http://127.0.0.1:9000
+healthSocketPath: /run/beanstack/metadata-relay/health.sock

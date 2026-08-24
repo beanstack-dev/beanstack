@@ -1,0 +1,12 @@
+[Unit]
+Description=The metadata relay service of the beanstack virtualization platform
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/beanstack-metadata-relay --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/metadata-relay
+StateDirectory=beanstack
+
+[Install]
+WantedBy=multi-user.target

@@ -42,7 +42,7 @@ func (a *MetadataApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) err
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	api.StartMetadataServer(config.C.MetadataBaseAddress)
+	api.StartMetadataServer(config.C.MetadataBaseAddress, config.C.ExtensionRelaySocket)
 
 	return nil
 }
