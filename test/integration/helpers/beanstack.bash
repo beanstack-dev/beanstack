@@ -41,6 +41,31 @@ microvm:
 EOF
 }
 
+container_spec_yaml() {
+  local name="$1" image="$2" network_id="$3"
+  cat <<EOF
+kind: container
+name: ${name}
+arch: x86_64
+image: ${image}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 1G
+networks:
+  - id: ${network_id}
+container:
+  hostname: ${name}
+  process:
+    args:
+      - /bin/sleep
+      - "3600"
+    cwd: /
+    terminal: false
+    noNewPrivileges: true
+EOF
+}
+
 create_instance_from_spec() {
   local spec="$1"
   shift

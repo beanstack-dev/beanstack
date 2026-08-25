@@ -4,6 +4,9 @@ IT_FIXTURE_VM_IMAGE_URL="https://cloud.debian.org/images/cloud/bookworm/latest/d
 IT_FIXTURE_ROOTFS_NAME="it-fixture-alpine-rootfs"
 IT_FIXTURE_ROOTFS_SOURCE="oci://docker.io/library/alpine:latest"
 
+IT_FIXTURE_CONTAINER_IMAGE_NAME="it-fixture-alpine-container"
+IT_FIXTURE_CONTAINER_IMAGE_SOURCE="oci://docker.io/library/alpine:latest"
+
 FIRECRACKER_KERNEL_S3="https://s3.amazonaws.com/spec.ccfc.min"
 
 _ensure_named_image() {
@@ -25,6 +28,10 @@ ensure_fixture_vm_image() {
 
 ensure_fixture_rootfs() {
   _ensure_named_image "$IT_FIXTURE_ROOTFS_NAME" rootfs "$IT_FIXTURE_ROOTFS_SOURCE"
+}
+
+ensure_fixture_container_image() {
+  _ensure_named_image "$IT_FIXTURE_CONTAINER_IMAGE_NAME" oci "$IT_FIXTURE_CONTAINER_IMAGE_SOURCE"
 }
 
 resolve_latest_firecracker_kernel_url() {
