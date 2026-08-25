@@ -211,15 +211,6 @@ func (d *driver) Start(opts StartOptions) error {
 		cpuCount = 1
 	}
 
-	nets := make([]chclient.NetConfig, 0, len(opts.NetworkAdapters))
-	for _, adapter := range opts.NetworkAdapters {
-		mac := adapter.macAddress.String()
-		nets = append(nets, chclient.NetConfig{
-			Tap: &adapter.name,
-			Mac: &mac,
-		})
-	}
-
 	rootDiskPath := d.storagePath(rootDiskFileName)
 	consoleSocketPath := d.runtimePath(ConsoleSocketFileName)
 
@@ -240,7 +231,6 @@ func (d *driver) Start(opts StartOptions) error {
 			Readonly:  &opts.ReadonlyDisk,
 			ImageType: pointer.To(chclient.ImageType("Raw")),
 		}},
-		Net: &nets,
 		Serial: &chclient.SerialConfig{
 			Mode:   "Socket",
 			Socket: &consoleSocketPath,
@@ -272,6 +262,24 @@ func (d *driver) Start(opts StartOptions) error {
 	if err := os.Chmod(consoleSocketPath, 0o777); err != nil {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("changing permissions on console socket: %w", err)
+	}
+
+	for _, adapter := range opts.NetworkAdapters {
+		tapFd, err := openMacvtapFd(adapter.name)
+		if err != nil {
+			_ = d.executionStrategy.Kill()
+			return fmt.Errorf("opening tap for network adapter %q: %w", adapter.name, err)
+		}
+
+		err = d.addNetDevice(adapter.macAddress.String(), tapFd)
+		closeErr := tapFd.Close()
+		if err != nil {
+			_ = d.executionStrategy.Kill()
+			return fmt.Errorf("adding network adapter %q: %w", adapter.name, err)
+		}
+		if closeErr != nil {
+			d.logger.Logf("closing parent's copy of the tap fd for %q: %v", adapter.name, closeErr)
+		}
 	}
 
 	bootResp, err := client.BootVMWithResponse(ctx)
