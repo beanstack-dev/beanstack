@@ -17,8 +17,9 @@ import (
 type networkAdapter struct {
 	sqliteBase
 
-	vmId      *string
-	microVmId *string
+	vmId        *string
+	microVmId   *string
+	containerId *string
 
 	networkId string
 
@@ -32,6 +33,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 		&a.version,
 		&a.vmId,
 		&a.microVmId,
+		&a.containerId,
 		&a.networkId,
 		&a.adapterName,
 		&a.macAddress,
@@ -54,10 +56,16 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		microVmId = pointer.To(a.GetMicroVmId().String())
 	}
 
+	var containerId *string
+	if a.GetContainerId() != nil {
+		containerId = pointer.To(a.GetContainerId().String())
+	}
+
 	return &networkAdapter{
 		sqliteBase:  mapBase(a.Base),
 		vmId:        vmId,
 		microVmId:   microVmId,
+		containerId: containerId,
 		networkId:   a.GetNetworkId().String(),
 		adapterName: a.GetAdapterName(),
 		macAddress:  a.GetMacAddress(),
@@ -75,9 +83,15 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		microVmId = pointer.To(uuid.MustParse(*a.microVmId))
 	}
 
+	var containerId *uuid.UUID
+	if a.containerId != nil {
+		containerId = pointer.To(uuid.MustParse(*a.containerId))
+	}
+
 	return repositories.NewNetworkAdapterFromDB(
 		vmId,
 		microVmId,
+		containerId,
 		uuid.MustParse(a.networkId),
 		a.adapterName,
 		a.macAddress,
@@ -105,6 +119,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"version",
 		"vm_id",
 		"microvm_id",
+		"container_id",
 		"network_id",
 		"adapter_name",
 		"mac_address",
@@ -228,6 +243,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		"version",
 		"vm_id",
 		"microvm_id",
+		"container_id",
 		"network_id",
 		"adapter_name",
 		"mac_address",
@@ -237,6 +253,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		1,
 		mapped.vmId,
 		mapped.microVmId,
+		mapped.containerId,
 		mapped.networkId,
 		mapped.adapterName,
 		mapped.macAddress,

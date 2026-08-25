@@ -18,6 +18,14 @@ func NewContainerServiceServer() *ContainerServiceServer {
 }
 
 func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *containermanager.CreateContainerRequest) (*containermanager.CreateContainerResponse, error) {
+	networks := make([]manager.NetworkAdapterInfo, 0, len(req.GetNetworks()))
+	for _, adapter := range req.GetNetworks() {
+		networks = append(networks, manager.NetworkAdapterInfo{
+			AdapterName: adapter.GetAdapterName(),
+			MacAddress:  adapter.GetMacAddress(),
+		})
+	}
+
 	err := manager.Instance.CreateContainer(uuid.MustParse(req.GetId()), manager.ContainerConfig{
 		Image:          req.GetImage(),
 		ImageMetadata:  req.GetImageMetadata(),
@@ -27,6 +35,7 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		User:           req.GetUser(),
 		Process:        req.GetProcess(),
 		UidGidMapBase:  req.GetUidGidMapBase(),
+		Networks:       networks,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating container: %w", err)

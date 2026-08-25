@@ -66,6 +66,7 @@ func (r *reconciler) configureNetworkAdapter(
 	networkManager networkmanager.NetworkServiceClient,
 	network *repositories.Network,
 	adapter *repositories.NetworkAdapter,
+	adapterType networkmanager.AdapterType,
 ) error {
 	logger := logging.FromContext(ctx)
 
@@ -83,11 +84,12 @@ func (r *reconciler) configureNetworkAdapter(
 
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:     details.VlanId,
-			Name:       adapter.GetAdapterName(),
-			MacAddr:    adapter.GetMacAddress(),
-			NatEnabled: network.GetNatEnabled(),
-			Subnet:     network.GetSubnet(),
+			VlanId:      details.VlanId,
+			Name:        adapter.GetAdapterName(),
+			MacAddr:     adapter.GetMacAddress(),
+			NatEnabled:  network.GetNatEnabled(),
+			Subnet:      network.GetSubnet(),
+			AdapterType: adapterType,
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
@@ -200,7 +202,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
 		if err != nil {
 			return err
 		}
@@ -311,7 +313,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
 		if err != nil {
 			return err
 		}
@@ -438,6 +440,37 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 	}
 
+	networkAdapters := make([]*containermanager.NetworkAdapterInfo, 0, len(container.GetNetworkOrder()))
+
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
+	for _, adapterId := range container.GetNetworkOrder() {
+		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
+		if err != nil {
+			return fmt.Errorf("getting network adapter %s from db: %w", adapterId, err)
+		}
+
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
+		}
+
+		networkAdapters = append(networkAdapters, &containermanager.NetworkAdapterInfo{
+			AdapterName: adapter.GetAdapterName(),
+			MacAddress:  adapter.GetMacAddress(),
+		})
+
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)
+		if err != nil {
+			return err
+		}
+	}
+
 	_, err = containerManager.CreateContainer(ctx, &containermanager.CreateContainerRequest{
 		Id:             container.GetId().String(),
 		Image:          r.imagePath("erofs", container.GetImage()),
@@ -452,6 +485,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		User:          user,
 		Process:       process,
 		UidGidMapBase: uidGidMapBase,
+		Networks:      networkAdapters,
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager to create container: %w", err)
@@ -648,7 +682,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
 		if err != nil {
 			return err
 		}
@@ -795,7 +829,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
 		if err != nil {
 			return err
 		}

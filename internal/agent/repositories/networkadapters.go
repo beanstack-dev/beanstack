@@ -11,9 +11,10 @@ import (
 type NetworkAdapter struct {
 	Base
 
-	vmId      *uuid.UUID
-	microVmId *uuid.UUID
-	networkId uuid.UUID
+	vmId        *uuid.UUID
+	microVmId   *uuid.UUID
+	containerId *uuid.UUID
+	networkId   uuid.UUID
 
 	adapterName string
 	macAddress  string
@@ -49,9 +50,25 @@ func NewMicroVmNetworkAdapter(
 	}
 }
 
+func NewContainerNetworkAdapter(
+	containerId uuid.UUID,
+	networkId uuid.UUID,
+	adapterName string,
+	macAddress string,
+) *NetworkAdapter {
+	return &NetworkAdapter{
+		Base:        NewBase(),
+		containerId: &containerId,
+		networkId:   networkId,
+		adapterName: adapterName,
+		macAddress:  macAddress,
+	}
+}
+
 func NewNetworkAdapterFromDB(
 	vmId *uuid.UUID,
 	microVmId *uuid.UUID,
+	containerId *uuid.UUID,
 	networkId uuid.UUID,
 	adapterName string,
 	macAddress string,
@@ -61,6 +78,7 @@ func NewNetworkAdapterFromDB(
 		Base:        base,
 		vmId:        vmId,
 		microVmId:   microVmId,
+		containerId: containerId,
 		networkId:   networkId,
 		adapterName: adapterName,
 		macAddress:  macAddress,
@@ -73,6 +91,10 @@ func (a *NetworkAdapter) GetVmId() *uuid.UUID {
 
 func (a *NetworkAdapter) GetMicroVmId() *uuid.UUID {
 	return a.microVmId
+}
+
+func (a *NetworkAdapter) GetContainerId() *uuid.UUID {
+	return a.containerId
 }
 
 func (a *NetworkAdapter) GetNetworkId() uuid.UUID {

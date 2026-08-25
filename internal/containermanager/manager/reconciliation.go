@@ -370,6 +370,20 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		return fmt.Errorf("creating container with crun: %w", err)
 	}
 
+	if len(cfg.Networks) > 0 {
+		state, err := crun.State(name)
+		if err != nil {
+			return fmt.Errorf("getting container state: %w", err)
+		}
+
+		for _, adapter := range cfg.Networks {
+			err = attachNetworkAdapter(state.Pid, adapter.AdapterName)
+			if err != nil {
+				return fmt.Errorf("attaching network adapter %s: %w", adapter.AdapterName, err)
+			}
+		}
+	}
+
 	var ptmx *os.File
 	if spec.Process.Terminal {
 		select {

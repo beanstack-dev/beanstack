@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/random"
 	"context"
 	"fmt"
 	"time"
@@ -72,6 +73,21 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		)
 	}
 
+	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+
+	for _, networkInfo := range req.GetNetworks() {
+		network, err := resolveNetwork(ctx, dbContext, networkInfo)
+		if err != nil {
+			return nil, fmt.Errorf("resolving network: %w", err)
+		}
+
+		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
+		networkAdapter := repositories.NewContainerNetworkAdapter(containerId, network.GetId(), adapterName, networkInfo.GetMacAddress())
+		dbContext.NetworkAdapters().Insert(networkAdapter)
+
+		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
+	}
+
 	container := repositories.NewContainer(
 		containerId,
 		req.GetContainerSpec().GetCpuQuotaUs(),
@@ -80,7 +96,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		req.GetReadonlyRootfs(),
 		req.GetImage(),
 		req.GetImageMetadata(),
-		[]uuid.UUID{},
+		networkAdapterIds,
 		req.GetHostname(),
 		user,
 		process,

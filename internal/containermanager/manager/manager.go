@@ -21,6 +21,11 @@ type Manager interface {
 	StartTerminalServer(containerId uuid.UUID) error
 }
 
+type NetworkAdapterInfo struct {
+	AdapterName string
+	MacAddress  string
+}
+
 type ContainerConfig struct {
 	Image          string
 	ImageMetadata  string
@@ -30,6 +35,7 @@ type ContainerConfig struct {
 	User           *rpcTypes.ContainerUser
 	Process        *rpcTypes.ContainerProcess
 	UidGidMapBase  uint32
+	Networks       []NetworkAdapterInfo
 }
 
 type knownContainer struct {

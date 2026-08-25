@@ -26,6 +26,12 @@ message CreateContainerRequest {
   ContainerProcess process = 7;
   string image_metadata = 8;
   uint32 uid_gid_map_base = 9;
+  repeated NetworkAdapterInfo networks = 10;
+}
+
+message NetworkAdapterInfo {
+  string adapter_name = 1;
+  string mac_address = 2;
 }
 
 message CreateContainerResponse {}

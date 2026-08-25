@@ -84,7 +84,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.configureAdapter(ctx, name, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet())
+	err = n.configureAdapter(ctx, name, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType())
 	if err != nil {
 		return nil, err
 	}
@@ -268,13 +268,59 @@ func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.Hardwar
 	return tap, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string) error {
+func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.HardwareAddr, parentIndex int) (netlink.Link, error) {
+	linkAttrs := netlink.NewLinkAttrs()
+	linkAttrs.Name = name
+	linkAttrs.ParentIndex = parentIndex
+	linkAttrs.HardwareAddr = macAddr
+
+	macvlanLink := &netlink.Macvlan{
+		LinkAttrs: linkAttrs,
+		Mode:      netlink.MACVLAN_MODE_BRIDGE,
+	}
+
+	link, err := netlink.LinkByName(name)
+	var notFound netlink.LinkNotFoundError
+	if errors.As(err, &notFound) {
+		err := netlink.LinkAdd(macvlanLink)
+		if err != nil {
+			return nil, fmt.Errorf("creating macvlan %q: %w", name, err)
+		}
+
+		link = macvlanLink
+	} else if err != nil {
+		return nil, fmt.Errorf("getting macvlan: %w", err)
+	} else {
+		macvlanLink.Index = link.Attrs().Index
+		err := netlink.LinkModify(macvlanLink)
+		if err != nil {
+			return nil, fmt.Errorf("updating macvlan %q: %w", name, err)
+		}
+
+		link = macvlanLink
+	}
+
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	if err != nil {
+		return nil, fmt.Errorf("configuring address generation mode: %w", err)
+	}
+
+	return link, nil
+}
+
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType) error {
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
 	if err != nil {
 		return fmt.Errorf("getting vlan: %w", err)
 	}
 
-	tap, err := n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
+	var tap netlink.Link
+	switch adapterType {
+	case networkmanager.AdapterType_MACVLAN:
+		tap, err = n.configureMacvlan(name, macAddr, vlan.Attrs().Index)
+	default:
+		tap, err = n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
+	}
 	if err != nil {
 		return fmt.Errorf("configuring adapter: %w", err)
 	}
