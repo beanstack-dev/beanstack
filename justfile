@@ -74,6 +74,9 @@ down-dev: stop-dev
     sudo rm -rf /var/lib/beanstack/images 2> /dev/null || true
     sudo rm -rf /run/beanstack 2> /dev/null || true
 
+integration-test:
+    bats test/integration/*.bats
+
 grpc-generate:
     rm -rf ./api/*
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/osmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
