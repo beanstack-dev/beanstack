@@ -25,6 +25,7 @@ message CreateContainerRequest {
   ContainerUser user = 6;
   ContainerProcess process = 7;
   string image_metadata = 8;
+  uint32 uid_gid_map_base = 9;
 }
 
 message CreateContainerResponse {}

@@ -367,6 +367,11 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		return fmt.Errorf("getting container %s from db: %w", id, err)
 	}
 
+	uidGidMapBase, err := r.reserveContainerUidRange(ctx, id)
+	if err != nil {
+		return fmt.Errorf("reserving container uid/gid range: %w", err)
+	}
+
 	placed := false
 	defer func() {
 		if err == nil || placed {
@@ -443,9 +448,10 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			CpuPeriodUs:      container.GetCpuPeriodUs(),
 			MemoryLimitBytes: container.GetMemoryLimitBytes(),
 		},
-		Hostname: container.GetHostName(),
-		User:     user,
-		Process:  process,
+		Hostname:      container.GetHostName(),
+		User:          user,
+		Process:       process,
+		UidGidMapBase: uidGidMapBase,
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager to create container: %w", err)
@@ -490,6 +496,43 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	}
 
 	return nil
+}
+
+const (
+	containerUidRangeOffset = 100000
+	containerUidRangeSize   = 65536
+)
+
+func (r *reconciler) reserveContainerUidRange(ctx context.Context, containerId uuid.UUID) (uint32, error) {
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("creating db context: %w", err)
+	}
+
+	uidRange, err := dbContext.ContainerUidRanges().FindFree(ctx)
+	if err != nil {
+		return 0, fmt.Errorf("finding free container uid range: %w", err)
+	}
+
+	if uidRange != nil {
+		uidRange.SetContainerId(&containerId)
+		dbContext.ContainerUidRanges().Update(uidRange)
+	} else {
+		block, err := dbContext.ContainerUidRanges().GetNextBlock(ctx)
+		if err != nil {
+			return 0, fmt.Errorf("getting next container uid range block: %w", err)
+		}
+
+		uidRange = repositories.NewContainerUidRange(block)
+		uidRange.SetContainerId(&containerId)
+		dbContext.ContainerUidRanges().Insert(uidRange)
+	}
+
+	if err := dbContext.SaveChanges(ctx); err != nil {
+		return 0, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return containerUidRangeOffset + uidRange.GetBlock()*containerUidRangeSize, nil
 }
 
 func (r *reconciler) CreateVm(id uuid.UUID, startImmediately bool) {

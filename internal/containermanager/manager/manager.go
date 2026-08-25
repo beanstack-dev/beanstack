@@ -29,6 +29,7 @@ type ContainerConfig struct {
 	Hostname       string
 	User           *rpcTypes.ContainerUser
 	Process        *rpcTypes.ContainerProcess
+	UidGidMapBase  uint32
 }
 
 type knownContainer struct {

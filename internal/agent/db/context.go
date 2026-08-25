@@ -12,6 +12,7 @@ const (
 	VolumeType
 	ContainerType
 	MicroVmType
+	ContainerUidRangeType
 )
 
 type Context interface {
@@ -21,6 +22,7 @@ type Context interface {
 	Volumes() repositories.VolumeRepository
 	Containers() repositories.ContainerRepository
 	MicroVms() repositories.MicroVmRepository
+	ContainerUidRanges() repositories.ContainerUidRangeRepository
 
 	SaveChanges(ctx context.Context) error
 }

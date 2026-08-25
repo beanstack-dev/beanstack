@@ -17,12 +17,13 @@ type Context struct {
 	dbFacade      sqlite.DbFacade
 	changeTracker *change.Tracker
 
-	vms             *sqlite.VmRepository
-	networks        *sqlite.NetworkRepository
-	networkAdapters *sqlite.NetworkAdapterRepository
-	volumes         *sqlite.VolumeRepository
-	containers      *sqlite.ContainerRepository
-	microVms        *sqlite.MicroVmRepository
+	vms                *sqlite.VmRepository
+	networks           *sqlite.NetworkRepository
+	networkAdapters    *sqlite.NetworkAdapterRepository
+	volumes            *sqlite.VolumeRepository
+	containers         *sqlite.ContainerRepository
+	microVms           *sqlite.MicroVmRepository
+	containerUidRanges *sqlite.ContainerUidRangeRepository
 }
 
 func newContext(db *sql.DB) db.Context {
@@ -81,6 +82,14 @@ func (c *Context) MicroVms() repositories.MicroVmRepository {
 	return c.microVms
 }
 
+func (c *Context) ContainerUidRanges() repositories.ContainerUidRangeRepository {
+	if c.containerUidRanges == nil {
+		c.containerUidRanges = sqlite.NewSqliteContainerUidRangeRepository(c.dbFacade, c.changeTracker, db.ContainerUidRangeType)
+	}
+
+	return c.containerUidRanges
+}
+
 func (c *Context) SaveChanges(ctx context.Context) error {
 	logger := logging.FromContext(ctx)
 
@@ -135,6 +144,9 @@ func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 
 	case db.MicroVmType:
 		return c.applyMicroVmChange(tx, ch)
+
+	case db.ContainerUidRangeType:
+		return c.applyContainerUidRangeChange(tx, ch)
 
 	default:
 		return fmt.Errorf("unknown change type: %d", ch.GetItemType())
@@ -200,6 +212,19 @@ func (c *Context) applyContainerChange(tx *sql.Tx, ch *change.Entry) error {
 
 	case change.Deleted:
 		return c.containers.ExecuteDelete(tx, ch.GetItem().(*repositories.Container))
+
+	default:
+		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
+	}
+}
+
+func (c *Context) applyContainerUidRangeChange(tx *sql.Tx, ch *change.Entry) error {
+	switch ch.GetChangeType() {
+	case change.Added:
+		return c.containerUidRanges.ExecuteInsert(tx, ch.GetItem().(*repositories.ContainerUidRange))
+
+	case change.Updated:
+		return c.containerUidRanges.ExecuteUpdate(tx, ch.GetItem().(*repositories.ContainerUidRange))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

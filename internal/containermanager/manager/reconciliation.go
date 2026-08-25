@@ -276,13 +276,14 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 				{Type: specs.UTSNamespace},
 				{Type: specs.IPCNamespace},
 				{Type: specs.TimeNamespace},
+				{Type: specs.UserNamespace},
 			},
 
 			UIDMappings: []specs.LinuxIDMapping{
-				{ContainerID: 0, HostID: 100000, Size: 65536},
+				{ContainerID: 0, HostID: cfg.UidGidMapBase, Size: 65536},
 			},
 			GIDMappings: []specs.LinuxIDMapping{
-				{ContainerID: 0, HostID: 100000, Size: 65536},
+				{ContainerID: 0, HostID: cfg.UidGidMapBase, Size: 65536},
 			},
 		},
 

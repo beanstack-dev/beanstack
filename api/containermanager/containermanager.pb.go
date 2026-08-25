@@ -29,6 +29,7 @@ type CreateContainerRequest struct {
 	User           *types.ContainerUser    `protobuf:"bytes,6,opt,name=user,proto3" json:"user,omitempty"`
 	Process        *types.ContainerProcess `protobuf:"bytes,7,opt,name=process,proto3" json:"process,omitempty"`
 	ImageMetadata  string                  `protobuf:"bytes,8,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
+	UidGidMapBase  uint32                  `protobuf:"varint,9,opt,name=uid_gid_map_base,json=uidGidMapBase,proto3" json:"uid_gid_map_base,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -117,6 +118,13 @@ func (x *CreateContainerRequest) GetImageMetadata() string {
 		return x.ImageMetadata
 	}
 	return ""
+}
+
+func (x *CreateContainerRequest) GetUidGidMapBase() uint32 {
+	if x != nil {
+		return x.UidGidMapBase
+	}
+	return 0
 }
 
 type CreateContainerResponse struct {
@@ -647,7 +655,7 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\xb2\x02\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\xdb\x02\n" +
 	"\x16CreateContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
@@ -656,7 +664,8 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\bhostname\x18\x05 \x01(\tR\bhostname\x12\"\n" +
 	"\x04user\x18\x06 \x01(\v2\x0e.ContainerUserR\x04user\x12+\n" +
 	"\aprocess\x18\a \x01(\v2\x11.ContainerProcessR\aprocess\x12%\n" +
-	"\x0eimage_metadata\x18\b \x01(\tR\rimageMetadata\"\x19\n" +
+	"\x0eimage_metadata\x18\b \x01(\tR\rimageMetadata\x12'\n" +
+	"\x10uid_gid_map_base\x18\t \x01(\rR\ruidGidMapBase\"\x19\n" +
 	"\x17CreateContainerResponse\"_\n" +
 	"\x16ModifyContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
