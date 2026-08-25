@@ -17,6 +17,7 @@ install-requirements:
         brew install protobuf;
     elif [ "$(uname)" = "Linux" ]; then
         nix profile install nixpkgs#protobuf nixpkgs#protoc-gen-go nixpkgs#protoc-gen-go-grpc
+        nix profile install nixpkgs#bats
     else
         echo "Unsupported OS: $(uname)";
         exit 1;
