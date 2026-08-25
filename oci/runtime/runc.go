@@ -5,11 +5,24 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
 	"os/exec"
+	"strings"
 	"syscall"
 
 	oci "github.com/opencontainers/runtime-spec/specs-go"
 )
+
+func environWithoutNotifySocket() []string {
+	env := os.Environ()
+	filtered := env[:0]
+	for _, kv := range env {
+		if !strings.HasPrefix(kv, "NOTIFY_SOCKET=") {
+			filtered = append(filtered, kv)
+		}
+	}
+	return filtered
+}
 
 type RuncRuntime struct {
 	executablePath string
@@ -28,6 +41,7 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 	var stderr bytes.Buffer
 
 	cmd := exec.Command(c.executablePath, "state", id)
+	cmd.Env = environWithoutNotifySocket()
 
 	cmd.Stdout = &stdout
 	cmd.Stderr = &stderr
@@ -47,6 +61,7 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 
 func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) error {
 	cmd := exec.Command(c.executablePath)
+	cmd.Env = environWithoutNotifySocket()
 	args := []string{c.executablePath, "create"}
 
 	if opts != nil && opts.IoOptions != nil {
@@ -80,6 +95,7 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 
 func (c *RuncRuntime) Start(id string) error {
 	cmd := exec.Command(c.executablePath, "start", id)
+	cmd.Env = environWithoutNotifySocket()
 
 	cmd.Stdin = nil
 	cmd.Stdout = nil
@@ -98,6 +114,7 @@ func (c *RuncRuntime) Start(id string) error {
 
 func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
 	cmd := exec.Command(c.executablePath, "kill", id, fmt.Sprintf("%d", signal))
+	cmd.Env = environWithoutNotifySocket()
 
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
@@ -118,6 +135,7 @@ func (c *RuncRuntime) Delete(id string, force bool) error {
 	args = append(args, id)
 
 	cmd := exec.Command(c.executablePath, args...)
+	cmd.Env = environWithoutNotifySocket()
 
 	var stderr bytes.Buffer
 	cmd.Stderr = &stderr
