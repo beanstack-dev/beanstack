@@ -7,6 +7,8 @@ import (
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
 	"fmt"
@@ -38,7 +40,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
-	details, err := s.buildNetworkDetails(ctx, dbContext, id, req)
+	details, afterInsert, err := s.buildNetworkDetails(ctx, scope, dbContext, id, req)
 	if err != nil {
 		return nil, err
 	}
@@ -52,6 +54,8 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	)
 	dbContext.Networks().Insert(network)
 
+	afterInsert()
+
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
@@ -64,58 +68,73 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 
 func (s *NetworkServiceServer) buildNetworkDetails(
 	ctx context.Context,
+	scope *ioc.DependencyProvider,
 	dbContext db.Context,
 	networkId uuid.UUID,
 	req *northbound.CreateNetworkRequest,
-) (repositories.NetworkDetails, error) {
+) (repositories.NetworkDetails, func(), error) {
 	switch transport := req.GetTransport().(type) {
 	case *northbound.CreateNetworkRequest_Vlan:
-		return repositories.NewVlanDetails(transport.Vlan.GetVlanId()), nil
+		return repositories.NewVlanDetails(transport.Vlan.GetVlanId()), func() {}, nil
 
 	case *northbound.CreateNetworkRequest_Vxlan:
-		vni, err := s.allocateVni(ctx, dbContext, networkId)
+		vni, err := s.reserveVni(ctx, scope)
 		if err != nil {
-			return nil, fmt.Errorf("allocating vni: %w", err)
+			return nil, nil, fmt.Errorf("reserving vni: %w", err)
+		}
+
+		confirm := func() {
+			vni.SetNetworkId(pointer.To(networkId))
+			dbContext.Vnis().Update(vni)
 		}
 
 		switch transport.Vxlan.GetFdb().(type) {
 		case *northbound.VxlanTransport_Vtep:
-			return repositories.NewVxlanVtepDetails(vni), nil
+			return repositories.NewVxlanVtepDetails(vni.GetVni()), confirm, nil
 
 		case *northbound.VxlanTransport_Evpn:
-			return repositories.NewVxlanEvpnDetails(vni), nil
+			return repositories.NewVxlanEvpnDetails(vni.GetVni()), confirm, nil
 
 		default:
-			return nil, errors.New("vxlan transport requires an fdb mode (vtep or evpn) to be set")
+			return nil, nil, errors.New("vxlan transport requires an fdb mode (vtep or evpn) to be set")
 		}
 
 	default:
-		return nil, errors.New("transport must be specified")
+		return nil, nil, errors.New("transport must be specified")
 	}
 }
 
-func (s *NetworkServiceServer) allocateVni(ctx context.Context, dbContext db.Context, networkId uuid.UUID) (uint32, error) {
-	free, err := dbContext.Vnis().FindFree(ctx)
+func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositories.Vni, error) {
+	innerScope := scope.NewScope()
+	defer utils.IgnoreError(innerScope.Close)
+
+	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("finding free vni: %w", err)
+		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	if free != nil {
-		free.SetNetworkId(&networkId)
-		dbContext.Vnis().Update(free)
-		return free.GetVni(), nil
-	}
-
-	next, err := dbContext.Vnis().GetNextVni(ctx)
+	vni, err := dbContext.Vnis().FindFree(ctx)
 	if err != nil {
-		return 0, fmt.Errorf("getting next vni: %w", err)
+		return nil, fmt.Errorf("finding free vni: %w", err)
 	}
 
-	allocated := repositories.NewVni(next)
-	allocated.SetNetworkId(&networkId)
-	dbContext.Vnis().Insert(allocated)
+	if vni == nil {
+		next, err := dbContext.Vnis().GetNextVni(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("getting next vni: %w", err)
+		}
 
-	return next, nil
+		vni = repositories.NewVni(next)
+		dbContext.Vnis().Insert(vni)
+	}
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return vni, nil
 }
 
 func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northbound.DeleteNetworkRequest) (*northbound.DeleteNetworkResponse, error) {
