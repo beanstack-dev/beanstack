@@ -48,7 +48,6 @@ func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string,
 	_ = os.Remove(socketPath)
 
 	cmd.Stdout = os.Stdout
-	cmd.Stderr = os.Stderr
 
 	unixConn, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
 	if err != nil {

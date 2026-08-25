@@ -4,9 +4,9 @@ import (
 	"bytes"
 	"encoding/json"
 	"fmt"
-	"io"
 	"os"
 	"os/exec"
+	"path"
 	"strings"
 	"syscall"
 
@@ -78,16 +78,26 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 
 	cmd.Args = args
 
-	var stderr bytes.Buffer
-	if cmd.Stderr != nil {
-		cmd.Stderr = io.MultiWriter(cmd.Stderr, &stderr)
+	stderrPath := ""
+	if f, ok := cmd.Stderr.(*os.File); ok {
+		stderrPath = f.Name()
 	} else {
-		cmd.Stderr = &stderr
+		stderrPath = path.Join(bundlePath, "create-stderr.log")
+
+		stderrFile, err := os.Create(stderrPath)
+		if err != nil {
+			return fmt.Errorf("creating stderr capture file for container %s: %w", id, err)
+		}
+		//goland:noinspection GoUnhandledErrorResult
+		defer stderrFile.Close()
+
+		cmd.Stderr = stderrFile
 	}
 
 	err := cmd.Run()
 	if err != nil {
-		return fmt.Errorf("creating container %s: %s: %w", id, stderr.String(), err)
+		stderrBytes, _ := os.ReadFile(stderrPath)
+		return fmt.Errorf("creating container %s: %s: %w", id, stderrBytes, err)
 	}
 
 	return nil
