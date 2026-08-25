@@ -15,6 +15,7 @@ import (
 	"math/rand"
 	"net"
 	"os"
+	"time"
 
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
@@ -77,6 +78,7 @@ var CreateCommandOptions struct {
 	readonly         bool
 	startImmediately bool
 	wait             bool
+	timeout          time.Duration
 }
 
 func CreateCommand() *cli.Command {
@@ -177,6 +179,13 @@ func CreateCommand() *cli.Command {
 				Destination: &CreateCommandOptions.wait,
 				OnlyOnce:    true,
 			},
+			&cli.DurationFlag{
+				Name:        "timeout",
+				Usage:       "how long to wait for the instance to be placed before giving up, e.g. 5m or 2m30s (only applies with --wait)",
+				Value:       DefaultWaitTimeout,
+				Destination: &CreateCommandOptions.timeout,
+				OnlyOnce:    true,
+			},
 		},
 		Action:  createCmd,
 		Suggest: true,
@@ -225,7 +234,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if CreateCommandOptions.wait {
-		reservationStatus, reservationError, err := waitForPlacement(ctx, conn, client, createResponse.GetId())
+		reservationStatus, reservationError, err := waitForPlacement(ctx, conn, client, createResponse.GetId(), CreateCommandOptions.timeout)
 		if err != nil {
 			return err
 		}

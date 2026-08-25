@@ -11,8 +11,8 @@ import (
 )
 
 const (
-	waitPollInterval = 30 * time.Second
-	waitTimeout      = 5 * time.Minute
+	waitPollInterval   = 30 * time.Second
+	DefaultWaitTimeout = 5 * time.Minute
 )
 
 type placementResult struct {
@@ -20,8 +20,8 @@ type placementResult struct {
 	errorMsg string
 }
 
-func waitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbound.InstanceServiceClient, identifier string) (string, string, error) {
-	ctx, cancel := context.WithTimeout(ctx, waitTimeout)
+func waitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbound.InstanceServiceClient, identifier string, timeout time.Duration) (string, string, error) {
+	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
 	resultCh := make(chan placementResult, 2)
