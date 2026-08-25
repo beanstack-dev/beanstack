@@ -7,7 +7,7 @@ unique_vlan_id() {
   echo $(( (RANDOM % 4000) + 10 ))
 }
 
-instance_spec_yaml() {
+vm_spec_yaml() {
   local name="$1" image="$2" network_id="$3"
   cat <<EOF
 kind: vm
@@ -23,10 +23,28 @@ networks:
 EOF
 }
 
-create_instance() {
-  local name="$1" image="$2" network_id="$3"
-  shift 3
-  instance_spec_yaml "$name" "$image" "$network_id" | beanstack instance create --spec-file - --wait -o json "$@"
+microvm_spec_yaml() {
+  local name="$1" rootfs="$2" kernel="$3" network_id="$4"
+  cat <<EOF
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${rootfs}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${network_id}
+microvm:
+  kernel: ${kernel}
+EOF
+}
+
+create_instance_from_spec() {
+  local spec="$1"
+  shift
+  echo "$spec" | beanstack instance create --spec-file - --wait -o json "$@"
 }
 
 wait_for_current_state() {

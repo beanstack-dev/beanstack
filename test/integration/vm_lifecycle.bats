@@ -1,9 +1,10 @@
 load 'helpers/setup'
 load 'helpers/beanstack'
 load 'helpers/fixtures'
+load 'helpers/lifecycle'
 
 setup_file() {
-  ensure_fixture_image > "$BATS_FILE_TMPDIR/fixture_image_name"
+  ensure_fixture_vm_image > "$BATS_FILE_TMPDIR/fixture_image_name"
 }
 
 setup() {
@@ -28,31 +29,12 @@ teardown() {
   local name
   name=$(unique_name "it-vm")
 
-  run create_instance "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID"
-  assert_success
-  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
-  [ -n "$TEST_INSTANCE_ID" ]
-
-  run beanstack instance delete "$TEST_INSTANCE_ID"
-  assert_success
-  TEST_INSTANCE_ID=""
+  assert_create_and_delete_works "$(vm_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
 }
 
 @test "deleting a running vm without --force fails, with --force succeeds" {
   local name
   name=$(unique_name "it-vm")
 
-  run create_instance "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID" --start
-  assert_success
-  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
-
-  wait_for_current_state "$TEST_INSTANCE_ID" "Running" 90
-
-  run beanstack instance delete "$TEST_INSTANCE_ID"
-  assert_failure
-  assert_output --partial "not stopped"
-
-  run beanstack instance delete "$TEST_INSTANCE_ID" --force
-  assert_success
-  TEST_INSTANCE_ID=""
+  assert_delete_while_running_requires_force "$(vm_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
 }
