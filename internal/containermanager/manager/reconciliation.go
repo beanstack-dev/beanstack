@@ -224,6 +224,17 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		}
 
 		rootPath = path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged")
+
+		devPath := path.Join(rootPath, "dev")
+		err = os.MkdirAll(devPath, 0755)
+		if err != nil {
+			return fmt.Errorf("creating container dev directory: %w", err)
+		}
+
+		err = os.Chown(devPath, int(cfg.UidGidMapBase), int(cfg.UidGidMapBase))
+		if err != nil {
+			return fmt.Errorf("chowning container dev directory: %w", err)
+		}
 	}
 
 	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), 0755)
