@@ -50,7 +50,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 
 	sdNotifier := ioc.GetDependency[*sdnotify.Notifier](dp)
 
-	err = manager.Init(config.C, sdNotifier)
+	err = manager.Init(config.C, sdNotifier, &eventHandler{})
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize container manager: %s", err)
 	}
@@ -80,6 +80,47 @@ func (a *ContainerManagerApp) Run(ctx context.Context, cancel context.CancelFunc
 
 func main() {
 	app.Exec(&ContainerManagerApp{})
+}
+
+type eventHandler struct {
+}
+
+func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
+	go func() {
+		conn, err := grpc.NewClient(config.C.ContainerServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		if err != nil {
+			logging.Logger.With("error", err).Error("creating grpc client")
+		}
+
+		agentClient := container.NewContainerServiceClient(conn)
+
+		switch event := event.(type) {
+		case manager.ContainerStartedEvent:
+			_, err := agentClient.NotifyContainerStarted(context.TODO(), &container.NotifyContainerStartedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		case manager.ContainerStoppedEvent:
+			_, err := agentClient.NotifyContainerStopped(context.TODO(), &container.NotifyContainerStoppedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		case manager.ContainerRestartedEvent:
+			_, err := agentClient.NotifyContainerRestarted(context.TODO(), &container.NotifyContainerRestartedRequest{
+				Id:              event.InstanceId.String(),
+				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
+			})
+			if err != nil {
+				logging.Logger.With("error", err).Error("calling agent")
+			}
+		}
+	}()
 }
 
 func requestCurrentContainerStates(ctx context.Context) error {

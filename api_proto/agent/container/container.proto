@@ -5,10 +5,37 @@ package container;
 
 service ContainerService {
   rpc NotifyAboutContainerManagerRestart(ContainerManagerRestartedRequest) returns (ContainerManagerRestartedResponse);
+  rpc NotifyContainerStarted(NotifyContainerStartedRequest) returns (NotifyContainerStartedResponse);
+  rpc NotifyContainerStopped(NotifyContainerStoppedRequest) returns (NotifyContainerStoppedResponse);
+  rpc NotifyContainerRestarted(NotifyContainerRestartedRequest) returns (NotifyContainerRestartedResponse);
 }
 
 message ContainerManagerRestartedRequest {
 }
 
 message ContainerManagerRestartedResponse {
+}
+
+message NotifyContainerStartedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+}
+
+message NotifyContainerStartedResponse {
+}
+
+message NotifyContainerStoppedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+}
+
+message NotifyContainerStoppedResponse {
+}
+
+message NotifyContainerRestartedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+}
+
+message NotifyContainerRestartedResponse {
 }

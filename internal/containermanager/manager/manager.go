@@ -96,6 +96,8 @@ type manager struct {
 
 	sdNotifier *sdnotify.Notifier
 
+	eventHandler EventHandler
+
 	mu sync.RWMutex
 
 	containerLocks sync.Map
@@ -108,7 +110,7 @@ func (m *manager) containerLock(id uuid.UUID) *sync.Mutex {
 
 var Instance Manager
 
-func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
+func Init(config config.Config, sdNotifier *sdnotify.Notifier, eventHandler EventHandler) error {
 	Instance = &manager{
 		containers:      make(map[uuid.UUID]ContainerConfig),
 		knownContainers: make(map[uuid.UUID]knownContainer),
@@ -122,6 +124,8 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier) error {
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 
 		sdNotifier: sdNotifier,
+
+		eventHandler: eventHandler,
 	}
 	return nil
 }

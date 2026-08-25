@@ -17,6 +17,9 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	ContainerService_NotifyAboutContainerManagerRestart_FullMethodName = "/container.ContainerService/NotifyAboutContainerManagerRestart"
+	ContainerService_NotifyContainerStarted_FullMethodName             = "/container.ContainerService/NotifyContainerStarted"
+	ContainerService_NotifyContainerStopped_FullMethodName             = "/container.ContainerService/NotifyContainerStopped"
+	ContainerService_NotifyContainerRestarted_FullMethodName           = "/container.ContainerService/NotifyContainerRestarted"
 )
 
 // ContainerServiceClient is the client API for ContainerService service.
@@ -24,6 +27,9 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ContainerServiceClient interface {
 	NotifyAboutContainerManagerRestart(ctx context.Context, in *ContainerManagerRestartedRequest, opts ...grpc.CallOption) (*ContainerManagerRestartedResponse, error)
+	NotifyContainerStarted(ctx context.Context, in *NotifyContainerStartedRequest, opts ...grpc.CallOption) (*NotifyContainerStartedResponse, error)
+	NotifyContainerStopped(ctx context.Context, in *NotifyContainerStoppedRequest, opts ...grpc.CallOption) (*NotifyContainerStoppedResponse, error)
+	NotifyContainerRestarted(ctx context.Context, in *NotifyContainerRestartedRequest, opts ...grpc.CallOption) (*NotifyContainerRestartedResponse, error)
 }
 
 type containerServiceClient struct {
@@ -44,11 +50,44 @@ func (c *containerServiceClient) NotifyAboutContainerManagerRestart(ctx context.
 	return out, nil
 }
 
+func (c *containerServiceClient) NotifyContainerStarted(ctx context.Context, in *NotifyContainerStartedRequest, opts ...grpc.CallOption) (*NotifyContainerStartedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotifyContainerStartedResponse)
+	err := c.cc.Invoke(ctx, ContainerService_NotifyContainerStarted_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) NotifyContainerStopped(ctx context.Context, in *NotifyContainerStoppedRequest, opts ...grpc.CallOption) (*NotifyContainerStoppedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotifyContainerStoppedResponse)
+	err := c.cc.Invoke(ctx, ContainerService_NotifyContainerStopped_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *containerServiceClient) NotifyContainerRestarted(ctx context.Context, in *NotifyContainerRestartedRequest, opts ...grpc.CallOption) (*NotifyContainerRestartedResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(NotifyContainerRestartedResponse)
+	err := c.cc.Invoke(ctx, ContainerService_NotifyContainerRestarted_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ContainerServiceServer is the server API for ContainerService service.
 // All implementations must embed UnimplementedContainerServiceServer
 // for forward compatibility.
 type ContainerServiceServer interface {
 	NotifyAboutContainerManagerRestart(context.Context, *ContainerManagerRestartedRequest) (*ContainerManagerRestartedResponse, error)
+	NotifyContainerStarted(context.Context, *NotifyContainerStartedRequest) (*NotifyContainerStartedResponse, error)
+	NotifyContainerStopped(context.Context, *NotifyContainerStoppedRequest) (*NotifyContainerStoppedResponse, error)
+	NotifyContainerRestarted(context.Context, *NotifyContainerRestartedRequest) (*NotifyContainerRestartedResponse, error)
 	mustEmbedUnimplementedContainerServiceServer()
 }
 
@@ -61,6 +100,15 @@ type UnimplementedContainerServiceServer struct{}
 
 func (UnimplementedContainerServiceServer) NotifyAboutContainerManagerRestart(context.Context, *ContainerManagerRestartedRequest) (*ContainerManagerRestartedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NotifyAboutContainerManagerRestart not implemented")
+}
+func (UnimplementedContainerServiceServer) NotifyContainerStarted(context.Context, *NotifyContainerStartedRequest) (*NotifyContainerStartedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyContainerStarted not implemented")
+}
+func (UnimplementedContainerServiceServer) NotifyContainerStopped(context.Context, *NotifyContainerStoppedRequest) (*NotifyContainerStoppedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyContainerStopped not implemented")
+}
+func (UnimplementedContainerServiceServer) NotifyContainerRestarted(context.Context, *NotifyContainerRestartedRequest) (*NotifyContainerRestartedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyContainerRestarted not implemented")
 }
 func (UnimplementedContainerServiceServer) mustEmbedUnimplementedContainerServiceServer() {}
 func (UnimplementedContainerServiceServer) testEmbeddedByValue()                          {}
@@ -101,6 +149,60 @@ func _ContainerService_NotifyAboutContainerManagerRestart_Handler(srv interface{
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContainerService_NotifyContainerStarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyContainerStartedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).NotifyContainerStarted(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_NotifyContainerStarted_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).NotifyContainerStarted(ctx, req.(*NotifyContainerStartedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_NotifyContainerStopped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyContainerStoppedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).NotifyContainerStopped(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_NotifyContainerStopped_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).NotifyContainerStopped(ctx, req.(*NotifyContainerStoppedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _ContainerService_NotifyContainerRestarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyContainerRestartedRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).NotifyContainerRestarted(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_NotifyContainerRestarted_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).NotifyContainerRestarted(ctx, req.(*NotifyContainerRestartedRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContainerService_ServiceDesc is the grpc.ServiceDesc for ContainerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -111,6 +213,18 @@ var ContainerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NotifyAboutContainerManagerRestart",
 			Handler:    _ContainerService_NotifyAboutContainerManagerRestart_Handler,
+		},
+		{
+			MethodName: "NotifyContainerStarted",
+			Handler:    _ContainerService_NotifyContainerStarted_Handler,
+		},
+		{
+			MethodName: "NotifyContainerStopped",
+			Handler:    _ContainerService_NotifyContainerStopped_Handler,
+		},
+		{
+			MethodName: "NotifyContainerRestarted",
+			Handler:    _ContainerService_NotifyContainerRestarted_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

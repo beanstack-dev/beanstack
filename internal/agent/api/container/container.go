@@ -2,14 +2,19 @@ package container
 
 import (
 	proto "beanstack/api/agent/container"
+	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
+	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
@@ -42,4 +47,127 @@ func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.
 	}
 
 	return &proto.ContainerManagerRestartedResponse{}, nil
+}
+
+func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req *proto.NotifyContainerStartedRequest) (*proto.NotifyContainerStartedResponse, error) {
+	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_StartedEvent{
+					StartedEvent: &protoTypes.InstanceStartedEvent{},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	container, err := dbContext.Containers().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding container: %w", err)
+	}
+
+	container.SetState(types.ContainerStateRunning)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
+}
+
+func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req *proto.NotifyContainerStoppedRequest) (*proto.NotifyContainerStoppedResponse, error) {
+	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_StoppedEvent{
+					StoppedEvent: &protoTypes.InstanceStoppedEvent{},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	container, err := dbContext.Containers().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding container: %w", err)
+	}
+
+	container.SetState(types.ContainerStateStopped)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
+}
+
+func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, req *proto.NotifyContainerRestartedRequest) (*proto.NotifyContainerRestartedResponse, error) {
+	id := uuid.MustParse(req.Id)
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
+
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
+
+	events.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: req.UnixTimestampMs,
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: &protoTypes.InstanceEvent{
+				InstanceId: req.Id,
+				Kind: &protoTypes.InstanceEvent_RestartedEvent{
+					RestartedEvent: &protoTypes.InstanceRestartedEvent{},
+				},
+			},
+		},
+	})
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	container, err := dbContext.Containers().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("finding container: %w", err)
+	}
+
+	container.SetState(types.ContainerStateRunning)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil, nil
 }

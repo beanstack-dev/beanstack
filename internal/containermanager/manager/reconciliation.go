@@ -80,7 +80,16 @@ func (m *manager) StartContainer(id uuid.UUID) error {
 		return fmt.Errorf("creating container: %w", err)
 	}
 
-	return m.ensureContainerRunning(ociRuntime, id)
+	if err := m.ensureContainerRunning(ociRuntime, id); err != nil {
+		return err
+	}
+
+	m.eventHandler.HandleEvent(ContainerStartedEvent{
+		InstanceId: id,
+		Timestamp:  time.Now(),
+	})
+
+	return nil
 }
 
 func (m *manager) StopContainer(id uuid.UUID) error {
@@ -94,7 +103,16 @@ func (m *manager) StopContainer(id uuid.UUID) error {
 	}
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
-	return m.ensureContainerStopped(ociRuntime, id)
+	if err := m.ensureContainerStopped(ociRuntime, id); err != nil {
+		return err
+	}
+
+	m.eventHandler.HandleEvent(ContainerStoppedEvent{
+		InstanceId: id,
+		Timestamp:  time.Now(),
+	})
+
+	return nil
 }
 
 func (m *manager) RestartContainer(id uuid.UUID) error {
@@ -118,6 +136,11 @@ func (m *manager) RestartContainer(id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("starting container: %w", err)
 	}
+
+	m.eventHandler.HandleEvent(ContainerRestartedEvent{
+		InstanceId: id,
+		Timestamp:  time.Now(),
+	})
 
 	return nil
 }

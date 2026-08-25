@@ -90,15 +90,294 @@ func (*ContainerManagerRestartedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_container_container_proto_rawDescGZIP(), []int{1}
 }
 
+type NotifyContainerStartedRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NotifyContainerStartedRequest) Reset() {
+	*x = NotifyContainerStartedRequest{}
+	mi := &file_agent_container_container_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyContainerStartedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyContainerStartedRequest) ProtoMessage() {}
+
+func (x *NotifyContainerStartedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_container_container_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyContainerStartedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyContainerStartedRequest) Descriptor() ([]byte, []int) {
+	return file_agent_container_container_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *NotifyContainerStartedRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyContainerStartedRequest) GetUnixTimestampMs() uint64 {
+	if x != nil {
+		return x.UnixTimestampMs
+	}
+	return 0
+}
+
+type NotifyContainerStartedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyContainerStartedResponse) Reset() {
+	*x = NotifyContainerStartedResponse{}
+	mi := &file_agent_container_container_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyContainerStartedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyContainerStartedResponse) ProtoMessage() {}
+
+func (x *NotifyContainerStartedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_container_container_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyContainerStartedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyContainerStartedResponse) Descriptor() ([]byte, []int) {
+	return file_agent_container_container_proto_rawDescGZIP(), []int{3}
+}
+
+type NotifyContainerStoppedRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NotifyContainerStoppedRequest) Reset() {
+	*x = NotifyContainerStoppedRequest{}
+	mi := &file_agent_container_container_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyContainerStoppedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyContainerStoppedRequest) ProtoMessage() {}
+
+func (x *NotifyContainerStoppedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_container_container_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyContainerStoppedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyContainerStoppedRequest) Descriptor() ([]byte, []int) {
+	return file_agent_container_container_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *NotifyContainerStoppedRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyContainerStoppedRequest) GetUnixTimestampMs() uint64 {
+	if x != nil {
+		return x.UnixTimestampMs
+	}
+	return 0
+}
+
+type NotifyContainerStoppedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyContainerStoppedResponse) Reset() {
+	*x = NotifyContainerStoppedResponse{}
+	mi := &file_agent_container_container_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyContainerStoppedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyContainerStoppedResponse) ProtoMessage() {}
+
+func (x *NotifyContainerStoppedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_container_container_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyContainerStoppedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyContainerStoppedResponse) Descriptor() ([]byte, []int) {
+	return file_agent_container_container_proto_rawDescGZIP(), []int{5}
+}
+
+type NotifyContainerRestartedRequest struct {
+	state           protoimpl.MessageState `protogen:"open.v1"`
+	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
+	unknownFields   protoimpl.UnknownFields
+	sizeCache       protoimpl.SizeCache
+}
+
+func (x *NotifyContainerRestartedRequest) Reset() {
+	*x = NotifyContainerRestartedRequest{}
+	mi := &file_agent_container_container_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyContainerRestartedRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyContainerRestartedRequest) ProtoMessage() {}
+
+func (x *NotifyContainerRestartedRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_container_container_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyContainerRestartedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyContainerRestartedRequest) Descriptor() ([]byte, []int) {
+	return file_agent_container_container_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *NotifyContainerRestartedRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *NotifyContainerRestartedRequest) GetUnixTimestampMs() uint64 {
+	if x != nil {
+		return x.UnixTimestampMs
+	}
+	return 0
+}
+
+type NotifyContainerRestartedResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *NotifyContainerRestartedResponse) Reset() {
+	*x = NotifyContainerRestartedResponse{}
+	mi := &file_agent_container_container_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *NotifyContainerRestartedResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*NotifyContainerRestartedResponse) ProtoMessage() {}
+
+func (x *NotifyContainerRestartedResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_container_container_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use NotifyContainerRestartedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyContainerRestartedResponse) Descriptor() ([]byte, []int) {
+	return file_agent_container_container_proto_rawDescGZIP(), []int{7}
+}
+
 var File_agent_container_container_proto protoreflect.FileDescriptor
 
 const file_agent_container_container_proto_rawDesc = "" +
 	"\n" +
 	"\x1fagent/container/container.proto\x12\tcontainer\"\"\n" +
 	" ContainerManagerRestartedRequest\"#\n" +
-	"!ContainerManagerRestartedResponse2\x93\x01\n" +
+	"!ContainerManagerRestartedResponse\"[\n" +
+	"\x1dNotifyContainerStartedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\" \n" +
+	"\x1eNotifyContainerStartedResponse\"[\n" +
+	"\x1dNotifyContainerStoppedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\" \n" +
+	"\x1eNotifyContainerStoppedResponse\"]\n" +
+	"\x1fNotifyContainerRestartedRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
+	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\"\"\n" +
+	" NotifyContainerRestartedResponse2\xe6\x03\n" +
 	"\x10ContainerService\x12\x7f\n" +
-	"\"NotifyAboutContainerManagerRestart\x12+.container.ContainerManagerRestartedRequest\x1a,.container.ContainerManagerRestartedResponseB\x1fZ\x1dbeanstack/api/agent/containerb\x06proto3"
+	"\"NotifyAboutContainerManagerRestart\x12+.container.ContainerManagerRestartedRequest\x1a,.container.ContainerManagerRestartedResponse\x12m\n" +
+	"\x16NotifyContainerStarted\x12(.container.NotifyContainerStartedRequest\x1a).container.NotifyContainerStartedResponse\x12m\n" +
+	"\x16NotifyContainerStopped\x12(.container.NotifyContainerStoppedRequest\x1a).container.NotifyContainerStoppedResponse\x12s\n" +
+	"\x18NotifyContainerRestarted\x12*.container.NotifyContainerRestartedRequest\x1a+.container.NotifyContainerRestartedResponseB\x1fZ\x1dbeanstack/api/agent/containerb\x06proto3"
 
 var (
 	file_agent_container_container_proto_rawDescOnce sync.Once
@@ -112,16 +391,28 @@ func file_agent_container_container_proto_rawDescGZIP() []byte {
 	return file_agent_container_container_proto_rawDescData
 }
 
-var file_agent_container_container_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_agent_container_container_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_agent_container_container_proto_goTypes = []any{
 	(*ContainerManagerRestartedRequest)(nil),  // 0: container.ContainerManagerRestartedRequest
 	(*ContainerManagerRestartedResponse)(nil), // 1: container.ContainerManagerRestartedResponse
+	(*NotifyContainerStartedRequest)(nil),     // 2: container.NotifyContainerStartedRequest
+	(*NotifyContainerStartedResponse)(nil),    // 3: container.NotifyContainerStartedResponse
+	(*NotifyContainerStoppedRequest)(nil),     // 4: container.NotifyContainerStoppedRequest
+	(*NotifyContainerStoppedResponse)(nil),    // 5: container.NotifyContainerStoppedResponse
+	(*NotifyContainerRestartedRequest)(nil),   // 6: container.NotifyContainerRestartedRequest
+	(*NotifyContainerRestartedResponse)(nil),  // 7: container.NotifyContainerRestartedResponse
 }
 var file_agent_container_container_proto_depIdxs = []int32{
 	0, // 0: container.ContainerService.NotifyAboutContainerManagerRestart:input_type -> container.ContainerManagerRestartedRequest
-	1, // 1: container.ContainerService.NotifyAboutContainerManagerRestart:output_type -> container.ContainerManagerRestartedResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: container.ContainerService.NotifyContainerStarted:input_type -> container.NotifyContainerStartedRequest
+	4, // 2: container.ContainerService.NotifyContainerStopped:input_type -> container.NotifyContainerStoppedRequest
+	6, // 3: container.ContainerService.NotifyContainerRestarted:input_type -> container.NotifyContainerRestartedRequest
+	1, // 4: container.ContainerService.NotifyAboutContainerManagerRestart:output_type -> container.ContainerManagerRestartedResponse
+	3, // 5: container.ContainerService.NotifyContainerStarted:output_type -> container.NotifyContainerStartedResponse
+	5, // 6: container.ContainerService.NotifyContainerStopped:output_type -> container.NotifyContainerStoppedResponse
+	7, // 7: container.ContainerService.NotifyContainerRestarted:output_type -> container.NotifyContainerRestartedResponse
+	4, // [4:8] is the sub-list for method output_type
+	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -138,7 +429,7 @@ func file_agent_container_container_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_container_container_proto_rawDesc), len(file_agent_container_container_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   8,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
