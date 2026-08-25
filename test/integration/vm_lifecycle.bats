@@ -38,3 +38,10 @@ teardown() {
 
   assert_delete_while_running_requires_force "$(vm_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
 }
+
+@test "creating, starting, stopping, and deleting a vm works" {
+  local name
+  name=$(unique_name "it-vm")
+
+  assert_create_start_stop_delete_works "$(vm_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
+}

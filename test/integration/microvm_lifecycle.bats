@@ -40,3 +40,10 @@ teardown() {
 
   assert_delete_while_running_requires_force "$(microvm_spec_yaml "$name" "$FIXTURE_ROOTFS_NAME" "$FIXTURE_KERNEL_NAME" "$TEST_NETWORK_ID")"
 }
+
+@test "creating, starting, stopping, and deleting a microvm works" {
+  local name
+  name=$(unique_name "it-microvm")
+
+  assert_create_start_stop_delete_works "$(microvm_spec_yaml "$name" "$FIXTURE_ROOTFS_NAME" "$FIXTURE_KERNEL_NAME" "$TEST_NETWORK_ID")"
+}
