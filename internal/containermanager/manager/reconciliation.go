@@ -201,6 +201,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	}
 
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
+	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped"), 0)
 	_ = unix.Unmount(path.Join(m.ociContainerStorageDirectory, name, "lower"), 0)
 
 	err := os.RemoveAll(path.Join(m.ociRuntimeStorageDirectory, name))
@@ -221,6 +222,12 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 
 	rootPath := lowerPath
 	if !cfg.ReadonlyRootFs {
+		idMappedLowerPath := path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped")
+		err = idmapMountClone(lowerPath, idMappedLowerPath, cfg.UidGidMapBase, cfg.UidGidMapBase)
+		if err != nil {
+			return fmt.Errorf("id-mapping container image: %w", err)
+		}
+
 		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"), 0755)
 		if err != nil {
 			return fmt.Errorf("creating container work directory: %w", err)
@@ -236,7 +243,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 
 		opts := fmt.Sprintf(
 			"lowerdir=%s,upperdir=%s,workdir=%s",
-			lowerPath,
+			idMappedLowerPath,
 			path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"),
 			path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"),
 		)
@@ -247,17 +254,6 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		}
 
 		rootPath = path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged")
-
-		devPath := path.Join(rootPath, "dev")
-		err = os.MkdirAll(devPath, 0755)
-		if err != nil {
-			return fmt.Errorf("creating container dev directory: %w", err)
-		}
-
-		err = os.Chown(devPath, int(cfg.UidGidMapBase), int(cfg.UidGidMapBase))
-		if err != nil {
-			return fmt.Errorf("chowning container dev directory: %w", err)
-		}
 	}
 
 	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), 0755)
@@ -501,6 +497,7 @@ func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, id uuid.UUID) 
 
 	name := containerId
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
+	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped"), 0)
 	_ = unix.Unmount(path.Join(m.ociContainerStorageDirectory, name, "lower"), 0)
 	_ = os.RemoveAll(path.Join(m.ociRuntimeStorageDirectory, name))
 	_ = os.RemoveAll(path.Join(m.ociContainerStorageDirectory, name))

@@ -13,6 +13,7 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"fmt"
+	"os"
 
 	"github.com/The127/ioc"
 	"github.com/mdlayher/sdnotify"
@@ -79,6 +80,10 @@ func (a *ContainerManagerApp) Run(ctx context.Context, cancel context.CancelFunc
 }
 
 func main() {
+	if len(os.Args) > 1 && os.Args[1] == manager.IdMapHelperArg {
+		select {}
+	}
+
 	app.Exec(&ContainerManagerApp{})
 }
 
