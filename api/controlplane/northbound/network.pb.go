@@ -376,7 +376,7 @@ func (x *CreateNetworkResponse) GetId() string {
 
 type DeleteNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -411,9 +411,9 @@ func (*DeleteNetworkRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *DeleteNetworkRequest) GetId() string {
+func (x *DeleteNetworkRequest) GetIdentifier() string {
 	if x != nil {
-		return x.Id
+		return x.Identifier
 	}
 	return ""
 }
@@ -628,9 +628,11 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\rVlanTransport\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"'\n" +
 	"\x15CreateNetworkResponse\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"&\n" +
-	"\x14DeleteNetworkRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\"6\n" +
+	"\x14DeleteNetworkRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\"\x17\n" +
 	"\x15DeleteNetworkResponse\"\x15\n" +
 	"\x13ListNetworksRequest\"\xe5\x01\n" +
 	"\x14ListNetworksResponse\x12\x0e\n" +

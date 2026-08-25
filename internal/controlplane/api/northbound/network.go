@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -126,7 +127,11 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	id := uuid.MustParse(req.Id)
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	id, err := identifierCache.NetworkId(ctx, req.Identifier)
+	if err != nil {
+		return nil, fmt.Errorf("getting network id: %w", err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
 	network, err := dbContext.Networks().Find(ctx, id)

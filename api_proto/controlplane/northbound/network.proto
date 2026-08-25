@@ -43,7 +43,7 @@ message CreateNetworkResponse {
 }
 
 message DeleteNetworkRequest {
-  string id = 1;
+  string identifier = 1;
 }
 
 message DeleteNetworkResponse {
