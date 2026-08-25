@@ -52,6 +52,7 @@ install-dev: install
     sudo cp ./cmd/supervisor/config.yaml /etc/beanstack/supervisor.yaml
 
 start-dev:
+    #!/usr/bin/env sh
     podman compose up -d
     sudo rm -rf /sys/fs/bpf/beanstack
     sudo systemctl start beanstack.target
@@ -59,6 +60,9 @@ start-dev:
     sudo systemctl start beanstack-controlplane
     sleep 2
     beanstack profile discover local --force
+    if [ ! -f /etc/beanstack/node.yaml ]; then
+        beanstack cluster node join localhost --node-fingerprint $(/usr/local/bin/beanstack-certutil certificate fingerprint -n -c /etc/beanstack/agent-root.crt)
+    fi
 
 stop-dev:
     sudo systemctl stop beanstack.target beanstack-controlplane
