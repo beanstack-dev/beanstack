@@ -5,6 +5,8 @@ ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=oneshot
+ExecStartPre=-/bin/sh -c 'ip link del bean-meta'
+ExecStartPre=-/bin/sh -c 'ip netns delete beanstack-metadata'
 ExecStart=/bin/sh -c 'ip netns add beanstack-metadata'
 ExecStart=/bin/sh -c 'ip link add name bean-meta type netkit mode l2 peer vnet netns beanstack-metadata'
 # must match networkmanager.yaml's metadataMacAddress -- the proxy.c redirect path addresses
