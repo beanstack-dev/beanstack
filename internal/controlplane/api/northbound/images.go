@@ -170,14 +170,15 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	}
 
 	hexHash := hex.EncodeToString(hash)
+	imageType := mapImageTypeFromProto(metadata.Type)
 
-	destPath := s.makeStoragePath(hexHash)
+	destPath := s.makeStoragePath(hexHash, imageType)
 	err = os.MkdirAll(path.Dir(destPath), 0600)
 	if err != nil {
 		return err
 	}
 
-	err = os.Rename(tempPath, s.makeStoragePath(hexHash))
+	err = os.Rename(tempPath, destPath)
 	if err != nil {
 		return err
 	}
@@ -187,7 +188,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
 		hexHash,
-		mapImageTypeFromProto(metadata.Type),
+		imageType,
 		metadata.Arch,
 		metadata.Name,
 		metadata.Description,
@@ -241,10 +242,25 @@ func mapImageTypeToProto(imageType repositories.ImageType) northbound.ImageType 
 	}
 }
 
-func (s *ImagesServiceServer) makeStoragePath(sha256 string) string {
+func imageStorageFormatDir(imageType repositories.ImageType) string {
+	switch imageType {
+	case repositories.ImageTypeVmImage:
+		return "qcow2"
+	case repositories.ImageTypeMicroVmRootFs:
+		return "ext4"
+	case repositories.ImageTypeMicroVmKernel:
+		return "kernel"
+	case repositories.ImageTypeContainerImage:
+		return "erofs"
+	default:
+		panic(fmt.Sprintf("unknown image type %q", imageType))
+	}
+}
+
+func (s *ImagesServiceServer) makeStoragePath(sha256 string, imageType repositories.ImageType) string {
 	first := sha256[0:2]
 	second := sha256[2:4]
-	return path.Join(s.storagePath, first, second, sha256)
+	return path.Join(s.storagePath, imageStorageFormatDir(imageType), first, second, sha256)
 }
 
 func (s *ImagesServiceServer) makeTempPath(id uuid.UUID) string {
@@ -367,14 +383,15 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	}
 
 	hexHash := hex.EncodeToString(computedHash)
+	imageType := mapImageTypeFromProto(req.Metadata.Type)
 
-	destPath := s.makeStoragePath(hexHash)
+	destPath := s.makeStoragePath(hexHash, imageType)
 	err = os.MkdirAll(path.Dir(destPath), 0600)
 	if err != nil {
 		return err
 	}
 
-	err = os.Rename(tempPath, s.makeStoragePath(hexHash))
+	err = os.Rename(tempPath, destPath)
 	if err != nil {
 		return err
 	}
@@ -384,7 +401,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
 		hexHash,
-		mapImageTypeFromProto(req.Metadata.Type),
+		imageType,
 		req.Metadata.Arch,
 		req.Metadata.Name,
 		req.Metadata.Description,
@@ -540,13 +557,14 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	}
 
 	// move image to storage path
-	destPath := s.makeStoragePath(hexHash)
+	imageType := mapImageTypeFromProto(req.Metadata.Type)
+	destPath := s.makeStoragePath(hexHash, imageType)
 	err = os.MkdirAll(path.Dir(destPath), 0600)
 	if err != nil {
 		return err
 	}
 
-	err = os.Rename(imagePath, s.makeStoragePath(hexHash))
+	err = os.Rename(imagePath, destPath)
 	if err != nil {
 		return err
 	}
@@ -568,7 +586,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
 		hexHash,
-		mapImageTypeFromProto(req.Metadata.Type),
+		imageType,
 		req.Metadata.Arch,
 		req.Metadata.Name,
 		req.Metadata.Description,
@@ -804,16 +822,16 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 		return nil, err
 	}
 
-	// images are content-addressed by sha256 and can be deduplicated across
-	// multiple names/records, so only remove the on-disk file once no other
-	// image row still references it
-	stillReferenced, err := dbContext.Images().Any(ctx, repositories.NewImageFilter().WithSha256(image.GetSha256()))
+	// images are content-addressed by (sha256, type) and can be deduplicated
+	// across multiple names/records, so only remove the on-disk file once no
+	// other image row of the same type still references it
+	stillReferenced, err := dbContext.Images().Any(ctx, repositories.NewImageFilter().WithSha256(image.GetSha256()).WithType(image.GetType()))
 	if err != nil {
 		return nil, fmt.Errorf("checking for other images sharing this file: %w", err)
 	}
 
 	if !stillReferenced {
-		err = os.Remove(s.makeStoragePath(image.GetSha256()))
+		err = os.Remove(s.makeStoragePath(image.GetSha256(), image.GetType()))
 		if err != nil && !os.IsNotExist(err) {
 			return nil, err
 		}

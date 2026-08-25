@@ -135,6 +135,10 @@ func (r *ImageRepository) selectQuery(filter *repositories.ImageFilter) *sqlbuil
 		s.Where(s.Equal("sha256", strings.ToLower(filter.GetSha256())))
 	}
 
+	if filter.HasType() {
+		s.Where(s.Equal("type", string(filter.GetType())))
+	}
+
 	return s
 }
 

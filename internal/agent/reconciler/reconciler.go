@@ -222,8 +222,8 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 			DiskBytes: microVm.GetDiskBytes(),
 		},
 		ReadonlyDisk: microVm.GetReadonlyDisk(),
-		Kernel:       r.imagePath(microVm.GetKernel()),
-		Image:        r.imagePath(microVm.GetImage()),
+		Kernel:       r.imagePath("kernel", microVm.GetKernel()),
+		Image:        r.imagePath("ext4", microVm.GetImage()),
 		Networks:     networkAdapters,
 		SerialNumber: microVm.GetSerialNumber(),
 	})
@@ -440,7 +440,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 	_, err = containerManager.CreateContainer(ctx, &containermanager.CreateContainerRequest{
 		Id:             container.GetId().String(),
-		Image:          r.imagePath(container.GetImage()),
+		Image:          r.imagePath("erofs", container.GetImage()),
 		ImageMetadata:  container.GetImageMetadata(),
 		ReadonlyRootfs: container.GetReadonlyRoot(),
 		ContainerSpec: &types.ContainerSpec{
@@ -670,7 +670,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 			DiskBytes: vm.GetDiskBytes(),
 		},
 		ReadonlyDisk: vm.GetReadonlyDisk(),
-		Image:        r.imagePath(vm.GetImage()),
+		Image:        r.imagePath("qcow2", vm.GetImage()),
 		Networks:     networkAdapters,
 		Volumes:      volumes,
 		CloudInit: &types.CloudInitData{
@@ -728,10 +728,10 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	return nil
 }
 
-func (r *reconciler) imagePath(sha256 string) string {
+func (r *reconciler) imagePath(formatDir string, sha256 string) string {
 	first := sha256[0:2]
 	second := sha256[2:4]
-	return path.Join(r.imageDirectory, first, second, sha256)
+	return path.Join(r.imageDirectory, formatDir, first, second, sha256)
 }
 
 func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {

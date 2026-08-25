@@ -138,6 +138,7 @@ type ImageFilter struct {
 	id         *uuid.UUID
 	identifier *string
 	sha256     *string
+	typ        *ImageType
 }
 
 func NewImageFilter() *ImageFilter {
@@ -185,6 +186,20 @@ func (f *ImageFilter) WithSha256(sha256 string) *ImageFilter {
 
 func (f *ImageFilter) HasSha256() bool {
 	return f.sha256 != nil
+}
+
+func (f *ImageFilter) WithType(typ ImageType) *ImageFilter {
+	result := f.Clone()
+	result.typ = &typ
+	return result
+}
+
+func (f *ImageFilter) HasType() bool {
+	return f.typ != nil
+}
+
+func (f *ImageFilter) GetType() ImageType {
+	return pointer.DerefOrZero(f.typ)
 }
 
 func (f *ImageFilter) GetSha256() string {
