@@ -353,6 +353,11 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 			return fmt.Errorf("creating container log file: %w", err)
 		}
 
+		err = logFile.Chown(int(cfg.UidGidMapBase), int(cfg.UidGidMapBase))
+		if err != nil {
+			return fmt.Errorf("chowning container log file: %w", err)
+		}
+
 		ioOptions = runtime.PipeIo(nil, logFile, logFile)
 	}
 
