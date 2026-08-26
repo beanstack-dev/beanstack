@@ -47,3 +47,15 @@ assert_create_start_stop_delete_works() {
   assert_success
   TEST_INSTANCE_ID=""
 }
+
+assert_force_delete_without_start_works() {
+  local spec="$1"
+
+  run create_instance_from_spec "$spec"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  run beanstack instance delete "$TEST_INSTANCE_ID" --force
+  assert_success
+  TEST_INSTANCE_ID=""
+}

@@ -71,7 +71,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	case repositories.InstanceKindVm:
 		agentClient := agent.NewVmServiceClient(conn)
 
-		if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+		if req.GetForce() {
 			_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
 				VmId: instanceId.String(),
 			})
@@ -90,7 +90,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
 
-		if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+		if req.GetForce() {
 			_, err = agentClient.StopMicroVm(ctx, &agent.StopMicroVmRequest{
 				MicroVmId: instanceId.String(),
 			})
@@ -109,7 +109,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	case repositories.InstanceKindContainer:
 		agentClient := agent.NewContainerServiceClient(conn)
 
-		if req.GetForce() && instance.GetCurrentState() != repositories.InstanceStateStopped {
+		if req.GetForce() {
 			_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
 				ContainerId: instanceId.String(),
 			})

@@ -254,8 +254,9 @@ func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	if d.GetStatus() != driver.Running {
-		return fmt.Errorf("VM is not running")
+	switch d.GetStatus() {
+	case driver.Stopped, driver.Uninitialized:
+		return nil
 	}
 
 	err = d.Stop()

@@ -45,3 +45,10 @@ teardown() {
 
   assert_create_start_stop_delete_works "$(container_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
 }
+
+@test "force deleting a container that was never started works" {
+  local name
+  name=$(unique_name "it-container")
+
+  assert_force_delete_without_start_works "$(container_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
+}

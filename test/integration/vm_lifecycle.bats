@@ -45,3 +45,10 @@ teardown() {
 
   assert_create_start_stop_delete_works "$(vm_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
 }
+
+@test "force deleting a vm that was never started works" {
+  local name
+  name=$(unique_name "it-vm")
+
+  assert_force_delete_without_start_works "$(vm_spec_yaml "$name" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
+}
