@@ -33,6 +33,8 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 	})
 	if err != nil {
 		if status.Code(err) == codes.NotFound {
+			logger.Debugf("ignoring %s from %s on interface %d: no lease here",
+				request.MessageType(), request.ClientHWAddr, interfaceIndex)
 			return nil, nil
 		}
 
@@ -51,17 +53,22 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 
 	switch request.MessageType() {
 	case dhcpv4.MessageTypeDiscover:
+		logger.Infof("offering %s to %s on interface %d", address, request.ClientHWAddr, interfaceIndex)
 		return s.reply(request, dhcpv4.MessageTypeOffer, address, serverAddress, lease)
 
 	case dhcpv4.MessageTypeRequest:
 		if wanted := requestedAddress(request); wanted != nil && !wanted.Equal(address) {
-			logger.Infof("nak for interface %d: asked for %s, holds %s", interfaceIndex, wanted, address)
+			logger.Infof("nak for %s on interface %d: asked for %s, holds %s",
+				request.ClientHWAddr, interfaceIndex, wanted, address)
 			return s.nak(request, serverAddress)
 		}
 
+		logger.Infof("acknowledging %s to %s on interface %d", address, request.ClientHWAddr, interfaceIndex)
 		return s.reply(request, dhcpv4.MessageTypeAck, address, serverAddress, lease)
 
 	default:
+		logger.Debugf("ignoring %s from %s on interface %d",
+			request.MessageType(), request.ClientHWAddr, interfaceIndex)
 		return nil, nil
 	}
 }

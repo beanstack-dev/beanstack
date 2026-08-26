@@ -18,7 +18,7 @@ type Manager interface {
 	AttachArpResponder(iface int) error
 	SetMetadataArpResponse(iface int) error
 	AttachXdpPass(iface int) error
-	AttachDhcpGuard(iface int, mac net.HardwareAddr) error
+	AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error
 	RemoveDhcpGuard(iface int) error
 	AttachDhcpRelay(iface int) error
 	RemoveDhcpRelay(iface int) error
@@ -305,7 +305,7 @@ func (m *manager) SetMetadataArpResponse(iface int) error {
 	return nil
 }
 
-func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr) error {
+func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error {
 	if len(mac) != 6 {
 		return fmt.Errorf("invalid client mac address %s", mac)
 	}
@@ -315,8 +315,15 @@ func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr) error {
 		return fmt.Errorf("updating dhcp clients map: %w", err)
 	}
 
+	prog := m.dhcpObjs.DropIllegalDhcp
+	attach := ebpf.AttachTCXIngress
+	if egress {
+		prog = m.dhcpObjs.DropIllegalDhcpEgress
+		attach = ebpf.AttachTCXEgress
+	}
+
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface)
-	err = attachTcxFirst(iface, m.dhcpObjs.DropIllegalDhcp, ebpf.AttachTCXIngress, pinName)
+	err = attachTcxFirst(iface, prog, attach, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching dhcp guard to interface %d: %w", iface, err)
 	}

@@ -60,7 +60,8 @@ type dhcpguardSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type dhcpguardProgramSpecs struct {
-	DropIllegalDhcp *ebpf.ProgramSpec `ebpf:"drop_illegal_dhcp"`
+	DropIllegalDhcp       *ebpf.ProgramSpec `ebpf:"drop_illegal_dhcp"`
+	DropIllegalDhcpEgress *ebpf.ProgramSpec `ebpf:"drop_illegal_dhcp_egress"`
 }
 
 // dhcpguardMapSpecs contains maps before they are loaded into the kernel.
@@ -115,12 +116,14 @@ type dhcpguardVariables struct {
 //
 // It can be passed to loadDhcpguardObjects or ebpf.CollectionSpec.LoadAndAssign.
 type dhcpguardPrograms struct {
-	DropIllegalDhcp *ebpf.Program `ebpf:"drop_illegal_dhcp"`
+	DropIllegalDhcp       *ebpf.Program `ebpf:"drop_illegal_dhcp"`
+	DropIllegalDhcpEgress *ebpf.Program `ebpf:"drop_illegal_dhcp_egress"`
 }
 
 func (p *dhcpguardPrograms) Close() error {
 	return _DhcpguardClose(
 		p.DropIllegalDhcp,
+		p.DropIllegalDhcpEgress,
 	)
 }
 

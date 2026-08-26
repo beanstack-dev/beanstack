@@ -33,8 +33,7 @@ struct {
     __uint(max_entries, 4096);
 } dhcp_clients SEC(".maps");
 
-SEC("tcx/ingress")
-int drop_illegal_dhcp(struct __sk_buff *skb) {
+static __always_inline int guard(struct __sk_buff *skb) {
     __u32 ifindex = skb->ifindex;
 
     struct dhcp_client *client = bpf_map_lookup_elem(&dhcp_clients, &ifindex);
@@ -95,6 +94,18 @@ int drop_illegal_dhcp(struct __sk_buff *skb) {
     }
 
     return TCX_NEXT;
+}
+
+// a container's traffic arrives on the veth host end, a vm's leaves through its
+// macvtap: same checks, opposite hooks, chosen per adapter type.
+SEC("tcx/ingress")
+int drop_illegal_dhcp(struct __sk_buff *skb) {
+    return guard(skb);
+}
+
+SEC("tcx/egress")
+int drop_illegal_dhcp_egress(struct __sk_buff *skb) {
+    return guard(skb);
 }
 
 char __license[] SEC("license") = "Dual MIT/GPL";

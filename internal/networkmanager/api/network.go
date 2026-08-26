@@ -414,7 +414,15 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 	}
 
 	if managed {
-		err = n.ebpf.AttachDhcpGuard(ingressIndex, macAddr)
+		// a container's own traffic arrives on the veth host end, a vm's leaves
+		// through its macvtap, so the guard has to follow the instance rather
+		// than the device.
+		guardIndex, guardEgress := ingressIndex, false
+		if adapterType != networkmanager.AdapterType_MACVLAN {
+			guardIndex, guardEgress = nicIndex, true
+		}
+
+		err = n.ebpf.AttachDhcpGuard(guardIndex, macAddr, guardEgress)
 		if err != nil {
 			return fmt.Errorf("attaching dhcp guard for %s: %w", name, err)
 		}
