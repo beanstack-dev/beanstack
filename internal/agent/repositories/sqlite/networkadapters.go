@@ -164,6 +164,10 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		s.Where(s.Equal("network_id", filter.GetNetworkId()))
 	}
 
+	if filter.HasAdapterKey() {
+		s.Where(s.Equal("adapter_key", filter.GetAdapterKey()))
+	}
+
 	return s
 }
 
