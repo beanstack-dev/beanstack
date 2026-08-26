@@ -18,6 +18,52 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type IpamMode int32
+
+const (
+	IpamMode_IpamAuto   IpamMode = 0
+	IpamMode_IpamManual IpamMode = 1
+)
+
+// Enum value maps for IpamMode.
+var (
+	IpamMode_name = map[int32]string{
+		0: "IpamAuto",
+		1: "IpamManual",
+	}
+	IpamMode_value = map[string]int32{
+		"IpamAuto":   0,
+		"IpamManual": 1,
+	}
+)
+
+func (x IpamMode) Enum() *IpamMode {
+	p := new(IpamMode)
+	*p = x
+	return p
+}
+
+func (x IpamMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (IpamMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_controlplane_northbound_network_proto_enumTypes[0].Descriptor()
+}
+
+func (IpamMode) Type() protoreflect.EnumType {
+	return &file_controlplane_northbound_network_proto_enumTypes[0]
+}
+
+func (x IpamMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use IpamMode.Descriptor instead.
+func (IpamMode) EnumDescriptor() ([]byte, []int) {
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{0}
+}
+
 type CreateNetworkRequest struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
 	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -29,6 +75,7 @@ type CreateNetworkRequest struct {
 	Transport     isCreateNetworkRequest_Transport `protobuf_oneof:"transport"`
 	NatEnabled    bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet        string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	IpamMode      IpamMode                         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=northbound.IpamMode" json:"ipam_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -114,6 +161,13 @@ func (x *CreateNetworkRequest) GetSubnet() string {
 		return x.Subnet
 	}
 	return ""
+}
+
+func (x *CreateNetworkRequest) GetIpamMode() IpamMode {
+	if x != nil {
+		return x.IpamMode
+	}
+	return IpamMode_IpamAuto
 }
 
 type isCreateNetworkRequest_Transport interface {
@@ -501,6 +555,7 @@ type ListNetworksResponse struct {
 	Transport     isListNetworksResponse_Transport `protobuf_oneof:"transport"`
 	NatEnabled    bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet        string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	IpamMode      IpamMode                         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=northbound.IpamMode" json:"ipam_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -588,6 +643,13 @@ func (x *ListNetworksResponse) GetSubnet() string {
 	return ""
 }
 
+func (x *ListNetworksResponse) GetIpamMode() IpamMode {
+	if x != nil {
+		return x.IpamMode
+	}
+	return IpamMode_IpamAuto
+}
+
 type isListNetworksResponse_Transport interface {
 	isListNetworksResponse_Transport()
 }
@@ -609,7 +671,7 @@ var File_controlplane_northbound_network_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\n" +
 	"%controlplane/northbound/network.proto\x12\n" +
-	"northbound\"\xe5\x01\n" +
+	"northbound\"\x98\x02\n" +
 	"\x14CreateNetworkRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
@@ -617,7 +679,8 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
-	"\x06subnet\x18\x06 \x01(\tR\x06subnetB\v\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x121\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\x14.northbound.IpamModeR\bipamModeB\v\n" +
 	"\ttransport\"m\n" +
 	"\x0eVxlanTransport\x12)\n" +
 	"\x04vtep\x18\x01 \x01(\v2\x13.northbound.VtepFdbH\x00R\x04vtep\x12)\n" +
@@ -634,7 +697,7 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"\x17\n" +
 	"\x15DeleteNetworkResponse\"\x15\n" +
-	"\x13ListNetworksRequest\"\xe5\x01\n" +
+	"\x13ListNetworksRequest\"\x98\x02\n" +
 	"\x14ListNetworksResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
@@ -642,8 +705,13 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
-	"\x06subnet\x18\x06 \x01(\tR\x06subnetB\v\n" +
-	"\ttransport2\x91\x02\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x121\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\x14.northbound.IpamModeR\bipamModeB\v\n" +
+	"\ttransport*(\n" +
+	"\bIpamMode\x12\f\n" +
+	"\bIpamAuto\x10\x00\x12\x0e\n" +
+	"\n" +
+	"IpamManual\x10\x012\x91\x02\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12T\n" +
 	"\rDeleteNetwork\x12 .northbound.DeleteNetworkRequest\x1a!.northbound.DeleteNetworkResponse\x12S\n" +
@@ -661,37 +729,41 @@ func file_controlplane_northbound_network_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_network_proto_rawDescData
 }
 
+var file_controlplane_northbound_network_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_controlplane_northbound_network_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
 var file_controlplane_northbound_network_proto_goTypes = []any{
-	(*CreateNetworkRequest)(nil),  // 0: northbound.CreateNetworkRequest
-	(*VxlanTransport)(nil),        // 1: northbound.VxlanTransport
-	(*VtepFdb)(nil),               // 2: northbound.VtepFdb
-	(*EvpnFdb)(nil),               // 3: northbound.EvpnFdb
-	(*VlanTransport)(nil),         // 4: northbound.VlanTransport
-	(*CreateNetworkResponse)(nil), // 5: northbound.CreateNetworkResponse
-	(*DeleteNetworkRequest)(nil),  // 6: northbound.DeleteNetworkRequest
-	(*DeleteNetworkResponse)(nil), // 7: northbound.DeleteNetworkResponse
-	(*ListNetworksRequest)(nil),   // 8: northbound.ListNetworksRequest
-	(*ListNetworksResponse)(nil),  // 9: northbound.ListNetworksResponse
+	(IpamMode)(0),                 // 0: northbound.IpamMode
+	(*CreateNetworkRequest)(nil),  // 1: northbound.CreateNetworkRequest
+	(*VxlanTransport)(nil),        // 2: northbound.VxlanTransport
+	(*VtepFdb)(nil),               // 3: northbound.VtepFdb
+	(*EvpnFdb)(nil),               // 4: northbound.EvpnFdb
+	(*VlanTransport)(nil),         // 5: northbound.VlanTransport
+	(*CreateNetworkResponse)(nil), // 6: northbound.CreateNetworkResponse
+	(*DeleteNetworkRequest)(nil),  // 7: northbound.DeleteNetworkRequest
+	(*DeleteNetworkResponse)(nil), // 8: northbound.DeleteNetworkResponse
+	(*ListNetworksRequest)(nil),   // 9: northbound.ListNetworksRequest
+	(*ListNetworksResponse)(nil),  // 10: northbound.ListNetworksResponse
 }
 var file_controlplane_northbound_network_proto_depIdxs = []int32{
-	1, // 0: northbound.CreateNetworkRequest.vxlan:type_name -> northbound.VxlanTransport
-	4, // 1: northbound.CreateNetworkRequest.vlan:type_name -> northbound.VlanTransport
-	2, // 2: northbound.VxlanTransport.vtep:type_name -> northbound.VtepFdb
-	3, // 3: northbound.VxlanTransport.evpn:type_name -> northbound.EvpnFdb
-	1, // 4: northbound.ListNetworksResponse.vxlan:type_name -> northbound.VxlanTransport
-	4, // 5: northbound.ListNetworksResponse.vlan:type_name -> northbound.VlanTransport
-	0, // 6: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	6, // 7: northbound.NetworkService.DeleteNetwork:input_type -> northbound.DeleteNetworkRequest
-	8, // 8: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
-	5, // 9: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	7, // 10: northbound.NetworkService.DeleteNetwork:output_type -> northbound.DeleteNetworkResponse
-	9, // 11: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
-	9, // [9:12] is the sub-list for method output_type
-	6, // [6:9] is the sub-list for method input_type
-	6, // [6:6] is the sub-list for extension type_name
-	6, // [6:6] is the sub-list for extension extendee
-	0, // [0:6] is the sub-list for field type_name
+	2,  // 0: northbound.CreateNetworkRequest.vxlan:type_name -> northbound.VxlanTransport
+	5,  // 1: northbound.CreateNetworkRequest.vlan:type_name -> northbound.VlanTransport
+	0,  // 2: northbound.CreateNetworkRequest.ipam_mode:type_name -> northbound.IpamMode
+	3,  // 3: northbound.VxlanTransport.vtep:type_name -> northbound.VtepFdb
+	4,  // 4: northbound.VxlanTransport.evpn:type_name -> northbound.EvpnFdb
+	2,  // 5: northbound.ListNetworksResponse.vxlan:type_name -> northbound.VxlanTransport
+	5,  // 6: northbound.ListNetworksResponse.vlan:type_name -> northbound.VlanTransport
+	0,  // 7: northbound.ListNetworksResponse.ipam_mode:type_name -> northbound.IpamMode
+	1,  // 8: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	7,  // 9: northbound.NetworkService.DeleteNetwork:input_type -> northbound.DeleteNetworkRequest
+	9,  // 10: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
+	6,  // 11: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	8,  // 12: northbound.NetworkService.DeleteNetwork:output_type -> northbound.DeleteNetworkResponse
+	10, // 13: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
+	11, // [11:14] is the sub-list for method output_type
+	8,  // [8:11] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_network_proto_init() }
@@ -716,13 +788,14 @@ func file_controlplane_northbound_network_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_network_proto_rawDesc), len(file_controlplane_northbound_network_proto_rawDesc)),
-			NumEnums:      0,
+			NumEnums:      1,
 			NumMessages:   10,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_controlplane_northbound_network_proto_goTypes,
 		DependencyIndexes: file_controlplane_northbound_network_proto_depIdxs,
+		EnumInfos:         file_controlplane_northbound_network_proto_enumTypes,
 		MessageInfos:      file_controlplane_northbound_network_proto_msgTypes,
 	}.Build()
 	File_controlplane_northbound_network_proto = out.File

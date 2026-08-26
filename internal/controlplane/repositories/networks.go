@@ -18,6 +18,13 @@ const (
 	NetworkKindVxlanEvpn NetworkKind = "vxlan_evpn"
 )
 
+type IpamMode string
+
+const (
+	IpamModeAuto   IpamMode = "auto"
+	IpamModeManual IpamMode = "manual"
+)
+
 type NetworkDetails interface {
 	IsDirty() bool
 }
@@ -73,6 +80,7 @@ type Network struct {
 
 	natEnabled bool
 	subnet     string
+	ipamMode   IpamMode
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -89,7 +97,7 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string) *Network {
+func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode) *Network {
 	return &Network{
 		Base:       NewBaseWithId(id),
 		name:       name,
@@ -97,10 +105,11 @@ func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bo
 		details:    details,
 		natEnabled: natEnabled,
 		subnet:     subnet,
+		ipamMode:   ipamMode,
 	}
 }
 
-func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, base Base) *Network {
+func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, base Base) *Network {
 	return &Network{
 		Base:       base,
 		name:       name,
@@ -108,6 +117,7 @@ func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subn
 		details:    details,
 		natEnabled: natEnabled,
 		subnet:     subnet,
+		ipamMode:   ipamMode,
 	}
 }
 
@@ -129,6 +139,10 @@ func (n *Network) GetNatEnabled() bool {
 
 func (n *Network) GetSubnet() string {
 	return n.subnet
+}
+
+func (n *Network) GetIpamMode() IpamMode {
+	return n.ipamMode
 }
 
 type NetworkFilter struct {

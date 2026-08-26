@@ -45,12 +45,18 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, err
 	}
 
+	ipamMode, err := ipamModeOf(req.GetIpamMode())
+	if err != nil {
+		return nil, err
+	}
+
 	network := repositories.NewNetwork(
 		id,
 		name,
 		details,
 		req.GetNatEnabled(),
 		req.GetSubnet(),
+		ipamMode,
 	)
 	dbContext.Networks().Insert(network)
 
@@ -64,6 +70,30 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	return &northbound.CreateNetworkResponse{
 		Id: network.GetId().String(),
 	}, nil
+}
+
+func ipamModeOf(mode northbound.IpamMode) (repositories.IpamMode, error) {
+	switch mode {
+	case northbound.IpamMode_IpamAuto:
+		return repositories.IpamModeAuto, nil
+
+	case northbound.IpamMode_IpamManual:
+		return repositories.IpamModeManual, nil
+
+	default:
+		return "", fmt.Errorf("unknown ipam mode: %s", mode)
+	}
+}
+
+func ipamModeProtoOf(mode repositories.IpamMode) (northbound.IpamMode, error) {
+	switch mode {
+	case repositories.IpamModeAuto:
+		return northbound.IpamMode_IpamAuto, nil
+	case repositories.IpamModeManual:
+		return northbound.IpamMode_IpamManual, nil
+	default:
+		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
+	}
 }
 
 func (s *NetworkServiceServer) buildNetworkDetails(
@@ -184,11 +214,17 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 	}
 
 	for _, network := range networks {
+		ipamMode, err := ipamModeProtoOf(network.GetIpamMode())
+		if err != nil {
+			return err
+		}
+
 		resp := &northbound.ListNetworksResponse{
 			Id:         network.GetId().String(),
 			Name:       network.GetName(),
 			NatEnabled: network.GetNatEnabled(),
 			Subnet:     network.GetSubnet(),
+			IpamMode:   ipamMode,
 		}
 
 		switch details := network.GetDetails().(type) {

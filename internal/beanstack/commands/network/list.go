@@ -27,9 +27,9 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet"})
+	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM"})
 	for _, network := range l.Networks {
-		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet})
+		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode})
 	}
 
 	tw.Render()
@@ -58,6 +58,18 @@ type ListCommandOutputItem struct {
 	Transport  string `json:"transport" yaml:"transport"`
 	NatEnabled bool   `json:"nat_enabled" yaml:"nat_enabled"`
 	Subnet     string `json:"subnet" yaml:"subnet"`
+	IpamMode   string `json:"ipam_mode" yaml:"ipam_mode"`
+}
+
+func formatIpamMode(mode northbound.IpamMode) (string, error) {
+	switch mode {
+	case northbound.IpamMode_IpamAuto:
+		return "auto", nil
+	case northbound.IpamMode_IpamManual:
+		return "manual", nil
+	default:
+		return "", fmt.Errorf("unknown ipam mode: %s", mode)
+	}
 }
 
 func formatTransport(resp *northbound.ListNetworksResponse) string {
@@ -118,12 +130,18 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return fmt.Errorf("receiving northbound list networks response: %w", err)
 		}
 
+		ipamMode, err := formatIpamMode(resp.GetIpamMode())
+		if err != nil {
+			return err
+		}
+
 		listOutput.Networks = append(listOutput.Networks, ListCommandOutputItem{
 			Id:         resp.Id,
 			Name:       resp.Name,
 			Transport:  formatTransport(resp),
 			NatEnabled: resp.GetNatEnabled(),
 			Subnet:     resp.GetSubnet(),
+			IpamMode:   ipamMode,
 		})
 	}
 

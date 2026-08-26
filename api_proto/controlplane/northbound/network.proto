@@ -10,6 +10,11 @@ service NetworkService {
   rpc ListNetworks(ListNetworksRequest) returns (stream ListNetworksResponse);
 }
 
+enum IpamMode {
+  IpamAuto = 0;
+  IpamManual = 1;
+}
+
 message CreateNetworkRequest {
   string id = 1;
   string name = 2;
@@ -19,6 +24,7 @@ message CreateNetworkRequest {
   }
   bool nat_enabled = 5;
   string subnet = 6;
+  IpamMode ipam_mode = 7;
 }
 
 message VxlanTransport {
@@ -61,4 +67,5 @@ message ListNetworksResponse {
   }
   bool nat_enabled = 5;
   string subnet = 6;
+  IpamMode ipam_mode = 7;
 }

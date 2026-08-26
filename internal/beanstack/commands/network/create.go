@@ -57,6 +57,7 @@ var CreateCommandOptions struct {
 	VlanId    uint32
 	Nat       bool
 	Subnet    string
+	Ipam      string
 }
 
 func CreateCommand() *cli.Command {
@@ -108,6 +109,13 @@ func CreateCommand() *cli.Command {
 				Destination: &CreateCommandOptions.Subnet,
 				OnlyOnce:    true,
 			},
+			&cli.StringFlag{
+				Name:        "ipam",
+				Usage:       "who assigns addresses on this network: auto (beanstack picks one per adapter) or manual (you supply one per adapter)",
+				DefaultText: "auto when --subnet is set, otherwise manual",
+				Destination: &CreateCommandOptions.Ipam,
+				OnlyOnce:    true,
+			},
 		},
 		Action:  createCmd,
 		Suggest: true,
@@ -141,8 +149,29 @@ func buildTransport() (*northbound.CreateNetworkRequest_Vlan, *northbound.Create
 	}
 }
 
+func buildIpamMode() (northbound.IpamMode, error) {
+	switch CreateCommandOptions.Ipam {
+	case "auto":
+		return northbound.IpamMode_IpamAuto, nil
+	case "manual":
+		return northbound.IpamMode_IpamManual, nil
+	case "":
+		if CreateCommandOptions.Subnet == "" {
+			return northbound.IpamMode_IpamManual, nil
+		}
+		return northbound.IpamMode_IpamAuto, nil
+	default:
+		return 0, fmt.Errorf("unknown --ipam %q, expected auto or manual", CreateCommandOptions.Ipam)
+	}
+}
+
 func createCmd(ctx context.Context, _ *cli.Command) error {
 	vlan, vxlan, err := buildTransport()
+	if err != nil {
+		return err
+	}
+
+	ipamMode, err := buildIpamMode()
 	if err != nil {
 		return err
 	}
@@ -156,6 +185,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		Name:       CreateCommandOptions.Name,
 		NatEnabled: CreateCommandOptions.Nat,
 		Subnet:     CreateCommandOptions.Subnet,
+		IpamMode:   ipamMode,
 	}
 	if vlan != nil {
 		req.Transport = vlan

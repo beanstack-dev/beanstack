@@ -13,6 +13,8 @@ create table networks
     nat_enabled          boolean not null,
     subnet               text    not null,
 
+    ipam_mode            text    not null,
+
     unique (name)
 );
 
