@@ -1,0 +1,12 @@
+[Unit]
+Description=The dhcp responder of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-agent.service
+ConditionPathExists=/etc/beanstack/node.yaml
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-dhcp --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/dhcp
+StateDirectory=beanstack

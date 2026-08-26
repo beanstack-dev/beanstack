@@ -1,0 +1,2 @@
+agentDhcpSocket: unix:///run/beanstack/agent/agent-dhcp.sock
+healthSocketPath: /run/beanstack/dhcp/health.sock

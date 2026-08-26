@@ -19,6 +19,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     "./cmd/containermanager"  \
     "./cmd/microvmmanager"  \
     "./cmd/metadata"  \
+    "./cmd/dhcp"  \
     "./cmd/metadata-relay"  \
     "./cmd/terminalserver"  \
     "./cmd/beanstack"  \
@@ -38,6 +39,7 @@ COPY --from=builder /src/containermanager /beanstack-containermanager
 COPY --from=builder /src/microvmmanager /beanstack-microvmmanager
 COPY --from=builder /src/networkmanager /beanstack-networkmanager
 COPY --from=builder /src/metadata /beanstack-metadata
+COPY --from=builder /src/dhcp /beanstack-dhcp
 COPY --from=builder /src/metadata-relay /beanstack-metadata-relay
 COPY --from=builder /src/terminalserver /beanstack-terminalserver
 COPY --from=builder /src/certutil /beanstack-certutil
