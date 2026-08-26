@@ -53,69 +53,6 @@ static __always_inline struct gateway_config * load_gateway_config(__u32 ifindex
     return bpf_map_lookup_elem(&gateway_configs, &ifindex);
 }
 
-static __always_inline int build_arp_reply(struct ethhdr *eth, struct arphdr *arp, struct arpdata *arpdata, __u32 responder_addr, const __u8 responder_mac[6]) {
-    arpdata->tpa = arpdata->spa;
-    arpdata->spa = responder_addr;
-
-    __builtin_memcpy(arpdata->tha, arpdata->sha, 6);
-    __builtin_memcpy(eth->h_dest, arpdata->sha, 6);
-
-    __builtin_memcpy(arpdata->sha, responder_mac, 6);
-    __builtin_memcpy(eth->h_source, responder_mac, 6);
-
-    arp->ar_op = bpf_htons(2);
-
-    return XDP_TX;
-}
-
-SEC("xdp")
-int instance_addr_responder(struct xdp_md* ctx) {
-    struct cursor c;
-    cursor_from_xdp_md(&c, ctx);
-
-    struct ethhdr *eth;
-
-    if (!parse_eth(&c, &eth)) {
-        return XDP_PASS;
-    }
-
-    if (eth->h_proto == bpf_htons(ETH_P_ARP)) {
-        struct arphdr *arp;
-        struct arpdata *arpdata;
-        bpf_printk("arp");
-
-        if (
-            !parse_arp(&c, &arp) ||
-            arp->ar_hrd != bpf_htons(1) ||
-            arp->ar_pro != bpf_htons(ETH_P_IP) ||
-            arp->ar_hln != 6 ||
-            arp->ar_pln != 4 ||
-            arp->ar_op != bpf_htons(1) ||
-            !parse_arpdata(&c, &arpdata)
-        ) {
-            return XDP_PASS;
-        }
-
-        if (arpdata->tpa == metadata_addr_ipv4) {
-            struct meta_config *cfg = load_config();
-            if (cfg == NULL) {
-                return XDP_ABORTED;
-            }
-
-            return build_arp_reply(eth, arp, arpdata, metadata_addr_ipv4, cfg->mac_addr);
-        }
-
-        struct gateway_config *gw = load_gateway_config(ctx->ingress_ifindex);
-        if (gw != NULL && arpdata->tpa == gw->gateway_addr) {
-            return build_arp_reply(eth, arp, arpdata, gw->gateway_addr, gw->gateway_mac);
-        }
-
-        return XDP_PASS;
-    }
-
-    return XDP_PASS;
-}
-
 SEC("tcx/egress")
 int redirect_to_metadata_service(struct __sk_buff *skb) {
     struct cursor c;
@@ -126,32 +63,6 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
 
     if (!parse_eth(&c, &eth)) {
         return TCX_PASS;
-    }
-
-    if (eth->h_proto == bpf_htons(ETH_P_ARP)) {
-        struct arphdr *arp;
-        struct arpdata *arpdata;
-
-        if (
-            !parse_arp(&c, &arp) ||
-            arp->ar_hrd != bpf_htons(1) ||
-            arp->ar_pro != bpf_htons(ETH_P_IP) ||
-            arp->ar_hln != 6 ||
-            arp->ar_pln != 4 ||
-            arp->ar_op != bpf_htons(1) ||
-            !parse_arpdata(&c, &arpdata)
-        ) {
-            return TCX_PASS;
-        }
-
-        struct gateway_config *gw = load_gateway_config(skb->ifindex);
-        if (gw == NULL || arpdata->tpa != gw->gateway_addr) {
-            return TCX_PASS;
-        }
-
-        build_arp_reply(eth, arp, arpdata, gw->gateway_addr, gw->gateway_mac);
-
-        return bpf_redirect(skb->ifindex, BPF_F_INGRESS);
     }
 
     if (eth->h_proto != bpf_htons(ETH_P_IP)) {

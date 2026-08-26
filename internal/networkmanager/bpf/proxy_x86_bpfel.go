@@ -74,7 +74,6 @@ type proxySpecs struct {
 // It can be passed ebpf.CollectionSpec.Assign.
 type proxyProgramSpecs struct {
 	DeliverMetadataResponseToVm *ebpf.ProgramSpec `ebpf:"deliver_metadata_response_to_vm"`
-	InstanceAddrResponder       *ebpf.ProgramSpec `ebpf:"instance_addr_responder"`
 	NkPrimary                   *ebpf.ProgramSpec `ebpf:"nk_primary"`
 	RedirectToMetadataService   *ebpf.ProgramSpec `ebpf:"redirect_to_metadata_service"`
 }
@@ -137,7 +136,6 @@ type proxyVariables struct {
 // It can be passed to loadProxyObjects or ebpf.CollectionSpec.LoadAndAssign.
 type proxyPrograms struct {
 	DeliverMetadataResponseToVm *ebpf.Program `ebpf:"deliver_metadata_response_to_vm"`
-	InstanceAddrResponder       *ebpf.Program `ebpf:"instance_addr_responder"`
 	NkPrimary                   *ebpf.Program `ebpf:"nk_primary"`
 	RedirectToMetadataService   *ebpf.Program `ebpf:"redirect_to_metadata_service"`
 }
@@ -145,7 +143,6 @@ type proxyPrograms struct {
 func (p *proxyPrograms) Close() error {
 	return _ProxyClose(
 		p.DeliverMetadataResponseToVm,
-		p.InstanceAddrResponder,
 		p.NkPrimary,
 		p.RedirectToMetadataService,
 	)

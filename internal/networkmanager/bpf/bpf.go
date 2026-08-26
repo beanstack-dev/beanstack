@@ -20,6 +20,8 @@ type Manager interface {
 	RemoveVmXDP(iface int) error
 	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr, gatewayInSameNetns bool) error
 	RemoveGatewayConfig(iface int) error
+	SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) error
+	RemoveArpResponse(iface int, addr net.IP) error
 	AttachPeerForwarding(iface int) error
 	RemovePeerForwarding(iface int) error
 	LinkPeers(iface int, peer int) error
@@ -30,6 +32,10 @@ type Manager interface {
 type manager struct {
 	objs     *proxyObjects
 	peerObjs *peerObjects
+	arpObjs  *arpObjects
+
+	metadataAddr net.IP
+	metadataMac  net.HardwareAddr
 }
 
 var Instance *manager
@@ -47,6 +53,10 @@ func (m *manager) Close() error {
 
 	if m.peerObjs != nil {
 		errs = append(errs, m.peerObjs.Close())
+	}
+
+	if m.arpObjs != nil {
+		errs = append(errs, m.arpObjs.Close())
 	}
 
 	return errors.Join(errs...)
@@ -98,6 +108,21 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.peerObjs = &peerObjs
+
+	arpSpec, err := loadArp()
+	if err != nil {
+		return err
+	}
+
+	var arpObjs arpObjects
+	err = arpSpec.LoadAndAssign(&arpObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading arp ebpf objects: %w", err)
+	}
+
+	m.arpObjs = &arpObjs
+	m.metadataAddr = opts.MetadataAddressIpv4
+	m.metadataMac = opts.MacAddress
 
 	if len(opts.SourceAddressBase) != 16 {
 		return fmt.Errorf("invalid source base address %s", opts.SourceAddressBase)
@@ -168,15 +193,64 @@ func (m *manager) AttachVmTCX(iface int) error {
 		return fmt.Errorf("attaching tcx program to vm interface %d: %w", iface, err)
 	}
 
+	arpPinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-arp-tcx", iface)
+	err = attachTcx(iface, m.arpObjs.ArpResponderEgress, ebpf.AttachTCXEgress, arpPinName)
+	if err != nil {
+		return fmt.Errorf("attaching arp tcx program to vm interface %d: %w", iface, err)
+	}
+
 	return nil
 }
 
 func (m *manager) AttachVmXDP(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp", iface)
 
-	err := attachXdp(iface, m.objs.InstanceAddrResponder, pinName)
+	err := attachXdp(iface, m.arpObjs.ArpResponder, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching xdp program to vm interface %d: %w", iface, err)
+	}
+
+	err = m.SetArpResponse(iface, m.metadataAddr, m.metadataMac)
+	if err != nil {
+		return fmt.Errorf("adding metadata arp response for interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) error {
+	addr4 := addr.To4()
+	if addr4 == nil {
+		return fmt.Errorf("invalid arp response address %s", addr)
+	}
+
+	key := arpArpResponseKey{
+		Ifindex: uint32(iface),
+		Addr:    binary.NativeEndian.Uint32(addr4),
+	}
+
+	err := m.arpObjs.ArpResponses.Update(key, arpArpResponse{Mac: [6]uint8(mac)}, 0)
+	if err != nil {
+		return fmt.Errorf("updating arp responses map: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveArpResponse(iface int, addr net.IP) error {
+	addr4 := addr.To4()
+	if addr4 == nil {
+		return fmt.Errorf("invalid arp response address %s", addr)
+	}
+
+	key := arpArpResponseKey{
+		Ifindex: uint32(iface),
+		Addr:    binary.NativeEndian.Uint32(addr4),
+	}
+
+	err := m.arpObjs.ArpResponses.Delete(key)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("deleting arp responses map entry: %w", err)
 	}
 
 	return nil
@@ -205,7 +279,7 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 		return fmt.Errorf("updating gateway config map: %w", err)
 	}
 
-	return nil
+	return m.SetArpResponse(iface, gatewayAddr, gatewayMac)
 }
 
 func (m *manager) AttachPeerForwarding(iface int) error {
