@@ -242,7 +242,7 @@ func (*RemoveNetworkResponse) Descriptor() ([]byte, []int) {
 
 type ConfigureAdapterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	AdapterKey    string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
 	VlanId        uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
 	MacAddr       string                 `protobuf:"bytes,3,opt,name=mac_addr,json=macAddr,proto3" json:"mac_addr,omitempty"`
 	NatEnabled    bool                   `protobuf:"varint,4,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
@@ -282,9 +282,9 @@ func (*ConfigureAdapterRequest) Descriptor() ([]byte, []int) {
 	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *ConfigureAdapterRequest) GetName() string {
+func (x *ConfigureAdapterRequest) GetAdapterKey() string {
 	if x != nil {
-		return x.Name
+		return x.AdapterKey
 	}
 	return ""
 }
@@ -362,7 +362,7 @@ func (*ConfigureAdapterResponse) Descriptor() ([]byte, []int) {
 
 type RemoveAdapterRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
-	Name          string                 `protobuf:"bytes,1,opt,name=name,proto3" json:"name,omitempty"`
+	AdapterKey    string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -397,9 +397,9 @@ func (*RemoveAdapterRequest) Descriptor() ([]byte, []int) {
 	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *RemoveAdapterRequest) GetName() string {
+func (x *RemoveAdapterRequest) GetAdapterKey() string {
 	if x != nil {
-		return x.Name
+		return x.AdapterKey
 	}
 	return ""
 }
@@ -453,18 +453,20 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x18ConfigureNetworkResponse\"/\n" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +
-	"\x15RemoveNetworkResponse\"\xda\x01\n" +
-	"\x17ConfigureAdapterRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\x12\x17\n" +
+	"\x15RemoveNetworkResponse\"\xe7\x01\n" +
+	"\x17ConfigureAdapterRequest\x12\x1f\n" +
+	"\vadapter_key\x18\x01 \x01(\tR\n" +
+	"adapterKey\x12\x17\n" +
 	"\avlan_id\x18\x02 \x01(\rR\x06vlanId\x12\x19\n" +
 	"\bmac_addr\x18\x03 \x01(\tR\amacAddr\x12\x1f\n" +
 	"\vnat_enabled\x18\x04 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x05 \x01(\tR\x06subnet\x12>\n" +
 	"\fadapter_type\x18\x06 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\"\x1a\n" +
-	"\x18ConfigureAdapterResponse\"*\n" +
-	"\x14RemoveAdapterRequest\x12\x12\n" +
-	"\x04name\x18\x01 \x01(\tR\x04name\"\x17\n" +
+	"\x18ConfigureAdapterResponse\"7\n" +
+	"\x14RemoveAdapterRequest\x12\x1f\n" +
+	"\vadapter_key\x18\x01 \x01(\tR\n" +
+	"adapterKey\"\x17\n" +
 	"\x15RemoveAdapterResponse*'\n" +
 	"\vAdapterType\x12\v\n" +
 	"\aMACVTAP\x10\x00\x12\v\n" +

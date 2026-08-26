@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/netdev"
 	"context"
 	"fmt"
 	"path"
@@ -82,17 +83,17 @@ func (r *reconciler) configureNetworkAdapter(
 			return fmt.Errorf("configuring network (vlan %d): %w", details.VlanId, err)
 		}
 
-		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterName())
+		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
 			VlanId:      details.VlanId,
-			Name:        adapter.GetAdapterName(),
+			AdapterKey:  adapter.GetAdapterKey(),
 			MacAddr:     adapter.GetMacAddress(),
 			NatEnabled:  network.GetNatEnabled(),
 			Subnet:      network.GetSubnet(),
 			AdapterType: adapterType,
 		})
 		if err != nil {
-			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterName(), err)
+			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
 
 		return nil
@@ -198,7 +199,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		}
 
 		networkAdapters = append(networkAdapters, &microvmmanager.NetworkAdapterInfo{
-			AdapterName: adapter.GetAdapterName(),
+			AdapterName: netdev.NicName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
@@ -309,7 +310,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 		}
 
 		networkAdapters = append(networkAdapters, &microvmmanager.NetworkAdapterInfo{
-			AdapterName: adapter.GetAdapterName(),
+			AdapterName: netdev.NicName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
@@ -461,7 +462,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 
 		networkAdapters = append(networkAdapters, &containermanager.NetworkAdapterInfo{
-			AdapterName: adapter.GetAdapterName(),
+			AdapterName: netdev.NicName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
@@ -678,7 +679,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		}
 
 		networkAdapters = append(networkAdapters, &qemu.NetworkAdapterInfo{
-			AdapterName: adapter.GetAdapterName(),
+			AdapterName: netdev.NicName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
@@ -825,7 +826,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 		}
 
 		networkAdapters = append(networkAdapters, &qemu.NetworkAdapterInfo{
-			AdapterName: adapter.GetAdapterName(),
+			AdapterName: netdev.NicName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
 		})
 

@@ -4,6 +4,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/netdev"
 	"context"
 	"fmt"
 
@@ -23,9 +24,12 @@ func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex u
 		return nil, fmt.Errorf("querying network interface: %w", err)
 	}
 
-	ifaceName := iface.Attrs().Name
+	adapterKey, ok := netdev.KeyFromName(iface.Attrs().Name)
+	if !ok {
+		return nil, fmt.Errorf("interface %q is not a beanstack instance device", iface.Attrs().Name)
+	}
 
-	networkAdapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithAdapterName(ifaceName))
+	networkAdapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithAdapterKey(adapterKey))
 	if err != nil {
 		return nil, fmt.Errorf("getting network adapter: %w", err)
 	}

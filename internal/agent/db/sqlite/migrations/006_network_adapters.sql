@@ -9,7 +9,7 @@ create table network_adapters (
     container_id text null,
     network_id text not null,
 
-    adapter_name text not null,
+    adapter_key text not null,
 
     mac_address text not null,
 
@@ -19,7 +19,7 @@ create table network_adapters (
     foreign key (microvm_id) references microvms (id),
     foreign key (container_id) references containers (id),
     foreign key (network_id) references networks (id),
-    unique (adapter_name),
+    unique (adapter_key),
     unique (vm_id, network_id)
 );
 

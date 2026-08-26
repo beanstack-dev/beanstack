@@ -4,6 +4,7 @@ import (
 	"beanstack/api/networkmanager"
 	"beanstack/internal/networkmanager/bpf"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/netdev"
 	"context"
 	"errors"
 	"fmt"
@@ -74,17 +75,17 @@ func (n *NetworkServiceServer) RemoveNetwork(
 
 func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *networkmanager.ConfigureAdapterRequest) (*networkmanager.ConfigureAdapterResponse, error) {
 	vlanId := int(request.GetVlanId())
-	name := request.GetName()
+	adapterKey := request.GetAdapterKey()
 	macAddr, err := net.ParseMAC(request.GetMacAddr())
 	if err != nil {
 		return nil, fmt.Errorf("invalid MAC address %q: %w", request.GetMacAddr(), err)
 	}
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_name", name))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_key", adapterKey))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.configureAdapter(ctx, name, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType())
+	err = n.configureAdapter(ctx, adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType())
 	if err != nil {
 		return nil, err
 	}
@@ -93,13 +94,13 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 }
 
 func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *networkmanager.RemoveAdapterRequest) (*networkmanager.RemoveAdapterResponse, error) {
-	name := request.GetName()
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("adapter_name", name))
+	adapterKey := request.GetAdapterKey()
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("adapter_key", adapterKey))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.removeAdapter(ctx, name)
+	err := n.removeAdapter(ctx, adapterKey)
 	if err != nil {
 		return nil, err
 	}
@@ -308,11 +309,13 @@ func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.Hardwar
 	return link, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType) error {
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
 	if err != nil {
 		return fmt.Errorf("getting vlan: %w", err)
 	}
+
+	name := netdev.NicName(adapterKey)
 
 	var tap netlink.Link
 	switch adapterType {
@@ -350,7 +353,9 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 	return nil
 }
 
-func (n *NetworkServiceServer) removeAdapter(_ context.Context, name string) error {
+func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string) error {
+	name := netdev.NicName(adapterKey)
+
 	link, err := netlink.LinkByName(name)
 	if errIsLinkNotFound(err) {
 		return nil

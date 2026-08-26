@@ -25,7 +25,7 @@ type networkAdapter struct {
 
 	networkId string
 
-	adapterName string
+	adapterKey string
 	macAddress  string
 	addresses   string
 }
@@ -38,7 +38,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 		&a.microVmId,
 		&a.containerId,
 		&a.networkId,
-		&a.adapterName,
+		&a.adapterKey,
 		&a.macAddress,
 		&a.addresses,
 	)
@@ -81,7 +81,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		microVmId:   microVmId,
 		containerId: containerId,
 		networkId:   a.GetNetworkId().String(),
-		adapterName: a.GetAdapterName(),
+		adapterKey: a.GetAdapterKey(),
 		macAddress:  a.GetMacAddress(),
 		addresses:   string(addressesJson),
 	}
@@ -114,7 +114,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		microVmId,
 		containerId,
 		uuid.MustParse(a.networkId),
-		a.adapterName,
+		a.adapterKey,
 		a.macAddress,
 		addresses,
 		a.MapBase(),
@@ -143,7 +143,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"microvm_id",
 		"container_id",
 		"network_id",
-		"adapter_name",
+		"adapter_key",
 		"mac_address",
 		"addresses",
 	).From("network_adapters")
@@ -268,7 +268,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		"microvm_id",
 		"container_id",
 		"network_id",
-		"adapter_name",
+		"adapter_key",
 		"mac_address",
 		"addresses",
 	)
@@ -279,7 +279,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		mapped.microVmId,
 		mapped.containerId,
 		mapped.networkId,
-		mapped.adapterName,
+		mapped.adapterKey,
 		mapped.macAddress,
 		mapped.addresses,
 	)

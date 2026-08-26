@@ -11,6 +11,7 @@ import (
 	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/netdev"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
@@ -52,8 +53,8 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 			return nil, fmt.Errorf("resolving network: %w", err)
 		}
 
-		adapterName := fmt.Sprintf("tap_%s", random.AlphaNumeric(10))
-		networkAdapter := repositories.NewMicroVmNetworkAdapter(microVmId, network.GetId(), adapterName, networkInfo.GetMacAddress(), networkInfo.GetAddresses())
+		adapterKey := random.AlphaNumeric(netdev.KeyLength)
+		networkAdapter := repositories.NewMicroVmNetworkAdapter(microVmId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetAddresses())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
