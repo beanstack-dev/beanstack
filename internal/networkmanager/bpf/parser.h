@@ -6,6 +6,7 @@
 #include <linux/ipv6.h>
 #include <linux/icmpv6.h>
 #include <linux/tcp.h>
+#include <linux/udp.h>
 #include <linux/pkt_cls.h>
 #include <netinet/ip6.h>
 #include <bpf/bpf_helpers.h>
@@ -112,6 +113,11 @@ static int __always_inline parse_ipv4(struct cursor *c, struct iphdr **hdr) {
         return 0;
     }
 
+    return 1;
+}
+
+static int __always_inline parse_udp(struct cursor *c, struct udphdr **hdr) {
+    PARSE_HDR(c, *hdr);
     return 1;
 }
 

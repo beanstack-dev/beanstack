@@ -18,6 +18,8 @@ type Manager interface {
 	AttachArpResponder(iface int) error
 	SetMetadataArpResponse(iface int) error
 	AttachXdpPass(iface int) error
+	AttachDhcpGuard(iface int, mac net.HardwareAddr) error
+	RemoveDhcpGuard(iface int) error
 	RemoveMetadataRedirect(iface int) error
 	RemoveArpResponder(iface int) error
 	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error
@@ -36,6 +38,7 @@ type manager struct {
 	relayObjs *relayObjects
 	arpObjs   *arpObjects
 	passObjs  *passObjects
+	dhcpObjs  *dhcpguardObjects
 
 	metadataAddr net.IP
 	metadataMac  net.HardwareAddr
@@ -64,6 +67,10 @@ func (m *manager) Close() error {
 
 	if m.passObjs != nil {
 		errs = append(errs, m.passObjs.Close())
+	}
+
+	if m.dhcpObjs != nil {
+		errs = append(errs, m.dhcpObjs.Close())
 	}
 
 	return errors.Join(errs...)
@@ -141,6 +148,19 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.passObjs = &passObjs
+
+	dhcpSpec, err := loadDhcpguard()
+	if err != nil {
+		return err
+	}
+
+	var dhcpObjs dhcpguardObjects
+	err = dhcpSpec.LoadAndAssign(&dhcpObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading dhcp guard ebpf objects: %w", err)
+	}
+
+	m.dhcpObjs = &dhcpObjs
 	m.metadataAddr = opts.MetadataAddressIpv4
 	m.metadataMac = opts.MacAddress
 
@@ -234,6 +254,34 @@ func (m *manager) SetMetadataArpResponse(iface int) error {
 	}
 
 	return nil
+}
+
+func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr) error {
+	if len(mac) != 6 {
+		return fmt.Errorf("invalid client mac address %s", mac)
+	}
+
+	err := m.dhcpObjs.DhcpClients.Update(uint32(iface), dhcpguardDhcpClient{Mac: [6]uint8(mac)}, 0)
+	if err != nil {
+		return fmt.Errorf("updating dhcp clients map: %w", err)
+	}
+
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface)
+	err = attachTcxFirst(iface, m.dhcpObjs.DropIllegalDhcp, ebpf.AttachTCXIngress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching dhcp guard to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveDhcpGuard(iface int) error {
+	err := m.dhcpObjs.DhcpClients.Delete(uint32(iface))
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("deleting dhcp clients map entry: %w", err)
+	}
+
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface))
 }
 
 func (m *manager) AttachXdpPass(iface int) error {
@@ -409,6 +457,17 @@ func attachWithPin(prog *ebpf.Program, pin string, attachFn func() (link.Link, e
 	}
 
 	return nil
+}
+
+func attachTcxFirst(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {
+	return attachWithPin(prog, pin, func() (link.Link, error) {
+		return link.AttachTCX(link.TCXOptions{
+			Program:   prog,
+			Interface: iface,
+			Attach:    attach,
+			Anchor:    link.Head(),
+		})
+	})
 }
 
 func attachTcx(iface int, prog *ebpf.Program, attach ebpf.AttachType, pin string) error {

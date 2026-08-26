@@ -342,7 +342,7 @@ func (n *NetworkServiceServer) configureVethPair(adapterKey string, macAddr net.
 }
 
 func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode) error {
-	metadataEnabled := ipamMode != types.IpamMode_IpamUnmanaged
+	managed := ipamMode != types.IpamMode_IpamUnmanaged
 
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
 	if err != nil {
@@ -413,14 +413,21 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 		}
 	}
 
-	if metadataEnabled || natEnabled {
+	if managed {
+		err = n.ebpf.AttachDhcpGuard(ingressIndex, macAddr)
+		if err != nil {
+			return fmt.Errorf("attaching dhcp guard for %s: %w", name, err)
+		}
+	}
+
+	if managed || natEnabled {
 		err = n.ebpf.AttachArpResponder(ingressIndex)
 		if err != nil {
 			return fmt.Errorf("attaching arp responder for %s: %w", name, err)
 		}
 	}
 
-	if metadataEnabled {
+	if managed {
 		err = n.ebpf.SetMetadataArpResponse(ingressIndex)
 		if err != nil {
 			return fmt.Errorf("setting metadata arp response for %s: %w", name, err)
