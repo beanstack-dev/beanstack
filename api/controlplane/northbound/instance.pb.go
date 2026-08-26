@@ -342,6 +342,7 @@ type NetworkInfo struct {
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	MacAddress    string                 `protobuf:"bytes,3,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	Addresses     []string               `protobuf:"bytes,4,rep,name=addresses,proto3" json:"addresses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -395,6 +396,13 @@ func (x *NetworkInfo) GetMacAddress() string {
 		return x.MacAddress
 	}
 	return ""
+}
+
+func (x *NetworkInfo) GetAddresses() []string {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
 }
 
 type CreateInstanceResponse struct {
@@ -1502,12 +1510,13 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\bhostname\x18\x03 \x01(\tR\bhostnameB\n" +
 	"\n" +
 	"\b_processB\a\n" +
-	"\x05_user\"R\n" +
+	"\x05_user\"p\n" +
 	"\vNetworkInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x1f\n" +
 	"\vmac_address\x18\x03 \x01(\tR\n" +
-	"macAddress\"]\n" +
+	"macAddress\x12\x1c\n" +
+	"\taddresses\x18\x04 \x03(\tR\taddresses\"]\n" +
 	"\x16CreateInstanceResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x123\n" +
 	"\bnetworks\x18\x02 \x03(\v2\x17.northbound.NetworkInfoR\bnetworks\"\xe8\x03\n" +

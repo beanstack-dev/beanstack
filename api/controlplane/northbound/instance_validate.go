@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"fmt"
 	"net"
+	"net/netip"
 
 	"github.com/google/uuid"
 )
@@ -69,6 +70,24 @@ func (req *CreateInstanceRequest) Validate() error {
 			v.Add(fmt.Sprintf("networks[%d].mac_address", i), "must not be empty")
 		} else if _, err := net.ParseMAC(mac); err != nil {
 			v.Add(fmt.Sprintf("networks[%d].mac_address", i), "must be a valid MAC address")
+		}
+
+		seenAddresses := make(map[string]bool, len(n.GetAddresses()))
+		for j, address := range n.GetAddresses() {
+			if address == "" {
+				continue
+			}
+
+			field := fmt.Sprintf("networks[%d].addresses[%d]", i, j)
+			if _, err := netip.ParseAddr(address); err != nil {
+				v.Add(field, "must be a valid IP address")
+				continue
+			}
+
+			if seenAddresses[address] {
+				v.Add(field, fmt.Sprintf("duplicate address %q", address))
+			}
+			seenAddresses[address] = true
 		}
 	}
 

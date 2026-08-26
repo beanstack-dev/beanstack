@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
 	"fmt"
@@ -336,13 +337,33 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	)
 	dbContext.Instances().Insert(instance)
 
+	networksById := make(map[uuid.UUID]*repositories.Network, len(networks))
+	for _, network := range networks {
+		networksById[network.GetId()] = network
+	}
+
 	for i, networkId := range networkIds {
+		network, ok := networksById[networkId]
+		if !ok {
+			return uuid.UUID{}, fmt.Errorf("network %s not found", networkId)
+		}
+
+		addresses, err := reserveIpAddresses(ctx, scope, network, req.GetNetworks()[i].GetAddresses())
+		if err != nil {
+			return uuid.UUID{}, fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
+		}
+
 		networkAdapter := repositories.NewNetworkAdapter(
 			instance.GetId(),
 			networkId,
 			req.GetNetworks()[i].GetMacAddress(),
 		)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
+
+		for _, address := range addresses {
+			address.SetNetworkAdapterId(pointer.To(networkAdapter.GetId()))
+			dbContext.IpAddresses().Update(address)
+		}
 	}
 
 	// seeded below the instance's initial version (0) so a never-yet-reconciled
@@ -724,10 +745,21 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 			return nil, fmt.Errorf("network adapter not found for network %s", instanceNetwork.GetId().String())
 		}
 
+		ipAddresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(networkAdapter.GetId()))
+		if err != nil {
+			return nil, fmt.Errorf("getting addresses of network adapter %s: %w", networkAdapter.GetId(), err)
+		}
+
+		addresses := make([]string, 0, len(ipAddresses))
+		for _, ipAddress := range ipAddresses {
+			addresses = append(addresses, ipAddress.GetAddress())
+		}
+
 		networkInfos = append(networkInfos, &northbound.NetworkInfo{
 			Id:         instanceNetwork.GetId().String(),
 			Name:       instanceNetwork.GetName(),
 			MacAddress: networkAdapter.GetMacAddress(),
+			Addresses:  addresses,
 		})
 	}
 

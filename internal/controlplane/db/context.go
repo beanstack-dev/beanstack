@@ -22,6 +22,7 @@ type Context interface {
 	Networks() repositories.NetworkRepository
 	Vnis() repositories.VniRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository
+	IpAddresses() repositories.IpAddressRepository
 	InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository
 	JoinedNodes() repositories.JoinedNodeRepository
 	Images() repositories.ImageRepository

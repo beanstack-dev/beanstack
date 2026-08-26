@@ -134,7 +134,8 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	for _, network := range response.Networks {
 		o.Spec.Networks = append(o.Spec.Networks, specs.Network{
-			Id: network.Id,
+			Id:        network.Id,
+			Addresses: network.GetAddresses(),
 		})
 	}
 

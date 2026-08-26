@@ -21,6 +21,7 @@ const (
 	instanceReconciliationStatesType
 	joinedNodesType
 	imagesType
+	ipAddressesType
 )
 
 type Context struct {
@@ -38,6 +39,7 @@ type Context struct {
 	instanceReconciliationStates *rqlite.InstanceReconciliationStateRespository
 	joinedNodes                  *rqlite.JoinedNodeRepository
 	images                       *rqlite.ImageRepository
+	ipAddresses                  *rqlite.IpAddressRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -102,6 +104,14 @@ func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 	}
 
 	return t.networkAdapters
+}
+
+func (t *Context) IpAddresses() repositories.IpAddressRepository {
+	if t.ipAddresses == nil {
+		t.ipAddresses = rqlite.NewRqliteIpAddressRepository(t.dbFacade, t.changeTracker, ipAddressesType)
+	}
+
+	return t.ipAddresses
 }
 
 func (t *Context) InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository {
@@ -192,6 +202,9 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 	case imagesType:
 		return t.getImageChange(c)
 
+	case ipAddressesType:
+		return t.getIpAddressChange(c)
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
 	}
@@ -261,6 +274,22 @@ func (t *Context) getVniChange(c *change.Entry) (*rqlitehttp.SQLStatement, error
 
 	case change.Updated:
 		return t.vnis.CreateUpdateStatement(c.GetItem().(*repositories.Vni))
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
+	}
+}
+
+func (t *Context) getIpAddressChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.ipAddresses.CreateInsertStatement(c.GetItem().(*repositories.IpAddress)), nil
+
+	case change.Updated:
+		return t.ipAddresses.CreateUpdateStatement(c.GetItem().(*repositories.IpAddress))
+
+	case change.Deleted:
+		return t.ipAddresses.CreateDeleteStatement(c.GetItem().(*repositories.IpAddress)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

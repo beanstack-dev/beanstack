@@ -332,6 +332,7 @@ func buildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) 
 		networks = append(networks, &northbound.NetworkInfo{
 			Id:         n.Id,
 			MacAddress: randomMacAddress().String(),
+			Addresses:  n.Addresses,
 		})
 	}
 

@@ -84,7 +84,8 @@ func (r RootFs) Merge(other RootFs) RootFs {
 }
 
 type Network struct {
-	Id string `yaml:"id"`
+	Id        string   `yaml:"id"`
+	Addresses []string `yaml:"addresses,omitempty"`
 }
 
 type InstanceSpec struct {
