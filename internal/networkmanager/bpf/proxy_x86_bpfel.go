@@ -14,11 +14,12 @@ import (
 )
 
 type proxyGatewayConfig struct {
-	_              structs.HostLayout
-	GatewayAddr    uint32
-	GatewayIfindex uint32
-	GatewayMac     [6]uint8
-	_              [2]byte
+	_                  structs.HostLayout
+	GatewayAddr        uint32
+	GatewayIfindex     uint32
+	GatewayMac         [6]uint8
+	GatewayInSameNetns uint8
+	_                  [1]byte
 }
 
 type proxyMetaConfig struct {

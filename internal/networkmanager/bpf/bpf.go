@@ -18,7 +18,7 @@ type Manager interface {
 	AttachVmXDP(iface int) error
 	RemoveVmTCX(iface int) error
 	RemoveVmXDP(iface int) error
-	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error
+	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr, gatewayInSameNetns bool) error
 	RemoveGatewayConfig(iface int) error
 	io.Closer
 }
@@ -158,16 +158,22 @@ func (m *manager) AttachVmXDP(iface int) error {
 	return nil
 }
 
-func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error {
+func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr, gatewayInSameNetns bool) error {
 	addr := gatewayAddr.To4()
 	if addr == nil {
 		return fmt.Errorf("invalid gateway address %s", gatewayAddr)
 	}
 
+	var inSameNetns uint8
+	if gatewayInSameNetns {
+		inSameNetns = 1
+	}
+
 	cfg := proxyGatewayConfig{
-		GatewayAddr:    binary.NativeEndian.Uint32(addr),
-		GatewayIfindex: uint32(gatewayIfindex),
-		GatewayMac:     [6]uint8(gatewayMac),
+		GatewayAddr:        binary.NativeEndian.Uint32(addr),
+		GatewayIfindex:     uint32(gatewayIfindex),
+		GatewayMac:         [6]uint8(gatewayMac),
+		GatewayInSameNetns: inSameNetns,
 	}
 
 	err := m.objs.GatewayConfigs.Update(uint32(iface), cfg, 0)

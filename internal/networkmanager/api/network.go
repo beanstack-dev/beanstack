@@ -341,7 +341,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, name string, 
 	}
 
 	if natEnabled {
-		err = n.configureGatewayRedirect(tap.Attrs().Index, vlanId, subnet)
+		err = n.configureGatewayRedirect(tap.Attrs().Index, vlanId, subnet, adapterType)
 		if err != nil {
 			return fmt.Errorf("configuring gateway redirect on %s: %w", name, err)
 		}
