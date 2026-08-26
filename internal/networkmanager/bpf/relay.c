@@ -17,7 +17,7 @@ int relay_to_peer(struct __sk_buff *skb) {
 
     __u32 *peer = bpf_map_lookup_elem(&relay_peers, &ifindex);
     if (peer == NULL) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     return bpf_redirect(*peer, 0);

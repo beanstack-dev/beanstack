@@ -62,15 +62,15 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
     struct iphdr *ip;
 
     if (!parse_eth(&c, &eth)) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     if (eth->h_proto != bpf_htons(ETH_P_IP)) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     if (!parse_ipv4(&c, &ip)) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     if (ip->daddr != metadata_addr_ipv4) {
@@ -79,7 +79,7 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
             return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
         }
 
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     struct ethhdr eth_copy = *eth;
@@ -157,7 +157,7 @@ int deliver_metadata_response_to_vm(struct __sk_buff *skb) {
     }
 
     if (eth->h_proto != bpf_htons(ETH_P_IPV6)) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     __u8 proto;
@@ -172,11 +172,11 @@ int deliver_metadata_response_to_vm(struct __sk_buff *skb) {
 
     // response, so saddr/daddr are swapped relative to the request
     if (__builtin_memcmp(ipv6->saddr.in6_u.u6_addr8, cfg->daddr_base, 6) != 0) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     if (__builtin_memcmp(ipv6->daddr.in6_u.u6_addr8, cfg->saddr_base, 12) != 0) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     struct ipv6hdr ipv6_copy = *ipv6;

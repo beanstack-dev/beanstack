@@ -105,12 +105,12 @@ int arp_responder_egress(struct __sk_buff *skb) {
     struct arpdata *arpdata;
 
     if (!parse_arp_request(&c, &eth, &arp, &arpdata)) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     struct arp_response *response = load_arp_response(skb->ifindex, arpdata->tpa);
     if (response == NULL) {
-        return TCX_PASS;
+        return TCX_NEXT;
     }
 
     write_arp_reply(eth, arp, arpdata, arpdata->tpa, response->mac);
