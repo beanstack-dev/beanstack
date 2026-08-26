@@ -4,6 +4,7 @@
 package networkmanager
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -248,6 +249,7 @@ type ConfigureAdapterRequest struct {
 	NatEnabled    bool                   `protobuf:"varint,4,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet        string                 `protobuf:"bytes,5,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	AdapterType   AdapterType            `protobuf:"varint,6,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
+	IpamMode      types.IpamMode         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -322,6 +324,13 @@ func (x *ConfigureAdapterRequest) GetAdapterType() AdapterType {
 		return x.AdapterType
 	}
 	return AdapterType_MACVTAP
+}
+
+func (x *ConfigureAdapterRequest) GetIpamMode() types.IpamMode {
+	if x != nil {
+		return x.IpamMode
+	}
+	return types.IpamMode(0)
 }
 
 type ConfigureAdapterResponse struct {
@@ -444,7 +453,7 @@ var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\"k\n" +
+	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\x1a\x10types/ipam.proto\"k\n" +
 	"\x17ConfigureNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\x12\x1f\n" +
 	"\vnat_enabled\x18\x02 \x01(\bR\n" +
@@ -453,7 +462,7 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x18ConfigureNetworkResponse\"/\n" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +
-	"\x15RemoveNetworkResponse\"\xe7\x01\n" +
+	"\x15RemoveNetworkResponse\"\x8f\x02\n" +
 	"\x17ConfigureAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12\x17\n" +
@@ -462,7 +471,8 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\vnat_enabled\x18\x04 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x05 \x01(\tR\x06subnet\x12>\n" +
-	"\fadapter_type\x18\x06 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\"\x1a\n" +
+	"\fadapter_type\x18\x06 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12&\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"7\n" +
 	"\x14RemoveAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
@@ -501,22 +511,24 @@ var file_networkmanager_networkmanager_proto_goTypes = []any{
 	(*ConfigureAdapterResponse)(nil), // 6: networkmanager.ConfigureAdapterResponse
 	(*RemoveAdapterRequest)(nil),     // 7: networkmanager.RemoveAdapterRequest
 	(*RemoveAdapterResponse)(nil),    // 8: networkmanager.RemoveAdapterResponse
+	(types.IpamMode)(0),              // 9: IpamMode
 }
 var file_networkmanager_networkmanager_proto_depIdxs = []int32{
 	0, // 0: networkmanager.ConfigureAdapterRequest.adapter_type:type_name -> networkmanager.AdapterType
-	1, // 1: networkmanager.NetworkService.ConfigureNetwork:input_type -> networkmanager.ConfigureNetworkRequest
-	3, // 2: networkmanager.NetworkService.RemoveNetwork:input_type -> networkmanager.RemoveNetworkRequest
-	5, // 3: networkmanager.NetworkService.ConfigureAdapter:input_type -> networkmanager.ConfigureAdapterRequest
-	7, // 4: networkmanager.NetworkService.RemoveAdapter:input_type -> networkmanager.RemoveAdapterRequest
-	2, // 5: networkmanager.NetworkService.ConfigureNetwork:output_type -> networkmanager.ConfigureNetworkResponse
-	4, // 6: networkmanager.NetworkService.RemoveNetwork:output_type -> networkmanager.RemoveNetworkResponse
-	6, // 7: networkmanager.NetworkService.ConfigureAdapter:output_type -> networkmanager.ConfigureAdapterResponse
-	8, // 8: networkmanager.NetworkService.RemoveAdapter:output_type -> networkmanager.RemoveAdapterResponse
-	5, // [5:9] is the sub-list for method output_type
-	1, // [1:5] is the sub-list for method input_type
-	1, // [1:1] is the sub-list for extension type_name
-	1, // [1:1] is the sub-list for extension extendee
-	0, // [0:1] is the sub-list for field type_name
+	9, // 1: networkmanager.ConfigureAdapterRequest.ipam_mode:type_name -> IpamMode
+	1, // 2: networkmanager.NetworkService.ConfigureNetwork:input_type -> networkmanager.ConfigureNetworkRequest
+	3, // 3: networkmanager.NetworkService.RemoveNetwork:input_type -> networkmanager.RemoveNetworkRequest
+	5, // 4: networkmanager.NetworkService.ConfigureAdapter:input_type -> networkmanager.ConfigureAdapterRequest
+	7, // 5: networkmanager.NetworkService.RemoveAdapter:input_type -> networkmanager.RemoveAdapterRequest
+	2, // 6: networkmanager.NetworkService.ConfigureNetwork:output_type -> networkmanager.ConfigureNetworkResponse
+	4, // 7: networkmanager.NetworkService.RemoveNetwork:output_type -> networkmanager.RemoveNetworkResponse
+	6, // 8: networkmanager.NetworkService.ConfigureAdapter:output_type -> networkmanager.ConfigureAdapterResponse
+	8, // 9: networkmanager.NetworkService.RemoveAdapter:output_type -> networkmanager.RemoveAdapterResponse
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_networkmanager_networkmanager_proto_init() }

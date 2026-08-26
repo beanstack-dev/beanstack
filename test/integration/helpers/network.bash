@@ -22,3 +22,16 @@ network_field() {
   local id="$1" field="$2"
   beanstack network list -o json | jq -r --arg id "$id" ".networks[] | select(.id == \$id) | .${field}"
 }
+
+nic_device_names() {
+  ip -o link show | grep -o 'nic_[A-Za-z0-9]*' | sort -u
+}
+
+adapter_key_added_by() {
+  local before="$1" after="$2"
+  comm -13 <(echo "$before") <(echo "$after") | sed 's/^nic_//'
+}
+
+veth_has_xdp_program() {
+  ip -o link show "vth_$1" | grep -q 'prog/xdp'
+}

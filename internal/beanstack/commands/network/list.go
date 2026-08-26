@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
@@ -61,13 +62,13 @@ type ListCommandOutputItem struct {
 	IpamMode   string `json:"ipam_mode" yaml:"ipam_mode"`
 }
 
-func formatIpamMode(mode northbound.IpamMode) (string, error) {
+func formatIpamMode(mode types.IpamMode) (string, error) {
 	switch mode {
-	case northbound.IpamMode_IpamAuto:
+	case types.IpamMode_IpamAuto:
 		return "auto", nil
-	case northbound.IpamMode_IpamManual:
+	case types.IpamMode_IpamManual:
 		return "manual", nil
-	case northbound.IpamMode_IpamUnmanaged:
+	case types.IpamMode_IpamUnmanaged:
 		return "unmanaged", nil
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)

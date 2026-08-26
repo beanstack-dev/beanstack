@@ -16,6 +16,7 @@ import (
 type Manager interface {
 	AttachMetadataRedirect(iface int) error
 	AttachArpResponder(iface int) error
+	SetMetadataArpResponse(iface int) error
 	AttachXdpPass(iface int) error
 	RemoveMetadataRedirect(iface int) error
 	RemoveArpResponder(iface int) error
@@ -223,7 +224,11 @@ func (m *manager) AttachArpResponder(iface int) error {
 		return fmt.Errorf("attaching arp responder to interface %d: %w", iface, err)
 	}
 
-	err = m.SetArpResponse(iface, m.metadataAddr, m.metadataMac)
+	return nil
+}
+
+func (m *manager) SetMetadataArpResponse(iface int) error {
+	err := m.SetArpResponse(iface, m.metadataAddr, m.metadataMac)
 	if err != nil {
 		return fmt.Errorf("adding metadata arp response for interface %d: %w", iface, err)
 	}

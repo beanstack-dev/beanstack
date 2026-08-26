@@ -299,6 +299,19 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 	}()
 }
 
+func ipamModeProtoOf(mode repositories.IpamMode) types.IpamMode {
+	switch mode {
+	case repositories.IpamModeManual:
+		return types.IpamMode_IpamManual
+
+	case repositories.IpamModeUnmanaged:
+		return types.IpamMode_IpamUnmanaged
+
+	default:
+		return types.IpamMode_IpamAuto
+	}
+}
+
 func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (*types.VmNetworkInfo, error) {
 	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
 	if err != nil {
@@ -321,6 +334,7 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 		NatEnabled: network.GetNatEnabled(),
 		Subnet:     network.GetSubnet(),
 		Addresses:  addresses,
+		IpamMode:   ipamModeProtoOf(network.GetIpamMode()),
 	}
 
 	switch details := network.GetDetails().(type) {

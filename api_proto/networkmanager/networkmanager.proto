@@ -3,6 +3,8 @@ syntax = 'proto3';
 option go_package="beanstack/api/networkmanager";
 package networkmanager;
 
+import "types/ipam.proto";
+
 service NetworkService {
   rpc ConfigureNetwork(ConfigureNetworkRequest) returns (ConfigureNetworkResponse);
   rpc RemoveNetwork(RemoveNetworkRequest) returns (RemoveNetworkResponse);
@@ -39,6 +41,7 @@ message ConfigureAdapterRequest {
   bool nat_enabled = 4;
   string subnet = 5;
   AdapterType adapter_type = 6;
+  IpamMode ipam_mode = 7;
 }
 
 message ConfigureAdapterResponse {}

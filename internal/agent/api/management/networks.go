@@ -31,10 +31,23 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 		return nil, err
 	}
 
-	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet())
+	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamModeFromWire(networkInfo.GetIpamMode()))
 	dbContext.Networks().Insert(network)
 
 	return network, nil
+}
+
+func ipamModeFromWire(mode protoTypes.IpamMode) repositories.IpamMode {
+	switch mode {
+	case protoTypes.IpamMode_IpamManual:
+		return repositories.IpamModeManual
+
+	case protoTypes.IpamMode_IpamUnmanaged:
+		return repositories.IpamModeUnmanaged
+
+	default:
+		return repositories.IpamModeAuto
+	}
 }
 
 func networkDetailsFromWire(networkInfo *protoTypes.VmNetworkInfo) (repositories.NetworkDetails, error) {

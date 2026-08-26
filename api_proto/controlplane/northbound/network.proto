@@ -4,16 +4,12 @@ option go_package = "beanstack/api/controlplane/northbound";
 option csharp_namespace="Beanstack.Api";
 package northbound;
 
+import "types/ipam.proto";
+
 service NetworkService {
   rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
   rpc DeleteNetwork(DeleteNetworkRequest) returns (DeleteNetworkResponse);
   rpc ListNetworks(ListNetworksRequest) returns (stream ListNetworksResponse);
-}
-
-enum IpamMode {
-  IpamAuto = 0;
-  IpamManual = 1;
-  IpamUnmanaged = 2;
 }
 
 message CreateNetworkRequest {

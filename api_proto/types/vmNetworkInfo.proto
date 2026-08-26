@@ -3,6 +3,8 @@ syntax = 'proto3';
 option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
+import "types/ipam.proto";
+
 message VmNetworkInfo {
   string network_id = 1;
   string mac_address = 2;
@@ -13,6 +15,7 @@ message VmNetworkInfo {
   bool nat_enabled = 5;
   string subnet = 6;
   repeated string addresses = 7;
+  IpamMode ipam_mode = 8;
 }
 
 message VlanNetworkDetails {

@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
@@ -149,19 +150,19 @@ func buildTransport() (*northbound.CreateNetworkRequest_Vlan, *northbound.Create
 	}
 }
 
-func buildIpamMode() (northbound.IpamMode, error) {
+func buildIpamMode() (types.IpamMode, error) {
 	switch CreateCommandOptions.Ipam {
 	case "auto":
-		return northbound.IpamMode_IpamAuto, nil
+		return types.IpamMode_IpamAuto, nil
 	case "manual":
-		return northbound.IpamMode_IpamManual, nil
+		return types.IpamMode_IpamManual, nil
 	case "unmanaged":
-		return northbound.IpamMode_IpamUnmanaged, nil
+		return types.IpamMode_IpamUnmanaged, nil
 	case "":
 		if CreateCommandOptions.Subnet == "" {
-			return northbound.IpamMode_IpamManual, nil
+			return types.IpamMode_IpamManual, nil
 		}
-		return northbound.IpamMode_IpamAuto, nil
+		return types.IpamMode_IpamAuto, nil
 	default:
 		return 0, fmt.Errorf("unknown --ipam %q, expected auto, manual or unmanaged", CreateCommandOptions.Ipam)
 	}

@@ -10,6 +10,14 @@ import (
 	"github.com/google/uuid"
 )
 
+type IpamMode string
+
+const (
+	IpamModeAuto      IpamMode = "auto"
+	IpamModeManual    IpamMode = "manual"
+	IpamModeUnmanaged IpamMode = "unmanaged"
+)
+
 type NetworkKind string
 
 const (
@@ -55,8 +63,9 @@ type Network struct {
 	kind    NetworkKind
 	details NetworkDetails
 
-	natEnabled bool
-	subnet     string
+	natEnabled      bool
+	subnet          string
+	ipamMode        IpamMode
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -71,23 +80,25 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string) *Network {
+func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode) *Network {
 	return &Network{
-		Base:       NewBaseWithId(id),
-		kind:       kindOf(details),
-		details:    details,
-		natEnabled: natEnabled,
-		subnet:     subnet,
+		Base:            NewBaseWithId(id),
+		kind:            kindOf(details),
+		details:         details,
+		natEnabled:      natEnabled,
+		subnet:          subnet,
+		ipamMode:        ipamMode,
 	}
 }
 
-func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, base Base) *Network {
+func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, base Base) *Network {
 	return &Network{
-		Base:       base,
-		kind:       kindOf(details),
-		details:    details,
-		natEnabled: natEnabled,
-		subnet:     subnet,
+		Base:            base,
+		kind:            kindOf(details),
+		details:         details,
+		natEnabled:      natEnabled,
+		subnet:          subnet,
+		ipamMode:        ipamMode,
 	}
 }
 
@@ -105,6 +116,10 @@ func (n *Network) GetNatEnabled() bool {
 
 func (n *Network) GetSubnet() string {
 	return n.subnet
+}
+
+func (n *Network) GetIpamMode() IpamMode {
+	return n.ipamMode
 }
 
 type NetworkFilter struct {

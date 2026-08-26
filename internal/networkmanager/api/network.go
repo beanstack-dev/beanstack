@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/networkmanager"
+	"beanstack/api/types"
 	"beanstack/internal/networkmanager/bpf"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
@@ -85,7 +86,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.configureAdapter(ctx, adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType())
+	err = n.configureAdapter(ctx, adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode())
 	if err != nil {
 		return nil, err
 	}
@@ -340,7 +341,9 @@ func (n *NetworkServiceServer) configureVethPair(adapterKey string, macAddr net.
 	return host, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode) error {
+	metadataEnabled := ipamMode != types.IpamMode_IpamUnmanaged
+
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
 	if err != nil {
 		return fmt.Errorf("getting vlan: %w", err)
@@ -408,14 +411,23 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 		}
 	}
 
-	err = n.ebpf.AttachArpResponder(ingressIndex)
-	if err != nil {
-		return fmt.Errorf("attaching arp responder for %s: %w", name, err)
+	if metadataEnabled || natEnabled {
+		err = n.ebpf.AttachArpResponder(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("attaching arp responder for %s: %w", name, err)
+		}
 	}
 
-	err = n.ebpf.AttachMetadataRedirect(nicIndex)
-	if err != nil {
-		return fmt.Errorf("attaching metadata redirect on %s: %w", name, err)
+	if metadataEnabled {
+		err = n.ebpf.SetMetadataArpResponse(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("setting metadata arp response for %s: %w", name, err)
+		}
+
+		err = n.ebpf.AttachMetadataRedirect(nicIndex)
+		if err != nil {
+			return fmt.Errorf("attaching metadata redirect on %s: %w", name, err)
+		}
 	}
 
 	if natEnabled {

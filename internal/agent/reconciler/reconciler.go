@@ -62,6 +62,19 @@ func New(
 	}
 }
 
+func ipamModeToWire(mode repositories.IpamMode) types.IpamMode {
+	switch mode {
+	case repositories.IpamModeManual:
+		return types.IpamMode_IpamManual
+
+	case repositories.IpamModeUnmanaged:
+		return types.IpamMode_IpamUnmanaged
+
+	default:
+		return types.IpamMode_IpamAuto
+	}
+}
+
 func (r *reconciler) configureNetworkAdapter(
 	ctx context.Context,
 	networkManager networkmanager.NetworkServiceClient,
@@ -91,6 +104,7 @@ func (r *reconciler) configureNetworkAdapter(
 			NatEnabled:  network.GetNatEnabled(),
 			Subnet:      network.GetSubnet(),
 			AdapterType: adapterType,
+			IpamMode:    ipamModeToWire(network.GetIpamMode()),
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)

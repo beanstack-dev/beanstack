@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
@@ -72,15 +73,15 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	}, nil
 }
 
-func ipamModeOf(mode northbound.IpamMode) (repositories.IpamMode, error) {
+func ipamModeOf(mode types.IpamMode) (repositories.IpamMode, error) {
 	switch mode {
-	case northbound.IpamMode_IpamAuto:
+	case types.IpamMode_IpamAuto:
 		return repositories.IpamModeAuto, nil
 
-	case northbound.IpamMode_IpamManual:
+	case types.IpamMode_IpamManual:
 		return repositories.IpamModeManual, nil
 
-	case northbound.IpamMode_IpamUnmanaged:
+	case types.IpamMode_IpamUnmanaged:
 		return repositories.IpamModeUnmanaged, nil
 
 	default:
@@ -88,14 +89,14 @@ func ipamModeOf(mode northbound.IpamMode) (repositories.IpamMode, error) {
 	}
 }
 
-func ipamModeProtoOf(mode repositories.IpamMode) (northbound.IpamMode, error) {
+func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 	switch mode {
 	case repositories.IpamModeAuto:
-		return northbound.IpamMode_IpamAuto, nil
+		return types.IpamMode_IpamAuto, nil
 	case repositories.IpamModeManual:
-		return northbound.IpamMode_IpamManual, nil
+		return types.IpamMode_IpamManual, nil
 	case repositories.IpamModeUnmanaged:
-		return northbound.IpamMode_IpamUnmanaged, nil
+		return types.IpamMode_IpamUnmanaged, nil
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
 	}

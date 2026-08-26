@@ -1,0 +1,10 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+option csharp_namespace="Beanstack.Api.Types";
+
+enum IpamMode {
+  IpamAuto = 0;
+  IpamManual = 1;
+  IpamUnmanaged = 2;
+}
