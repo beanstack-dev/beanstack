@@ -21,8 +21,9 @@ const (
 type IpamMode string
 
 const (
-	IpamModeAuto   IpamMode = "auto"
-	IpamModeManual IpamMode = "manual"
+	IpamModeAuto      IpamMode = "auto"
+	IpamModeManual    IpamMode = "manual"
+	IpamModeUnmanaged IpamMode = "unmanaged"
 )
 
 type NetworkDetails interface {

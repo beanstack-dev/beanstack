@@ -21,8 +21,9 @@ const (
 type IpamMode int32
 
 const (
-	IpamMode_IpamAuto   IpamMode = 0
-	IpamMode_IpamManual IpamMode = 1
+	IpamMode_IpamAuto      IpamMode = 0
+	IpamMode_IpamManual    IpamMode = 1
+	IpamMode_IpamUnmanaged IpamMode = 2
 )
 
 // Enum value maps for IpamMode.
@@ -30,10 +31,12 @@ var (
 	IpamMode_name = map[int32]string{
 		0: "IpamAuto",
 		1: "IpamManual",
+		2: "IpamUnmanaged",
 	}
 	IpamMode_value = map[string]int32{
-		"IpamAuto":   0,
-		"IpamManual": 1,
+		"IpamAuto":      0,
+		"IpamManual":    1,
+		"IpamUnmanaged": 2,
 	}
 )
 
@@ -707,11 +710,12 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x121\n" +
 	"\tipam_mode\x18\a \x01(\x0e2\x14.northbound.IpamModeR\bipamModeB\v\n" +
-	"\ttransport*(\n" +
+	"\ttransport*;\n" +
 	"\bIpamMode\x12\f\n" +
 	"\bIpamAuto\x10\x00\x12\x0e\n" +
 	"\n" +
-	"IpamManual\x10\x012\x91\x02\n" +
+	"IpamManual\x10\x01\x12\x11\n" +
+	"\rIpamUnmanaged\x10\x022\x91\x02\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12T\n" +
 	"\rDeleteNetwork\x12 .northbound.DeleteNetworkRequest\x1a!.northbound.DeleteNetworkResponse\x12S\n" +

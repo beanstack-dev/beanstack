@@ -67,6 +67,8 @@ func formatIpamMode(mode northbound.IpamMode) (string, error) {
 		return "auto", nil
 	case northbound.IpamMode_IpamManual:
 		return "manual", nil
+	case northbound.IpamMode_IpamUnmanaged:
+		return "unmanaged", nil
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
 	}

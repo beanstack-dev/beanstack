@@ -80,6 +80,9 @@ func ipamModeOf(mode northbound.IpamMode) (repositories.IpamMode, error) {
 	case northbound.IpamMode_IpamManual:
 		return repositories.IpamModeManual, nil
 
+	case northbound.IpamMode_IpamUnmanaged:
+		return repositories.IpamModeUnmanaged, nil
+
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
 	}
@@ -91,6 +94,8 @@ func ipamModeProtoOf(mode repositories.IpamMode) (northbound.IpamMode, error) {
 		return northbound.IpamMode_IpamAuto, nil
 	case repositories.IpamModeManual:
 		return northbound.IpamMode_IpamManual, nil
+	case repositories.IpamModeUnmanaged:
+		return northbound.IpamMode_IpamUnmanaged, nil
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
 	}

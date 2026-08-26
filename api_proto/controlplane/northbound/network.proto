@@ -13,6 +13,7 @@ service NetworkService {
 enum IpamMode {
   IpamAuto = 0;
   IpamManual = 1;
+  IpamUnmanaged = 2;
 }
 
 message CreateNetworkRequest {

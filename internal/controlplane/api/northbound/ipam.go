@@ -173,6 +173,14 @@ func reserveIpAddresses(
 	network *repositories.Network,
 	requested []string,
 ) ([]*repositories.IpAddress, error) {
+	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
+		if len(requested) > 0 {
+			return nil, fmt.Errorf("network %s uses unmanaged ipam, addresses cannot be supplied", network.GetName())
+		}
+
+		return nil, nil
+	}
+
 	count := len(requested)
 	if network.GetIpamMode() == repositories.IpamModeAuto {
 		count = max(count, 1)

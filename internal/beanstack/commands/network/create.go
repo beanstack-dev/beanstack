@@ -111,7 +111,7 @@ func CreateCommand() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:        "ipam",
-				Usage:       "who assigns addresses on this network: auto (beanstack picks one per adapter) or manual (you supply one per adapter)",
+				Usage:       "who assigns addresses on this network: auto (beanstack picks one per adapter), manual (you supply one per adapter) or unmanaged (beanstack assigns none, you own addressing)",
 				DefaultText: "auto when --subnet is set, otherwise manual",
 				Destination: &CreateCommandOptions.Ipam,
 				OnlyOnce:    true,
@@ -155,13 +155,15 @@ func buildIpamMode() (northbound.IpamMode, error) {
 		return northbound.IpamMode_IpamAuto, nil
 	case "manual":
 		return northbound.IpamMode_IpamManual, nil
+	case "unmanaged":
+		return northbound.IpamMode_IpamUnmanaged, nil
 	case "":
 		if CreateCommandOptions.Subnet == "" {
 			return northbound.IpamMode_IpamManual, nil
 		}
 		return northbound.IpamMode_IpamAuto, nil
 	default:
-		return 0, fmt.Errorf("unknown --ipam %q, expected auto or manual", CreateCommandOptions.Ipam)
+		return 0, fmt.Errorf("unknown --ipam %q, expected auto, manual or unmanaged", CreateCommandOptions.Ipam)
 	}
 }
 

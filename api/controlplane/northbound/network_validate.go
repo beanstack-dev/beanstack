@@ -23,5 +23,14 @@ func (req *CreateNetworkRequest) Validate() error {
 		v.Add("subnet", "must be a valid CIDR")
 	}
 
+	if req.GetIpamMode() == IpamMode_IpamUnmanaged {
+		if req.GetSubnet() != "" {
+			v.Add("subnet", "must be empty when ipam_mode is IpamUnmanaged")
+		}
+		if req.GetNatEnabled() {
+			v.Add("nat_enabled", "must be false when ipam_mode is IpamUnmanaged")
+		}
+	}
+
 	return v.Err()
 }
