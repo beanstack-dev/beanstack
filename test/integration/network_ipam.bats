@@ -1,12 +1,23 @@
 load 'helpers/setup'
 load 'helpers/beanstack'
+load 'helpers/fixtures'
+load 'helpers/lifecycle'
 load 'helpers/network'
 
+setup_file() {
+  ensure_fixture_container_image > "$BATS_FILE_TMPDIR/fixture_image_name"
+}
+
 setup() {
+  FIXTURE_IMAGE_NAME=$(cat "$BATS_FILE_TMPDIR/fixture_image_name")
   CREATED_NETWORK_IDS=()
+  TEST_INSTANCE_ID=""
 }
 
 teardown() {
+  if [[ -n "$TEST_INSTANCE_ID" ]]; then
+    beanstack instance delete "$TEST_INSTANCE_ID" --force >/dev/null 2>&1 || true
+  fi
   delete_remembered_networks
 }
 
@@ -82,4 +93,24 @@ teardown() {
   run create_test_network --ipam bogus
   assert_failure
   assert_output --partial "expected auto, manual or unmanaged"
+}
+
+@test "a container cannot attach to an unmanaged network" {
+  run create_test_network --ipam unmanaged
+  assert_success
+  remember_network_from_output "$output"
+
+  run create_instance_from_spec "$(container_spec_yaml "$(unique_name it-unmanaged)" "$FIXTURE_IMAGE_NAME" "$NETWORK_ID")"
+  assert_failure
+  assert_output --partial "containers cannot attach to network"
+}
+
+@test "a vm can attach to an unmanaged network" {
+  run create_test_network --ipam unmanaged
+  assert_success
+  remember_network_from_output "$output"
+
+  run create_instance_from_spec "$(vm_spec_yaml "$(unique_name it-unmanaged)" "$(ensure_fixture_vm_image)" "$NETWORK_ID")"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 }

@@ -32,6 +32,6 @@ adapter_key_added_by() {
   comm -13 <(echo "$before") <(echo "$after") | sed 's/^nic_//'
 }
 
-veth_has_xdp_program() {
-  ip -o link show "vth_$1" | grep -q 'prog/xdp'
+device_has_xdp_program() {
+  ip -o link show "$1" | grep -q 'prog/xdp'
 }
