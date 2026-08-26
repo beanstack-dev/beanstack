@@ -9,13 +9,13 @@ struct {
     __type(key, __u32);
     __type(value, __u32);
     __uint(max_entries, 4096);
-} peer_links SEC(".maps");
+} relay_peers SEC(".maps");
 
 SEC("tcx/ingress")
-int forward_to_peer(struct __sk_buff *skb) {
+int relay_to_peer(struct __sk_buff *skb) {
     __u32 ifindex = skb->ifindex;
 
-    __u32 *peer = bpf_map_lookup_elem(&peer_links, &ifindex);
+    __u32 *peer = bpf_map_lookup_elem(&relay_peers, &ifindex);
     if (peer == NULL) {
         return TCX_PASS;
     }

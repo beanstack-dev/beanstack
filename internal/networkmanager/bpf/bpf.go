@@ -22,17 +22,17 @@ type Manager interface {
 	RemoveGatewayConfig(iface int) error
 	SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) error
 	RemoveArpResponse(iface int, addr net.IP) error
-	AttachPeerForwarding(iface int) error
-	RemovePeerForwarding(iface int) error
-	LinkPeers(iface int, peer int) error
-	UnlinkPeers(iface int, peer int) error
+	AttachRelay(iface int) error
+	RemoveRelay(iface int) error
+	LinkRelay(iface int, peer int) error
+	UnlinkRelay(iface int, peer int) error
 	io.Closer
 }
 
 type manager struct {
-	objs     *proxyObjects
-	peerObjs *peerObjects
-	arpObjs  *arpObjects
+	objs      *metadataObjects
+	relayObjs *relayObjects
+	arpObjs   *arpObjects
 
 	metadataAddr net.IP
 	metadataMac  net.HardwareAddr
@@ -51,8 +51,8 @@ func (m *manager) Close() error {
 		errs = append(errs, m.objs.Close())
 	}
 
-	if m.peerObjs != nil {
-		errs = append(errs, m.peerObjs.Close())
+	if m.relayObjs != nil {
+		errs = append(errs, m.relayObjs.Close())
 	}
 
 	if m.arpObjs != nil {
@@ -75,7 +75,7 @@ func (m *manager) Configure(opts Options) error {
 		return errors.New("already configured")
 	}
 
-	spec, err := loadProxy()
+	spec, err := loadMetadata()
 	if err != nil {
 		return err
 	}
@@ -88,7 +88,7 @@ func (m *manager) Configure(opts Options) error {
 		}
 	}
 
-	var objs proxyObjects
+	var objs metadataObjects
 	err = spec.LoadAndAssign(&objs, nil)
 	if err != nil {
 		return fmt.Errorf("loading ebpf objects: %w", err)
@@ -96,18 +96,18 @@ func (m *manager) Configure(opts Options) error {
 
 	m.objs = &objs
 
-	peerSpec, err := loadPeer()
+	relaySpec, err := loadRelay()
 	if err != nil {
 		return err
 	}
 
-	var peerObjs peerObjects
-	err = peerSpec.LoadAndAssign(&peerObjs, nil)
+	var relayObjs relayObjects
+	err = relaySpec.LoadAndAssign(&relayObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading peer ebpf objects: %w", err)
 	}
 
-	m.peerObjs = &peerObjs
+	m.relayObjs = &relayObjs
 
 	arpSpec, err := loadArp()
 	if err != nil {
@@ -132,7 +132,7 @@ func (m *manager) Configure(opts Options) error {
 		return fmt.Errorf("invalid destination base address %s", opts.DestinationAddressBase)
 	}
 
-	cfg := proxyMetaConfig{
+	cfg := metadataMetaConfig{
 		Iface:     opts.InterfaceIndex,
 		MacAddr:   [6]uint8(opts.MacAddress),
 		SaddrBase: [16]uint8(opts.SourceAddressBase),
@@ -267,7 +267,7 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 		inSameNetns = 1
 	}
 
-	cfg := proxyGatewayConfig{
+	cfg := metadataGatewayConfig{
 		GatewayAddr:        binary.NativeEndian.Uint32(addr),
 		GatewayIfindex:     uint32(gatewayIfindex),
 		GatewayMac:         [6]uint8(gatewayMac),
@@ -282,27 +282,27 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 	return m.SetArpResponse(iface, gatewayAddr, gatewayMac)
 }
 
-func (m *manager) AttachPeerForwarding(iface int) error {
-	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-peer", iface)
-	err := attachTcx(iface, m.peerObjs.ForwardToPeer, ebpf.AttachTCXIngress, pinName)
+func (m *manager) AttachRelay(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-relay", iface)
+	err := attachTcx(iface, m.relayObjs.RelayToPeer, ebpf.AttachTCXIngress, pinName)
 	if err != nil {
-		return fmt.Errorf("attaching peer forwarding program to interface %d: %w", iface, err)
+		return fmt.Errorf("attaching relay program to interface %d: %w", iface, err)
 	}
 
 	return nil
 }
 
-func (m *manager) RemovePeerForwarding(iface int) error {
-	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-peer", iface))
+func (m *manager) RemoveRelay(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-relay", iface))
 }
 
-func (m *manager) LinkPeers(iface int, peer int) error {
-	err := m.peerObjs.PeerLinks.Update(uint32(iface), uint32(peer), 0)
+func (m *manager) LinkRelay(iface int, peer int) error {
+	err := m.relayObjs.RelayPeers.Update(uint32(iface), uint32(peer), 0)
 	if err != nil {
 		return fmt.Errorf("linking interface %d to %d: %w", iface, peer, err)
 	}
 
-	err = m.peerObjs.PeerLinks.Update(uint32(peer), uint32(iface), 0)
+	err = m.relayObjs.RelayPeers.Update(uint32(peer), uint32(iface), 0)
 	if err != nil {
 		return fmt.Errorf("linking interface %d to %d: %w", peer, iface, err)
 	}
@@ -310,13 +310,13 @@ func (m *manager) LinkPeers(iface int, peer int) error {
 	return nil
 }
 
-func (m *manager) UnlinkPeers(iface int, peer int) error {
-	err := m.peerObjs.PeerLinks.Delete(uint32(iface))
+func (m *manager) UnlinkRelay(iface int, peer int) error {
+	err := m.relayObjs.RelayPeers.Delete(uint32(iface))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("unlinking interface %d: %w", iface, err)
 	}
 
-	err = m.peerObjs.PeerLinks.Delete(uint32(peer))
+	err = m.relayObjs.RelayPeers.Delete(uint32(peer))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("unlinking interface %d: %w", peer, err)
 	}
