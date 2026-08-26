@@ -42,7 +42,7 @@ func (a *DhcpApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	err = server.Start(ctx, config.C.AgentDhcpSocket)
+	err = server.Start(ctx, config.C.AgentDhcpSocket, config.C.ListenAddress)
 	if err != nil {
 		return fmt.Errorf("starting dhcp server: %w", err)
 	}

@@ -14,6 +14,11 @@ Type=notify
 ExecStartPre=!/bin/sh -c 'ip link set dev lo up'
 ExecStartPre=!/bin/sh -c 'ip link set dev vnet up'
 ExecStartPre=!/bin/sh -c 'ip addr replace 169.254.169.253/32 dev vnet'
+# the reply is written back to the relay address, which needs an explicit route
+# because the listen address is a /32; vnet has arp off, so the neighbour ends
+# up NUD_NOARP with vnet's own mac -- harmless, the delivery program rewrites
+# the ethernet destination from chaddr anyway.
+ExecStartPre=!/bin/sh -c 'ip route replace 169.254.169.252/32 dev vnet src 169.254.169.253'
 ExecStart=/usr/local/bin/beanstack-dhcp --environment=DEVELOPMENT
 Restart=on-failure
 RuntimeDirectory=beanstack/dhcp

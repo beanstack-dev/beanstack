@@ -1,0 +1,184 @@
+package server
+
+import (
+	agentdhcp "beanstack/api/agent/dhcp"
+	"beanstack/internal/shared/logging"
+	"context"
+	"net"
+	"os"
+	"testing"
+
+	"github.com/insomniacslk/dhcp/dhcpv4"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func TestMain(m *testing.M) {
+	logging.Init(false)
+	os.Exit(m.Run())
+}
+
+type fakeAgent struct {
+	response *agentdhcp.ResolveLeaseResponse
+	err      error
+
+	gotInterfaceIndex uint32
+	gotMacAddress     string
+}
+
+func (f *fakeAgent) ResolveLease(_ context.Context, in *agentdhcp.ResolveLeaseRequest, _ ...grpc.CallOption) (*agentdhcp.ResolveLeaseResponse, error) {
+	f.gotInterfaceIndex = in.GetInterfaceIndex()
+	f.gotMacAddress = in.GetMacAddress()
+	return f.response, f.err
+}
+
+func lease() *agentdhcp.ResolveLeaseResponse {
+	return &agentdhcp.ResolveLeaseResponse{
+		Address:       "10.88.0.5",
+		PrefixLength:  24,
+		Router:        "10.88.0.1",
+		ServerAddress: "10.88.0.1",
+		LeaseSeconds:  3600,
+	}
+}
+
+func request(t *testing.T, messageType dhcpv4.MessageType, giaddr net.IP, modifiers ...dhcpv4.Modifier) *dhcpv4.DHCPv4 {
+	t.Helper()
+
+	mac, err := net.ParseMAC("02:aa:bb:cc:dd:ee")
+	require.NoError(t, err)
+
+	all := append([]dhcpv4.Modifier{
+		dhcpv4.WithMessageType(messageType),
+		dhcpv4.WithHwAddr(mac),
+		dhcpv4.WithGatewayIP(giaddr),
+	}, modifiers...)
+
+	packet, err := dhcpv4.New(all...)
+	require.NoError(t, err)
+
+	return packet
+}
+
+func ifindexIP(index uint32) net.IP {
+	return net.IPv4(byte(index>>24), byte(index>>16), byte(index>>8), byte(index))
+}
+
+func serverFor(agent *fakeAgent) *Server {
+	return &Server{agent: agent}
+}
+
+func TestDiscoverIsOfferedTheResolvedLease(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+	require.NoError(t, err)
+	require.NotNil(t, reply, "expected an offer, got silence")
+
+	assert.Equal(t, dhcpv4.MessageTypeOffer, reply.MessageType())
+	assert.Equal(t, "10.88.0.5", reply.YourIPAddr.String())
+	assert.Equal(t, "ffffff00", reply.SubnetMask().String())
+	assert.Equal(t, []net.IP{net.ParseIP("10.88.0.1").To4()}, reply.Router())
+	assert.Equal(t, "10.88.0.1", reply.ServerIdentifier().String())
+	assert.EqualValues(t, 3600, reply.IPAddressLeaseTime(0).Seconds())
+}
+
+func TestIdentityComesFromGiaddrAndChaddr(t *testing.T) {
+	agent := &fakeAgent{response: lease()}
+	s := serverFor(agent)
+
+	_, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(4242)))
+	require.NoError(t, err)
+
+	assert.EqualValues(t, 4242, agent.gotInterfaceIndex)
+	assert.Equal(t, "02:aa:bb:cc:dd:ee", agent.gotMacAddress)
+}
+
+// The delivery program reads the originating ifindex back out of giaddr, so a
+// reply that drops it is undeliverable.
+func TestReplyPreservesGiaddr(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	for _, messageType := range []dhcpv4.MessageType{dhcpv4.MessageTypeDiscover, dhcpv4.MessageTypeRequest} {
+		t.Run(messageType.String(), func(t *testing.T) {
+			reply, err := s.buildReply(context.Background(), request(t, messageType, ifindexIP(173)))
+			require.NoError(t, err)
+			require.NotNil(t, reply)
+
+			assert.Equal(t, "0.0.0.173", reply.GatewayIPAddr.String())
+		})
+	}
+}
+
+func TestRequestForTheHeldAddressIsAcked(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	req := request(t, dhcpv4.MessageTypeRequest, ifindexIP(173),
+		dhcpv4.WithOption(dhcpv4.OptRequestedIPAddress(net.ParseIP("10.88.0.5"))))
+
+	reply, err := s.buildReply(context.Background(), req)
+	require.NoError(t, err)
+	require.NotNil(t, reply)
+
+	assert.Equal(t, dhcpv4.MessageTypeAck, reply.MessageType())
+}
+
+func TestRequestForAnotherAddressIsNaked(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	req := request(t, dhcpv4.MessageTypeRequest, ifindexIP(173),
+		dhcpv4.WithOption(dhcpv4.OptRequestedIPAddress(net.ParseIP("10.88.0.99"))))
+
+	reply, err := s.buildReply(context.Background(), req)
+	require.NoError(t, err)
+	require.NotNil(t, reply)
+
+	assert.Equal(t, dhcpv4.MessageTypeNak, reply.MessageType())
+}
+
+func TestRenewalCarriesTheAddressInCiaddr(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	req := request(t, dhcpv4.MessageTypeRequest, ifindexIP(173),
+		dhcpv4.WithClientIP(net.ParseIP("10.88.0.5")))
+
+	reply, err := s.buildReply(context.Background(), req)
+	require.NoError(t, err)
+	require.NotNil(t, reply)
+
+	assert.Equal(t, dhcpv4.MessageTypeAck, reply.MessageType())
+}
+
+func TestUnknownAdapterIsAnsweredWithSilence(t *testing.T) {
+	s := serverFor(&fakeAgent{err: status.Error(codes.NotFound, "no lease for this adapter")})
+
+	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+	require.NoError(t, err)
+
+	assert.Nil(t, reply)
+}
+
+func TestUnrelayedPacketIsIgnored(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, net.IPv4zero))
+	require.NoError(t, err)
+
+	assert.Nil(t, reply)
+}
+
+func TestNetworkWithoutGatewayOffersNoRouter(t *testing.T) {
+	response := lease()
+	response.Router = ""
+
+	s := serverFor(&fakeAgent{response: response})
+
+	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+	require.NoError(t, err)
+	require.NotNil(t, reply)
+
+	assert.Empty(t, reply.Router())
+}
