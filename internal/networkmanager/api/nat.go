@@ -48,9 +48,14 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 
 	logger.Infof("configuring nat gateway adapter for vlan %d with address %s/%d", vlanId, gatewayAddr, prefix.Bits())
 
-	gateway, err := n.configureMacvtap(gatewayAdapterName(vlanId), gatewayMacAddress(vlanId), vlanIndex)
+	gateway, err := n.configureMacvlan(gatewayAdapterName(vlanId), gatewayMacAddress(vlanId), vlanIndex)
 	if err != nil {
 		return fmt.Errorf("configuring gateway adapter: %w", err)
+	}
+
+	err = netlink.LinkSetARPOff(gateway)
+	if err != nil {
+		return fmt.Errorf("disabling arp on gateway adapter: %w", err)
 	}
 
 	err = netlink.LinkSetUp(gateway)
