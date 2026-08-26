@@ -2,11 +2,13 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"beanstack/internal/utils/scan"
 	"context"
 	"database/sql"
+	"encoding/json"
 	"errors"
 	"fmt"
 
@@ -25,6 +27,7 @@ type networkAdapter struct {
 
 	adapterName string
 	macAddress  string
+	addresses   string
 }
 
 func (a *networkAdapter) scan(row scan.Row) error {
@@ -37,6 +40,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 		&a.networkId,
 		&a.adapterName,
 		&a.macAddress,
+		&a.addresses,
 	)
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
@@ -61,6 +65,16 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		containerId = pointer.To(a.GetContainerId().String())
 	}
 
+	addresses := a.GetAddresses()
+	if addresses == nil {
+		addresses = []string{}
+	}
+
+	addressesJson, err := json.Marshal(addresses)
+	if err != nil {
+		logging.Logger.Panicf("failed to marshal network adapter addresses: %s", err)
+	}
+
 	return &networkAdapter{
 		sqliteBase:  mapBase(a.Base),
 		vmId:        vmId,
@@ -69,6 +83,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		networkId:   a.GetNetworkId().String(),
 		adapterName: a.GetAdapterName(),
 		macAddress:  a.GetMacAddress(),
+		addresses:   string(addressesJson),
 	}
 }
 
@@ -88,6 +103,12 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		containerId = pointer.To(uuid.MustParse(*a.containerId))
 	}
 
+	var addresses []string
+	err := json.Unmarshal([]byte(a.addresses), &addresses)
+	if err != nil {
+		logging.Logger.Panicf("failed to unmarshal network adapter addresses: %s", err)
+	}
+
 	return repositories.NewNetworkAdapterFromDB(
 		vmId,
 		microVmId,
@@ -95,6 +116,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		uuid.MustParse(a.networkId),
 		a.adapterName,
 		a.macAddress,
+		addresses,
 		a.MapBase(),
 	)
 }
@@ -123,6 +145,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"network_id",
 		"adapter_name",
 		"mac_address",
+		"addresses",
 	).From("network_adapters")
 
 	if filter.HasId() {
@@ -247,6 +270,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		"network_id",
 		"adapter_name",
 		"mac_address",
+		"addresses",
 	)
 	s.Values(
 		mapped.id,
@@ -257,6 +281,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		mapped.networkId,
 		mapped.adapterName,
 		mapped.macAddress,
+		mapped.addresses,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

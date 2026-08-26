@@ -29,6 +29,7 @@ type VmNetworkInfo struct {
 	Details       isVmNetworkInfo_Details `protobuf_oneof:"details"`
 	NatEnabled    bool                    `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet        string                  `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	Addresses     []string                `protobuf:"bytes,7,rep,name=addresses,proto3" json:"addresses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -114,6 +115,13 @@ func (x *VmNetworkInfo) GetSubnet() string {
 		return x.Subnet
 	}
 	return ""
+}
+
+func (x *VmNetworkInfo) GetAddresses() []string {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
 }
 
 type isVmNetworkInfo_Details interface {
@@ -224,7 +232,7 @@ var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\"\xec\x01\n" +
+	"\x19types/vmNetworkInfo.proto\"\x8a\x02\n" +
 	"\rVmNetworkInfo\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
@@ -234,7 +242,8 @@ const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\x05vxlan\x18\x04 \x01(\v2\x14.VxlanNetworkDetailsH\x00R\x05vxlan\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
-	"\x06subnet\x18\x06 \x01(\tR\x06subnetB\t\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12\x1c\n" +
+	"\taddresses\x18\a \x03(\tR\taddressesB\t\n" +
 	"\adetails\"-\n" +
 	"\x12VlanNetworkDetails\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"'\n" +

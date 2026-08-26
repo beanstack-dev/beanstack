@@ -13,6 +13,8 @@ create table network_adapters (
 
     mac_address text not null,
 
+    addresses text not null,
+
     foreign key (vm_id) references vms (id),
     foreign key (microvm_id) references microvms (id),
     foreign key (container_id) references containers (id),

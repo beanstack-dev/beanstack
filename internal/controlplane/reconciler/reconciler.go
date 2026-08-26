@@ -305,11 +305,22 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 		return nil, fmt.Errorf("getting network: %w", err)
 	}
 
+	ipAddresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(adapter.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting addresses of network adapter %s: %w", adapter.GetId(), err)
+	}
+
+	addresses := make([]string, 0, len(ipAddresses))
+	for _, ipAddress := range ipAddresses {
+		addresses = append(addresses, ipAddress.GetAddress())
+	}
+
 	networkInfo := &types.VmNetworkInfo{
 		NetworkId:  network.GetId().String(),
 		MacAddress: adapter.GetMacAddress(),
 		NatEnabled: network.GetNatEnabled(),
 		Subnet:     network.GetSubnet(),
+		Addresses:  addresses,
 	}
 
 	switch details := network.GetDetails().(type) {

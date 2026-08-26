@@ -12,6 +12,7 @@ message VmNetworkInfo {
   }
   bool nat_enabled = 5;
   string subnet = 6;
+  repeated string addresses = 7;
 }
 
 message VlanNetworkDetails {
