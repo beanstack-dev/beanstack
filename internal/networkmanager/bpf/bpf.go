@@ -20,11 +20,16 @@ type Manager interface {
 	RemoveVmXDP(iface int) error
 	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr, gatewayInSameNetns bool) error
 	RemoveGatewayConfig(iface int) error
+	AttachPeerForwarding(iface int) error
+	RemovePeerForwarding(iface int) error
+	LinkPeers(iface int, peer int) error
+	UnlinkPeers(iface int, peer int) error
 	io.Closer
 }
 
 type manager struct {
-	objs *proxyObjects
+	objs     *proxyObjects
+	peerObjs *peerObjects
 }
 
 var Instance *manager
@@ -34,11 +39,17 @@ func Init() {
 }
 
 func (m *manager) Close() error {
+	var errs []error
+
 	if m.objs != nil {
-		return m.objs.Close()
+		errs = append(errs, m.objs.Close())
 	}
 
-	return nil
+	if m.peerObjs != nil {
+		errs = append(errs, m.peerObjs.Close())
+	}
+
+	return errors.Join(errs...)
 }
 
 type Options struct {
@@ -74,6 +85,19 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.objs = &objs
+
+	peerSpec, err := loadPeer()
+	if err != nil {
+		return err
+	}
+
+	var peerObjs peerObjects
+	err = peerSpec.LoadAndAssign(&peerObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading peer ebpf objects: %w", err)
+	}
+
+	m.peerObjs = &peerObjs
 
 	if len(opts.SourceAddressBase) != 16 {
 		return fmt.Errorf("invalid source base address %s", opts.SourceAddressBase)
@@ -179,6 +203,48 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 	err := m.objs.GatewayConfigs.Update(uint32(iface), cfg, 0)
 	if err != nil {
 		return fmt.Errorf("updating gateway config map: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) AttachPeerForwarding(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-peer", iface)
+	err := attachTcx(iface, m.peerObjs.ForwardToPeer, ebpf.AttachTCXIngress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching peer forwarding program to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemovePeerForwarding(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-peer", iface))
+}
+
+func (m *manager) LinkPeers(iface int, peer int) error {
+	err := m.peerObjs.PeerLinks.Update(uint32(iface), uint32(peer), 0)
+	if err != nil {
+		return fmt.Errorf("linking interface %d to %d: %w", iface, peer, err)
+	}
+
+	err = m.peerObjs.PeerLinks.Update(uint32(peer), uint32(iface), 0)
+	if err != nil {
+		return fmt.Errorf("linking interface %d to %d: %w", peer, iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) UnlinkPeers(iface int, peer int) error {
+	err := m.peerObjs.PeerLinks.Delete(uint32(iface))
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("unlinking interface %d: %w", iface, err)
+	}
+
+	err = m.peerObjs.PeerLinks.Delete(uint32(peer))
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("unlinking interface %d: %w", peer, err)
 	}
 
 	return nil
