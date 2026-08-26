@@ -1,0 +1,21 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/dhcp";
+package dhcp;
+
+service DhcpService {
+  rpc ResolveLease(ResolveLeaseRequest) returns (ResolveLeaseResponse);
+}
+
+message ResolveLeaseRequest {
+  uint32 interface_index = 1;
+  string mac_address = 2;
+}
+
+message ResolveLeaseResponse {
+  string address = 1;
+  uint32 prefix_length = 2;
+  string router = 3;
+  string server_address = 4;
+  uint32 lease_seconds = 5;
+}

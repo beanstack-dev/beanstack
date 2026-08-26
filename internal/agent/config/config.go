@@ -39,6 +39,7 @@ type ServerConfig struct {
 	ContainerApi  string
 	QemuApi       string
 	MetadataApi   string
+	DhcpApi       string
 	TerminalApi   string
 }
 
@@ -168,6 +169,10 @@ func setServerDefaults() error {
 
 	if C.Server.QemuApi == "" {
 		return fmt.Errorf("QemuApi must be set")
+	}
+
+	if C.Server.DhcpApi == "" {
+		return fmt.Errorf("DhcpApi must be set")
 	}
 
 	if C.Server.MetadataApi == "" {

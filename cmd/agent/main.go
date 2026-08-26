@@ -3,6 +3,7 @@ package main
 import (
 	"beanstack/api/types"
 	"beanstack/internal/agent/api/container"
+	"beanstack/internal/agent/api/dhcp"
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
 	"beanstack/internal/agent/api/microvm"
@@ -143,6 +144,16 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 	err = metadata.StartGrpc(ctx, dp, metadataListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start metadata grpc server: %s", err)
+	}
+
+	dhcpListener, err := network.ListenerForUrl(config.C.Server.DhcpApi)
+	if err != nil {
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
+	}
+
+	err = dhcp.StartGrpc(ctx, dp, dhcpListener)
+	if err != nil {
+		logging.FromContext(ctx).Panicf("failed to start dhcp grpc server: %s", err)
 	}
 
 	terminalListener, err := network.ListenerForUrl(config.C.Server.TerminalApi)
