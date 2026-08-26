@@ -16,6 +16,7 @@ import (
 type Manager interface {
 	AttachMetadataRedirect(iface int) error
 	AttachArpResponder(iface int) error
+	AttachXdpPass(iface int) error
 	RemoveMetadataRedirect(iface int) error
 	RemoveArpResponder(iface int) error
 	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error
@@ -33,6 +34,7 @@ type manager struct {
 	objs      *metadataObjects
 	relayObjs *relayObjects
 	arpObjs   *arpObjects
+	passObjs  *passObjects
 
 	metadataAddr net.IP
 	metadataMac  net.HardwareAddr
@@ -57,6 +59,10 @@ func (m *manager) Close() error {
 
 	if m.arpObjs != nil {
 		errs = append(errs, m.arpObjs.Close())
+	}
+
+	if m.passObjs != nil {
+		errs = append(errs, m.passObjs.Close())
 	}
 
 	return errors.Join(errs...)
@@ -121,6 +127,19 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.arpObjs = &arpObjs
+
+	passSpec, err := loadPass()
+	if err != nil {
+		return err
+	}
+
+	var passObjs passObjects
+	err = passSpec.LoadAndAssign(&passObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading pass ebpf objects: %w", err)
+	}
+
+	m.passObjs = &passObjs
 	m.metadataAddr = opts.MetadataAddressIpv4
 	m.metadataMac = opts.MacAddress
 
@@ -207,6 +226,17 @@ func (m *manager) AttachArpResponder(iface int) error {
 	err = m.SetArpResponse(iface, m.metadataAddr, m.metadataMac)
 	if err != nil {
 		return fmt.Errorf("adding metadata arp response for interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) AttachXdpPass(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp-pass", iface)
+
+	err := attachXdp(iface, m.passObjs.XdpPass, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching xdp pass program to interface %d: %w", iface, err)
 	}
 
 	return nil
@@ -401,7 +431,6 @@ func attachXdp(iface int, prog *ebpf.Program, pin string) error {
 		return link.AttachXDP(link.XDPOptions{
 			Program:   prog,
 			Interface: iface,
-			Flags:     link.XDPGenericMode,
 		})
 	})
 }

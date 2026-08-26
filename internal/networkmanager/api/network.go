@@ -380,6 +380,18 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 
 		ingressIndex = host.Attrs().Index
 
+		instanceName := netdev.VethInstanceName(adapterKey)
+		instance, err := netlink.LinkByName(instanceName)
+		if err != nil && !errIsLinkNotFound(err) {
+			return fmt.Errorf("getting %s: %w", instanceName, err)
+		}
+		if err == nil {
+			err = n.ebpf.AttachXdpPass(instance.Attrs().Index)
+			if err != nil {
+				return fmt.Errorf("attaching xdp pass to %s: %w", instanceName, err)
+			}
+		}
+
 		err = n.ebpf.AttachRelay(nicIndex)
 		if err != nil {
 			return fmt.Errorf("attaching relay to %s: %w", name, err)
