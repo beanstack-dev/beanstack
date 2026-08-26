@@ -355,8 +355,10 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 	switch adapterType {
 	case networkmanager.AdapterType_MACVLAN:
 		nic, err = n.configureMacvlan(name, macAddr, vlan.Attrs().Index)
-	default:
+	case networkmanager.AdapterType_MACVTAP:
 		nic, err = n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
+	default:
+		return fmt.Errorf("unknown adapter type: %s", adapterType)
 	}
 	if err != nil {
 		return fmt.Errorf("configuring adapter: %w", err)

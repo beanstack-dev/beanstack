@@ -62,16 +62,19 @@ func New(
 	}
 }
 
-func ipamModeToWire(mode repositories.IpamMode) types.IpamMode {
+func ipamModeToWire(mode repositories.IpamMode) (types.IpamMode, error) {
 	switch mode {
+	case repositories.IpamModeAuto:
+		return types.IpamMode_IpamAuto, nil
+
 	case repositories.IpamModeManual:
-		return types.IpamMode_IpamManual
+		return types.IpamMode_IpamManual, nil
 
 	case repositories.IpamModeUnmanaged:
-		return types.IpamMode_IpamUnmanaged
+		return types.IpamMode_IpamUnmanaged, nil
 
 	default:
-		return types.IpamMode_IpamAuto
+		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
 	}
 }
 
@@ -96,6 +99,11 @@ func (r *reconciler) configureNetworkAdapter(
 			return fmt.Errorf("configuring network (vlan %d): %w", details.VlanId, err)
 		}
 
+		ipamMode, err := ipamModeToWire(network.GetIpamMode())
+		if err != nil {
+			return err
+		}
+
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
 			VlanId:      details.VlanId,
@@ -104,7 +112,7 @@ func (r *reconciler) configureNetworkAdapter(
 			NatEnabled:  network.GetNatEnabled(),
 			Subnet:      network.GetSubnet(),
 			AdapterType: adapterType,
-			IpamMode:    ipamModeToWire(network.GetIpamMode()),
+			IpamMode:    ipamMode,
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)

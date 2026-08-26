@@ -264,19 +264,26 @@ func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMic
 		return nil, fmt.Errorf("getting microvm: %w", err)
 	}
 
+	placementStatus, err := mapMicroVmPlacementStatus(microVm.GetPlacementStatus())
+	if err != nil {
+		return nil, err
+	}
+
 	return &proto.GetMicroVmResponse{
-		PlacementStatus: mapMicroVmPlacementStatus(microVm.GetPlacementStatus()),
+		PlacementStatus: placementStatus,
 		PlacementError:  microVm.GetPlacementError(),
 	}, nil
 }
 
-func mapMicroVmPlacementStatus(status repositories.MicroVmPlacementStatus) proto.VmPlacementStatus {
+func mapMicroVmPlacementStatus(status repositories.MicroVmPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
+	case repositories.MicroVmPlacementStatusPending:
+		return proto.VmPlacementStatus_Pending, nil
 	case repositories.MicroVmPlacementStatusPlaced:
-		return proto.VmPlacementStatus_Placed
+		return proto.VmPlacementStatus_Placed, nil
 	case repositories.MicroVmPlacementStatusFailed:
-		return proto.VmPlacementStatus_Failed
+		return proto.VmPlacementStatus_Failed, nil
 	default:
-		return proto.VmPlacementStatus_Pending
+		return 0, fmt.Errorf("unknown placement status: %s", status)
 	}
 }

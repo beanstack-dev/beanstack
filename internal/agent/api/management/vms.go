@@ -274,19 +274,26 @@ func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
 
+	placementStatus, err := mapPlacementStatus(vm.GetPlacementStatus())
+	if err != nil {
+		return nil, err
+	}
+
 	return &proto.GetVmResponse{
-		PlacementStatus: mapPlacementStatus(vm.GetPlacementStatus()),
+		PlacementStatus: placementStatus,
 		PlacementError:  vm.GetPlacementError(),
 	}, nil
 }
 
-func mapPlacementStatus(status repositories.VmPlacementStatus) proto.VmPlacementStatus {
+func mapPlacementStatus(status repositories.VmPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
+	case repositories.VmPlacementStatusPending:
+		return proto.VmPlacementStatus_Pending, nil
 	case repositories.VmPlacementStatusPlaced:
-		return proto.VmPlacementStatus_Placed
+		return proto.VmPlacementStatus_Placed, nil
 	case repositories.VmPlacementStatusFailed:
-		return proto.VmPlacementStatus_Failed
+		return proto.VmPlacementStatus_Failed, nil
 	default:
-		return proto.VmPlacementStatus_Pending
+		return 0, fmt.Errorf("unknown placement status: %s", status)
 	}
 }

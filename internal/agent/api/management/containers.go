@@ -287,19 +287,26 @@ func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *proto.Ge
 		return nil, fmt.Errorf("getting container: %w", err)
 	}
 
+	placementStatus, err := mapContainerPlacementStatus(container.GetPlacementStatus())
+	if err != nil {
+		return nil, err
+	}
+
 	return &proto.GetContainerResponse{
-		PlacementStatus: mapContainerPlacementStatus(container.GetPlacementStatus()),
+		PlacementStatus: placementStatus,
 		PlacementError:  container.GetPlacementError(),
 	}, nil
 }
 
-func mapContainerPlacementStatus(status repositories.ContainerPlacementStatus) proto.VmPlacementStatus {
+func mapContainerPlacementStatus(status repositories.ContainerPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
+	case repositories.ContainerPlacementStatusPending:
+		return proto.VmPlacementStatus_Pending, nil
 	case repositories.ContainerPlacementStatusPlaced:
-		return proto.VmPlacementStatus_Placed
+		return proto.VmPlacementStatus_Placed, nil
 	case repositories.ContainerPlacementStatusFailed:
-		return proto.VmPlacementStatus_Failed
+		return proto.VmPlacementStatus_Failed, nil
 	default:
-		return proto.VmPlacementStatus_Pending
+		return 0, fmt.Errorf("unknown placement status: %s", status)
 	}
 }
