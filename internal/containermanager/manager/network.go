@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"beanstack/internal/shared/netdev"
 	"fmt"
 
 	"github.com/vishvananda/netlink"
@@ -36,9 +37,19 @@ func attachNetworkAdapter(pid int, adapterName string) error {
 		return fmt.Errorf("finding adapter %s in container namespace: %w", adapterName, err)
 	}
 
-	err = handle.LinkSetUp(movedLink)
+	err = handle.LinkSetName(movedLink, netdev.InstanceInterfaceName)
 	if err != nil {
-		return fmt.Errorf("bringing up adapter %s in container namespace: %w", adapterName, err)
+		return fmt.Errorf("renaming adapter %s to %s in container namespace: %w", adapterName, netdev.InstanceInterfaceName, err)
+	}
+
+	renamedLink, err := handle.LinkByName(netdev.InstanceInterfaceName)
+	if err != nil {
+		return fmt.Errorf("finding adapter %s in container namespace: %w", netdev.InstanceInterfaceName, err)
+	}
+
+	err = handle.LinkSetUp(renamedLink)
+	if err != nil {
+		return fmt.Errorf("bringing up adapter %s in container namespace: %w", netdev.InstanceInterfaceName, err)
 	}
 
 	return nil

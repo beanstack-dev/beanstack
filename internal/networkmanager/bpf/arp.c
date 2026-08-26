@@ -2,7 +2,6 @@
 
 #include <linux/bpf.h>
 #include <linux/if_ether.h>
-#include <linux/pkt_cls.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>
 
@@ -93,29 +92,6 @@ int arp_responder(struct xdp_md *ctx) {
     write_arp_reply(eth, arp, arpdata, arpdata->tpa, response->mac);
 
     return XDP_TX;
-}
-
-SEC("tcx/egress")
-int arp_responder_egress(struct __sk_buff *skb) {
-    struct cursor c;
-    cursor_from_skb(&c, skb);
-
-    struct ethhdr *eth;
-    struct arphdr *arp;
-    struct arpdata *arpdata;
-
-    if (!parse_arp_request(&c, &eth, &arp, &arpdata)) {
-        return TCX_NEXT;
-    }
-
-    struct arp_response *response = load_arp_response(skb->ifindex, arpdata->tpa);
-    if (response == NULL) {
-        return TCX_NEXT;
-    }
-
-    write_arp_reply(eth, arp, arpdata, arpdata->tpa, response->mac);
-
-    return bpf_redirect(skb->ifindex, BPF_F_INGRESS);
 }
 
 char __license[] SEC("license") = "Dual MIT/GPL";

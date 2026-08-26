@@ -309,6 +309,37 @@ func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.Hardwar
 	return link, nil
 }
 
+func (n *NetworkServiceServer) configureVethPair(adapterKey string, macAddr net.HardwareAddr) (netlink.Link, error) {
+	hostName := netdev.VethHostName(adapterKey)
+
+	host, err := netlink.LinkByName(hostName)
+	if err == nil {
+		return host, nil
+	}
+	if !errIsLinkNotFound(err) {
+		return nil, fmt.Errorf("getting veth host end %q: %w", hostName, err)
+	}
+
+	linkAttrs := netlink.NewLinkAttrs()
+	linkAttrs.Name = hostName
+
+	err = netlink.LinkAdd(&netlink.Veth{
+		LinkAttrs:        linkAttrs,
+		PeerName:         netdev.VethInstanceName(adapterKey),
+		PeerHardwareAddr: macAddr,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("creating veth pair %q: %w", hostName, err)
+	}
+
+	host, err = netlink.LinkByName(hostName)
+	if err != nil {
+		return nil, fmt.Errorf("getting veth host end %q: %w", hostName, err)
+	}
+
+	return host, nil
+}
+
 func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType) error {
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
 	if err != nil {
@@ -317,34 +348,66 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 
 	name := netdev.NicName(adapterKey)
 
-	var tap netlink.Link
+	var nic netlink.Link
 	switch adapterType {
 	case networkmanager.AdapterType_MACVLAN:
-		tap, err = n.configureMacvlan(name, macAddr, vlan.Attrs().Index)
+		nic, err = n.configureMacvlan(name, macAddr, vlan.Attrs().Index)
 	default:
-		tap, err = n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
+		nic, err = n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
 	}
 	if err != nil {
 		return fmt.Errorf("configuring adapter: %w", err)
 	}
 
-	err = netlink.LinkSetUp(tap)
+	err = netlink.LinkSetUp(nic)
 	if err != nil {
-		return fmt.Errorf("bringing tap up: %w", err)
+		return fmt.Errorf("bringing %s up: %w", name, err)
 	}
 
-	err = n.ebpf.AttachVmXDP(tap.Attrs().Index)
-	if err != nil {
-		return fmt.Errorf("configuring xdp on %s: %w", name, err)
+	nicIndex := nic.Attrs().Index
+	ingressIndex := nicIndex
+
+	if adapterType == networkmanager.AdapterType_MACVLAN {
+		host, err := n.configureVethPair(adapterKey, macAddr)
+		if err != nil {
+			return fmt.Errorf("configuring veth pair for %s: %w", name, err)
+		}
+
+		err = netlink.LinkSetUp(host)
+		if err != nil {
+			return fmt.Errorf("bringing %s up: %w", host.Attrs().Name, err)
+		}
+
+		ingressIndex = host.Attrs().Index
+
+		err = n.ebpf.AttachRelay(nicIndex)
+		if err != nil {
+			return fmt.Errorf("attaching relay to %s: %w", name, err)
+		}
+
+		err = n.ebpf.AttachRelay(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("attaching relay to %s: %w", host.Attrs().Name, err)
+		}
+
+		err = n.ebpf.LinkRelay(nicIndex, ingressIndex)
+		if err != nil {
+			return fmt.Errorf("linking %s to %s: %w", name, host.Attrs().Name, err)
+		}
 	}
 
-	err = n.ebpf.AttachVmTCX(tap.Attrs().Index)
+	err = n.ebpf.AttachArpResponder(ingressIndex)
 	if err != nil {
-		return fmt.Errorf("configuring tcx on %s: %w", name, err)
+		return fmt.Errorf("attaching arp responder for %s: %w", name, err)
+	}
+
+	err = n.ebpf.AttachMetadataRedirect(nicIndex)
+	if err != nil {
+		return fmt.Errorf("attaching metadata redirect on %s: %w", name, err)
 	}
 
 	if natEnabled {
-		err = n.configureGatewayRedirect(tap.Attrs().Index, vlanId, subnet, adapterType)
+		err = n.configureGatewayRedirect(nicIndex, ingressIndex, vlanId, subnet)
 		if err != nil {
 			return fmt.Errorf("configuring gateway redirect on %s: %w", name, err)
 		}

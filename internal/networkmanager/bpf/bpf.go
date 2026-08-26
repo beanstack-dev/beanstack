@@ -14,11 +14,11 @@ import (
 )
 
 type Manager interface {
-	AttachVmTCX(iface int) error
-	AttachVmXDP(iface int) error
-	RemoveVmTCX(iface int) error
-	RemoveVmXDP(iface int) error
-	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr, gatewayInSameNetns bool) error
+	AttachMetadataRedirect(iface int) error
+	AttachArpResponder(iface int) error
+	RemoveMetadataRedirect(iface int) error
+	RemoveArpResponder(iface int) error
+	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error
 	RemoveGatewayConfig(iface int) error
 	SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) error
 	RemoveArpResponse(iface int, addr net.IP) error
@@ -157,11 +157,11 @@ func (m *manager) Configure(opts Options) error {
 	return nil
 }
 
-func (m *manager) RemoveVmTCX(iface int) error {
+func (m *manager) RemoveMetadataRedirect(iface int) error {
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface))
 }
 
-func (m *manager) RemoveVmXDP(iface int) error {
+func (m *manager) RemoveArpResponder(iface int) error {
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp", iface))
 }
 
@@ -186,28 +186,22 @@ func (m *manager) unpin(path string) error {
 
 }
 
-func (m *manager) AttachVmTCX(iface int) error {
+func (m *manager) AttachMetadataRedirect(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface)
 	err := attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXEgress, pinName)
 	if err != nil {
-		return fmt.Errorf("attaching tcx program to vm interface %d: %w", iface, err)
-	}
-
-	arpPinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-arp-tcx", iface)
-	err = attachTcx(iface, m.arpObjs.ArpResponderEgress, ebpf.AttachTCXEgress, arpPinName)
-	if err != nil {
-		return fmt.Errorf("attaching arp tcx program to vm interface %d: %w", iface, err)
+		return fmt.Errorf("attaching metadata redirect program to interface %d: %w", iface, err)
 	}
 
 	return nil
 }
 
-func (m *manager) AttachVmXDP(iface int) error {
+func (m *manager) AttachArpResponder(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-xdp", iface)
 
 	err := attachXdp(iface, m.arpObjs.ArpResponder, pinName)
 	if err != nil {
-		return fmt.Errorf("attaching xdp program to vm interface %d: %w", iface, err)
+		return fmt.Errorf("attaching arp responder to interface %d: %w", iface, err)
 	}
 
 	err = m.SetArpResponse(iface, m.metadataAddr, m.metadataMac)
@@ -256,22 +250,16 @@ func (m *manager) RemoveArpResponse(iface int, addr net.IP) error {
 	return nil
 }
 
-func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr, gatewayInSameNetns bool) error {
+func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error {
 	addr := gatewayAddr.To4()
 	if addr == nil {
 		return fmt.Errorf("invalid gateway address %s", gatewayAddr)
 	}
 
-	var inSameNetns uint8
-	if gatewayInSameNetns {
-		inSameNetns = 1
-	}
-
 	cfg := metadataGatewayConfig{
-		GatewayAddr:        binary.NativeEndian.Uint32(addr),
-		GatewayIfindex:     uint32(gatewayIfindex),
-		GatewayMac:         [6]uint8(gatewayMac),
-		GatewayInSameNetns: inSameNetns,
+		GatewayAddr:    binary.NativeEndian.Uint32(addr),
+		GatewayIfindex: uint32(gatewayIfindex),
+		GatewayMac:     [6]uint8(gatewayMac),
 	}
 
 	err := m.objs.GatewayConfigs.Update(uint32(iface), cfg, 0)
@@ -279,7 +267,7 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 		return fmt.Errorf("updating gateway config map: %w", err)
 	}
 
-	return m.SetArpResponse(iface, gatewayAddr, gatewayMac)
+	return nil
 }
 
 func (m *manager) AttachRelay(iface int) error {
@@ -413,6 +401,7 @@ func attachXdp(iface int, prog *ebpf.Program, pin string) error {
 		return link.AttachXDP(link.XDPOptions{
 			Program:   prog,
 			Interface: iface,
+			Flags:     link.XDPGenericMode,
 		})
 	})
 }

@@ -1,7 +1,6 @@
 package api
 
 import (
-	"beanstack/api/networkmanager"
 	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
@@ -170,7 +169,7 @@ func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Pre
 	return nil
 }
 
-func (n *NetworkServiceServer) configureGatewayRedirect(tapIfindex int, vlanId int, subnet string, adapterType networkmanager.AdapterType) error {
+func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressIndex int, vlanId int, subnet string) error {
 	_, gatewayAddr, err := parseGatewaySubnet(subnet)
 	if err != nil {
 		return err
@@ -185,11 +184,17 @@ func (n *NetworkServiceServer) configureGatewayRedirect(tapIfindex int, vlanId i
 		return fmt.Errorf("getting gateway adapter: %w", err)
 	}
 
-	gatewayInSameNetns := adapterType != networkmanager.AdapterType_MACVLAN
+	addr := net.IP(gatewayAddr.AsSlice())
+	mac := gatewayMacAddress(vlanId)
 
-	err = n.ebpf.SetGatewayConfig(tapIfindex, net.IP(gatewayAddr.AsSlice()), gateway.Attrs().Index, gatewayMacAddress(vlanId), gatewayInSameNetns)
+	err = n.ebpf.SetGatewayConfig(nicIndex, addr, gateway.Attrs().Index, mac)
 	if err != nil {
 		return fmt.Errorf("setting gateway redirect config: %w", err)
+	}
+
+	err = n.ebpf.SetArpResponse(ingressIndex, addr, mac)
+	if err != nil {
+		return fmt.Errorf("setting gateway arp response: %w", err)
 	}
 
 	return nil

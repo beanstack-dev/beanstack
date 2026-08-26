@@ -462,7 +462,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 
 		networkAdapters = append(networkAdapters, &containermanager.NetworkAdapterInfo{
-			AdapterName: netdev.NicName(adapter.GetAdapterKey()),
+			AdapterName: netdev.VethInstanceName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
 		})
 

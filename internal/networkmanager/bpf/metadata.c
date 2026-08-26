@@ -39,7 +39,6 @@ struct gateway_config {
     __u32 gateway_addr;
     __u32 gateway_ifindex;
     __u8 gateway_mac[6];
-    __u8 gateway_in_same_netns;
 };
 
 struct {
@@ -75,7 +74,7 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
 
     if (ip->daddr != metadata_addr_ipv4) {
         struct gateway_config *gw = load_gateway_config(skb->ifindex);
-        if (gw != NULL && ip->daddr == gw->gateway_addr && gw->gateway_in_same_netns) {
+        if (gw != NULL && ip->daddr == gw->gateway_addr) {
             return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
         }
 
