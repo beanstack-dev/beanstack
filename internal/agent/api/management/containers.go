@@ -102,6 +102,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		user,
 		process,
 		types.ContainerStateStopped,
+		req.GetSerialNumber(),
 	)
 
 	dbContext.Containers().Insert(container)

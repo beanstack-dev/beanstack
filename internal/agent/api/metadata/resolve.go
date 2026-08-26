@@ -60,7 +60,15 @@ func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex u
 
 		return &resolvedInstance{id: microVm.GetId(), serialNumber: microVm.GetSerialNumber()}, nil
 
+	case networkAdapter.GetContainerId() != nil:
+		container, err := dbContext.Containers().First(ctx, repositories.NewContainerFilter().WithId(*networkAdapter.GetContainerId()))
+		if err != nil {
+			return nil, fmt.Errorf("getting container: %w", err)
+		}
+
+		return &resolvedInstance{id: container.GetId(), serialNumber: container.GetSerialNumber()}, nil
+
 	default:
-		return nil, fmt.Errorf("network adapter is owned by neither a vm nor a microvm")
+		return nil, fmt.Errorf("network adapter is owned by no instance")
 	}
 }

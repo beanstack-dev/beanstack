@@ -32,6 +32,7 @@ message CreateContainerRequest {
   ContainerUser user = 9;
   string image_metadata = 10;
   bool start_immediately = 11;
+  string serial_number = 12;
 }
 
 message CreateContainerResponse {}

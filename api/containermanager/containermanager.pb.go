@@ -31,6 +31,7 @@ type CreateContainerRequest struct {
 	ImageMetadata  string                  `protobuf:"bytes,8,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
 	UidGidMapBase  uint32                  `protobuf:"varint,9,opt,name=uid_gid_map_base,json=uidGidMapBase,proto3" json:"uid_gid_map_base,omitempty"`
 	Networks       []*NetworkAdapterInfo   `protobuf:"bytes,10,rep,name=networks,proto3" json:"networks,omitempty"`
+	SerialNumber   string                  `protobuf:"bytes,11,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -133,6 +134,13 @@ func (x *CreateContainerRequest) GetNetworks() []*NetworkAdapterInfo {
 		return x.Networks
 	}
 	return nil
+}
+
+func (x *CreateContainerRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
 }
 
 type NetworkAdapterInfo struct {
@@ -715,7 +723,7 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\x9d\x03\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\xc2\x03\n" +
 	"\x16CreateContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
@@ -727,7 +735,8 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\x0eimage_metadata\x18\b \x01(\tR\rimageMetadata\x12'\n" +
 	"\x10uid_gid_map_base\x18\t \x01(\rR\ruidGidMapBase\x12@\n" +
 	"\bnetworks\x18\n" +
-	" \x03(\v2$.containermanager.NetworkAdapterInfoR\bnetworks\"X\n" +
+	" \x03(\v2$.containermanager.NetworkAdapterInfoR\bnetworks\x12#\n" +
+	"\rserial_number\x18\v \x01(\tR\fserialNumber\"X\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +

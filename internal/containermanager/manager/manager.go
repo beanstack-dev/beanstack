@@ -36,6 +36,7 @@ type ContainerConfig struct {
 	Process        *rpcTypes.ContainerProcess
 	UidGidMapBase  uint32
 	Networks       []NetworkAdapterInfo
+	SerialNumber   string
 }
 
 type knownContainer struct {

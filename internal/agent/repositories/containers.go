@@ -78,6 +78,8 @@ type Container struct {
 
 	placementStatus ContainerPlacementStatus
 	placementError  *string
+
+	serialNumber string
 }
 
 func NewContainer(
@@ -93,6 +95,7 @@ func NewContainer(
 	user *ContainerUser,
 	process *ContainerProcess,
 	state types.ContainerState,
+	serialNumber string,
 ) *Container {
 	return &Container{
 		Base:             NewBaseWithId(id),
@@ -109,6 +112,7 @@ func NewContainer(
 		process:          process,
 		state:            state,
 		placementStatus:  ContainerPlacementStatusPending,
+		serialNumber:     serialNumber,
 	}
 }
 
@@ -126,6 +130,7 @@ func NewContainerFromDB(
 	state types.ContainerState,
 	placementStatus ContainerPlacementStatus,
 	placementError *string,
+	serialNumber string,
 	base Base,
 ) *Container {
 	return &Container{
@@ -144,6 +149,7 @@ func NewContainerFromDB(
 		state:            state,
 		placementStatus:  placementStatus,
 		placementError:   placementError,
+		serialNumber:     serialNumber,
 	}
 }
 
@@ -177,6 +183,10 @@ func (c *Container) GetNetworkOrder() []uuid.UUID {
 
 func (c *Container) GetHostName() string {
 	return c.hostName
+}
+
+func (c *Container) GetSerialNumber() string {
+	return c.serialNumber
 }
 
 func (c *Container) GetUser() *ContainerUser {

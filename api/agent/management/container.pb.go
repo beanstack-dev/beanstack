@@ -32,6 +32,7 @@ type CreateContainerRequest struct {
 	User             *types.ContainerUser    `protobuf:"bytes,9,opt,name=user,proto3" json:"user,omitempty"`
 	ImageMetadata    string                  `protobuf:"bytes,10,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
 	StartImmediately bool                    `protobuf:"varint,11,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
+	SerialNumber     string                  `protobuf:"bytes,12,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -141,6 +142,13 @@ func (x *CreateContainerRequest) GetStartImmediately() bool {
 		return x.StartImmediately
 	}
 	return false
+}
+
+func (x *CreateContainerRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
 }
 
 type CreateContainerResponse struct {
@@ -791,7 +799,7 @@ var File_agent_management_container_proto protoreflect.FileDescriptor
 
 const file_agent_management_container_proto_rawDesc = "" +
 	"\n" +
-	" agent/management/container.proto\x12\x05agent\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x19agent/management/vm.proto\"\xc7\x03\n" +
+	" agent/management/container.proto\x12\x05agent\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x19agent/management/vm.proto\"\xec\x03\n" +
 	"\x16CreateContainerRequest\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
@@ -804,7 +812,8 @@ const file_agent_management_container_proto_rawDesc = "" +
 	"\x04user\x18\t \x01(\v2\x0e.ContainerUserR\x04user\x12%\n" +
 	"\x0eimage_metadata\x18\n" +
 	" \x01(\tR\rimageMetadata\x12+\n" +
-	"\x11start_immediately\x18\v \x01(\bR\x10startImmediately\"\x19\n" +
+	"\x11start_immediately\x18\v \x01(\bR\x10startImmediately\x12#\n" +
+	"\rserial_number\x18\f \x01(\tR\fserialNumber\"\x19\n" +
 	"\x17CreateContainerResponse\"\xc7\x01\n" +
 	"\x16ModifyContainerRequest\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x125\n" +

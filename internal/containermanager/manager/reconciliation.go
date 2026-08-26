@@ -9,6 +9,8 @@ import (
 	"os"
 	"os/exec"
 	"path"
+	"slices"
+	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -415,6 +417,8 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	return nil
 }
 
+const serialNumberEnvVar = "BEANSTACK_INSTANCE_SERIAL_NUMBER"
+
 func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
 	if cfg.Hostname != "" {
 		spec.Hostname = cfg.Hostname
@@ -451,6 +455,12 @@ func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
 		}
 	}
 
+	if cfg.SerialNumber != "" {
+		spec.Process.Env = slices.DeleteFunc(spec.Process.Env, func(entry string) bool {
+			return strings.HasPrefix(entry, serialNumberEnvVar+"=")
+		})
+		spec.Process.Env = append(spec.Process.Env, serialNumberEnvVar+"="+cfg.SerialNumber)
+	}
 }
 
 func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) error {

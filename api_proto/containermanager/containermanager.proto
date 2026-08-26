@@ -27,6 +27,7 @@ message CreateContainerRequest {
   string image_metadata = 8;
   uint32 uid_gid_map_base = 9;
   repeated NetworkAdapterInfo networks = 10;
+  string serial_number = 11;
 }
 
 message NetworkAdapterInfo {

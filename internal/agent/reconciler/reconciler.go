@@ -487,6 +487,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		Process:       process,
 		UidGidMapBase: uidGidMapBase,
 		Networks:      networkAdapters,
+		SerialNumber:  container.GetSerialNumber(),
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager to create container: %w", err)

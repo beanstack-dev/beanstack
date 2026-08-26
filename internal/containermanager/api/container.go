@@ -36,6 +36,7 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		Process:        req.GetProcess(),
 		UidGidMapBase:  req.GetUidGidMapBase(),
 		Networks:       networks,
+		SerialNumber:   req.GetSerialNumber(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating container: %w", err)

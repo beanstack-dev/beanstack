@@ -39,6 +39,8 @@ type container struct {
 
 	placementStatus string
 	placementError  *string
+
+	serialNumber string
 }
 
 func (c *container) scan(row scan.Row) error {
@@ -58,6 +60,7 @@ func (c *container) scan(row scan.Row) error {
 		&c.state,
 		&c.placementStatus,
 		&c.placementError,
+		&c.serialNumber,
 	)
 
 	if err != nil {
@@ -102,6 +105,7 @@ func mapContainer(c *repositories.Container) *container {
 		state:            string(c.GetState()),
 		placementStatus:  string(c.GetPlacementStatus()),
 		placementError:   c.GetPlacementError(),
+		serialNumber:     c.GetSerialNumber(),
 	}
 }
 
@@ -141,6 +145,7 @@ func (c *container) Map() *repositories.Container {
 		types.ContainerState(c.state),
 		repositories.ContainerPlacementStatus(c.placementStatus),
 		c.placementError,
+		c.serialNumber,
 		c.MapBase(),
 	)
 }
@@ -176,6 +181,7 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"state",
 		"placement_status",
 		"placement_error",
+		"serial_number",
 	).From("containers")
 
 	if filter.HasId() {
@@ -276,6 +282,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		"state",
 		"placement_status",
 		"placement_error",
+		"serial_number",
 	)
 	s.Values(
 		mapped.id,
@@ -293,6 +300,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		mapped.state,
 		mapped.placementStatus,
 		mapped.placementError,
+		mapped.serialNumber,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

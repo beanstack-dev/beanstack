@@ -542,6 +542,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			User:             user,
 			Process:          process,
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
+			SerialNumber:     instance.GetSerialNumber(),
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to create container: %w", err)
