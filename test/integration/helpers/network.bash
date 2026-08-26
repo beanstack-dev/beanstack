@@ -1,0 +1,24 @@
+create_test_network() {
+  beanstack network create \
+    --name "$(unique_name it-ipam)" \
+    --transport vlan \
+    --vlan-id "$(unique_vlan_id)" \
+    -o json "$@"
+}
+
+remember_network_from_output() {
+  NETWORK_ID=$(echo "$1" | jq -r '.id')
+  CREATED_NETWORK_IDS+=("$NETWORK_ID")
+}
+
+delete_remembered_networks() {
+  local id
+  for id in "${CREATED_NETWORK_IDS[@]}"; do
+    beanstack network delete "$id" >/dev/null 2>&1 || true
+  done
+}
+
+network_field() {
+  local id="$1" field="$2"
+  beanstack network list -o json | jq -r --arg id "$id" ".networks[] | select(.id == \$id) | .${field}"
+}
