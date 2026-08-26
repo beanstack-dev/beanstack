@@ -19,6 +19,8 @@ type Config struct {
 	MetadataDestinationAddressBase net.IP
 	MetadataMacAddress             HardwareAddr
 	MetadataIpv4Address            net.IP
+	DhcpServiceIpv4Address         net.IP
+	DhcpRelayIpv4Address           net.IP
 	HealthSocketPath               string
 }
 

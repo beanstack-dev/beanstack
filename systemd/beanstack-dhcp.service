@@ -2,11 +2,20 @@
 Description=The dhcp responder of the beanstack virtualization platform
 PartOf=beanstack.target
 After=beanstack-agent.service
+After=beanstack-metadata-net.service
 ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify
+# shares the metadata service namespace: nothing collides, metadata binds :80
+# and this binds :67, and the namespace already has no egress of its own. the
+# relay program addresses delivered frames to vnet's mac, so the listen address
+# only has to be local here -- it is never resolved on the wire.
+ExecStartPre=!/bin/sh -c 'ip link set dev lo up'
+ExecStartPre=!/bin/sh -c 'ip link set dev vnet up'
+ExecStartPre=!/bin/sh -c 'ip addr replace 169.254.169.253/32 dev vnet'
 ExecStart=/usr/local/bin/beanstack-dhcp --environment=DEVELOPMENT
 Restart=on-failure
 RuntimeDirectory=beanstack/dhcp
 StateDirectory=beanstack
+NetworkNamespacePath=/run/netns/beanstack-metadata

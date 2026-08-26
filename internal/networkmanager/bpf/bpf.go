@@ -20,6 +20,8 @@ type Manager interface {
 	AttachXdpPass(iface int) error
 	AttachDhcpGuard(iface int, mac net.HardwareAddr) error
 	RemoveDhcpGuard(iface int) error
+	AttachDhcpRelay(iface int) error
+	RemoveDhcpRelay(iface int) error
 	RemoveMetadataRedirect(iface int) error
 	RemoveArpResponder(iface int) error
 	SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error
@@ -39,6 +41,7 @@ type manager struct {
 	arpObjs   *arpObjects
 	passObjs  *passObjects
 	dhcpObjs  *dhcpguardObjects
+	relayDhcp *dhcprelayObjects
 
 	metadataAddr net.IP
 	metadataMac  net.HardwareAddr
@@ -73,12 +76,18 @@ func (m *manager) Close() error {
 		errs = append(errs, m.dhcpObjs.Close())
 	}
 
+	if m.relayDhcp != nil {
+		errs = append(errs, m.relayDhcp.Close())
+	}
+
 	return errors.Join(errs...)
 }
 
 type Options struct {
 	InterfaceIndex         uint32
 	MetadataAddressIpv4    net.IP
+	DhcpServiceAddressIpv4 net.IP
+	DhcpRelayAddressIpv4   net.IP
 	MacAddress             net.HardwareAddr
 	SourceAddressBase      net.IP
 	DestinationAddressBase net.IP
@@ -161,6 +170,19 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.dhcpObjs = &dhcpObjs
+
+	dhcpRelaySpec, err := loadDhcprelay()
+	if err != nil {
+		return err
+	}
+
+	var dhcpRelayObjs dhcprelayObjects
+	err = dhcpRelaySpec.LoadAndAssign(&dhcpRelayObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading dhcp relay ebpf objects: %w", err)
+	}
+
+	m.relayDhcp = &dhcpRelayObjs
 	m.metadataAddr = opts.MetadataAddressIpv4
 	m.metadataMac = opts.MacAddress
 
@@ -192,6 +214,33 @@ func (m *manager) Configure(opts Options) error {
 	err = attachTcx(int(opts.InterfaceIndex), m.objs.DeliverMetadataResponseToVm, ebpf.AttachTCXIngress, "/sys/fs/bpf/beanstack/metadata-ingress")
 	if err != nil {
 		return fmt.Errorf("attaching metadata response-delivery tcx prog: %w", err)
+	}
+
+	dhcpServer := opts.DhcpServiceAddressIpv4.To4()
+	if dhcpServer == nil {
+		return fmt.Errorf("invalid dhcp service address %s", opts.DhcpServiceAddressIpv4)
+	}
+
+	dhcpRelay := opts.DhcpRelayAddressIpv4.To4()
+	if dhcpRelay == nil {
+		return fmt.Errorf("invalid dhcp relay address %s", opts.DhcpRelayAddressIpv4)
+	}
+
+	dhcpCfg := dhcprelayDhcpConfig{
+		Iface:      opts.InterfaceIndex,
+		ServerAddr: binary.NativeEndian.Uint32(dhcpServer),
+		RelayAddr:  binary.NativeEndian.Uint32(dhcpRelay),
+		MacAddr:    [6]uint8(opts.MacAddress),
+	}
+
+	err = m.relayDhcp.DhcpRelayConfig.Update(uint32(0), dhcpCfg, 0)
+	if err != nil {
+		return fmt.Errorf("updating dhcp relay cfg map: %w", err)
+	}
+
+	err = attachTcx(int(opts.InterfaceIndex), m.relayDhcp.DeliverDhcpToInstance, ebpf.AttachTCXIngress, "/sys/fs/bpf/beanstack/dhcp-ingress")
+	if err != nil {
+		return fmt.Errorf("attaching dhcp delivery tcx prog: %w", err)
 	}
 
 	return nil
@@ -282,6 +331,20 @@ func (m *manager) RemoveDhcpGuard(iface int) error {
 	}
 
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface))
+}
+
+func (m *manager) AttachDhcpRelay(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp-relay", iface)
+	err := attachTcx(iface, m.relayDhcp.RelayDhcpToService, ebpf.AttachTCXEgress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching dhcp relay to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveDhcpRelay(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp-relay", iface))
 }
 
 func (m *manager) AttachXdpPass(iface int) error {

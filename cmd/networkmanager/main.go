@@ -62,6 +62,8 @@ func (a *NetworkManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvide
 	err = bpf.Instance.Configure(bpf.Options{
 		InterfaceIndex:         uint32(metadataInterface.Attrs().Index),
 		MetadataAddressIpv4:    config.C.MetadataIpv4Address,
+		DhcpServiceAddressIpv4: config.C.DhcpServiceIpv4Address,
+		DhcpRelayAddressIpv4:   config.C.DhcpRelayIpv4Address,
 		MacAddress:             net.HardwareAddr(config.C.MetadataMacAddress),
 		SourceAddressBase:      config.C.MetadataSourceAddressBase,
 		DestinationAddressBase: config.C.MetadataDestinationAddressBase,

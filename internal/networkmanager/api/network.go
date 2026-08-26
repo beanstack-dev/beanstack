@@ -428,6 +428,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 	}
 
 	if managed {
+		err = n.ebpf.AttachDhcpRelay(nicIndex)
+		if err != nil {
+			return fmt.Errorf("attaching dhcp relay on %s: %w", name, err)
+		}
+
 		err = n.ebpf.SetMetadataArpResponse(ingressIndex)
 		if err != nil {
 			return fmt.Errorf("setting metadata arp response for %s: %w", name, err)
