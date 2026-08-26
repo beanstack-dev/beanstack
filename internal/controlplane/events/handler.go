@@ -3,6 +3,7 @@ package events
 import (
 	"beanstack/api/types"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/serialqueue"
 	"context"
 	"fmt"
 	"sync"
@@ -24,6 +25,7 @@ type handler struct {
 	mu     sync.Mutex
 
 	mediator mediatr.Mediator
+	queue    *serialqueue.Queue
 }
 
 func NewHandler(dp *ioc.DependencyProvider) Handler {
@@ -38,6 +40,7 @@ func NewHandler(dp *ioc.DependencyProvider) Handler {
 	return &handler{
 		dp:       dp,
 		mediator: m,
+		queue:    serialqueue.New(serialqueue.Options{}),
 	}
 }
 
@@ -53,6 +56,8 @@ func (h *handler) Start() {
 	ctx, cancel := context.WithCancel(context.Background())
 	h.cancel = cancel
 
+	h.queue.Start()
+
 	go h.run(ctx)
 }
 
@@ -67,6 +72,8 @@ func (h *handler) Stop() {
 
 	h.cancel()
 	h.cancel = nil
+
+	h.queue.Stop()
 }
 
 func (h *handler) run(ctx context.Context) {
@@ -78,7 +85,14 @@ func (h *handler) run(ctx context.Context) {
 	for {
 		select {
 		case evt := <-events:
-			go h.handle(ctx, evt)
+			key, ok := eventKey(evt)
+			if !ok {
+				continue
+			}
+
+			h.queue.Submit(key, func() {
+				h.handle(ctx, evt)
+			})
 		case <-ctx.Done():
 			return
 		}
@@ -111,6 +125,21 @@ func (h *handler) handle(ctx context.Context, e *types.Event) {
 	}
 
 	_, err = mediatr.Send[any](ctx, h.mediator, mappedEvent)
+}
+
+func eventKey(e *types.Event) (uuid.UUID, bool) {
+	switch kind := e.Kind.(type) {
+	case *types.Event_InstanceEvent:
+		id, err := uuid.Parse(kind.InstanceEvent.GetInstanceId())
+		if err != nil {
+			return uuid.UUID{}, false
+		}
+
+		return id, true
+
+	default:
+		return uuid.UUID{}, false
+	}
 }
 
 func mapEvent(e *types.Event) any {
