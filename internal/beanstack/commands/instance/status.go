@@ -64,7 +64,7 @@ func StatusCommand() *cli.Command {
 			&cli.StringArg{
 				Name:        "identifier",
 				Destination: &StatusCommandOptions.Identifier,
-				UsageText:   "identifier of the instance to start",
+				UsageText:   "identifier of the instance to get the status of",
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -96,7 +96,7 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	o := StatusOutput{
-		CurrentState: response.Status.String(),
+		CurrentState: response.GetStatus().String(),
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)

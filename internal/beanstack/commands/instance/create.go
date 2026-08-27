@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/utils/cliError"
 	"beanstack/internal/utils/output"
 	"beanstack/internal/utils/pointer"
 	"beanstack/specs"
@@ -92,12 +93,11 @@ func CreateCommand() *cli.Command {
 				Destination: &CreateCommandOptions.kind,
 				OnlyOnce:    true,
 				Validator: func(s string) error {
-					switch specs.InstanceKind(s) {
-					case specs.InstanceKindVM, specs.InstanceKindContainer, specs.InstanceKindMicroVM:
-						return nil
-					default:
-						return fmt.Errorf("invalid instance kind: %q", s)
+					err := validateInstanceKind(s)
+					if err != nil {
+						return err
 					}
+					return nil
 				},
 			},
 			&cli.StringFlag{
@@ -169,7 +169,7 @@ func CreateCommand() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "start",
-				Usage:       "start the VM automatically after it is created",
+				Usage:       "start the instance automatically after it is created",
 				Destination: &CreateCommandOptions.startImmediately,
 				OnlyOnce:    true,
 			},
@@ -193,6 +193,10 @@ func CreateCommand() *cli.Command {
 }
 
 func createCmd(ctx context.Context, cmd *cli.Command) error {
+	if cmd.IsSet("timeout") && !CreateCommandOptions.wait {
+		return cliError.NewUsageError(cmd, "--timeout only applies with --wait")
+	}
+
 	spec, err := loadSpecFile(CreateCommandOptions.specFilePath)
 	if err != nil {
 		return fmt.Errorf("loading spec file: %w", err)
@@ -431,10 +435,18 @@ func buildContainerDetails(spec *specs.ContainerSpec) *northbound.CreateInstance
 		}
 	}
 
+	var user *types.ContainerUser
+	if spec.User != nil {
+		user = &types.ContainerUser{
+			Uid: spec.User.Uid,
+			Gid: spec.User.Gid,
+		}
+	}
+
 	return &northbound.CreateInstanceRequest_ContainerDetails{
 		ContainerDetails: &northbound.ContainerDetails{
 			Process:  process,
-			User:     nil,
+			User:     user,
 			Hostname: spec.Hostname,
 		},
 	}

@@ -69,15 +69,16 @@ func ListCommand() *cli.Command {
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "type",
-				Usage:       "filter instances by type: vm, container",
+				Usage:       "filter instances by kind: vm, container, microvm",
 				Destination: &ListCommandOptions.TypeFilter,
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
 				OnlyOnce: true,
 				Validator: func(s string) error {
-					if s != "vm" && s != "container" {
-						return fmt.Errorf("invalid instance type: %s", s)
+					err := validateInstanceKind(s)
+					if err != nil {
+						return err
 					}
 					return nil
 				},
@@ -117,10 +118,14 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return fmt.Errorf("receiving northbound list instances response: %w", err)
 		}
 
+		if ListCommandOptions.TypeFilter != "" && resp.GetKind() != ListCommandOptions.TypeFilter {
+			continue
+		}
+
 		listOutput.Instances = append(listOutput.Instances, &ListCommandOutputItem{
-			Id:   resp.InstanceId,
-			Name: resp.Name,
-			Kind: resp.Kind,
+			Id:   resp.GetInstanceId(),
+			Name: resp.GetName(),
+			Kind: resp.GetKind(),
 		})
 	}
 

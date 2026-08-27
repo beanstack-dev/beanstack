@@ -33,15 +33,15 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"KIND", "ID", "NAME", "IMAGE", "CPU", "MEMORY", "DISK", "NODE POOL", "GROUP", "ARCH"})
 	tw.AppendRow(table.Row{
 		o.Spec.Kind,
-		*o.Spec.Id,
-		*o.Spec.Name,
-		o.Spec.Image,
-		*o.Spec.Resources.Cpu,
-		*o.Spec.Resources.Memory,
-		*o.Spec.Resources.Disk,
-		*o.Spec.Scheduling.NodePool,
-		*o.Spec.Scheduling.SchedulingGroup,
-		*o.Spec.Arch,
+		pointer.DerefOrZero(o.Spec.Id),
+		pointer.DerefOrZero(o.Spec.Name),
+		pointer.DerefOrZero(o.Spec.Image),
+		pointer.DerefOrZero(o.Spec.Resources.Cpu),
+		pointer.DerefOrZero(o.Spec.Resources.Memory),
+		pointer.DerefOrZero(o.Spec.Resources.Disk),
+		pointer.DerefOrZero(o.Spec.Scheduling.NodePool),
+		pointer.DerefOrZero(o.Spec.Scheduling.SchedulingGroup),
+		pointer.DerefOrZero(o.Spec.Arch),
 	})
 
 	tw.Render()
@@ -113,28 +113,27 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	o := InspectCommandOutput{
 		Spec: &specs.InstanceSpec{
-			Id:    &response.Id,
-			Name:  &response.Name,
-			Arch:  &response.Arch,
-			Image: nil, // TODO
+			Id:   pointer.To(response.GetId()),
+			Name: pointer.To(response.GetName()),
+			Arch: pointer.To(response.GetArch()),
 			Scheduling: specs.SchedulingInfo{
-				NodePool:        &response.SchedulingInfo.NodePool,
-				SchedulingGroup: &response.SchedulingInfo.Group,
+				NodePool:        pointer.To(response.GetSchedulingInfo().GetNodePool()),
+				SchedulingGroup: pointer.To(response.GetSchedulingInfo().GetGroup()),
 			},
 			Resources: specs.Resources{
-				Cpu:    &response.MachineSpec.CpuCores,
-				Memory: pointer.To(humanize.Bytes(response.MachineSpec.RamBytes)),
-				Disk:   pointer.To(humanize.Bytes(response.MachineSpec.DiskBytes)),
+				Cpu:    pointer.To(response.GetMachineSpec().GetCpuCores()),
+				Memory: pointer.To(humanize.Bytes(response.GetMachineSpec().GetRamBytes())),
+				Disk:   pointer.To(humanize.Bytes(response.GetMachineSpec().GetDiskBytes())),
 			},
 			RootFs: specs.RootFs{
-				Readonly: &response.ReadonlyDisk,
+				Readonly: pointer.To(response.GetReadonlyDisk()),
 			},
 		},
 	}
 
-	for _, network := range response.Networks {
+	for _, network := range response.GetNetworks() {
 		o.Spec.Networks = append(o.Spec.Networks, specs.Network{
-			Id:        network.Id,
+			Id:        network.GetId(),
 			Addresses: network.GetAddresses(),
 		})
 	}
