@@ -8,7 +8,7 @@ import (
 	"beanstack/internal/beanstack/commands/network"
 	"beanstack/internal/beanstack/commands/pool"
 	"beanstack/internal/beanstack/commands/profile"
-	"fmt"
+	"beanstack/internal/utils/output"
 
 	"github.com/urfave/cli/v3"
 )
@@ -47,8 +47,27 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 				},
 				OnlyOnce: true,
 				Validator: func(s string) error {
-					if s != "plain" && s != "json" && s != "yaml" {
-						return fmt.Errorf("invalid output format: %s", s)
+					err := output.ValidateFormat(s)
+					if err != nil {
+						return err
+					}
+					return nil
+				},
+			},
+			&cli.StringFlag{
+				Name:        "plain-style",
+				Usage:       "Specify the plain format output style: ascii, block, rounded",
+				Destination: &commands.GlobalFlags.PlainStyle,
+				Value:       "ascii",
+				Aliases:     []string{"s"},
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				OnlyOnce: true,
+				Validator: func(s string) error {
+					err := commands.ValidatePlainStyle(s)
+					if err != nil {
+						return err
 					}
 					return nil
 				},

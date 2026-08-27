@@ -25,9 +25,7 @@ type Profile struct {
 }
 
 func NewProfile(endpoint string) Profile {
-	if strings.HasPrefix(endpoint, "tcp://") {
-		endpoint = strings.TrimPrefix(endpoint, "tcp://")
-	}
+	endpoint = strings.TrimPrefix(endpoint, "tcp://")
 
 	return Profile{Endpoint: endpoint}
 }
@@ -59,12 +57,12 @@ func (m *Manager) GetCurrentProfile() (string, Profile) {
 	}
 
 	if currentProfile == "" {
-		logging.Logger.Panicf("no current profile set")
+		logging.Logger.Fatalf("no profile configured, run 'beanstack profile add' or 'beanstack profile discover' to create one")
 	}
 
 	profile, ok := m.GetProfile(currentProfile)
 	if !ok {
-		logging.Logger.Panicf("current profile %q not found", currentProfile)
+		logging.Logger.Fatalf("profile %q not found, run 'beanstack profile list' to see configured profiles", currentProfile)
 	}
 
 	return currentProfile, profile
@@ -127,7 +125,11 @@ func (m *Manager) SetCurrentProfile(name string) error {
 
 func (m *Manager) Save() error {
 	cPath := configPath()
-	_ = os.MkdirAll(path.Dir(cPath), 0o700)
+
+	err := os.MkdirAll(path.Dir(cPath), 0o700)
+	if err != nil {
+		return fmt.Errorf("creating config directory: %w", err)
+	}
 
 	configBytes, err := yaml.Marshal(m.config)
 	if err != nil {
@@ -147,9 +149,18 @@ func (m *Manager) Rename(currentName string, newName string) error {
 		return fmt.Errorf("profile name cannot be empty")
 	}
 
+	if newName == currentName {
+		return nil
+	}
+
 	_, ok := m.config.Profiles.Profiles[currentName]
 	if !ok {
 		return fmt.Errorf("profile %q not found", currentName)
+	}
+
+	_, ok = m.config.Profiles.Profiles[newName]
+	if ok {
+		return fmt.Errorf("profile %q already exists", newName)
 	}
 
 	m.config.Profiles.Profiles[newName] = m.config.Profiles.Profiles[currentName]
@@ -180,8 +191,11 @@ func readConfig() config {
 
 	err = yaml.Unmarshal(configBytes, &c)
 	if err != nil {
-		logging.Logger.Errorf("unmarshaling config file: %v", err)
-		return c
+		logging.Logger.Fatalf("unmarshaling config file %s: %v", cPath, err)
+	}
+
+	if c.Profiles.Profiles == nil {
+		c.Profiles.Profiles = make(map[string]Profile)
 	}
 
 	return c

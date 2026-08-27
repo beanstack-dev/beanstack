@@ -1,11 +1,22 @@
 package commands
 
 import (
+	"fmt"
+
 	"github.com/jedib0t/go-pretty/v6/list"
 	"github.com/jedib0t/go-pretty/v6/table"
 )
 
 var GlobalFlags globalFlags
+
+func ValidatePlainStyle(style string) error {
+	switch style {
+	case "ascii", "block", "rounded":
+		return nil
+	default:
+		return fmt.Errorf("unknown plain style %q, expected ascii, block or rounded", style)
+	}
+}
 
 type globalFlags struct {
 	Profile      string
