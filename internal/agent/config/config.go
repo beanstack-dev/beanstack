@@ -23,6 +23,7 @@ type Config struct {
 	NetworkManagerApi   string
 	ImageManagerApi     string
 	VolumeServiceApi    string
+	StorageManagerApi   string
 
 	Server ServerConfig
 	Tls    TlsConfig
@@ -139,6 +140,10 @@ func setDefaults() error {
 
 	if C.VolumeServiceApi == "" {
 		return fmt.Errorf("VolumeServiceApi must be set")
+	}
+
+	if C.StorageManagerApi == "" {
+		return fmt.Errorf("StorageManagerApi must be set")
 	}
 
 	err := setServerDefaults()

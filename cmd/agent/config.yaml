@@ -9,6 +9,7 @@ microVmManagerApi: unix:///run/beanstack/microvmmanager/microvmmanager.sock
 networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
 imageManagerApi: unix:///run/beanstack/imagemanager/imagemanager.sock
 volumeServiceApi: unix:///run/beanstack/volumeservice/volumeservice.sock
+storageManagerApi: unix:///run/beanstack/storagemanager/storagemanager.sock
 
 server:
   managementApi: tcp://0.0.0.0:4545

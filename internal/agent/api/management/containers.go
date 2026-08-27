@@ -135,13 +135,35 @@ func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkService
 func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.StartContainerRequest) (*proto.StartContainerResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
 
+	realized, err := realizeVolumes(ctx, req.GetVolumes())
+	if err != nil {
+		return nil, err
+	}
+
+	mounts := make([]*containermanager.VolumeMount, 0, len(realized))
+	for _, volume := range realized {
+		if volume.Content != protoTypes.VolumeContent_VolumeContentFilesystem {
+			return nil, fmt.Errorf("a container can only consume filesystem volumes, got %s", volume.Content)
+		}
+
+		if volume.Destination == "" {
+			return nil, fmt.Errorf("a volume mount needs a destination")
+		}
+
+		mounts = append(mounts, &containermanager.VolumeMount{
+			SourcePath:  volume.Path,
+			Destination: volume.Destination,
+		})
+	}
+
 	containerManager, err := s.containerManager()
 	if err != nil {
 		return nil, err
 	}
 
 	_, err = containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
-		Id: req.ContainerId,
+		Id:     req.ContainerId,
+		Mounts: mounts,
 	})
 	if err != nil {
 		return nil, err

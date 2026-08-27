@@ -117,13 +117,31 @@ func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient,
 func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest) (*proto.StartVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
+	realized, err := realizeVolumes(ctx, req.GetVolumes())
+	if err != nil {
+		return nil, err
+	}
+
+	volumes := make([]*qemumanager.VolumeInfo, 0, len(realized))
+	for _, volume := range realized {
+		if volume.Content != protoTypes.VolumeContent_VolumeContentBlock {
+			return nil, fmt.Errorf("a vm can only consume block volumes, got %s", volume.Content)
+		}
+
+		volumes = append(volumes, &qemumanager.VolumeInfo{
+			Serial: volume.Serial,
+			Path:   volume.Path,
+		})
+	}
+
 	qemuManager, err := s.qemuManager()
 	if err != nil {
 		return nil, err
 	}
 
 	_, err = qemuManager.StartVm(ctx, &qemumanager.StartVmRequest{
-		Id: req.VmId,
+		Id:      req.VmId,
+		Volumes: volumes,
 	})
 	if err != nil {
 		return nil, err

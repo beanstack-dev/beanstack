@@ -112,13 +112,31 @@ func (s *MicroVmServiceServer) networkManager() (networkmanager.NetworkServiceCl
 func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.StartMicroVmRequest) (*proto.StartMicroVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
+	realized, err := realizeVolumes(ctx, req.GetVolumes())
+	if err != nil {
+		return nil, err
+	}
+
+	volumes := make([]*microvmmanager.VolumeInfo, 0, len(realized))
+	for _, volume := range realized {
+		if volume.Content != protoTypes.VolumeContent_VolumeContentBlock {
+			return nil, fmt.Errorf("a microvm can only consume block volumes, got %s", volume.Content)
+		}
+
+		volumes = append(volumes, &microvmmanager.VolumeInfo{
+			Serial: volume.Serial,
+			Path:   volume.Path,
+		})
+	}
+
 	microVmManager, err := s.microVmManager()
 	if err != nil {
 		return nil, err
 	}
 
 	_, err = microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
-		Id: req.MicroVmId,
+		Id:      req.MicroVmId,
+		Volumes: volumes,
 	})
 	if err != nil {
 		return nil, err
