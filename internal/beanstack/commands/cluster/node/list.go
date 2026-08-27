@@ -98,7 +98,8 @@ func ListCommand() *cli.Command {
 				OnlyOnce: true,
 			},
 		},
-		Action: listCmd,
+		Action:  listCmd,
+		Suggest: true,
 	}
 }
 
@@ -135,20 +136,20 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Nodes = append(listOutput.Nodes, &ListCommandOutputItem{
-			Id:        resp.NodeId,
-			MachineId: resp.MachineId,
-			Address:   resp.NodeHost,
-			NodePool:  resp.NodePool,
-			Arch:      resp.Arch,
+			Id:        resp.GetNodeId(),
+			MachineId: resp.GetMachineId(),
+			Address:   resp.GetNodeHost(),
+			NodePool:  resp.GetNodePool(),
+			Arch:      resp.GetArch(),
 			Usage: Resources{
-				CpuCount:  resp.Usage.CpuCores,
-				RamBytes:  resp.Usage.RamBytes,
-				DiskBytes: resp.Usage.DiskBytes,
+				CpuCount:  resp.GetUsage().GetCpuCores(),
+				RamBytes:  resp.GetUsage().GetRamBytes(),
+				DiskBytes: resp.GetUsage().GetDiskBytes(),
 			},
 			Resources: Resources{
-				CpuCount:  resp.Resources.CpuCores,
-				RamBytes:  resp.Resources.RamBytes,
-				DiskBytes: resp.Resources.DiskBytes,
+				CpuCount:  resp.GetResources().GetCpuCores(),
+				RamBytes:  resp.GetResources().GetRamBytes(),
+				DiskBytes: resp.GetResources().GetDiskBytes(),
 			},
 		})
 	}

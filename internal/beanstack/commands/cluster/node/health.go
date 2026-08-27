@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -33,8 +34,15 @@ func (o HealthCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
+	names := make([]string, 0, len(o.Services))
+	for name := range o.Services {
+		names = append(names, name)
+	}
+	slices.Sort(names)
+
 	tw.AppendHeader(table.Row{"Service", "Status"})
-	for _, service := range o.Services {
+	for _, name := range names {
+		service := o.Services[name]
 		tw.AppendRow(table.Row{service.Name, service.Status})
 	}
 	tw.AppendFooter(table.Row{"SUMMARY", o.HealthStatus})
@@ -108,14 +116,14 @@ func healthCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	healthOutput := HealthCommandOutput{
-		HealthStatus: healthCheckResponse.Status,
+		HealthStatus: healthCheckResponse.GetStatus(),
 		Services:     make(map[string]HealthCommandServiceItem),
 	}
 
-	for service, check := range healthCheckResponse.Services {
+	for service, check := range healthCheckResponse.GetServices() {
 		healthOutput.Services[service] = HealthCommandServiceItem{
 			Name:   service,
-			Status: check.Status,
+			Status: check.GetStatus(),
 		}
 	}
 

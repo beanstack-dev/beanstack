@@ -54,9 +54,10 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 
 func ListCommand() *cli.Command {
 	return &cli.Command{
-		Name:   "list",
-		Usage:  "list beanstack cluster agents",
-		Action: listCmd,
+		Name:    "list",
+		Usage:   "list the cluster's node pools",
+		Action:  listCmd,
+		Suggest: true,
 	}
 }
 
@@ -90,7 +91,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return fmt.Errorf("receiving northbound list node pools response: %w", err)
 		}
 
-		listOutput.NodePools = append(listOutput.NodePools, resp.Name)
+		listOutput.NodePools = append(listOutput.NodePools, resp.GetName())
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)

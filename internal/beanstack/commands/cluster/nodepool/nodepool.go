@@ -6,7 +6,7 @@ func Command() *cli.Command {
 	return &cli.Command{
 		Name:    "node-pool",
 		Aliases: []string{"node-pools"},
-		Usage:   "manage the beanstack cluster agents",
+		Usage:   "manage the cluster's node pools",
 		Commands: []*cli.Command{
 			ListCommand(),
 		},
