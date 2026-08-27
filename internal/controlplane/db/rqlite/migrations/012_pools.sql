@@ -5,10 +5,14 @@ create table pools
     id      text primary key,
     version int  not null,
 
-    name    text not null,
+    name         text not null,
 
-    driver  text not null,
-    details text not null,
+    driver       text not null,
+    scope        text not null,
+    details      text not null,
+
+    status       text not null,
+    status_error text null,
 
     unique (name)
 );

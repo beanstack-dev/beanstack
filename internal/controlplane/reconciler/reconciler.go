@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/hub"
+	"beanstack/internal/controlplane/pooldriver"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
@@ -33,6 +34,7 @@ const containerCpuPeriodUs = 100000
 type Reconciler interface {
 	CreateInstance(id uuid.UUID)
 	ModifyInstance(id uuid.UUID)
+	ReconcilePool(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
 }
@@ -46,6 +48,7 @@ type reconciler struct {
 	pickUpCancel context.CancelFunc
 
 	instanceLocks *lock.Manager
+	poolLocks     *lock.Manager
 }
 
 func New(
@@ -57,6 +60,7 @@ func New(
 		dp:            dp,
 		mode:          ModeReplica,
 		instanceLocks: lock.NewManager(),
+		poolLocks:     lock.NewManager(),
 	}
 }
 
@@ -161,6 +165,28 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		if err := r.pollInstancePlacement(ctx, instance); err != nil {
 			logging.FromContext(ctx).Errorf("polling placement status for instance %s failed: %v", instance.GetId(), err)
 		}
+	}
+
+	unreconciledPools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter().WithStatuses([]repositories.PoolStatus{
+		repositories.PoolStatusPending,
+		repositories.PoolStatusDeleting,
+	}))
+	if err != nil {
+		return fmt.Errorf("listing unreconciled pools: %w", err)
+	}
+
+	for _, pool := range unreconciledPools {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		poolId := pool.GetId()
+		go func() {
+			err := r.reconcilePool(ctx, poolId)
+			if err != nil {
+				logging.FromContext(ctx).Errorf("picking up unreconciled pool %s failed: %v", poolId, err)
+			}
+		}()
 	}
 
 	return nil
@@ -297,6 +323,115 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 			logging.FromContext(ctx).Errorf("modifying instance %s failed: %v", id, err)
 		}
 	}()
+}
+
+func (r *reconciler) ReconcilePool(id uuid.UUID) {
+	r.mu.Lock()
+	mode := r.mode
+	r.mu.Unlock()
+
+	go func() {
+		ctx := context.TODO()
+
+		var err error
+
+		switch mode {
+		case ModeLeader:
+			err = r.reconcilePool(ctx, id)
+
+		case ModeReplica:
+			err = r.forwardReconcilePoolToLeader(ctx, id)
+
+		default:
+			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
+		}
+
+		if err != nil {
+			logging.FromContext(ctx).Errorf("reconciling pool %s failed: %v", id, err)
+		}
+	}()
+}
+
+func (r *reconciler) reconcilePool(ctx context.Context, id uuid.UUID) error {
+	err := r.poolLocks.TryLock(id)
+	if err != nil {
+		logging.FromContext(ctx).Infof("pool %s is already being reconciled, retrying later", id)
+		return nil
+	}
+	defer r.poolLocks.Unlock(id)
+
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	pool, err := dbContext.Pools().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting pool: %w", err)
+	}
+
+	driver, err := pooldriver.Get(pool)
+	if err != nil {
+		return err
+	}
+
+	switch pool.GetStatus() {
+	case repositories.PoolStatusPending:
+		err = driver.Create(ctx, pool)
+		if err != nil {
+			return r.recordPoolError(ctx, dbContext, pool, err)
+		}
+
+		pool.SetStatus(repositories.PoolStatusReady)
+		pool.SetStatusError(nil)
+		dbContext.Pools().Update(pool)
+
+	case repositories.PoolStatusDeleting:
+		err = driver.Delete(ctx, pool)
+		if err != nil {
+			return r.recordPoolError(ctx, dbContext, pool, err)
+		}
+
+		dbContext.Pools().Delete(pool)
+
+	case repositories.PoolStatusReady:
+		return nil
+
+	default:
+		return fmt.Errorf("unknown pool status: %s", pool.GetStatus())
+	}
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) recordPoolError(ctx context.Context, dbContext db.Context, pool *repositories.Pool, driverErr error) error {
+	pool.SetStatusError(pointer.To(driverErr.Error()))
+	dbContext.Pools().Update(pool)
+
+	err := dbContext.SaveChanges(ctx)
+	if err != nil {
+		logging.FromContext(ctx).Errorf("recording pool %s error failed: %v", pool.GetId(), err)
+	}
+
+	return driverErr
+}
+
+func (r *reconciler) forwardReconcilePoolToLeader(ctx context.Context, id uuid.UUID) error {
+	peer := ioc.GetDependency[*hub.Peer](r.dp)
+
+	_, err := peer.ForwardReconcilePoolToLeader(ctx, hub.ForwardReconcilePoolToLeaderMessage{
+		Id: id,
+	})
+	if err != nil {
+		return fmt.Errorf("forwarding reconcile pool to leader: %w", err)
+	}
+
+	return nil
 }
 
 func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {

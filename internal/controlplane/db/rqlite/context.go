@@ -228,6 +228,9 @@ func (t *Context) getPoolChange(c *change.Entry) (*rqlitehttp.SQLStatement, erro
 	case change.Added:
 		return t.pools.CreateInsertStatement(c.GetItem().(*repositories.Pool)), nil
 
+	case change.Updated:
+		return t.pools.CreateUpdateStatement(c.GetItem().(*repositories.Pool))
+
 	case change.Deleted:
 		return t.pools.CreateDeleteStatement(c.GetItem().(*repositories.Pool)), nil
 

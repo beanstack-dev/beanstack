@@ -2,6 +2,7 @@ package repositories
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -15,6 +16,40 @@ type PoolDriver string
 const (
 	PoolDriverCeph  PoolDriver = "ceph"
 	PoolDriverLocal PoolDriver = "local"
+)
+
+type PoolScope string
+
+const (
+	PoolScopeDistributed PoolScope = "distributed"
+	PoolScopeNodeLocal   PoolScope = "nodelocal"
+)
+
+func scopeOf(driver PoolDriver) PoolScope {
+	switch driver {
+	case PoolDriverCeph:
+		return PoolScopeDistributed
+	case PoolDriverLocal:
+		return PoolScopeNodeLocal
+	default:
+		logging.Logger.Panicf("unsupported pool driver: %q", driver)
+		return ""
+	}
+}
+
+type PoolStatus string
+
+const (
+	PoolStatusPending  PoolStatus = "pending"
+	PoolStatusReady    PoolStatus = "ready"
+	PoolStatusDeleting PoolStatus = "deleting"
+)
+
+type PoolChange int
+
+const (
+	PoolStatusChange PoolChange = iota
+	PoolStatusErrorChange
 )
 
 type PoolDetails interface {
@@ -50,10 +85,15 @@ func (d *LocalPoolDetails) IsDirty() bool {
 
 type Pool struct {
 	Base
+	change.List[PoolChange]
 	name string
 
 	driver  PoolDriver
+	scope   PoolScope
 	details PoolDetails
+
+	status      PoolStatus
+	statusError *string
 }
 
 func driverOf(details PoolDetails) PoolDriver {
@@ -69,20 +109,28 @@ func driverOf(details PoolDetails) PoolDriver {
 }
 
 func NewPool(id uuid.UUID, name string, details PoolDetails) *Pool {
+	driver := driverOf(details)
 	return &Pool{
 		Base:    NewBaseWithId(id),
+		List:    change.NewChanges[PoolChange](),
 		name:    name,
-		driver:  driverOf(details),
+		driver:  driver,
+		scope:   scopeOf(driver),
 		details: details,
+		status:  PoolStatusPending,
 	}
 }
 
-func NewPoolFromDB(name string, details PoolDetails, base Base) *Pool {
+func NewPoolFromDB(name string, details PoolDetails, scope PoolScope, status PoolStatus, statusError *string, base Base) *Pool {
 	return &Pool{
-		Base:    base,
-		name:    name,
-		driver:  driverOf(details),
-		details: details,
+		Base:        base,
+		List:        change.NewChanges[PoolChange](),
+		name:        name,
+		driver:      driverOf(details),
+		scope:       scope,
+		details:     details,
+		status:      status,
+		statusError: statusError,
 	}
 }
 
@@ -94,13 +142,45 @@ func (p *Pool) GetDriver() PoolDriver {
 	return p.driver
 }
 
+func (p *Pool) GetScope() PoolScope {
+	return p.scope
+}
+
 func (p *Pool) GetDetails() PoolDetails {
 	return p.details
 }
 
+func (p *Pool) GetStatus() PoolStatus {
+	return p.status
+}
+
+func (p *Pool) SetStatus(status PoolStatus) {
+	if p.status == status {
+		return
+	}
+
+	p.status = status
+	p.TrackChange(PoolStatusChange)
+}
+
+func (p *Pool) GetStatusError() *string {
+	return p.statusError
+}
+
+func (p *Pool) SetStatusError(statusError *string) {
+	if pointer.DerefOrZero(p.statusError) == pointer.DerefOrZero(statusError) {
+		return
+	}
+
+	p.statusError = statusError
+	p.TrackChange(PoolStatusErrorChange)
+}
+
 type PoolFilter struct {
-	ids  *[]uuid.UUID
-	name *string
+	ids      *[]uuid.UUID
+	name     *string
+	scope    *PoolScope
+	statuses *[]PoolStatus
 }
 
 func NewPoolFilter() *PoolFilter {
@@ -146,6 +226,34 @@ func (f *PoolFilter) GetName() string {
 	return pointer.DerefOrZero(f.name)
 }
 
+func (f *PoolFilter) WithScope(scope PoolScope) *PoolFilter {
+	result := f.Clone()
+	result.scope = &scope
+	return result
+}
+
+func (f *PoolFilter) HasScope() bool {
+	return f.scope != nil
+}
+
+func (f *PoolFilter) GetScope() PoolScope {
+	return pointer.DerefOrZero(f.scope)
+}
+
+func (f *PoolFilter) WithStatuses(statuses []PoolStatus) *PoolFilter {
+	result := f.Clone()
+	result.statuses = &statuses
+	return result
+}
+
+func (f *PoolFilter) HasStatuses() bool {
+	return f.statuses != nil
+}
+
+func (f *PoolFilter) GetStatuses() []PoolStatus {
+	return pointer.DerefOrZero(f.statuses)
+}
+
 var ErrPoolNotFound = errors.New("pool not found")
 
 type PoolRepository interface {
@@ -155,5 +263,6 @@ type PoolRepository interface {
 	Find(ctx context.Context, id uuid.UUID) (*Pool, error)
 	List(ctx context.Context, filter *PoolFilter) ([]*Pool, error)
 	Insert(pool *Pool)
+	Update(pool *Pool)
 	Delete(pool *Pool)
 }

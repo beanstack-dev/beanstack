@@ -18,6 +18,7 @@ var ErrNoLeader = errors.New("no leader available")
 const (
 	subjectForwardCreateInstance = "controlplane.leader.create_instance"
 	subjectForwardModifyInstance = "controlplane.leader.modify_instance"
+	subjectForwardReconcilePool  = "controlplane.leader.reconcile_pool"
 
 	defaultRequestTimeout = 2 * time.Minute
 )
@@ -64,7 +65,14 @@ func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
 		return fmt.Errorf("subscribing to %s: %w", subjectForwardModifyInstance, err)
 	}
 
-	p.subs = []*nats.Subscription{createSub, modifySub}
+	reconcilePoolSub, err := natsSubscribe(p.nc, subjectForwardReconcilePool, svc.OnForwardReconcilePool)
+	if err != nil {
+		_ = createSub.Unsubscribe()
+		_ = modifySub.Unsubscribe()
+		return fmt.Errorf("subscribing to %s: %w", subjectForwardReconcilePool, err)
+	}
+
+	p.subs = []*nats.Subscription{createSub, modifySub, reconcilePoolSub}
 	return nil
 }
 
@@ -106,9 +114,20 @@ func (p *Peer) ForwardModifyInstanceToLeader(ctx context.Context, msg ForwardMod
 	return natsRequest[ForwardModifyInstanceToLeaderMessage, ForwardModifyInstanceToLeaderResponse](ctx, p.nc, subjectForwardModifyInstance, msg)
 }
 
+type ForwardReconcilePoolToLeaderMessage struct {
+	Id uuid.UUID
+}
+
+type ForwardReconcilePoolToLeaderResponse struct{}
+
+func (p *Peer) ForwardReconcilePoolToLeader(ctx context.Context, msg ForwardReconcilePoolToLeaderMessage) (ForwardReconcilePoolToLeaderResponse, error) {
+	return natsRequest[ForwardReconcilePoolToLeaderMessage, ForwardReconcilePoolToLeaderResponse](ctx, p.nc, subjectForwardReconcilePool, msg)
+}
+
 type LeaderService interface {
 	OnForwardCreateInstance(ctx context.Context, msg ForwardCreateInstanceToLeaderMessage) (ForwardCreateInstanceToLeaderResponse, error)
 	OnForwardModifyInstance(ctx context.Context, msg ForwardModifyInstanceToLeaderMessage) (ForwardModifyInstanceToLeaderResponse, error)
+	OnForwardReconcilePool(ctx context.Context, msg ForwardReconcilePoolToLeaderMessage) (ForwardReconcilePoolToLeaderResponse, error)
 }
 
 func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject string, req Req) (Resp, error) {

@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"errors"
@@ -20,7 +21,11 @@ type pool struct {
 	name string
 
 	driver  string
+	scope   string
 	details string
+
+	status      string
+	statusError *string
 }
 
 func scanPool(values []any) (*pool, error) {
@@ -36,16 +41,27 @@ func scanPool(values []any) (*pool, error) {
 	name := values[idx.Next()].(string)
 
 	driver := values[idx.Next()].(string)
+	scope := values[idx.Next()].(string)
 	details := values[idx.Next()].(string)
+
+	status := values[idx.Next()].(string)
+
+	var statusError *string
+	if value := values[idx.Next()]; value != nil {
+		statusError = pointer.To(value.(string))
+	}
 
 	return &pool{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
-		name:    name,
-		driver:  driver,
-		details: details,
+		name:        name,
+		driver:      driver,
+		scope:       scope,
+		details:     details,
+		status:      status,
+		statusError: statusError,
 	}, nil
 }
 
@@ -56,10 +72,13 @@ func mapPool(p *repositories.Pool) *pool {
 	}
 
 	return &pool{
-		base:    mapBase(p.Base),
-		name:    p.GetName(),
-		driver:  string(p.GetDriver()),
-		details: string(detailsJson),
+		base:        mapBase(p.Base),
+		name:        p.GetName(),
+		driver:      string(p.GetDriver()),
+		scope:       string(p.GetScope()),
+		details:     string(detailsJson),
+		status:      string(p.GetStatus()),
+		statusError: p.GetStatusError(),
 	}
 }
 
@@ -89,6 +108,9 @@ func (p *pool) Map() *repositories.Pool {
 	return repositories.NewPoolFromDB(
 		p.name,
 		details,
+		repositories.PoolScope(p.scope),
+		repositories.PoolStatus(p.status),
+		p.statusError,
 		p.base.MapBase(),
 	)
 }
@@ -113,7 +135,10 @@ func (r *PoolRepository) selectQuery(filter *repositories.PoolFilter) *sqlbuilde
 		"version",
 		"name",
 		"driver",
+		"scope",
 		"details",
+		"status",
+		"status_error",
 	).From("pools")
 
 	if filter.HasIds() {
@@ -132,6 +157,20 @@ func (r *PoolRepository) selectQuery(filter *repositories.PoolFilter) *sqlbuilde
 
 	if filter.HasName() {
 		s.Where(s.Equal("name", filter.GetName()))
+	}
+
+	if filter.HasScope() {
+		s.Where(s.Equal("scope", string(filter.GetScope())))
+	}
+
+	if filter.HasStatuses() {
+		statuses := filter.GetStatuses()
+		values := make([]any, 0, len(statuses))
+		for _, status := range statuses {
+			values = append(values, string(status))
+		}
+
+		s.Where(s.In("status", values...))
 	}
 
 	return s
@@ -240,14 +279,20 @@ func (r *PoolRepository) CreateInsertStatement(pool *repositories.Pool) *rqliteh
 		"version",
 		"name",
 		"driver",
+		"scope",
 		"details",
+		"status",
+		"status_error",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.name,
 		mapped.driver,
+		mapped.scope,
 		mapped.details,
+		mapped.status,
+		mapped.statusError,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -257,6 +302,44 @@ func (r *PoolRepository) CreateInsertStatement(pool *repositories.Pool) *rqliteh
 		SQL:              query,
 		PositionalParams: params,
 	}
+}
+
+func (r *PoolRepository) Update(pool *repositories.Pool) {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, pool))
+}
+
+func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlitehttp.SQLStatement, error) {
+	if !pool.HasChanges() {
+		return nil, nil
+	}
+
+	mapped := mapPool(pool)
+
+	s := sqlbuilder.Update("pools")
+	s.Where(s.Equal("id", mapped.id))
+	for _, field := range pool.GetChanges() {
+		switch field {
+		case repositories.PoolStatusChange:
+			s.SetMore(s.Assign("status", mapped.status))
+
+		case repositories.PoolStatusErrorChange:
+			s.SetMore(s.Assign("status_error", mapped.statusError))
+
+		default:
+			return nil, fmt.Errorf("unsupported change: %v", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", pool.NextVersion()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	pool.SetVersion(pool.NextVersion())
+	pool.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
 }
 
 func (r *PoolRepository) CreateDeleteStatement(pool *repositories.Pool) *rqlitehttp.SQLStatement {

@@ -3,6 +3,7 @@ package northbound
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -49,6 +50,9 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *northbound.Crea
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcilePool(pool.GetId())
+
 	return &northbound.CreatePoolResponse{
 		Id: pool.GetId().String(),
 	}, nil
@@ -92,12 +96,17 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *northbound.Dele
 	if err != nil {
 		return nil, fmt.Errorf("pool not found: %w", err)
 	}
-	dbContext.Pools().Delete(pool)
+
+	pool.SetStatus(repositories.PoolStatusDeleting)
+	dbContext.Pools().Update(pool)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.ReconcilePool(pool.GetId())
 
 	return &northbound.DeletePoolResponse{}, nil
 }

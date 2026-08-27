@@ -29,3 +29,9 @@ func (l *LeaderServiceImpl) OnForwardModifyInstance(ctx context.Context, msg hub
 	r.ModifyInstance(msg.Id)
 	return hub.ForwardModifyInstanceToLeaderResponse{}, nil
 }
+
+func (l *LeaderServiceImpl) OnForwardReconcilePool(ctx context.Context, msg hub.ForwardReconcilePoolToLeaderMessage) (hub.ForwardReconcilePoolToLeaderResponse, error) {
+	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
+	r.ReconcilePool(msg.Id)
+	return hub.ForwardReconcilePoolToLeaderResponse{}, nil
+}
