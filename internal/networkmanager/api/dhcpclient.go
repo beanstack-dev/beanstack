@@ -1,9 +1,6 @@
-package manager
+package api
 
 import (
-	rpcTypes "beanstack/api/types"
-	"beanstack/internal/shared/netdev"
-	"beanstack/oci/runtime"
 	"context"
 	"errors"
 	"fmt"
@@ -12,7 +9,6 @@ import (
 	sd "github.com/coreos/go-systemd/v22/dbus"
 	"github.com/godbus/dbus/v5"
 	"github.com/google/uuid"
-	"github.com/opencontainers/runtime-spec/specs-go"
 	"golang.org/x/sys/unix"
 )
 
@@ -20,39 +16,16 @@ const dhcpClientCapabilities = uint64(1)<<uint(unix.CAP_NET_ADMIN) | uint64(1)<<
 
 const dhcpClientRestartDelay = 2 * time.Second
 
-func (m *manager) dhcpClientUnitName(id uuid.UUID) string {
+func (n *NetworkServiceServer) dhcpClientUnitName(id uuid.UUID) string {
 	return "beanstack-dhcpclient-" + id.String() + ".service" // TODO: prefix from config
 }
 
-func interfaceNamesFor(cfg ContainerConfig) []string {
-	names := make([]string, 0, len(cfg.Networks))
-	for index := range cfg.Networks {
-		names = append(names, netdev.InstanceInterfaceName(index))
-	}
-
-	return names
-}
-
-func dhcpInterfaceNamesFor(cfg ContainerConfig) []string {
-	names := make([]string, 0, len(cfg.Networks))
-	for index, adapter := range cfg.Networks {
-		if adapter.IpamMode != rpcTypes.IpamMode_IpamUnmanaged {
-			continue
-		}
-
-		names = append(names, netdev.InstanceInterfaceName(index))
-	}
-
-	return names
-}
-
-func (m *manager) ensureDhcpClient(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
-	interfaceNames := dhcpInterfaceNamesFor(cfg)
+func (n *NetworkServiceServer) ensureDhcpClient(id uuid.UUID, pid int, interfaceNames []string) error {
 	if len(interfaceNames) == 0 {
 		return nil
 	}
 
-	active, err := m.dhcpClientIsActive(id)
+	active, err := n.dhcpClientIsActive(id)
 	if err != nil {
 		return err
 	}
@@ -61,20 +34,11 @@ func (m *manager) ensureDhcpClient(ociRuntime runtime.Runtime, id uuid.UUID, cfg
 		return nil
 	}
 
-	state, err := ociRuntime.State(id.String())
-	if err != nil {
-		return fmt.Errorf("getting container state: %w", err)
-	}
-
-	if state.Status != specs.StateCreated && state.Status != specs.StateRunning {
-		return nil
-	}
-
-	return m.startDhcpClient(id, state.Pid, interfaceNames)
+	return n.startDhcpClient(id, pid, interfaceNames)
 }
 
-func (m *manager) dhcpClientIsActive(id uuid.UUID) (bool, error) {
-	unitName := m.dhcpClientUnitName(id)
+func (n *NetworkServiceServer) dhcpClientIsActive(id uuid.UUID) (bool, error) {
+	unitName := n.dhcpClientUnitName(id)
 
 	ctx := context.TODO()
 
@@ -101,8 +65,8 @@ func (m *manager) dhcpClientIsActive(id uuid.UUID) (bool, error) {
 	return false, nil
 }
 
-func (m *manager) startDhcpClient(id uuid.UUID, pid int, interfaceNames []string) error {
-	unitName := m.dhcpClientUnitName(id)
+func (n *NetworkServiceServer) startDhcpClient(id uuid.UUID, pid int, interfaceNames []string) error {
+	unitName := n.dhcpClientUnitName(id)
 
 	ctx := context.TODO()
 
@@ -127,7 +91,7 @@ func (m *manager) startDhcpClient(id uuid.UUID, pid int, interfaceNames []string
 	_, err = conn.StartTransientUnitContext(ctx, unitName, "replace", []sd.Property{
 		sd.PropDescription(fmt.Sprintf("Beanstack dhcp client for instance %s", id)),
 		sd.PropType("exec"),
-		sd.PropExecStart(append([]string{m.dhcpClientExecutablePath}, interfaceArgs(interfaceNames)...), false),
+		sd.PropExecStart(append([]string{n.opts.DhcpClientExecutablePath}, interfaceArgs(interfaceNames)...), false),
 		{
 			Name:  "NetworkNamespacePath",
 			Value: dbus.MakeVariant(fmt.Sprintf("/proc/%d/ns/net", pid)),
@@ -215,8 +179,8 @@ func (m *manager) startDhcpClient(id uuid.UUID, pid int, interfaceNames []string
 	return nil
 }
 
-func (m *manager) stopDhcpClient(id uuid.UUID) error {
-	unitName := m.dhcpClientUnitName(id)
+func (n *NetworkServiceServer) stopDhcpClient(id uuid.UUID) error {
+	unitName := n.dhcpClientUnitName(id)
 
 	ctx := context.TODO()
 

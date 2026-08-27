@@ -2,7 +2,6 @@ syntax = 'proto3';
 
 import "types/containerspec.proto";
 import "types/container_types.proto";
-import "types/ipam.proto";
 
 option go_package="beanstack/api/containermanager";
 package containermanager;
@@ -27,17 +26,12 @@ message CreateContainerRequest {
   ContainerProcess process = 7;
   string image_metadata = 8;
   uint32 uid_gid_map_base = 9;
-  repeated NetworkAdapterInfo networks = 10;
   string serial_number = 11;
 }
 
-message NetworkAdapterInfo {
-  string adapter_name = 1;
-  string mac_address = 2;
-  IpamMode ipam_mode = 3;
+message CreateContainerResponse {
+  uint32 pid = 1;
 }
-
-message CreateContainerResponse {}
 
 message ModifyContainerRequest {
   string id = 1;

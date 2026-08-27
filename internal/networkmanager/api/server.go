@@ -36,7 +36,8 @@ func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) er
 	reflection.Register(grpcServer)
 
 	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
-		Parent: cfg.ParentInterface,
+		Parent:                   cfg.ParentInterface,
+		DhcpClientExecutablePath: cfg.DhcpClientExecutablePath,
 	}))
 
 	network.GrpcServe(ctx, grpcServer, "network", listener)

@@ -3,6 +3,7 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/containermanager"
+	"beanstack/api/networkmanager"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
@@ -131,6 +132,15 @@ func (s *ContainerServiceServer) containerManager() (containermanager.ContainerS
 	return containermanager.NewContainerServiceClient(conn), nil
 }
 
+func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkServiceClient, error) {
+	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return networkmanager.NewNetworkServiceClient(conn), nil
+}
+
 func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.StartContainerRequest) (*proto.StartContainerResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
 
@@ -191,6 +201,18 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	containerManager, err := s.containerManager()
 	if err != nil {
 		return nil, err
+	}
+
+	networkManager, err := s.networkManager()
+	if err != nil {
+		return nil, err
+	}
+
+	_, err = networkManager.DetachInstanceAdapters(ctx, &networkmanager.DetachInstanceAdaptersRequest{
+		InstanceId: req.ContainerId,
+	})
+	if err != nil {
+		return nil, fmt.Errorf("calling network manager to detach instance adapters: %w", err)
 	}
 
 	_, err = containerManager.DeleteContainer(ctx, &containermanager.DeleteContainerRequest{

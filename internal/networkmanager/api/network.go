@@ -17,7 +17,8 @@ import (
 )
 
 type NetworkServiceOptions struct {
-	Parent string
+	Parent                   string
+	DhcpClientExecutablePath string
 }
 
 type NetworkServiceServer struct {

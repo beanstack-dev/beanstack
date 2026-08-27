@@ -16,10 +16,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NetworkService_ConfigureNetwork_FullMethodName = "/networkmanager.NetworkService/ConfigureNetwork"
-	NetworkService_RemoveNetwork_FullMethodName    = "/networkmanager.NetworkService/RemoveNetwork"
-	NetworkService_ConfigureAdapter_FullMethodName = "/networkmanager.NetworkService/ConfigureAdapter"
-	NetworkService_RemoveAdapter_FullMethodName    = "/networkmanager.NetworkService/RemoveAdapter"
+	NetworkService_ConfigureNetwork_FullMethodName       = "/networkmanager.NetworkService/ConfigureNetwork"
+	NetworkService_RemoveNetwork_FullMethodName          = "/networkmanager.NetworkService/RemoveNetwork"
+	NetworkService_ConfigureAdapter_FullMethodName       = "/networkmanager.NetworkService/ConfigureAdapter"
+	NetworkService_RemoveAdapter_FullMethodName          = "/networkmanager.NetworkService/RemoveAdapter"
+	NetworkService_AttachInstanceAdapters_FullMethodName = "/networkmanager.NetworkService/AttachInstanceAdapters"
+	NetworkService_DetachInstanceAdapters_FullMethodName = "/networkmanager.NetworkService/DetachInstanceAdapters"
 )
 
 // NetworkServiceClient is the client API for NetworkService service.
@@ -30,6 +32,8 @@ type NetworkServiceClient interface {
 	RemoveNetwork(ctx context.Context, in *RemoveNetworkRequest, opts ...grpc.CallOption) (*RemoveNetworkResponse, error)
 	ConfigureAdapter(ctx context.Context, in *ConfigureAdapterRequest, opts ...grpc.CallOption) (*ConfigureAdapterResponse, error)
 	RemoveAdapter(ctx context.Context, in *RemoveAdapterRequest, opts ...grpc.CallOption) (*RemoveAdapterResponse, error)
+	AttachInstanceAdapters(ctx context.Context, in *AttachInstanceAdaptersRequest, opts ...grpc.CallOption) (*AttachInstanceAdaptersResponse, error)
+	DetachInstanceAdapters(ctx context.Context, in *DetachInstanceAdaptersRequest, opts ...grpc.CallOption) (*DetachInstanceAdaptersResponse, error)
 }
 
 type networkServiceClient struct {
@@ -80,6 +84,26 @@ func (c *networkServiceClient) RemoveAdapter(ctx context.Context, in *RemoveAdap
 	return out, nil
 }
 
+func (c *networkServiceClient) AttachInstanceAdapters(ctx context.Context, in *AttachInstanceAdaptersRequest, opts ...grpc.CallOption) (*AttachInstanceAdaptersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AttachInstanceAdaptersResponse)
+	err := c.cc.Invoke(ctx, NetworkService_AttachInstanceAdapters_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *networkServiceClient) DetachInstanceAdapters(ctx context.Context, in *DetachInstanceAdaptersRequest, opts ...grpc.CallOption) (*DetachInstanceAdaptersResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DetachInstanceAdaptersResponse)
+	err := c.cc.Invoke(ctx, NetworkService_DetachInstanceAdapters_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NetworkServiceServer is the server API for NetworkService service.
 // All implementations must embed UnimplementedNetworkServiceServer
 // for forward compatibility.
@@ -88,6 +112,8 @@ type NetworkServiceServer interface {
 	RemoveNetwork(context.Context, *RemoveNetworkRequest) (*RemoveNetworkResponse, error)
 	ConfigureAdapter(context.Context, *ConfigureAdapterRequest) (*ConfigureAdapterResponse, error)
 	RemoveAdapter(context.Context, *RemoveAdapterRequest) (*RemoveAdapterResponse, error)
+	AttachInstanceAdapters(context.Context, *AttachInstanceAdaptersRequest) (*AttachInstanceAdaptersResponse, error)
+	DetachInstanceAdapters(context.Context, *DetachInstanceAdaptersRequest) (*DetachInstanceAdaptersResponse, error)
 	mustEmbedUnimplementedNetworkServiceServer()
 }
 
@@ -109,6 +135,12 @@ func (UnimplementedNetworkServiceServer) ConfigureAdapter(context.Context, *Conf
 }
 func (UnimplementedNetworkServiceServer) RemoveAdapter(context.Context, *RemoveAdapterRequest) (*RemoveAdapterResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method RemoveAdapter not implemented")
+}
+func (UnimplementedNetworkServiceServer) AttachInstanceAdapters(context.Context, *AttachInstanceAdaptersRequest) (*AttachInstanceAdaptersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AttachInstanceAdapters not implemented")
+}
+func (UnimplementedNetworkServiceServer) DetachInstanceAdapters(context.Context, *DetachInstanceAdaptersRequest) (*DetachInstanceAdaptersResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DetachInstanceAdapters not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -203,6 +235,42 @@ func _NetworkService_RemoveAdapter_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NetworkService_AttachInstanceAdapters_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AttachInstanceAdaptersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).AttachInstanceAdapters(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_AttachInstanceAdapters_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).AttachInstanceAdapters(ctx, req.(*AttachInstanceAdaptersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NetworkService_DetachInstanceAdapters_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DetachInstanceAdaptersRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).DetachInstanceAdapters(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_DetachInstanceAdapters_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).DetachInstanceAdapters(ctx, req.(*DetachInstanceAdaptersRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NetworkService_ServiceDesc is the grpc.ServiceDesc for NetworkService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -225,6 +293,14 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "RemoveAdapter",
 			Handler:    _NetworkService_RemoveAdapter_Handler,
+		},
+		{
+			MethodName: "AttachInstanceAdapters",
+			Handler:    _NetworkService_AttachInstanceAdapters_Handler,
+		},
+		{
+			MethodName: "DetachInstanceAdapters",
+			Handler:    _NetworkService_DetachInstanceAdapters_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

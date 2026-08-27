@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/shared/netdev"
 	"context"
 	"fmt"
+	"net/netip"
 	"path"
 	"time"
 
@@ -60,6 +61,30 @@ func New(
 		networkManagerApi:   networkManagerApi,
 		imageManagerApi:     imageManagerApi,
 	}
+}
+
+func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositories.Network) ([]string, error) {
+	addresses := adapter.GetAddresses()
+	if len(addresses) == 0 {
+		return nil, nil
+	}
+
+	prefix, err := netip.ParsePrefix(network.GetSubnet())
+	if err != nil {
+		return nil, fmt.Errorf("parsing subnet %q of network %s: %w", network.GetSubnet(), network.GetId(), err)
+	}
+
+	cidrs := make([]string, 0, len(addresses))
+	for _, address := range addresses {
+		parsed, err := netip.ParseAddr(address)
+		if err != nil {
+			return nil, fmt.Errorf("parsing address %q of adapter %s: %w", address, adapter.GetAdapterKey(), err)
+		}
+
+		cidrs = append(cidrs, netip.PrefixFrom(parsed, prefix.Bits()).String())
+	}
+
+	return cidrs, nil
 }
 
 func ipamModeToWire(mode repositories.IpamMode) (types.IpamMode, error) {
@@ -463,7 +488,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 	}
 
-	networkAdapters := make([]*containermanager.NetworkAdapterInfo, 0, len(container.GetNetworkOrder()))
+	instanceAdapters := make([]*networkmanager.InstanceAdapter, 0, len(container.GetNetworkOrder()))
 
 	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -488,10 +513,16 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			return fmt.Errorf("mapping ipam mode of network %s: %w", network.GetId(), err)
 		}
 
-		networkAdapters = append(networkAdapters, &containermanager.NetworkAdapterInfo{
-			AdapterName: netdev.VethInstanceName(adapter.GetAdapterKey()),
-			MacAddress:  adapter.GetMacAddress(),
-			IpamMode:    ipamMode,
+		addresses, err := adapterAddresses(adapter, network)
+		if err != nil {
+			return err
+		}
+
+		instanceAdapters = append(instanceAdapters, &networkmanager.InstanceAdapter{
+			AdapterKey:    adapter.GetAdapterKey(),
+			InterfaceName: netdev.InstanceInterfaceName(len(instanceAdapters)),
+			Addresses:     addresses,
+			IpamMode:      ipamMode,
 		})
 
 		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)
@@ -500,7 +531,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 	}
 
-	_, err = containerManager.CreateContainer(ctx, &containermanager.CreateContainerRequest{
+	created, err := containerManager.CreateContainer(ctx, &containermanager.CreateContainerRequest{
 		Id:             container.GetId().String(),
 		Image:          r.imagePath("erofs", container.GetImage()),
 		ImageMetadata:  container.GetImageMetadata(),
@@ -514,11 +545,19 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		User:          user,
 		Process:       process,
 		UidGidMapBase: uidGidMapBase,
-		Networks:      networkAdapters,
 		SerialNumber:  container.GetSerialNumber(),
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager to create container: %w", err)
+	}
+
+	_, err = networkManager.AttachInstanceAdapters(ctx, &networkmanager.AttachInstanceAdaptersRequest{
+		InstanceId: container.GetId().String(),
+		Pid:        created.GetPid(),
+		Adapters:   instanceAdapters,
+	})
+	if err != nil {
+		return fmt.Errorf("calling network manager to attach instance adapters: %w", err)
 	}
 
 	container.SetPlacementStatus(repositories.ContainerPlacementStatusPlaced, nil)

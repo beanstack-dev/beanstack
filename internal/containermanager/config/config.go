@@ -17,7 +17,6 @@ type Config struct {
 	OciRuntimeStorageDirectory   string
 	TerminalServerExecutablePath string
 	TerminalServerAgentApi       string
-	DhcpClientExecutablePath     string
 	HealthSocketPath             string
 }
 
@@ -71,10 +70,6 @@ func setDefaults() error {
 
 	if C.TerminalServerAgentApi == "" {
 		return fmt.Errorf("TerminalServerAgentApi must be set")
-	}
-
-	if C.DhcpClientExecutablePath == "" {
-		return fmt.Errorf("DhcpClientExecutablePath must be set")
 	}
 
 	if C.HealthSocketPath == "" {

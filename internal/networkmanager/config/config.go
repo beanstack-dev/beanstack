@@ -21,6 +21,7 @@ type Config struct {
 	MetadataIpv4Address            net.IP
 	DhcpServiceIpv4Address         net.IP
 	DhcpRelayIpv4Address           net.IP
+	DhcpClientExecutablePath       string
 	HealthSocketPath               string
 }
 
@@ -53,6 +54,10 @@ func Init() error {
 func setDefaults() error {
 	if C.SocketPath == "" {
 		return fmt.Errorf("SocketPath must be set")
+	}
+
+	if C.DhcpClientExecutablePath == "" {
+		return fmt.Errorf("DhcpClientExecutablePath must be set")
 	}
 
 	exists, err := files.Exists(C.SocketPath)

@@ -12,19 +12,13 @@ import (
 )
 
 type Manager interface {
-	CreateContainer(id uuid.UUID, cfg ContainerConfig) error
+	CreateContainer(id uuid.UUID, cfg ContainerConfig) (int, error)
 	ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) error
 	StartContainer(id uuid.UUID) error
 	StopContainer(id uuid.UUID) error
 	RestartContainer(id uuid.UUID) error
 	DeleteContainer(id uuid.UUID) error
 	StartTerminalServer(containerId uuid.UUID) error
-}
-
-type NetworkAdapterInfo struct {
-	AdapterName string
-	MacAddress  string
-	IpamMode    rpcTypes.IpamMode
 }
 
 type ContainerConfig struct {
@@ -36,7 +30,6 @@ type ContainerConfig struct {
 	User           *rpcTypes.ContainerUser
 	Process        *rpcTypes.ContainerProcess
 	UidGidMapBase  uint32
-	Networks       []NetworkAdapterInfo
 	SerialNumber   string
 }
 
@@ -102,8 +95,6 @@ type manager struct {
 	terminalServerExecutablePath string
 	terminalServerAgentApi       string
 
-	dhcpClientExecutablePath string
-
 	sdNotifier *sdnotify.Notifier
 
 	eventHandler EventHandler
@@ -132,8 +123,6 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier, eventHandler Even
 
 		terminalServerAgentApi:       config.TerminalServerAgentApi,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
-
-		dhcpClientExecutablePath: config.DhcpClientExecutablePath,
 
 		sdNotifier: sdNotifier,
 

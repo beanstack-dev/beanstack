@@ -1,0 +1,212 @@
+package api
+
+import (
+	"beanstack/api/networkmanager"
+	"beanstack/api/types"
+	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/netdev"
+	"context"
+	"fmt"
+	"net"
+
+	"github.com/google/uuid"
+	"github.com/vishvananda/netlink"
+	"github.com/vishvananda/netns"
+)
+
+func (n *NetworkServiceServer) AttachInstanceAdapters(
+	ctx context.Context,
+	request *networkmanager.AttachInstanceAdaptersRequest,
+) (*networkmanager.AttachInstanceAdaptersResponse, error) {
+	instanceId, err := uuid.Parse(request.GetInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid instance id %q: %w", request.GetInstanceId(), err)
+	}
+
+	pid := int(request.GetPid())
+	if pid <= 0 {
+		return nil, fmt.Errorf("invalid pid %d", pid)
+	}
+
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId, "pid", pid))
+
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	instanceNs, err := netns.GetFromPid(pid)
+	if err != nil {
+		return nil, fmt.Errorf("getting network namespace of pid %d: %w", pid, err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer instanceNs.Close()
+
+	handle, err := netlink.NewHandleAt(instanceNs)
+	if err != nil {
+		return nil, fmt.Errorf("opening netlink handle in instance namespace: %w", err)
+	}
+	defer handle.Close()
+
+	for _, adapter := range request.GetAdapters() {
+		err = n.attachInstanceAdapter(ctx, instanceNs, handle, adapter)
+		if err != nil {
+			return nil, err
+		}
+	}
+
+	err = n.ensureDhcpClient(instanceId, pid, dhcpInterfaceNames(request.GetAdapters()))
+	if err != nil {
+		return nil, fmt.Errorf("ensuring dhcp client: %w", err)
+	}
+
+	return &networkmanager.AttachInstanceAdaptersResponse{}, nil
+}
+
+func (n *NetworkServiceServer) attachInstanceAdapter(
+	ctx context.Context,
+	instanceNs netns.NsHandle,
+	handle *netlink.Handle,
+	adapter *networkmanager.InstanceAdapter,
+) error {
+	logger := logging.FromContext(ctx)
+
+	adapterName := netdev.VethInstanceName(adapter.GetAdapterKey())
+	interfaceName := adapter.GetInterfaceName()
+
+	link, err := handle.LinkByName(interfaceName)
+	if err != nil && !errIsLinkNotFound(err) {
+		return fmt.Errorf("looking for %s in instance namespace: %w", interfaceName, err)
+	}
+
+	if err != nil {
+		rootLink, err := netlink.LinkByName(adapterName)
+		if err != nil {
+			return fmt.Errorf("finding adapter %s: %w", adapterName, err)
+		}
+
+		err = netlink.LinkSetNsFd(rootLink, int(instanceNs))
+		if err != nil {
+			return fmt.Errorf("moving adapter %s into instance namespace: %w", adapterName, err)
+		}
+
+		moved, err := handle.LinkByName(adapterName)
+		if err != nil {
+			return fmt.Errorf("finding adapter %s in instance namespace: %w", adapterName, err)
+		}
+
+		err = handle.LinkSetName(moved, interfaceName)
+		if err != nil {
+			return fmt.Errorf("renaming adapter %s to %s in instance namespace: %w", adapterName, interfaceName, err)
+		}
+
+		link, err = handle.LinkByName(interfaceName)
+		if err != nil {
+			return fmt.Errorf("finding adapter %s in instance namespace: %w", interfaceName, err)
+		}
+
+		logger.Infof("attached %s to instance as %s", adapterName, interfaceName)
+	}
+
+	err = handle.LinkSetUp(link)
+	if err != nil {
+		return fmt.Errorf("bringing up %s in instance namespace: %w", interfaceName, err)
+	}
+
+	return n.setInstanceAddresses(ctx, handle, link, adapter)
+}
+
+func (n *NetworkServiceServer) setInstanceAddresses(
+	ctx context.Context,
+	handle *netlink.Handle,
+	link netlink.Link,
+	adapter *networkmanager.InstanceAdapter,
+) error {
+	logger := logging.FromContext(ctx)
+
+	if adapter.GetIpamMode() == types.IpamMode_IpamUnmanaged {
+		return nil
+	}
+
+	wanted := make([]*net.IPNet, 0, len(adapter.GetAddresses()))
+	for _, address := range adapter.GetAddresses() {
+		ip, subnet, err := net.ParseCIDR(address)
+		if err != nil {
+			return fmt.Errorf("parsing address %q: %w", address, err)
+		}
+
+		wanted = append(wanted, &net.IPNet{IP: ip, Mask: subnet.Mask})
+	}
+
+	existing, err := handle.AddrList(link, netlink.FAMILY_V4)
+	if err != nil {
+		return fmt.Errorf("listing addresses on %s: %w", adapter.GetInterfaceName(), err)
+	}
+
+	for _, addr := range existing {
+		if containsAddress(wanted, addr.IPNet) {
+			continue
+		}
+
+		err = handle.AddrDel(link, &addr)
+		if err != nil {
+			return fmt.Errorf("removing %s from %s: %w", addr.IPNet, adapter.GetInterfaceName(), err)
+		}
+
+		logger.Infof("removed %s from %s", addr.IPNet, adapter.GetInterfaceName())
+	}
+
+	for _, address := range wanted {
+		err = handle.AddrReplace(link, &netlink.Addr{IPNet: address})
+		if err != nil {
+			return fmt.Errorf("adding %s to %s: %w", address, adapter.GetInterfaceName(), err)
+		}
+
+		logger.Infof("configured %s on %s", address, adapter.GetInterfaceName())
+	}
+
+	return nil
+}
+
+func containsAddress(addresses []*net.IPNet, address *net.IPNet) bool {
+	for _, candidate := range addresses {
+		if candidate.IP.Equal(address.IP) && candidate.Mask.String() == address.Mask.String() {
+			return true
+		}
+	}
+
+	return false
+}
+
+func dhcpInterfaceNames(adapters []*networkmanager.InstanceAdapter) []string {
+	names := make([]string, 0, len(adapters))
+	for _, adapter := range adapters {
+		if adapter.GetIpamMode() != types.IpamMode_IpamUnmanaged {
+			continue
+		}
+
+		names = append(names, adapter.GetInterfaceName())
+	}
+
+	return names
+}
+
+func (n *NetworkServiceServer) DetachInstanceAdapters(
+	ctx context.Context,
+	request *networkmanager.DetachInstanceAdaptersRequest,
+) (*networkmanager.DetachInstanceAdaptersResponse, error) {
+	instanceId, err := uuid.Parse(request.GetInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid instance id %q: %w", request.GetInstanceId(), err)
+	}
+
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+
+	n.mu.Lock()
+	defer n.mu.Unlock()
+
+	err = n.stopDhcpClient(instanceId)
+	if err != nil {
+		return nil, fmt.Errorf("stopping dhcp client: %w", err)
+	}
+
+	return &networkmanager.DetachInstanceAdaptersResponse{}, nil
+}

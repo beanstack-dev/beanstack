@@ -11,6 +11,9 @@ service NetworkService {
   
   rpc ConfigureAdapter(ConfigureAdapterRequest) returns (ConfigureAdapterResponse);
   rpc RemoveAdapter(RemoveAdapterRequest) returns (RemoveAdapterResponse);
+
+  rpc AttachInstanceAdapters(AttachInstanceAdaptersRequest) returns (AttachInstanceAdaptersResponse);
+  rpc DetachInstanceAdapters(DetachInstanceAdaptersRequest) returns (DetachInstanceAdaptersResponse);
 }
 
 
@@ -45,6 +48,27 @@ message ConfigureAdapterRequest {
 }
 
 message ConfigureAdapterResponse {}
+
+message AttachInstanceAdaptersRequest {
+  string instance_id = 1;
+  uint32 pid = 2;
+  repeated InstanceAdapter adapters = 3;
+}
+
+message InstanceAdapter {
+  string adapter_key = 1;
+  string interface_name = 2;
+  repeated string addresses = 3;
+  IpamMode ipam_mode = 4;
+}
+
+message AttachInstanceAdaptersResponse {}
+
+message DetachInstanceAdaptersRequest {
+  string instance_id = 1;
+}
+
+message DetachInstanceAdaptersResponse {}
 
 message RemoveAdapterRequest {
   string adapter_key = 1;
