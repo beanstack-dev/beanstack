@@ -575,6 +575,11 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
+	volumeInfos, err := buildVmVolumeInfos(ctx, dbContext, instanceId)
+	if err != nil {
+		return nil, fmt.Errorf("building volume infos: %w", err)
+	}
+
 	instance.SetDesiredState(repositories.InstanceStateRunning)
 	dbContext.Instances().Update(instance)
 	if err = dbContext.SaveChanges(ctx); err != nil {
@@ -599,19 +604,22 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	case repositories.InstanceKindVm:
 		agentClient := agent.NewVmServiceClient(conn)
 		_, err = agentClient.StartVm(ctx, &agent.StartVmRequest{
-			VmId: instanceId.String(),
+			VmId:    instanceId.String(),
+			Volumes: volumeInfos,
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
 		_, err = agentClient.StartMicroVm(ctx, &agent.StartMicroVmRequest{
 			MicroVmId: instanceId.String(),
+			Volumes:   volumeInfos,
 		})
 
 	case repositories.InstanceKindContainer:
 		agentClient := agent.NewContainerServiceClient(conn)
 		_, err = agentClient.StartContainer(ctx, &agent.StartContainerRequest{
 			ContainerId: instanceId.String(),
+			Volumes:     volumeInfos,
 		})
 
 	default:

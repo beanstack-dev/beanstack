@@ -17,6 +17,9 @@ create table volumes
     status       text   not null,
     status_error text   null,
 
+    attached_instance_id text null references instances (id),
+    destination          text null,
+
     unique (name)
 );
 
@@ -27,6 +30,18 @@ create trigger volumes_version_check
     when new.version <> old.version + 1
 begin
     select raise(fail, 'optimistic lock failed: volumes(' || old.id || ') version mismatch');
+end;
+
+create trigger volumes_detach_on_instance_delete
+    before delete
+    on instances
+    for each row
+begin
+    update volumes
+    set attached_instance_id = null,
+        destination          = null,
+        version              = version + 1
+    where attached_instance_id = old.id;
 end;
 
 -- +migrate Down

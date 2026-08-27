@@ -29,6 +29,8 @@ type VolumeChange int
 const (
 	VolumeStatusChange VolumeChange = iota
 	VolumeStatusErrorChange
+	VolumeAttachedInstanceIdChange
+	VolumeDestinationChange
 )
 
 type Volume struct {
@@ -46,6 +48,9 @@ type Volume struct {
 
 	status      VolumeStatus
 	statusError *string
+
+	attachedInstanceId *uuid.UUID
+	destination        *string
 }
 
 func NewVolume(
@@ -79,19 +84,23 @@ func NewVolumeFromDB(
 	content VolumeContent,
 	status VolumeStatus,
 	statusError *string,
+	attachedInstanceId *uuid.UUID,
+	destination *string,
 	base Base,
 ) *Volume {
 	return &Volume{
-		Base:        base,
-		List:        change.NewChanges[VolumeChange](),
-		name:        name,
-		serial:      serial,
-		poolId:      poolId,
-		nodeId:      nodeId,
-		sizeBytes:   sizeBytes,
-		content:     content,
-		status:      status,
-		statusError: statusError,
+		Base:               base,
+		List:               change.NewChanges[VolumeChange](),
+		name:               name,
+		serial:             serial,
+		poolId:             poolId,
+		nodeId:             nodeId,
+		sizeBytes:          sizeBytes,
+		content:            content,
+		status:             status,
+		statusError:        statusError,
+		attachedInstanceId: attachedInstanceId,
+		destination:        destination,
 	}
 }
 
@@ -136,6 +145,32 @@ func (v *Volume) GetStatusError() *string {
 	return v.statusError
 }
 
+func (v *Volume) GetAttachedInstanceId() *uuid.UUID {
+	return v.attachedInstanceId
+}
+
+func (v *Volume) SetAttachedInstanceId(attachedInstanceId *uuid.UUID) {
+	if v.attachedInstanceId == attachedInstanceId {
+		return
+	}
+
+	v.attachedInstanceId = attachedInstanceId
+	v.TrackChange(VolumeAttachedInstanceIdChange)
+}
+
+func (v *Volume) GetDestination() *string {
+	return v.destination
+}
+
+func (v *Volume) SetDestination(destination *string) {
+	if pointer.DerefOrZero(v.destination) == pointer.DerefOrZero(destination) {
+		return
+	}
+
+	v.destination = destination
+	v.TrackChange(VolumeDestinationChange)
+}
+
 func (v *Volume) SetStatusError(statusError *string) {
 	if pointer.DerefOrZero(v.statusError) == pointer.DerefOrZero(statusError) {
 		return
@@ -146,10 +181,11 @@ func (v *Volume) SetStatusError(statusError *string) {
 }
 
 type VolumeFilter struct {
-	ids      *[]uuid.UUID
-	name     *string
-	poolId   *uuid.UUID
-	statuses *[]VolumeStatus
+	ids                *[]uuid.UUID
+	name               *string
+	poolId             *uuid.UUID
+	statuses           *[]VolumeStatus
+	attachedInstanceId *uuid.UUID
 }
 
 func NewVolumeFilter() *VolumeFilter {
@@ -207,6 +243,20 @@ func (f *VolumeFilter) HasPoolId() bool {
 
 func (f *VolumeFilter) GetPoolId() uuid.UUID {
 	return pointer.DerefOrZero(f.poolId)
+}
+
+func (f *VolumeFilter) WithAttachedInstanceId(attachedInstanceId uuid.UUID) *VolumeFilter {
+	result := f.Clone()
+	result.attachedInstanceId = &attachedInstanceId
+	return result
+}
+
+func (f *VolumeFilter) HasAttachedInstanceId() bool {
+	return f.attachedInstanceId != nil
+}
+
+func (f *VolumeFilter) GetAttachedInstanceId() uuid.UUID {
+	return pointer.DerefOrZero(f.attachedInstanceId)
 }
 
 func (f *VolumeFilter) WithStatuses(statuses []VolumeStatus) *VolumeFilter {

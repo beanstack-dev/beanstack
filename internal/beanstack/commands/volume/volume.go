@@ -10,6 +10,8 @@ func Command() *cli.Command {
 		Commands: []*cli.Command{
 			CreateCommand(),
 			DeleteCommand(),
+			AttachCommand(),
+			DetachCommand(),
 		},
 	}
 }

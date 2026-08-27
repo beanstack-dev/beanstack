@@ -28,3 +28,17 @@ func (req *CreateVolumeRequest) Validate() error {
 
 	return v.Err()
 }
+
+func (req *AttachVolumeRequest) Validate() error {
+	var v interceptors.Violations
+
+	if req.GetVolume() == "" {
+		v.Add("volume", "must be set")
+	}
+
+	if req.GetInstance() == "" {
+		v.Add("instance", "must be set")
+	}
+
+	return v.Err()
+}

@@ -10,6 +10,8 @@ import "types/volume.proto";
 service VolumeService {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
   rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
+  rpc AttachVolume(AttachVolumeRequest) returns (AttachVolumeResponse);
+  rpc DetachVolume(DetachVolumeRequest) returns (DetachVolumeResponse);
 }
 
 message CreateVolumeRequest {
@@ -31,4 +33,20 @@ message DeleteVolumeRequest {
 }
 
 message DeleteVolumeResponse {
+}
+
+message AttachVolumeRequest {
+  string volume = 1;
+  string instance = 2;
+  string destination = 3;
+}
+
+message AttachVolumeResponse {
+}
+
+message DetachVolumeRequest {
+  string volume = 1;
+}
+
+message DetachVolumeResponse {
 }
