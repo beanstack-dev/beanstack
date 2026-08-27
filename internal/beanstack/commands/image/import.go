@@ -43,7 +43,7 @@ func ImportCommand() *cli.Command {
 			&cli.StringArg{
 				Name:        "type",
 				Destination: &ImportCommandOptions.Type,
-				UsageText:   "type of image (vm, rootfs, kernel)",
+				UsageText:   "type of image (vm, rootfs, kernel, oci)",
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -106,7 +106,7 @@ func getImageType(imageType string, cmd *cli.Command) (northbound.ImageType, err
 	case "oci":
 		return northbound.ImageType_ContainerImage, nil
 	default:
-		return 0, cliError.NewUsageError(cmd, "image type can only be one of: vm, rootfs, kernel")
+		return 0, cliError.NewUsageError(cmd, "image type can only be one of: vm, rootfs, kernel, oci")
 	}
 }
 
@@ -134,13 +134,11 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 
 	if isUrl(ImportCommandOptions.Source) {
 		return importFromUrl(ctx, client, imageType)
-	} else {
-		return importFromPath(ctx, client, imageType)
 	}
 
+	return importFromPath(ctx, client, imageType)
 }
 
-// progressReporter is satisfied by *progressbar.ProgressBar as-is.
 type progressReporter interface {
 	ChangeMax64(newMax int64)
 	Set64(num int64) error
@@ -280,6 +278,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 	metadata := &northbound.ImageMetadata{
 		Type: imageType,
 		Size: pointer.To(uint64(stat.Size())),
+		Arch: ImportCommandOptions.Arch,
 	}
 
 	if ImportCommandOptions.Name != "" {
@@ -313,7 +312,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 
 	go func() {
 		errCh <- func() error {
-			buf := make([]byte, 4096)
+			buf := make([]byte, 256*1024)
 			for {
 				n, err := f.Read(buf)
 				if err == io.EOF {

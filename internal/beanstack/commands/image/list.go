@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -31,12 +32,19 @@ type ListCommandOutput struct {
 	Images []ListCommandOutputItem `json:"images" yaml:"images"`
 }
 
-func strOrNil(v *string) string {
-	if v == nil {
-		return ""
+func formatImageType(imageType northbound.ImageType) (string, error) {
+	switch imageType {
+	case northbound.ImageType_VmImage:
+		return "vm", nil
+	case northbound.ImageType_MicroVmRootFs:
+		return "rootfs", nil
+	case northbound.ImageType_MicroVmKernel:
+		return "kernel", nil
+	case northbound.ImageType_ContainerImage:
+		return "oci", nil
+	default:
+		return "", fmt.Errorf("unknown image type: %s", imageType)
 	}
-
-	return *v
 }
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
@@ -46,7 +54,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 
 	tw.AppendHeader(table.Row{"TYPE", "NAME", "DESCRIPTION", "SHA256", "SIZE"})
 	for _, image := range l.Images {
-		tw.AppendRow(table.Row{image.Type, strOrNil(image.Name), strOrNil(image.Description), image.Sha256, humanize.IBytes(image.Size)})
+		tw.AppendRow(table.Row{image.Type, pointer.DerefOrZero(image.Name), pointer.DerefOrZero(image.Description), image.Sha256, humanize.IBytes(image.Size)})
 	}
 
 	tw.Render()
@@ -83,7 +91,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 
 	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return err
+		return fmt.Errorf("creating grpc client: %w", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
@@ -98,13 +106,18 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		Images: make([]ListCommandOutputItem, 0),
 	}
 
-	for _, image := range response.Images {
+	for _, image := range response.GetImages() {
+		imageType, err := formatImageType(image.GetType())
+		if err != nil {
+			return err
+		}
+
 		listOutput.Images = append(listOutput.Images, ListCommandOutputItem{
-			Type:        image.Type.String(),
+			Type:        imageType,
 			Name:        image.Name,
 			Description: image.Description,
-			Sha256:      image.Sha256,
-			Size:        image.Size,
+			Sha256:      image.GetSha256(),
+			Size:        image.GetSize(),
 		})
 	}
 
