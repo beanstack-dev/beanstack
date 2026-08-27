@@ -238,3 +238,29 @@ func (n *NetworkServiceServer) removeMasqueradeRule(vlanId int, family nftables.
 
 	return nil
 }
+
+func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr net.HardwareAddr, addresses []netip.Addr) error {
+	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanId))
+	if err != nil {
+		return fmt.Errorf("getting gateway adapter: %w", err)
+	}
+
+	for _, address := range addresses {
+		if !address.Is4() {
+			continue
+		}
+
+		err = netlink.NeighSet(&netlink.Neigh{
+			LinkIndex:    gateway.Attrs().Index,
+			Family:       netlink.FAMILY_V4,
+			State:        netlink.NUD_PERMANENT,
+			IP:           net.IP(address.AsSlice()),
+			HardwareAddr: macAddr,
+		})
+		if err != nil {
+			return fmt.Errorf("setting neighbour %s on gateway adapter: %w", address, err)
+		}
+	}
+
+	return nil
+}

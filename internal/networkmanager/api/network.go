@@ -492,6 +492,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 		if err != nil {
 			return fmt.Errorf("configuring gateway redirect on %s: %w", name, err)
 		}
+
+		err = n.configureGatewayNeighbours(vlanId, macAddr, addresses)
+		if err != nil {
+			return fmt.Errorf("configuring gateway neighbours for %s: %w", name, err)
+		}
 	}
 
 	return nil
