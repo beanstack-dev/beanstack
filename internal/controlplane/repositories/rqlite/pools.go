@@ -47,7 +47,8 @@ func scanPool(values []any) (*pool, error) {
 	status := values[idx.Next()].(string)
 
 	var statusError *string
-	if value := values[idx.Next()]; value != nil {
+	value := values[idx.Next()]
+	if value != nil {
 		statusError = pointer.To(value.(string))
 	}
 

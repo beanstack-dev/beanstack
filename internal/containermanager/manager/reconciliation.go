@@ -108,11 +108,13 @@ func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 	m.setContainerConfig(id, cfg)
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
-	if err := m.ensureExists(ociRuntime, id, cfg); err != nil {
+	err := m.ensureExists(ociRuntime, id, cfg)
+	if err != nil {
 		return fmt.Errorf("creating container: %w", err)
 	}
 
-	if err := m.ensureContainerRunning(ociRuntime, id); err != nil {
+	err = m.ensureContainerRunning(ociRuntime, id)
+	if err != nil {
 		return err
 	}
 
@@ -135,7 +137,8 @@ func (m *manager) StopContainer(id uuid.UUID) error {
 	}
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
-	if err := m.ensureContainerStopped(ociRuntime, id); err != nil {
+	err := m.ensureContainerStopped(ociRuntime, id)
+	if err != nil {
 		return err
 	}
 

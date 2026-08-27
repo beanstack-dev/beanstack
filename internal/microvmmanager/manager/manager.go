@@ -116,7 +116,8 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 		return fmt.Errorf("vm is already created")
 	}
 
-	if err := os.MkdirAll(m.getStorageDirectory(opts.Id), 0o777); err != nil {
+	err = os.MkdirAll(m.getStorageDirectory(opts.Id), 0o777)
+	if err != nil {
 		return fmt.Errorf("creating instance storage directory: %w", err)
 	}
 
@@ -187,7 +188,8 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	if err := os.MkdirAll(m.getRuntimeDirectory(id), 0o777); err != nil {
+	err = os.MkdirAll(m.getRuntimeDirectory(id), 0o777)
+	if err != nil {
 		return fmt.Errorf("creating instance runtime directory: %w", err)
 	}
 
@@ -227,7 +229,8 @@ func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	if err := d.Stop(); err != nil {
+	err = d.Stop()
+	if err != nil {
 		return fmt.Errorf("stopping vm: %w", err)
 	}
 
@@ -247,11 +250,13 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("unknown VM %s", id)
 	}
 
-	if err := m.StopVm(ctx, id); err != nil {
+	err := m.StopVm(ctx, id)
+	if err != nil {
 		return fmt.Errorf("stopping vm: %w", err)
 	}
 
-	if err := m.StartVm(ctx, id, cfg.volumes); err != nil {
+	err = m.StartVm(ctx, id, cfg.volumes)
+	if err != nil {
 		return fmt.Errorf("starting vm: %w", err)
 	}
 
@@ -280,15 +285,18 @@ func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("VM is not stopped")
 	}
 
-	if err := os.RemoveAll(m.getStorageDirectory(id)); err != nil {
+	err = os.RemoveAll(m.getStorageDirectory(id))
+	if err != nil {
 		return fmt.Errorf("removing storage directory: %w", err)
 	}
 
-	if err := os.RemoveAll(m.getRuntimeDirectory(id)); err != nil {
+	err = os.RemoveAll(m.getRuntimeDirectory(id))
+	if err != nil {
 		return fmt.Errorf("removing runtime directory: %w", err)
 	}
 
-	if err := d.Close(); err != nil {
+	err = d.Close()
+	if err != nil {
 		return fmt.Errorf("closing driver: %w", err)
 	}
 

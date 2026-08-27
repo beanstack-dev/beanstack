@@ -16,8 +16,8 @@ import (
 var ErrNoLeader = errors.New("no leader available")
 
 const (
-	subjectForwardCreateInstance = "controlplane.leader.create_instance"
-	subjectForwardModifyInstance = "controlplane.leader.modify_instance"
+	subjectForwardCreateInstance  = "controlplane.leader.create_instance"
+	subjectForwardModifyInstance  = "controlplane.leader.modify_instance"
 	subjectForwardReconcilePool   = "controlplane.leader.reconcile_pool"
 	subjectForwardReconcileVolume = "controlplane.leader.reconcile_volume"
 
@@ -91,7 +91,8 @@ func (p *Peer) DisconnectLeader(ctx context.Context) error {
 
 	var firstErr error
 	for _, sub := range p.subs {
-		if err := sub.Unsubscribe(); err != nil && firstErr == nil {
+		err := sub.Unsubscribe()
+		if err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
@@ -180,7 +181,8 @@ func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject stri
 	}
 
 	var resp Resp
-	if err := json.Unmarshal(reply.Data, &resp); err != nil {
+	err = json.Unmarshal(reply.Data, &resp)
+	if err != nil {
 		return zero, fmt.Errorf("unmarshalling response: %w", err)
 	}
 
@@ -191,13 +193,15 @@ func natsSubscribe[Req, Resp any](nc *nats.Conn, subject string, handler func(co
 	return nc.Subscribe(subject, func(msg *nats.Msg) {
 		respondError := func(err error) {
 			reply := &nats.Msg{Header: nats.Header{"error": []string{err.Error()}}}
-			if respErr := msg.RespondMsg(reply); respErr != nil {
+			respErr := msg.RespondMsg(reply)
+			if respErr != nil {
 				logging.Logger.Errorf("responding error on %s: %s", subject, respErr)
 			}
 		}
 
 		var req Req
-		if err := json.Unmarshal(msg.Data, &req); err != nil {
+		err := json.Unmarshal(msg.Data, &req)
+		if err != nil {
 			respondError(fmt.Errorf("unmarshalling request: %w", err))
 			return
 		}
@@ -214,7 +218,8 @@ func natsSubscribe[Req, Resp any](nc *nats.Conn, subject string, handler func(co
 			return
 		}
 
-		if err := msg.Respond(data); err != nil {
+		err = msg.Respond(data)
+		if err != nil {
 			logging.Logger.Errorf("responding on %s: %s", subject, err)
 		}
 	})

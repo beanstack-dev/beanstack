@@ -865,7 +865,8 @@ func (h *HashAndProgressReporter) Read(p []byte) (int, error) {
 		h.hasher.Write(p[:n])
 		h.currentProgress += int64(n)
 
-		if cbErr := h.progressCb(h.currentProgress); cbErr != nil && err == nil {
+		cbErr := h.progressCb(h.currentProgress)
+		if cbErr != nil && err == nil {
 			err = fmt.Errorf("reporting progress: %w", cbErr)
 		}
 	}

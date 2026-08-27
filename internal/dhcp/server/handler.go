@@ -57,7 +57,8 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 		return s.reply(request, dhcpv4.MessageTypeOffer, address, serverAddress, lease)
 
 	case dhcpv4.MessageTypeRequest:
-		if wanted := requestedAddress(request); wanted != nil && !wanted.Equal(address) {
+		wanted := requestedAddress(request)
+		if wanted != nil && !wanted.Equal(address) {
 			logger.Infof("nak for %s on interface %d: asked for %s, holds %s",
 				request.ClientHWAddr, interfaceIndex, wanted, address)
 			return s.nak(request, serverAddress)
@@ -74,11 +75,13 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 }
 
 func requestedAddress(request *dhcpv4.DHCPv4) net.IP {
-	if requested := request.RequestedIPAddress(); requested != nil && !requested.IsUnspecified() {
+	requested := request.RequestedIPAddress()
+	if requested != nil && !requested.IsUnspecified() {
 		return requested
 	}
 
-	if ciaddr := request.ClientIPAddr; ciaddr != nil && !ciaddr.IsUnspecified() {
+	ciaddr := request.ClientIPAddr
+	if ciaddr != nil && !ciaddr.IsUnspecified() {
 		return ciaddr
 	}
 
@@ -100,7 +103,8 @@ func (s *Server) reply(
 		dhcpv4.WithOption(dhcpv4.OptServerIdentifier(serverAddress)),
 	}
 
-	if router := net.ParseIP(lease.GetRouter()); router != nil {
+	router := net.ParseIP(lease.GetRouter())
+	if router != nil {
 		modifiers = append(modifiers, dhcpv4.WithOption(dhcpv4.OptRouter(router)))
 	}
 

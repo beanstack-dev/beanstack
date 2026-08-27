@@ -42,7 +42,8 @@ type validatable interface {
 func UnaryValidationInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (any, error) {
 		if v, ok := req.(validatable); ok {
-			if err := v.Validate(); err != nil {
+			err := v.Validate()
+			if err != nil {
 				return nil, err
 			}
 		}
@@ -56,7 +57,8 @@ type validatingServerStream struct {
 }
 
 func (s *validatingServerStream) RecvMsg(m any) error {
-	if err := s.ServerStream.RecvMsg(m); err != nil {
+	err := s.ServerStream.RecvMsg(m)
+	if err != nil {
 		return err
 	}
 

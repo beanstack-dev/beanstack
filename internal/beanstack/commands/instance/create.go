@@ -207,7 +207,8 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("merging spec with flags: %w", err)
 	}
 
-	if err := spec.Validate(); err != nil {
+	err = spec.Validate()
+	if err != nil {
 		return err
 	}
 
@@ -276,7 +277,8 @@ func loadSpecFile(path string) (specs.InstanceSpec, error) {
 		source = specFile
 	}
 
-	if err := yaml.NewDecoder(source).Decode(&spec); err != nil {
+	err := yaml.NewDecoder(source).Decode(&spec)
+	if err != nil {
 		return spec, fmt.Errorf("decoding spec file: %w", err)
 	}
 

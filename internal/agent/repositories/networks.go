@@ -63,9 +63,9 @@ type Network struct {
 	kind    NetworkKind
 	details NetworkDetails
 
-	natEnabled      bool
-	subnet          string
-	ipamMode        IpamMode
+	natEnabled bool
+	subnet     string
+	ipamMode   IpamMode
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -82,23 +82,23 @@ func kindOf(details NetworkDetails) NetworkKind {
 
 func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode) *Network {
 	return &Network{
-		Base:            NewBaseWithId(id),
-		kind:            kindOf(details),
-		details:         details,
-		natEnabled:      natEnabled,
-		subnet:          subnet,
-		ipamMode:        ipamMode,
+		Base:       NewBaseWithId(id),
+		kind:       kindOf(details),
+		details:    details,
+		natEnabled: natEnabled,
+		subnet:     subnet,
+		ipamMode:   ipamMode,
 	}
 }
 
 func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, base Base) *Network {
 	return &Network{
-		Base:            base,
-		kind:            kindOf(details),
-		details:         details,
-		natEnabled:      natEnabled,
-		subnet:          subnet,
-		ipamMode:        ipamMode,
+		Base:       base,
+		kind:       kindOf(details),
+		details:    details,
+		natEnabled: natEnabled,
+		subnet:     subnet,
+		ipamMode:   ipamMode,
 	}
 }
 

@@ -63,7 +63,8 @@ func New(opts ...Option) (Driver, error) {
 	})
 
 	for _, opt := range opts {
-		if err := opt.apply(d); err != nil {
+		err := opt.apply(d)
+		if err != nil {
 			return nil, err
 		}
 	}
@@ -106,11 +107,13 @@ func (d *driver) Create(opts CreateOptions) error {
 		return fmt.Errorf("cloud-hypervisor process is running")
 	}
 
-	if err := d.createRootDisk(opts.ImageSourcePath, opts.ImageSourceFormat); err != nil {
+	err = d.createRootDisk(opts.ImageSourcePath, opts.ImageSourceFormat)
+	if err != nil {
 		return fmt.Errorf("creating root disk: %w", err)
 	}
 
-	if err := os.WriteFile(d.storagePath(createdFlagFileName), nil, 0o644); err != nil {
+	err = os.WriteFile(d.storagePath(createdFlagFileName), nil, 0o644)
+	if err != nil {
 		return fmt.Errorf("creating flag file: %w", err)
 	}
 
@@ -120,7 +123,8 @@ func (d *driver) Create(opts CreateOptions) error {
 func (d *driver) createRootDisk(sourcePath string, sourceFormat string) error {
 	rootDiskPath := d.storagePath(rootDiskFileName)
 
-	if err := os.RemoveAll(rootDiskPath); err != nil {
+	err := os.RemoveAll(rootDiskPath)
+	if err != nil {
 		return fmt.Errorf("deleting existing root disk: %w", err)
 	}
 
@@ -130,7 +134,8 @@ func (d *driver) createRootDisk(sourcePath string, sourceFormat string) error {
 	}
 	args = append(args, "-O", "raw", sourcePath, rootDiskPath)
 
-	if err := runCmd("qemu-img", args...); err != nil {
+	err = runCmd("qemu-img", args...)
+	if err != nil {
 		return fmt.Errorf("converting image: %w", err)
 	}
 
@@ -149,11 +154,13 @@ func (d *driver) resizeRootDisk(size uint64) error {
 		return nil
 	}
 
-	if err := runCmd("truncate", "-s", fmt.Sprintf("%d", size), rootDiskPath); err != nil {
+	err = runCmd("truncate", "-s", fmt.Sprintf("%d", size), rootDiskPath)
+	if err != nil {
 		return fmt.Errorf("truncating root disk: %w", err)
 	}
 
-	if err := runCmd("resize2fs", rootDiskPath); err != nil {
+	err = runCmd("resize2fs", rootDiskPath)
+	if err != nil {
 		return fmt.Errorf("resizing root filesystem: %w", err)
 	}
 
@@ -170,16 +177,19 @@ func (d *driver) Start(opts StartOptions) error {
 	}
 
 	if opts.DiskSize != 0 {
-		if err := d.resizeRootDisk(opts.DiskSize); err != nil {
+		err := d.resizeRootDisk(opts.DiskSize)
+		if err != nil {
 			return fmt.Errorf("resizing root disk: %w", err)
 		}
 	}
 
-	if err := os.RemoveAll(d.runtimePath(apiSocketFileName)); err != nil {
+	err := os.RemoveAll(d.runtimePath(apiSocketFileName))
+	if err != nil {
 		return fmt.Errorf("removing old api socket: %w", err)
 	}
 
-	if err := os.RemoveAll(d.runtimePath(ConsoleSocketFileName)); err != nil {
+	err = os.RemoveAll(d.runtimePath(ConsoleSocketFileName))
+	if err != nil {
 		return fmt.Errorf("removing old console socket: %w", err)
 	}
 
@@ -193,7 +203,8 @@ func (d *driver) Start(opts StartOptions) error {
 	cmd := []string{d.cloudHypervisorPath, "--api-socket", "fd=3"}
 
 	_, err = d.executionStrategy.Start(cmd, []*os.File{apiSocketFile})
-	if closeErr := apiSocketFile.Close(); closeErr != nil {
+	closeErr := apiSocketFile.Close()
+	if closeErr != nil {
 		d.logger.Logf("closing parent's copy of the api socket fd: %v", closeErr)
 	}
 	if err != nil {
@@ -265,12 +276,14 @@ func (d *driver) Start(opts StartOptions) error {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("creating vm via api: %w", err)
 	}
-	if err := checkResponseStatus(createResp.StatusCode(), createResp.Body); err != nil {
+	err = checkResponseStatus(createResp.StatusCode(), createResp.Body)
+	if err != nil {
 		_ = d.executionStrategy.Kill()
 		return err
 	}
 
-	if err := os.Chmod(consoleSocketPath, 0o777); err != nil {
+	err = os.Chmod(consoleSocketPath, 0o777)
+	if err != nil {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("changing permissions on console socket: %w", err)
 	}
@@ -298,7 +311,8 @@ func (d *driver) Start(opts StartOptions) error {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("booting vm via api: %w", err)
 	}
-	if err := checkResponseStatus(bootResp.StatusCode(), bootResp.Body); err != nil {
+	err = checkResponseStatus(bootResp.StatusCode(), bootResp.Body)
+	if err != nil {
 		_ = d.executionStrategy.Kill()
 		return err
 	}
@@ -316,7 +330,8 @@ func (d *driver) makeUnixListener(socketPath string) (*os.File, error) {
 
 	listener.SetUnlinkOnClose(false)
 
-	if err := os.Chmod(socketPath, 0o777); err != nil {
+	err = os.Chmod(socketPath, 0o777)
+	if err != nil {
 		return nil, fmt.Errorf("changing permissions on socket path: %w", err)
 	}
 
@@ -361,7 +376,8 @@ func (d *driver) Stop() error {
 
 	// A fresh cloud-hypervisor process is always spawned on the next Start(), so we always
 	// kill the process here rather than keeping it (and its VM config) alive across cycles.
-	if err := d.executionStrategy.Kill(); err != nil {
+	err = d.executionStrategy.Kill()
+	if err != nil {
 		return fmt.Errorf("stopping cloud-hypervisor process: %w", err)
 	}
 
@@ -429,7 +445,8 @@ func (d *driver) getStatus() Status {
 		d.logger.Logf("querying vm info failed: %v", err)
 		return Unknown
 	}
-	if err := checkResponseStatus(resp.StatusCode(), resp.Body); err != nil {
+	err = checkResponseStatus(resp.StatusCode(), resp.Body)
+	if err != nil {
 		d.logger.Logf("querying vm info failed: %v", err)
 		return Unknown
 	}

@@ -219,7 +219,8 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		errMsg := err.Error()
 		microVm.SetPlacementStatus(repositories.MicroVmPlacementStatusFailed, &errMsg)
 		dbContext.MicroVms().Update(microVm)
-		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
+		saveErr := dbContext.SaveChanges(ctx)
+		if saveErr != nil {
 			logger.Errorf("failed to persist placement failure for microvm %s: %v", id, saveErr)
 			return
 		}
@@ -446,7 +447,8 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		errMsg := err.Error()
 		container.SetPlacementStatus(repositories.ContainerPlacementStatusFailed, &errMsg)
 		dbContext.Containers().Update(container)
-		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
+		saveErr := dbContext.SaveChanges(ctx)
+		if saveErr != nil {
 			logger.Errorf("failed to persist placement failure for container %s: %v", id, saveErr)
 			return
 		}
@@ -637,7 +639,8 @@ func (r *reconciler) reserveContainerUidRange(ctx context.Context, containerId u
 		dbContext.ContainerUidRanges().Insert(uidRange)
 	}
 
-	if err := dbContext.SaveChanges(ctx); err != nil {
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
 		return 0, fmt.Errorf("saving changes: %w", err)
 	}
 
@@ -697,7 +700,8 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		errMsg := err.Error()
 		vm.SetPlacementStatus(repositories.VmPlacementStatusFailed, &errMsg)
 		dbContext.Vms().Update(vm)
-		if saveErr := dbContext.SaveChanges(ctx); saveErr != nil {
+		saveErr := dbContext.SaveChanges(ctx)
+		if saveErr != nil {
 			logger.Errorf("failed to persist placement failure for vm %s: %v", id, saveErr)
 			return
 		}
@@ -717,7 +721,6 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 			},
 		})
 	}()
-
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
@@ -850,7 +853,6 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
-
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 

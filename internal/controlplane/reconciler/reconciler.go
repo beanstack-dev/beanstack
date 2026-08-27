@@ -166,7 +166,8 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 			return nil
 		}
 
-		if err := r.pollInstancePlacement(ctx, instance); err != nil {
+		err := r.pollInstancePlacement(ctx, instance)
+		if err != nil {
 			logging.FromContext(ctx).Errorf("polling placement status for instance %s failed: %v", instance.GetId(), err)
 		}
 	}
@@ -689,7 +690,6 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {
 		return fmt.Errorf("getting node: %w", err)
@@ -877,7 +877,6 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 			networkInfos = append(networkInfos, networkInfo)
 		}
 	}
-
 
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {

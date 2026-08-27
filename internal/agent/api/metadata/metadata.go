@@ -34,7 +34,8 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, err
 	}
 
-	if err := verifySerialNumber(req.GetSerialNumber(), instance); err != nil {
+	err = verifySerialNumber(req.GetSerialNumber(), instance)
+	if err != nil {
 		return nil, err
 	}
 
@@ -62,7 +63,8 @@ func (s *MetadataServiceServer) ResolveInstance(ctx context.Context, req *proto.
 		return nil, err
 	}
 
-	if err := verifySerialNumber(req.GetSerialNumber(), instance); err != nil {
+	err = verifySerialNumber(req.GetSerialNumber(), instance)
+	if err != nil {
 		return nil, err
 	}
 

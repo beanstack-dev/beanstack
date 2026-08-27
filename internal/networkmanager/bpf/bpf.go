@@ -113,7 +113,8 @@ func (m *manager) Configure(opts Options) error {
 		return err
 	}
 
-	if metaAddrV4 := opts.MetadataAddressIpv4.To4(); metaAddrV4 != nil {
+	metaAddrV4 := opts.MetadataAddressIpv4.To4()
+	if metaAddrV4 != nil {
 		metadataAddrIpv4Constant := spec.Variables["metadata_addr_ipv4"]
 		err := metadataAddrIpv4Constant.Set(binary.NativeEndian.Uint32(metaAddrV4))
 		if err != nil {
@@ -406,7 +407,8 @@ func (m *manager) SetAllowedSourceAddresses(iface int, addrs []netip.Addr) error
 		stale = append(stale, key)
 	}
 
-	if err := iter.Err(); err != nil {
+	err := iter.Err()
+	if err != nil {
 		return fmt.Errorf("iterating allowed source addresses map: %w", err)
 	}
 

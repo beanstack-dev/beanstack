@@ -26,8 +26,8 @@ type networkAdapter struct {
 	networkId string
 
 	adapterKey string
-	macAddress  string
-	addresses   string
+	macAddress string
+	addresses  string
 }
 
 func (a *networkAdapter) scan(row scan.Row) error {
@@ -81,7 +81,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		microVmId:   microVmId,
 		containerId: containerId,
 		networkId:   a.GetNetworkId().String(),
-		adapterKey: a.GetAdapterKey(),
+		adapterKey:  a.GetAdapterKey(),
 		macAddress:  a.GetMacAddress(),
 		addresses:   string(addressesJson),
 	}

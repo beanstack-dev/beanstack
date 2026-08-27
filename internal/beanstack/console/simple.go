@@ -186,7 +186,8 @@ func (c *simpleConsole) handleControl() (bool, error) {
 		case escapeChars["R"]:
 			fmt.Println("Restarting instance...")
 			c.restarting.Store(true)
-			if err := c.restartFn(); err != nil {
+			err := c.restartFn()
+			if err != nil {
 				c.restarting.Store(false)
 				fmt.Printf("Failed to restart instance: %v\n", err)
 				continue

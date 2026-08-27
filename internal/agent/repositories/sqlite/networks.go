@@ -21,9 +21,9 @@ type network struct {
 	kind    string
 	details string
 
-	natEnabled      bool
-	subnet          string
-	ipamMode        string
+	natEnabled bool
+	subnet     string
+	ipamMode   string
 }
 
 func (n *network) scan(row scan.Row) error {
@@ -51,12 +51,12 @@ func mapNetwork(n *repositories.Network) *network {
 	}
 
 	return &network{
-		sqliteBase:      mapBase(n.Base),
-		kind:            string(n.GetKind()),
-		details:         string(detailsJson),
-		natEnabled:      n.GetNatEnabled(),
-		subnet:          n.GetSubnet(),
-		ipamMode:        string(n.GetIpamMode()),
+		sqliteBase: mapBase(n.Base),
+		kind:       string(n.GetKind()),
+		details:    string(detailsJson),
+		natEnabled: n.GetNatEnabled(),
+		subnet:     n.GetSubnet(),
+		ipamMode:   string(n.GetIpamMode()),
 	}
 }
 

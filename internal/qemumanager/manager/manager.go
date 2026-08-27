@@ -348,15 +348,18 @@ func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("VM is not stopped")
 	}
 
-	if err := os.RemoveAll(m.getStorageDirectory(id)); err != nil {
+	err = os.RemoveAll(m.getStorageDirectory(id))
+	if err != nil {
 		return fmt.Errorf("removing storage directory: %w", err)
 	}
 
-	if err := os.RemoveAll(m.getRuntimeDirectory(id)); err != nil {
+	err = os.RemoveAll(m.getRuntimeDirectory(id))
+	if err != nil {
 		return fmt.Errorf("removing runtime directory: %w", err)
 	}
 
-	if err := d.Close(); err != nil {
+	err = d.Close()
+	if err != nil {
 		return fmt.Errorf("closing driver: %w", err)
 	}
 
