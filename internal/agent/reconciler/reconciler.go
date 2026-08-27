@@ -483,9 +483,15 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
 		}
 
+		ipamMode, err := ipamModeToWire(network.GetIpamMode())
+		if err != nil {
+			return fmt.Errorf("mapping ipam mode of network %s: %w", network.GetId(), err)
+		}
+
 		networkAdapters = append(networkAdapters, &containermanager.NetworkAdapterInfo{
 			AdapterName: netdev.VethInstanceName(adapter.GetAdapterKey()),
 			MacAddress:  adapter.GetMacAddress(),
+			IpamMode:    ipamMode,
 		})
 
 		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)

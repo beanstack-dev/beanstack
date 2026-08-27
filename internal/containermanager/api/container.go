@@ -23,6 +23,7 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		networks = append(networks, manager.NetworkAdapterInfo{
 			AdapterName: adapter.GetAdapterName(),
 			MacAddress:  adapter.GetMacAddress(),
+			IpamMode:    adapter.GetIpamMode(),
 		})
 	}
 

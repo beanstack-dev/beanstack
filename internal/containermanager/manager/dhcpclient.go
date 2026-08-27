@@ -1,6 +1,7 @@
 package manager
 
 import (
+	rpcTypes "beanstack/api/types"
 	"beanstack/internal/shared/netdev"
 	"beanstack/oci/runtime"
 	"context"
@@ -32,8 +33,21 @@ func interfaceNamesFor(cfg ContainerConfig) []string {
 	return names
 }
 
+func dhcpInterfaceNamesFor(cfg ContainerConfig) []string {
+	names := make([]string, 0, len(cfg.Networks))
+	for index, adapter := range cfg.Networks {
+		if adapter.IpamMode != rpcTypes.IpamMode_IpamUnmanaged {
+			continue
+		}
+
+		names = append(names, netdev.InstanceInterfaceName(index))
+	}
+
+	return names
+}
+
 func (m *manager) ensureDhcpClient(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
-	interfaceNames := interfaceNamesFor(cfg)
+	interfaceNames := dhcpInterfaceNamesFor(cfg)
 	if len(interfaceNames) == 0 {
 		return nil
 	}

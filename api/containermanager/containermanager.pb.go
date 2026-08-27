@@ -147,6 +147,7 @@ type NetworkAdapterInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	AdapterName   string                 `protobuf:"bytes,1,opt,name=adapter_name,json=adapterName,proto3" json:"adapter_name,omitempty"`
 	MacAddress    string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	IpamMode      types.IpamMode         `protobuf:"varint,3,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -193,6 +194,13 @@ func (x *NetworkAdapterInfo) GetMacAddress() string {
 		return x.MacAddress
 	}
 	return ""
+}
+
+func (x *NetworkAdapterInfo) GetIpamMode() types.IpamMode {
+	if x != nil {
+		return x.IpamMode
+	}
+	return types.IpamMode(0)
 }
 
 type CreateContainerResponse struct {
@@ -723,7 +731,7 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\xc2\x03\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x10types/ipam.proto\"\xc2\x03\n" +
 	"\x16CreateContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
@@ -736,11 +744,12 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\x10uid_gid_map_base\x18\t \x01(\rR\ruidGidMapBase\x12@\n" +
 	"\bnetworks\x18\n" +
 	" \x03(\v2$.containermanager.NetworkAdapterInfoR\bnetworks\x12#\n" +
-	"\rserial_number\x18\v \x01(\tR\fserialNumber\"X\n" +
+	"\rserial_number\x18\v \x01(\tR\fserialNumber\"\x80\x01\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddress\"\x19\n" +
+	"macAddress\x12&\n" +
+	"\tipam_mode\x18\x03 \x01(\x0e2\t.IpamModeR\bipamMode\"\x19\n" +
 	"\x17CreateContainerResponse\"_\n" +
 	"\x16ModifyContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
@@ -802,32 +811,34 @@ var file_containermanager_containermanager_proto_goTypes = []any{
 	(*types.ContainerSpec)(nil),         // 15: ContainerSpec
 	(*types.ContainerUser)(nil),         // 16: ContainerUser
 	(*types.ContainerProcess)(nil),      // 17: ContainerProcess
+	(types.IpamMode)(0),                 // 18: IpamMode
 }
 var file_containermanager_containermanager_proto_depIdxs = []int32{
 	15, // 0: containermanager.CreateContainerRequest.container_spec:type_name -> ContainerSpec
 	16, // 1: containermanager.CreateContainerRequest.user:type_name -> ContainerUser
 	17, // 2: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
 	1,  // 3: containermanager.CreateContainerRequest.networks:type_name -> containermanager.NetworkAdapterInfo
-	15, // 4: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
-	0,  // 5: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
-	3,  // 6: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
-	5,  // 7: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
-	7,  // 8: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
-	9,  // 9: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
-	11, // 10: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
-	13, // 11: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
-	2,  // 12: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
-	4,  // 13: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
-	6,  // 14: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
-	8,  // 15: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
-	10, // 16: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
-	12, // 17: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
-	14, // 18: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
-	12, // [12:19] is the sub-list for method output_type
-	5,  // [5:12] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	18, // 4: containermanager.NetworkAdapterInfo.ipam_mode:type_name -> IpamMode
+	15, // 5: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
+	0,  // 6: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
+	3,  // 7: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
+	5,  // 8: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
+	7,  // 9: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
+	9,  // 10: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
+	11, // 11: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
+	13, // 12: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
+	2,  // 13: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
+	4,  // 14: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
+	6,  // 15: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
+	8,  // 16: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
+	10, // 17: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
+	12, // 18: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
+	14, // 19: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
+	13, // [13:20] is the sub-list for method output_type
+	6,  // [6:13] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_containermanager_containermanager_proto_init() }

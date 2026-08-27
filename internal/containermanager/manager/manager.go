@@ -24,6 +24,7 @@ type Manager interface {
 type NetworkAdapterInfo struct {
 	AdapterName string
 	MacAddress  string
+	IpamMode    rpcTypes.IpamMode
 }
 
 type ContainerConfig struct {
