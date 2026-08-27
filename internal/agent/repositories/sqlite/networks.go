@@ -171,6 +171,24 @@ func (r *NetworkRepository) Insert(n *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, n))
 }
 
+func (r *NetworkRepository) Delete(n *repositories.Network) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, n))
+}
+
+func (r *NetworkRepository) ExecuteDelete(tx *sql.Tx, n *repositories.Network) error {
+	s := sqlbuilder.DeleteFrom("networks")
+	s.Where(s.Equal("id", n.GetId().String()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	return nil
+}
+
 func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) error {
 	mapped := mapNetwork(n)
 

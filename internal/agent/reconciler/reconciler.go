@@ -10,6 +10,7 @@ import (
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
+	"beanstack/internal/utils/lock"
 	"context"
 	"fmt"
 	"net/netip"
@@ -28,6 +29,7 @@ type Reconciler interface {
 	CreateContainer(id uuid.UUID, startImmediately bool)
 	CreateMicroVm(id uuid.UUID, startImmediately bool)
 	ModifyMicroVm(id uuid.UUID)
+	RemoveUnusedNetworks(networkIds []uuid.UUID)
 }
 
 type reconciler struct {
@@ -39,6 +41,8 @@ type reconciler struct {
 	containerManagerApi string
 	networkManagerApi   string
 	imageManagerApi     string
+
+	networkLocks *lock.Manager
 }
 
 func New(
@@ -60,6 +64,8 @@ func New(
 		containerManagerApi: containerManagerApi,
 		networkManagerApi:   networkManagerApi,
 		imageManagerApi:     imageManagerApi,
+
+		networkLocks: lock.NewManager(),
 	}
 }
 
@@ -114,6 +120,9 @@ func (r *reconciler) configureNetworkAdapter(
 
 	switch details := network.GetDetails().(type) {
 	case *repositories.VlanDetails:
+		r.networkLocks.Lock(network.GetId())
+		defer r.networkLocks.Unlock(network.GetId())
+
 		logger.Infof("Calling network manager to configure network (vlan %d)", details.VlanId)
 		_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
 			VlanId:     details.VlanId,
@@ -979,4 +988,83 @@ func RemoveNetworkAdapter(
 	default:
 		return fmt.Errorf("unknown network kind %q", network.GetKind())
 	}
+}
+
+func (r *reconciler) RemoveUnusedNetworks(networkIds []uuid.UUID) {
+	go func() {
+		ctx := logging.WithLogger(context.TODO(), logging.Logger)
+
+		err := r.removeUnusedNetworks(ctx, networkIds)
+		if err != nil {
+			logging.FromContext(ctx).Errorf("removing unused networks: %v", err)
+		}
+	}()
+}
+
+func (r *reconciler) removeUnusedNetworks(ctx context.Context, networkIds []uuid.UUID) error {
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager client: %w", err)
+	}
+	defer networkManagerConn.Close()
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
+	for _, networkId := range networkIds {
+		err = r.removeNetworkIfUnused(ctx, networkManager, networkId)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func (r *reconciler) removeNetworkIfUnused(
+	ctx context.Context,
+	networkManager networkmanager.NetworkServiceClient,
+	networkId uuid.UUID,
+) error {
+	logger := logging.FromContext(ctx)
+
+	r.networkLocks.Lock(networkId)
+	defer r.networkLocks.Unlock(networkId)
+
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	inUse, err := dbContext.NetworkAdapters().Any(ctx, repositories.NewNetworkAdapterFilter().WithNetworkId(networkId))
+	if err != nil {
+		return fmt.Errorf("checking adapters of network %s: %w", networkId, err)
+	}
+
+	if inUse {
+		return nil
+	}
+
+	network, err := dbContext.Networks().Find(ctx, networkId)
+	if err != nil {
+		return fmt.Errorf("getting network %s: %w", networkId, err)
+	}
+
+	if details, ok := network.GetDetails().(*repositories.VlanDetails); ok {
+		logger.Infof("Calling network manager to remove network (vlan %d)", details.VlanId)
+		_, err = networkManager.RemoveNetwork(ctx, &networkmanager.RemoveNetworkRequest{
+			VlanId: details.VlanId,
+		})
+		if err != nil {
+			return fmt.Errorf("removing network (vlan %d): %w", details.VlanId, err)
+		}
+	}
+
+	dbContext.Networks().Delete(network)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
 }

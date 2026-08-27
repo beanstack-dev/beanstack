@@ -174,6 +174,9 @@ func (c *Context) applyNetworkChange(tx *sql.Tx, ch *change.Entry) error {
 	case change.Added:
 		return c.networks.ExecuteInsert(tx, ch.GetItem().(*repositories.Network))
 
+	case change.Deleted:
+		return c.networks.ExecuteDelete(tx, ch.GetItem().(*repositories.Network))
+
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}

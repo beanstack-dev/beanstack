@@ -177,7 +177,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 
 func (r *NetworkAdapterRepository) Any(ctx context.Context, filter *repositories.NetworkAdapterFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNetworkNotFound) {
+	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
 		return false, nil
 	}
 
@@ -186,7 +186,7 @@ func (r *NetworkAdapterRepository) Any(ctx context.Context, filter *repositories
 
 func (r *NetworkAdapterRepository) FirstOrNil(ctx context.Context, filter *repositories.NetworkAdapterFilter) (*repositories.NetworkAdapter, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNetworkNotFound) {
+	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
 		return nil, nil
 	}
 

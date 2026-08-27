@@ -200,6 +200,8 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		return nil, err
 	}
 
+	networkIds := make([]uuid.UUID, 0, len(adapters))
+
 	for _, adapter := range adapters {
 		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
 		if err != nil {
@@ -211,6 +213,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
 
+		networkIds = append(networkIds, adapter.GetNetworkId())
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 
@@ -219,6 +222,9 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.RemoveUnusedNetworks(networkIds)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{

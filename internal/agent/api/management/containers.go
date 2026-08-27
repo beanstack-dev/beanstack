@@ -239,6 +239,8 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
 
+	networkIds := make([]uuid.UUID, 0, len(adapters))
+
 	for _, adapter := range adapters {
 		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
 		if err != nil {
@@ -250,6 +252,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
 
+		networkIds = append(networkIds, adapter.GetNetworkId())
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 
@@ -258,6 +261,9 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.RemoveUnusedNetworks(networkIds)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{
