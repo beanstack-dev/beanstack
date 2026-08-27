@@ -17,10 +17,17 @@ import (
 
 type volume struct {
 	base
-	name               string
-	serial             string
-	attachedInstanceId *string
-	sizeBytes          uint64
+	name   string
+	serial string
+
+	poolId string
+	nodeId *string
+
+	sizeBytes uint64
+	content   string
+
+	status      string
+	statusError *string
 }
 
 func scanVolume(values []any) (*volume, error) {
@@ -34,13 +41,13 @@ func scanVolume(values []any) (*volume, error) {
 	}
 
 	name := values[idx.Next()].(string)
-
 	serial := values[idx.Next()].(string)
 
-	attachedInstanceValue := values[idx.Next()]
-	var attachedInstanceId *string
-	if attachedInstanceValue != nil {
-		attachedInstanceId = pointer.To(attachedInstanceValue.(string))
+	poolId := values[idx.Next()].(string)
+
+	var nodeId *string
+	if value := values[idx.Next()]; value != nil {
+		nodeId = pointer.To(value.(string))
 	}
 
 	sizeBytes, err := values[idx.Next()].(json.Number).Int64()
@@ -48,45 +55,66 @@ func scanVolume(values []any) (*volume, error) {
 		return nil, fmt.Errorf("parsing size bytes: %w", err)
 	}
 
+	content := values[idx.Next()].(string)
+
+	status := values[idx.Next()].(string)
+
+	var statusError *string
+	if value := values[idx.Next()]; value != nil {
+		statusError = pointer.To(value.(string))
+	}
+
 	return &volume{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
-		name:               name,
-		serial:             serial,
-		attachedInstanceId: attachedInstanceId,
-		sizeBytes:          uint64(sizeBytes),
+		name:        name,
+		serial:      serial,
+		poolId:      poolId,
+		nodeId:      nodeId,
+		sizeBytes:   uint64(sizeBytes),
+		content:     content,
+		status:      status,
+		statusError: statusError,
 	}, nil
 }
 
 func mapVolume(v *repositories.Volume) *volume {
-	var attachedInstanceId *string
-	if v.GetAttachedInstanceId() != nil {
-		attachedInstanceId = pointer.To(v.GetAttachedInstanceId().String())
+	var nodeId *string
+	if v.GetNodeId() != nil {
+		nodeId = pointer.To(v.GetNodeId().String())
 	}
 
 	return &volume{
-		base:               mapBase(v.Base),
-		name:               v.GetName(),
-		serial:             v.GetSerial(),
-		attachedInstanceId: attachedInstanceId,
-		sizeBytes:          v.GetSizeBytes(),
+		base:        mapBase(v.Base),
+		name:        v.GetName(),
+		serial:      v.GetSerial(),
+		poolId:      v.GetPoolId().String(),
+		nodeId:      nodeId,
+		sizeBytes:   v.GetSizeBytes(),
+		content:     string(v.GetContent()),
+		status:      string(v.GetStatus()),
+		statusError: v.GetStatusError(),
 	}
 }
 
 func (v *volume) Map() *repositories.Volume {
-	var attachedInstanceId *uuid.UUID
-	if v.attachedInstanceId != nil {
-		attachedInstanceId = pointer.To(uuid.MustParse(*v.attachedInstanceId))
+	var nodeId *uuid.UUID
+	if v.nodeId != nil {
+		nodeId = pointer.To(uuid.MustParse(*v.nodeId))
 	}
 
 	return repositories.NewVolumeFromDB(
 		v.name,
 		v.serial,
-		attachedInstanceId,
+		uuid.MustParse(v.poolId),
+		nodeId,
 		v.sizeBytes,
-		v.MapBase(),
+		repositories.VolumeContent(v.content),
+		repositories.VolumeStatus(v.status),
+		v.statusError,
+		v.base.MapBase(),
 	)
 }
 
@@ -110,20 +138,44 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 		"version",
 		"name",
 		"serial",
-		"attached_instance_id",
+		"pool_id",
+		"node_id",
 		"size_bytes",
+		"content",
+		"status",
+		"status_error",
 	).From("volumes")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
-	}
+	if filter.HasIds() {
+		ids := filter.GetIds()
+		if len(ids) == 1 {
+			s.Where(s.Equal("id", ids[0]))
+		} else {
+			values := make([]any, 0, len(ids))
+			for _, id := range ids {
+				values = append(values, id)
+			}
 
-	if filter.HasAttachedInstanceId() {
-		s.Where(s.Equal("attached_instance_id", filter.GetAttachedInstanceId().String()))
+			s.Where(s.In("id", values...))
+		}
 	}
 
 	if filter.HasName() {
 		s.Where(s.Equal("name", filter.GetName()))
+	}
+
+	if filter.HasPoolId() {
+		s.Where(s.Equal("pool_id", filter.GetPoolId()))
+	}
+
+	if filter.HasStatuses() {
+		statuses := filter.GetStatuses()
+		values := make([]any, 0, len(statuses))
+		for _, status := range statuses {
+			values = append(values, string(status))
+		}
+
+		s.Where(s.In("status", values...))
 	}
 
 	return s
@@ -181,6 +233,10 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 	return v.Map(), nil
 }
 
+func (r *VolumeRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Volume, error) {
+	return r.First(ctx, repositories.NewVolumeFilter().WithId(id))
+}
+
 func (r *VolumeRepository) List(ctx context.Context, filter *repositories.VolumeFilter) ([]*repositories.Volume, error) {
 	s := r.selectQuery(filter)
 
@@ -198,7 +254,7 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, nil
+		return nil, repositories.ErrVolumeNotFound
 	}
 
 	result := results[0]
@@ -208,6 +264,7 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 		if err != nil {
 			return nil, fmt.Errorf("scanning volume: %w", err)
 		}
+
 		volumes = append(volumes, v.Map())
 	}
 
@@ -227,22 +284,29 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 		"version",
 		"name",
 		"serial",
-		"attached_instance_id",
+		"pool_id",
+		"node_id",
 		"size_bytes",
+		"content",
+		"status",
+		"status_error",
 	)
 	s.Values(
 		mapped.id,
 		1,
 		mapped.name,
 		mapped.serial,
-		mapped.attachedInstanceId,
+		mapped.poolId,
+		mapped.nodeId,
 		mapped.sizeBytes,
+		mapped.content,
+		mapped.status,
+		mapped.statusError,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
 	volume.SetVersion(1)
-	volume.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -262,11 +326,13 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 
 	s := sqlbuilder.Update("volumes")
 	s.Where(s.Equal("id", mapped.id))
-
 	for _, field := range volume.GetChanges() {
 		switch field {
-		case repositories.VolumeAttachedInstanceIdChange:
-			s.SetMore(s.Assign("attached_instance_id", mapped.attachedInstanceId))
+		case repositories.VolumeStatusChange:
+			s.SetMore(s.Assign("status", mapped.status))
+
+		case repositories.VolumeStatusErrorChange:
+			s.SetMore(s.Assign("status_error", mapped.statusError))
 
 		default:
 			return nil, fmt.Errorf("unsupported change: %v", field)
@@ -285,11 +351,7 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 	}, nil
 }
 
-func (r *VolumeRepository) Delete(volume *repositories.Volume) {
-	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, volume))
-}
-
-func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) (*rqlitehttp.SQLStatement, error) {
+func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("volumes")
 	s.Where(s.Equal("id", volume.GetId()))
 
@@ -298,5 +360,9 @@ func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) (*
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
-	}, nil
+	}
+}
+
+func (r *VolumeRepository) Delete(volume *repositories.Volume) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, volume))
 }

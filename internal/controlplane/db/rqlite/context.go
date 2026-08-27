@@ -277,7 +277,7 @@ func (t *Context) getVolumeChange(c *change.Entry) (*rqlitehttp.SQLStatement, er
 		return t.volumes.CreateUpdateStatement(c.GetItem().(*repositories.Volume))
 
 	case change.Deleted:
-		return t.volumes.CreateDeleteStatement(c.GetItem().(*repositories.Volume))
+		return t.volumes.CreateDeleteStatement(c.GetItem().(*repositories.Volume)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

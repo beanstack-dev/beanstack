@@ -18,7 +18,8 @@ var ErrNoLeader = errors.New("no leader available")
 const (
 	subjectForwardCreateInstance = "controlplane.leader.create_instance"
 	subjectForwardModifyInstance = "controlplane.leader.modify_instance"
-	subjectForwardReconcilePool  = "controlplane.leader.reconcile_pool"
+	subjectForwardReconcilePool   = "controlplane.leader.reconcile_pool"
+	subjectForwardReconcileVolume = "controlplane.leader.reconcile_volume"
 
 	defaultRequestTimeout = 2 * time.Minute
 )
@@ -72,7 +73,15 @@ func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
 		return fmt.Errorf("subscribing to %s: %w", subjectForwardReconcilePool, err)
 	}
 
-	p.subs = []*nats.Subscription{createSub, modifySub, reconcilePoolSub}
+	reconcileVolumeSub, err := natsSubscribe(p.nc, subjectForwardReconcileVolume, svc.OnForwardReconcileVolume)
+	if err != nil {
+		_ = createSub.Unsubscribe()
+		_ = modifySub.Unsubscribe()
+		_ = reconcilePoolSub.Unsubscribe()
+		return fmt.Errorf("subscribing to %s: %w", subjectForwardReconcileVolume, err)
+	}
+
+	p.subs = []*nats.Subscription{createSub, modifySub, reconcilePoolSub, reconcileVolumeSub}
 	return nil
 }
 
@@ -124,10 +133,21 @@ func (p *Peer) ForwardReconcilePoolToLeader(ctx context.Context, msg ForwardReco
 	return natsRequest[ForwardReconcilePoolToLeaderMessage, ForwardReconcilePoolToLeaderResponse](ctx, p.nc, subjectForwardReconcilePool, msg)
 }
 
+type ForwardReconcileVolumeToLeaderMessage struct {
+	Id uuid.UUID
+}
+
+type ForwardReconcileVolumeToLeaderResponse struct{}
+
+func (p *Peer) ForwardReconcileVolumeToLeader(ctx context.Context, msg ForwardReconcileVolumeToLeaderMessage) (ForwardReconcileVolumeToLeaderResponse, error) {
+	return natsRequest[ForwardReconcileVolumeToLeaderMessage, ForwardReconcileVolumeToLeaderResponse](ctx, p.nc, subjectForwardReconcileVolume, msg)
+}
+
 type LeaderService interface {
 	OnForwardCreateInstance(ctx context.Context, msg ForwardCreateInstanceToLeaderMessage) (ForwardCreateInstanceToLeaderResponse, error)
 	OnForwardModifyInstance(ctx context.Context, msg ForwardModifyInstanceToLeaderMessage) (ForwardModifyInstanceToLeaderResponse, error)
 	OnForwardReconcilePool(ctx context.Context, msg ForwardReconcilePoolToLeaderMessage) (ForwardReconcilePoolToLeaderResponse, error)
+	OnForwardReconcileVolume(ctx context.Context, msg ForwardReconcileVolumeToLeaderMessage) (ForwardReconcileVolumeToLeaderResponse, error)
 }
 
 func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject string, req Req) (Resp, error) {

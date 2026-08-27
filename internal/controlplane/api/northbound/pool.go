@@ -97,6 +97,15 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *northbound.Dele
 		return nil, fmt.Errorf("pool not found: %w", err)
 	}
 
+	hasVolumes, err := dbContext.Volumes().Any(ctx, repositories.NewVolumeFilter().WithPoolId(pool.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("checking for volumes: %w", err)
+	}
+
+	if hasVolumes {
+		return nil, fmt.Errorf("pool %q still has volumes, delete them first", pool.GetName())
+	}
+
 	pool.SetStatus(repositories.PoolStatusDeleting)
 	dbContext.Pools().Update(pool)
 

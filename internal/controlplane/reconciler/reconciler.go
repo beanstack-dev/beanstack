@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/controlplane/hub"
 	"beanstack/internal/controlplane/pooldriver"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/volumedriver"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/lock"
@@ -35,6 +36,7 @@ type Reconciler interface {
 	CreateInstance(id uuid.UUID)
 	ModifyInstance(id uuid.UUID)
 	ReconcilePool(id uuid.UUID)
+	ReconcileVolume(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
 }
@@ -49,6 +51,7 @@ type reconciler struct {
 
 	instanceLocks *lock.Manager
 	poolLocks     *lock.Manager
+	volumeLocks   *lock.Manager
 }
 
 func New(
@@ -61,6 +64,7 @@ func New(
 		mode:          ModeReplica,
 		instanceLocks: lock.NewManager(),
 		poolLocks:     lock.NewManager(),
+		volumeLocks:   lock.NewManager(),
 	}
 }
 
@@ -185,6 +189,28 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 			err := r.reconcilePool(ctx, poolId)
 			if err != nil {
 				logging.FromContext(ctx).Errorf("picking up unreconciled pool %s failed: %v", poolId, err)
+			}
+		}()
+	}
+
+	unreconciledVolumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithStatuses([]repositories.VolumeStatus{
+		repositories.VolumeStatusPending,
+		repositories.VolumeStatusDeleting,
+	}))
+	if err != nil {
+		return fmt.Errorf("listing unreconciled volumes: %w", err)
+	}
+
+	for _, volume := range unreconciledVolumes {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		volumeId := volume.GetId()
+		go func() {
+			err := r.reconcileVolume(ctx, volumeId)
+			if err != nil {
+				logging.FromContext(ctx).Errorf("picking up unreconciled volume %s failed: %v", volumeId, err)
 			}
 		}()
 	}
@@ -421,6 +447,120 @@ func (r *reconciler) recordPoolError(ctx context.Context, dbContext db.Context, 
 	return driverErr
 }
 
+func (r *reconciler) ReconcileVolume(id uuid.UUID) {
+	r.mu.Lock()
+	mode := r.mode
+	r.mu.Unlock()
+
+	go func() {
+		ctx := context.TODO()
+
+		var err error
+
+		switch mode {
+		case ModeLeader:
+			err = r.reconcileVolume(ctx, id)
+
+		case ModeReplica:
+			err = r.forwardReconcileVolumeToLeader(ctx, id)
+
+		default:
+			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
+		}
+
+		if err != nil {
+			logging.FromContext(ctx).Errorf("reconciling volume %s failed: %v", id, err)
+		}
+	}()
+}
+
+func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
+	err := r.volumeLocks.TryLock(id)
+	if err != nil {
+		logging.FromContext(ctx).Infof("volume %s is already being reconciled, retrying later", id)
+		return nil
+	}
+	defer r.volumeLocks.Unlock(id)
+
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	volume, err := dbContext.Volumes().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting volume: %w", err)
+	}
+
+	pool, err := dbContext.Pools().Find(ctx, volume.GetPoolId())
+	if err != nil {
+		return fmt.Errorf("getting pool: %w", err)
+	}
+
+	driver, err := volumedriver.Get(pool)
+	if err != nil {
+		return err
+	}
+
+	switch volume.GetStatus() {
+	case repositories.VolumeStatusPending:
+		err = driver.Create(ctx, volume, pool)
+		if err != nil {
+			return r.recordVolumeError(ctx, dbContext, volume, err)
+		}
+
+		volume.SetStatus(repositories.VolumeStatusReady)
+		volume.SetStatusError(nil)
+		dbContext.Volumes().Update(volume)
+
+	case repositories.VolumeStatusDeleting:
+		err = driver.Delete(ctx, volume, pool)
+		if err != nil {
+			return r.recordVolumeError(ctx, dbContext, volume, err)
+		}
+
+		dbContext.Volumes().Delete(volume)
+
+	case repositories.VolumeStatusReady:
+		return nil
+
+	default:
+		return fmt.Errorf("unknown volume status: %s", volume.GetStatus())
+	}
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) recordVolumeError(ctx context.Context, dbContext db.Context, volume *repositories.Volume, driverErr error) error {
+	volume.SetStatusError(pointer.To(driverErr.Error()))
+	dbContext.Volumes().Update(volume)
+
+	err := dbContext.SaveChanges(ctx)
+	if err != nil {
+		logging.FromContext(ctx).Errorf("recording volume %s error failed: %v", volume.GetId(), err)
+	}
+
+	return driverErr
+}
+
+func (r *reconciler) forwardReconcileVolumeToLeader(ctx context.Context, id uuid.UUID) error {
+	peer := ioc.GetDependency[*hub.Peer](r.dp)
+
+	_, err := peer.ForwardReconcileVolumeToLeader(ctx, hub.ForwardReconcileVolumeToLeaderMessage{
+		Id: id,
+	})
+	if err != nil {
+		return fmt.Errorf("forwarding reconcile volume to leader: %w", err)
+	}
+
+	return nil
+}
+
 func (r *reconciler) forwardReconcilePoolToLeader(ctx context.Context, id uuid.UUID) error {
 	peer := ioc.GetDependency[*hub.Peer](r.dp)
 
@@ -549,20 +689,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithAttachedInstanceId(id))
-	if err != nil {
-		return fmt.Errorf("getting network adapters: %w", err)
-	}
-
-	volumeInfos := make([]*types.VmVolumeInfo, 0, len(volumes))
-	for _, volume := range volumes {
-		volumeInfos = append(volumeInfos, &types.VmVolumeInfo{
-			Id:     volume.GetId().String(),
-			Serial: volume.GetSerial(),
-			Pool:   "dev",
-			Name:   volume.GetId().String(),
-		})
-	}
+	volumeInfos := make([]*types.VmVolumeInfo, 0)
 
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {
@@ -754,20 +881,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithAttachedInstanceId(id))
-	if err != nil {
-		return fmt.Errorf("getting network adapters: %w", err)
-	}
-
-	volumeInfos := make([]*types.VmVolumeInfo, 0, len(volumes))
-	for _, volume := range volumes {
-		volumeInfos = append(volumeInfos, &types.VmVolumeInfo{
-			Id:     volume.GetId().String(),
-			Serial: volume.GetSerial(),
-			Pool:   "dev",
-			Name:   volume.GetId().String(),
-		})
-	}
+	volumeInfos := make([]*types.VmVolumeInfo, 0)
 
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {
