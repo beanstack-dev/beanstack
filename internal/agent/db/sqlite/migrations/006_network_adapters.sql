@@ -15,10 +15,10 @@ create table network_adapters (
 
     addresses text not null,
 
-    foreign key (vm_id) references vms (id),
-    foreign key (microvm_id) references microvms (id),
-    foreign key (container_id) references containers (id),
-    foreign key (network_id) references networks (id),
+    foreign key (vm_id) references vms (id) deferrable initially deferred,
+    foreign key (microvm_id) references microvms (id) deferrable initially deferred,
+    foreign key (container_id) references containers (id) deferrable initially deferred,
+    foreign key (network_id) references networks (id) deferrable initially deferred,
     unique (adapter_key),
     unique (vm_id, network_id)
 );

@@ -161,6 +161,24 @@ func (r *VolumeRepository) Insert(volume *repositories.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, volume))
 }
 
+func (r *VolumeRepository) Delete(volume *repositories.Volume) {
+	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, volume))
+}
+
+func (r *VolumeRepository) ExecuteDelete(tx *sql.Tx, volume *repositories.Volume) error {
+	s := sqlbuilder.DeleteFrom("volumes")
+	s.Where(s.Equal("id", volume.GetId().String()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	_, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	return nil
+}
+
 func (r *VolumeRepository) ExecuteInsert(tx *sql.Tx, volume *repositories.Volume) error {
 	mapped := mapVolume(volume)
 

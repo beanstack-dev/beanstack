@@ -106,4 +106,5 @@ type VolumeRepository interface {
 	Find(ctx context.Context, id uuid.UUID) (*Volume, error)
 	List(ctx context.Context, filter *VolumeFilter) ([]*Volume, error)
 	Insert(volume *Volume)
+	Delete(volume *Volume)
 }

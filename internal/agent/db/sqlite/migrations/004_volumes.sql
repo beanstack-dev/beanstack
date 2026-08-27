@@ -12,7 +12,7 @@ create table volumes
     rbd_pool    text not null,
     rbd_name    text not null,
 
-    foreign key (vm_id) references vms (id),
+    foreign key (vm_id) references vms (id) deferrable initially deferred,
     unique (serial, vm_id)
 );
 

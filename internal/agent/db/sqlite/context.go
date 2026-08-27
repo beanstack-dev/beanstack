@@ -200,6 +200,9 @@ func (c *Context) applyVolumeChange(tx *sql.Tx, ch *change.Entry) error {
 	case change.Added:
 		return c.volumes.ExecuteInsert(tx, ch.GetItem().(*repositories.Volume))
 
+	case change.Deleted:
+		return c.volumes.ExecuteDelete(tx, ch.GetItem().(*repositories.Volume))
+
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}

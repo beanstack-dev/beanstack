@@ -10,7 +10,7 @@ create table container_uid_ranges
     container_id text,
 
     unique (block),
-    foreign key (container_id) references containers (id)
+    foreign key (container_id) references containers (id) deferrable initially deferred
 );
 
 -- +migrate StatementBegin

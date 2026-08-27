@@ -227,6 +227,15 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 
+	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting volumes: %w", err)
+	}
+
+	for _, volume := range volumes {
+		dbContext.Volumes().Delete(volume)
+	}
+
 	dbContext.Vms().Delete(vm)
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
