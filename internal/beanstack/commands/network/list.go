@@ -75,23 +75,23 @@ func formatIpamMode(mode types.IpamMode) (string, error) {
 	}
 }
 
-func formatTransport(resp *northbound.ListNetworksResponse) string {
+func formatTransport(resp *northbound.ListNetworksResponse) (string, error) {
 	switch transport := resp.GetTransport().(type) {
 	case *northbound.ListNetworksResponse_Vlan:
-		return fmt.Sprintf("vlan(%d)", transport.Vlan.GetVlanId())
+		return fmt.Sprintf("vlan(%d)", transport.Vlan.GetVlanId()), nil
 
 	case *northbound.ListNetworksResponse_Vxlan:
 		switch transport.Vxlan.GetFdb().(type) {
 		case *northbound.VxlanTransport_Vtep:
-			return "vxlan(vtep)"
+			return "vxlan(vtep)", nil
 		case *northbound.VxlanTransport_Evpn:
-			return "vxlan(evpn)"
+			return "vxlan(evpn)", nil
 		default:
-			return "vxlan(unknown)"
+			return "", fmt.Errorf("unknown vxlan fdb: %T", transport.Vxlan.GetFdb())
 		}
 
 	default:
-		return "unknown"
+		return "", fmt.Errorf("unknown transport: %T", resp.GetTransport())
 	}
 }
 
@@ -110,7 +110,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 
 	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return err
+		return fmt.Errorf("creating grpc client: %w", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
@@ -138,10 +138,15 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return err
 		}
 
+		transport, err := formatTransport(resp)
+		if err != nil {
+			return err
+		}
+
 		listOutput.Networks = append(listOutput.Networks, ListCommandOutputItem{
-			Id:         resp.Id,
-			Name:       resp.Name,
-			Transport:  formatTransport(resp),
+			Id:         resp.GetId(),
+			Name:       resp.GetName(),
+			Transport:  transport,
 			NatEnabled: resp.GetNatEnabled(),
 			Subnet:     resp.GetSubnet(),
 			IpamMode:   ipamMode,
