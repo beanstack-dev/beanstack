@@ -80,7 +80,10 @@ down-dev: stop-dev
     sudo rm -rf /run/beanstack 2> /dev/null || true
 
 integration-test:
-    bats test/integration/*.bats
+    bats --filter-tags '!ceph' test/integration/*.bats
+
+integration-test-ceph:
+    bats --filter-tags 'ceph' test/integration/*.bats
 
 grpc-generate:
     rm -rf ./api/*
