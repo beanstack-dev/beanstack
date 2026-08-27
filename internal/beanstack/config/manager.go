@@ -52,22 +52,22 @@ func (m *Manager) GetProfile(name string) (Profile, bool) {
 	return profile, ok
 }
 
-func (m *Manager) GetCurrentProfile() (string, Profile) {
+func (m *Manager) GetCurrentProfile() (string, Profile, error) {
 	currentProfile := m.config.Profiles.Current
 	if commands.GlobalFlags.Profile != "" {
 		currentProfile = commands.GlobalFlags.Profile
 	}
 
 	if currentProfile == "" {
-		logging.Logger.Fatalf("no profile configured, run 'beanstack profile add' or 'beanstack profile discover' to create one")
+		return "", Profile{}, fmt.Errorf("no profile configured, run 'beanstack profile add' or 'beanstack profile discover' to create one")
 	}
 
 	profile, ok := m.GetProfile(currentProfile)
 	if !ok {
-		logging.Logger.Fatalf("profile %q not found, run 'beanstack profile list' to see configured profiles", currentProfile)
+		return "", Profile{}, fmt.Errorf("profile %q not found, run 'beanstack profile list' to see configured profiles", currentProfile)
 	}
 
-	return currentProfile, profile
+	return currentProfile, profile, nil
 }
 
 func (m *Manager) AddProfile(name string, profile Profile, force bool) error {

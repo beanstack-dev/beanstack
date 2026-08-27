@@ -121,7 +121,10 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	configManager := config.NewManager()
-	_, profile := configManager.GetCurrentProfile()
+	_, profile, err := configManager.GetCurrentProfile()
+	if err != nil {
+		return err
+	}
 
 	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
