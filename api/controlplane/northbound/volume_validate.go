@@ -1,0 +1,29 @@
+package northbound
+
+import (
+	"beanstack/internal/shared/interceptors"
+)
+
+func (req *CreateVolumeRequest) Validate() error {
+	var v interceptors.Violations
+
+	if req.GetPool() == "" {
+		v.Add("pool", "must be set")
+	}
+
+	if req.GetSizeBytes() == 0 {
+		v.Add("size_bytes", "must be greater than 0")
+	}
+
+	switch req.GetContent() {
+	case VolumeContent_VolumeContentBlock, VolumeContent_VolumeContentFilesystem:
+	default:
+		v.Add("content", "must be a known volume content")
+	}
+
+	if len(req.GetSerial()) > 20 {
+		v.Add("serial", "must be at most 20 bytes, the virtio-blk serial limit")
+	}
+
+	return v.Err()
+}

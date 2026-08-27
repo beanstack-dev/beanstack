@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/beanstack/commands/network"
 	"beanstack/internal/beanstack/commands/pool"
 	"beanstack/internal/beanstack/commands/profile"
+	"beanstack/internal/beanstack/commands/volume"
 	"beanstack/internal/utils/output"
 
 	"github.com/urfave/cli/v3"
@@ -79,6 +80,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 			cluster.Command(),
 			network.Command(),
 			pool.Command(),
+			volume.Command(),
 			instance.Command(),
 			image.Command(),
 		},

@@ -7,32 +7,31 @@ package northbound;
 
 service VolumeService {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
-  rpc AttachVolume(AttachVolumeRequest) returns (AttachVolumeResponse);
-  rpc DetachVolume(DetachVolumeRequest) returns (DetachVolumeResponse);
+  rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
+}
+
+enum VolumeContent {
+  VolumeContentBlock = 0;
+  VolumeContentFilesystem = 1;
 }
 
 message CreateVolumeRequest {
   string id = 1;
-  string serial = 2;
-  uint64 disk_bytes = 3;
-  string name = 4;
+  string name = 2;
+  string pool = 3;
+  uint64 size_bytes = 4;
+  VolumeContent content = 5;
+  string node = 6;
+  string serial = 7;
 }
 
 message CreateVolumeResponse {
   string id = 1;
 }
 
-message AttachVolumeRequest {
-  string volume_identifier = 1;
-  string instance_identifier = 2;
+message DeleteVolumeRequest {
+  string identifier = 1;
 }
 
-message AttachVolumeResponse {
-}
-
-message DetachVolumeRequest {
-  string volume_identifier = 1;
-}
-
-message DetachVolumeResponse {
+message DeleteVolumeResponse {
 }
