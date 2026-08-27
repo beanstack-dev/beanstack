@@ -15,7 +15,3 @@ message NullableBool {
   bool value = 1;
 }
 
-message ContainerUser {
-  uint32 uid = 1;
-  uint32 gid = 2;
-}

@@ -50,7 +50,6 @@ message MicroVmDetails {
 
 message ContainerDetails {
   optional ContainerProcess process = 1;
-  optional ContainerUser user = 2;
   string hostname = 3;
 }
 

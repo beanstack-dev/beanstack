@@ -29,7 +29,6 @@ message CreateContainerRequest {
   repeated VmVolumeInfo volumes = 6;
   string hostname = 7;
   ContainerProcess process = 8;
-  ContainerUser user = 9;
   string image_metadata = 10;
   bool start_immediately = 11;
   string serial_number = 12;

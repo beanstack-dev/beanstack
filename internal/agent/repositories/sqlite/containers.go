@@ -32,7 +32,6 @@ type container struct {
 	networkOrder string
 
 	hostname string
-	user     *string
 	process  *string
 
 	state string
@@ -55,7 +54,6 @@ func (c *container) scan(row scan.Row) error {
 		&c.imageMetadata,
 		&c.networkOrder,
 		&c.hostname,
-		&c.user,
 		&c.process,
 		&c.state,
 		&c.placementStatus,
@@ -78,12 +76,6 @@ func mapContainer(c *repositories.Container) *container {
 
 	networkOrder := strings.Join(networkOrderIds, ",")
 
-	var userJson *string
-	if c.GetUser() != nil {
-		userJsonBytes, _ := json.Marshal(c.GetUser())
-		userJson = pointer.To(string(userJsonBytes))
-	}
-
 	var processJson *string
 	if c.GetProcess() != nil {
 		processJsonBytes, _ := json.Marshal(c.GetProcess())
@@ -100,7 +92,6 @@ func mapContainer(c *repositories.Container) *container {
 		imageMetadata:    c.GetImageMetadata(),
 		networkOrder:     networkOrder,
 		hostname:         c.GetHostName(),
-		user:             userJson,
 		process:          processJson,
 		state:            string(c.GetState()),
 		placementStatus:  string(c.GetPlacementStatus()),
@@ -126,11 +117,6 @@ func (c *container) Map() *repositories.Container {
 		_ = json.Unmarshal([]byte(*c.process), &process)
 	}
 
-	var user *repositories.ContainerUser
-	if c.user != nil {
-		_ = json.Unmarshal([]byte(*c.user), &user)
-	}
-
 	return repositories.NewContainerFromDB(
 		c.cpuQuotaUs,
 		c.cpuPeriodUs,
@@ -140,7 +126,6 @@ func (c *container) Map() *repositories.Container {
 		c.imageMetadata,
 		networkOrder,
 		c.hostname,
-		user,
 		process,
 		types.ContainerState(c.state),
 		repositories.ContainerPlacementStatus(c.placementStatus),
@@ -176,7 +161,6 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"image_metadata",
 		"network_order",
 		"hostname",
-		"user_json",
 		"process_json",
 		"state",
 		"placement_status",
@@ -277,7 +261,6 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		"image_metadata",
 		"network_order",
 		"hostname",
-		"user_json",
 		"process_json",
 		"state",
 		"placement_status",
@@ -295,7 +278,6 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 		mapped.imageMetadata,
 		mapped.networkOrder,
 		mapped.hostname,
-		mapped.user,
 		mapped.process,
 		mapped.state,
 		mapped.placementStatus,

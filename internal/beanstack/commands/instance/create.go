@@ -435,18 +435,9 @@ func buildContainerDetails(spec *specs.ContainerSpec) *northbound.CreateInstance
 		}
 	}
 
-	var user *types.ContainerUser
-	if spec.User != nil {
-		user = &types.ContainerUser{
-			Uid: spec.User.Uid,
-			Gid: spec.User.Gid,
-		}
-	}
-
 	return &northbound.CreateInstanceRequest_ContainerDetails{
 		ContainerDetails: &northbound.ContainerDetails{
 			Process:  process,
-			User:     user,
 			Hostname: spec.Hostname,
 		},
 	}

@@ -27,7 +27,6 @@ type ContainerConfig struct {
 	ReadonlyRootFs bool
 	ContainerSpec  *rpcTypes.ContainerSpec
 	Hostname       string
-	User           *rpcTypes.ContainerUser
 	Process        *rpcTypes.ContainerProcess
 	UidGidMapBase  uint32
 	SerialNumber   string

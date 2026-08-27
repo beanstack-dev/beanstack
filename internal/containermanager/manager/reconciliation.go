@@ -421,11 +421,6 @@ func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
 		spec.Hostname = cfg.Hostname
 	}
 
-	if cfg.User != nil {
-		spec.Process.User.UID = cfg.User.Uid
-		spec.Process.User.GID = cfg.User.Gid
-	}
-
 	if cfg.Process != nil {
 		if len(cfg.Process.Args) > 0 {
 			spec.Process.Args = cfg.Process.Args

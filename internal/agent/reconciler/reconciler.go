@@ -474,14 +474,6 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
-	var user *types.ContainerUser
-	if container.GetUser() != nil {
-		user = &types.ContainerUser{
-			Uid: container.GetUser().Uid,
-			Gid: container.GetUser().Gid,
-		}
-	}
-
 	var process *types.ContainerProcess
 	if container.GetProcess() != nil {
 		var terminal *types.NullableBool
@@ -557,7 +549,6 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			MemoryLimitBytes: container.GetMemoryLimitBytes(),
 		},
 		Hostname:      container.GetHostName(),
-		User:          user,
 		Process:       process,
 		UidGidMapBase: uidGidMapBase,
 		SerialNumber:  container.GetSerialNumber(),

@@ -25,18 +25,6 @@ const (
 	ContainerPlacementStatusFailed  ContainerPlacementStatus = "failed"
 )
 
-type ContainerUser struct {
-	Uid uint32 `json:"uid"`
-	Gid uint32 `json:"gid"`
-}
-
-func NewContainerUser(uid uint32, gid uint32) *ContainerUser {
-	return &ContainerUser{
-		Uid: uid,
-		Gid: gid,
-	}
-}
-
 type ContainerProcess struct {
 	Args            []string
 	Cwd             string
@@ -71,7 +59,6 @@ type Container struct {
 	networkOrder []uuid.UUID
 
 	hostName string
-	user     *ContainerUser
 	process  *ContainerProcess
 
 	state types.ContainerState
@@ -92,7 +79,6 @@ func NewContainer(
 	imageMetadata string,
 	networkOrder []uuid.UUID,
 	hostName string,
-	user *ContainerUser,
 	process *ContainerProcess,
 	state types.ContainerState,
 	serialNumber string,
@@ -108,7 +94,6 @@ func NewContainer(
 		imageMetadata:    imageMetadata,
 		networkOrder:     networkOrder,
 		hostName:         hostName,
-		user:             user,
 		process:          process,
 		state:            state,
 		placementStatus:  ContainerPlacementStatusPending,
@@ -125,7 +110,6 @@ func NewContainerFromDB(
 	imageMetadata string,
 	networkOrder []uuid.UUID,
 	hostName string,
-	user *ContainerUser,
 	process *ContainerProcess,
 	state types.ContainerState,
 	placementStatus ContainerPlacementStatus,
@@ -144,7 +128,6 @@ func NewContainerFromDB(
 		imageMetadata:    imageMetadata,
 		networkOrder:     networkOrder,
 		hostName:         hostName,
-		user:             user,
 		process:          process,
 		state:            state,
 		placementStatus:  placementStatus,
@@ -187,10 +170,6 @@ func (c *Container) GetHostName() string {
 
 func (c *Container) GetSerialNumber() string {
 	return c.serialNumber
-}
-
-func (c *Container) GetUser() *ContainerUser {
-	return c.user
 }
 
 func (c *Container) GetProcess() *ContainerProcess {

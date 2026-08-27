@@ -46,14 +46,6 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 	containerId := uuid.MustParse(req.GetContainerId())
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
 
-	var user *repositories.ContainerUser
-	if req.GetUser() != nil {
-		user = repositories.NewContainerUser(
-			req.GetUser().GetUid(),
-			req.GetUser().GetGid(),
-		)
-	}
-
 	var process *repositories.ContainerProcess
 	if req.GetProcess() != nil {
 		var terminal *bool
@@ -100,7 +92,6 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		req.GetImageMetadata(),
 		networkAdapterIds,
 		req.GetHostname(),
-		user,
 		process,
 		types.ContainerStateStopped,
 		req.GetSerialNumber(),

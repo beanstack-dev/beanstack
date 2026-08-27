@@ -26,7 +26,6 @@ type CreateContainerRequest struct {
 	ReadonlyRootfs bool                    `protobuf:"varint,3,opt,name=readonly_rootfs,json=readonlyRootfs,proto3" json:"readonly_rootfs,omitempty"`
 	ContainerSpec  *types.ContainerSpec    `protobuf:"bytes,4,opt,name=container_spec,json=containerSpec,proto3" json:"container_spec,omitempty"`
 	Hostname       string                  `protobuf:"bytes,5,opt,name=hostname,proto3" json:"hostname,omitempty"`
-	User           *types.ContainerUser    `protobuf:"bytes,6,opt,name=user,proto3" json:"user,omitempty"`
 	Process        *types.ContainerProcess `protobuf:"bytes,7,opt,name=process,proto3" json:"process,omitempty"`
 	ImageMetadata  string                  `protobuf:"bytes,8,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
 	UidGidMapBase  uint32                  `protobuf:"varint,9,opt,name=uid_gid_map_base,json=uidGidMapBase,proto3" json:"uid_gid_map_base,omitempty"`
@@ -98,13 +97,6 @@ func (x *CreateContainerRequest) GetHostname() string {
 		return x.Hostname
 	}
 	return ""
-}
-
-func (x *CreateContainerRequest) GetUser() *types.ContainerUser {
-	if x != nil {
-		return x.User
-	}
-	return nil
 }
 
 func (x *CreateContainerRequest) GetProcess() *types.ContainerProcess {
@@ -671,14 +663,13 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\x80\x03\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\xdc\x02\n" +
 	"\x16CreateContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
 	"\x0freadonly_rootfs\x18\x03 \x01(\bR\x0ereadonlyRootfs\x125\n" +
 	"\x0econtainer_spec\x18\x04 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12\x1a\n" +
-	"\bhostname\x18\x05 \x01(\tR\bhostname\x12\"\n" +
-	"\x04user\x18\x06 \x01(\v2\x0e.ContainerUserR\x04user\x12+\n" +
+	"\bhostname\x18\x05 \x01(\tR\bhostname\x12+\n" +
 	"\aprocess\x18\a \x01(\v2\x11.ContainerProcessR\aprocess\x12%\n" +
 	"\x0eimage_metadata\x18\b \x01(\tR\rimageMetadata\x12'\n" +
 	"\x10uid_gid_map_base\x18\t \x01(\rR\ruidGidMapBase\x12#\n" +
@@ -742,33 +733,31 @@ var file_containermanager_containermanager_proto_goTypes = []any{
 	(*StartTerminalServerRequest)(nil),  // 12: containermanager.StartTerminalServerRequest
 	(*StartTerminalServerResponse)(nil), // 13: containermanager.StartTerminalServerResponse
 	(*types.ContainerSpec)(nil),         // 14: ContainerSpec
-	(*types.ContainerUser)(nil),         // 15: ContainerUser
-	(*types.ContainerProcess)(nil),      // 16: ContainerProcess
+	(*types.ContainerProcess)(nil),      // 15: ContainerProcess
 }
 var file_containermanager_containermanager_proto_depIdxs = []int32{
 	14, // 0: containermanager.CreateContainerRequest.container_spec:type_name -> ContainerSpec
-	15, // 1: containermanager.CreateContainerRequest.user:type_name -> ContainerUser
-	16, // 2: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
-	14, // 3: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
-	0,  // 4: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
-	2,  // 5: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
-	4,  // 6: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
-	6,  // 7: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
-	8,  // 8: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
-	10, // 9: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
-	12, // 10: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
-	1,  // 11: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
-	3,  // 12: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
-	5,  // 13: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
-	7,  // 14: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
-	9,  // 15: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
-	11, // 16: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
-	13, // 17: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
-	11, // [11:18] is the sub-list for method output_type
-	4,  // [4:11] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	15, // 1: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
+	14, // 2: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
+	0,  // 3: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
+	2,  // 4: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
+	4,  // 5: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
+	6,  // 6: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
+	8,  // 7: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
+	10, // 8: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
+	12, // 9: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
+	1,  // 10: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
+	3,  // 11: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
+	5,  // 12: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
+	7,  // 13: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
+	9,  // 14: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
+	11, // 15: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
+	13, // 16: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
+	10, // [10:17] is the sub-list for method output_type
+	3,  // [3:10] is the sub-list for method input_type
+	3,  // [3:3] is the sub-list for extension type_name
+	3,  // [3:3] is the sub-list for extension extendee
+	0,  // [0:3] is the sub-list for field type_name
 }
 
 func init() { file_containermanager_containermanager_proto_init() }

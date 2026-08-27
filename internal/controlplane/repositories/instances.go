@@ -74,12 +74,6 @@ func (d *MicoVmDetails) IsDirty() bool {
 type ContainerDetails struct {
 	Hostname string                   `json:"hostname"`
 	Process  *ContainerDetailsProcess `json:"process"`
-	User     *ContainerDetailsUser    `json:"user"`
-}
-
-type ContainerDetailsUser struct {
-	Uid uint32 `json:"uid"`
-	Gid uint32 `json:"gid"`
 }
 
 type ContainerDetailsProcess struct {
@@ -93,12 +87,10 @@ type ContainerDetailsProcess struct {
 func NewContainerDetails(
 	hostname string,
 	process *ContainerDetailsProcess,
-	user *ContainerDetailsUser,
 ) *ContainerDetails {
 	return &ContainerDetails{
 		Hostname: hostname,
 		Process:  process,
-		User:     user,
 	}
 }
 

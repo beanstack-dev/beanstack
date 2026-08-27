@@ -18,7 +18,6 @@ create table containers
 
     hostname text not null,
 
-    user_json text,
     process_json text,
 
     state text not null,

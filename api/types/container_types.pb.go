@@ -138,58 +138,6 @@ func (x *NullableBool) GetValue() bool {
 	return false
 }
 
-type ContainerUser struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Uid           uint32                 `protobuf:"varint,1,opt,name=uid,proto3" json:"uid,omitempty"`
-	Gid           uint32                 `protobuf:"varint,2,opt,name=gid,proto3" json:"gid,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *ContainerUser) Reset() {
-	*x = ContainerUser{}
-	mi := &file_types_container_types_proto_msgTypes[2]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *ContainerUser) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*ContainerUser) ProtoMessage() {}
-
-func (x *ContainerUser) ProtoReflect() protoreflect.Message {
-	mi := &file_types_container_types_proto_msgTypes[2]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use ContainerUser.ProtoReflect.Descriptor instead.
-func (*ContainerUser) Descriptor() ([]byte, []int) {
-	return file_types_container_types_proto_rawDescGZIP(), []int{2}
-}
-
-func (x *ContainerUser) GetUid() uint32 {
-	if x != nil {
-		return x.Uid
-	}
-	return 0
-}
-
-func (x *ContainerUser) GetGid() uint32 {
-	if x != nil {
-		return x.Gid
-	}
-	return 0
-}
-
 var File_types_container_types_proto protoreflect.FileDescriptor
 
 const file_types_container_types_proto_rawDesc = "" +
@@ -207,10 +155,7 @@ const file_types_container_types_proto_rawDesc = "" +
 	"\t_terminalB\x14\n" +
 	"\x12_no_new_privileges\"$\n" +
 	"\fNullableBool\x12\x14\n" +
-	"\x05value\x18\x01 \x01(\bR\x05value\"3\n" +
-	"\rContainerUser\x12\x10\n" +
-	"\x03uid\x18\x01 \x01(\rR\x03uid\x12\x10\n" +
-	"\x03gid\x18\x02 \x01(\rR\x03gidB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x05value\x18\x01 \x01(\bR\x05valueB+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_container_types_proto_rawDescOnce sync.Once
@@ -224,15 +169,14 @@ func file_types_container_types_proto_rawDescGZIP() []byte {
 	return file_types_container_types_proto_rawDescData
 }
 
-var file_types_container_types_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_types_container_types_proto_msgTypes = make([]protoimpl.MessageInfo, 3)
 var file_types_container_types_proto_goTypes = []any{
 	(*ContainerProcess)(nil), // 0: ContainerProcess
 	(*NullableBool)(nil),     // 1: NullableBool
-	(*ContainerUser)(nil),    // 2: ContainerUser
-	nil,                      // 3: ContainerProcess.EnvEntry
+	nil,                      // 2: ContainerProcess.EnvEntry
 }
 var file_types_container_types_proto_depIdxs = []int32{
-	3, // 0: ContainerProcess.env:type_name -> ContainerProcess.EnvEntry
+	2, // 0: ContainerProcess.env:type_name -> ContainerProcess.EnvEntry
 	1, // 1: ContainerProcess.terminal:type_name -> NullableBool
 	1, // 2: ContainerProcess.no_new_privileges:type_name -> NullableBool
 	3, // [3:3] is the sub-list for method output_type
@@ -254,7 +198,7 @@ func file_types_container_types_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_container_types_proto_rawDesc), len(file_types_container_types_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   3,
 			NumExtensions: 0,
 			NumServices:   0,
 		},

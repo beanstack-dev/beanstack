@@ -519,14 +519,6 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("image not found: %w", err)
 		}
 
-		var user *types.ContainerUser
-		if containerDetails.User != nil {
-			user = &types.ContainerUser{
-				Uid: containerDetails.User.Uid,
-				Gid: containerDetails.User.Gid,
-			}
-		}
-
 		var process *types.ContainerProcess
 		if containerDetails.Process != nil {
 			var terminal *types.NullableBool
@@ -561,7 +553,6 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			Networks:         networkInfos,
 			Volumes:          volumeInfos,
 			Hostname:         containerDetails.Hostname,
-			User:             user,
 			Process:          process,
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),

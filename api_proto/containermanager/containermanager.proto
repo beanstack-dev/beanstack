@@ -22,7 +22,6 @@ message CreateContainerRequest {
   bool readonly_rootfs = 3;
   ContainerSpec container_spec = 4;
   string hostname = 5;
-  ContainerUser user = 6;
   ContainerProcess process = 7;
   string image_metadata = 8;
   uint32 uid_gid_map_base = 9;

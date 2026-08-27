@@ -295,18 +295,9 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 			}
 		}
 
-		var user *repositories.ContainerDetailsUser
-		if d.ContainerDetails.User != nil {
-			user = &repositories.ContainerDetailsUser{
-				Uid: d.ContainerDetails.GetUser().GetUid(),
-				Gid: d.ContainerDetails.GetUser().GetGid(),
-			}
-		}
-
 		details = repositories.NewContainerDetails(
 			d.ContainerDetails.GetHostname(),
 			process,
-			user,
 		)
 
 	default:
@@ -825,18 +816,9 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 			}
 		}
 
-		var user *types.ContainerUser
-		if d.User != nil {
-			user = &types.ContainerUser{
-				Uid: d.User.Uid,
-				Gid: d.User.Gid,
-			}
-		}
-
 		response.Details = &northbound.InspectInstanceResponse_ContainerDetails{
 			ContainerDetails: &northbound.ContainerDetails{
 				Process:  process,
-				User:     user,
 				Hostname: d.Hostname,
 			},
 		}

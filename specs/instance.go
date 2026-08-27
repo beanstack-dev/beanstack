@@ -292,7 +292,6 @@ func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
 type ContainerSpec struct {
 	Hostname string   `yaml:"hostname"`
 	Process  *Process `yaml:"process,omitempty"`
-	User     *User    `yaml:"user,omitempty"`
 }
 
 func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
@@ -309,7 +308,6 @@ func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
 	}
 
 	c.Process = c.Process.Merge(other.Process)
-	c.User = c.User.Merge(other.User)
 
 	return c
 }
@@ -354,27 +352,3 @@ func (p *Process) Merge(other *Process) *Process {
 	return p
 }
 
-type User struct {
-	Uid uint32 `yaml:"uid"`
-	Gid uint32 `yaml:"gid"`
-}
-
-func (u *User) Merge(other *User) *User {
-	if u == nil {
-		return other
-	}
-
-	if other == nil {
-		return u
-	}
-
-	if other.Uid != 0 {
-		u.Uid = other.Uid
-	}
-
-	if other.Gid != 0 {
-		u.Gid = other.Gid
-	}
-
-	return u
-}

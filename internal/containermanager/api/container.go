@@ -24,7 +24,6 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		ReadonlyRootFs: req.GetReadonlyRootfs(),
 		ContainerSpec:  req.GetContainerSpec(),
 		Hostname:       req.GetHostname(),
-		User:           req.GetUser(),
 		Process:        req.GetProcess(),
 		UidGidMapBase:  req.GetUidGidMapBase(),
 		SerialNumber:   req.GetSerialNumber(),
