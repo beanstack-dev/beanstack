@@ -171,11 +171,14 @@ func (m *manager) DeleteContainer(id uuid.UUID) error {
 func (m *manager) ensureExists(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
 	containerId := id.String()
 
-	if _, err := ociRuntime.State(containerId); err == nil {
-		return nil
+	if _, err := ociRuntime.State(containerId); err != nil {
+		err = m.createContainer(ociRuntime, id, cfg)
+		if err != nil {
+			return err
+		}
 	}
 
-	return m.createContainer(ociRuntime, id, cfg)
+	return m.ensureDhcpClient(ociRuntime, id, cfg)
 }
 
 func mountLoop(fsType string, source string, target string) error {
@@ -378,8 +381,10 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 			return fmt.Errorf("getting container state: %w", err)
 		}
 
-		for _, adapter := range cfg.Networks {
-			err = attachNetworkAdapter(state.Pid, adapter.AdapterName)
+		interfaceNames := interfaceNamesFor(cfg)
+
+		for index, adapter := range cfg.Networks {
+			err = attachNetworkAdapter(state.Pid, adapter.AdapterName, interfaceNames[index])
 			if err != nil {
 				return fmt.Errorf("attaching network adapter %s: %w", adapter.AdapterName, err)
 			}
@@ -494,6 +499,11 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) 
 		return fmt.Errorf("getting container state: %w", err)
 	}
 
+	err = m.stopDhcpClient(id)
+	if err != nil {
+		return err
+	}
+
 	switch state.Status {
 	case specs.StateStopped, specs.StateCreated:
 		return nil
@@ -512,6 +522,11 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) 
 
 func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, id uuid.UUID) error {
 	containerId := id.String()
+
+	err := m.stopDhcpClient(id)
+	if err != nil {
+		return err
+	}
 
 	if state, err := runtime.State(containerId); err == nil {
 		if state.Status == specs.StateRunning {

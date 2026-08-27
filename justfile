@@ -9,7 +9,7 @@ build-os:
     mkosi -C mkosi build --force
 
 copy-to-beansnack:
-    scp build/beanstack-{networkmanager,qemumanager,agent,metadata,metadata-relay,dhcp,terminalserver} root@beansnack:/usr/local/bin
+    scp build/beanstack-{networkmanager,qemumanager,agent,metadata,metadata-relay,dhcp,terminalserver,dhcpclient} root@beansnack:/usr/local/bin
 
 install-requirements:
     #!/usr/bin/env sh

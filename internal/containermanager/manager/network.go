@@ -1,14 +1,13 @@
 package manager
 
 import (
-	"beanstack/internal/shared/netdev"
 	"fmt"
 
 	"github.com/vishvananda/netlink"
 	"github.com/vishvananda/netns"
 )
 
-func attachNetworkAdapter(pid int, adapterName string) error {
+func attachNetworkAdapter(pid int, adapterName string, interfaceName string) error {
 	link, err := netlink.LinkByName(adapterName)
 	if err != nil {
 		return fmt.Errorf("finding adapter %s: %w", adapterName, err)
@@ -37,19 +36,19 @@ func attachNetworkAdapter(pid int, adapterName string) error {
 		return fmt.Errorf("finding adapter %s in container namespace: %w", adapterName, err)
 	}
 
-	err = handle.LinkSetName(movedLink, netdev.InstanceInterfaceName)
+	err = handle.LinkSetName(movedLink, interfaceName)
 	if err != nil {
-		return fmt.Errorf("renaming adapter %s to %s in container namespace: %w", adapterName, netdev.InstanceInterfaceName, err)
+		return fmt.Errorf("renaming adapter %s to %s in container namespace: %w", adapterName, interfaceName, err)
 	}
 
-	renamedLink, err := handle.LinkByName(netdev.InstanceInterfaceName)
+	renamedLink, err := handle.LinkByName(interfaceName)
 	if err != nil {
-		return fmt.Errorf("finding adapter %s in container namespace: %w", netdev.InstanceInterfaceName, err)
+		return fmt.Errorf("finding adapter %s in container namespace: %w", interfaceName, err)
 	}
 
 	err = handle.LinkSetUp(renamedLink)
 	if err != nil {
-		return fmt.Errorf("bringing up adapter %s in container namespace: %w", netdev.InstanceInterfaceName, err)
+		return fmt.Errorf("bringing up adapter %s in container namespace: %w", interfaceName, err)
 	}
 
 	return nil

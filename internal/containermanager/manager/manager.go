@@ -101,6 +101,8 @@ type manager struct {
 	terminalServerExecutablePath string
 	terminalServerAgentApi       string
 
+	dhcpClientExecutablePath string
+
 	sdNotifier *sdnotify.Notifier
 
 	eventHandler EventHandler
@@ -129,6 +131,8 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier, eventHandler Even
 
 		terminalServerAgentApi:       config.TerminalServerAgentApi,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
+
+		dhcpClientExecutablePath: config.DhcpClientExecutablePath,
 
 		sdNotifier: sdNotifier,
 

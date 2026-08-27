@@ -22,6 +22,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     "./cmd/dhcp"  \
     "./cmd/metadata-relay"  \
     "./cmd/terminalserver"  \
+    "./cmd/dhcpclient"  \
     "./cmd/beanstack"  \
     "./cmd/supervisor"  \
     "./cmd/certutil"  \
@@ -42,5 +43,6 @@ COPY --from=builder /src/metadata /beanstack-metadata
 COPY --from=builder /src/dhcp /beanstack-dhcp
 COPY --from=builder /src/metadata-relay /beanstack-metadata-relay
 COPY --from=builder /src/terminalserver /beanstack-terminalserver
+COPY --from=builder /src/dhcpclient /beanstack-dhcpclient
 COPY --from=builder /src/certutil /beanstack-certutil
 COPY --from=builder /src/beanstack /beanstack

@@ -95,14 +95,14 @@ teardown() {
   assert_output --partial "expected auto, manual or unmanaged"
 }
 
-@test "a container cannot attach to an unmanaged network" {
+@test "a container can attach to an unmanaged network" {
   run create_test_network --ipam unmanaged
   assert_success
   remember_network_from_output "$output"
 
   run create_instance_from_spec "$(container_spec_yaml "$(unique_name it-unmanaged)" "$FIXTURE_IMAGE_NAME" "$NETWORK_ID")"
-  assert_failure
-  assert_output --partial "containers cannot attach to network"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 }
 
 @test "a vm can attach to an unmanaged network" {

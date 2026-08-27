@@ -8,7 +8,7 @@ export PATH="/usr/local/go/bin:$PATH"
 
 mkdir -p "$DESTDIR/usr/bin"
 
-for name in networkmanager qemumanager containermanager microvmmanager metadata metadata-relay dhcp terminalserver agent; do
+for name in networkmanager qemumanager containermanager microvmmanager metadata metadata-relay dhcp terminalserver dhcpclient agent; do
   go build "./cmd/$name"
   cp "$name" "$DESTDIR/usr/bin/beanstack-$name"
 done

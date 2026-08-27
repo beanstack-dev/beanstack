@@ -1,6 +1,9 @@
 package netdev
 
-import "strings"
+import (
+	"fmt"
+	"strings"
+)
 
 const (
 	KeyLength = 10
@@ -12,7 +15,9 @@ const (
 	prefixLength = 4
 )
 
-const InstanceInterfaceName = "eth0"
+func InstanceInterfaceName(index int) string {
+	return fmt.Sprintf("eth%d", index)
+}
 
 func NicName(key string) string {
 	return nicPrefix + key

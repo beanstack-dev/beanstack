@@ -1,0 +1,301 @@
+package dhcpclient
+
+import (
+	"beanstack/internal/shared/logging"
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"net"
+	"sync"
+	"time"
+
+	"github.com/insomniacslk/dhcp/dhcpv4/nclient4"
+	"github.com/vishvananda/netlink"
+	"golang.org/x/sys/unix"
+)
+
+const (
+	defaultLeaseTime = time.Hour
+	retryInterval    = 5 * time.Second
+)
+
+type client struct {
+	interfaceName  string
+	requestTimeout time.Duration
+
+	link    netlink.Link
+	address *net.IPNet
+	gateway net.IP
+}
+
+func Run(ctx context.Context, interfaceNames []string, requestTimeout time.Duration) error {
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+
+	errs := make(chan error, len(interfaceNames))
+
+	var wg sync.WaitGroup
+
+	for _, interfaceName := range interfaceNames {
+		wg.Add(1)
+
+		go func() {
+			defer wg.Done()
+
+			c := &client{
+				interfaceName:  interfaceName,
+				requestTimeout: requestTimeout,
+			}
+
+			err := c.run(ctx)
+			if err != nil {
+				errs <- err
+				cancel()
+			}
+		}()
+	}
+
+	wg.Wait()
+	close(errs)
+
+	return <-errs
+}
+
+func (c *client) run(ctx context.Context) error {
+	link, err := netlink.LinkByName(c.interfaceName)
+	if err != nil {
+		return fmt.Errorf("getting interface %s: %w", c.interfaceName, err)
+	}
+	c.link = link
+
+	logger := logging.FromContext(ctx)
+
+	for {
+		lease, err := c.acquire(ctx)
+		if err != nil {
+			if ctx.Err() != nil {
+				return nil
+			}
+
+			logger.Warnf("acquiring a lease on %s: %s", c.interfaceName, err)
+
+			if !sleep(ctx, retryInterval) {
+				return nil
+			}
+
+			continue
+		}
+
+		err = c.applyLease(ctx, lease)
+		if err != nil {
+			return err
+		}
+
+		if !c.hold(ctx, lease) {
+			return nil
+		}
+
+		err = c.deconfigure(ctx)
+		if err != nil {
+			return err
+		}
+	}
+}
+
+func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
+	logger := logging.FromContext(ctx)
+
+	for {
+		leaseTime := lease.ACK.IPAddressLeaseTime(defaultLeaseTime)
+		expiry := lease.CreationTime.Add(leaseTime)
+		renewAt := lease.CreationTime.Add(lease.ACK.IPAddressRenewalTime(leaseTime / 2))
+
+		if !sleepUntil(ctx, renewAt) {
+			return false
+		}
+
+		renewed, err := c.renew(ctx, lease)
+		if err == nil {
+			err = c.applyLease(ctx, renewed)
+			if err != nil {
+				logger.Errorf("applying renewed lease on %s: %s", c.interfaceName, err)
+				return true
+			}
+
+			lease = renewed
+			continue
+		}
+
+		if ctx.Err() != nil {
+			return false
+		}
+
+		var nak *nclient4.ErrNak
+		if errors.As(err, &nak) {
+			logger.Infof("lease on %s was rejected, starting over: %s", c.interfaceName, err)
+			return true
+		}
+
+		logger.Warnf("renewing the lease on %s: %s", c.interfaceName, err)
+
+		if !time.Now().Before(expiry) {
+			logger.Warnf("lease on %s expired, starting over", c.interfaceName)
+			return true
+		}
+
+		if !sleep(ctx, retryInterval) {
+			return false
+		}
+	}
+}
+
+func (c *client) acquire(ctx context.Context) (*nclient4.Lease, error) {
+	client, err := nclient4.New(c.interfaceName, nclient4.WithTimeout(c.requestTimeout))
+	if err != nil {
+		return nil, fmt.Errorf("creating dhcp client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer client.Close()
+
+	return client.Request(ctx)
+}
+
+func (c *client) renew(ctx context.Context, lease *nclient4.Lease) (*nclient4.Lease, error) {
+	client, err := nclient4.New(c.interfaceName, nclient4.WithTimeout(c.requestTimeout))
+	if err != nil {
+		return nil, fmt.Errorf("creating dhcp client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer client.Close()
+
+	return client.Renew(ctx, lease)
+}
+
+func (c *client) applyLease(ctx context.Context, lease *nclient4.Lease) error {
+	logger := logging.FromContext(ctx)
+
+	mask := lease.ACK.SubnetMask()
+	if mask == nil {
+		return fmt.Errorf("lease for %s carries no subnet mask", c.interfaceName)
+	}
+
+	address := &net.IPNet{IP: lease.ACK.YourIPAddr, Mask: mask}
+
+	if !sameAddress(c.address, address) {
+		err := c.setAddress(ctx, address)
+		if err != nil {
+			return err
+		}
+	}
+
+	routers := lease.ACK.Router()
+	if len(routers) == 0 || c.gateway.Equal(routers[0]) {
+		return nil
+	}
+
+	gateway := routers[0]
+
+	err := netlink.RouteReplace(&netlink.Route{
+		LinkIndex: c.link.Attrs().Index,
+		Gw:        gateway,
+	})
+	if err != nil {
+		return fmt.Errorf("routing %s through %s: %w", c.interfaceName, gateway, err)
+	}
+
+	c.gateway = gateway
+	logger.Infof("routing %s through %s", c.interfaceName, gateway)
+
+	return nil
+}
+
+func (c *client) setAddress(ctx context.Context, address *net.IPNet) error {
+	logger := logging.FromContext(ctx)
+
+	existing, err := netlink.AddrList(c.link, netlink.FAMILY_V4)
+	if err != nil {
+		return fmt.Errorf("listing addresses on %s: %w", c.interfaceName, err)
+	}
+
+	for _, addr := range existing {
+		if sameAddress(addr.IPNet, address) {
+			continue
+		}
+
+		err = netlink.AddrDel(c.link, &addr)
+		if err != nil && !errors.Is(err, unix.EADDRNOTAVAIL) {
+			return fmt.Errorf("removing %s from %s: %w", addr.IPNet, c.interfaceName, err)
+		}
+
+		logger.Infof("removed %s from %s", addr.IPNet, c.interfaceName)
+	}
+
+	err = netlink.AddrReplace(c.link, &netlink.Addr{IPNet: address})
+	if err != nil {
+		return fmt.Errorf("adding %s to %s: %w", address, c.interfaceName, err)
+	}
+
+	c.address = address
+	logger.Infof("configured %s on %s", address, c.interfaceName)
+
+	return nil
+}
+
+func (c *client) deconfigure(ctx context.Context) error {
+	logger := logging.FromContext(ctx)
+
+	if c.gateway != nil {
+		err := netlink.RouteDel(&netlink.Route{
+			LinkIndex: c.link.Attrs().Index,
+			Gw:        c.gateway,
+		})
+		if err != nil && !errors.Is(err, unix.ESRCH) {
+			return fmt.Errorf("removing the route through %s on %s: %w", c.gateway, c.interfaceName, err)
+		}
+
+		c.gateway = nil
+	}
+
+	if c.address != nil {
+		err := netlink.AddrDel(c.link, &netlink.Addr{IPNet: c.address})
+		if err != nil && !errors.Is(err, unix.EADDRNOTAVAIL) {
+			return fmt.Errorf("removing %s from %s: %w", c.address, c.interfaceName, err)
+		}
+
+		logger.Infof("removed %s from %s", c.address, c.interfaceName)
+		c.address = nil
+	}
+
+	return nil
+}
+
+func sameAddress(a *net.IPNet, b *net.IPNet) bool {
+	if a == nil || b == nil {
+		return false
+	}
+
+	return a.IP.Equal(b.IP) && bytes.Equal(a.Mask, b.Mask)
+}
+
+func sleep(ctx context.Context, d time.Duration) bool {
+	timer := time.NewTimer(d)
+	defer timer.Stop()
+
+	select {
+	case <-ctx.Done():
+		return false
+
+	case <-timer.C:
+		return true
+	}
+}
+
+func sleepUntil(ctx context.Context, t time.Time) bool {
+	d := time.Until(t)
+	if d <= 0 {
+		return true
+	}
+
+	return sleep(ctx, d)
+}

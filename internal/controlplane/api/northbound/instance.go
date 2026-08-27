@@ -242,14 +242,6 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		return uuid.UUID{}, fmt.Errorf("not all networks exist")
 	}
 
-	if _, isContainer := req.GetDetails().(*northbound.CreateInstanceRequest_ContainerDetails); isContainer {
-		for _, network := range networks {
-			if network.GetIpamMode() == repositories.IpamModeUnmanaged {
-				return uuid.UUID{}, fmt.Errorf("containers cannot attach to network %s: it uses unmanaged ipam and a container cannot configure its own address", network.GetName())
-			}
-		}
-	}
-
 	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
 	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
