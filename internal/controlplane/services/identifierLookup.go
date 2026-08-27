@@ -14,6 +14,7 @@ type IdentifierLookup interface {
 	InstanceId(ctx context.Context, identifier string) (uuid.UUID, error)
 	NetworkId(ctx context.Context, identifier string) (uuid.UUID, error)
 	ImageId(ctx context.Context, identifier string) (uuid.UUID, error)
+	PoolId(ctx context.Context, identifier string) (uuid.UUID, error)
 }
 
 type dbIdentifierLookup struct {
@@ -66,6 +67,20 @@ func (n *dbIdentifierLookup) NetworkId(ctx context.Context, identifier string) (
 	}
 
 	return network.GetId(), nil
+}
+
+func (n *dbIdentifierLookup) PoolId(ctx context.Context, identifier string) (uuid.UUID, error) {
+	id, err := uuid.Parse(identifier)
+	if err == nil {
+		return id, nil
+	}
+
+	pool, err := n.dbContext.Pools().First(ctx, repositories.NewPoolFilter().WithName(identifier))
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("getting pool: %w", err)
+	}
+
+	return pool.GetId(), nil
 }
 
 func (n *dbIdentifierLookup) ImageId(ctx context.Context, identifier string) (uuid.UUID, error) {

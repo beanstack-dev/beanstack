@@ -19,6 +19,7 @@ type Context interface {
 	Nodes() repositories.NodeRepository
 	Instances() repositories.InstanceRepository
 	Volumes() repositories.VolumeRepository
+	Pools() repositories.PoolRepository
 	Networks() repositories.NetworkRepository
 	Vnis() repositories.VniRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository

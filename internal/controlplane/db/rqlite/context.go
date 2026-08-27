@@ -22,6 +22,7 @@ const (
 	joinedNodesType
 	imagesType
 	ipAddressesType
+	poolsType
 )
 
 type Context struct {
@@ -40,6 +41,7 @@ type Context struct {
 	joinedNodes                  *rqlite.JoinedNodeRepository
 	images                       *rqlite.ImageRepository
 	ipAddresses                  *rqlite.IpAddressRepository
+	pools                        *rqlite.PoolRepository
 }
 
 func newContext(client *rqlitehttp.Client) db.Context {
@@ -80,6 +82,14 @@ func (t *Context) Volumes() repositories.VolumeRepository {
 	}
 
 	return t.volumes
+}
+
+func (t *Context) Pools() repositories.PoolRepository {
+	if t.pools == nil {
+		t.pools = rqlite.NewRqlitePoolRepository(t.dbFacade, t.changeTracker, poolsType)
+	}
+
+	return t.pools
 }
 
 func (t *Context) Networks() repositories.NetworkRepository {
@@ -205,8 +215,24 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 	case ipAddressesType:
 		return t.getIpAddressChange(c)
 
+	case poolsType:
+		return t.getPoolChange(c)
+
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetItemType())
+	}
+}
+
+func (t *Context) getPoolChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+	switch c.GetChangeType() {
+	case change.Added:
+		return t.pools.CreateInsertStatement(c.GetItem().(*repositories.Pool)), nil
+
+	case change.Deleted:
+		return t.pools.CreateDeleteStatement(c.GetItem().(*repositories.Pool)), nil
+
+	default:
+		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
 	}
 }
 

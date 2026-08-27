@@ -42,6 +42,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	northbound.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
 	northbound.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer())
 	northbound.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
+	northbound.RegisterPoolServiceServer(grpcServer, NewPoolServiceServer())
 	northbound.RegisterEventServiceServer(grpcServer, NewEventServiceServer())
 	northbound.RegisterImagesServiceServer(grpcServer, NewImagesServiceServer(config.C.Images.StoragePath, config.C.Images.TempPath))
 
