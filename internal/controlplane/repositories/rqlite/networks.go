@@ -150,7 +150,12 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		if len(ids) == 1 {
 			s.Where(s.Equal("id", ids[0]))
 		} else {
-			s.Where(s.In("id", ids))
+			values := make([]any, 0, len(ids))
+			for _, id := range ids {
+				values = append(values, id)
+			}
+
+			s.Where(s.In("id", values...))
 		}
 	}
 
