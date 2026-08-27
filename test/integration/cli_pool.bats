@@ -22,16 +22,58 @@ pool_row() {
   beanstack cluster sql --query "select ${column} from pools where id = '${id}'" -o json | jq -r ".[0].${column}"
 }
 
-@test "creating a local pool works" {
+wait_for_pool_status() {
+  local id="$1" want="$2" timeout="${3:-30}"
+  local waited=0 status
+
+  while true; do
+    status=$(pool_row "$id" status)
+    if [[ "$status" == "$want" ]]; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for pool $id to reach status '$want' (last seen: '$status', error: '$(pool_row "$id" status_error)')" >&2
+      return 1
+    fi
+
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+wait_for_pool_gone() {
+  local id="$1" timeout="${2:-30}"
+  local waited=0
+
+  while true; do
+    if [[ "$(pool_row "$id" id)" == "null" ]]; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for pool $id to be deleted (status: '$(pool_row "$id" status)', error: '$(pool_row "$id" status_error)')" >&2
+      return 1
+    fi
+
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+@test "creating a local pool works and becomes ready" {
   run beanstack pool create --name "$(unique_name it-pool)" --driver local -o json
   assert_success
   remember_pool_from_output "$output"
 
   assert_equal "$(pool_row "$POOL_ID" driver)" "local"
+  assert_equal "$(pool_row "$POOL_ID" scope)" "nodelocal"
+  wait_for_pool_status "$POOL_ID" ready
+  assert_equal "$(pool_row "$POOL_ID" status_error)" "null"
 }
 
 # bats test_tags=ceph
-@test "a ceph pool without --ceph-pool is owned and named after the pool" {
+@test "an owned ceph pool creates its rbd pool and becomes ready" {
   local name
   name=$(unique_name it-pool)
 
@@ -42,9 +84,9 @@ pool_row() {
   assert_equal "$(pool_row "$POOL_ID" driver)" "ceph"
   assert_equal "$(pool_row "$POOL_ID" details | jq -r '.pool')" "$name"
   assert_equal "$(pool_row "$POOL_ID" details | jq -r '.owned')" "true"
+  wait_for_pool_status "$POOL_ID" ready 60
 }
 
-# bats test_tags=ceph
 @test "a ceph pool with --ceph-pool uses the operator's rbd pool unowned" {
   run beanstack pool create --name "$(unique_name it-pool)" --driver ceph --ceph-pool existing-rbd -o json
   assert_success
@@ -52,6 +94,8 @@ pool_row() {
 
   assert_equal "$(pool_row "$POOL_ID" details | jq -r '.pool')" "existing-rbd"
   assert_equal "$(pool_row "$POOL_ID" details | jq -r '.owned')" "false"
+  assert_equal "$(pool_row "$POOL_ID" scope)" "distributed"
+  wait_for_pool_status "$POOL_ID" ready
 }
 
 @test "delete by id works" {
@@ -62,7 +106,7 @@ pool_row() {
   run beanstack pool delete "$POOL_ID"
   assert_success
 
-  assert_equal "$(pool_row "$POOL_ID" driver)" "null"
+  wait_for_pool_gone "$POOL_ID"
 }
 
 @test "delete by name works" {
@@ -76,7 +120,7 @@ pool_row() {
   run beanstack pool delete "$name"
   assert_success
 
-  assert_equal "$(pool_row "$POOL_ID" driver)" "null"
+  wait_for_pool_gone "$POOL_ID"
 }
 
 @test "deleting an unknown pool fails" {
