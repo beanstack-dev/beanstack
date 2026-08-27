@@ -21,4 +21,14 @@ begin
 select raise(fail, 'optimistic lock failed: vnis(' || old.id || ') version mismatch');
 end;
 
+create trigger vnis_network_delete
+    before delete
+    on networks
+begin
+update vnis
+set network_id = null,
+    version    = version + 1
+where network_id = old.id;
+end;
+
 -- +migrate Down
