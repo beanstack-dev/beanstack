@@ -73,6 +73,10 @@ message DetachInstanceAdaptersResponse {}
 
 message RemoveAdapterRequest {
   string adapter_key = 1;
+  uint32 vlan_id = 2;
+  string subnet = 3;
+  AdapterType adapter_type = 4;
+  repeated string addresses = 5;
 }
 
 message RemoveAdapterResponse {}

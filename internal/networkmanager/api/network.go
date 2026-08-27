@@ -102,13 +102,19 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 }
 
 func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *networkmanager.RemoveAdapterRequest) (*networkmanager.RemoveAdapterResponse, error) {
+	vlanId := int(request.GetVlanId())
 	adapterKey := request.GetAdapterKey()
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("adapter_key", adapterKey))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_key", adapterKey))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.removeAdapter(ctx, adapterKey)
+	addresses, err := parseAddresses(request.GetAddresses())
+	if err != nil {
+		return nil, err
+	}
+
+	err = n.removeAdapter(ctx, adapterKey, vlanId, request.GetSubnet(), request.GetAdapterType(), addresses)
 	if err != nil {
 		return nil, err
 	}
@@ -502,23 +508,115 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 	return nil
 }
 
-func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string) error {
-	name := netdev.NicName(adapterKey)
-
+func linkIndex(name string) (int, error) {
 	link, err := netlink.LinkByName(name)
 	if errIsLinkNotFound(err) {
-		return nil
+		return 0, nil
 	}
 	if err != nil {
-		return fmt.Errorf("getting adapter: %w", err)
+		return 0, fmt.Errorf("getting link %s: %w", name, err)
 	}
 
-	err = n.ebpf.RemoveGatewayConfig(link.Attrs().Index)
+	return link.Attrs().Index, nil
+}
+
+func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string, vlanId int, subnet string, adapterType networkmanager.AdapterType, addresses []netip.Addr) error {
+	nicName := netdev.NicName(adapterKey)
+	hostName := netdev.VethHostName(adapterKey)
+
+	nicIndex, err := linkIndex(nicName)
 	if err != nil {
-		return fmt.Errorf("removing gateway redirect config: %w", err)
+		return err
 	}
 
-	err = n.removeLink(name)
+	ingressIndex := nicIndex
+
+	if adapterType == networkmanager.AdapterType_MACVLAN {
+		hostIndex, err := linkIndex(hostName)
+		if err != nil {
+			return err
+		}
+
+		if hostIndex != 0 {
+			ingressIndex = hostIndex
+		}
+
+		if nicIndex != 0 && hostIndex != 0 {
+			err = n.ebpf.UnlinkRelay(nicIndex, hostIndex)
+			if err != nil {
+				return fmt.Errorf("unlinking relay for %s: %w", nicName, err)
+			}
+		}
+
+		for _, iface := range []int{nicIndex, hostIndex} {
+			if iface == 0 {
+				continue
+			}
+
+			err = n.ebpf.RemoveRelay(iface)
+			if err != nil {
+				return fmt.Errorf("removing relay from interface %d: %w", iface, err)
+			}
+		}
+	}
+
+	guardIndex := ingressIndex
+	if adapterType != networkmanager.AdapterType_MACVLAN {
+		guardIndex = nicIndex
+	}
+
+	if guardIndex != 0 {
+		err = n.ebpf.RemoveDhcpGuard(guardIndex)
+		if err != nil {
+			return fmt.Errorf("removing dhcp guard from interface %d: %w", guardIndex, err)
+		}
+
+		err = n.ebpf.RemoveSourceGuard(guardIndex)
+		if err != nil {
+			return fmt.Errorf("removing source guard from interface %d: %w", guardIndex, err)
+		}
+	}
+
+	if ingressIndex != 0 {
+		err = n.ebpf.RemoveMetadataArpResponse(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("removing metadata arp response from interface %d: %w", ingressIndex, err)
+		}
+
+		err = n.ebpf.RemoveArpResponder(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("removing arp responder from interface %d: %w", ingressIndex, err)
+		}
+	}
+
+	if nicIndex != 0 {
+		err = n.ebpf.RemoveDhcpRelay(nicIndex)
+		if err != nil {
+			return fmt.Errorf("removing dhcp relay from %s: %w", nicName, err)
+		}
+
+		err = n.ebpf.RemoveMetadataRedirect(nicIndex)
+		if err != nil {
+			return fmt.Errorf("removing metadata redirect from %s: %w", nicName, err)
+		}
+	}
+
+	err = n.removeGatewayRedirect(nicIndex, ingressIndex, subnet)
+	if err != nil {
+		return fmt.Errorf("removing gateway redirect for %s: %w", nicName, err)
+	}
+
+	err = n.removeGatewayNeighbours(vlanId, addresses)
+	if err != nil {
+		return fmt.Errorf("removing gateway neighbours for %s: %w", nicName, err)
+	}
+
+	err = n.removeLink(hostName)
+	if err != nil {
+		return fmt.Errorf("removing veth host end: %w", err)
+	}
+
+	err = n.removeLink(nicName)
 	if err != nil {
 		return fmt.Errorf("removing adapter: %w", err)
 	}

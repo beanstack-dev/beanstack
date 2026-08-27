@@ -941,3 +941,42 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 
 	return nil
 }
+
+func RemoveNetworkAdapter(
+	ctx context.Context,
+	networkManager networkmanager.NetworkServiceClient,
+	network *repositories.Network,
+	adapter *repositories.NetworkAdapter,
+	adapterType networkmanager.AdapterType,
+) error {
+	logger := logging.FromContext(ctx)
+
+	switch details := network.GetDetails().(type) {
+	case *repositories.VlanDetails:
+		addresses, err := adapterAddresses(adapter, network)
+		if err != nil {
+			return err
+		}
+
+		logger.Infof("Calling network manager to remove adapter %s", adapter.GetAdapterKey())
+		_, err = networkManager.RemoveAdapter(ctx, &networkmanager.RemoveAdapterRequest{
+			VlanId:      details.VlanId,
+			AdapterKey:  adapter.GetAdapterKey(),
+			Subnet:      network.GetSubnet(),
+			AdapterType: adapterType,
+			Addresses:   addresses,
+		})
+		if err != nil {
+			return fmt.Errorf("removing adapter %s: %w", adapter.GetAdapterKey(), err)
+		}
+
+		return nil
+
+	case *repositories.VxlanDetails:
+		logger.Infof("Skipping adapter removal for %s: vxlan transport is never configured", adapter.GetAdapterKey())
+		return nil
+
+	default:
+		return fmt.Errorf("unknown network kind %q", network.GetKind())
+	}
+}

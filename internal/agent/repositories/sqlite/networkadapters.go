@@ -160,6 +160,10 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		s.Where(s.Equal("microvm_id", filter.GetMicroVmId()))
 	}
 
+	if filter.HasContainerId() {
+		s.Where(s.Equal("container_id", filter.GetContainerId()))
+	}
+
 	if filter.HasNetworkId() {
 		s.Where(s.Equal("network_id", filter.GetNetworkId()))
 	}

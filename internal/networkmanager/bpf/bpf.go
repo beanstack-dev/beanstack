@@ -18,6 +18,7 @@ type Manager interface {
 	AttachMetadataRedirect(iface int) error
 	AttachArpResponder(iface int) error
 	SetMetadataArpResponse(iface int) error
+	RemoveMetadataArpResponse(iface int) error
 	AttachXdpPass(iface int) error
 	AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error
 	RemoveDhcpGuard(iface int) error
@@ -322,6 +323,15 @@ func (m *manager) SetMetadataArpResponse(iface int) error {
 	err := m.SetArpResponse(iface, m.metadataAddr, m.metadataMac)
 	if err != nil {
 		return fmt.Errorf("adding metadata arp response for interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveMetadataArpResponse(iface int) error {
+	err := m.RemoveArpResponse(iface, m.metadataAddr)
+	if err != nil {
+		return fmt.Errorf("removing metadata arp response for interface %d: %w", iface, err)
 	}
 
 	return nil

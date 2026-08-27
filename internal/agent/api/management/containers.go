@@ -234,6 +234,25 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("getting container: %w", err)
 	}
 
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithContainerId(container.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting network adapters: %w", err)
+	}
+
+	for _, adapter := range adapters {
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
+		}
+
+		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)
+		if err != nil {
+			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
+		}
+
+		dbContext.NetworkAdapters().Delete(adapter)
+	}
+
 	dbContext.Containers().Delete(container)
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

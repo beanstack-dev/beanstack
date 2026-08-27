@@ -3,6 +3,7 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/microvmmanager"
+	"beanstack/api/networkmanager"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
@@ -99,6 +100,15 @@ func (s *MicroVmServiceServer) microVmManager() (microvmmanager.MicroVmServiceCl
 	return microvmmanager.NewMicroVmServiceClient(conn), nil
 }
 
+func (s *MicroVmServiceServer) networkManager() (networkmanager.NetworkServiceClient, error) {
+	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return networkmanager.NewNetworkServiceClient(conn), nil
+}
+
 func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.StartMicroVmRequest) (*proto.StartMicroVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
@@ -185,7 +195,22 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
 
+	networkManager, err := s.networkManager()
+	if err != nil {
+		return nil, err
+	}
+
 	for _, adapter := range adapters {
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
+		}
+
+		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		if err != nil {
+			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
+		}
+
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 

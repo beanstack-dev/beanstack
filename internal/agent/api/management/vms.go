@@ -1,6 +1,7 @@
 package management
 
 import (
+	"beanstack/api/networkmanager"
 	"beanstack/api/qemumanager"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
@@ -109,6 +110,15 @@ func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, error) {
 	return qemumanager.NewQemuServiceClient(conn), nil
 }
 
+func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient, error) {
+	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return networkmanager.NewNetworkServiceClient(conn), nil
+}
+
 func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest) (*proto.StartVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
@@ -195,7 +205,22 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
 
+	networkManager, err := s.networkManager()
+	if err != nil {
+		return nil, err
+	}
+
 	for _, adapter := range adapters {
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
+		}
+
+		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		if err != nil {
+			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
+		}
+
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 

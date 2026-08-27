@@ -126,6 +126,7 @@ type NetworkAdapterFilter struct {
 	id          *uuid.UUID
 	vmId        *uuid.UUID
 	microVmId   *uuid.UUID
+	containerId *uuid.UUID
 	networkId   *uuid.UUID
 	adapterKey *string
 }
@@ -179,6 +180,20 @@ func (f *NetworkAdapterFilter) HasMicroVmId() bool {
 
 func (f *NetworkAdapterFilter) GetMicroVmId() uuid.UUID {
 	return pointer.DerefOrZero(f.microVmId)
+}
+
+func (f *NetworkAdapterFilter) WithContainerId(containerId uuid.UUID) *NetworkAdapterFilter {
+	result := f.clone()
+	result.containerId = &containerId
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasContainerId() bool {
+	return f.containerId != nil
+}
+
+func (f *NetworkAdapterFilter) GetContainerId() uuid.UUID {
+	return pointer.DerefOrZero(f.containerId)
 }
 
 func (f *NetworkAdapterFilter) WithNetworkId(networkId uuid.UUID) *NetworkAdapterFilter {

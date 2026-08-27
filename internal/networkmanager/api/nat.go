@@ -264,3 +264,61 @@ func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr ne
 
 	return nil
 }
+
+func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex int, subnet string) error {
+	if subnet == "" {
+		return nil
+	}
+
+	_, gatewayAddr, err := parseGatewaySubnet(subnet)
+	if err != nil {
+		return err
+	}
+
+	if !gatewayAddr.Is4() {
+		return nil
+	}
+
+	if nicIndex != 0 {
+		err = n.ebpf.RemoveGatewayConfig(nicIndex)
+		if err != nil {
+			return fmt.Errorf("removing gateway redirect config: %w", err)
+		}
+	}
+
+	if ingressIndex != 0 {
+		err = n.ebpf.RemoveArpResponse(ingressIndex, net.IP(gatewayAddr.AsSlice()))
+		if err != nil {
+			return fmt.Errorf("removing gateway arp response: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (n *NetworkServiceServer) removeGatewayNeighbours(vlanId int, addresses []netip.Addr) error {
+	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanId))
+	if errIsLinkNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return fmt.Errorf("getting gateway adapter: %w", err)
+	}
+
+	for _, address := range addresses {
+		if !address.Is4() {
+			continue
+		}
+
+		err = netlink.NeighDel(&netlink.Neigh{
+			LinkIndex: gateway.Attrs().Index,
+			Family:    netlink.FAMILY_V4,
+			IP:        net.IP(address.AsSlice()),
+		})
+		if err != nil && !errors.Is(err, os.ErrNotExist) {
+			return fmt.Errorf("removing neighbour %s from gateway adapter: %w", address, err)
+		}
+	}
+
+	return nil
+}
