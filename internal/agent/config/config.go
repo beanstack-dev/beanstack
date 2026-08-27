@@ -22,6 +22,7 @@ type Config struct {
 	MicroVmManagerApi   string
 	NetworkManagerApi   string
 	ImageManagerApi     string
+	VolumeServiceApi    string
 
 	Server ServerConfig
 	Tls    TlsConfig
@@ -134,6 +135,10 @@ func setDefaults() error {
 
 	if C.ContainerManagerApi == "" {
 		return fmt.Errorf("ContainerManagerApi must be set")
+	}
+
+	if C.VolumeServiceApi == "" {
+		return fmt.Errorf("VolumeServiceApi must be set")
 	}
 
 	err := setServerDefaults()

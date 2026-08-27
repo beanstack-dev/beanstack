@@ -1,0 +1,33 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/volumeservice";
+package volumeservice;
+
+service StorageService {
+  rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
+  rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
+}
+
+enum VolumeContent {
+  VolumeContentBlock = 0;
+  VolumeContentFilesystem = 1;
+}
+
+message CreateVolumeRequest {
+  string id = 1;
+  string pool_id = 2;
+  uint64 size_bytes = 3;
+  VolumeContent content = 4;
+}
+
+message CreateVolumeResponse {
+  string path = 1;
+}
+
+message DeleteVolumeRequest {
+  string id = 1;
+  string pool_id = 2;
+}
+
+message DeleteVolumeResponse {
+}

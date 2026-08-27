@@ -497,7 +497,7 @@ func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting pool: %w", err)
 	}
 
-	driver, err := volumedriver.Get(pool)
+	driver, err := volumedriver.Get(r.dp, pool)
 	if err != nil {
 		return err
 	}

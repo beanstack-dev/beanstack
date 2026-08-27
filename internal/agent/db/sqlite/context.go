@@ -20,7 +20,6 @@ type Context struct {
 	vms                *sqlite.VmRepository
 	networks           *sqlite.NetworkRepository
 	networkAdapters    *sqlite.NetworkAdapterRepository
-	volumes            *sqlite.VolumeRepository
 	containers         *sqlite.ContainerRepository
 	microVms           *sqlite.MicroVmRepository
 	containerUidRanges *sqlite.ContainerUidRangeRepository
@@ -56,14 +55,6 @@ func (c *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 	}
 
 	return c.networkAdapters
-}
-
-func (c *Context) Volumes() repositories.VolumeRepository {
-	if c.volumes == nil {
-		c.volumes = sqlite.NewSqliteVolumeRepository(c.dbFacade, c.changeTracker, db.VolumeType)
-	}
-
-	return c.volumes
 }
 
 func (c *Context) Containers() repositories.ContainerRepository {
@@ -136,9 +127,6 @@ func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 	case db.NetworkAdapterType:
 		return c.applyNetworkAdapterChange(tx, ch)
 
-	case db.VolumeType:
-		return c.applyVolumeChange(tx, ch)
-
 	case db.ContainerType:
 		return c.applyContainerChange(tx, ch)
 
@@ -189,19 +177,6 @@ func (c *Context) applyNetworkAdapterChange(tx *sql.Tx, ch *change.Entry) error 
 
 	case change.Deleted:
 		return c.networkAdapters.ExecuteDelete(tx, ch.GetItem().(*repositories.NetworkAdapter))
-
-	default:
-		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
-	}
-}
-
-func (c *Context) applyVolumeChange(tx *sql.Tx, ch *change.Entry) error {
-	switch ch.GetChangeType() {
-	case change.Added:
-		return c.volumes.ExecuteInsert(tx, ch.GetItem().(*repositories.Volume))
-
-	case change.Deleted:
-		return c.volumes.ExecuteDelete(tx, ch.GetItem().(*repositories.Volume))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

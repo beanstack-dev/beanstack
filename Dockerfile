@@ -18,6 +18,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     "./cmd/qemumanager"  \
     "./cmd/containermanager"  \
     "./cmd/microvmmanager"  \
+    "./cmd/volumeservice"  \
     "./cmd/metadata"  \
     "./cmd/dhcp"  \
     "./cmd/metadata-relay"  \
@@ -38,6 +39,7 @@ COPY --from=builder /src/supervisor /beanstack-supervisor
 COPY --from=builder /src/qemumanager /beanstack-qemumanager
 COPY --from=builder /src/containermanager /beanstack-containermanager
 COPY --from=builder /src/microvmmanager /beanstack-microvmmanager
+COPY --from=builder /src/volumeservice /beanstack-volumeservice
 COPY --from=builder /src/networkmanager /beanstack-networkmanager
 COPY --from=builder /src/metadata /beanstack-metadata
 COPY --from=builder /src/dhcp /beanstack-dhcp

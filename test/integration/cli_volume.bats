@@ -121,7 +121,46 @@ create_ready_distributed_pool() {
   assert_output --partial "identifier is required"
 }
 
-@test "a local volume records that the agent storage service is missing" {
+wait_for_volume_status() {
+  local id="$1" want="$2" timeout="${3:-30}"
+  local waited=0 status
+
+  while true; do
+    status=$(volume_row "$id" status)
+    if [[ "$status" == "$want" ]]; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for volume $id to reach status '$want' (last seen: '$status', error: '$(volume_row "$id" status_error)')" >&2
+      return 1
+    fi
+
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+wait_for_volume_gone() {
+  local id="$1" timeout="${2:-30}"
+  local waited=0
+
+  while true; do
+    if [[ "$(volume_row "$id" id)" == "null" ]]; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for volume $id to be deleted (status: '$(volume_row "$id" status)', error: '$(volume_row "$id" status_error)')" >&2
+      return 1
+    fi
+
+    sleep 1
+    waited=$((waited + 1))
+  done
+}
+
+@test "a local block volume reaches ready and deletes cleanly" {
   create_ready_local_pool
 
   run beanstack volume create --pool "$POOL_ID" --size 1G --content block -o json
@@ -129,17 +168,45 @@ create_ready_distributed_pool() {
   VOLUME_ID=$(echo "$output" | jq -r '.id')
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
 
-  local waited=0
-  while [[ "$(volume_row "$VOLUME_ID" status_error)" == "null" ]]; do
-    if (( waited >= 15 )); then
-      echo "timed out waiting for volume $VOLUME_ID status_error" >&2
-      return 1
-    fi
-    sleep 1
-    waited=$((waited + 1))
-  done
+  wait_for_volume_status "$VOLUME_ID" ready
+  assert_equal "$(volume_row "$VOLUME_ID" status_error)" "NULL"
 
-  assert_equal "$(volume_row "$VOLUME_ID" status)" "pending"
-  run volume_row "$VOLUME_ID" status_error
-  assert_output --partial "agent storage service"
+  run beanstack volume delete "$VOLUME_ID"
+  assert_success
+
+  wait_for_volume_gone "$VOLUME_ID"
+}
+
+@test "a local filesystem volume reaches ready and deletes cleanly" {
+  create_ready_local_pool
+
+  run beanstack volume create --pool "$POOL_ID" --size 1G --content filesystem -o json
+  assert_success
+  VOLUME_ID=$(echo "$output" | jq -r '.id')
+  CREATED_VOLUME_IDS+=("$VOLUME_ID")
+
+  wait_for_volume_status "$VOLUME_ID" ready
+  assert_equal "$(volume_row "$VOLUME_ID" status_error)" "NULL"
+
+  run beanstack volume delete "$VOLUME_ID"
+  assert_success
+
+  wait_for_volume_gone "$VOLUME_ID"
+}
+
+@test "deleting a pool works after its volumes are gone" {
+  create_ready_local_pool
+
+  run beanstack volume create --pool "$POOL_ID" --size 1G --content block -o json
+  assert_success
+  VOLUME_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_volume_status "$VOLUME_ID" ready
+
+  run beanstack volume delete "$VOLUME_ID"
+  assert_success
+  wait_for_volume_gone "$VOLUME_ID"
+
+  run beanstack pool delete "$POOL_ID"
+  assert_success
 }

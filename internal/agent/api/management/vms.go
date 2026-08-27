@@ -62,11 +62,6 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
 	}
 
-	for _, volumeInfo := range req.GetVolumes() {
-		volume := repositories.NewVolume(uuid.MustParse(volumeInfo.GetId()), vmId, volumeInfo.GetSerial(), volumeInfo.GetPool(), volumeInfo.GetName())
-		dbContext.Volumes().Insert(volume)
-	}
-
 	vm := repositories.NewVm(
 		vmId,
 		req.GetMachineSpec().GetCpuCores(),
@@ -225,15 +220,6 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 
 		networkIds = append(networkIds, adapter.GetNetworkId())
 		dbContext.NetworkAdapters().Delete(adapter)
-	}
-
-	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
-	if err != nil {
-		return nil, fmt.Errorf("getting volumes: %w", err)
-	}
-
-	for _, volume := range volumes {
-		dbContext.Volumes().Delete(volume)
 	}
 
 	dbContext.Vms().Delete(vm)

@@ -69,7 +69,7 @@ wait_for_pool_gone() {
   assert_equal "$(pool_row "$POOL_ID" driver)" "local"
   assert_equal "$(pool_row "$POOL_ID" scope)" "nodelocal"
   wait_for_pool_status "$POOL_ID" ready
-  assert_equal "$(pool_row "$POOL_ID" status_error)" "null"
+  assert_equal "$(pool_row "$POOL_ID" status_error)" "NULL"
 }
 
 # bats test_tags=ceph

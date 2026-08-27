@@ -718,19 +718,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		})
 	}()
 
-	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
-	if err != nil {
-		return fmt.Errorf("querying volumes: %w", err)
-	}
-
-	volumes := make([]*qemu.VolumeInfo, 0, len(volumeModels))
-	for _, model := range volumeModels {
-		volumes = append(volumes, &qemu.VolumeInfo{
-			Serial: model.GetSerial(),
-			Pool:   model.GetRbdPool(),
-			Name:   model.GetRbdName(),
-		})
-	}
+	volumes := make([]*qemu.VolumeInfo, 0)
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
@@ -865,19 +853,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	volumeModels, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithVmId(vm.GetId()))
-	if err != nil {
-		return fmt.Errorf("querying volumes: %w", err)
-	}
-
-	volumes := make([]*qemu.VolumeInfo, 0, len(volumeModels))
-	for _, model := range volumeModels {
-		volumes = append(volumes, &qemu.VolumeInfo{
-			Serial: model.GetSerial(),
-			Pool:   model.GetRbdPool(),
-			Name:   model.GetRbdName(),
-		})
-	}
+	volumes := make([]*qemu.VolumeInfo, 0)
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 

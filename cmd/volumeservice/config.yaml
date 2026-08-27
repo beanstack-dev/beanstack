@@ -1,0 +1,3 @@
+socketPath: "unix:///run/beanstack/volumeservice/volumeservice.sock"
+volumeStorageDirectory: "/var/lib/beanstack/volumes"
+healthSocketPath: "/run/beanstack/volumeservice/health.sock"

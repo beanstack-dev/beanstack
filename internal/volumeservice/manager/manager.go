@@ -1,0 +1,125 @@
+package manager
+
+import (
+	"fmt"
+	"os"
+	"path/filepath"
+
+	"github.com/google/uuid"
+)
+
+type VolumeContent string
+
+const (
+	VolumeContentBlock      VolumeContent = "block"
+	VolumeContentFilesystem VolumeContent = "filesystem"
+)
+
+type Manager interface {
+	CreateVolume(poolId uuid.UUID, volumeId uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error)
+	DeleteVolume(poolId uuid.UUID, volumeId uuid.UUID) error
+}
+
+type manager struct {
+	volumeStorageDirectory string
+}
+
+func New(volumeStorageDirectory string) Manager {
+	return &manager{
+		volumeStorageDirectory: volumeStorageDirectory,
+	}
+}
+
+func (m *manager) volumePath(poolId uuid.UUID, volumeId uuid.UUID) string {
+	return filepath.Join(m.volumeStorageDirectory, poolId.String(), volumeId.String())
+}
+
+func (m *manager) CreateVolume(poolId uuid.UUID, volumeId uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error) {
+	path := m.volumePath(poolId, volumeId)
+
+	err := os.MkdirAll(filepath.Dir(path), 0o750)
+	if err != nil {
+		return "", fmt.Errorf("creating pool directory: %w", err)
+	}
+
+	switch content {
+	case VolumeContentBlock:
+		err = m.createBlockVolume(path, sizeBytes)
+
+	case VolumeContentFilesystem:
+		err = m.createFilesystemVolume(path)
+
+	default:
+		return "", fmt.Errorf("unknown volume content: %s", content)
+	}
+
+	if err != nil {
+		return "", err
+	}
+
+	return path, nil
+}
+
+func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
+	stat, err := os.Stat(path)
+	if err == nil {
+		if stat.IsDir() {
+			return fmt.Errorf("volume path %q already exists as a directory", path)
+		}
+
+		if stat.Size() != int64(sizeBytes) {
+			return fmt.Errorf("volume file %q already exists with size %d, requested %d", path, stat.Size(), sizeBytes)
+		}
+
+		return nil
+	}
+	if !os.IsNotExist(err) {
+		return fmt.Errorf("checking volume path: %w", err)
+	}
+
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640)
+	if err != nil {
+		return fmt.Errorf("creating volume file: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer file.Close()
+
+	err = file.Truncate(int64(sizeBytes))
+	if err != nil {
+		return fmt.Errorf("sizing volume file: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) createFilesystemVolume(path string) error {
+	stat, err := os.Stat(path)
+	if err == nil {
+		if !stat.IsDir() {
+			return fmt.Errorf("volume path %q already exists as a file", path)
+		}
+
+		return nil
+	}
+	if !os.IsNotExist(err) {
+		return fmt.Errorf("checking volume path: %w", err)
+	}
+
+	err = os.Mkdir(path, 0o750)
+	if err != nil {
+		return fmt.Errorf("creating volume directory: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) DeleteVolume(poolId uuid.UUID, volumeId uuid.UUID) error {
+	path := m.volumePath(poolId, volumeId)
+
+	err := os.RemoveAll(path)
+	if err != nil {
+		return fmt.Errorf("removing volume path: %w", err)
+	}
+
+	return nil
+}

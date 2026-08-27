@@ -1,0 +1,12 @@
+[Unit]
+Description=The local volume service of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-agent.service
+ConditionPathExists=/etc/beanstack/node.yaml
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-volumeservice --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/volumeservice
+StateDirectory=beanstack

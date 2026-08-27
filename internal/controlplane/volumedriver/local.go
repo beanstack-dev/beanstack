@@ -1,18 +1,105 @@
 package volumedriver
 
 import (
+	agent "beanstack/api/agent/management"
+	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/tlsConfig"
 	"context"
 	"fmt"
+
+	"github.com/The127/ioc"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials"
 )
 
 type localDriver struct {
+	dp *ioc.DependencyProvider
+}
+
+func agentVolumeContentOf(content repositories.VolumeContent) (agent.VolumeContent, error) {
+	switch content {
+	case repositories.VolumeContentBlock:
+		return agent.VolumeContent_VolumeContentBlock, nil
+
+	case repositories.VolumeContentFilesystem:
+		return agent.VolumeContent_VolumeContentFilesystem, nil
+
+	default:
+		return 0, fmt.Errorf("unknown volume content: %s", content)
+	}
+}
+
+func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume) (*grpc.ClientConn, error) {
+	if volume.GetNodeId() == nil {
+		return nil, fmt.Errorf("volume %s is in a nodelocal pool but has no node", volume.GetId())
+	}
+
+	dbFactory := ioc.GetDependency[db.Factory](d.dp)
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(*volume.GetNodeId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting node: %w", err)
+	}
+
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](d.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return nil, fmt.Errorf("creating grpc client: %w", err)
+	}
+
+	return conn, nil
 }
 
 func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error {
-	return fmt.Errorf("the local volume driver needs the agent storage service, which is not implemented yet")
+	content, err := agentVolumeContentOf(volume.GetContent())
+	if err != nil {
+		return err
+	}
+
+	conn, err := d.dialNode(ctx, volume)
+	if err != nil {
+		return err
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	client := agent.NewVolumeServiceClient(conn)
+	_, err = client.CreateVolume(ctx, &agent.CreateVolumeRequest{
+		Id:        volume.GetId().String(),
+		PoolId:    pool.GetId().String(),
+		SizeBytes: volume.GetSizeBytes(),
+		Content:   content,
+	})
+	if err != nil {
+		return fmt.Errorf("calling agent to create volume: %w", err)
+	}
+
+	return nil
 }
 
 func (d *localDriver) Delete(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error {
-	return fmt.Errorf("the local volume driver needs the agent storage service, which is not implemented yet")
+	conn, err := d.dialNode(ctx, volume)
+	if err != nil {
+		return err
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	client := agent.NewVolumeServiceClient(conn)
+	_, err = client.DeleteVolume(ctx, &agent.DeleteVolumeRequest{
+		Id:     volume.GetId().String(),
+		PoolId: pool.GetId().String(),
+	})
+	if err != nil {
+		return fmt.Errorf("calling agent to delete volume: %w", err)
+	}
+
+	return nil
 }
