@@ -78,7 +78,15 @@ func (s *MicroVmServiceServer) StartVm(ctx context.Context, req *microvmmanager.
 	vmId := uuid.MustParse(req.Id)
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.StartVm(ctx, vmId)
+	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
+	for _, volume := range req.Volumes {
+		volumes = append(volumes, manager.VolumeOptions{
+			Serial: volume.Serial,
+			Path:   volume.Path,
+		})
+	}
+
+	err := s.manager.StartVm(ctx, vmId, volumes)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}

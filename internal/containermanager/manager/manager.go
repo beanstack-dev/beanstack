@@ -14,7 +14,7 @@ import (
 type Manager interface {
 	CreateContainer(id uuid.UUID, cfg ContainerConfig) (int, error)
 	ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) error
-	StartContainer(id uuid.UUID) error
+	StartContainer(id uuid.UUID, mounts []VolumeMount) error
 	StopContainer(id uuid.UUID) error
 	RestartContainer(id uuid.UUID) error
 	DeleteContainer(id uuid.UUID) error
@@ -30,6 +30,12 @@ type ContainerConfig struct {
 	Process        *rpcTypes.ContainerProcess
 	UidGidMapBase  uint32
 	SerialNumber   string
+	Mounts         []VolumeMount
+}
+
+type VolumeMount struct {
+	SourcePath  string
+	Destination string
 }
 
 type knownContainer struct {

@@ -45,7 +45,15 @@ func (s *ContainerServiceServer) ModifyContainer(_ context.Context, req *contain
 }
 
 func (s *ContainerServiceServer) StartContainer(_ context.Context, req *containermanager.StartContainerRequest) (*containermanager.StartContainerResponse, error) {
-	err := manager.Instance.StartContainer(uuid.MustParse(req.GetId()))
+	mounts := make([]manager.VolumeMount, 0, len(req.GetMounts()))
+	for _, mount := range req.GetMounts() {
+		mounts = append(mounts, manager.VolumeMount{
+			SourcePath:  mount.GetSourcePath(),
+			Destination: mount.GetDestination(),
+		})
+	}
+
+	err := manager.Instance.StartContainer(uuid.MustParse(req.GetId()), mounts)
 	if err != nil {
 		return nil, fmt.Errorf("starting container: %w", err)
 	}

@@ -21,7 +21,7 @@ type Manager interface {
 	StartTerminalServer(instanceId uuid.UUID) error
 	CreateVm(ctx context.Context, opts CreateVmOptions) error
 	ModifyVm(ctx context.Context, opts ModifyVmOptions) error
-	StartVm(ctx context.Context, id uuid.UUID) error
+	StartVm(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error
 	StopVm(ctx context.Context, id uuid.UUID) error
 	RestartVm(ctx context.Context, id uuid.UUID) error
 	DeleteVm(ctx context.Context, id uuid.UUID) error
@@ -185,10 +185,14 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 	return nil
 }
 
-func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
-	m.mu.RLock()
+func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
+	m.mu.Lock()
 	cfg, ok := m.vms[id]
-	m.mu.RUnlock()
+	if ok {
+		cfg.volumes = startVolumes
+		m.vms[id] = cfg
+	}
+	m.mu.Unlock()
 	if !ok {
 		return fmt.Errorf("unknown VM %s", id)
 	}

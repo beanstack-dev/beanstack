@@ -78,7 +78,23 @@ func (m *manager) ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) er
 	return nil
 }
 
-func (m *manager) StartContainer(id uuid.UUID) error {
+func (m *manager) volumeMountPath(name string, index int) string {
+	return path.Join(m.ociRuntimeStorageDirectory, name, "volumes", fmt.Sprintf("%d", index))
+}
+
+func (m *manager) unmountVolumeMounts(name string) {
+	volumesDir := path.Join(m.ociRuntimeStorageDirectory, name, "volumes")
+	entries, err := os.ReadDir(volumesDir)
+	if err != nil {
+		return
+	}
+
+	for _, entry := range entries {
+		_ = unix.Unmount(path.Join(volumesDir, entry.Name()), 0)
+	}
+}
+
+func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 	lock := m.containerLock(id)
 	lock.Lock()
 	defer lock.Unlock()
@@ -87,6 +103,9 @@ func (m *manager) StartContainer(id uuid.UUID) error {
 	if !ok {
 		return fmt.Errorf("unknown container %s", id)
 	}
+
+	cfg.Mounts = mounts
+	m.setContainerConfig(id, cfg)
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
 	if err := m.ensureExists(ociRuntime, id, cfg); err != nil {
@@ -213,6 +232,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		}
 	}
 
+	m.unmountVolumeMounts(name)
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped"), 0)
 	_ = unix.Unmount(path.Join(m.ociContainerStorageDirectory, name, "lower"), 0)
@@ -335,6 +355,21 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 			{Destination: "/sys", Type: "sysfs", Source: "sysfs", Options: []string{"ro"}},
 			{Destination: "/dev/pts", Type: "devpts", Source: "devpts", Options: []string{"newinstance", "ptmxmode=0666", "mode=0620"}},
 		},
+	}
+
+	for index, mount := range cfg.Mounts {
+		idmappedPath := m.volumeMountPath(name, index)
+		err = idmapMountClone(mount.SourcePath, idmappedPath, cfg.UidGidMapBase, cfg.UidGidMapBase)
+		if err != nil {
+			return fmt.Errorf("id-mapping volume mount %q: %w", mount.SourcePath, err)
+		}
+
+		spec.Mounts = append(spec.Mounts, specs.Mount{
+			Destination: mount.Destination,
+			Type:        "bind",
+			Source:      idmappedPath,
+			Options:     []string{"rbind", "rw"},
+		})
 	}
 
 	m.applyBundleOverrides(spec, cfg)
@@ -517,6 +552,7 @@ func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, id uuid.UUID) 
 	}
 
 	name := containerId
+	m.unmountVolumeMounts(name)
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped"), 0)
 	_ = unix.Unmount(path.Join(m.ociContainerStorageDirectory, name, "lower"), 0)

@@ -20,7 +20,7 @@ type Manager interface {
 	StartTerminalServer(vmId uuid.UUID) error
 	CreateVm(ctx context.Context, opts CreateVmOptions) error
 	ModifyVm(ctx context.Context, opts ModifyVmOptions) error
-	StartVm(ctx context.Context, id uuid.UUID) error
+	StartVm(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error
 	StopVm(ctx context.Context, id uuid.UUID) error
 	RestartVm(ctx context.Context, id uuid.UUID) error
 	DeleteVm(ctx context.Context, id uuid.UUID) error
@@ -52,11 +52,17 @@ type NetworkOptions struct {
 	MacAddress  net.HardwareAddr
 }
 
+type VolumeOptions struct {
+	Serial string
+	Path   string
+}
+
 type vmConfig struct {
 	cpuCores     uint32
 	ramBytes     uint64
 	diskBytes    uint64
 	readonlyDisk bool
+	volumes      []VolumeOptions
 	kernel       string
 	networks     []NetworkOptions
 	serialNumber string
@@ -164,10 +170,14 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 	return nil
 }
 
-func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
-	m.mu.RLock()
+func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
+	m.mu.Lock()
 	cfg, ok := m.vms[id]
-	m.mu.RUnlock()
+	if ok {
+		cfg.volumes = startVolumes
+		m.vms[id] = cfg
+	}
+	m.mu.Unlock()
 	if !ok {
 		return fmt.Errorf("unknown VM %s", id)
 	}
@@ -188,6 +198,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
 		ReadonlyDisk:    cfg.readonlyDisk,
 		Kernel:          cfg.kernel,
 		Cmdline:         defaultKernelCmdline,
+		Volumes:         toDriverVolumes(cfg.volumes),
 		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
 		OemStrings:      []string{cfg.serialNumber},
 	})
@@ -229,11 +240,18 @@ func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
 }
 
 func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
+	m.mu.RLock()
+	cfg, ok := m.vms[id]
+	m.mu.RUnlock()
+	if !ok {
+		return fmt.Errorf("unknown VM %s", id)
+	}
+
 	if err := m.StopVm(ctx, id); err != nil {
 		return fmt.Errorf("stopping vm: %w", err)
 	}
 
-	if err := m.StartVm(ctx, id); err != nil {
+	if err := m.StartVm(ctx, id, cfg.volumes); err != nil {
 		return fmt.Errorf("starting vm: %w", err)
 	}
 
@@ -323,6 +341,17 @@ func (m *manager) getStorageDirectory(instanceId uuid.UUID) string {
 
 func (m *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
 	return path.Join(m.instanceRuntimeDirectory, instanceId.String())
+}
+
+func toDriverVolumes(volumes []VolumeOptions) []driver.VolumeOptions {
+	result := make([]driver.VolumeOptions, 0, len(volumes))
+	for _, volume := range volumes {
+		result = append(result, driver.VolumeOptions{
+			Serial: volume.Serial,
+			Path:   volume.Path,
+		})
+	}
+	return result
 }
 
 func toDriverNetworkAdapters(networks []NetworkOptions) []driver.NetworkAdapter {

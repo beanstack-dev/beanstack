@@ -214,6 +214,21 @@ func (d *driver) Start(opts StartOptions) error {
 	rootDiskPath := d.storagePath(rootDiskFileName)
 	consoleSocketPath := d.runtimePath(ConsoleSocketFileName)
 
+	disks := []chclient.DiskConfig{{
+		Path:      &rootDiskPath,
+		Readonly:  &opts.ReadonlyDisk,
+		ImageType: pointer.To(chclient.ImageType("Raw")),
+	}}
+
+	for _, volume := range opts.Volumes {
+		disks = append(disks, chclient.DiskConfig{
+			Path:      pointer.To(volume.Path),
+			Serial:    pointer.To(volume.Serial),
+			Readonly:  pointer.To(false),
+			ImageType: pointer.To(chclient.ImageType("Raw")),
+		})
+	}
+
 	cfg := chclient.VmConfig{
 		Cpus: &chclient.CpusConfig{
 			BootVcpus: int(cpuCount),
@@ -226,11 +241,7 @@ func (d *driver) Start(opts StartOptions) error {
 			Kernel:  &opts.Kernel,
 			Cmdline: &opts.Cmdline,
 		},
-		Disks: &[]chclient.DiskConfig{{
-			Path:      &rootDiskPath,
-			Readonly:  &opts.ReadonlyDisk,
-			ImageType: pointer.To(chclient.ImageType("Raw")),
-		}},
+		Disks: &disks,
 		Serial: &chclient.SerialConfig{
 			Mode:   "Socket",
 			Socket: &consoleSocketPath,

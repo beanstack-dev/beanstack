@@ -210,3 +210,116 @@ wait_for_volume_gone() {
   run beanstack pool delete "$POOL_ID"
   assert_success
 }
+
+load 'helpers/fixtures'
+load 'helpers/lifecycle'
+
+create_stopped_container() {
+  local name="$1" network_id="$2" image="$3"
+  shift 3
+  local args_yaml=""
+  local arg
+  for arg in "$@"; do
+    args_yaml="${args_yaml}      - \"${arg}\"
+"
+  done
+
+  cat <<SPEC | beanstack instance create --spec-file - --wait -o json | jq -r '.id'
+kind: container
+name: ${name}
+arch: x86_64
+image: ${image}
+resources:
+  cpu: 1
+  memory: 256M
+  disk: 1G
+networks:
+  - id: ${network_id}
+container:
+  hostname: ${name}
+  process:
+    args:
+${args_yaml}    cwd: /
+    terminal: false
+    noNewPrivileges: true
+SPEC
+}
+
+@test "attach guards hold" {
+  create_ready_local_pool
+
+  run beanstack volume create --pool "$POOL_ID" --size 100M --content filesystem -o json
+  assert_success
+  VOLUME_ID=$(echo "$output" | jq -r '.id')
+  CREATED_VOLUME_IDS+=("$VOLUME_ID")
+  wait_for_volume_status "$VOLUME_ID" ready
+
+  run beanstack volume attach "$VOLUME_ID" "$(unique_name it-ghost)"
+  assert_failure
+
+  run beanstack volume attach
+  assert_failure
+  assert_output --partial "volume and instance are required"
+
+  run beanstack volume detach "$VOLUME_ID"
+  assert_success
+}
+
+@test "a filesystem volume persists data across containers" {
+  FIXTURE_IMAGE_NAME=$(ensure_fixture_container_image)
+
+  NET_OUT=$(beanstack network create --name "$(unique_name it-vol-net)" --transport vlan --vlan-id "$(unique_vlan_id)" -o json)
+  NETWORK_ID=$(echo "$NET_OUT" | jq -r '.id')
+
+  create_ready_local_pool
+
+  run beanstack volume create --pool "$POOL_ID" --size 100M --content filesystem -o json
+  assert_success
+  VOLUME_ID=$(echo "$output" | jq -r '.id')
+  CREATED_VOLUME_IDS+=("$VOLUME_ID")
+  wait_for_volume_status "$VOLUME_ID" ready
+
+  WRITER_ID=$(create_stopped_container "$(unique_name it-writer)" "$NETWORK_ID" "$FIXTURE_IMAGE_NAME" /bin/sh -c "echo proof > /data/proof && sleep 3600")
+  [ -n "$WRITER_ID" ]
+
+  run beanstack volume attach "$VOLUME_ID" "$WRITER_ID" --dest /data
+  assert_success
+
+  run beanstack volume delete "$VOLUME_ID"
+  assert_failure
+  assert_output --partial "detach it first"
+
+  run beanstack instance start "$WRITER_ID"
+  assert_success
+  wait_for_current_state "$WRITER_ID" "Running" 90
+
+  run beanstack volume detach "$VOLUME_ID"
+  assert_failure
+  assert_output --partial "desired state is stopped"
+
+  run beanstack instance stop "$WRITER_ID"
+  assert_success
+  wait_for_current_state "$WRITER_ID" "Stopped" 60
+
+  run beanstack volume detach "$VOLUME_ID"
+  assert_success
+
+  READER_ID=$(create_stopped_container "$(unique_name it-reader)" "$NETWORK_ID" "$FIXTURE_IMAGE_NAME" /bin/sh -c "test -f /data/proof && sleep 3600")
+  [ -n "$READER_ID" ]
+
+  run beanstack volume attach "$VOLUME_ID" "$READER_ID" --dest /data
+  assert_success
+
+  run beanstack instance start "$READER_ID"
+  assert_success
+  wait_for_current_state "$READER_ID" "Running" 90
+
+  sleep 3
+  run beanstack instance status "$READER_ID" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.currentState')" "Running"
+
+  beanstack instance delete "$READER_ID" --force >/dev/null 2>&1 || true
+  beanstack instance delete "$WRITER_ID" --force >/dev/null 2>&1 || true
+  beanstack network delete "$NETWORK_ID" >/dev/null 2>&1 || true
+}

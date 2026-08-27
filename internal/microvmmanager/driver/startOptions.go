@@ -13,7 +13,14 @@ type StartOptions struct {
 	Kernel  string
 	Cmdline string
 
+	Volumes []VolumeOptions
+
 	NetworkAdapters []NetworkAdapter
 
 	OemStrings []string
+}
+
+type VolumeOptions struct {
+	Serial string
+	Path   string
 }
