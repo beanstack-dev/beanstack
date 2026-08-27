@@ -45,6 +45,7 @@ message ConfigureAdapterRequest {
   string subnet = 5;
   AdapterType adapter_type = 6;
   IpamMode ipam_mode = 7;
+  repeated string addresses = 8;
 }
 
 message ConfigureAdapterResponse {}

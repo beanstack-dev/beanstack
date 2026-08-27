@@ -10,6 +10,7 @@ import (
 	"errors"
 	"fmt"
 	"net"
+	"net/netip"
 	"os"
 	"sync"
 
@@ -87,7 +88,12 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.configureAdapter(ctx, adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode())
+	addresses, err := parseAddresses(request.GetAddresses())
+	if err != nil {
+		return nil, err
+	}
+
+	err = n.configureAdapter(ctx, adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode(), addresses)
 	if err != nil {
 		return nil, err
 	}
@@ -342,7 +348,21 @@ func (n *NetworkServiceServer) configureVethPair(adapterKey string, macAddr net.
 	return host, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode) error {
+func parseAddresses(addresses []string) ([]netip.Addr, error) {
+	parsed := make([]netip.Addr, 0, len(addresses))
+	for _, address := range addresses {
+		prefix, err := netip.ParsePrefix(address)
+		if err != nil {
+			return nil, fmt.Errorf("parsing address %q: %w", address, err)
+		}
+
+		parsed = append(parsed, prefix.Addr())
+	}
+
+	return parsed, nil
+}
+
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses []netip.Addr) error {
 	managed := ipamMode != types.IpamMode_IpamUnmanaged
 
 	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
@@ -414,18 +434,32 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 		}
 	}
 
-	if managed {
-		// a container's own traffic arrives on the veth host end, a vm's leaves
-		// through its macvtap, so the guard has to follow the instance rather
-		// than the device.
-		guardIndex, guardEgress := ingressIndex, false
-		if adapterType != networkmanager.AdapterType_MACVLAN {
-			guardIndex, guardEgress = nicIndex, true
-		}
+	// a container's own traffic arrives on the veth host end, a vm's leaves
+	// through its macvtap, so the guards have to follow the instance rather
+	// than the device.
+	guardIndex, guardEgress := ingressIndex, false
+	if adapterType != networkmanager.AdapterType_MACVLAN {
+		guardIndex, guardEgress = nicIndex, true
+	}
 
+	if managed {
 		err = n.ebpf.AttachDhcpGuard(guardIndex, macAddr, guardEgress)
 		if err != nil {
 			return fmt.Errorf("attaching dhcp guard for %s: %w", name, err)
+		}
+	}
+
+	// an adapter beanstack allocated no address for has no list to enforce, and
+	// blocking everything there would black hole every subnet-less network.
+	if managed && len(addresses) > 0 {
+		err = n.ebpf.SetAllowedSourceAddresses(guardIndex, addresses)
+		if err != nil {
+			return fmt.Errorf("setting allowed source addresses for %s: %w", name, err)
+		}
+
+		err = n.ebpf.AttachSourceGuard(guardIndex, guardEgress)
+		if err != nil {
+			return fmt.Errorf("attaching source guard for %s: %w", name, err)
 		}
 	}
 

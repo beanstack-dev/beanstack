@@ -250,6 +250,7 @@ type ConfigureAdapterRequest struct {
 	Subnet        string                 `protobuf:"bytes,5,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	AdapterType   AdapterType            `protobuf:"varint,6,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
 	IpamMode      types.IpamMode         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	Addresses     []string               `protobuf:"bytes,8,rep,name=addresses,proto3" json:"addresses,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -331,6 +332,13 @@ func (x *ConfigureAdapterRequest) GetIpamMode() types.IpamMode {
 		return x.IpamMode
 	}
 	return types.IpamMode(0)
+}
+
+func (x *ConfigureAdapterRequest) GetAddresses() []string {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
 }
 
 type ConfigureAdapterResponse struct {
@@ -706,7 +714,7 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x18ConfigureNetworkResponse\"/\n" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +
-	"\x15RemoveNetworkResponse\"\x8f\x02\n" +
+	"\x15RemoveNetworkResponse\"\xad\x02\n" +
 	"\x17ConfigureAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12\x17\n" +
@@ -716,7 +724,8 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x05 \x01(\tR\x06subnet\x12>\n" +
 	"\fadapter_type\x18\x06 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12&\n" +
-	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\"\x1a\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12\x1c\n" +
+	"\taddresses\x18\b \x03(\tR\taddresses\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"\x8f\x01\n" +
 	"\x1dAttachInstanceAdaptersRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +

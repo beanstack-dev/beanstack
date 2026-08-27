@@ -129,6 +129,11 @@ func (r *reconciler) configureNetworkAdapter(
 			return err
 		}
 
+		addresses, err := adapterAddresses(adapter, network)
+		if err != nil {
+			return err
+		}
+
 		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
 		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
 			VlanId:      details.VlanId,
@@ -138,6 +143,7 @@ func (r *reconciler) configureNetworkAdapter(
 			Subnet:      network.GetSubnet(),
 			AdapterType: adapterType,
 			IpamMode:    ipamMode,
+			Addresses:   addresses,
 		})
 		if err != nil {
 			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)

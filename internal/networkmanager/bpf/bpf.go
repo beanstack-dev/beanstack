@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"net/netip"
 	"os"
 	"syscall"
 
@@ -20,6 +21,9 @@ type Manager interface {
 	AttachXdpPass(iface int) error
 	AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error
 	RemoveDhcpGuard(iface int) error
+	AttachSourceGuard(iface int, egress bool) error
+	RemoveSourceGuard(iface int) error
+	SetAllowedSourceAddresses(iface int, addrs []netip.Addr) error
 	AttachDhcpRelay(iface int) error
 	RemoveDhcpRelay(iface int) error
 	RemoveMetadataRedirect(iface int) error
@@ -42,6 +46,7 @@ type manager struct {
 	passObjs  *passObjects
 	dhcpObjs  *dhcpguardObjects
 	relayDhcp *dhcprelayObjects
+	srcObjs   *srcguardObjects
 
 	metadataAddr net.IP
 	metadataMac  net.HardwareAddr
@@ -74,6 +79,10 @@ func (m *manager) Close() error {
 
 	if m.dhcpObjs != nil {
 		errs = append(errs, m.dhcpObjs.Close())
+	}
+
+	if m.srcObjs != nil {
+		errs = append(errs, m.srcObjs.Close())
 	}
 
 	if m.relayDhcp != nil {
@@ -170,6 +179,19 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.dhcpObjs = &dhcpObjs
+
+	srcSpec, err := loadSrcguard()
+	if err != nil {
+		return err
+	}
+
+	var srcObjs srcguardObjects
+	err = srcSpec.LoadAndAssign(&srcObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading source guard ebpf objects: %w", err)
+	}
+
+	m.srcObjs = &srcObjs
 
 	dhcpRelaySpec, err := loadDhcprelay()
 	if err != nil {
@@ -338,6 +360,97 @@ func (m *manager) RemoveDhcpGuard(iface int) error {
 	}
 
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface))
+}
+
+func sourceAddressKey(iface int, addr netip.Addr) srcguardSrcAddrKey {
+	return srcguardSrcAddrKey{
+		Ifindex: uint32(iface),
+		Addr:    addr.As16(),
+	}
+}
+
+func (m *manager) SetAllowedSourceAddresses(iface int, addrs []netip.Addr) error {
+	wanted := make(map[srcguardSrcAddrKey]struct{}, len(addrs))
+	for _, addr := range addrs {
+		if !addr.IsValid() {
+			return fmt.Errorf("invalid source address %s", addr)
+		}
+
+		wanted[sourceAddressKey(iface, addr.Unmap())] = struct{}{}
+	}
+
+	var key srcguardSrcAddrKey
+	var value srcguardSrcAddr
+
+	stale := make([]srcguardSrcAddrKey, 0)
+	iter := m.srcObjs.AllowedSourceAddresses.Iterate()
+	for iter.Next(&key, &value) {
+		if key.Ifindex != uint32(iface) {
+			continue
+		}
+
+		if _, ok := wanted[key]; ok {
+			continue
+		}
+
+		stale = append(stale, key)
+	}
+
+	if err := iter.Err(); err != nil {
+		return fmt.Errorf("iterating allowed source addresses map: %w", err)
+	}
+
+	for _, key := range stale {
+		err := m.srcObjs.AllowedSourceAddresses.Delete(key)
+		if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+			return fmt.Errorf("deleting allowed source address: %w", err)
+		}
+	}
+
+	for key := range wanted {
+		err := m.srcObjs.AllowedSourceAddresses.Update(key, srcguardSrcAddr{Present: 1}, 0)
+		if err != nil {
+			return fmt.Errorf("updating allowed source addresses map: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (m *manager) AttachSourceGuard(iface int, egress bool) error {
+	err := m.srcObjs.GuardedInterfaces.Update(uint32(iface), srcguardSrcAddr{Present: 1}, 0)
+	if err != nil {
+		return fmt.Errorf("updating guarded interfaces map: %w", err)
+	}
+
+	prog := m.srcObjs.DropSpoofedSource
+	attach := ebpf.AttachTCXIngress
+	if egress {
+		prog = m.srcObjs.DropSpoofedSourceEgress
+		attach = ebpf.AttachTCXEgress
+	}
+
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-srcguard", iface)
+	err = attachTcxFirst(iface, prog, attach, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching source guard to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveSourceGuard(iface int) error {
+	err := m.srcObjs.GuardedInterfaces.Delete(uint32(iface))
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("deleting guarded interfaces map entry: %w", err)
+	}
+
+	err = m.SetAllowedSourceAddresses(iface, nil)
+	if err != nil {
+		return err
+	}
+
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-srcguard", iface))
 }
 
 func (m *manager) AttachDhcpRelay(iface int) error {
