@@ -9,14 +9,14 @@ import (
 	"github.com/google/uuid"
 )
 
-type StorageServiceServer struct {
-	volumeservice.UnimplementedStorageServiceServer
+type VolumeServiceServer struct {
+	volumeservice.UnimplementedVolumeServiceServer
 
 	manager volumemgr.Manager
 }
 
-func NewStorageServiceServer(manager volumemgr.Manager) *StorageServiceServer {
-	return &StorageServiceServer{
+func NewVolumeServiceServer(manager volumemgr.Manager) *VolumeServiceServer {
+	return &VolumeServiceServer{
 		manager: manager,
 	}
 }
@@ -34,7 +34,7 @@ func volumeContentOf(content volumeservice.VolumeContent) (volumemgr.VolumeConte
 	}
 }
 
-func (s *StorageServiceServer) CreateVolume(ctx context.Context, req *volumeservice.CreateVolumeRequest) (*volumeservice.CreateVolumeResponse, error) {
+func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *volumeservice.CreateVolumeRequest) (*volumeservice.CreateVolumeResponse, error) {
 	volumeId, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
@@ -60,7 +60,28 @@ func (s *StorageServiceServer) CreateVolume(ctx context.Context, req *volumeserv
 	}, nil
 }
 
-func (s *StorageServiceServer) DeleteVolume(ctx context.Context, req *volumeservice.DeleteVolumeRequest) (*volumeservice.DeleteVolumeResponse, error) {
+func (s *VolumeServiceServer) GetVolume(ctx context.Context, req *volumeservice.GetVolumeRequest) (*volumeservice.GetVolumeResponse, error) {
+	volumeId, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("parsing volume id: %w", err)
+	}
+
+	poolId, err := uuid.Parse(req.GetPoolId())
+	if err != nil {
+		return nil, fmt.Errorf("parsing pool id: %w", err)
+	}
+
+	path, err := s.manager.GetVolume(poolId, volumeId)
+	if err != nil {
+		return nil, fmt.Errorf("getting volume: %w", err)
+	}
+
+	return &volumeservice.GetVolumeResponse{
+		Path: path,
+	}, nil
+}
+
+func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *volumeservice.DeleteVolumeRequest) (*volumeservice.DeleteVolumeResponse, error) {
 	volumeId, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)

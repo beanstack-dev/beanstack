@@ -1,0 +1,12 @@
+[Unit]
+Description=The storage manager service of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-agent.service beanstack-volumeservice.service
+ConditionPathExists=/etc/beanstack/node.yaml
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-storagemanager --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/storagemanager
+StateDirectory=beanstack

@@ -1,0 +1,3 @@
+socketPath: "unix:///run/beanstack/storagemanager/storagemanager.sock"
+volumeServiceApi: "unix:///run/beanstack/volumeservice/volumeservice.sock"
+healthSocketPath: "/run/beanstack/storagemanager/health.sock"

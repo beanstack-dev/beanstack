@@ -1,0 +1,35 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/storagemanager";
+package storagemanager;
+
+service StorageService {
+  rpc RealizeVolume(RealizeVolumeRequest) returns (RealizeVolumeResponse);
+  rpc ReleaseVolume(ReleaseVolumeRequest) returns (ReleaseVolumeResponse);
+}
+
+message LocalVolumeDriver {
+}
+
+message RealizeVolumeRequest {
+  string volume_id = 1;
+  string pool_id = 2;
+  oneof driver {
+    LocalVolumeDriver local = 3;
+  }
+}
+
+message RealizeVolumeResponse {
+  string path = 1;
+}
+
+message ReleaseVolumeRequest {
+  string volume_id = 1;
+  string pool_id = 2;
+  oneof driver {
+    LocalVolumeDriver local = 3;
+  }
+}
+
+message ReleaseVolumeResponse {
+}

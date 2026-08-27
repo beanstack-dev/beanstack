@@ -30,9 +30,9 @@ func StartGrpc(ctx context.Context, listener net.Listener, manager volumemgr.Man
 	)
 	reflection.Register(grpcServer)
 
-	volumeservice.RegisterStorageServiceServer(grpcServer, NewStorageServiceServer(manager))
+	volumeservice.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer(manager))
 
-	network.GrpcServe(ctx, grpcServer, "storage", listener)
+	network.GrpcServe(ctx, grpcServer, "volume", listener)
 
 	return nil
 }

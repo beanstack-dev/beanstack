@@ -1,0 +1,39 @@
+package manager
+
+import (
+	"beanstack/api/volumeservice"
+	"context"
+	"fmt"
+
+	"github.com/google/uuid"
+	"google.golang.org/grpc"
+	"google.golang.org/grpc/credentials/insecure"
+)
+
+type localDriver struct {
+	volumeServiceApi string
+}
+
+func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) (string, error) {
+	conn, err := grpc.NewClient(d.volumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return "", fmt.Errorf("creating volume service grpc client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	client := volumeservice.NewVolumeServiceClient(conn)
+	response, err := client.GetVolume(ctx, &volumeservice.GetVolumeRequest{
+		Id:     volumeId.String(),
+		PoolId: poolId.String(),
+	})
+	if err != nil {
+		return "", fmt.Errorf("calling volume service to get volume: %w", err)
+	}
+
+	return response.GetPath(), nil
+}
+
+func (d *localDriver) Release(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) error {
+	return nil
+}

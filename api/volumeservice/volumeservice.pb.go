@@ -264,6 +264,102 @@ func (*DeleteVolumeResponse) Descriptor() ([]byte, []int) {
 	return file_volumeservice_volumeservice_proto_rawDescGZIP(), []int{3}
 }
 
+type GetVolumeRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	PoolId        string                 `protobuf:"bytes,2,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVolumeRequest) Reset() {
+	*x = GetVolumeRequest{}
+	mi := &file_volumeservice_volumeservice_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVolumeRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVolumeRequest) ProtoMessage() {}
+
+func (x *GetVolumeRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_volumeservice_volumeservice_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVolumeRequest.ProtoReflect.Descriptor instead.
+func (*GetVolumeRequest) Descriptor() ([]byte, []int) {
+	return file_volumeservice_volumeservice_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *GetVolumeRequest) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *GetVolumeRequest) GetPoolId() string {
+	if x != nil {
+		return x.PoolId
+	}
+	return ""
+}
+
+type GetVolumeResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Path          string                 `protobuf:"bytes,1,opt,name=path,proto3" json:"path,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *GetVolumeResponse) Reset() {
+	*x = GetVolumeResponse{}
+	mi := &file_volumeservice_volumeservice_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *GetVolumeResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*GetVolumeResponse) ProtoMessage() {}
+
+func (x *GetVolumeResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_volumeservice_volumeservice_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use GetVolumeResponse.ProtoReflect.Descriptor instead.
+func (*GetVolumeResponse) Descriptor() ([]byte, []int) {
+	return file_volumeservice_volumeservice_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *GetVolumeResponse) GetPath() string {
+	if x != nil {
+		return x.Path
+	}
+	return ""
+}
+
 var File_volumeservice_volumeservice_proto protoreflect.FileDescriptor
 
 const file_volumeservice_volumeservice_proto_rawDesc = "" +
@@ -280,13 +376,19 @@ const file_volumeservice_volumeservice_proto_rawDesc = "" +
 	"\x13DeleteVolumeRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\apool_id\x18\x02 \x01(\tR\x06poolId\"\x16\n" +
-	"\x14DeleteVolumeResponse*D\n" +
+	"\x14DeleteVolumeResponse\";\n" +
+	"\x10GetVolumeRequest\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
+	"\apool_id\x18\x02 \x01(\tR\x06poolId\"'\n" +
+	"\x11GetVolumeResponse\x12\x12\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path*D\n" +
 	"\rVolumeContent\x12\x16\n" +
 	"\x12VolumeContentBlock\x10\x00\x12\x1b\n" +
-	"\x17VolumeContentFilesystem\x10\x012\xc2\x01\n" +
-	"\x0eStorageService\x12W\n" +
+	"\x17VolumeContentFilesystem\x10\x012\x91\x02\n" +
+	"\rVolumeService\x12W\n" +
 	"\fCreateVolume\x12\".volumeservice.CreateVolumeRequest\x1a#.volumeservice.CreateVolumeResponse\x12W\n" +
-	"\fDeleteVolume\x12\".volumeservice.DeleteVolumeRequest\x1a#.volumeservice.DeleteVolumeResponseB\x1dZ\x1bbeanstack/api/volumeserviceb\x06proto3"
+	"\fDeleteVolume\x12\".volumeservice.DeleteVolumeRequest\x1a#.volumeservice.DeleteVolumeResponse\x12N\n" +
+	"\tGetVolume\x12\x1f.volumeservice.GetVolumeRequest\x1a .volumeservice.GetVolumeResponseB\x1dZ\x1bbeanstack/api/volumeserviceb\x06proto3"
 
 var (
 	file_volumeservice_volumeservice_proto_rawDescOnce sync.Once
@@ -301,22 +403,26 @@ func file_volumeservice_volumeservice_proto_rawDescGZIP() []byte {
 }
 
 var file_volumeservice_volumeservice_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
-var file_volumeservice_volumeservice_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_volumeservice_volumeservice_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_volumeservice_volumeservice_proto_goTypes = []any{
 	(VolumeContent)(0),           // 0: volumeservice.VolumeContent
 	(*CreateVolumeRequest)(nil),  // 1: volumeservice.CreateVolumeRequest
 	(*CreateVolumeResponse)(nil), // 2: volumeservice.CreateVolumeResponse
 	(*DeleteVolumeRequest)(nil),  // 3: volumeservice.DeleteVolumeRequest
 	(*DeleteVolumeResponse)(nil), // 4: volumeservice.DeleteVolumeResponse
+	(*GetVolumeRequest)(nil),     // 5: volumeservice.GetVolumeRequest
+	(*GetVolumeResponse)(nil),    // 6: volumeservice.GetVolumeResponse
 }
 var file_volumeservice_volumeservice_proto_depIdxs = []int32{
 	0, // 0: volumeservice.CreateVolumeRequest.content:type_name -> volumeservice.VolumeContent
-	1, // 1: volumeservice.StorageService.CreateVolume:input_type -> volumeservice.CreateVolumeRequest
-	3, // 2: volumeservice.StorageService.DeleteVolume:input_type -> volumeservice.DeleteVolumeRequest
-	2, // 3: volumeservice.StorageService.CreateVolume:output_type -> volumeservice.CreateVolumeResponse
-	4, // 4: volumeservice.StorageService.DeleteVolume:output_type -> volumeservice.DeleteVolumeResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
+	1, // 1: volumeservice.VolumeService.CreateVolume:input_type -> volumeservice.CreateVolumeRequest
+	3, // 2: volumeservice.VolumeService.DeleteVolume:input_type -> volumeservice.DeleteVolumeRequest
+	5, // 3: volumeservice.VolumeService.GetVolume:input_type -> volumeservice.GetVolumeRequest
+	2, // 4: volumeservice.VolumeService.CreateVolume:output_type -> volumeservice.CreateVolumeResponse
+	4, // 5: volumeservice.VolumeService.DeleteVolume:output_type -> volumeservice.DeleteVolumeResponse
+	6, // 6: volumeservice.VolumeService.GetVolume:output_type -> volumeservice.GetVolumeResponse
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -333,7 +439,7 @@ func file_volumeservice_volumeservice_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_volumeservice_volumeservice_proto_rawDesc), len(file_volumeservice_volumeservice_proto_rawDesc)),
 			NumEnums:      1,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

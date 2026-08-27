@@ -68,6 +68,8 @@ github.com/grpc-ecosystem/go-grpc-prometheus v1.2.1-0.20210315223345-82c243799c9
 github.com/grpc-ecosystem/go-grpc-prometheus v1.2.1-0.20210315223345-82c243799c99/go.mod h1:3bDW6wMZJB7tiONtC/1Xpicra6Wp5GgbTbQWCbI5fkc=
 github.com/gwenya/qemu-driver v0.0.0-20260824200058-9f953afac5c5 h1:p/zAe7PzsTln72QDxeEEQHonkD+SLfHy8+WByUQyHXw=
 github.com/gwenya/qemu-driver v0.0.0-20260824200058-9f953afac5c5/go.mod h1:cwxQV9ItL04GmP4FStipRGgygMxWVaRGQVzdcwKZiJA=
+github.com/gwenya/qemu-driver v0.0.0-20260827221804-ab05f400b1fb h1:iE/sZl0njvwn1HNVeaVGwYTMEu95MxKylAVQLAi2+do=
+github.com/gwenya/qemu-driver v0.0.0-20260827221804-ab05f400b1fb/go.mod h1:cwxQV9ItL04GmP4FStipRGgygMxWVaRGQVzdcwKZiJA=
 github.com/huandu/go-assert v1.1.5/go.mod h1:yOLvuqZwmcHIC5rIzrBhT7D3Q9c3GFnd0JrPVhn/06U=
 github.com/huandu/go-assert v1.1.6 h1:oaAfYxq9KNDi9qswn/6aE0EydfxSa+tWZC1KabNitYs=
 github.com/huandu/go-assert v1.1.6/go.mod h1:JuIfbmYG9ykwvuxoJ3V8TB5QP+3+ajIA54Y44TmkMxs=

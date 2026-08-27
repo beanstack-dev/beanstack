@@ -50,7 +50,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	client := volumeservice.NewStorageServiceClient(conn)
+	client := volumeservice.NewVolumeServiceClient(conn)
 	_, err = client.CreateVolume(ctx, &volumeservice.CreateVolumeRequest{
 		Id:        req.GetId(),
 		PoolId:    req.GetPoolId(),
@@ -75,7 +75,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.Delet
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	client := volumeservice.NewStorageServiceClient(conn)
+	client := volumeservice.NewVolumeServiceClient(conn)
 	_, err = client.DeleteVolume(ctx, &volumeservice.DeleteVolumeRequest{
 		Id:     req.GetId(),
 		PoolId: req.GetPoolId(),

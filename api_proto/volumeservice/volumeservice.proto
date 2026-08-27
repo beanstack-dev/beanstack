@@ -3,9 +3,10 @@ syntax = 'proto3';
 option go_package="beanstack/api/volumeservice";
 package volumeservice;
 
-service StorageService {
+service VolumeService {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
   rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
+  rpc GetVolume(GetVolumeRequest) returns (GetVolumeResponse);
 }
 
 enum VolumeContent {
@@ -30,4 +31,13 @@ message DeleteVolumeRequest {
 }
 
 message DeleteVolumeResponse {
+}
+
+message GetVolumeRequest {
+  string id = 1;
+  string pool_id = 2;
+}
+
+message GetVolumeResponse {
+  string path = 1;
 }

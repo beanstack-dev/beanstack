@@ -47,6 +47,7 @@ install-dev: install
     sudo cp ./cmd/qemumanager/config.yaml /etc/beanstack/qemumanager.yaml
     sudo cp ./cmd/networkmanager/config.yaml /etc/beanstack/networkmanager.yaml
     sudo cp ./cmd/volumeservice/config.yaml /etc/beanstack/volumeservice.yaml
+    sudo cp ./cmd/storagemanager/config.yaml /etc/beanstack/storagemanager.yaml
     sudo cp ./cmd/metadata/config.yaml /etc/beanstack/metadata.yaml
     sudo cp ./cmd/dhcp/config.yaml /etc/beanstack/dhcp.yaml
     sudo cp ./cmd/metadata-relay/config.yaml /etc/beanstack/metadata-relay.yaml
@@ -95,6 +96,7 @@ grpc-generate:
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/containermanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/microvmmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/volumeservice -name '*.proto') $(find ./api_proto/types -name '*.proto')
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/storagemanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/networkmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/management -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/qemu -name '*.proto') $(find ./api_proto/types -name '*.proto')

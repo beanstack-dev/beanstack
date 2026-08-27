@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -18,7 +19,10 @@ const (
 type Manager interface {
 	CreateVolume(poolId uuid.UUID, volumeId uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error)
 	DeleteVolume(poolId uuid.UUID, volumeId uuid.UUID) error
+	GetVolume(poolId uuid.UUID, volumeId uuid.UUID) (string, error)
 }
+
+var ErrVolumeNotFound = errors.New("volume not found")
 
 type manager struct {
 	volumeStorageDirectory string
@@ -111,6 +115,20 @@ func (m *manager) createFilesystemVolume(path string) error {
 	}
 
 	return nil
+}
+
+func (m *manager) GetVolume(poolId uuid.UUID, volumeId uuid.UUID) (string, error) {
+	path := m.volumePath(poolId, volumeId)
+
+	_, err := os.Stat(path)
+	if os.IsNotExist(err) {
+		return "", fmt.Errorf("%w: %s", ErrVolumeNotFound, volumeId)
+	}
+	if err != nil {
+		return "", fmt.Errorf("checking volume path: %w", err)
+	}
+
+	return path, nil
 }
 
 func (m *manager) DeleteVolume(poolId uuid.UUID, volumeId uuid.UUID) error {
