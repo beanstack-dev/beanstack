@@ -1,0 +1,23 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+option csharp_namespace="Beanstack.Api.Types";
+
+enum VolumeContent {
+  VolumeContentBlock = 0;
+  VolumeContentFilesystem = 1;
+}
+
+message LocalVolumeDriver {
+}
+
+message VmVolumeInfo {
+  string volume_id = 1;
+  string pool_id = 2;
+  string serial = 3;
+  VolumeContent content = 4;
+  string destination = 5;
+  oneof driver {
+    LocalVolumeDriver local = 6;
+  }
+}

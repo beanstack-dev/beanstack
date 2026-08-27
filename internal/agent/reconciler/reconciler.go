@@ -718,7 +718,6 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		})
 	}()
 
-	volumes := make([]*qemu.VolumeInfo, 0)
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
@@ -769,7 +768,6 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		ReadonlyDisk: vm.GetReadonlyDisk(),
 		Image:        r.imagePath("qcow2", vm.GetImage()),
 		Networks:     networkAdapters,
-		Volumes:      volumes,
 		CloudInit: &types.CloudInitData{
 			Meta:    vm.GetCloudInitMetaData(),
 			Network: vm.GetCloudInitNetworkConfig(),
@@ -853,7 +851,6 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	volumes := make([]*qemu.VolumeInfo, 0)
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
@@ -903,7 +900,6 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 		},
 		ReadonlyDisk: vm.GetReadonlyDisk(),
 		Networks:     networkAdapters,
-		Volumes:      volumes,
 		CloudInit: &types.CloudInitData{
 			Meta:    vm.GetCloudInitMetaData(),
 			Network: vm.GetCloudInitNetworkConfig(),

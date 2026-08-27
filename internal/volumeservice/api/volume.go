@@ -1,6 +1,7 @@
 package api
 
 import (
+	"beanstack/api/types"
 	"beanstack/api/volumeservice"
 	volumemgr "beanstack/internal/volumeservice/manager"
 	"context"
@@ -21,12 +22,12 @@ func NewVolumeServiceServer(manager volumemgr.Manager) *VolumeServiceServer {
 	}
 }
 
-func volumeContentOf(content volumeservice.VolumeContent) (volumemgr.VolumeContent, error) {
+func volumeContentOf(content types.VolumeContent) (volumemgr.VolumeContent, error) {
 	switch content {
-	case volumeservice.VolumeContent_VolumeContentBlock:
+	case types.VolumeContent_VolumeContentBlock:
 		return volumemgr.VolumeContentBlock, nil
 
-	case volumeservice.VolumeContent_VolumeContentFilesystem:
+	case types.VolumeContent_VolumeContentFilesystem:
 		return volumemgr.VolumeContentFilesystem, nil
 
 	default:

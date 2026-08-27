@@ -3,12 +3,11 @@ syntax = 'proto3';
 option go_package="beanstack/api/storagemanager";
 package storagemanager;
 
+import "types/volume.proto";
+
 service StorageService {
   rpc RealizeVolume(RealizeVolumeRequest) returns (RealizeVolumeResponse);
   rpc ReleaseVolume(ReleaseVolumeRequest) returns (ReleaseVolumeResponse);
-}
-
-message LocalVolumeDriver {
 }
 
 message RealizeVolumeRequest {

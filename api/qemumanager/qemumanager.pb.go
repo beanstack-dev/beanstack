@@ -26,7 +26,6 @@ type CreateVmRequest struct {
 	ReadonlyDisk  bool                   `protobuf:"varint,3,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	Image         string                 `protobuf:"bytes,4,opt,name=image,proto3" json:"image,omitempty"`
 	Networks      []*NetworkAdapterInfo  `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes       []*VolumeInfo          `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	CloudInit     *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	SerialNumber  string                 `protobuf:"bytes,8,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -94,13 +93,6 @@ func (x *CreateVmRequest) GetImage() string {
 func (x *CreateVmRequest) GetNetworks() []*NetworkAdapterInfo {
 	if x != nil {
 		return x.Networks
-	}
-	return nil
-}
-
-func (x *CreateVmRequest) GetVolumes() []*VolumeInfo {
-	if x != nil {
-		return x.Volumes
 	}
 	return nil
 }
@@ -182,8 +174,7 @@ func (x *NetworkAdapterInfo) GetBridgeName() string {
 type VolumeInfo struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Serial        string                 `protobuf:"bytes,1,opt,name=serial,proto3" json:"serial,omitempty"`
-	Pool          string                 `protobuf:"bytes,2,opt,name=pool,proto3" json:"pool,omitempty"`
-	Name          string                 `protobuf:"bytes,3,opt,name=name,proto3" json:"name,omitempty"`
+	Path          string                 `protobuf:"bytes,2,opt,name=path,proto3" json:"path,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -225,16 +216,9 @@ func (x *VolumeInfo) GetSerial() string {
 	return ""
 }
 
-func (x *VolumeInfo) GetPool() string {
+func (x *VolumeInfo) GetPath() string {
 	if x != nil {
-		return x.Pool
-	}
-	return ""
-}
-
-func (x *VolumeInfo) GetName() string {
-	if x != nil {
-		return x.Name
+		return x.Path
 	}
 	return ""
 }
@@ -398,6 +382,7 @@ func (*ModifyVmResponse) Descriptor() ([]byte, []int) {
 type StartVmRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Volumes       []*VolumeInfo          `protobuf:"bytes,2,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -437,6 +422,13 @@ func (x *StartVmRequest) GetId() string {
 		return x.Id
 	}
 	return ""
+}
+
+func (x *StartVmRequest) GetVolumes() []*VolumeInfo {
+	if x != nil {
+		return x.Volumes
+	}
+	return nil
 }
 
 type StartVmResponse struct {
@@ -963,14 +955,13 @@ var File_qemumanager_qemumanager_proto protoreflect.FileDescriptor
 
 const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\n" +
-	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\xc2\x02\n" +
+	"\x1dqemumanager/qemumanager.proto\x12\vqemumanager\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\"\x8f\x02\n" +
 	"\x0fCreateVmRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12#\n" +
 	"\rreadonly_disk\x18\x03 \x01(\bR\freadonlyDisk\x12\x14\n" +
 	"\x05image\x18\x04 \x01(\tR\x05image\x12;\n" +
-	"\bnetworks\x18\x05 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x121\n" +
-	"\avolumes\x18\x06 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\x12-\n" +
+	"\bnetworks\x18\x05 \x03(\v2\x1f.qemumanager.NetworkAdapterInfoR\bnetworks\x12-\n" +
 	"\n" +
 	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12#\n" +
 	"\rserial_number\x18\b \x01(\tR\fserialNumber\"y\n" +
@@ -979,12 +970,11 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
 	"macAddress\x12\x1f\n" +
 	"\vbridge_name\x18\x03 \x01(\tR\n" +
-	"bridgeName\"L\n" +
+	"bridgeName\"8\n" +
 	"\n" +
 	"VolumeInfo\x12\x16\n" +
 	"\x06serial\x18\x01 \x01(\tR\x06serial\x12\x12\n" +
-	"\x04pool\x18\x02 \x01(\tR\x04pool\x12\x12\n" +
-	"\x04name\x18\x03 \x01(\tR\x04name\"\x12\n" +
+	"\x04path\x18\x02 \x01(\tR\x04path\"\x12\n" +
 	"\x10CreateVmResponse\"\x87\x02\n" +
 	"\x0fModifyVmRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
@@ -994,9 +984,10 @@ const file_qemumanager_qemumanager_proto_rawDesc = "" +
 	"\avolumes\x18\x05 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\x12-\n" +
 	"\n" +
 	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x12\n" +
-	"\x10ModifyVmResponse\" \n" +
+	"\x10ModifyVmResponse\"S\n" +
 	"\x0eStartVmRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x11\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x121\n" +
+	"\avolumes\x18\x02 \x03(\v2\x17.qemumanager.VolumeInfoR\avolumes\"\x11\n" +
 	"\x0fStartVmResponse\"\x1f\n" +
 	"\rStopVmRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x10\n" +
@@ -1070,12 +1061,12 @@ var file_qemumanager_qemumanager_proto_goTypes = []any{
 var file_qemumanager_qemumanager_proto_depIdxs = []int32{
 	19, // 0: qemumanager.CreateVmRequest.spec:type_name -> MachineSpec
 	1,  // 1: qemumanager.CreateVmRequest.networks:type_name -> qemumanager.NetworkAdapterInfo
-	2,  // 2: qemumanager.CreateVmRequest.volumes:type_name -> qemumanager.VolumeInfo
-	20, // 3: qemumanager.CreateVmRequest.cloud_init:type_name -> CloudInitData
-	19, // 4: qemumanager.ModifyVmRequest.spec:type_name -> MachineSpec
-	1,  // 5: qemumanager.ModifyVmRequest.networks:type_name -> qemumanager.NetworkAdapterInfo
-	2,  // 6: qemumanager.ModifyVmRequest.volumes:type_name -> qemumanager.VolumeInfo
-	20, // 7: qemumanager.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	20, // 2: qemumanager.CreateVmRequest.cloud_init:type_name -> CloudInitData
+	19, // 3: qemumanager.ModifyVmRequest.spec:type_name -> MachineSpec
+	1,  // 4: qemumanager.ModifyVmRequest.networks:type_name -> qemumanager.NetworkAdapterInfo
+	2,  // 5: qemumanager.ModifyVmRequest.volumes:type_name -> qemumanager.VolumeInfo
+	20, // 6: qemumanager.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	2,  // 7: qemumanager.StartVmRequest.volumes:type_name -> qemumanager.VolumeInfo
 	16, // 8: qemumanager.GetVmsResponse.vms:type_name -> qemumanager.GetVmInfo
 	19, // 9: qemumanager.GetVmInfo.spec:type_name -> MachineSpec
 	1,  // 10: qemumanager.GetVmInfo.networks:type_name -> qemumanager.NetworkAdapterInfo

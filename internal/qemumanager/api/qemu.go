@@ -36,15 +36,6 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 		})
 	}
 
-	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
-	for _, volume := range req.Volumes {
-		volumes = append(volumes, manager.VolumeOptions{
-			Serial: volume.Serial,
-			Pool:   volume.Pool,
-			Name:   volume.Name,
-		})
-	}
-
 	vmId := uuid.MustParse(req.Id)
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
@@ -56,7 +47,6 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 		ReadonlyDisk: req.ReadonlyDisk,
 		Image:        req.Image,
 		Networks:     networks,
-		Volumes:      volumes,
 		CloudInit: manager.CloudInitOptions{
 			Vendor:  req.CloudInit.Vendor,
 			Meta:    req.CloudInit.Meta,
@@ -89,8 +79,7 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 	for _, volume := range req.Volumes {
 		volumes = append(volumes, manager.VolumeOptions{
 			Serial: volume.Serial,
-			Pool:   volume.Pool,
-			Name:   volume.Name,
+			Path:   volume.Path,
 		})
 	}
 

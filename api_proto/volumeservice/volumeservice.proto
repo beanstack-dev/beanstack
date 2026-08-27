@@ -3,15 +3,12 @@ syntax = 'proto3';
 option go_package="beanstack/api/volumeservice";
 package volumeservice;
 
+import "types/volume.proto";
+
 service VolumeService {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
   rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
   rpc GetVolume(GetVolumeRequest) returns (GetVolumeResponse);
-}
-
-enum VolumeContent {
-  VolumeContentBlock = 0;
-  VolumeContentFilesystem = 1;
 }
 
 message CreateVolumeRequest {

@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
@@ -94,12 +95,12 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	}, nil
 }
 
-func volumeContentOf(content northbound.VolumeContent) (repositories.VolumeContent, error) {
+func volumeContentOf(content types.VolumeContent) (repositories.VolumeContent, error) {
 	switch content {
-	case northbound.VolumeContent_VolumeContentBlock:
+	case types.VolumeContent_VolumeContentBlock:
 		return repositories.VolumeContentBlock, nil
 
-	case northbound.VolumeContent_VolumeContentFilesystem:
+	case types.VolumeContent_VolumeContentFilesystem:
 		return repositories.VolumeContentFilesystem, nil
 
 	default:

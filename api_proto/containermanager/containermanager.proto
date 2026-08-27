@@ -41,6 +41,12 @@ message ModifyContainerResponse {}
 
 message StartContainerRequest {
   string id = 1;
+  repeated VolumeMount mounts = 2;
+}
+
+message VolumeMount {
+  string source_path = 1;
+  string destination = 2;
 }
 
 message StartContainerResponse {}

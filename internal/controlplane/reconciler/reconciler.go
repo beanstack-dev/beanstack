@@ -689,7 +689,6 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	volumeInfos := make([]*types.VmVolumeInfo, 0)
 
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {
@@ -726,7 +725,6 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			},
 			ReadonlyDisk: instance.GetReadonlyDisk(),
 			Networks:     networkInfos,
-			Volumes:      volumeInfos,
 			CloudInit: &types.CloudInitData{
 				Vendor:  vmDetails.CloudInitVendorData,
 				Meta:    vmDetails.CloudInitMetaData,
@@ -813,7 +811,6 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 				MemoryLimitBytes: instance.GetRamBytes(),
 			},
 			Networks:         networkInfos,
-			Volumes:          volumeInfos,
 			Hostname:         containerDetails.Hostname,
 			Process:          process,
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
@@ -881,7 +878,6 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	volumeInfos := make([]*types.VmVolumeInfo, 0)
 
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
 	if err != nil {
@@ -912,7 +908,6 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 			},
 			ReadonlyDisk: instance.GetReadonlyDisk(),
 			Networks:     networkInfos,
-			Volumes:      volumeInfos,
 			CloudInit: &types.CloudInitData{
 				Vendor:  vmDetails.CloudInitVendorData,
 				Meta:    vmDetails.CloudInitMetaData,
@@ -935,7 +930,6 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 				MemoryLimitBytes: instance.GetRamBytes(),
 			},
 			Networks: networkInfos,
-			Volumes:  volumeInfos,
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to modify container: %w", err)

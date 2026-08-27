@@ -286,6 +286,7 @@ func (*ModifyContainerResponse) Descriptor() ([]byte, []int) {
 type StartContainerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	ContainerId   string                 `protobuf:"bytes,1,opt,name=container_id,json=containerId,proto3" json:"container_id,omitempty"`
+	Volumes       []*types.VmVolumeInfo  `protobuf:"bytes,2,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -325,6 +326,13 @@ func (x *StartContainerRequest) GetContainerId() string {
 		return x.ContainerId
 	}
 	return ""
+}
+
+func (x *StartContainerRequest) GetVolumes() []*types.VmVolumeInfo {
+	if x != nil {
+		return x.Volumes
+	}
+	return nil
 }
 
 type StartContainerResponse struct {
@@ -791,7 +799,7 @@ var File_agent_management_container_proto protoreflect.FileDescriptor
 
 const file_agent_management_container_proto_rawDesc = "" +
 	"\n" +
-	" agent/management/container.proto\x12\x05agent\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x19agent/management/vm.proto\"\xc8\x03\n" +
+	" agent/management/container.proto\x12\x05agent\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x12types/volume.proto\x1a\x19agent/management/vm.proto\"\xc8\x03\n" +
 	"\x16CreateContainerRequest\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
@@ -811,9 +819,10 @@ const file_agent_management_container_proto_rawDesc = "" +
 	"\x0econtainer_spec\x18\x02 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\x12*\n" +
 	"\bnetworks\x18\x03 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
 	"\avolumes\x18\x04 \x03(\v2\r.VmVolumeInfoR\avolumes\"\x19\n" +
-	"\x17ModifyContainerResponse\":\n" +
+	"\x17ModifyContainerResponse\"c\n" +
 	"\x15StartContainerRequest\x12!\n" +
-	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x18\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\x12'\n" +
+	"\avolumes\x18\x02 \x03(\v2\r.VmVolumeInfoR\avolumes\"\x18\n" +
 	"\x16StartContainerResponse\"9\n" +
 	"\x14StopContainerRequest\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x17\n" +
@@ -889,28 +898,29 @@ var file_agent_management_container_proto_depIdxs = []int32{
 	16, // 4: agent.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
 	17, // 5: agent.ModifyContainerRequest.networks:type_name -> VmNetworkInfo
 	18, // 6: agent.ModifyContainerRequest.volumes:type_name -> VmVolumeInfo
-	20, // 7: agent.GetContainerResponse.placement_status:type_name -> agent.VmPlacementStatus
-	0,  // 8: agent.ContainerService.CreateContainer:input_type -> agent.CreateContainerRequest
-	2,  // 9: agent.ContainerService.ModifyContainer:input_type -> agent.ModifyContainerRequest
-	4,  // 10: agent.ContainerService.StartContainer:input_type -> agent.StartContainerRequest
-	6,  // 11: agent.ContainerService.StopContainer:input_type -> agent.StopContainerRequest
-	8,  // 12: agent.ContainerService.RestartContainer:input_type -> agent.RestartContainerRequest
-	10, // 13: agent.ContainerService.DeleteContainer:input_type -> agent.DeleteContainerRequest
-	12, // 14: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenContainerConsoleRequest
-	14, // 15: agent.ContainerService.GetContainer:input_type -> agent.GetContainerRequest
-	1,  // 16: agent.ContainerService.CreateContainer:output_type -> agent.CreateContainerResponse
-	3,  // 17: agent.ContainerService.ModifyContainer:output_type -> agent.ModifyContainerResponse
-	5,  // 18: agent.ContainerService.StartContainer:output_type -> agent.StartContainerResponse
-	7,  // 19: agent.ContainerService.StopContainer:output_type -> agent.StopContainerResponse
-	9,  // 20: agent.ContainerService.RestartContainer:output_type -> agent.RestartContainerResponse
-	11, // 21: agent.ContainerService.DeleteContainer:output_type -> agent.DeleteContainerResponse
-	13, // 22: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenContainerConsoleResponse
-	15, // 23: agent.ContainerService.GetContainer:output_type -> agent.GetContainerResponse
-	16, // [16:24] is the sub-list for method output_type
-	8,  // [8:16] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	18, // 7: agent.StartContainerRequest.volumes:type_name -> VmVolumeInfo
+	20, // 8: agent.GetContainerResponse.placement_status:type_name -> agent.VmPlacementStatus
+	0,  // 9: agent.ContainerService.CreateContainer:input_type -> agent.CreateContainerRequest
+	2,  // 10: agent.ContainerService.ModifyContainer:input_type -> agent.ModifyContainerRequest
+	4,  // 11: agent.ContainerService.StartContainer:input_type -> agent.StartContainerRequest
+	6,  // 12: agent.ContainerService.StopContainer:input_type -> agent.StopContainerRequest
+	8,  // 13: agent.ContainerService.RestartContainer:input_type -> agent.RestartContainerRequest
+	10, // 14: agent.ContainerService.DeleteContainer:input_type -> agent.DeleteContainerRequest
+	12, // 15: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenContainerConsoleRequest
+	14, // 16: agent.ContainerService.GetContainer:input_type -> agent.GetContainerRequest
+	1,  // 17: agent.ContainerService.CreateContainer:output_type -> agent.CreateContainerResponse
+	3,  // 18: agent.ContainerService.ModifyContainer:output_type -> agent.ModifyContainerResponse
+	5,  // 19: agent.ContainerService.StartContainer:output_type -> agent.StartContainerResponse
+	7,  // 20: agent.ContainerService.StopContainer:output_type -> agent.StopContainerResponse
+	9,  // 21: agent.ContainerService.RestartContainer:output_type -> agent.RestartContainerResponse
+	11, // 22: agent.ContainerService.DeleteContainer:output_type -> agent.DeleteContainerResponse
+	13, // 23: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenContainerConsoleResponse
+	15, // 24: agent.ContainerService.GetContainer:output_type -> agent.GetContainerResponse
+	17, // [17:25] is the sub-list for method output_type
+	9,  // [9:17] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_container_proto_init() }

@@ -44,6 +44,12 @@ message ModifyVmResponse {}
 
 message StartVmRequest {
   string id = 1;
+  repeated VolumeInfo volumes = 2;
+}
+
+message VolumeInfo {
+  string serial = 1;
+  string path = 2;
 }
 
 message StartVmResponse {}

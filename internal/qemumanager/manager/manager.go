@@ -58,8 +58,7 @@ type NetworkOptions struct {
 
 type VolumeOptions struct {
 	Serial string
-	Pool   string
-	Name   string
+	Path   string
 }
 
 type CloudInitOptions struct {
@@ -210,7 +209,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID) error {
 
 	volumes := make([]driver.Volume, 0, len(cfg.volumes))
 	for _, volume := range cfg.volumes {
-		volumes = append(volumes, driver.NewCephVolume(driver.DiskId(volume.Serial), volume.Pool, volume.Name))
+		volumes = append(volumes, driver.NewFileVolume(driver.DiskId(volume.Serial), volume.Path, false))
 	}
 
 	networks := make([]driver.NetworkAdapter, 0, len(cfg.networks))
@@ -297,7 +296,7 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 
 	volumes := make([]driver.Volume, 0, len(cfg.volumes))
 	for _, volume := range cfg.volumes {
-		volumes = append(volumes, driver.NewCephVolume(driver.DiskId(volume.Serial), volume.Pool, volume.Name))
+		volumes = append(volumes, driver.NewFileVolume(driver.DiskId(volume.Serial), volume.Path, false))
 	}
 
 	networks := make([]driver.NetworkAdapter, 0, len(cfg.networks))

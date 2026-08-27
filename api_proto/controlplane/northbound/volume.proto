@@ -4,15 +4,12 @@ option go_package = "beanstack/api/controlplane/northbound";
 option csharp_namespace="Beanstack.Api";
 package northbound;
 
+import "types/volume.proto";
+
 
 service VolumeService {
   rpc CreateVolume(CreateVolumeRequest) returns (CreateVolumeResponse);
   rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
-}
-
-enum VolumeContent {
-  VolumeContentBlock = 0;
-  VolumeContentFilesystem = 1;
 }
 
 message CreateVolumeRequest {

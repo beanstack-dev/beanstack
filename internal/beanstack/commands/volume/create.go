@@ -2,6 +2,7 @@ package volume
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
@@ -138,12 +139,12 @@ func CreateCommand() *cli.Command {
 	}
 }
 
-func getContent(name string) (northbound.VolumeContent, error) {
+func getContent(name string) (types.VolumeContent, error) {
 	switch name {
 	case "block":
-		return northbound.VolumeContent_VolumeContentBlock, nil
+		return types.VolumeContent_VolumeContentBlock, nil
 	case "filesystem":
-		return northbound.VolumeContent_VolumeContentFilesystem, nil
+		return types.VolumeContent_VolumeContentFilesystem, nil
 	default:
 		return 0, fmt.Errorf("unknown content %q, expected block or filesystem", name)
 	}

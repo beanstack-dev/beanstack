@@ -4,6 +4,7 @@
 package management
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -18,58 +19,12 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type VolumeContent int32
-
-const (
-	VolumeContent_VolumeContentBlock      VolumeContent = 0
-	VolumeContent_VolumeContentFilesystem VolumeContent = 1
-)
-
-// Enum value maps for VolumeContent.
-var (
-	VolumeContent_name = map[int32]string{
-		0: "VolumeContentBlock",
-		1: "VolumeContentFilesystem",
-	}
-	VolumeContent_value = map[string]int32{
-		"VolumeContentBlock":      0,
-		"VolumeContentFilesystem": 1,
-	}
-)
-
-func (x VolumeContent) Enum() *VolumeContent {
-	p := new(VolumeContent)
-	*p = x
-	return p
-}
-
-func (x VolumeContent) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (VolumeContent) Descriptor() protoreflect.EnumDescriptor {
-	return file_agent_management_volume_proto_enumTypes[0].Descriptor()
-}
-
-func (VolumeContent) Type() protoreflect.EnumType {
-	return &file_agent_management_volume_proto_enumTypes[0]
-}
-
-func (x VolumeContent) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use VolumeContent.Descriptor instead.
-func (VolumeContent) EnumDescriptor() ([]byte, []int) {
-	return file_agent_management_volume_proto_rawDescGZIP(), []int{0}
-}
-
 type CreateVolumeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	PoolId        string                 `protobuf:"bytes,2,opt,name=pool_id,json=poolId,proto3" json:"pool_id,omitempty"`
 	SizeBytes     uint64                 `protobuf:"varint,3,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	Content       VolumeContent          `protobuf:"varint,4,opt,name=content,proto3,enum=agent.VolumeContent" json:"content,omitempty"`
+	Content       types.VolumeContent    `protobuf:"varint,4,opt,name=content,proto3,enum=VolumeContent" json:"content,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -125,11 +80,11 @@ func (x *CreateVolumeRequest) GetSizeBytes() uint64 {
 	return 0
 }
 
-func (x *CreateVolumeRequest) GetContent() VolumeContent {
+func (x *CreateVolumeRequest) GetContent() types.VolumeContent {
 	if x != nil {
 		return x.Content
 	}
-	return VolumeContent_VolumeContentBlock
+	return types.VolumeContent(0)
 }
 
 type CreateVolumeResponse struct {
@@ -260,21 +215,18 @@ var File_agent_management_volume_proto protoreflect.FileDescriptor
 
 const file_agent_management_volume_proto_rawDesc = "" +
 	"\n" +
-	"\x1dagent/management/volume.proto\x12\x05agent\"\x8d\x01\n" +
+	"\x1dagent/management/volume.proto\x12\x05agent\x1a\x12types/volume.proto\"\x87\x01\n" +
 	"\x13CreateVolumeRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\apool_id\x18\x02 \x01(\tR\x06poolId\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18\x03 \x01(\x04R\tsizeBytes\x12.\n" +
-	"\acontent\x18\x04 \x01(\x0e2\x14.agent.VolumeContentR\acontent\"\x16\n" +
+	"size_bytes\x18\x03 \x01(\x04R\tsizeBytes\x12(\n" +
+	"\acontent\x18\x04 \x01(\x0e2\x0e.VolumeContentR\acontent\"\x16\n" +
 	"\x14CreateVolumeResponse\">\n" +
 	"\x13DeleteVolumeRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x17\n" +
 	"\apool_id\x18\x02 \x01(\tR\x06poolId\"\x16\n" +
-	"\x14DeleteVolumeResponse*D\n" +
-	"\rVolumeContent\x12\x16\n" +
-	"\x12VolumeContentBlock\x10\x00\x12\x1b\n" +
-	"\x17VolumeContentFilesystem\x10\x012\xa1\x01\n" +
+	"\x14DeleteVolumeResponse2\xa1\x01\n" +
 	"\rVolumeService\x12G\n" +
 	"\fCreateVolume\x12\x1a.agent.CreateVolumeRequest\x1a\x1b.agent.CreateVolumeResponse\x12G\n" +
 	"\fDeleteVolume\x12\x1a.agent.DeleteVolumeRequest\x1a\x1b.agent.DeleteVolumeResponseB6Z\x1ebeanstack/api/agent/management\xaa\x02\x13Beanstack.Api.Agentb\x06proto3"
@@ -291,21 +243,20 @@ func file_agent_management_volume_proto_rawDescGZIP() []byte {
 	return file_agent_management_volume_proto_rawDescData
 }
 
-var file_agent_management_volume_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_agent_management_volume_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_agent_management_volume_proto_goTypes = []any{
-	(VolumeContent)(0),           // 0: agent.VolumeContent
-	(*CreateVolumeRequest)(nil),  // 1: agent.CreateVolumeRequest
-	(*CreateVolumeResponse)(nil), // 2: agent.CreateVolumeResponse
-	(*DeleteVolumeRequest)(nil),  // 3: agent.DeleteVolumeRequest
-	(*DeleteVolumeResponse)(nil), // 4: agent.DeleteVolumeResponse
+	(*CreateVolumeRequest)(nil),  // 0: agent.CreateVolumeRequest
+	(*CreateVolumeResponse)(nil), // 1: agent.CreateVolumeResponse
+	(*DeleteVolumeRequest)(nil),  // 2: agent.DeleteVolumeRequest
+	(*DeleteVolumeResponse)(nil), // 3: agent.DeleteVolumeResponse
+	(types.VolumeContent)(0),     // 4: VolumeContent
 }
 var file_agent_management_volume_proto_depIdxs = []int32{
-	0, // 0: agent.CreateVolumeRequest.content:type_name -> agent.VolumeContent
-	1, // 1: agent.VolumeService.CreateVolume:input_type -> agent.CreateVolumeRequest
-	3, // 2: agent.VolumeService.DeleteVolume:input_type -> agent.DeleteVolumeRequest
-	2, // 3: agent.VolumeService.CreateVolume:output_type -> agent.CreateVolumeResponse
-	4, // 4: agent.VolumeService.DeleteVolume:output_type -> agent.DeleteVolumeResponse
+	4, // 0: agent.CreateVolumeRequest.content:type_name -> VolumeContent
+	0, // 1: agent.VolumeService.CreateVolume:input_type -> agent.CreateVolumeRequest
+	2, // 2: agent.VolumeService.DeleteVolume:input_type -> agent.DeleteVolumeRequest
+	1, // 3: agent.VolumeService.CreateVolume:output_type -> agent.CreateVolumeResponse
+	3, // 4: agent.VolumeService.DeleteVolume:output_type -> agent.DeleteVolumeResponse
 	3, // [3:5] is the sub-list for method output_type
 	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -323,14 +274,13 @@ func file_agent_management_volume_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_volume_proto_rawDesc), len(file_agent_management_volume_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      0,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_agent_management_volume_proto_goTypes,
 		DependencyIndexes: file_agent_management_volume_proto_depIdxs,
-		EnumInfos:         file_agent_management_volume_proto_enumTypes,
 		MessageInfos:      file_agent_management_volume_proto_msgTypes,
 	}.Build()
 	File_agent_management_volume_proto = out.File

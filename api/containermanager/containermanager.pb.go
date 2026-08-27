@@ -262,6 +262,7 @@ func (*ModifyContainerResponse) Descriptor() ([]byte, []int) {
 type StartContainerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Mounts        []*VolumeMount         `protobuf:"bytes,2,rep,name=mounts,proto3" json:"mounts,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -303,6 +304,65 @@ func (x *StartContainerRequest) GetId() string {
 	return ""
 }
 
+func (x *StartContainerRequest) GetMounts() []*VolumeMount {
+	if x != nil {
+		return x.Mounts
+	}
+	return nil
+}
+
+type VolumeMount struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	SourcePath    string                 `protobuf:"bytes,1,opt,name=source_path,json=sourcePath,proto3" json:"source_path,omitempty"`
+	Destination   string                 `protobuf:"bytes,2,opt,name=destination,proto3" json:"destination,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VolumeMount) Reset() {
+	*x = VolumeMount{}
+	mi := &file_containermanager_containermanager_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VolumeMount) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VolumeMount) ProtoMessage() {}
+
+func (x *VolumeMount) ProtoReflect() protoreflect.Message {
+	mi := &file_containermanager_containermanager_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VolumeMount.ProtoReflect.Descriptor instead.
+func (*VolumeMount) Descriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *VolumeMount) GetSourcePath() string {
+	if x != nil {
+		return x.SourcePath
+	}
+	return ""
+}
+
+func (x *VolumeMount) GetDestination() string {
+	if x != nil {
+		return x.Destination
+	}
+	return ""
+}
+
 type StartContainerResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -311,7 +371,7 @@ type StartContainerResponse struct {
 
 func (x *StartContainerResponse) Reset() {
 	*x = StartContainerResponse{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[5]
+	mi := &file_containermanager_containermanager_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -323,7 +383,7 @@ func (x *StartContainerResponse) String() string {
 func (*StartContainerResponse) ProtoMessage() {}
 
 func (x *StartContainerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[5]
+	mi := &file_containermanager_containermanager_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -336,7 +396,7 @@ func (x *StartContainerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartContainerResponse.ProtoReflect.Descriptor instead.
 func (*StartContainerResponse) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{5}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{6}
 }
 
 type StopContainerRequest struct {
@@ -348,7 +408,7 @@ type StopContainerRequest struct {
 
 func (x *StopContainerRequest) Reset() {
 	*x = StopContainerRequest{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[6]
+	mi := &file_containermanager_containermanager_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -360,7 +420,7 @@ func (x *StopContainerRequest) String() string {
 func (*StopContainerRequest) ProtoMessage() {}
 
 func (x *StopContainerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[6]
+	mi := &file_containermanager_containermanager_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -373,7 +433,7 @@ func (x *StopContainerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopContainerRequest.ProtoReflect.Descriptor instead.
 func (*StopContainerRequest) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{6}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *StopContainerRequest) GetId() string {
@@ -391,7 +451,7 @@ type StopContainerResponse struct {
 
 func (x *StopContainerResponse) Reset() {
 	*x = StopContainerResponse{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[7]
+	mi := &file_containermanager_containermanager_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -403,7 +463,7 @@ func (x *StopContainerResponse) String() string {
 func (*StopContainerResponse) ProtoMessage() {}
 
 func (x *StopContainerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[7]
+	mi := &file_containermanager_containermanager_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -416,7 +476,7 @@ func (x *StopContainerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StopContainerResponse.ProtoReflect.Descriptor instead.
 func (*StopContainerResponse) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{7}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{8}
 }
 
 type RestartContainerRequest struct {
@@ -428,7 +488,7 @@ type RestartContainerRequest struct {
 
 func (x *RestartContainerRequest) Reset() {
 	*x = RestartContainerRequest{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[8]
+	mi := &file_containermanager_containermanager_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -440,7 +500,7 @@ func (x *RestartContainerRequest) String() string {
 func (*RestartContainerRequest) ProtoMessage() {}
 
 func (x *RestartContainerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[8]
+	mi := &file_containermanager_containermanager_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -453,7 +513,7 @@ func (x *RestartContainerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartContainerRequest.ProtoReflect.Descriptor instead.
 func (*RestartContainerRequest) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{8}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *RestartContainerRequest) GetId() string {
@@ -471,7 +531,7 @@ type RestartContainerResponse struct {
 
 func (x *RestartContainerResponse) Reset() {
 	*x = RestartContainerResponse{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[9]
+	mi := &file_containermanager_containermanager_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -483,7 +543,7 @@ func (x *RestartContainerResponse) String() string {
 func (*RestartContainerResponse) ProtoMessage() {}
 
 func (x *RestartContainerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[9]
+	mi := &file_containermanager_containermanager_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -496,7 +556,7 @@ func (x *RestartContainerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RestartContainerResponse.ProtoReflect.Descriptor instead.
 func (*RestartContainerResponse) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{9}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{10}
 }
 
 type DeleteContainerRequest struct {
@@ -508,7 +568,7 @@ type DeleteContainerRequest struct {
 
 func (x *DeleteContainerRequest) Reset() {
 	*x = DeleteContainerRequest{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[10]
+	mi := &file_containermanager_containermanager_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -520,7 +580,7 @@ func (x *DeleteContainerRequest) String() string {
 func (*DeleteContainerRequest) ProtoMessage() {}
 
 func (x *DeleteContainerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[10]
+	mi := &file_containermanager_containermanager_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -533,7 +593,7 @@ func (x *DeleteContainerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteContainerRequest.ProtoReflect.Descriptor instead.
 func (*DeleteContainerRequest) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{10}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *DeleteContainerRequest) GetId() string {
@@ -551,7 +611,7 @@ type DeleteContainerResponse struct {
 
 func (x *DeleteContainerResponse) Reset() {
 	*x = DeleteContainerResponse{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[11]
+	mi := &file_containermanager_containermanager_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -563,7 +623,7 @@ func (x *DeleteContainerResponse) String() string {
 func (*DeleteContainerResponse) ProtoMessage() {}
 
 func (x *DeleteContainerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[11]
+	mi := &file_containermanager_containermanager_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -576,7 +636,7 @@ func (x *DeleteContainerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteContainerResponse.ProtoReflect.Descriptor instead.
 func (*DeleteContainerResponse) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{11}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{12}
 }
 
 type StartTerminalServerRequest struct {
@@ -588,7 +648,7 @@ type StartTerminalServerRequest struct {
 
 func (x *StartTerminalServerRequest) Reset() {
 	*x = StartTerminalServerRequest{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[12]
+	mi := &file_containermanager_containermanager_proto_msgTypes[13]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -600,7 +660,7 @@ func (x *StartTerminalServerRequest) String() string {
 func (*StartTerminalServerRequest) ProtoMessage() {}
 
 func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[12]
+	mi := &file_containermanager_containermanager_proto_msgTypes[13]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -613,7 +673,7 @@ func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTerminalServerRequest.ProtoReflect.Descriptor instead.
 func (*StartTerminalServerRequest) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{12}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{13}
 }
 
 func (x *StartTerminalServerRequest) GetContainerId() string {
@@ -631,7 +691,7 @@ type StartTerminalServerResponse struct {
 
 func (x *StartTerminalServerResponse) Reset() {
 	*x = StartTerminalServerResponse{}
-	mi := &file_containermanager_containermanager_proto_msgTypes[13]
+	mi := &file_containermanager_containermanager_proto_msgTypes[14]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -643,7 +703,7 @@ func (x *StartTerminalServerResponse) String() string {
 func (*StartTerminalServerResponse) ProtoMessage() {}
 
 func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_containermanager_containermanager_proto_msgTypes[13]
+	mi := &file_containermanager_containermanager_proto_msgTypes[14]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -656,7 +716,7 @@ func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTerminalServerResponse.ProtoReflect.Descriptor instead.
 func (*StartTerminalServerResponse) Descriptor() ([]byte, []int) {
-	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{13}
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{14}
 }
 
 var File_containermanager_containermanager_proto protoreflect.FileDescriptor
@@ -679,9 +739,14 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\x16ModifyContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
 	"\x0econtainer_spec\x18\x02 \x01(\v2\x0e.ContainerSpecR\rcontainerSpec\"\x19\n" +
-	"\x17ModifyContainerResponse\"'\n" +
+	"\x17ModifyContainerResponse\"^\n" +
 	"\x15StartContainerRequest\x12\x0e\n" +
-	"\x02id\x18\x01 \x01(\tR\x02id\"\x18\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x125\n" +
+	"\x06mounts\x18\x02 \x03(\v2\x1d.containermanager.VolumeMountR\x06mounts\"P\n" +
+	"\vVolumeMount\x12\x1f\n" +
+	"\vsource_path\x18\x01 \x01(\tR\n" +
+	"sourcePath\x12 \n" +
+	"\vdestination\x18\x02 \x01(\tR\vdestination\"\x18\n" +
 	"\x16StartContainerResponse\"&\n" +
 	"\x14StopContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\"\x17\n" +
@@ -716,48 +781,50 @@ func file_containermanager_containermanager_proto_rawDescGZIP() []byte {
 	return file_containermanager_containermanager_proto_rawDescData
 }
 
-var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.MessageInfo, 14)
+var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
 var file_containermanager_containermanager_proto_goTypes = []any{
 	(*CreateContainerRequest)(nil),      // 0: containermanager.CreateContainerRequest
 	(*CreateContainerResponse)(nil),     // 1: containermanager.CreateContainerResponse
 	(*ModifyContainerRequest)(nil),      // 2: containermanager.ModifyContainerRequest
 	(*ModifyContainerResponse)(nil),     // 3: containermanager.ModifyContainerResponse
 	(*StartContainerRequest)(nil),       // 4: containermanager.StartContainerRequest
-	(*StartContainerResponse)(nil),      // 5: containermanager.StartContainerResponse
-	(*StopContainerRequest)(nil),        // 6: containermanager.StopContainerRequest
-	(*StopContainerResponse)(nil),       // 7: containermanager.StopContainerResponse
-	(*RestartContainerRequest)(nil),     // 8: containermanager.RestartContainerRequest
-	(*RestartContainerResponse)(nil),    // 9: containermanager.RestartContainerResponse
-	(*DeleteContainerRequest)(nil),      // 10: containermanager.DeleteContainerRequest
-	(*DeleteContainerResponse)(nil),     // 11: containermanager.DeleteContainerResponse
-	(*StartTerminalServerRequest)(nil),  // 12: containermanager.StartTerminalServerRequest
-	(*StartTerminalServerResponse)(nil), // 13: containermanager.StartTerminalServerResponse
-	(*types.ContainerSpec)(nil),         // 14: ContainerSpec
-	(*types.ContainerProcess)(nil),      // 15: ContainerProcess
+	(*VolumeMount)(nil),                 // 5: containermanager.VolumeMount
+	(*StartContainerResponse)(nil),      // 6: containermanager.StartContainerResponse
+	(*StopContainerRequest)(nil),        // 7: containermanager.StopContainerRequest
+	(*StopContainerResponse)(nil),       // 8: containermanager.StopContainerResponse
+	(*RestartContainerRequest)(nil),     // 9: containermanager.RestartContainerRequest
+	(*RestartContainerResponse)(nil),    // 10: containermanager.RestartContainerResponse
+	(*DeleteContainerRequest)(nil),      // 11: containermanager.DeleteContainerRequest
+	(*DeleteContainerResponse)(nil),     // 12: containermanager.DeleteContainerResponse
+	(*StartTerminalServerRequest)(nil),  // 13: containermanager.StartTerminalServerRequest
+	(*StartTerminalServerResponse)(nil), // 14: containermanager.StartTerminalServerResponse
+	(*types.ContainerSpec)(nil),         // 15: ContainerSpec
+	(*types.ContainerProcess)(nil),      // 16: ContainerProcess
 }
 var file_containermanager_containermanager_proto_depIdxs = []int32{
-	14, // 0: containermanager.CreateContainerRequest.container_spec:type_name -> ContainerSpec
-	15, // 1: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
-	14, // 2: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
-	0,  // 3: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
-	2,  // 4: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
-	4,  // 5: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
-	6,  // 6: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
-	8,  // 7: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
-	10, // 8: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
-	12, // 9: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
-	1,  // 10: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
-	3,  // 11: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
-	5,  // 12: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
-	7,  // 13: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
-	9,  // 14: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
-	11, // 15: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
-	13, // 16: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
-	10, // [10:17] is the sub-list for method output_type
-	3,  // [3:10] is the sub-list for method input_type
-	3,  // [3:3] is the sub-list for extension type_name
-	3,  // [3:3] is the sub-list for extension extendee
-	0,  // [0:3] is the sub-list for field type_name
+	15, // 0: containermanager.CreateContainerRequest.container_spec:type_name -> ContainerSpec
+	16, // 1: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
+	15, // 2: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
+	5,  // 3: containermanager.StartContainerRequest.mounts:type_name -> containermanager.VolumeMount
+	0,  // 4: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
+	2,  // 5: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
+	4,  // 6: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
+	7,  // 7: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
+	9,  // 8: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
+	11, // 9: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
+	13, // 10: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
+	1,  // 11: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
+	3,  // 12: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
+	6,  // 13: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
+	8,  // 14: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
+	10, // 15: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
+	12, // 16: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
+	14, // 17: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
+	11, // [11:18] is the sub-list for method output_type
+	4,  // [4:11] is the sub-list for method input_type
+	4,  // [4:4] is the sub-list for extension type_name
+	4,  // [4:4] is the sub-list for extension extendee
+	0,  // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_containermanager_containermanager_proto_init() }
@@ -771,7 +838,7 @@ func file_containermanager_containermanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_containermanager_containermanager_proto_rawDesc), len(file_containermanager_containermanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   14,
+			NumMessages:   15,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -4,6 +4,7 @@
 package northbound
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -18,59 +19,13 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
-type VolumeContent int32
-
-const (
-	VolumeContent_VolumeContentBlock      VolumeContent = 0
-	VolumeContent_VolumeContentFilesystem VolumeContent = 1
-)
-
-// Enum value maps for VolumeContent.
-var (
-	VolumeContent_name = map[int32]string{
-		0: "VolumeContentBlock",
-		1: "VolumeContentFilesystem",
-	}
-	VolumeContent_value = map[string]int32{
-		"VolumeContentBlock":      0,
-		"VolumeContentFilesystem": 1,
-	}
-)
-
-func (x VolumeContent) Enum() *VolumeContent {
-	p := new(VolumeContent)
-	*p = x
-	return p
-}
-
-func (x VolumeContent) String() string {
-	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
-}
-
-func (VolumeContent) Descriptor() protoreflect.EnumDescriptor {
-	return file_controlplane_northbound_volume_proto_enumTypes[0].Descriptor()
-}
-
-func (VolumeContent) Type() protoreflect.EnumType {
-	return &file_controlplane_northbound_volume_proto_enumTypes[0]
-}
-
-func (x VolumeContent) Number() protoreflect.EnumNumber {
-	return protoreflect.EnumNumber(x)
-}
-
-// Deprecated: Use VolumeContent.Descriptor instead.
-func (VolumeContent) EnumDescriptor() ([]byte, []int) {
-	return file_controlplane_northbound_volume_proto_rawDescGZIP(), []int{0}
-}
-
 type CreateVolumeRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
 	Pool          string                 `protobuf:"bytes,3,opt,name=pool,proto3" json:"pool,omitempty"`
 	SizeBytes     uint64                 `protobuf:"varint,4,opt,name=size_bytes,json=sizeBytes,proto3" json:"size_bytes,omitempty"`
-	Content       VolumeContent          `protobuf:"varint,5,opt,name=content,proto3,enum=northbound.VolumeContent" json:"content,omitempty"`
+	Content       types.VolumeContent    `protobuf:"varint,5,opt,name=content,proto3,enum=VolumeContent" json:"content,omitempty"`
 	Node          string                 `protobuf:"bytes,6,opt,name=node,proto3" json:"node,omitempty"`
 	Serial        string                 `protobuf:"bytes,7,opt,name=serial,proto3" json:"serial,omitempty"`
 	unknownFields protoimpl.UnknownFields
@@ -135,11 +90,11 @@ func (x *CreateVolumeRequest) GetSizeBytes() uint64 {
 	return 0
 }
 
-func (x *CreateVolumeRequest) GetContent() VolumeContent {
+func (x *CreateVolumeRequest) GetContent() types.VolumeContent {
 	if x != nil {
 		return x.Content
 	}
-	return VolumeContent_VolumeContentBlock
+	return types.VolumeContent(0)
 }
 
 func (x *CreateVolumeRequest) GetNode() string {
@@ -285,14 +240,14 @@ var File_controlplane_northbound_volume_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_volume_proto_rawDesc = "" +
 	"\n" +
 	"$controlplane/northbound/volume.proto\x12\n" +
-	"northbound\"\xcd\x01\n" +
+	"northbound\x1a\x12types/volume.proto\"\xc2\x01\n" +
 	"\x13CreateVolumeRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x12\n" +
 	"\x04pool\x18\x03 \x01(\tR\x04pool\x12\x1d\n" +
 	"\n" +
-	"size_bytes\x18\x04 \x01(\x04R\tsizeBytes\x123\n" +
-	"\acontent\x18\x05 \x01(\x0e2\x19.northbound.VolumeContentR\acontent\x12\x12\n" +
+	"size_bytes\x18\x04 \x01(\x04R\tsizeBytes\x12(\n" +
+	"\acontent\x18\x05 \x01(\x0e2\x0e.VolumeContentR\acontent\x12\x12\n" +
 	"\x04node\x18\x06 \x01(\tR\x04node\x12\x16\n" +
 	"\x06serial\x18\a \x01(\tR\x06serial\"&\n" +
 	"\x14CreateVolumeResponse\x12\x0e\n" +
@@ -301,10 +256,7 @@ const file_controlplane_northbound_volume_proto_rawDesc = "" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"\x16\n" +
-	"\x14DeleteVolumeResponse*D\n" +
-	"\rVolumeContent\x12\x16\n" +
-	"\x12VolumeContentBlock\x10\x00\x12\x1b\n" +
-	"\x17VolumeContentFilesystem\x10\x012\xb5\x01\n" +
+	"\x14DeleteVolumeResponse2\xb5\x01\n" +
 	"\rVolumeService\x12Q\n" +
 	"\fCreateVolume\x12\x1f.northbound.CreateVolumeRequest\x1a .northbound.CreateVolumeResponse\x12Q\n" +
 	"\fDeleteVolume\x12\x1f.northbound.DeleteVolumeRequest\x1a .northbound.DeleteVolumeResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
@@ -321,21 +273,20 @@ func file_controlplane_northbound_volume_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_volume_proto_rawDescData
 }
 
-var file_controlplane_northbound_volume_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
 var file_controlplane_northbound_volume_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_controlplane_northbound_volume_proto_goTypes = []any{
-	(VolumeContent)(0),           // 0: northbound.VolumeContent
-	(*CreateVolumeRequest)(nil),  // 1: northbound.CreateVolumeRequest
-	(*CreateVolumeResponse)(nil), // 2: northbound.CreateVolumeResponse
-	(*DeleteVolumeRequest)(nil),  // 3: northbound.DeleteVolumeRequest
-	(*DeleteVolumeResponse)(nil), // 4: northbound.DeleteVolumeResponse
+	(*CreateVolumeRequest)(nil),  // 0: northbound.CreateVolumeRequest
+	(*CreateVolumeResponse)(nil), // 1: northbound.CreateVolumeResponse
+	(*DeleteVolumeRequest)(nil),  // 2: northbound.DeleteVolumeRequest
+	(*DeleteVolumeResponse)(nil), // 3: northbound.DeleteVolumeResponse
+	(types.VolumeContent)(0),     // 4: VolumeContent
 }
 var file_controlplane_northbound_volume_proto_depIdxs = []int32{
-	0, // 0: northbound.CreateVolumeRequest.content:type_name -> northbound.VolumeContent
-	1, // 1: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
-	3, // 2: northbound.VolumeService.DeleteVolume:input_type -> northbound.DeleteVolumeRequest
-	2, // 3: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
-	4, // 4: northbound.VolumeService.DeleteVolume:output_type -> northbound.DeleteVolumeResponse
+	4, // 0: northbound.CreateVolumeRequest.content:type_name -> VolumeContent
+	0, // 1: northbound.VolumeService.CreateVolume:input_type -> northbound.CreateVolumeRequest
+	2, // 2: northbound.VolumeService.DeleteVolume:input_type -> northbound.DeleteVolumeRequest
+	1, // 3: northbound.VolumeService.CreateVolume:output_type -> northbound.CreateVolumeResponse
+	3, // 4: northbound.VolumeService.DeleteVolume:output_type -> northbound.DeleteVolumeResponse
 	3, // [3:5] is the sub-list for method output_type
 	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
@@ -353,14 +304,13 @@ func file_controlplane_northbound_volume_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_volume_proto_rawDesc), len(file_controlplane_northbound_volume_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      0,
 			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_controlplane_northbound_volume_proto_goTypes,
 		DependencyIndexes: file_controlplane_northbound_volume_proto_depIdxs,
-		EnumInfos:         file_controlplane_northbound_volume_proto_enumTypes,
 		MessageInfos:      file_controlplane_northbound_volume_proto_msgTypes,
 	}.Build()
 	File_controlplane_northbound_volume_proto = out.File

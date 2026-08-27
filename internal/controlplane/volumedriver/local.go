@@ -2,6 +2,7 @@ package volumedriver
 
 import (
 	agent "beanstack/api/agent/management"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/tlsConfig"
@@ -17,13 +18,13 @@ type localDriver struct {
 	dp *ioc.DependencyProvider
 }
 
-func agentVolumeContentOf(content repositories.VolumeContent) (agent.VolumeContent, error) {
+func wireVolumeContentOf(content repositories.VolumeContent) (types.VolumeContent, error) {
 	switch content {
 	case repositories.VolumeContentBlock:
-		return agent.VolumeContent_VolumeContentBlock, nil
+		return types.VolumeContent_VolumeContentBlock, nil
 
 	case repositories.VolumeContentFilesystem:
-		return agent.VolumeContent_VolumeContentFilesystem, nil
+		return types.VolumeContent_VolumeContentFilesystem, nil
 
 	default:
 		return 0, fmt.Errorf("unknown volume content: %s", content)
@@ -58,7 +59,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 }
 
 func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error {
-	content, err := agentVolumeContentOf(volume.GetContent())
+	content, err := wireVolumeContentOf(volume.GetContent())
 	if err != nil {
 		return err
 	}

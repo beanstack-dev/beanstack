@@ -6,7 +6,7 @@ package agent;
 import "types/containerspec.proto";
 import "types/container_types.proto";
 import "types/vmNetworkInfo.proto";
-import "types/vmVolumeInfo.proto";
+import "types/volume.proto";
 import "agent/management/vm.proto";
 
 service ContainerService {
@@ -47,6 +47,7 @@ message ModifyContainerResponse {}
 
 message StartContainerRequest {
   string container_id = 1;
+  repeated VmVolumeInfo volumes = 2;
 }
 
 message StartContainerResponse {}

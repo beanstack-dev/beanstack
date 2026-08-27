@@ -4,6 +4,7 @@
 package storagemanager
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -17,42 +18,6 @@ const (
 	// Verify that runtime/protoimpl is sufficiently up-to-date.
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
-
-type LocalVolumeDriver struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *LocalVolumeDriver) Reset() {
-	*x = LocalVolumeDriver{}
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[0]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *LocalVolumeDriver) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*LocalVolumeDriver) ProtoMessage() {}
-
-func (x *LocalVolumeDriver) ProtoReflect() protoreflect.Message {
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[0]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use LocalVolumeDriver.ProtoReflect.Descriptor instead.
-func (*LocalVolumeDriver) Descriptor() ([]byte, []int) {
-	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{0}
-}
 
 type RealizeVolumeRequest struct {
 	state    protoimpl.MessageState `protogen:"open.v1"`
@@ -68,7 +33,7 @@ type RealizeVolumeRequest struct {
 
 func (x *RealizeVolumeRequest) Reset() {
 	*x = RealizeVolumeRequest{}
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[1]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[0]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -80,7 +45,7 @@ func (x *RealizeVolumeRequest) String() string {
 func (*RealizeVolumeRequest) ProtoMessage() {}
 
 func (x *RealizeVolumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[1]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[0]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -93,7 +58,7 @@ func (x *RealizeVolumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealizeVolumeRequest.ProtoReflect.Descriptor instead.
 func (*RealizeVolumeRequest) Descriptor() ([]byte, []int) {
-	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{1}
+	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{0}
 }
 
 func (x *RealizeVolumeRequest) GetVolumeId() string {
@@ -117,7 +82,7 @@ func (x *RealizeVolumeRequest) GetDriver() isRealizeVolumeRequest_Driver {
 	return nil
 }
 
-func (x *RealizeVolumeRequest) GetLocal() *LocalVolumeDriver {
+func (x *RealizeVolumeRequest) GetLocal() *types.LocalVolumeDriver {
 	if x != nil {
 		if x, ok := x.Driver.(*RealizeVolumeRequest_Local); ok {
 			return x.Local
@@ -131,7 +96,7 @@ type isRealizeVolumeRequest_Driver interface {
 }
 
 type RealizeVolumeRequest_Local struct {
-	Local *LocalVolumeDriver `protobuf:"bytes,3,opt,name=local,proto3,oneof"`
+	Local *types.LocalVolumeDriver `protobuf:"bytes,3,opt,name=local,proto3,oneof"`
 }
 
 func (*RealizeVolumeRequest_Local) isRealizeVolumeRequest_Driver() {}
@@ -145,7 +110,7 @@ type RealizeVolumeResponse struct {
 
 func (x *RealizeVolumeResponse) Reset() {
 	*x = RealizeVolumeResponse{}
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[2]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[1]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -157,7 +122,7 @@ func (x *RealizeVolumeResponse) String() string {
 func (*RealizeVolumeResponse) ProtoMessage() {}
 
 func (x *RealizeVolumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[2]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[1]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -170,7 +135,7 @@ func (x *RealizeVolumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use RealizeVolumeResponse.ProtoReflect.Descriptor instead.
 func (*RealizeVolumeResponse) Descriptor() ([]byte, []int) {
-	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{2}
+	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{1}
 }
 
 func (x *RealizeVolumeResponse) GetPath() string {
@@ -194,7 +159,7 @@ type ReleaseVolumeRequest struct {
 
 func (x *ReleaseVolumeRequest) Reset() {
 	*x = ReleaseVolumeRequest{}
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[3]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -206,7 +171,7 @@ func (x *ReleaseVolumeRequest) String() string {
 func (*ReleaseVolumeRequest) ProtoMessage() {}
 
 func (x *ReleaseVolumeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[3]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -219,7 +184,7 @@ func (x *ReleaseVolumeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseVolumeRequest.ProtoReflect.Descriptor instead.
 func (*ReleaseVolumeRequest) Descriptor() ([]byte, []int) {
-	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{3}
+	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *ReleaseVolumeRequest) GetVolumeId() string {
@@ -243,7 +208,7 @@ func (x *ReleaseVolumeRequest) GetDriver() isReleaseVolumeRequest_Driver {
 	return nil
 }
 
-func (x *ReleaseVolumeRequest) GetLocal() *LocalVolumeDriver {
+func (x *ReleaseVolumeRequest) GetLocal() *types.LocalVolumeDriver {
 	if x != nil {
 		if x, ok := x.Driver.(*ReleaseVolumeRequest_Local); ok {
 			return x.Local
@@ -257,7 +222,7 @@ type isReleaseVolumeRequest_Driver interface {
 }
 
 type ReleaseVolumeRequest_Local struct {
-	Local *LocalVolumeDriver `protobuf:"bytes,3,opt,name=local,proto3,oneof"`
+	Local *types.LocalVolumeDriver `protobuf:"bytes,3,opt,name=local,proto3,oneof"`
 }
 
 func (*ReleaseVolumeRequest_Local) isReleaseVolumeRequest_Driver() {}
@@ -270,7 +235,7 @@ type ReleaseVolumeResponse struct {
 
 func (x *ReleaseVolumeResponse) Reset() {
 	*x = ReleaseVolumeResponse{}
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[4]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -282,7 +247,7 @@ func (x *ReleaseVolumeResponse) String() string {
 func (*ReleaseVolumeResponse) ProtoMessage() {}
 
 func (x *ReleaseVolumeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_storagemanager_storagemanager_proto_msgTypes[4]
+	mi := &file_storagemanager_storagemanager_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -295,26 +260,25 @@ func (x *ReleaseVolumeResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ReleaseVolumeResponse.ProtoReflect.Descriptor instead.
 func (*ReleaseVolumeResponse) Descriptor() ([]byte, []int) {
-	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{4}
+	return file_storagemanager_storagemanager_proto_rawDescGZIP(), []int{3}
 }
 
 var File_storagemanager_storagemanager_proto protoreflect.FileDescriptor
 
 const file_storagemanager_storagemanager_proto_rawDesc = "" +
 	"\n" +
-	"#storagemanager/storagemanager.proto\x12\x0estoragemanager\"\x13\n" +
-	"\x11LocalVolumeDriver\"\x91\x01\n" +
+	"#storagemanager/storagemanager.proto\x12\x0estoragemanager\x1a\x12types/volume.proto\"\x82\x01\n" +
 	"\x14RealizeVolumeRequest\x12\x1b\n" +
 	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x17\n" +
-	"\apool_id\x18\x02 \x01(\tR\x06poolId\x129\n" +
-	"\x05local\x18\x03 \x01(\v2!.storagemanager.LocalVolumeDriverH\x00R\x05localB\b\n" +
+	"\apool_id\x18\x02 \x01(\tR\x06poolId\x12*\n" +
+	"\x05local\x18\x03 \x01(\v2\x12.LocalVolumeDriverH\x00R\x05localB\b\n" +
 	"\x06driver\"+\n" +
 	"\x15RealizeVolumeResponse\x12\x12\n" +
-	"\x04path\x18\x01 \x01(\tR\x04path\"\x91\x01\n" +
+	"\x04path\x18\x01 \x01(\tR\x04path\"\x82\x01\n" +
 	"\x14ReleaseVolumeRequest\x12\x1b\n" +
 	"\tvolume_id\x18\x01 \x01(\tR\bvolumeId\x12\x17\n" +
-	"\apool_id\x18\x02 \x01(\tR\x06poolId\x129\n" +
-	"\x05local\x18\x03 \x01(\v2!.storagemanager.LocalVolumeDriverH\x00R\x05localB\b\n" +
+	"\apool_id\x18\x02 \x01(\tR\x06poolId\x12*\n" +
+	"\x05local\x18\x03 \x01(\v2\x12.LocalVolumeDriverH\x00R\x05localB\b\n" +
 	"\x06driver\"\x17\n" +
 	"\x15ReleaseVolumeResponse2\xcc\x01\n" +
 	"\x0eStorageService\x12\\\n" +
@@ -333,21 +297,21 @@ func file_storagemanager_storagemanager_proto_rawDescGZIP() []byte {
 	return file_storagemanager_storagemanager_proto_rawDescData
 }
 
-var file_storagemanager_storagemanager_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
+var file_storagemanager_storagemanager_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_storagemanager_storagemanager_proto_goTypes = []any{
-	(*LocalVolumeDriver)(nil),     // 0: storagemanager.LocalVolumeDriver
-	(*RealizeVolumeRequest)(nil),  // 1: storagemanager.RealizeVolumeRequest
-	(*RealizeVolumeResponse)(nil), // 2: storagemanager.RealizeVolumeResponse
-	(*ReleaseVolumeRequest)(nil),  // 3: storagemanager.ReleaseVolumeRequest
-	(*ReleaseVolumeResponse)(nil), // 4: storagemanager.ReleaseVolumeResponse
+	(*RealizeVolumeRequest)(nil),    // 0: storagemanager.RealizeVolumeRequest
+	(*RealizeVolumeResponse)(nil),   // 1: storagemanager.RealizeVolumeResponse
+	(*ReleaseVolumeRequest)(nil),    // 2: storagemanager.ReleaseVolumeRequest
+	(*ReleaseVolumeResponse)(nil),   // 3: storagemanager.ReleaseVolumeResponse
+	(*types.LocalVolumeDriver)(nil), // 4: LocalVolumeDriver
 }
 var file_storagemanager_storagemanager_proto_depIdxs = []int32{
-	0, // 0: storagemanager.RealizeVolumeRequest.local:type_name -> storagemanager.LocalVolumeDriver
-	0, // 1: storagemanager.ReleaseVolumeRequest.local:type_name -> storagemanager.LocalVolumeDriver
-	1, // 2: storagemanager.StorageService.RealizeVolume:input_type -> storagemanager.RealizeVolumeRequest
-	3, // 3: storagemanager.StorageService.ReleaseVolume:input_type -> storagemanager.ReleaseVolumeRequest
-	2, // 4: storagemanager.StorageService.RealizeVolume:output_type -> storagemanager.RealizeVolumeResponse
-	4, // 5: storagemanager.StorageService.ReleaseVolume:output_type -> storagemanager.ReleaseVolumeResponse
+	4, // 0: storagemanager.RealizeVolumeRequest.local:type_name -> LocalVolumeDriver
+	4, // 1: storagemanager.ReleaseVolumeRequest.local:type_name -> LocalVolumeDriver
+	0, // 2: storagemanager.StorageService.RealizeVolume:input_type -> storagemanager.RealizeVolumeRequest
+	2, // 3: storagemanager.StorageService.ReleaseVolume:input_type -> storagemanager.ReleaseVolumeRequest
+	1, // 4: storagemanager.StorageService.RealizeVolume:output_type -> storagemanager.RealizeVolumeResponse
+	3, // 5: storagemanager.StorageService.ReleaseVolume:output_type -> storagemanager.ReleaseVolumeResponse
 	4, // [4:6] is the sub-list for method output_type
 	2, // [2:4] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
@@ -360,10 +324,10 @@ func file_storagemanager_storagemanager_proto_init() {
 	if File_storagemanager_storagemanager_proto != nil {
 		return
 	}
-	file_storagemanager_storagemanager_proto_msgTypes[1].OneofWrappers = []any{
+	file_storagemanager_storagemanager_proto_msgTypes[0].OneofWrappers = []any{
 		(*RealizeVolumeRequest_Local)(nil),
 	}
-	file_storagemanager_storagemanager_proto_msgTypes[3].OneofWrappers = []any{
+	file_storagemanager_storagemanager_proto_msgTypes[2].OneofWrappers = []any{
 		(*ReleaseVolumeRequest_Local)(nil),
 	}
 	type x struct{}
@@ -372,7 +336,7 @@ func file_storagemanager_storagemanager_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_storagemanager_storagemanager_proto_rawDesc), len(file_storagemanager_storagemanager_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   5,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

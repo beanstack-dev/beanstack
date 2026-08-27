@@ -75,7 +75,6 @@ type CreateVmRequest struct {
 	MachineSpec      *types.MachineSpec     `protobuf:"bytes,3,opt,name=machine_spec,json=machineSpec,proto3" json:"machine_spec,omitempty"`
 	ReadonlyDisk     bool                   `protobuf:"varint,4,opt,name=readonly_disk,json=readonlyDisk,proto3" json:"readonly_disk,omitempty"`
 	Networks         []*types.VmNetworkInfo `protobuf:"bytes,5,rep,name=networks,proto3" json:"networks,omitempty"`
-	Volumes          []*types.VmVolumeInfo  `protobuf:"bytes,6,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	CloudInit        *types.CloudInitData   `protobuf:"bytes,7,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
 	StartImmediately bool                   `protobuf:"varint,8,opt,name=start_immediately,json=startImmediately,proto3" json:"start_immediately,omitempty"`
 	SerialNumber     string                 `protobuf:"bytes,9,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
@@ -144,13 +143,6 @@ func (x *CreateVmRequest) GetReadonlyDisk() bool {
 func (x *CreateVmRequest) GetNetworks() []*types.VmNetworkInfo {
 	if x != nil {
 		return x.Networks
-	}
-	return nil
-}
-
-func (x *CreateVmRequest) GetVolumes() []*types.VmVolumeInfo {
-	if x != nil {
-		return x.Volumes
 	}
 	return nil
 }
@@ -335,6 +327,7 @@ func (*ModifyVmResponse) Descriptor() ([]byte, []int) {
 type StartVmRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
+	Volumes       []*types.VmVolumeInfo  `protobuf:"bytes,2,rep,name=volumes,proto3" json:"volumes,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -374,6 +367,13 @@ func (x *StartVmRequest) GetVmId() string {
 		return x.VmId
 	}
 	return ""
+}
+
+func (x *StartVmRequest) GetVolumes() []*types.VmVolumeInfo {
+	if x != nil {
+		return x.Volumes
+	}
+	return nil
 }
 
 type StartVmResponse struct {
@@ -840,14 +840,13 @@ var File_agent_management_vm_proto protoreflect.FileDescriptor
 
 const file_agent_management_vm_proto_rawDesc = "" +
 	"\n" +
-	"\x19agent/management/vm.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x18types/vmVolumeInfo.proto\x1a\x15types/cloudinit.proto\"\xe8\x02\n" +
+	"\x19agent/management/vm.proto\x12\x05agent\x1a\x17types/machinespec.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x12types/volume.proto\x1a\x15types/cloudinit.proto\"\xbf\x02\n" +
 	"\x0fCreateVmRequest\x12\x13\n" +
 	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
 	"\rreadonly_disk\x18\x04 \x01(\bR\freadonlyDisk\x12*\n" +
-	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12'\n" +
-	"\avolumes\x18\x06 \x03(\v2\r.VmVolumeInfoR\avolumes\x12-\n" +
+	"\bnetworks\x18\x05 \x03(\v2\x0e.VmNetworkInfoR\bnetworks\x12-\n" +
 	"\n" +
 	"cloud_init\x18\a \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12+\n" +
 	"\x11start_immediately\x18\b \x01(\bR\x10startImmediately\x12#\n" +
@@ -861,9 +860,10 @@ const file_agent_management_vm_proto_rawDesc = "" +
 	"\avolumes\x18\x05 \x03(\v2\r.VmVolumeInfoR\avolumes\x12-\n" +
 	"\n" +
 	"cloud_init\x18\x06 \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x12\n" +
-	"\x10ModifyVmResponse\"%\n" +
+	"\x10ModifyVmResponse\"N\n" +
 	"\x0eStartVmRequest\x12\x13\n" +
-	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x11\n" +
+	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\x12'\n" +
+	"\avolumes\x18\x02 \x03(\v2\r.VmVolumeInfoR\avolumes\"\x11\n" +
 	"\x0fStartVmResponse\"$\n" +
 	"\rStopVmRequest\x12\x13\n" +
 	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x10\n" +
@@ -935,18 +935,18 @@ var file_agent_management_vm_proto_goTypes = []any{
 	(*GetVmResponse)(nil),               // 16: agent.GetVmResponse
 	(*types.MachineSpec)(nil),           // 17: MachineSpec
 	(*types.VmNetworkInfo)(nil),         // 18: VmNetworkInfo
-	(*types.VmVolumeInfo)(nil),          // 19: VmVolumeInfo
-	(*types.CloudInitData)(nil),         // 20: CloudInitData
+	(*types.CloudInitData)(nil),         // 19: CloudInitData
+	(*types.VmVolumeInfo)(nil),          // 20: VmVolumeInfo
 }
 var file_agent_management_vm_proto_depIdxs = []int32{
 	17, // 0: agent.CreateVmRequest.machine_spec:type_name -> MachineSpec
 	18, // 1: agent.CreateVmRequest.networks:type_name -> VmNetworkInfo
-	19, // 2: agent.CreateVmRequest.volumes:type_name -> VmVolumeInfo
-	20, // 3: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
-	17, // 4: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
-	18, // 5: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
-	19, // 6: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
-	20, // 7: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	19, // 2: agent.CreateVmRequest.cloud_init:type_name -> CloudInitData
+	17, // 3: agent.ModifyVmRequest.machine_spec:type_name -> MachineSpec
+	18, // 4: agent.ModifyVmRequest.networks:type_name -> VmNetworkInfo
+	20, // 5: agent.ModifyVmRequest.volumes:type_name -> VmVolumeInfo
+	19, // 6: agent.ModifyVmRequest.cloud_init:type_name -> CloudInitData
+	20, // 7: agent.StartVmRequest.volumes:type_name -> VmVolumeInfo
 	0,  // 8: agent.GetVmResponse.placement_status:type_name -> agent.VmPlacementStatus
 	1,  // 9: agent.VmService.CreateVm:input_type -> agent.CreateVmRequest
 	3,  // 10: agent.VmService.ModifyVm:input_type -> agent.ModifyVmRequest

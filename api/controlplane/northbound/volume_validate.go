@@ -1,6 +1,7 @@
 package northbound
 
 import (
+	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
 )
 
@@ -16,7 +17,7 @@ func (req *CreateVolumeRequest) Validate() error {
 	}
 
 	switch req.GetContent() {
-	case VolumeContent_VolumeContentBlock, VolumeContent_VolumeContentFilesystem:
+	case types.VolumeContent_VolumeContentBlock, types.VolumeContent_VolumeContentFilesystem:
 	default:
 		v.Add("content", "must be a known volume content")
 	}

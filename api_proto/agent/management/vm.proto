@@ -5,7 +5,7 @@ package agent;
 
 import "types/machinespec.proto";
 import "types/vmNetworkInfo.proto";
-import "types/vmVolumeInfo.proto";
+import "types/volume.proto";
 import "types/cloudinit.proto";
 
 service VmService {
@@ -25,7 +25,6 @@ message CreateVmRequest {
   MachineSpec machine_spec = 3;
   bool readonly_disk = 4;
   repeated VmNetworkInfo networks = 5;
-  repeated VmVolumeInfo volumes = 6;
   CloudInitData cloud_init = 7;
   bool start_immediately = 8;
   string serial_number = 9;
@@ -48,6 +47,7 @@ message ModifyVmResponse{
 
 message StartVmRequest {
   string vm_id = 1;
+  repeated VmVolumeInfo volumes = 2;
 }
 
 message StartVmResponse {}

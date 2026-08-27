@@ -22,7 +22,6 @@ message CreateVmRequest {
   bool readonly_disk = 3;
   string image = 4;
   repeated NetworkAdapterInfo networks = 5;
-  repeated VolumeInfo volumes = 6;
   CloudInitData cloud_init = 7;
   string serial_number = 8;
 }
@@ -35,8 +34,7 @@ message NetworkAdapterInfo {
 
 message VolumeInfo {
   string serial = 1;
-  string pool = 2;
-  string name = 3;
+  string path = 2;
 }
 
 message CreateVmResponse {}
@@ -54,6 +52,7 @@ message ModifyVmResponse {}
 
 message StartVmRequest {
   string id = 1;
+  repeated VolumeInfo volumes = 2;
 }
 
 message StartVmResponse {}
