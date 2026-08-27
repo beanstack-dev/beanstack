@@ -9,6 +9,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"slices"
+	"strings"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -76,6 +78,10 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			Endpoint: profile.Endpoint,
 		})
 	}
+
+	slices.SortFunc(listOutput.Profiles, func(a ListProfilesItem, b ListProfilesItem) int {
+		return strings.Compare(a.Name, b.Name)
+	})
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
 	return nil

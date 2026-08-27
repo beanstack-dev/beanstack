@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/beanstack/config"
 	cpConfig "beanstack/internal/controlplane/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 	"os"
@@ -61,7 +62,11 @@ var defaultDiscoverPaths = []string{
 	"/etc/beanstack",
 }
 
-func discoverCmd(ctx context.Context, _ *cli.Command) error {
+func discoverCmd(ctx context.Context, cmd *cli.Command) error {
+	if DiscoverCommandOptions.Name == "" {
+		return cliError.NewUsageError(cmd, "name is required")
+	}
+
 	configFilePath := ""
 
 	discoverPaths := defaultDiscoverPaths

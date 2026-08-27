@@ -3,6 +3,7 @@ package profile
 import (
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
@@ -42,7 +43,11 @@ func RenameCommand() *cli.Command {
 	}
 }
 
-func renameCmd(ctx context.Context, _ *cli.Command) error {
+func renameCmd(ctx context.Context, cmd *cli.Command) error {
+	if RenameCommandOptions.OldName == "" || RenameCommandOptions.NewName == "" {
+		return cliError.NewUsageError(cmd, "name and new-name are required")
+	}
+
 	configManager := config.NewManager()
 
 	logging.FromContext(ctx).Debugf("renaming profile %q to %q", RenameCommandOptions.OldName, RenameCommandOptions.NewName)

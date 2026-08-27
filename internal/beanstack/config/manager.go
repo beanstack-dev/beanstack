@@ -24,10 +24,12 @@ type Profile struct {
 	Endpoint string `yaml:"endpoint"`
 }
 
-func NewProfile(endpoint string) Profile {
-	endpoint = strings.TrimPrefix(endpoint, "tcp://")
+func NormalizeEndpoint(endpoint string) string {
+	return strings.TrimPrefix(endpoint, "tcp://")
+}
 
-	return Profile{Endpoint: endpoint}
+func NewProfile(endpoint string) Profile {
+	return Profile{Endpoint: NormalizeEndpoint(endpoint)}
 }
 
 type Manager struct {

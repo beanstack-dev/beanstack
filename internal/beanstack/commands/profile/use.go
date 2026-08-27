@@ -3,6 +3,7 @@ package profile
 import (
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
@@ -33,7 +34,11 @@ func UseCommand() *cli.Command {
 	}
 }
 
-func useCmd(ctx context.Context, _ *cli.Command) error {
+func useCmd(ctx context.Context, cmd *cli.Command) error {
+	if UseCommandOptions.Name == "" {
+		return cliError.NewUsageError(cmd, "name is required")
+	}
+
 	configManager := config.NewManager()
 
 	logging.FromContext(ctx).Debugf("setting current profile to %q", UseCommandOptions.Name)

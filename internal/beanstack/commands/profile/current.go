@@ -58,12 +58,12 @@ func currentCmd(ctx context.Context, _ *cli.Command) error {
 	logging.FromContext(ctx).Debugf("getting current profile")
 
 	name, profile := configManager.GetCurrentProfile()
-	currentPfrofile := CurrentProfileOutput{
+	currentProfile := CurrentProfileOutput{
 		Name:     name,
 		Endpoint: profile.Endpoint,
 	}
 
-	output.WriteOutput(currentPfrofile, commands.GlobalFlags.OutputFormat)
+	output.WriteOutput(currentProfile, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }

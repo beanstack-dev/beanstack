@@ -3,6 +3,7 @@ package profile
 import (
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
@@ -53,7 +54,11 @@ func AddCommand() *cli.Command {
 	}
 }
 
-func addCmd(ctx context.Context, _ *cli.Command) error {
+func addCmd(ctx context.Context, cmd *cli.Command) error {
+	if AddCommandOptions.Name == "" {
+		return cliError.NewUsageError(cmd, "name is required")
+	}
+
 	configManager := config.NewManager()
 
 	logging.FromContext(ctx).Debugf("adding profile %q", AddCommandOptions.Name)

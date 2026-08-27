@@ -3,6 +3,7 @@ package profile
 import (
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
@@ -29,7 +30,8 @@ func EditCommand() *cli.Command {
 				OnlyOnce: true,
 			},
 		},
-		Action: editCmd,
+		Action:  editCmd,
+		Suggest: true,
 		Arguments: []cli.Argument{
 			&cli.StringArg{
 				Name:        "name",
@@ -44,7 +46,15 @@ func EditCommand() *cli.Command {
 	}
 }
 
-func editCmd(ctx context.Context, _ *cli.Command) error {
+func editCmd(ctx context.Context, cmd *cli.Command) error {
+	if EditCommandOptions.Name == "" {
+		return cliError.NewUsageError(cmd, "name is required")
+	}
+
+	if EditCommandOptions.Endpoint == "" {
+		return cliError.NewUsageError(cmd, "nothing to edit, provide --endpoint")
+	}
+
 	configManager := config.NewManager()
 
 	profile, ok := configManager.GetProfile(EditCommandOptions.Name)
@@ -52,10 +62,8 @@ func editCmd(ctx context.Context, _ *cli.Command) error {
 		return fmt.Errorf("profile %q not found", EditCommandOptions.Name)
 	}
 
-	if EditCommandOptions.Endpoint != "" {
-		logging.FromContext(ctx).Debugf("updating endpoint for profile %q to %q", EditCommandOptions.Name, EditCommandOptions.Endpoint)
-		profile.Endpoint = EditCommandOptions.Endpoint
-	}
+	logging.FromContext(ctx).Debugf("updating endpoint for profile %q to %q", EditCommandOptions.Name, EditCommandOptions.Endpoint)
+	profile.Endpoint = config.NormalizeEndpoint(EditCommandOptions.Endpoint)
 
 	err := configManager.AddProfile(EditCommandOptions.Name, profile, true)
 	if err != nil {
