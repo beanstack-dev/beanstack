@@ -16,8 +16,8 @@ const (
 )
 
 type SchedulingInfo struct {
-	NodePool        *string `yaml:"nodePool"`
-	SchedulingGroup *string `yaml:"schedulingGroup"`
+	NodePool        *string `yaml:"nodePool" json:"nodePool"`
+	SchedulingGroup *string `yaml:"schedulingGroup" json:"schedulingGroup"`
 }
 
 func (s SchedulingInfo) Merge(other SchedulingInfo) SchedulingInfo {
@@ -33,9 +33,9 @@ func (s SchedulingInfo) Merge(other SchedulingInfo) SchedulingInfo {
 }
 
 type Resources struct {
-	Cpu    *uint32 `yaml:"cpu,omitempty"`
-	Memory *string `yaml:"memory,omitempty"`
-	Disk   *string `yaml:"disk,omitempty"`
+	Cpu    *uint32 `yaml:"cpu,omitempty" json:"cpu,omitempty"`
+	Memory *string `yaml:"memory,omitempty" json:"memory,omitempty"`
+	Disk   *string `yaml:"disk,omitempty" json:"disk,omitempty"`
 }
 
 func (r Resources) Merge(other Resources) Resources {
@@ -55,8 +55,8 @@ func (r Resources) Merge(other Resources) Resources {
 }
 
 type ImageInfo struct {
-	Url  string  `yaml:"url"`
-	Hash *string `yaml:"hash,omitempty"`
+	Url  string  `yaml:"url" json:"url"`
+	Hash *string `yaml:"hash,omitempty" json:"hash,omitempty"`
 }
 
 func (i ImageInfo) Merge(other ImageInfo) ImageInfo {
@@ -72,7 +72,7 @@ func (i ImageInfo) Merge(other ImageInfo) ImageInfo {
 }
 
 type RootFs struct {
-	Readonly *bool `yaml:"readonly,omitempty"`
+	Readonly *bool `yaml:"readonly,omitempty" json:"readonly,omitempty"`
 }
 
 func (r RootFs) Merge(other RootFs) RootFs {
@@ -84,27 +84,27 @@ func (r RootFs) Merge(other RootFs) RootFs {
 }
 
 type Network struct {
-	Id        string   `yaml:"id"`
-	Addresses []string `yaml:"addresses,omitempty"`
+	Id        string   `yaml:"id" json:"id"`
+	Addresses []string `yaml:"addresses,omitempty" json:"addresses,omitempty"`
 }
 
 type InstanceSpec struct {
-	Id   *string      `yaml:"id,omitempty"`
-	Name *string      `yaml:"name,omitempty"`
-	Kind InstanceKind `yaml:"kind"`
-	Arch *string      `yaml:"arch"`
+	Id   *string      `yaml:"id,omitempty" json:"id,omitempty"`
+	Name *string      `yaml:"name,omitempty" json:"name,omitempty"`
+	Kind InstanceKind `yaml:"kind" json:"kind"`
+	Arch *string      `yaml:"arch" json:"arch"`
 
-	Image      *string        `yaml:"image"`
-	Scheduling SchedulingInfo `yaml:"scheduling"`
+	Image      *string        `yaml:"image" json:"image"`
+	Scheduling SchedulingInfo `yaml:"scheduling" json:"scheduling"`
 
-	Resources Resources `yaml:"resources"`
-	RootFs    RootFs    `yaml:"rootfs"`
+	Resources Resources `yaml:"resources" json:"resources"`
+	RootFs    RootFs    `yaml:"rootfs" json:"rootfs"`
 
-	Networks []Network `yaml:"networks"`
+	Networks []Network `yaml:"networks" json:"networks"`
 
-	VmDetails        *VmSpec        `yaml:"vm,omitempty"`
-	MicroVmDetails   *MicroVmSpec   `yaml:"microvm,omitempty"`
-	ContainerDetails *ContainerSpec `yaml:"container,omitempty"`
+	VmDetails        *VmSpec        `yaml:"vm,omitempty" json:"vm,omitempty"`
+	MicroVmDetails   *MicroVmSpec   `yaml:"microvm,omitempty" json:"microvm,omitempty"`
+	ContainerDetails *ContainerSpec `yaml:"container,omitempty" json:"container,omitempty"`
 }
 
 func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
@@ -217,7 +217,7 @@ func (i InstanceSpec) Validate() error {
 }
 
 type VmSpec struct {
-	CloudInit *CloudInit `yaml:"cloudInit,omitempty"`
+	CloudInit *CloudInit `yaml:"cloudInit,omitempty" json:"cloudInit,omitempty"`
 }
 
 func (v *VmSpec) Merge(other *VmSpec) *VmSpec {
@@ -235,10 +235,10 @@ func (v *VmSpec) Merge(other *VmSpec) *VmSpec {
 }
 
 type CloudInit struct {
-	Metadata *string `yaml:"metadata"`
-	Vendor   *string `yaml:"vendor"`
-	User     *string `yaml:"user"`
-	Network  *string `yaml:"network"`
+	Metadata *string `yaml:"metadata" json:"metadata"`
+	Vendor   *string `yaml:"vendor" json:"vendor"`
+	User     *string `yaml:"user" json:"user"`
+	Network  *string `yaml:"network" json:"network"`
 }
 
 func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
@@ -270,7 +270,7 @@ func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
 }
 
 type MicroVmSpec struct {
-	Kernel string `yaml:"kernel"`
+	Kernel string `yaml:"kernel" json:"kernel"`
 }
 
 func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
@@ -290,8 +290,8 @@ func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
 }
 
 type ContainerSpec struct {
-	Hostname string   `yaml:"hostname"`
-	Process  *Process `yaml:"process,omitempty"`
+	Hostname string   `yaml:"hostname" json:"hostname"`
+	Process  *Process `yaml:"process,omitempty" json:"process,omitempty"`
 }
 
 func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
@@ -313,11 +313,11 @@ func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
 }
 
 type Process struct {
-	Args            []string          `yaml:"args"`
-	Env             map[string]string `yaml:"env"`
-	Cwd             string            `yaml:"cwd"`
-	Terminal        *bool             `yaml:"terminal"`
-	NoNewPrivileges *bool             `yaml:"noNewPrivileges"`
+	Args            []string          `yaml:"args" json:"args"`
+	Env             map[string]string `yaml:"env" json:"env"`
+	Cwd             string            `yaml:"cwd" json:"cwd"`
+	Terminal        *bool             `yaml:"terminal" json:"terminal"`
+	NoNewPrivileges *bool             `yaml:"noNewPrivileges" json:"noNewPrivileges"`
 }
 
 func (p *Process) Merge(other *Process) *Process {
@@ -351,4 +351,3 @@ func (p *Process) Merge(other *Process) *Process {
 
 	return p
 }
-
