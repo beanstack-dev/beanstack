@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/beanstack/commands/image"
 	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/commands/network"
+	"beanstack/internal/beanstack/commands/pool"
 	"beanstack/internal/beanstack/commands/profile"
 	"fmt"
 
@@ -58,6 +59,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 			profile.Command(),
 			cluster.Command(),
 			network.Command(),
+			pool.Command(),
 			instance.Command(),
 			image.Command(),
 		},

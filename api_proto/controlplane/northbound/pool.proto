@@ -1,0 +1,37 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+option csharp_namespace="Beanstack.Api";
+package northbound;
+
+service PoolService {
+  rpc CreatePool(CreatePoolRequest) returns (CreatePoolResponse);
+  rpc DeletePool(DeletePoolRequest) returns (DeletePoolResponse);
+}
+
+message CreatePoolRequest {
+  string id = 1;
+  string name = 2;
+  oneof driver {
+    CephDriver ceph = 3;
+    LocalDriver local = 4;
+  }
+}
+
+message CephDriver {
+  string pool = 1;
+}
+
+message LocalDriver {
+}
+
+message CreatePoolResponse {
+  string id = 1;
+}
+
+message DeletePoolRequest {
+  string identifier = 1;
+}
+
+message DeletePoolResponse {
+}
