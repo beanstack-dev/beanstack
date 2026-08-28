@@ -547,7 +547,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 			}
 		}()
 
-		err = os.CopyFS(combinedFsPath, os.DirFS(mntPath))
+		err = run("cp", "-a", combinedFsPath+"/.", mntPath)
 		if err != nil {
 			return fmt.Errorf("copying untarred layers: %w", err)
 		}
