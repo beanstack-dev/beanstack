@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/guestinit/logging"
 	"fmt"
 	"net"
 	"os"
@@ -49,7 +50,7 @@ type networkNameservers struct {
 	Search    []string `yaml:"search"`
 }
 
-func parseNetworkConfig(raw string) (*networkConfig, error) {
+func parseNetworkConfig(log *logging.Logger, raw string) (*networkConfig, error) {
 	var present map[string]any
 
 	err := yaml.Unmarshal([]byte(raw), &present)
@@ -62,7 +63,7 @@ func parseNetworkConfig(raw string) (*networkConfig, error) {
 			continue
 		}
 
-		logf("network: network-config key %q is not supported by beanstack-init and was ignored", key)
+		log.Warnf("network-config key %q is not supported by beanstack-init and was ignored", key)
 	}
 
 	config := &networkConfig{}
@@ -79,27 +80,27 @@ func parseNetworkConfig(raw string) (*networkConfig, error) {
 	return config, nil
 }
 
-func applyNetworkConfig(config *networkConfig, interfaces []string) []string {
+func applyNetworkConfig(log *logging.Logger, config *networkConfig, interfaces []string) []string {
 	disabled := make(map[string]bool)
 
 	for id, ethernet := range config.Ethernets {
 		name, ok := matchInterface(id, ethernet, interfaces)
 		if !ok {
-			logf("network: no interface matches %q", id)
+			log.Warnf("no interface matches %q", id)
 			continue
 		}
 
-		err := configureAddresses(name, ethernet.Addresses)
+		err := configureAddresses(log, name, ethernet.Addresses)
 		if err != nil {
-			logf("network: %v", err)
+			log.Errorf("%v", err)
 		}
 
-		err = configureRoutes(name, ethernet.Routes)
+		err = configureRoutes(log, name, ethernet.Routes)
 		if err != nil {
-			logf("network: %v", err)
+			log.Errorf("%v", err)
 		}
 
-		applyNameservers(ethernet.Nameservers)
+		applyNameservers(log, ethernet.Nameservers)
 
 		if ethernet.Dhcp4 != nil && !*ethernet.Dhcp4 {
 			disabled[name] = true
@@ -109,7 +110,7 @@ func applyNetworkConfig(config *networkConfig, interfaces []string) []string {
 	remaining := make([]string, 0, len(interfaces))
 	for _, name := range interfaces {
 		if disabled[name] {
-			logf("network: %s has dhcp4: false, not starting dhcp on it", name)
+			log.Infof("%s has dhcp4: false, not starting dhcp on it", name)
 			continue
 		}
 
@@ -139,7 +140,7 @@ func matchInterface(id string, ethernet networkEthernet, interfaces []string) (s
 	return "", false
 }
 
-func configureAddresses(name string, addresses []string) error {
+func configureAddresses(log *logging.Logger, name string, addresses []string) error {
 	if len(addresses) == 0 {
 		return nil
 	}
@@ -160,13 +161,13 @@ func configureAddresses(name string, addresses []string) error {
 			return fmt.Errorf("adding %s to %s: %w", address, name, err)
 		}
 
-		logf("network: configured %s on %s", address, name)
+		log.Infof("configured %s on %s", address, name)
 	}
 
 	return nil
 }
 
-func configureRoutes(name string, routes []networkRoute) error {
+func configureRoutes(log *logging.Logger, name string, routes []networkRoute) error {
 	if len(routes) == 0 {
 		return nil
 	}
@@ -182,7 +183,7 @@ func configureRoutes(name string, routes []networkRoute) error {
 			return fmt.Errorf("routing %s on %s: %w", route.To, name, err)
 		}
 
-		logf("network: routed %s via %s on %s", route.To, route.Via, name)
+		log.Infof("routed %s via %s on %s", route.To, route.Via, name)
 	}
 
 	return nil
@@ -216,7 +217,7 @@ func addRoute(link netlink.Link, route networkRoute) error {
 	return nil
 }
 
-func applyNameservers(nameservers *networkNameservers) {
+func applyNameservers(log *logging.Logger, nameservers *networkNameservers) {
 	if nameservers == nil || len(nameservers.Addresses) == 0 {
 		return
 	}
@@ -233,9 +234,9 @@ func applyNameservers(nameservers *networkNameservers) {
 
 	err := os.WriteFile(resolvConfPath, []byte(strings.Join(lines, "\n")+"\n"), 0o644)
 	if err != nil {
-		logf("network: writing %s: %v", resolvConfPath, err)
+		log.Errorf("writing %s: %v", resolvConfPath, err)
 		return
 	}
 
-	logf("network: wrote %d nameserver(s) to %s", len(nameservers.Addresses), resolvConfPath)
+	log.Infof("wrote %d nameserver(s) to %s", len(nameservers.Addresses), resolvConfPath)
 }

@@ -1,7 +1,6 @@
 package dhcpclient
 
 import (
-	"beanstack/internal/shared/logging"
 	"bytes"
 	"context"
 	"errors"
@@ -20,7 +19,14 @@ const (
 	retryInterval    = 5 * time.Second
 )
 
+type Logger interface {
+	Infof(format string, args ...any)
+	Warnf(format string, args ...any)
+	Errorf(format string, args ...any)
+}
+
 type client struct {
+	logger         Logger
 	interfaceName  string
 	requestTimeout time.Duration
 
@@ -29,7 +35,7 @@ type client struct {
 	gateway net.IP
 }
 
-func Run(ctx context.Context, interfaceNames []string, requestTimeout time.Duration) error {
+func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTimeout time.Duration) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -44,6 +50,7 @@ func Run(ctx context.Context, interfaceNames []string, requestTimeout time.Durat
 			defer wg.Done()
 
 			c := &client{
+				logger:         logger,
 				interfaceName:  interfaceName,
 				requestTimeout: requestTimeout,
 			}
@@ -69,8 +76,6 @@ func (c *client) run(ctx context.Context) error {
 	}
 	c.link = link
 
-	logger := logging.FromContext(ctx)
-
 	for {
 		lease, err := c.acquire(ctx)
 		if err != nil {
@@ -78,7 +83,7 @@ func (c *client) run(ctx context.Context) error {
 				return nil
 			}
 
-			logger.Warnf("acquiring a lease on %s: %s", c.interfaceName, err)
+			c.logger.Warnf("acquiring a lease on %s: %s", c.interfaceName, err)
 
 			if !sleep(ctx, retryInterval) {
 				return nil
@@ -87,7 +92,7 @@ func (c *client) run(ctx context.Context) error {
 			continue
 		}
 
-		err = c.applyLease(ctx, lease)
+		err = c.applyLease(lease)
 		if err != nil {
 			return err
 		}
@@ -96,7 +101,7 @@ func (c *client) run(ctx context.Context) error {
 			return nil
 		}
 
-		err = c.deconfigure(ctx)
+		err = c.deconfigure()
 		if err != nil {
 			return err
 		}
@@ -104,8 +109,6 @@ func (c *client) run(ctx context.Context) error {
 }
 
 func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
-	logger := logging.FromContext(ctx)
-
 	for {
 		leaseTime := lease.ACK.IPAddressLeaseTime(defaultLeaseTime)
 		expiry := lease.CreationTime.Add(leaseTime)
@@ -117,9 +120,9 @@ func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
 
 		renewed, err := c.renew(ctx, lease)
 		if err == nil {
-			err = c.applyLease(ctx, renewed)
+			err = c.applyLease(renewed)
 			if err != nil {
-				logger.Errorf("applying renewed lease on %s: %s", c.interfaceName, err)
+				c.logger.Errorf("applying renewed lease on %s: %s", c.interfaceName, err)
 				return true
 			}
 
@@ -133,14 +136,14 @@ func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
 
 		var nak *nclient4.ErrNak
 		if errors.As(err, &nak) {
-			logger.Infof("lease on %s was rejected, starting over: %s", c.interfaceName, err)
+			c.logger.Infof("lease on %s was rejected, starting over: %s", c.interfaceName, err)
 			return true
 		}
 
-		logger.Warnf("renewing the lease on %s: %s", c.interfaceName, err)
+		c.logger.Warnf("renewing the lease on %s: %s", c.interfaceName, err)
 
 		if !time.Now().Before(expiry) {
-			logger.Warnf("lease on %s expired, starting over", c.interfaceName)
+			c.logger.Warnf("lease on %s expired, starting over", c.interfaceName)
 			return true
 		}
 
@@ -172,9 +175,7 @@ func (c *client) renew(ctx context.Context, lease *nclient4.Lease) (*nclient4.Le
 	return client.Renew(ctx, lease)
 }
 
-func (c *client) applyLease(ctx context.Context, lease *nclient4.Lease) error {
-	logger := logging.FromContext(ctx)
-
+func (c *client) applyLease(lease *nclient4.Lease) error {
 	mask := lease.ACK.SubnetMask()
 	if mask == nil {
 		return fmt.Errorf("lease for %s carries no subnet mask", c.interfaceName)
@@ -183,7 +184,7 @@ func (c *client) applyLease(ctx context.Context, lease *nclient4.Lease) error {
 	address := &net.IPNet{IP: lease.ACK.YourIPAddr, Mask: mask}
 
 	if !sameAddress(c.address, address) {
-		err := c.setAddress(ctx, address)
+		err := c.setAddress(address)
 		if err != nil {
 			return err
 		}
@@ -205,14 +206,12 @@ func (c *client) applyLease(ctx context.Context, lease *nclient4.Lease) error {
 	}
 
 	c.gateway = gateway
-	logger.Infof("routing %s through %s", c.interfaceName, gateway)
+	c.logger.Infof("routing %s through %s", c.interfaceName, gateway)
 
 	return nil
 }
 
-func (c *client) setAddress(ctx context.Context, address *net.IPNet) error {
-	logger := logging.FromContext(ctx)
-
+func (c *client) setAddress(address *net.IPNet) error {
 	existing, err := netlink.AddrList(c.link, netlink.FAMILY_V4)
 	if err != nil {
 		return fmt.Errorf("listing addresses on %s: %w", c.interfaceName, err)
@@ -228,7 +227,7 @@ func (c *client) setAddress(ctx context.Context, address *net.IPNet) error {
 			return fmt.Errorf("removing %s from %s: %w", addr.IPNet, c.interfaceName, err)
 		}
 
-		logger.Infof("removed %s from %s", addr.IPNet, c.interfaceName)
+		c.logger.Infof("removed %s from %s", addr.IPNet, c.interfaceName)
 	}
 
 	err = netlink.AddrReplace(c.link, &netlink.Addr{IPNet: address})
@@ -237,14 +236,12 @@ func (c *client) setAddress(ctx context.Context, address *net.IPNet) error {
 	}
 
 	c.address = address
-	logger.Infof("configured %s on %s", address, c.interfaceName)
+	c.logger.Infof("configured %s on %s", address, c.interfaceName)
 
 	return nil
 }
 
-func (c *client) deconfigure(ctx context.Context) error {
-	logger := logging.FromContext(ctx)
-
+func (c *client) deconfigure() error {
 	if c.gateway != nil {
 		err := netlink.RouteDel(&netlink.Route{
 			LinkIndex: c.link.Attrs().Index,
@@ -263,7 +260,7 @@ func (c *client) deconfigure(ctx context.Context) error {
 			return fmt.Errorf("removing %s from %s: %w", c.address, c.interfaceName, err)
 		}
 
-		logger.Infof("removed %s from %s", c.address, c.interfaceName)
+		c.logger.Infof("removed %s from %s", c.address, c.interfaceName)
 		c.address = nil
 	}
 

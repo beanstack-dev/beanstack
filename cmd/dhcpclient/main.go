@@ -28,7 +28,7 @@ func main() {
 		cancel()
 	}()
 
-	err = dhcpclient.Run(ctx, args.GetInterfaceNames(), args.GetRequestTimeout())
+	err = dhcpclient.Run(ctx, logging.FromContext(ctx), args.GetInterfaceNames(), args.GetRequestTimeout())
 	if err != nil {
 		logging.FromContext(ctx).Panicf("dhcp client failed: %s", err)
 	}

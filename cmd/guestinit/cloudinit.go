@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/guestinit/logging"
 	"fmt"
 	"io"
 	"os"
@@ -48,7 +49,7 @@ type cloudConfigFile struct {
 	Permissions string `yaml:"permissions"`
 }
 
-func parseCloudConfig(userData string) (*cloudConfig, error) {
+func parseCloudConfig(log *logging.Logger, userData string) (*cloudConfig, error) {
 	var present map[string]any
 
 	err := yaml.Unmarshal([]byte(userData), &present)
@@ -61,7 +62,7 @@ func parseCloudConfig(userData string) (*cloudConfig, error) {
 			continue
 		}
 
-		logf("provision: user-data key %q is not supported by beanstack-init and was ignored", key)
+		log.Warnf("user-data key %q is not supported by beanstack-init and was ignored", key)
 	}
 
 	config := &cloudConfig{}
@@ -74,25 +75,25 @@ func parseCloudConfig(userData string) (*cloudConfig, error) {
 	return config, nil
 }
 
-func applyCloudConfig(config *cloudConfig) {
+func applyCloudConfig(log *logging.Logger, config *cloudConfig) {
 	for _, file := range config.WriteFiles {
 		err := writeFile(file)
 		if err != nil {
-			logf("provision: %v", err)
+			log.Errorf("%v", err)
 			continue
 		}
 
-		logf("provision: wrote %s", file.Path)
+		log.Infof("wrote %s", file.Path)
 	}
 
 	for _, user := range config.Users {
-		err := ensureUser(user)
+		err := ensureUser(log, user)
 		if err != nil {
-			logf("provision: %v", err)
+			log.Errorf("%v", err)
 			continue
 		}
 
-		logf("provision: installed %d key(s) for %s", len(user.SshAuthorizedKeys), user.Name)
+		log.Infof("installed %d key(s) for %s", len(user.SshAuthorizedKeys), user.Name)
 	}
 }
 
@@ -124,7 +125,7 @@ func writeFile(file cloudConfigFile) error {
 	return os.Chmod(file.Path, mode)
 }
 
-func ensureUser(user cloudConfigUser) error {
+func ensureUser(log *logging.Logger, user cloudConfigUser) error {
 	if user.Name == "" {
 		return fmt.Errorf("users entry has no name")
 	}
@@ -140,9 +141,9 @@ func ensureUser(user cloudConfigUser) error {
 			return err
 		}
 
-		logf("provision: created user %s with uid %d", user.Name, uid)
+		log.Infof("created user %s with uid %d", user.Name, uid)
 	} else {
-		logf("provision: user %s already exists with uid %d", user.Name, uid)
+		log.Infof("user %s already exists with uid %d", user.Name, uid)
 	}
 
 	if len(user.SshAuthorizedKeys) == 0 {

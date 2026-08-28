@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/guestinit/logging"
 	"fmt"
 	"os"
 	"os/exec"
@@ -47,42 +48,42 @@ func readInstanceId() (string, error) {
 	return metadata.InstanceId, nil
 }
 
-func runCommands(commands []string) {
+func runCommands(log *logging.Logger, commands []string) {
 	if len(commands) == 0 {
 		return
 	}
 
 	instanceId, err := readInstanceId()
 	if err != nil {
-		logf("runcmd: %v, cannot run once per instance", err)
+		log.Warnf("%v, cannot run once per instance", err)
 		return
 	}
 
 	done, err := alreadyRan(instanceId)
 	if err != nil {
-		logf("runcmd: %v", err)
+		log.Errorf("%v", err)
 		return
 	}
 
 	if done {
-		logf("runcmd: already ran for this instance, skipping %d command(s)", len(commands))
+		log.Infof("already ran for this instance, skipping %d command(s)", len(commands))
 		return
 	}
 
-	waitForAddress()
+	waitForAddress(log)
 
-	err = runScript(commands)
+	err = runScript(log, commands)
 	if err != nil {
-		logf("runcmd: %v", err)
+		log.Errorf("%v", err)
 	}
 
 	err = markRan(instanceId)
 	if err != nil {
-		logf("runcmd: %v", err)
+		log.Errorf("%v", err)
 		return
 	}
 
-	logf("runcmd: done")
+	log.Infof("done")
 }
 
 func alreadyRan(instanceId string) (bool, error) {
@@ -106,7 +107,7 @@ func markRan(instanceId string) error {
 	return writeFileDurable(runCmdMarkerPath, []byte(instanceId+"\n"), 0o644)
 }
 
-func runScript(commands []string) error {
+func runScript(log *logging.Logger, commands []string) error {
 	err := os.MkdirAll(path.Dir(runCmdScriptPath), 0o755)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", path.Dir(runCmdScriptPath), err)
@@ -119,7 +120,7 @@ func runScript(commands []string) error {
 		return fmt.Errorf("writing %s: %w", runCmdScriptPath, err)
 	}
 
-	logf("runcmd: running %d command(s)", len(commands))
+	log.Infof("running %d command(s)", len(commands))
 
 	process := exec.Command(runCmdShell, runCmdScriptPath)
 	process.Stdout = os.Stdout
@@ -133,7 +134,7 @@ func runScript(commands []string) error {
 	return nil
 }
 
-func waitForAddress() {
+func waitForAddress(log *logging.Logger) {
 	deadline := time.Now().Add(addressWaitTimeout)
 
 	for time.Now().Before(deadline) {
@@ -144,7 +145,7 @@ func waitForAddress() {
 		time.Sleep(addressWaitInterval)
 	}
 
-	logf("runcmd: no address after %s, running anyway", addressWaitTimeout)
+	log.Warnf("no address after %s, running anyway", addressWaitTimeout)
 }
 
 func hasRoutableAddress() bool {

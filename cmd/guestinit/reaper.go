@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/guestinit/logging"
 	"errors"
 	"fmt"
 	"os"
@@ -12,12 +13,14 @@ import (
 const superviseBackoff = 2 * time.Second
 
 type reaper struct {
+	log     *logging.Logger
 	mu      sync.Mutex
 	waiters map[int]chan syscall.WaitStatus
 }
 
-func newReaper() *reaper {
+func newReaper(log *logging.Logger) *reaper {
 	return &reaper{
+		log:     log,
 		waiters: make(map[int]chan syscall.WaitStatus),
 	}
 }
@@ -80,18 +83,20 @@ func (r *reaper) spawnWith(argv []string, attr *syscall.ProcAttr) (int, chan sys
 }
 
 func (r *reaper) supervise(name string, argv []string) {
+	log := r.log.Scoped(name)
+
 	for {
 		pid, done, err := r.spawn(argv)
 		if err != nil {
-			logf("%s: %v", name, err)
+			log.Errorf("%v", err)
 			time.Sleep(superviseBackoff)
 			continue
 		}
 
-		logf("%s: started as pid %d", name, pid)
+		log.Infof("started as pid %d", pid)
 
 		status := <-done
-		logf("%s: %s, restarting in %s", name, describeStatus(status), superviseBackoff)
+		log.Warnf("%s, restarting in %s", describeStatus(status), superviseBackoff)
 
 		time.Sleep(superviseBackoff)
 	}

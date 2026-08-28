@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/guestinit/logging"
 	"crypto/ed25519"
 	"crypto/rand"
 	"encoding/binary"
@@ -26,10 +27,10 @@ const (
 	hostKeyMode      = 0o600
 )
 
-func runSshd() {
-	signer, err := loadOrCreateHostKey()
+func runSshd(log *logging.Logger) {
+	signer, err := loadOrCreateHostKey(log)
 	if err != nil {
-		logf("sshd: %v", err)
+		log.Errorf("%v", err)
 		os.Exit(1)
 	}
 
@@ -40,24 +41,24 @@ func runSshd() {
 
 	listener, err := net.Listen("tcp", sshListenAddress)
 	if err != nil {
-		logf("sshd: listening on %s: %v", sshListenAddress, err)
+		log.Errorf("listening on %s: %v", sshListenAddress, err)
 		os.Exit(1)
 	}
 
-	logf("sshd: listening on %s", sshListenAddress)
+	log.Infof("listening on %s", sshListenAddress)
 
 	for {
 		conn, err := listener.Accept()
 		if err != nil {
-			logf("sshd: accepting: %v", err)
+			log.Warnf("accepting: %v", err)
 			continue
 		}
 
-		go serveConnection(conn, config)
+		go serveConnection(log, conn, config)
 	}
 }
 
-func loadOrCreateHostKey() (ssh.Signer, error) {
+func loadOrCreateHostKey(log *logging.Logger) (ssh.Signer, error) {
 	raw, err := os.ReadFile(hostKeyPath)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("reading %s: %w", hostKeyPath, err)
@@ -69,7 +70,7 @@ func loadOrCreateHostKey() (ssh.Signer, error) {
 			return signer, nil
 		}
 
-		logf("sshd: host key at %s is unusable (%v), generating a new one", hostKeyPath, parseErr)
+		log.Warnf("host key at %s is unusable (%v), generating a new one", hostKeyPath, parseErr)
 	}
 
 	_, private, err := ed25519.GenerateKey(rand.Reader)
@@ -92,7 +93,7 @@ func loadOrCreateHostKey() (ssh.Signer, error) {
 		return nil, err
 	}
 
-	logf("sshd: generated a host key at %s", hostKeyPath)
+	log.Infof("generated a host key at %s", hostKeyPath)
 
 	return ssh.NewSignerFromKey(private)
 }
@@ -130,10 +131,10 @@ func authorizeKey(conn ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, e
 	return nil, fmt.Errorf("no authorized key matched for %s", conn.User())
 }
 
-func serveConnection(conn net.Conn, config *ssh.ServerConfig) {
+func serveConnection(log *logging.Logger, conn net.Conn, config *ssh.ServerConfig) {
 	serverConn, channels, requests, err := ssh.NewServerConn(conn, config)
 	if err != nil {
-		logf("sshd: handshake: %v", err)
+		log.Warnf("handshake: %v", err)
 		return
 	}
 	defer serverConn.Close()
@@ -148,15 +149,15 @@ func serveConnection(conn net.Conn, config *ssh.ServerConfig) {
 
 		accepted, sessionRequests, err := channel.Accept()
 		if err != nil {
-			logf("sshd: accepting channel: %v", err)
+			log.Warnf("accepting channel: %v", err)
 			continue
 		}
 
-		go serveSession(serverConn.User(), accepted, sessionRequests)
+		go serveSession(log, serverConn.User(), accepted, sessionRequests)
 	}
 }
 
-func serveSession(user string, channel ssh.Channel, requests <-chan *ssh.Request) {
+func serveSession(log *logging.Logger, user string, channel ssh.Channel, requests <-chan *ssh.Request) {
 	defer channel.Close()
 
 	var ptmx *os.File
@@ -177,7 +178,7 @@ func serveSession(user string, channel ssh.Channel, requests <-chan *ssh.Request
 		case "pty-req":
 			opened, openedSlave, err := openPty()
 			if err != nil {
-				logf("sshd: %v", err)
+				log.Errorf("%v", err)
 				request.Reply(false, nil)
 				continue
 			}
@@ -185,24 +186,24 @@ func serveSession(user string, channel ssh.Channel, requests <-chan *ssh.Request
 			ptmx = opened
 			slave = openedSlave
 
-			setWindowSize(ptmx, request.Payload)
+			setWindowSize(log, ptmx, request.Payload)
 			request.Reply(true, nil)
 
 		case "window-change":
 			if ptmx != nil {
-				resizeWindow(ptmx, request.Payload)
+				resizeWindow(log, ptmx, request.Payload)
 			}
 
 			request.Reply(true, nil)
 
 		case "shell":
 			request.Reply(true, nil)
-			runShell(user, channel, ptmx, slave, nil)
+			runShell(log, user, channel, ptmx, slave, nil)
 			return
 
 		case "exec":
 			request.Reply(true, nil)
-			runShell(user, channel, ptmx, slave, execCommand(request.Payload))
+			runShell(log, user, channel, ptmx, slave, execCommand(request.Payload))
 			return
 
 		default:
@@ -251,9 +252,9 @@ func openPty() (*os.File, *os.File, error) {
 	return ptmx, slave, nil
 }
 
-func setWindowSize(ptmx *os.File, payload []byte) {
+func setWindowSize(log *logging.Logger, ptmx *os.File, payload []byte) {
 	if len(payload) < 4 {
-		logf("sshd: pty-req payload is %d bytes, too short for a term string", len(payload))
+		log.Warnf("pty-req payload is %d bytes, too short for a term string", len(payload))
 		return
 	}
 
@@ -261,23 +262,23 @@ func setWindowSize(ptmx *os.File, payload []byte) {
 	offset := 4 + int(termLength)
 
 	if len(payload) < offset+8 {
-		logf("sshd: pty-req payload is %d bytes, want at least %d for the window size", len(payload), offset+8)
+		log.Warnf("pty-req payload is %d bytes, want at least %d for the window size", len(payload), offset+8)
 		return
 	}
 
-	applyWinsize(ptmx, payload[offset:])
+	applyWinsize(log, ptmx, payload[offset:])
 }
 
-func resizeWindow(ptmx *os.File, payload []byte) {
+func resizeWindow(log *logging.Logger, ptmx *os.File, payload []byte) {
 	if len(payload) < 8 {
-		logf("sshd: window-change payload is %d bytes, want at least 8", len(payload))
+		log.Warnf("window-change payload is %d bytes, want at least 8", len(payload))
 		return
 	}
 
-	applyWinsize(ptmx, payload)
+	applyWinsize(log, ptmx, payload)
 }
 
-func applyWinsize(ptmx *os.File, payload []byte) {
+func applyWinsize(log *logging.Logger, ptmx *os.File, payload []byte) {
 	winsize := &unix.Winsize{
 		Col: uint16(binary.BigEndian.Uint32(payload)),
 		Row: uint16(binary.BigEndian.Uint32(payload[4:])),
@@ -285,20 +286,20 @@ func applyWinsize(ptmx *os.File, payload []byte) {
 
 	err := unix.IoctlSetWinsize(int(ptmx.Fd()), unix.TIOCSWINSZ, winsize)
 	if err != nil {
-		logf("sshd: setting window size to %dx%d: %v", winsize.Col, winsize.Row, err)
+		log.Warnf("setting window size to %dx%d: %v", winsize.Col, winsize.Row, err)
 	}
 }
 
-func runShell(user string, channel ssh.Channel, ptmx *os.File, slave *os.File, arguments []string) {
+func runShell(log *logging.Logger, user string, channel ssh.Channel, ptmx *os.File, slave *os.File, arguments []string) {
 	uid, home, err := lookupUser(user)
 	if err != nil || uid < 0 {
-		logf("sshd: resolving %s: %v", user, err)
+		log.Errorf("resolving %s: %v", user, err)
 		return
 	}
 
 	shell, err := lookupShell(user)
 	if err != nil {
-		logf("sshd: %v", err)
+		log.Errorf("%v", err)
 		return
 	}
 
@@ -325,7 +326,7 @@ func runShell(user string, channel ssh.Channel, ptmx *os.File, slave *os.File, a
 	}
 
 	if runErr != nil {
-		logf("sshd: running %s for %s: %v", shell, user, runErr)
+		log.Errorf("running %s for %s: %v", shell, user, runErr)
 	}
 
 	channel.SendRequest("exit-status", false, exitStatusPayload(status))

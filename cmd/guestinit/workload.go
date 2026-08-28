@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/internal/guestinit/logging"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -16,15 +17,15 @@ const (
 	defaultWorkloadPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 )
 
-func startWorkload(r *reaper) {
+func startWorkload(log *logging.Logger, r *reaper) {
 	raw, err := readSeedFile(ociConfigFileName)
 	if err != nil {
-		logf("workload: %v", err)
+		log.Errorf("%v", err)
 		return
 	}
 
 	if raw == "" {
-		logf("workload: seed carries no oci config, nothing to run")
+		log.Infof("seed carries no oci config, nothing to run")
 		return
 	}
 
@@ -32,7 +33,7 @@ func startWorkload(r *reaper) {
 
 	err = json.Unmarshal([]byte(raw), &image)
 	if err != nil {
-		logf("workload: parsing oci config: %v", err)
+		log.Errorf("parsing oci config: %v", err)
 		return
 	}
 
@@ -41,13 +42,13 @@ func startWorkload(r *reaper) {
 	argv = append(argv, image.Config.Cmd...)
 
 	if len(argv) == 0 {
-		logf("workload: oci config declares no entrypoint or cmd, nothing to run")
+		log.Infof("oci config declares no entrypoint or cmd, nothing to run")
 		return
 	}
 
 	credential, err := resolveWorkloadUser(image.Config.User)
 	if err != nil {
-		logf("workload: %v", err)
+		log.Errorf("%v", err)
 		return
 	}
 
@@ -60,15 +61,15 @@ func startWorkload(r *reaper) {
 
 	pid, done, err := r.spawnWith(argv, attr)
 	if err != nil {
-		logf("workload: %v", err)
+		log.Errorf("%v", err)
 		return
 	}
 
-	logf("workload: started %v as pid %d", argv, pid)
+	log.Infof("started %v as pid %d", argv, pid)
 
 	status := <-done
 
-	logf("workload: %s", describeStatus(status))
+	log.Infof("%s", describeStatus(status))
 }
 
 func workloadCwd(workingDir string) string {

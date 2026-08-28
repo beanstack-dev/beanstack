@@ -2,7 +2,7 @@ package main
 
 import (
 	"beanstack/internal/dhcpclient"
-	"beanstack/internal/shared/logging"
+	"beanstack/internal/guestinit/logging"
 	"context"
 	"fmt"
 	"io"
@@ -29,48 +29,50 @@ const (
 )
 
 func main() {
+	base := logging.New(os.Stdout)
+
 	if len(os.Args) > 1 && os.Args[1] == stageTwoArg {
-		stageTwo()
+		stageTwo(base)
 		return
 	}
 
 	if len(os.Args) > 1 && os.Args[1] == dhcpArg {
-		runDhcp(os.Args[2:])
+		runDhcp(base.Scoped("dhcp"), os.Args[2:])
 		return
 	}
 
 	if len(os.Args) > 1 && os.Args[1] == sshdArg {
-		runSshd()
+		runSshd(base.Scoped("sshd"))
 		return
 	}
 
-	stageOne()
+	stageOne(base.Scoped("stage1"))
 }
 
-func stageOne() {
-	logf("stage 1: starting")
+func stageOne(log *logging.Logger) {
+	log.Infof("starting")
 
-	err := runStageOne()
+	err := runStageOne(log)
 	if err != nil {
-		logf("stage 1: %v", err)
-		logf("stage 1: cannot continue, holding")
+		log.Errorf("%v", err)
+		log.Errorf("cannot continue, holding")
 		reapForever()
 		return
 	}
 }
 
-func runStageOne() error {
-	err := mountEarly()
+func runStageOne(log *logging.Logger) error {
+	err := mountEarly(log)
 	if err != nil {
 		return err
 	}
 
-	err = mountAt(rootDevice, newRoot, "ext4", 0)
+	err = mountAt(log, rootDevice, newRoot, "ext4", 0)
 	if err != nil {
 		return err
 	}
 
-	err = stageBinaries()
+	err = stageBinaries(log)
 	if err != nil {
 		return err
 	}
@@ -80,24 +82,24 @@ func runStageOne() error {
 		return err
 	}
 
-	return switchRoot()
+	return switchRoot(log)
 }
 
-func mountEarly() error {
-	err := mountAt("devtmpfs", "/dev", "devtmpfs", 0)
+func mountEarly(log *logging.Logger) error {
+	err := mountAt(log, "devtmpfs", "/dev", "devtmpfs", 0)
 	if err != nil {
 		return err
 	}
 
-	err = mountAt("proc", "/proc", "proc", 0)
+	err = mountAt(log, "proc", "/proc", "proc", 0)
 	if err != nil {
 		return err
 	}
 
-	return mountAt("sysfs", "/sys", "sysfs", 0)
+	return mountAt(log, "sysfs", "/sys", "sysfs", 0)
 }
 
-func stageBinaries() error {
+func stageBinaries(log *logging.Logger) error {
 	target := newRoot + "/" + beanstackDir
 
 	err := os.MkdirAll(target, 0o755)
@@ -115,7 +117,7 @@ func stageBinaries() error {
 		return err
 	}
 
-	logf("stage 1: staged init in %s", target)
+	log.Infof("staged init in %s", target)
 	return nil
 }
 
@@ -158,7 +160,7 @@ func moveEarlyMounts() error {
 	return nil
 }
 
-func switchRoot() error {
+func switchRoot(log *logging.Logger) error {
 	err := unix.Chdir(newRoot)
 	if err != nil {
 		return fmt.Errorf("changing directory to %s: %w", newRoot, err)
@@ -179,7 +181,7 @@ func switchRoot() error {
 		return fmt.Errorf("changing directory to /: %w", err)
 	}
 
-	logf("stage 1: pivoted, executing %s", initPath)
+	log.Infof("pivoted, executing %s", initPath)
 
 	err = unix.Exec(initPath, []string{initPath, stageTwoArg}, os.Environ())
 	if err != nil {
@@ -189,36 +191,41 @@ func switchRoot() error {
 	return nil
 }
 
-func stageTwo() {
-	logf("stage 2: starting as pid %d", os.Getpid())
+func stageTwo(base *logging.Logger) {
+	log := base.Scoped("stage2")
 
-	err := mountRuntime()
+	log.Infof("starting as pid %d", os.Getpid())
+
+	err := mountRuntime(log)
 	if err != nil {
-		logf("stage 2: %v", err)
+		log.Errorf("%v", err)
 	}
 
-	reportRoot()
+	reportRoot(log)
+
+	provisionLog := base.Scoped("provision")
+	networkLog := base.Scoped("network")
 
 	var config *cloudConfig
 
-	hasSeed := mountCloudInitSeed()
+	hasSeed := mountCloudInitSeed(provisionLog)
 	if hasSeed {
-		config = provision()
+		config = provision(provisionLog)
 	}
 
-	r := newReaper()
+	r := newReaper(base)
 
-	interfaces, err := bringLinksUp()
+	interfaces, err := bringLinksUp(networkLog)
 	if err != nil {
-		logf("stage 2: %v", err)
+		log.Errorf("%v", err)
 	}
 
 	if hasSeed {
-		interfaces = configureNetwork(interfaces)
+		interfaces = configureNetwork(networkLog, interfaces)
 	}
 
 	if len(interfaces) == 0 {
-		logf("stage 2: no interfaces left for dhcp")
+		log.Warnf("no interfaces left for dhcp")
 	} else {
 		argv := append([]string{initPath, dhcpArg}, interfaces...)
 		go r.supervise("dhcp", argv)
@@ -229,17 +236,17 @@ func stageTwo() {
 	if hasSeed {
 		go func() {
 			if config != nil {
-				runCommands(config.RunCmd)
+				runCommands(base.Scoped("runcmd"), config.RunCmd)
 			}
 
-			startWorkload(r)
+			startWorkload(base.Scoped("workload"), r)
 		}()
 	}
 
 	r.run()
 }
 
-func bringLinksUp() ([]string, error) {
+func bringLinksUp(log *logging.Logger) ([]string, error) {
 	links, err := netlink.LinkList()
 	if err != nil {
 		return nil, fmt.Errorf("listing links: %w", err)
@@ -255,7 +262,7 @@ func bringLinksUp() ([]string, error) {
 			return nil, fmt.Errorf("bringing up %s: %w", name, err)
 		}
 
-		logf("brought up %s", name)
+		log.Infof("brought up %s", name)
 
 		if link.Attrs().Flags&net.FlagLoopback != 0 {
 			continue
@@ -267,36 +274,34 @@ func bringLinksUp() ([]string, error) {
 	return configurable, nil
 }
 
-func runDhcp(interfaces []string) {
-	logging.Init(false)
-
+func runDhcp(log *logging.Logger, interfaces []string) {
 	if len(interfaces) == 0 {
-		logf("dhcp: no interfaces given")
+		log.Errorf("no interfaces given")
 		os.Exit(1)
 	}
 
-	err := dhcpclient.Run(context.Background(), interfaces, dhcpRequestTimeout)
+	err := dhcpclient.Run(context.Background(), log, interfaces, dhcpRequestTimeout)
 	if err != nil {
-		logf("dhcp: %v", err)
+		log.Errorf("%v", err)
 		os.Exit(1)
 	}
 }
 
-func mountRuntime() error {
-	err := mountAt("devpts", "/dev/pts", "devpts", 0)
+func mountRuntime(log *logging.Logger) error {
+	err := mountAt(log, "devpts", "/dev/pts", "devpts", 0)
 	if err != nil {
 		return err
 	}
 
-	err = mountAt("tmpfs", "/dev/shm", "tmpfs", 0)
+	err = mountAt(log, "tmpfs", "/dev/shm", "tmpfs", 0)
 	if err != nil {
 		return err
 	}
 
-	return mountAt("tmpfs", "/run", "tmpfs", 0)
+	return mountAt(log, "tmpfs", "/run", "tmpfs", 0)
 }
 
-func mountAt(source string, target string, fstype string, flags uintptr) error {
+func mountAt(log *logging.Logger, source string, target string, fstype string, flags uintptr) error {
 	err := os.MkdirAll(target, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", target, err)
@@ -307,14 +312,14 @@ func mountAt(source string, target string, fstype string, flags uintptr) error {
 		return fmt.Errorf("mounting %s on %s: %w", source, target, err)
 	}
 
-	logf("mounted %s on %s", source, target)
+	log.Infof("mounted %s on %s", source, target)
 	return nil
 }
 
-func reportRoot() {
+func reportRoot(log *logging.Logger) {
 	entries, err := os.ReadDir("/")
 	if err != nil {
-		logf("stage 2: reading /: %v", err)
+		log.Errorf("reading /: %v", err)
 		return
 	}
 
@@ -323,11 +328,7 @@ func reportRoot() {
 		names = append(names, entry.Name())
 	}
 
-	logf("stage 2: / has %d entries: %v", len(names), names)
-}
-
-func logf(format string, args ...any) {
-	fmt.Printf("beanstack-guest-init: "+format+"\n", args...)
+	log.Infof("/ has %d entries: %v", len(names), names)
 }
 
 func reapForever() {
