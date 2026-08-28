@@ -18,6 +18,12 @@ func WriteFile(filePath string, content []byte, mode os.FileMode) error {
 		return fmt.Errorf("writing %s: %w", filePath, err)
 	}
 
+	err = file.Chmod(mode)
+	if err != nil {
+		file.Close()
+		return fmt.Errorf("setting mode on %s: %w", filePath, err)
+	}
+
 	err = file.Sync()
 	if err != nil {
 		file.Close()

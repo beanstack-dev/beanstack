@@ -140,12 +140,7 @@ func writeFile(file File) error {
 		return fmt.Errorf("creating directory for %s: %w", file.Path, err)
 	}
 
-	err = durable.WriteFile(file.Path, []byte(file.Content), mode)
-	if err != nil {
-		return err
-	}
-
-	return os.Chmod(file.Path, mode)
+	return durable.WriteFile(file.Path, []byte(file.Content), mode)
 }
 
 func ensureUser(log *logging.Logger, user User) error {
@@ -206,5 +201,5 @@ func writeAuthorizedKeys(home string, uid int, keys []string) error {
 		return fmt.Errorf("chowning %s: %w", keysPath, err)
 	}
 
-	return os.Chmod(keysPath, authorizedKeysMode)
+	return nil
 }
