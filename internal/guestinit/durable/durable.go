@@ -35,10 +35,10 @@ func WriteFile(filePath string, content []byte, mode os.FileMode) error {
 		return fmt.Errorf("closing %s: %w", filePath, err)
 	}
 
-	return syncDirectory(path.Dir(filePath))
+	return SyncDirectory(path.Dir(filePath))
 }
 
-func syncDirectory(directory string) error {
+func SyncDirectory(directory string) error {
 	handle, err := os.Open(directory)
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", directory, err)

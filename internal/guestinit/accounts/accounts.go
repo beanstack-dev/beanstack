@@ -1,9 +1,11 @@
 package accounts
 
 import (
+	"beanstack/internal/guestinit/durable"
 	"fmt"
 	"io"
 	"os"
+	"path"
 	"strconv"
 	"strings"
 )
@@ -77,11 +79,6 @@ func Create(name string, shell string) (*User, error) {
 		return nil, err
 	}
 
-	err = appendLine(passwdPath, fmt.Sprintf("%s:x:%d:%d::%s:%s", name, uid, uid, home, shell))
-	if err != nil {
-		return nil, err
-	}
-
 	err = appendLine(shadowPath, fmt.Sprintf("%s:!:::::::", name))
 	if err != nil {
 		return nil, err
@@ -95,6 +92,11 @@ func Create(name string, shell string) (*User, error) {
 	err = os.Chown(home, uid, uid)
 	if err != nil {
 		return nil, fmt.Errorf("chowning %s: %w", home, err)
+	}
+
+	err = appendLine(passwdPath, fmt.Sprintf("%s:x:%d:%d::%s:%s", name, uid, uid, home, shell))
+	if err != nil {
+		return nil, err
 	}
 
 	return &User{Name: name, Uid: uid, Home: home, Shell: shell}, nil
@@ -159,7 +161,7 @@ func appendLine(filePath string, line string) error {
 		return fmt.Errorf("syncing %s: %w", filePath, err)
 	}
 
-	return nil
+	return durable.SyncDirectory(path.Dir(filePath))
 }
 
 func endsMidLine(file *os.File) (bool, error) {
