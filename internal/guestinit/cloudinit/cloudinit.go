@@ -73,29 +73,38 @@ func Provision(base *logging.Logger, s *seed.Seed) *Config {
 }
 
 func parseConfig(log *logging.Logger, userData string) (*Config, error) {
-	var present map[string]any
-
-	err := yaml.Unmarshal([]byte(userData), &present)
-	if err != nil {
-		return nil, fmt.Errorf("parsing user-data: %w", err)
-	}
-
-	for key := range present {
-		if honouredKeys[key] {
-			continue
-		}
-
-		log.Warnf("user-data key %q is not supported by beanstack-init and was ignored", key)
-	}
-
 	config := &Config{}
 
-	err = yaml.Unmarshal([]byte(userData), config)
+	err := parseYaml(log, "user-data", userData, honouredKeys, config)
 	if err != nil {
-		return nil, fmt.Errorf("parsing user-data: %w", err)
+		return nil, err
 	}
 
 	return config, nil
+}
+
+func parseYaml(log *logging.Logger, what string, raw string, honoured map[string]bool, config any) error {
+	var present map[string]any
+
+	err := yaml.Unmarshal([]byte(raw), &present)
+	if err != nil {
+		return fmt.Errorf("parsing %s: %w", what, err)
+	}
+
+	for key := range present {
+		if honoured[key] {
+			continue
+		}
+
+		log.Warnf("%s key %q is not supported by beanstack-init and was ignored", what, key)
+	}
+
+	err = yaml.Unmarshal([]byte(raw), config)
+	if err != nil {
+		return fmt.Errorf("parsing %s: %w", what, err)
+	}
+
+	return nil
 }
 
 func applyConfig(log *logging.Logger, config *Config) {
@@ -113,10 +122,7 @@ func applyConfig(log *logging.Logger, config *Config) {
 		err := ensureUser(log, user)
 		if err != nil {
 			log.Errorf("%v", err)
-			continue
 		}
-
-		log.Infof("installed %d key(s) for %s", len(user.SshAuthorizedKeys), user.Name)
 	}
 }
 
@@ -173,7 +179,13 @@ func ensureUser(log *logging.Logger, user User) error {
 		return nil
 	}
 
-	return writeAuthorizedKeys(account.Home, account.Uid, user.SshAuthorizedKeys)
+	err = writeAuthorizedKeys(account.Home, account.Uid, user.SshAuthorizedKeys)
+	if err != nil {
+		return err
+	}
+
+	log.Infof("installed %d key(s) for %s", len(user.SshAuthorizedKeys), user.Name)
+	return nil
 }
 
 func writeAuthorizedKeys(home string, uid int, keys []string) error {

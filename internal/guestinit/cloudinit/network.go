@@ -10,7 +10,6 @@ import (
 	"strings"
 
 	"github.com/vishvananda/netlink"
-	"gopkg.in/yaml.v3"
 )
 
 const (
@@ -74,26 +73,11 @@ func ConfigureNetwork(base *logging.Logger, s *seed.Seed, interfaces []string) [
 }
 
 func parseNetworkConfig(log *logging.Logger, raw string) (*networkConfig, error) {
-	var present map[string]any
-
-	err := yaml.Unmarshal([]byte(raw), &present)
-	if err != nil {
-		return nil, fmt.Errorf("parsing network-config: %w", err)
-	}
-
-	for key := range present {
-		if honouredNetworkKeys[key] {
-			continue
-		}
-
-		log.Warnf("network-config key %q is not supported by beanstack-init and was ignored", key)
-	}
-
 	config := &networkConfig{}
 
-	err = yaml.Unmarshal([]byte(raw), config)
+	err := parseYaml(log, "network-config", raw, honouredNetworkKeys, config)
 	if err != nil {
-		return nil, fmt.Errorf("parsing network-config: %w", err)
+		return nil, err
 	}
 
 	if config.Version != supportedNetworkConfigVersion {
@@ -144,18 +128,19 @@ func applyNetworkConfig(log *logging.Logger, config *networkConfig, interfaces [
 }
 
 func matchInterface(id string, ethernet networkEthernet, interfaces []string) (string, bool) {
-	pattern := id
 	if ethernet.Match != nil && ethernet.Match.Name != "" {
-		pattern = ethernet.Match.Name
+		for _, name := range interfaces {
+			matched, err := path.Match(ethernet.Match.Name, name)
+			if err == nil && matched {
+				return name, true
+			}
+		}
+
+		return "", false
 	}
 
 	for _, name := range interfaces {
-		if name == pattern {
-			return name, true
-		}
-
-		matched, err := path.Match(pattern, name)
-		if err == nil && matched {
+		if name == id {
 			return name, true
 		}
 	}
