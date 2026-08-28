@@ -10,8 +10,9 @@ type StartOptions struct {
 
 	ReadonlyDisk bool
 
-	Kernel  string
-	Cmdline string
+	Kernel    string
+	Initramfs string
+	Cmdline   string
 
 	Volumes []VolumeOptions
 

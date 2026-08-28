@@ -2,7 +2,7 @@ FROM golang:1.25.5-trixie AS builder
 
 RUN --mount=type=cache,target=/var/cache/apt \
     apt-get update && \
-    apt-get -y install --no-install-recommends libbtrfs-dev libgpgme-dev librados-dev librbd-dev pkg-config
+    apt-get -y install --no-install-recommends libbtrfs-dev libgpgme-dev librados-dev librbd-dev pkg-config cpio
 
 WORKDIR /src
 COPY go.mod go.sum ./
@@ -31,6 +31,15 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     "./cmd/controlplane"  \
     "./cmd/agent"
 
+RUN --mount=type=cache,target=/go/pkg/mod \
+    --mount=type=cache,target=/root/.cache/go-build \
+    CGO_ENABLED=0 go build -o guestinit ./cmd/guestinit
+
+RUN mkdir /initramfs && \
+    cp guestinit /initramfs/init && \
+    cd /initramfs && \
+    find . | cpio -o -H newc | gzip > /src/beanstack-guest-initramfs.img
+
 FROM scratch
 
 COPY --from=builder /src/osmanager /beanstack-osmanager
@@ -49,4 +58,5 @@ COPY --from=builder /src/metadata-relay /beanstack-metadata-relay
 COPY --from=builder /src/terminalserver /beanstack-terminalserver
 COPY --from=builder /src/dhcpclient /beanstack-dhcpclient
 COPY --from=builder /src/certutil /beanstack-certutil
+COPY --from=builder /src/beanstack-guest-initramfs.img /beanstack-guest-initramfs.img
 COPY --from=builder /src/beanstack /beanstack

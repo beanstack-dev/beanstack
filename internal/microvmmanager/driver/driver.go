@@ -240,6 +240,14 @@ func (d *driver) Start(opts StartOptions) error {
 		})
 	}
 
+	payload := chclient.PayloadConfig{
+		Kernel:  &opts.Kernel,
+		Cmdline: &opts.Cmdline,
+	}
+	if opts.Initramfs != "" {
+		payload.Initramfs = &opts.Initramfs
+	}
+
 	cfg := chclient.VmConfig{
 		Cpus: &chclient.CpusConfig{
 			BootVcpus: int(cpuCount),
@@ -248,10 +256,7 @@ func (d *driver) Start(opts StartOptions) error {
 		Memory: &chclient.MemoryConfig{
 			Size: int64(opts.MemorySize),
 		},
-		Payload: chclient.PayloadConfig{
-			Kernel:  &opts.Kernel,
-			Cmdline: &opts.Cmdline,
-		},
+		Payload: payload,
 		Disks: &disks,
 		Serial: &chclient.SerialConfig{
 			Mode:   "Socket",

@@ -14,6 +14,7 @@ type Config struct {
 	MicroVmServerAgentApi        string
 	TerminalServerExecutablePath string
 	CloudHypervisorPath          string
+	GuestInitramfsPath           string
 	SocketPath                   string
 	InstanceStorageDirectory     string
 	InstanceRuntimeDirectory     string
@@ -37,6 +38,10 @@ func Init() error {
 func setDefaults() error {
 	if C.CloudHypervisorPath == "" {
 		return fmt.Errorf("CloudHypervisorPath must be set")
+	}
+
+	if C.GuestInitramfsPath == "" {
+		return fmt.Errorf("GuestInitramfsPath must be set")
 	}
 
 	if C.InstanceStorageDirectory == "" {

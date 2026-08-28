@@ -68,7 +68,7 @@ type vmConfig struct {
 	serialNumber string
 }
 
-const defaultKernelCmdline = "console=ttyS0 root=/dev/vda rw"
+const defaultKernelCmdline = "console=ttyS0"
 
 type manager struct {
 	drivers      map[uuid.UUID]driver.Driver
@@ -81,6 +81,7 @@ type manager struct {
 	instanceStorageDirectory     string
 	instanceRuntimeDirectory     string
 	cloudHypervisorPath          string
+	guestInitramfsPath           string
 
 	mu sync.RWMutex
 }
@@ -99,6 +100,7 @@ func Init(config config.Config, eventHandler EventHandler) {
 		instanceStorageDirectory:     config.InstanceStorageDirectory,
 		instanceRuntimeDirectory:     config.InstanceRuntimeDirectory,
 		cloudHypervisorPath:          config.CloudHypervisorPath,
+		guestInitramfsPath:           config.GuestInitramfsPath,
 		drivers:                      make(map[uuid.UUID]driver.Driver),
 		vms:                          make(map[uuid.UUID]vmConfig),
 		sdWaiter:                     waiter,
@@ -199,6 +201,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		DiskSize:        cfg.diskBytes,
 		ReadonlyDisk:    cfg.readonlyDisk,
 		Kernel:          cfg.kernel,
+		Initramfs:       m.guestInitramfsPath,
 		Cmdline:         defaultKernelCmdline,
 		Volumes:         toDriverVolumes(cfg.volumes),
 		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
