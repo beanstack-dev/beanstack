@@ -26,11 +26,13 @@ const (
 var honouredKeys = map[string]bool{
 	"users":       true,
 	"write_files": true,
+	"runcmd":      true,
 }
 
 type cloudConfig struct {
 	Users      []cloudConfigUser `yaml:"users"`
 	WriteFiles []cloudConfigFile `yaml:"write_files"`
+	RunCmd     []string          `yaml:"runcmd"`
 }
 
 type cloudConfigUser struct {

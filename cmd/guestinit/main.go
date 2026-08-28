@@ -199,9 +199,11 @@ func stageTwo() {
 
 	reportRoot()
 
+	var config *cloudConfig
+
 	hasSeed := mountCloudInitSeed()
 	if hasSeed {
-		provision()
+		config = provision()
 	}
 
 	r := newReaper()
@@ -223,6 +225,10 @@ func stageTwo() {
 	}
 
 	go r.supervise("sshd", []string{initPath, sshdArg})
+
+	if config != nil {
+		go runCommands(config.RunCmd)
+	}
 
 	r.run()
 }

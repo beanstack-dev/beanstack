@@ -11,27 +11,29 @@ func mountCloudInitSeed() bool {
 	return true
 }
 
-func provision() {
+func provision() *cloudConfig {
 	userData, err := readSeedFile("user-data")
 	if err != nil {
 		logf("provision: %v", err)
-		return
+		return nil
 	}
 
 	if userData == "" {
 		logf("provision: seed carries no user-data")
-		return
+		return nil
 	}
 
 	config, err := parseCloudConfig(userData)
 	if err != nil {
 		logf("provision: %v", err)
-		return
+		return nil
 	}
 
 	applyCloudConfig(config)
 
 	logf("provision: done")
+
+	return config
 }
 
 func configureNetwork(interfaces []string) []string {
