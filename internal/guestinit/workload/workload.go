@@ -100,12 +100,10 @@ func resolveWorkloadUser(user string) (*syscall.Credential, error) {
 
 	name, group, hasGroup := strings.Cut(user, ":")
 
-	uid, err := resolveUid(name)
+	uid, gid, err := resolveUser(name)
 	if err != nil {
 		return nil, err
 	}
-
-	gid := uid
 
 	if hasGroup {
 		gid, err = strconv.Atoi(group)
@@ -117,20 +115,20 @@ func resolveWorkloadUser(user string) (*syscall.Credential, error) {
 	return &syscall.Credential{Uid: uint32(uid), Gid: uint32(gid)}, nil
 }
 
-func resolveUid(name string) (int, error) {
+func resolveUser(name string) (int, int, error) {
 	numeric, err := strconv.Atoi(name)
 	if err == nil {
-		return numeric, nil
+		return numeric, numeric, nil
 	}
 
 	account, err := accounts.Lookup(name)
 	if err != nil {
-		return 0, fmt.Errorf("resolving oci config user %q: %w", name, err)
+		return 0, 0, fmt.Errorf("resolving oci config user %q: %w", name, err)
 	}
 
 	if account == nil {
-		return 0, fmt.Errorf("oci config user %q does not exist in the guest", name)
+		return 0, 0, fmt.Errorf("oci config user %q does not exist in the guest", name)
 	}
 
-	return account.Uid, nil
+	return account.Uid, account.Gid, nil
 }

@@ -26,6 +26,7 @@ const (
 type User struct {
 	Name  string
 	Uid   int
+	Gid   int
 	Home  string
 	Shell string
 }
@@ -55,12 +56,17 @@ func Lookup(name string) (*User, error) {
 			return nil, fmt.Errorf("parsing uid for %s: %w", name, err)
 		}
 
+		gid, err := strconv.Atoi(fields[3])
+		if err != nil {
+			return nil, fmt.Errorf("parsing gid for %s: %w", name, err)
+		}
+
 		shell := ""
 		if len(fields) > 6 {
 			shell = fields[6]
 		}
 
-		return &User{Name: name, Uid: uid, Home: fields[5], Shell: shell}, nil
+		return &User{Name: name, Uid: uid, Gid: gid, Home: fields[5], Shell: shell}, nil
 	}
 
 	return nil, nil
@@ -99,7 +105,7 @@ func Create(name string, shell string) (*User, error) {
 		return nil, err
 	}
 
-	return &User{Name: name, Uid: uid, Home: home, Shell: shell}, nil
+	return &User{Name: name, Uid: uid, Gid: uid, Home: home, Shell: shell}, nil
 }
 
 func nextFreeUid() (int, error) {
