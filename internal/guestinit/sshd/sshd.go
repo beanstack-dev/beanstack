@@ -6,20 +6,14 @@ import (
 	"beanstack/internal/guestinit/logging"
 	"crypto/ed25519"
 	"crypto/rand"
-	"encoding/binary"
 	"encoding/pem"
-	"errors"
 	"fmt"
-	"io"
 	"net"
 	"os"
-	"os/exec"
 	"path"
-	"sync"
-	"syscall"
+	"strings"
 
 	"golang.org/x/crypto/ssh"
-	"golang.org/x/sys/unix"
 )
 
 const (
@@ -118,13 +112,16 @@ func authorizeKey(conn ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, e
 
 	presented := key.Marshal()
 
-	for len(raw) > 0 {
-		allowed, _, _, rest, err := ssh.ParseAuthorizedKey(raw)
-		if err != nil {
-			break
+	for _, line := range strings.Split(string(raw), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" {
+			continue
 		}
 
-		raw = rest
+		allowed, _, _, _, err := ssh.ParseAuthorizedKey([]byte(line))
+		if err != nil {
+			continue
+		}
 
 		if string(allowed.Marshal()) == string(presented) {
 			return nil, nil
@@ -156,270 +153,12 @@ func serveConnection(log *logging.Logger, conn net.Conn, config *ssh.ServerConfi
 			continue
 		}
 
-		go serveSession(log, serverConn.User(), accepted, sessionRequests)
-	}
-}
-
-func serveSession(log *logging.Logger, user string, channel ssh.Channel, requests <-chan *ssh.Request) {
-	defer channel.Close()
-
-	var ptmx *os.File
-	var slave *os.File
-
-	defer func() {
-		if ptmx != nil {
-			ptmx.Close()
+		s := &session{
+			log:     log,
+			user:    serverConn.User(),
+			channel: accepted,
 		}
 
-		if slave != nil {
-			slave.Close()
-		}
-	}()
-
-	for request := range requests {
-		switch request.Type {
-		case "pty-req":
-			opened, openedSlave, err := openPty()
-			if err != nil {
-				log.Errorf("%v", err)
-				request.Reply(false, nil)
-				continue
-			}
-
-			ptmx = opened
-			slave = openedSlave
-
-			setWindowSize(log, ptmx, request.Payload)
-			request.Reply(true, nil)
-
-		case "window-change":
-			if ptmx != nil {
-				resizeWindow(log, ptmx, request.Payload)
-			}
-
-			request.Reply(true, nil)
-
-		case "shell":
-			request.Reply(true, nil)
-			runShell(log, user, channel, ptmx, slave, nil)
-			return
-
-		case "exec":
-			request.Reply(true, nil)
-			runShell(log, user, channel, ptmx, slave, execCommand(request.Payload))
-			return
-
-		default:
-			request.Reply(false, nil)
-		}
+		go s.serve(sessionRequests)
 	}
-}
-
-func execCommand(payload []byte) []string {
-	if len(payload) < 4 {
-		return nil
-	}
-
-	length := binary.BigEndian.Uint32(payload)
-	if int(length)+4 > len(payload) {
-		return nil
-	}
-
-	return []string{"-c", string(payload[4 : 4+length])}
-}
-
-func openPty() (*os.File, *os.File, error) {
-	ptmx, err := os.OpenFile("/dev/ptmx", os.O_RDWR, 0)
-	if err != nil {
-		return nil, nil, fmt.Errorf("opening /dev/ptmx: %w", err)
-	}
-
-	err = unix.IoctlSetPointerInt(int(ptmx.Fd()), unix.TIOCSPTLCK, 0)
-	if err != nil {
-		ptmx.Close()
-		return nil, nil, fmt.Errorf("unlocking pty: %w", err)
-	}
-
-	number, err := unix.IoctlGetInt(int(ptmx.Fd()), unix.TIOCGPTN)
-	if err != nil {
-		ptmx.Close()
-		return nil, nil, fmt.Errorf("getting pty number: %w", err)
-	}
-
-	slave, err := os.OpenFile(fmt.Sprintf("/dev/pts/%d", number), os.O_RDWR|unix.O_NOCTTY, 0)
-	if err != nil {
-		ptmx.Close()
-		return nil, nil, fmt.Errorf("opening pty slave: %w", err)
-	}
-
-	return ptmx, slave, nil
-}
-
-func setWindowSize(log *logging.Logger, ptmx *os.File, payload []byte) {
-	if len(payload) < 4 {
-		log.Warnf("pty-req payload is %d bytes, too short for a term string", len(payload))
-		return
-	}
-
-	termLength := binary.BigEndian.Uint32(payload)
-	offset := 4 + int(termLength)
-
-	if len(payload) < offset+8 {
-		log.Warnf("pty-req payload is %d bytes, want at least %d for the window size", len(payload), offset+8)
-		return
-	}
-
-	applyWinsize(log, ptmx, payload[offset:])
-}
-
-func resizeWindow(log *logging.Logger, ptmx *os.File, payload []byte) {
-	if len(payload) < 8 {
-		log.Warnf("window-change payload is %d bytes, want at least 8", len(payload))
-		return
-	}
-
-	applyWinsize(log, ptmx, payload)
-}
-
-func applyWinsize(log *logging.Logger, ptmx *os.File, payload []byte) {
-	winsize := &unix.Winsize{
-		Col: uint16(binary.BigEndian.Uint32(payload)),
-		Row: uint16(binary.BigEndian.Uint32(payload[4:])),
-	}
-
-	err := unix.IoctlSetWinsize(int(ptmx.Fd()), unix.TIOCSWINSZ, winsize)
-	if err != nil {
-		log.Warnf("setting window size to %dx%d: %v", winsize.Col, winsize.Row, err)
-	}
-}
-
-func runShell(log *logging.Logger, user string, channel ssh.Channel, ptmx *os.File, slave *os.File, arguments []string) {
-	account, err := accounts.Lookup(user)
-	if err != nil {
-		log.Errorf("resolving %s: %v", user, err)
-		return
-	}
-
-	if account == nil {
-		log.Errorf("unknown user %q", user)
-		return
-	}
-
-	shell := account.LoginShell()
-
-	command := exec.Command(shell, arguments...)
-	command.Dir = account.Home
-	command.Env = []string{
-		"HOME=" + account.Home,
-		"USER=" + user,
-		"SHELL=" + shell,
-		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
-		"TERM=xterm",
-	}
-	command.SysProcAttr = &syscall.SysProcAttr{
-		Credential: &syscall.Credential{Uid: uint32(account.Uid), Gid: uint32(account.Uid)},
-	}
-
-	var status int
-	var runErr error
-
-	if slave != nil {
-		status, runErr = runOnPty(command, channel, ptmx, slave)
-	} else {
-		status, runErr = runOnPipes(command, channel)
-	}
-
-	if runErr != nil {
-		log.Errorf("running %s for %s: %v", shell, user, runErr)
-	}
-
-	channel.SendRequest("exit-status", false, exitStatusPayload(status))
-}
-
-func runOnPty(command *exec.Cmd, channel ssh.Channel, ptmx *os.File, slave *os.File) (int, error) {
-	command.Stdin = slave
-	command.Stdout = slave
-	command.Stderr = slave
-	command.SysProcAttr.Setsid = true
-	command.SysProcAttr.Setctty = true
-	command.SysProcAttr.Ctty = 0
-
-	err := command.Start()
-	if err != nil {
-		return 0, fmt.Errorf("starting: %w", err)
-	}
-
-	slave.Close()
-
-	go io.Copy(ptmx, channel)
-	io.Copy(channel, ptmx)
-
-	err = command.Wait()
-
-	return exitStatusOf(err), nil
-}
-
-func runOnPipes(command *exec.Cmd, channel ssh.Channel) (int, error) {
-	stdin, err := command.StdinPipe()
-	if err != nil {
-		return 0, fmt.Errorf("opening stdin: %w", err)
-	}
-
-	stdout, err := command.StdoutPipe()
-	if err != nil {
-		return 0, fmt.Errorf("opening stdout: %w", err)
-	}
-
-	stderr, err := command.StderrPipe()
-	if err != nil {
-		return 0, fmt.Errorf("opening stderr: %w", err)
-	}
-
-	err = command.Start()
-	if err != nil {
-		return 0, fmt.Errorf("starting: %w", err)
-	}
-
-	go func() {
-		io.Copy(stdin, channel)
-		stdin.Close()
-	}()
-
-	var copies sync.WaitGroup
-	copies.Add(2)
-
-	go func() {
-		defer copies.Done()
-		io.Copy(channel, stdout)
-	}()
-
-	go func() {
-		defer copies.Done()
-		io.Copy(channel.Stderr(), stderr)
-	}()
-
-	copies.Wait()
-
-	err = command.Wait()
-
-	return exitStatusOf(err), nil
-}
-
-func exitStatusOf(err error) int {
-	if err == nil {
-		return 0
-	}
-
-	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		return exitErr.ExitCode()
-	}
-
-	return 1
-}
-
-func exitStatusPayload(status int) []byte {
-	payload := make([]byte, 4)
-	binary.BigEndian.PutUint32(payload, uint32(status))
-	return payload
 }
