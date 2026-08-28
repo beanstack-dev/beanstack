@@ -2,57 +2,233 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"time"
 
 	"golang.org/x/sys/unix"
 )
 
+const (
+	stageTwoArg = "--stage2"
+
+	newRoot      = "/rootfs"
+	beanstackDir = ".beanstack"
+	initPath     = "/" + beanstackDir + "/init"
+
+	rootDevice = "/dev/vda"
+)
+
 func main() {
-	fmt.Println("beanstack-guest-init: starting")
+	if len(os.Args) > 1 && os.Args[1] == stageTwoArg {
+		stageTwo()
+		return
+	}
 
-	mountAll()
+	stageOne()
+}
 
-	listRootfs()
+func stageOne() {
+	logf("stage 1: starting")
+
+	err := runStageOne()
+	if err != nil {
+		logf("stage 1: %v", err)
+		logf("stage 1: cannot continue, holding")
+		reapForever()
+		return
+	}
+}
+
+func runStageOne() error {
+	err := mountEarly()
+	if err != nil {
+		return err
+	}
+
+	err = mountAt(rootDevice, newRoot, "ext4", 0)
+	if err != nil {
+		return err
+	}
+
+	err = stageBinaries()
+	if err != nil {
+		return err
+	}
+
+	err = moveEarlyMounts()
+	if err != nil {
+		return err
+	}
+
+	return switchRoot()
+}
+
+func mountEarly() error {
+	err := mountAt("devtmpfs", "/dev", "devtmpfs", 0)
+	if err != nil {
+		return err
+	}
+
+	err = mountAt("proc", "/proc", "proc", 0)
+	if err != nil {
+		return err
+	}
+
+	return mountAt("sysfs", "/sys", "sysfs", 0)
+}
+
+func stageBinaries() error {
+	target := newRoot + "/" + beanstackDir
+
+	err := os.MkdirAll(target, 0o755)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", target, err)
+	}
+
+	err = unix.Mount("tmpfs", target, "tmpfs", 0, "mode=0755")
+	if err != nil {
+		return fmt.Errorf("mounting tmpfs on %s: %w", target, err)
+	}
+
+	err = copyFile("/proc/self/exe", target+"/init")
+	if err != nil {
+		return err
+	}
+
+	logf("stage 1: staged init in %s", target)
+	return nil
+}
+
+func copyFile(source string, target string) error {
+	in, err := os.Open(source)
+	if err != nil {
+		return fmt.Errorf("opening %s: %w", source, err)
+	}
+	defer in.Close()
+
+	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", target, err)
+	}
+	defer out.Close()
+
+	_, err = io.Copy(out, in)
+	if err != nil {
+		return fmt.Errorf("copying %s to %s: %w", source, target, err)
+	}
+
+	return nil
+}
+
+func moveEarlyMounts() error {
+	for _, dir := range []string{"/dev", "/proc", "/sys"} {
+		target := newRoot + dir
+
+		err := os.MkdirAll(target, 0o755)
+		if err != nil {
+			return fmt.Errorf("creating %s: %w", target, err)
+		}
+
+		err = unix.Mount(dir, target, "", unix.MS_MOVE, "")
+		if err != nil {
+			return fmt.Errorf("moving %s to %s: %w", dir, target, err)
+		}
+	}
+
+	return nil
+}
+
+func switchRoot() error {
+	err := unix.Chdir(newRoot)
+	if err != nil {
+		return fmt.Errorf("changing directory to %s: %w", newRoot, err)
+	}
+
+	err = unix.Mount(".", "/", "", unix.MS_MOVE, "")
+	if err != nil {
+		return fmt.Errorf("moving %s to /: %w", newRoot, err)
+	}
+
+	err = unix.Chroot(".")
+	if err != nil {
+		return fmt.Errorf("chrooting: %w", err)
+	}
+
+	err = unix.Chdir("/")
+	if err != nil {
+		return fmt.Errorf("changing directory to /: %w", err)
+	}
+
+	logf("stage 1: pivoted, executing %s", initPath)
+
+	err = unix.Exec(initPath, []string{initPath, stageTwoArg}, os.Environ())
+	if err != nil {
+		return fmt.Errorf("executing %s: %w", initPath, err)
+	}
+
+	return nil
+}
+
+func stageTwo() {
+	logf("stage 2: starting as pid %d", os.Getpid())
+
+	err := mountRuntime()
+	if err != nil {
+		logf("stage 2: %v", err)
+	}
+
+	reportRoot()
 
 	reapForever()
 }
 
-func mountAll() {
-	mountOne("devtmpfs", "/dev", "devtmpfs", "")
-	mountOne("proc", "/proc", "proc", "")
-	mountOne("sysfs", "/sys", "sysfs", "")
-	mountOne("/dev/vda", "/rootfs", "ext4", "")
+func mountRuntime() error {
+	err := mountAt("devpts", "/dev/pts", "devpts", 0)
+	if err != nil {
+		return err
+	}
+
+	err = mountAt("tmpfs", "/dev/shm", "tmpfs", 0)
+	if err != nil {
+		return err
+	}
+
+	return mountAt("tmpfs", "/run", "tmpfs", 0)
 }
 
-func mountOne(source string, target string, fstype string, data string) {
+func mountAt(source string, target string, fstype string, flags uintptr) error {
 	err := os.MkdirAll(target, 0o755)
 	if err != nil {
-		fmt.Printf("beanstack-guest-init: creating %s: %v\n", target, err)
-		return
+		return fmt.Errorf("creating %s: %w", target, err)
 	}
 
-	err = unix.Mount(source, target, fstype, 0, data)
+	err = unix.Mount(source, target, fstype, flags, "")
 	if err != nil {
-		fmt.Printf("beanstack-guest-init: mounting %s on %s: %v\n", source, target, err)
-		return
+		return fmt.Errorf("mounting %s on %s: %w", source, target, err)
 	}
 
-	fmt.Printf("beanstack-guest-init: mounted %s on %s\n", source, target)
+	logf("mounted %s on %s", source, target)
+	return nil
 }
 
-func listRootfs() {
-	entries, err := os.ReadDir("/rootfs")
+func reportRoot() {
+	entries, err := os.ReadDir("/")
 	if err != nil {
-		fmt.Printf("beanstack-guest-init: reading /rootfs: %v\n", err)
+		logf("stage 2: reading /: %v", err)
 		return
 	}
 
-	fmt.Printf("beanstack-guest-init: /rootfs has %d entries:", len(entries))
+	names := make([]string, 0, len(entries))
 	for _, entry := range entries {
-		fmt.Printf(" %s", entry.Name())
+		names = append(names, entry.Name())
 	}
-	fmt.Println()
+
+	logf("stage 2: / has %d entries: %v", len(names), names)
+}
+
+func logf(format string, args ...any) {
+	fmt.Printf("beanstack-guest-init: "+format+"\n", args...)
 }
 
 func reapForever() {
