@@ -411,9 +411,20 @@ func buildVmDetails(spec *specs.VmSpec) *northbound.CreateInstanceRequest_VmDeta
 }
 
 func buildMicroVmDetails(spec *specs.MicroVmSpec) *northbound.CreateInstanceRequest_MicroVmDetails {
+	var cloudInit *types.CloudInitData
+	if spec.CloudInit != nil {
+		cloudInit = &types.CloudInitData{
+			Vendor:  pointer.DerefOrZero(spec.CloudInit.Vendor),
+			Meta:    pointer.DerefOrZero(spec.CloudInit.Metadata),
+			User:    pointer.DerefOrZero(spec.CloudInit.User),
+			Network: pointer.DerefOrZero(spec.CloudInit.Network),
+		}
+	}
+
 	return &northbound.CreateInstanceRequest_MicroVmDetails{
 		MicroVmDetails: &northbound.MicroVmDetails{
-			Kernel: spec.Kernel,
+			Kernel:    spec.Kernel,
+			CloudInit: cloudInit,
 		},
 	}
 }

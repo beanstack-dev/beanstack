@@ -34,6 +34,30 @@ teardown() {
   assert_equal "$init_mode" "beanstack"
 }
 
+@test "microvm cloud-init round-trips to the instance row" {
+  local name spec details
+  name=$(unique_name "it-microvm")
+
+  spec=$(microvm_spec_yaml "$name" "$FIXTURE_ROOTFS_NAME" "$FIXTURE_KERNEL_NAME" "$TEST_NETWORK_ID")
+  spec="${spec}
+  cloudInit:
+    user: user-payload
+    metadata: meta-payload
+    vendor: vendor-payload
+    network: network-payload"
+
+  run create_instance_from_spec "$spec"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  details=$(beanstack cluster sql --query "select details from instances where id = '$TEST_INSTANCE_ID'" -o json | jq -r ".[0].details")
+
+  assert_equal "$(echo "$details" | jq -r '.cloudInitUserData')" "user-payload"
+  assert_equal "$(echo "$details" | jq -r '.cloudInitMetaData')" "meta-payload"
+  assert_equal "$(echo "$details" | jq -r '.cloudInitVendorData')" "vendor-payload"
+  assert_equal "$(echo "$details" | jq -r '.cloudInitNetworkConfig')" "network-payload"
+}
+
 @test "creating a microvm and deleting it works" {
   local name
   name=$(unique_name "it-microvm")

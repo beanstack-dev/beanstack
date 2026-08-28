@@ -58,12 +58,26 @@ func (d *VmDetails) IsDirty() bool {
 }
 
 type MicoVmDetails struct {
-	KernelImageId uuid.UUID `json:"kernelImageId"`
+	KernelImageId          uuid.UUID `json:"kernelImageId"`
+	CloudInitMetaData      string    `json:"cloudInitMetaData"`
+	CloudInitVendorData    string    `json:"cloudInitVendorData"`
+	CloudInitUserData      string    `json:"cloudInitUserData"`
+	CloudInitNetworkConfig string    `json:"cloudInitNetworkConfig"`
 }
 
-func NewMicoVmDetails(kernelImageId uuid.UUID) *MicoVmDetails {
+func NewMicoVmDetails(
+	kernelImageId uuid.UUID,
+	cloudInitMetaData string,
+	cloudInitVendorData string,
+	cloudInitUserData string,
+	cloudInitNetworkConfig string,
+) *MicoVmDetails {
 	return &MicoVmDetails{
-		KernelImageId: kernelImageId,
+		KernelImageId:          kernelImageId,
+		CloudInitMetaData:      cloudInitMetaData,
+		CloudInitVendorData:    cloudInitVendorData,
+		CloudInitUserData:      cloudInitUserData,
+		CloudInitNetworkConfig: cloudInitNetworkConfig,
 	}
 }
 

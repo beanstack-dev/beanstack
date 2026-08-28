@@ -271,6 +271,10 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 		details = repositories.NewMicoVmDetails(
 			kernelImageId,
+			d.MicroVmDetails.GetCloudInit().GetMeta(),
+			d.MicroVmDetails.GetCloudInit().GetVendor(),
+			d.MicroVmDetails.GetCloudInit().GetUser(),
+			d.MicroVmDetails.GetCloudInit().GetNetwork(),
 		)
 
 	case *northbound.CreateInstanceRequest_ContainerDetails:
@@ -799,6 +803,12 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		response.Details = &northbound.InspectInstanceResponse_MicroVmDetails{
 			MicroVmDetails: &northbound.MicroVmDetails{
 				Kernel: d.KernelImageId.String(),
+				CloudInit: &types.CloudInitData{
+					Vendor:  d.CloudInitVendorData,
+					Meta:    d.CloudInitMetaData,
+					User:    d.CloudInitUserData,
+					Network: d.CloudInitNetworkConfig,
+				},
 			},
 		}
 

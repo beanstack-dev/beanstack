@@ -270,7 +270,8 @@ func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
 }
 
 type MicroVmSpec struct {
-	Kernel string `yaml:"kernel" json:"kernel"`
+	Kernel    string     `yaml:"kernel" json:"kernel"`
+	CloudInit *CloudInit `yaml:"cloudInit,omitempty" json:"cloudInit,omitempty"`
 }
 
 func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
@@ -285,6 +286,8 @@ func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
 	if other.Kernel != "" {
 		m.Kernel = other.Kernel
 	}
+
+	m.CloudInit = m.CloudInit.Merge(other.CloudInit)
 
 	return m
 }

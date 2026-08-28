@@ -46,6 +46,7 @@ message VmDetails {
 
 message MicroVmDetails {
   string kernel = 1;
+  CloudInitData cloud_init = 2;
 }
 
 message ContainerDetails {
