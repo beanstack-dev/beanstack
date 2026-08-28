@@ -5,7 +5,7 @@ load 'helpers/lifecycle'
 load 'helpers/network'
 
 setup_file() {
-  ensure_fixture_vm_image > "$BATS_FILE_TMPDIR/fixture_image_name"
+  ensure_fixture_container_image > "$BATS_FILE_TMPDIR/fixture_image_name"
 }
 
 setup() {
@@ -21,12 +21,12 @@ teardown() {
   delete_remembered_networks
 }
 
-place_vm_on_network() {
+place_container_on_network() {
   local network_id="$1" before after
 
   before=$(nic_device_names)
 
-  run create_instance_from_spec "$(vm_spec_yaml "$(unique_name it-dp)" "$FIXTURE_IMAGE_NAME" "$network_id")"
+  run create_instance_from_spec "$(container_spec_yaml "$(unique_name it-dp)" "$FIXTURE_IMAGE_NAME" "$network_id")"
   assert_success
   TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 
@@ -42,9 +42,9 @@ place_vm_on_network() {
   assert_success
   remember_network_from_output "$output"
 
-  place_vm_on_network "$NETWORK_ID"
+  place_container_on_network "$NETWORK_ID"
 
-  run device_has_xdp_program "nic_$ADAPTER_KEY"
+  run device_has_xdp_program "vth_$ADAPTER_KEY"
   assert_success
 }
 
@@ -53,8 +53,8 @@ place_vm_on_network() {
   assert_success
   remember_network_from_output "$output"
 
-  place_vm_on_network "$NETWORK_ID"
+  place_container_on_network "$NETWORK_ID"
 
-  run device_has_xdp_program "nic_$ADAPTER_KEY"
+  run device_has_xdp_program "vth_$ADAPTER_KEY"
   assert_failure
 }

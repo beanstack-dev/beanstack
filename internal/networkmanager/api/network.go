@@ -470,7 +470,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey st
 	}
 
 	if managed || natEnabled {
-		err = n.ebpf.AttachArpResponder(ingressIndex)
+		if adapterType == networkmanager.AdapterType_MACVLAN {
+			err = n.ebpf.AttachArpResponder(ingressIndex)
+		} else {
+			err = n.ebpf.AttachArpResponderEgress(nicIndex)
+		}
 		if err != nil {
 			return fmt.Errorf("attaching arp responder for %s: %w", name, err)
 		}
@@ -590,6 +594,11 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 	}
 
 	if nicIndex != 0 {
+		err = n.ebpf.RemoveArpResponderEgress(nicIndex)
+		if err != nil {
+			return fmt.Errorf("removing egress arp responder from %s: %w", nicName, err)
+		}
+
 		err = n.ebpf.RemoveDhcpRelay(nicIndex)
 		if err != nil {
 			return fmt.Errorf("removing dhcp relay from %s: %w", nicName, err)

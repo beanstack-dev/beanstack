@@ -66,7 +66,8 @@ type arpSpecs struct {
 //
 // It can be passed ebpf.CollectionSpec.Assign.
 type arpProgramSpecs struct {
-	ArpResponder *ebpf.ProgramSpec `ebpf:"arp_responder"`
+	ArpResponder       *ebpf.ProgramSpec `ebpf:"arp_responder"`
+	ArpResponderEgress *ebpf.ProgramSpec `ebpf:"arp_responder_egress"`
 }
 
 // arpMapSpecs contains maps before they are loaded into the kernel.
@@ -121,12 +122,14 @@ type arpVariables struct {
 //
 // It can be passed to loadArpObjects or ebpf.CollectionSpec.LoadAndAssign.
 type arpPrograms struct {
-	ArpResponder *ebpf.Program `ebpf:"arp_responder"`
+	ArpResponder       *ebpf.Program `ebpf:"arp_responder"`
+	ArpResponderEgress *ebpf.Program `ebpf:"arp_responder_egress"`
 }
 
 func (p *arpPrograms) Close() error {
 	return _ArpClose(
 		p.ArpResponder,
+		p.ArpResponderEgress,
 	)
 }
 

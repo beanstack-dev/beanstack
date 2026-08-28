@@ -17,6 +17,8 @@ import (
 type Manager interface {
 	AttachMetadataRedirect(iface int) error
 	AttachArpResponder(iface int) error
+	AttachArpResponderEgress(iface int) error
+	RemoveArpResponderEgress(iface int) error
 	SetMetadataArpResponse(iface int) error
 	RemoveMetadataArpResponse(iface int) error
 	AttachXdpPass(iface int) error
@@ -318,6 +320,21 @@ func (m *manager) AttachArpResponder(iface int) error {
 	}
 
 	return nil
+}
+
+func (m *manager) AttachArpResponderEgress(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-arp", iface)
+
+	err := attachTcx(iface, m.arpObjs.ArpResponderEgress, ebpf.AttachTCXEgress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching egress arp responder to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveArpResponderEgress(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-arp", iface))
 }
 
 func (m *manager) SetMetadataArpResponse(iface int) error {
