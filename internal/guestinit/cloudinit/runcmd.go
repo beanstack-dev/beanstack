@@ -1,7 +1,9 @@
-package main
+package cloudinit
 
 import (
+	"beanstack/internal/guestinit/durable"
 	"beanstack/internal/guestinit/logging"
+	"beanstack/internal/guestinit/seed"
 	"fmt"
 	"os"
 	"os/exec"
@@ -28,8 +30,8 @@ type instanceMetadata struct {
 	InstanceId string `yaml:"instance-id"`
 }
 
-func readInstanceId() (string, error) {
-	raw, err := readSeedFile("meta-data")
+func readInstanceId(s *seed.Seed) (string, error) {
+	raw, err := s.ReadFile("meta-data")
 	if err != nil {
 		return "", err
 	}
@@ -48,12 +50,14 @@ func readInstanceId() (string, error) {
 	return metadata.InstanceId, nil
 }
 
-func runCommands(log *logging.Logger, commands []string) {
+func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
+	log := base.Scoped("runcmd")
+
 	if len(commands) == 0 {
 		return
 	}
 
-	instanceId, err := readInstanceId()
+	instanceId, err := readInstanceId(s)
 	if err != nil {
 		log.Warnf("%v, cannot run once per instance", err)
 		return
@@ -104,7 +108,7 @@ func markRan(instanceId string) error {
 		return fmt.Errorf("creating %s: %w", path.Dir(runCmdMarkerPath), err)
 	}
 
-	return writeFileDurable(runCmdMarkerPath, []byte(instanceId+"\n"), 0o644)
+	return durable.WriteFile(runCmdMarkerPath, []byte(instanceId+"\n"), 0o644)
 }
 
 func runScript(log *logging.Logger, commands []string) error {

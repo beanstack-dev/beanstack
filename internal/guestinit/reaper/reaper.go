@@ -1,4 +1,4 @@
-package main
+package reaper
 
 import (
 	"beanstack/internal/guestinit/logging"
@@ -12,20 +12,20 @@ import (
 
 const superviseBackoff = 2 * time.Second
 
-type reaper struct {
+type Reaper struct {
 	log     *logging.Logger
 	mu      sync.Mutex
 	waiters map[int]chan syscall.WaitStatus
 }
 
-func newReaper(log *logging.Logger) *reaper {
-	return &reaper{
+func New(log *logging.Logger) *Reaper {
+	return &Reaper{
 		log:     log,
 		waiters: make(map[int]chan syscall.WaitStatus),
 	}
 }
 
-func (r *reaper) run() {
+func (r *Reaper) Run() {
 	for {
 		var status syscall.WaitStatus
 
@@ -46,7 +46,7 @@ func (r *reaper) run() {
 	}
 }
 
-func (r *reaper) deliver(pid int, status syscall.WaitStatus) {
+func (r *Reaper) deliver(pid int, status syscall.WaitStatus) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -59,15 +59,15 @@ func (r *reaper) deliver(pid int, status syscall.WaitStatus) {
 	waiter <- status
 }
 
-func (r *reaper) spawn(argv []string) (int, chan syscall.WaitStatus, error) {
-	return r.spawnWith(argv, &syscall.ProcAttr{
+func (r *Reaper) Spawn(argv []string) (int, chan syscall.WaitStatus, error) {
+	return r.SpawnWith(argv, &syscall.ProcAttr{
 		Dir:   "/",
 		Env:   os.Environ(),
 		Files: []uintptr{0, 1, 2},
 	})
 }
 
-func (r *reaper) spawnWith(argv []string, attr *syscall.ProcAttr) (int, chan syscall.WaitStatus, error) {
+func (r *Reaper) SpawnWith(argv []string, attr *syscall.ProcAttr) (int, chan syscall.WaitStatus, error) {
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
@@ -82,11 +82,11 @@ func (r *reaper) spawnWith(argv []string, attr *syscall.ProcAttr) (int, chan sys
 	return pid, done, nil
 }
 
-func (r *reaper) supervise(name string, argv []string) {
+func (r *Reaper) Supervise(name string, argv []string) {
 	log := r.log.Scoped(name)
 
 	for {
-		pid, done, err := r.spawn(argv)
+		pid, done, err := r.Spawn(argv)
 		if err != nil {
 			log.Errorf("%v", err)
 			time.Sleep(superviseBackoff)
@@ -96,13 +96,13 @@ func (r *reaper) supervise(name string, argv []string) {
 		log.Infof("started as pid %d", pid)
 
 		status := <-done
-		log.Warnf("%s, restarting in %s", describeStatus(status), superviseBackoff)
+		log.Warnf("%s, restarting in %s", DescribeStatus(status), superviseBackoff)
 
 		time.Sleep(superviseBackoff)
 	}
 }
 
-func describeStatus(status syscall.WaitStatus) string {
+func DescribeStatus(status syscall.WaitStatus) string {
 	if status.Signaled() {
 		return fmt.Sprintf("killed by signal %d", status.Signal())
 	}

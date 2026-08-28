@@ -1,6 +1,8 @@
-package main
+package sshd
 
 import (
+	"beanstack/internal/guestinit/accounts"
+	"beanstack/internal/guestinit/durable"
 	"beanstack/internal/guestinit/logging"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -13,7 +15,6 @@ import (
 	"os"
 	"os/exec"
 	"path"
-	"strings"
 	"sync"
 	"syscall"
 
@@ -27,7 +28,9 @@ const (
 	hostKeyMode      = 0o600
 )
 
-func runSshd(log *logging.Logger) {
+func Run(base *logging.Logger) {
+	log := base.Scoped("sshd")
+
 	signer, err := loadOrCreateHostKey(log)
 	if err != nil {
 		log.Errorf("%v", err)
@@ -88,7 +91,7 @@ func loadOrCreateHostKey(log *logging.Logger) (ssh.Signer, error) {
 		return nil, fmt.Errorf("creating %s: %w", path.Dir(hostKeyPath), err)
 	}
 
-	err = writeFileDurable(hostKeyPath, pem.EncodeToMemory(encoded), hostKeyMode)
+	err = durable.WriteFile(hostKeyPath, pem.EncodeToMemory(encoded), hostKeyMode)
 	if err != nil {
 		return nil, err
 	}
@@ -99,16 +102,16 @@ func loadOrCreateHostKey(log *logging.Logger) (ssh.Signer, error) {
 }
 
 func authorizeKey(conn ssh.ConnMetadata, key ssh.PublicKey) (*ssh.Permissions, error) {
-	uid, home, err := lookupUser(conn.User())
+	account, err := accounts.Lookup(conn.User())
 	if err != nil {
 		return nil, err
 	}
 
-	if uid < 0 {
+	if account == nil {
 		return nil, fmt.Errorf("unknown user %q", conn.User())
 	}
 
-	raw, err := os.ReadFile(path.Join(home, ".ssh", "authorized_keys"))
+	raw, err := os.ReadFile(path.Join(account.Home, ".ssh", "authorized_keys"))
 	if err != nil {
 		return nil, fmt.Errorf("reading authorized keys for %s: %w", conn.User(), err)
 	}
@@ -291,29 +294,30 @@ func applyWinsize(log *logging.Logger, ptmx *os.File, payload []byte) {
 }
 
 func runShell(log *logging.Logger, user string, channel ssh.Channel, ptmx *os.File, slave *os.File, arguments []string) {
-	uid, home, err := lookupUser(user)
-	if err != nil || uid < 0 {
+	account, err := accounts.Lookup(user)
+	if err != nil {
 		log.Errorf("resolving %s: %v", user, err)
 		return
 	}
 
-	shell, err := lookupShell(user)
-	if err != nil {
-		log.Errorf("%v", err)
+	if account == nil {
+		log.Errorf("unknown user %q", user)
 		return
 	}
 
+	shell := account.LoginShell()
+
 	command := exec.Command(shell, arguments...)
-	command.Dir = home
+	command.Dir = account.Home
 	command.Env = []string{
-		"HOME=" + home,
+		"HOME=" + account.Home,
 		"USER=" + user,
 		"SHELL=" + shell,
 		"PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin",
 		"TERM=xterm",
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{
-		Credential: &syscall.Credential{Uid: uint32(uid), Gid: uint32(uid)},
+		Credential: &syscall.Credential{Uid: uint32(account.Uid), Gid: uint32(account.Uid)},
 	}
 
 	var status int
@@ -418,26 +422,4 @@ func exitStatusPayload(status int) []byte {
 	payload := make([]byte, 4)
 	binary.BigEndian.PutUint32(payload, uint32(status))
 	return payload
-}
-
-func lookupShell(name string) (string, error) {
-	raw, err := os.ReadFile(passwdPath)
-	if err != nil {
-		return "", fmt.Errorf("reading %s: %w", passwdPath, err)
-	}
-
-	for _, line := range strings.Split(string(raw), "\n") {
-		fields := strings.Split(line, ":")
-		if len(fields) < 7 || fields[0] != name {
-			continue
-		}
-
-		if fields[6] == "" {
-			return defaultUserShell, nil
-		}
-
-		return fields[6], nil
-	}
-
-	return defaultUserShell, nil
 }

@@ -1,4 +1,4 @@
-package main
+package seed
 
 import (
 	"fmt"
@@ -10,40 +10,44 @@ import (
 )
 
 const (
-	seedMountPoint = "/run/beanstack-seed"
-	seedMarkerFile = "meta-data"
-	seedFsType     = "ext4"
+	mountPoint = "/run/beanstack-seed"
+	markerFile = "meta-data"
+	fsType     = "ext4"
 )
 
-func mountSeed() (string, error) {
-	err := os.MkdirAll(seedMountPoint, 0o755)
+type Seed struct {
+	Device string
+}
+
+func Mount() (*Seed, error) {
+	err := os.MkdirAll(mountPoint, 0o755)
 	if err != nil {
-		return "", fmt.Errorf("creating %s: %w", seedMountPoint, err)
+		return nil, fmt.Errorf("creating %s: %w", mountPoint, err)
 	}
 
-	candidates, err := seedCandidates()
+	candidates, err := findCandidates()
 	if err != nil {
-		return "", err
+		return nil, err
 	}
 
 	for _, device := range candidates {
-		err = unix.Mount(device, seedMountPoint, seedFsType, unix.MS_RDONLY, "")
+		err = unix.Mount(device, mountPoint, fsType, unix.MS_RDONLY, "")
 		if err != nil {
 			continue
 		}
 
-		_, err = os.Stat(path.Join(seedMountPoint, seedMarkerFile))
+		_, err = os.Stat(path.Join(mountPoint, markerFile))
 		if err == nil {
-			return device, nil
+			return &Seed{Device: device}, nil
 		}
 
-		unix.Unmount(seedMountPoint, unix.MNT_DETACH)
+		unix.Unmount(mountPoint, unix.MNT_DETACH)
 	}
 
-	return "", fmt.Errorf("no cloud-init seed found on %v", candidates)
+	return nil, fmt.Errorf("no cloud-init seed found on %v", candidates)
 }
 
-func seedCandidates() ([]string, error) {
+func findCandidates() ([]string, error) {
 	entries, err := os.ReadDir("/dev")
 	if err != nil {
 		return nil, fmt.Errorf("reading /dev: %w", err)
@@ -67,8 +71,8 @@ func seedCandidates() ([]string, error) {
 	return candidates, nil
 }
 
-func readSeedFile(name string) (string, error) {
-	raw, err := os.ReadFile(path.Join(seedMountPoint, name))
+func (s *Seed) ReadFile(name string) (string, error) {
+	raw, err := os.ReadFile(path.Join(mountPoint, name))
 	if os.IsNotExist(err) {
 		return "", nil
 	}

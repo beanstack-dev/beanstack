@@ -1,7 +1,10 @@
-package main
+package workload
 
 import (
+	"beanstack/internal/guestinit/accounts"
 	"beanstack/internal/guestinit/logging"
+	"beanstack/internal/guestinit/reaper"
+	"beanstack/internal/guestinit/seed"
 	"encoding/json"
 	"fmt"
 	"strconv"
@@ -17,8 +20,10 @@ const (
 	defaultWorkloadPath = "PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin"
 )
 
-func startWorkload(log *logging.Logger, r *reaper) {
-	raw, err := readSeedFile(ociConfigFileName)
+func Start(base *logging.Logger, r *reaper.Reaper, s *seed.Seed) {
+	log := base.Scoped("workload")
+
+	raw, err := s.ReadFile(ociConfigFileName)
 	if err != nil {
 		log.Errorf("%v", err)
 		return
@@ -59,7 +64,7 @@ func startWorkload(log *logging.Logger, r *reaper) {
 		Sys:   &syscall.SysProcAttr{Credential: credential},
 	}
 
-	pid, done, err := r.spawnWith(argv, attr)
+	pid, done, err := r.SpawnWith(argv, attr)
 	if err != nil {
 		log.Errorf("%v", err)
 		return
@@ -69,7 +74,7 @@ func startWorkload(log *logging.Logger, r *reaper) {
 
 	status := <-done
 
-	log.Infof("%s", describeStatus(status))
+	log.Infof("%s", reaper.DescribeStatus(status))
 }
 
 func workloadCwd(workingDir string) string {
@@ -118,14 +123,14 @@ func resolveUid(name string) (int, error) {
 		return numeric, nil
 	}
 
-	uid, _, err := lookupUser(name)
+	account, err := accounts.Lookup(name)
 	if err != nil {
 		return 0, fmt.Errorf("resolving oci config user %q: %w", name, err)
 	}
 
-	if uid < 0 {
+	if account == nil {
 		return 0, fmt.Errorf("oci config user %q does not exist in the guest", name)
 	}
 
-	return uid, nil
+	return account.Uid, nil
 }

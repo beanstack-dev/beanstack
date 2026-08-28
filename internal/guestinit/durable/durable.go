@@ -1,4 +1,4 @@
-package main
+package durable
 
 import (
 	"fmt"
@@ -6,7 +6,7 @@ import (
 	"path"
 )
 
-func writeFileDurable(filePath string, content []byte, mode os.FileMode) error {
+func WriteFile(filePath string, content []byte, mode os.FileMode) error {
 	file, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filePath, err)

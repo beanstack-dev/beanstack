@@ -1,7 +1,8 @@
-package main
+package cloudinit
 
 import (
 	"beanstack/internal/guestinit/logging"
+	"beanstack/internal/guestinit/seed"
 	"fmt"
 	"net"
 	"os"
@@ -48,6 +49,28 @@ type networkRoute struct {
 type networkNameservers struct {
 	Addresses []string `yaml:"addresses"`
 	Search    []string `yaml:"search"`
+}
+
+func ConfigureNetwork(base *logging.Logger, s *seed.Seed, interfaces []string) []string {
+	log := base.Scoped("network")
+
+	raw, err := s.ReadFile("network-config")
+	if err != nil {
+		log.Errorf("%v", err)
+		return interfaces
+	}
+
+	if raw == "" {
+		return interfaces
+	}
+
+	config, err := parseNetworkConfig(log, raw)
+	if err != nil {
+		log.Errorf("%v", err)
+		return interfaces
+	}
+
+	return applyNetworkConfig(log, config, interfaces)
 }
 
 func parseNetworkConfig(log *logging.Logger, raw string) (*networkConfig, error) {
