@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/networkmanager/bpf"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -265,7 +266,19 @@ func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.Hardwar
 		tap = tapLink
 	} else if err != nil {
 		return nil, fmt.Errorf("getting tap: %w", err)
-	} else {
+	} else if tap.Attrs().ParentIndex != parentIndex {
+		err = netlink.LinkDel(tap)
+		if err != nil {
+			return nil, fmt.Errorf("removing macvtap %q with a stale parent: %w", name, err)
+		}
+
+		err = netlink.LinkAdd(tapLink)
+		if err != nil {
+			return nil, fmt.Errorf("recreating macvtap %q: %w", name, err)
+		}
+
+		tap = tapLink
+	} else if !bytes.Equal(tap.Attrs().HardwareAddr, macAddr) {
 		tapLink.Index = tap.Attrs().Index
 		err := netlink.LinkModify(tapLink)
 		if err != nil {
@@ -305,7 +318,19 @@ func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.Hardwar
 		link = macvlanLink
 	} else if err != nil {
 		return nil, fmt.Errorf("getting macvlan: %w", err)
-	} else {
+	} else if link.Attrs().ParentIndex != parentIndex {
+		err = netlink.LinkDel(link)
+		if err != nil {
+			return nil, fmt.Errorf("removing macvlan %q with a stale parent: %w", name, err)
+		}
+
+		err = netlink.LinkAdd(macvlanLink)
+		if err != nil {
+			return nil, fmt.Errorf("recreating macvlan %q: %w", name, err)
+		}
+
+		link = macvlanLink
+	} else if !bytes.Equal(link.Attrs().HardwareAddr, macAddr) {
 		macvlanLink.Index = link.Attrs().Index
 		err := netlink.LinkModify(macvlanLink)
 		if err != nil {
