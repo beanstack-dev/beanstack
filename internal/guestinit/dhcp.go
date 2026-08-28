@@ -10,7 +10,7 @@ import (
 
 const dhcpRequestTimeout = 10 * time.Second
 
-func RunDhcp(base *logging.Logger, interfaces []string) {
+func runDhcp(base *logging.Logger, interfaces []string) {
 	log := base.Scoped("dhcp")
 
 	if len(interfaces) == 0 {

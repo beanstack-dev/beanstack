@@ -13,7 +13,7 @@ import (
 	"github.com/vishvananda/netlink"
 )
 
-func StageTwo(base *logging.Logger) {
+func stageTwo(base *logging.Logger) {
 	log := base.Scoped("stage2")
 
 	log.Infof("starting as pid %d", os.Getpid())
@@ -46,11 +46,11 @@ func StageTwo(base *logging.Logger) {
 	if len(interfaces) == 0 {
 		log.Warnf("no interfaces left for dhcp")
 	} else {
-		argv := append([]string{initPath, DhcpArg}, interfaces...)
+		argv := append([]string{initPath, dhcpArg}, interfaces...)
 		go r.Supervise("dhcp", argv)
 	}
 
-	go r.Supervise("sshd", []string{initPath, SshdArg})
+	go r.Supervise("sshd", []string{initPath, sshdArg})
 
 	if s != nil {
 		go func() {

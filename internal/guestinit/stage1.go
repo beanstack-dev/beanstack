@@ -10,7 +10,7 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-func StageOne(base *logging.Logger) {
+func stageOne(base *logging.Logger) {
 	log := base.Scoped("stage1")
 
 	log.Infof("starting")
@@ -114,7 +114,7 @@ func switchRoot(log *logging.Logger) error {
 
 	log.Infof("pivoted, executing %s", initPath)
 
-	err = unix.Exec(initPath, []string{initPath, StageTwoArg}, os.Environ())
+	err = unix.Exec(initPath, []string{initPath, stageTwoArg}, os.Environ())
 	if err != nil {
 		return fmt.Errorf("executing %s: %w", initPath, err)
 	}
