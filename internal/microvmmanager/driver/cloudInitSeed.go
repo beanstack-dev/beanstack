@@ -3,18 +3,13 @@ package driver
 import (
 	"fmt"
 	"os"
-	"strings"
-
-	"github.com/kdomanski/iso9660"
+	"path"
 )
 
-const cloudInitVolumeLabel = "cidata"
-
-type seedFile struct {
-	name    string
-	content string
-	always  bool
-}
+const (
+	cloudInitVolumeLabel = "cidata"
+	cloudInitSeedSize    = "1M"
+)
 
 type CloudInit struct {
 	Meta    string
@@ -23,16 +18,30 @@ type CloudInit struct {
 	Network string
 }
 
+type seedFile struct {
+	name    string
+	content string
+	always  bool
+}
+
 func (c CloudInit) isEmpty() bool {
 	return c.Meta == "" && c.Vendor == "" && c.User == "" && c.Network == ""
 }
 
-func (c CloudInit) writeSeed(path string) error {
-	writer, err := iso9660.NewWriter()
+func (c CloudInit) writeSeed(seedPath string) error {
+	stagingPath := seedPath + ".contents"
+
+	err := os.RemoveAll(stagingPath)
 	if err != nil {
-		return fmt.Errorf("creating iso writer: %w", err)
+		return fmt.Errorf("clearing %s: %w", stagingPath, err)
 	}
-	defer writer.Cleanup()
+
+	err = os.MkdirAll(stagingPath, 0o755)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", stagingPath, err)
+	}
+
+	defer os.RemoveAll(stagingPath)
 
 	files := []seedFile{
 		{name: "meta-data", content: c.Meta, always: true},
@@ -46,21 +55,25 @@ func (c CloudInit) writeSeed(path string) error {
 			continue
 		}
 
-		err = writer.AddFile(strings.NewReader(file.content), file.name)
+		err = os.WriteFile(path.Join(stagingPath, file.name), []byte(file.content), 0o644)
 		if err != nil {
-			return fmt.Errorf("adding %s: %w", file.name, err)
+			return fmt.Errorf("writing %s: %w", file.name, err)
 		}
 	}
 
-	seedFile, err := os.OpenFile(path, os.O_WRONLY|os.O_TRUNC|os.O_CREATE, 0o644)
+	err = os.RemoveAll(seedPath)
 	if err != nil {
-		return fmt.Errorf("creating %s: %w", path, err)
+		return fmt.Errorf("clearing %s: %w", seedPath, err)
 	}
-	defer seedFile.Close()
 
-	err = writer.WriteTo(seedFile, cloudInitVolumeLabel)
+	err = runCmd("truncate", "-s", cloudInitSeedSize, seedPath)
 	if err != nil {
-		return fmt.Errorf("writing %s: %w", path, err)
+		return fmt.Errorf("creating seed image: %w", err)
+	}
+
+	err = runCmd("mkfs.ext4", "-q", "-F", "-L", cloudInitVolumeLabel, "-d", stagingPath, seedPath)
+	if err != nil {
+		return fmt.Errorf("formatting seed image: %w", err)
 	}
 
 	return nil

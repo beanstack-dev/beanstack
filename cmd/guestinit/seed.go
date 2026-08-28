@@ -12,7 +12,7 @@ import (
 const (
 	seedMountPoint = "/run/beanstack-seed"
 	seedMarkerFile = "meta-data"
-	seedFsType     = "iso9660"
+	seedFsType     = "ext4"
 )
 
 func mountSeed() (string, error) {
