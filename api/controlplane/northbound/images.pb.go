@@ -70,6 +70,52 @@ func (ImageType) EnumDescriptor() ([]byte, []int) {
 	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{0}
 }
 
+type InitMode int32
+
+const (
+	InitMode_InitImage     InitMode = 0
+	InitMode_InitBeanstack InitMode = 1
+)
+
+// Enum value maps for InitMode.
+var (
+	InitMode_name = map[int32]string{
+		0: "InitImage",
+		1: "InitBeanstack",
+	}
+	InitMode_value = map[string]int32{
+		"InitImage":     0,
+		"InitBeanstack": 1,
+	}
+)
+
+func (x InitMode) Enum() *InitMode {
+	p := new(InitMode)
+	*p = x
+	return p
+}
+
+func (x InitMode) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (InitMode) Descriptor() protoreflect.EnumDescriptor {
+	return file_controlplane_northbound_images_proto_enumTypes[1].Descriptor()
+}
+
+func (InitMode) Type() protoreflect.EnumType {
+	return &file_controlplane_northbound_images_proto_enumTypes[1]
+}
+
+func (x InitMode) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use InitMode.Descriptor instead.
+func (InitMode) EnumDescriptor() ([]byte, []int) {
+	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{1}
+}
+
 type ImageMetadata struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -79,6 +125,7 @@ type ImageMetadata struct {
 	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	Description   *string                `protobuf:"bytes,6,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Sha256        *string                `protobuf:"bytes,7,opt,name=sha256,proto3,oneof" json:"sha256,omitempty"`
+	InitMode      InitMode               `protobuf:"varint,8,opt,name=init_mode,json=initMode,proto3,enum=northbound.InitMode" json:"init_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -160,6 +207,13 @@ func (x *ImageMetadata) GetSha256() string {
 		return *x.Sha256
 	}
 	return ""
+}
+
+func (x *ImageMetadata) GetInitMode() InitMode {
+	if x != nil {
+		return x.InitMode
+	}
+	return InitMode_InitImage
 }
 
 type CreateImageFromUploadRequest struct {
@@ -483,6 +537,7 @@ type ImageInfo struct {
 	Name          *string                `protobuf:"bytes,5,opt,name=name,proto3,oneof" json:"name,omitempty"`
 	Description   *string                `protobuf:"bytes,6,opt,name=description,proto3,oneof" json:"description,omitempty"`
 	Sha256        string                 `protobuf:"bytes,7,opt,name=sha256,proto3" json:"sha256,omitempty"`
+	InitMode      InitMode               `protobuf:"varint,8,opt,name=init_mode,json=initMode,proto3,enum=northbound.InitMode" json:"init_mode,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -564,6 +619,13 @@ func (x *ImageInfo) GetSha256() string {
 		return x.Sha256
 	}
 	return ""
+}
+
+func (x *ImageInfo) GetInitMode() InitMode {
+	if x != nil {
+		return x.InitMode
+	}
+	return InitMode_InitImage
 }
 
 type ListImagesResponse struct {
@@ -783,7 +845,7 @@ var File_controlplane_northbound_images_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\n" +
 	"$controlplane/northbound/images.proto\x12\n" +
-	"northbound\"\x81\x02\n" +
+	"northbound\"\xb4\x02\n" +
 	"\rImageMetadata\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x15.northbound.ImageTypeR\x04type\x12\x12\n" +
@@ -791,7 +853,8 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\x04size\x18\x04 \x01(\x04H\x00R\x04size\x88\x01\x01\x12\x17\n" +
 	"\x04name\x18\x05 \x01(\tH\x01R\x04name\x88\x01\x01\x12%\n" +
 	"\vdescription\x18\x06 \x01(\tH\x02R\vdescription\x88\x01\x01\x12\x1b\n" +
-	"\x06sha256\x18\a \x01(\tH\x03R\x06sha256\x88\x01\x01B\a\n" +
+	"\x06sha256\x18\a \x01(\tH\x03R\x06sha256\x88\x01\x01\x121\n" +
+	"\tinit_mode\x18\b \x01(\x0e2\x14.northbound.InitModeR\binitModeB\a\n" +
 	"\x05_sizeB\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_descriptionB\t\n" +
@@ -821,7 +884,7 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\bprogress\x18\x02 \x01(\v2\x14.northbound.ProgressH\x01R\bprogress\x88\x01\x01B\t\n" +
 	"\a_sha256B\v\n" +
 	"\t_progress\"\x13\n" +
-	"\x11ListImagesRequest\"\xdf\x01\n" +
+	"\x11ListImagesRequest\"\x92\x02\n" +
 	"\tImageInfo\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12)\n" +
 	"\x04type\x18\x02 \x01(\x0e2\x15.northbound.ImageTypeR\x04type\x12\x12\n" +
@@ -829,7 +892,8 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\x04size\x18\x04 \x01(\x04R\x04size\x12\x17\n" +
 	"\x04name\x18\x05 \x01(\tH\x00R\x04name\x88\x01\x01\x12%\n" +
 	"\vdescription\x18\x06 \x01(\tH\x01R\vdescription\x88\x01\x01\x12\x16\n" +
-	"\x06sha256\x18\a \x01(\tR\x06sha256B\a\n" +
+	"\x06sha256\x18\a \x01(\tR\x06sha256\x121\n" +
+	"\tinit_mode\x18\b \x01(\x0e2\x14.northbound.InitModeR\binitModeB\a\n" +
 	"\x05_nameB\x0e\n" +
 	"\f_description\"C\n" +
 	"\x12ListImagesResponse\x12-\n" +
@@ -849,7 +913,10 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\aVmImage\x10\x00\x12\x11\n" +
 	"\rMicroVmRootFs\x10\x01\x12\x11\n" +
 	"\rMicroVmKernel\x10\x02\x12\x12\n" +
-	"\x0eContainerImage\x10\x032\xd5\x03\n" +
+	"\x0eContainerImage\x10\x03*,\n" +
+	"\bInitMode\x12\r\n" +
+	"\tInitImage\x10\x00\x12\x11\n" +
+	"\rInitBeanstack\x10\x012\xd5\x03\n" +
 	"\rImagesService\x12p\n" +
 	"\x15CreateImageFromUpload\x12(.northbound.CreateImageFromUploadRequest\x1a).northbound.CreateImageFromUploadResponse(\x010\x01\x12e\n" +
 	"\x12CreateImageFromUrl\x12%.northbound.CreateImageFromUrlRequest\x1a&.northbound.CreateImageFromUrlResponse0\x01\x12K\n" +
@@ -870,46 +937,49 @@ func file_controlplane_northbound_images_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_images_proto_rawDescData
 }
 
-var file_controlplane_northbound_images_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_controlplane_northbound_images_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_controlplane_northbound_images_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_controlplane_northbound_images_proto_goTypes = []any{
 	(ImageType)(0),                        // 0: northbound.ImageType
-	(*ImageMetadata)(nil),                 // 1: northbound.ImageMetadata
-	(*CreateImageFromUploadRequest)(nil),  // 2: northbound.CreateImageFromUploadRequest
-	(*CreateImageFromUploadResponse)(nil), // 3: northbound.CreateImageFromUploadResponse
-	(*CreateImageFromUrlRequest)(nil),     // 4: northbound.CreateImageFromUrlRequest
-	(*Progress)(nil),                      // 5: northbound.Progress
-	(*CreateImageFromUrlResponse)(nil),    // 6: northbound.CreateImageFromUrlResponse
-	(*ListImagesRequest)(nil),             // 7: northbound.ListImagesRequest
-	(*ImageInfo)(nil),                     // 8: northbound.ImageInfo
-	(*ListImagesResponse)(nil),            // 9: northbound.ListImagesResponse
-	(*DeleteImageRequest)(nil),            // 10: northbound.DeleteImageRequest
-	(*DeleteImageResponse)(nil),           // 11: northbound.DeleteImageResponse
-	(*RenameImageRequest)(nil),            // 12: northbound.RenameImageRequest
-	(*RenameImageResponse)(nil),           // 13: northbound.RenameImageResponse
+	(InitMode)(0),                         // 1: northbound.InitMode
+	(*ImageMetadata)(nil),                 // 2: northbound.ImageMetadata
+	(*CreateImageFromUploadRequest)(nil),  // 3: northbound.CreateImageFromUploadRequest
+	(*CreateImageFromUploadResponse)(nil), // 4: northbound.CreateImageFromUploadResponse
+	(*CreateImageFromUrlRequest)(nil),     // 5: northbound.CreateImageFromUrlRequest
+	(*Progress)(nil),                      // 6: northbound.Progress
+	(*CreateImageFromUrlResponse)(nil),    // 7: northbound.CreateImageFromUrlResponse
+	(*ListImagesRequest)(nil),             // 8: northbound.ListImagesRequest
+	(*ImageInfo)(nil),                     // 9: northbound.ImageInfo
+	(*ListImagesResponse)(nil),            // 10: northbound.ListImagesResponse
+	(*DeleteImageRequest)(nil),            // 11: northbound.DeleteImageRequest
+	(*DeleteImageResponse)(nil),           // 12: northbound.DeleteImageResponse
+	(*RenameImageRequest)(nil),            // 13: northbound.RenameImageRequest
+	(*RenameImageResponse)(nil),           // 14: northbound.RenameImageResponse
 }
 var file_controlplane_northbound_images_proto_depIdxs = []int32{
 	0,  // 0: northbound.ImageMetadata.type:type_name -> northbound.ImageType
-	1,  // 1: northbound.CreateImageFromUploadRequest.metadata:type_name -> northbound.ImageMetadata
-	1,  // 2: northbound.CreateImageFromUrlRequest.metadata:type_name -> northbound.ImageMetadata
-	5,  // 3: northbound.CreateImageFromUrlResponse.progress:type_name -> northbound.Progress
-	0,  // 4: northbound.ImageInfo.type:type_name -> northbound.ImageType
-	8,  // 5: northbound.ListImagesResponse.images:type_name -> northbound.ImageInfo
-	2,  // 6: northbound.ImagesService.CreateImageFromUpload:input_type -> northbound.CreateImageFromUploadRequest
-	4,  // 7: northbound.ImagesService.CreateImageFromUrl:input_type -> northbound.CreateImageFromUrlRequest
-	7,  // 8: northbound.ImagesService.ListImages:input_type -> northbound.ListImagesRequest
-	12, // 9: northbound.ImagesService.RenameImage:input_type -> northbound.RenameImageRequest
-	10, // 10: northbound.ImagesService.DeleteImage:input_type -> northbound.DeleteImageRequest
-	3,  // 11: northbound.ImagesService.CreateImageFromUpload:output_type -> northbound.CreateImageFromUploadResponse
-	6,  // 12: northbound.ImagesService.CreateImageFromUrl:output_type -> northbound.CreateImageFromUrlResponse
-	9,  // 13: northbound.ImagesService.ListImages:output_type -> northbound.ListImagesResponse
-	13, // 14: northbound.ImagesService.RenameImage:output_type -> northbound.RenameImageResponse
-	11, // 15: northbound.ImagesService.DeleteImage:output_type -> northbound.DeleteImageResponse
-	11, // [11:16] is the sub-list for method output_type
-	6,  // [6:11] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	1,  // 1: northbound.ImageMetadata.init_mode:type_name -> northbound.InitMode
+	2,  // 2: northbound.CreateImageFromUploadRequest.metadata:type_name -> northbound.ImageMetadata
+	2,  // 3: northbound.CreateImageFromUrlRequest.metadata:type_name -> northbound.ImageMetadata
+	6,  // 4: northbound.CreateImageFromUrlResponse.progress:type_name -> northbound.Progress
+	0,  // 5: northbound.ImageInfo.type:type_name -> northbound.ImageType
+	1,  // 6: northbound.ImageInfo.init_mode:type_name -> northbound.InitMode
+	9,  // 7: northbound.ListImagesResponse.images:type_name -> northbound.ImageInfo
+	3,  // 8: northbound.ImagesService.CreateImageFromUpload:input_type -> northbound.CreateImageFromUploadRequest
+	5,  // 9: northbound.ImagesService.CreateImageFromUrl:input_type -> northbound.CreateImageFromUrlRequest
+	8,  // 10: northbound.ImagesService.ListImages:input_type -> northbound.ListImagesRequest
+	13, // 11: northbound.ImagesService.RenameImage:input_type -> northbound.RenameImageRequest
+	11, // 12: northbound.ImagesService.DeleteImage:input_type -> northbound.DeleteImageRequest
+	4,  // 13: northbound.ImagesService.CreateImageFromUpload:output_type -> northbound.CreateImageFromUploadResponse
+	7,  // 14: northbound.ImagesService.CreateImageFromUrl:output_type -> northbound.CreateImageFromUrlResponse
+	10, // 15: northbound.ImagesService.ListImages:output_type -> northbound.ListImagesResponse
+	14, // 16: northbound.ImagesService.RenameImage:output_type -> northbound.RenameImageResponse
+	12, // 17: northbound.ImagesService.DeleteImage:output_type -> northbound.DeleteImageResponse
+	13, // [13:18] is the sub-list for method output_type
+	8,  // [8:13] is the sub-list for method input_type
+	8,  // [8:8] is the sub-list for extension type_name
+	8,  // [8:8] is the sub-list for extension extendee
+	0,  // [0:8] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_images_proto_init() }
@@ -928,7 +998,7 @@ func file_controlplane_northbound_images_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_images_proto_rawDesc), len(file_controlplane_northbound_images_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,

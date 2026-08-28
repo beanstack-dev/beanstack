@@ -47,14 +47,25 @@ func formatImageType(imageType northbound.ImageType) (string, error) {
 	}
 }
 
+func formatInitMode(initMode northbound.InitMode) (string, error) {
+	switch initMode {
+	case northbound.InitMode_InitImage:
+		return "image", nil
+	case northbound.InitMode_InitBeanstack:
+		return "beanstack", nil
+	default:
+		return "", fmt.Errorf("unknown init mode: %s", initMode)
+	}
+}
+
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"TYPE", "NAME", "DESCRIPTION", "SHA256", "SIZE"})
+	tw.AppendHeader(table.Row{"TYPE", "NAME", "DESCRIPTION", "SHA256", "SIZE", "INIT MODE"})
 	for _, image := range l.Images {
-		tw.AppendRow(table.Row{image.Type, pointer.DerefOrZero(image.Name), pointer.DerefOrZero(image.Description), image.Sha256, humanize.IBytes(image.Size)})
+		tw.AppendRow(table.Row{image.Type, pointer.DerefOrZero(image.Name), pointer.DerefOrZero(image.Description), image.Sha256, humanize.IBytes(image.Size), image.InitMode})
 	}
 
 	tw.Render()
@@ -83,6 +94,7 @@ type ListCommandOutputItem struct {
 	Description *string `json:"description,omitempty" yaml:"description,omitempty"`
 	Sha256      string  `json:"sha256" yaml:"sha256"`
 	Size        uint64  `json:"size" yaml:"size"`
+	InitMode    string  `json:"initMode" yaml:"initMode"`
 }
 
 func listCmd(ctx context.Context, _ *cli.Command) error {
@@ -115,12 +127,18 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return err
 		}
 
+		initMode, err := formatInitMode(image.GetInitMode())
+		if err != nil {
+			return err
+		}
+
 		listOutput.Images = append(listOutput.Images, ListCommandOutputItem{
 			Type:        imageType,
 			Name:        image.Name,
 			Description: image.Description,
 			Sha256:      image.GetSha256(),
 			Size:        image.GetSize(),
+			InitMode:    initMode,
 		})
 	}
 

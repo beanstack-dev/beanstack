@@ -12,6 +12,7 @@ create table images
     name        text null,
     description text null,
     metadata    text null,
+    init_mode   text not null,
     
     unique (type, name)
 );

@@ -29,6 +29,7 @@ var ImportCommandOptions struct {
 	Description string
 	Arch        string
 	Type        string
+	InitMode    string
 	Quiet       bool
 }
 
@@ -85,6 +86,13 @@ func ImportCommand() *cli.Command {
 				Value:       "x86_64",
 				OnlyOnce:    true,
 			},
+			&cli.StringFlag{
+				Name:        "init-mode",
+				Destination: &ImportCommandOptions.InitMode,
+				Usage:       "who provides init in a microvm guest: image (boot the rootfs's own init) or beanstack (beanstack's guest init runs the image entrypoint), rootfs images only",
+				DefaultText: "beanstack for oci:// sources, otherwise image",
+				OnlyOnce:    true,
+			},
 			&cli.BoolFlag{
 				Name:        "quiet",
 				Destination: &ImportCommandOptions.Quiet,
@@ -110,6 +118,34 @@ func getImageType(imageType string, cmd *cli.Command) (northbound.ImageType, err
 	}
 }
 
+func buildInitMode(imageType northbound.ImageType, source string) (northbound.InitMode, error) {
+	if imageType != northbound.ImageType_MicroVmRootFs {
+		if ImportCommandOptions.InitMode != "" {
+			return 0, fmt.Errorf("--init-mode only applies to rootfs images")
+		}
+
+		return northbound.InitMode_InitImage, nil
+	}
+
+	switch ImportCommandOptions.InitMode {
+	case "image":
+		return northbound.InitMode_InitImage, nil
+
+	case "beanstack":
+		return northbound.InitMode_InitBeanstack, nil
+
+	case "":
+		if strings.HasPrefix(source, "oci://") {
+			return northbound.InitMode_InitBeanstack, nil
+		}
+
+		return northbound.InitMode_InitImage, nil
+
+	default:
+		return 0, fmt.Errorf("unknown --init-mode %q, expected image or beanstack", ImportCommandOptions.InitMode)
+	}
+}
+
 func importCmd(ctx context.Context, cmd *cli.Command) error {
 	imageType, err := getImageType(ImportCommandOptions.Type, cmd)
 	if err != nil {
@@ -118,6 +154,11 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 
 	if ImportCommandOptions.Source == "" {
 		return cliError.NewUsageError(cmd, "source is required")
+	}
+
+	initMode, err := buildInitMode(imageType, ImportCommandOptions.Source)
+	if err != nil {
+		return err
 	}
 
 	configManager := config.NewManager()
@@ -136,10 +177,10 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 	client := northbound.NewImagesServiceClient(conn)
 
 	if isUrl(ImportCommandOptions.Source) {
-		return importFromUrl(ctx, client, imageType)
+		return importFromUrl(ctx, client, imageType, initMode)
 	}
 
-	return importFromPath(ctx, client, imageType)
+	return importFromPath(ctx, client, imageType, initMode)
 }
 
 type progressReporter interface {
@@ -201,9 +242,10 @@ func isUrl(source string) bool {
 	return false
 }
 
-func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType) error {
+func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode northbound.InitMode) error {
 	metadata := &northbound.ImageMetadata{
-		Type: imageType,
+		Type:     imageType,
+		InitMode: initMode,
 	}
 
 	if ImportCommandOptions.Name != "" {
@@ -265,7 +307,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 	return nil
 }
 
-func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType) error {
+func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode northbound.InitMode) error {
 	f, err := os.Open(ImportCommandOptions.Source)
 	if err != nil {
 		return fmt.Errorf("failed to open %q: %w", ImportCommandOptions.Source, err)
@@ -279,9 +321,10 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 	}
 
 	metadata := &northbound.ImageMetadata{
-		Type: imageType,
-		Size: pointer.To(uint64(stat.Size())),
-		Arch: ImportCommandOptions.Arch,
+		Type:     imageType,
+		Size:     pointer.To(uint64(stat.Size())),
+		Arch:     ImportCommandOptions.Arch,
+		InitMode: initMode,
 	}
 
 	if ImportCommandOptions.Name != "" {

@@ -27,6 +27,39 @@ image_field() {
   assert_equal "$(image_field "$TEST_IMAGE_NAME" size)" "1048576"
 }
 
+@test "an uploaded kernel records image init mode" {
+  run beanstack image import kernel "$TEST_IMAGE_FILE" --name "$TEST_IMAGE_NAME" --quiet -o json
+  assert_success
+
+  assert_equal "$(image_field "$TEST_IMAGE_NAME" initMode)" "image"
+}
+
+@test "an uploaded rootfs defaults to image init mode" {
+  run beanstack image import rootfs "$TEST_IMAGE_FILE" --name "$TEST_IMAGE_NAME" --quiet -o json
+  assert_success
+
+  assert_equal "$(image_field "$TEST_IMAGE_NAME" initMode)" "image"
+}
+
+@test "--init-mode beanstack on a rootfs is recorded" {
+  run beanstack image import rootfs "$TEST_IMAGE_FILE" --name "$TEST_IMAGE_NAME" --quiet --init-mode beanstack -o json
+  assert_success
+
+  assert_equal "$(image_field "$TEST_IMAGE_NAME" initMode)" "beanstack"
+}
+
+@test "--init-mode on a non-rootfs image is rejected" {
+  run beanstack image import kernel "$TEST_IMAGE_FILE" --name "$TEST_IMAGE_NAME" --quiet --init-mode beanstack
+  assert_failure
+  assert_output --partial "only applies to rootfs images"
+}
+
+@test "an unknown --init-mode is rejected" {
+  run beanstack image import rootfs "$TEST_IMAGE_FILE" --name "$TEST_IMAGE_NAME" --quiet --init-mode nonsense
+  assert_failure
+  assert_output --partial "expected image or beanstack"
+}
+
 @test "delete by name removes the image from list" {
   run beanstack image import kernel "$TEST_IMAGE_FILE" --name "$TEST_IMAGE_NAME" --quiet -o json
   assert_success

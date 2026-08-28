@@ -185,6 +185,11 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	moved = true
 
+	initMode, err := initModeOf(metadata.GetInitMode())
+	if err != nil {
+		return err
+	}
+
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
 		hexHash,
@@ -193,6 +198,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 		metadata.Name,
 		metadata.Description,
 		nil,
+		initMode,
 		*size,
 	))
 	err = dbContext.SaveChanges(bidi.Context())
@@ -210,6 +216,32 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	}
 
 	return nil
+}
+
+func initModeOf(mode northbound.InitMode) (repositories.InitMode, error) {
+	switch mode {
+	case northbound.InitMode_InitImage:
+		return repositories.InitModeImage, nil
+
+	case northbound.InitMode_InitBeanstack:
+		return repositories.InitModeBeanstack, nil
+
+	default:
+		return "", fmt.Errorf("unknown init mode: %s", mode)
+	}
+}
+
+func initModeProtoOf(mode repositories.InitMode) (northbound.InitMode, error) {
+	switch mode {
+	case repositories.InitModeImage:
+		return northbound.InitMode_InitImage, nil
+
+	case repositories.InitModeBeanstack:
+		return northbound.InitMode_InitBeanstack, nil
+
+	default:
+		return 0, fmt.Errorf("unknown init mode: %s", mode)
+	}
 }
 
 func mapImageTypeFromProto(imageType northbound.ImageType) repositories.ImageType {
@@ -398,6 +430,11 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	moved = true
 
+	initMode, err := initModeOf(req.GetMetadata().GetInitMode())
+	if err != nil {
+		return err
+	}
+
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
 		hexHash,
@@ -406,6 +443,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		req.Metadata.Name,
 		req.Metadata.Description,
 		nil,
+		initMode,
 		*size,
 	))
 	err = dbContext.SaveChanges(resp.Context())
@@ -583,6 +621,11 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		return fmt.Errorf("marshaling oci config: %w", err)
 	}
 
+	initMode, err := initModeOf(req.GetMetadata().GetInitMode())
+	if err != nil {
+		return err
+	}
+
 	dbContext.Images().Insert(repositories.NewImage(
 		id,
 		hexHash,
@@ -591,6 +634,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		req.Metadata.Name,
 		req.Metadata.Description,
 		pointer.To(string(metadataBytes)),
+		initMode,
 		uint64(fsSize),
 	))
 	err = dbContext.SaveChanges(resp.Context())
@@ -789,12 +833,18 @@ func (s *ImagesServiceServer) ListImages(ctx context.Context, req *northbound.Li
 	resp := &northbound.ListImagesResponse{}
 
 	for _, image := range images {
+		initMode, err := initModeProtoOf(image.GetInitMode())
+		if err != nil {
+			return nil, err
+		}
+
 		resp.Images = append(resp.Images, &northbound.ImageInfo{
 			Type:        mapImageTypeToProto(image.GetType()),
 			Size:        image.GetSize(),
 			Name:        image.GetName(),
 			Description: image.GetDescription(),
 			Sha256:      image.GetSha256(),
+			InitMode:    initMode,
 		})
 	}
 

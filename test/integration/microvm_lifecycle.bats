@@ -27,6 +27,13 @@ teardown() {
   beanstack network delete "$TEST_NETWORK_ID" >/dev/null 2>&1 || true
 }
 
+@test "a rootfs imported from oci records beanstack init mode" {
+  local init_mode
+  init_mode=$(beanstack image list -o json | jq -r --arg name "$FIXTURE_ROOTFS_NAME" '.images[] | select(.name == $name) | .initMode')
+
+  assert_equal "$init_mode" "beanstack"
+}
+
 @test "creating a microvm and deleting it works" {
   local name
   name=$(unique_name "it-microvm")

@@ -19,6 +19,11 @@ enum ImageType {
   ContainerImage = 3;
 }
 
+enum InitMode {
+  InitImage = 0;
+  InitBeanstack = 1;
+}
+
 message ImageMetadata {
   string id = 1;
   ImageType type = 2;
@@ -27,6 +32,7 @@ message ImageMetadata {
   optional string name = 5;
   optional string description = 6;
   optional string sha256 = 7;
+  InitMode init_mode = 8;
 }
 
 message CreateImageFromUploadRequest {
@@ -68,6 +74,7 @@ message ImageInfo {
   optional string name = 5;
   optional string description = 6;
   string sha256 = 7;
+  InitMode init_mode = 8;
 }
 
 message ListImagesResponse {

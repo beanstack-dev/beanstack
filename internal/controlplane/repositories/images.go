@@ -18,6 +18,13 @@ const (
 	ImageTypeContainerImage ImageType = "container-image"
 )
 
+type InitMode string
+
+const (
+	InitModeImage     InitMode = "image"
+	InitModeBeanstack InitMode = "beanstack"
+)
+
 type ImageChange int
 
 const (
@@ -39,6 +46,8 @@ type Image struct {
 
 	metadata *string
 
+	initMode InitMode
+
 	size uint64
 }
 
@@ -50,6 +59,7 @@ func NewImage(
 	name *string,
 	description *string,
 	metadata *string,
+	initMode InitMode,
 	size uint64,
 ) *Image {
 	return &Image{
@@ -61,6 +71,7 @@ func NewImage(
 		name:        name,
 		description: description,
 		metadata:    metadata,
+		initMode:    initMode,
 		size:        size,
 	}
 }
@@ -72,6 +83,7 @@ func NewImageFromDb(
 	name *string,
 	description *string,
 	metadata *string,
+	initMode InitMode,
 	size uint64,
 	base Base,
 ) *Image {
@@ -84,6 +96,7 @@ func NewImageFromDb(
 		name:        name,
 		description: description,
 		metadata:    metadata,
+		initMode:    initMode,
 		size:        size,
 	}
 }
@@ -111,6 +124,10 @@ func (i *Image) GetDescription() *string {
 
 func (i *Image) GetMetadata() *string {
 	return i.metadata
+}
+
+func (i *Image) GetInitMode() InitMode {
+	return i.initMode
 }
 
 func (i *Image) SetDescription(description *string) {
