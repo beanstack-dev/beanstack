@@ -17,9 +17,14 @@ remember_pool_from_output() {
   CREATED_POOL_IDS+=("$POOL_ID")
 }
 
-pool_row() {
-  local id="$1" column="$2"
-  beanstack cluster sql --query "select ${column} from pools where id = '${id}'" -o json | jq -r ".[0].${column}"
+pool_field() {
+  local id="$1" field="$2"
+  beanstack pool inspect "$id" -o json 2>/dev/null | jq -r ".${field}"
+}
+
+pool_count() {
+  local id="$1"
+  beanstack pool list -o json | jq -r --arg id "$id" '[.pools[] | select(.id == $id)] | length'
 }
 
 wait_for_pool_status() {
@@ -27,13 +32,13 @@ wait_for_pool_status() {
   local waited=0 status
 
   while true; do
-    status=$(pool_row "$id" status)
+    status=$(pool_field "$id" status)
     if [[ "$status" == "$want" ]]; then
       return 0
     fi
 
     if (( waited >= timeout )); then
-      echo "timed out waiting for pool $id to reach status '$want' (last seen: '$status', error: '$(pool_row "$id" status_error)')" >&2
+      echo "timed out waiting for pool $id to reach status '$want' (last seen: '$status', error: '$(pool_field "$id" statusError)')" >&2
       return 1
     fi
 
@@ -47,12 +52,12 @@ wait_for_pool_gone() {
   local waited=0
 
   while true; do
-    if [[ "$(pool_row "$id" id)" == "null" ]]; then
+    if [[ "$(pool_count "$id")" == "0" ]]; then
       return 0
     fi
 
     if (( waited >= timeout )); then
-      echo "timed out waiting for pool $id to be deleted (status: '$(pool_row "$id" status)', error: '$(pool_row "$id" status_error)')" >&2
+      echo "timed out waiting for pool $id to be deleted (status: '$(pool_field "$id" status)', error: '$(pool_field "$id" statusError)')" >&2
       return 1
     fi
 
@@ -66,10 +71,73 @@ wait_for_pool_gone() {
   assert_success
   remember_pool_from_output "$output"
 
-  assert_equal "$(pool_row "$POOL_ID" driver)" "local"
-  assert_equal "$(pool_row "$POOL_ID" scope)" "nodelocal"
+  assert_equal "$(pool_field "$POOL_ID" driver)" "local"
+  assert_equal "$(pool_field "$POOL_ID" scope)" "nodelocal"
   wait_for_pool_status "$POOL_ID" ready
-  assert_equal "$(pool_row "$POOL_ID" status_error)" "NULL"
+  assert_equal "$(pool_field "$POOL_ID" statusError)" "null"
+}
+
+@test "list reports the pool" {
+  local name
+  name=$(unique_name it-pool)
+
+  run beanstack pool create --name "$name" --driver local -o json
+  assert_success
+  remember_pool_from_output "$output"
+  wait_for_pool_status "$POOL_ID" ready
+
+  run beanstack pool list -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r --arg id "$POOL_ID" '.pools[] | select(.id == $id) | .name')" "$name"
+  assert_equal "$(echo "$output" | jq -r --arg id "$POOL_ID" '.pools[] | select(.id == $id) | .driver')" "local"
+  assert_equal "$(echo "$output" | jq -r --arg id "$POOL_ID" '.pools[] | select(.id == $id) | .scope')" "nodelocal"
+  assert_equal "$(echo "$output" | jq -r --arg id "$POOL_ID" '.pools[] | select(.id == $id) | .status')" "ready"
+  assert_equal "$(echo "$output" | jq -r --arg id "$POOL_ID" '.pools[] | select(.id == $id) | .statusError')" "null"
+}
+
+@test "inspect reports the pool by name" {
+  local name
+  name=$(unique_name it-pool)
+
+  run beanstack pool create --name "$name" --driver local -o json
+  assert_success
+  remember_pool_from_output "$output"
+  wait_for_pool_status "$POOL_ID" ready
+
+  run beanstack pool inspect "$name" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.id')" "$POOL_ID"
+  assert_equal "$(echo "$output" | jq -r '.name')" "$name"
+  assert_equal "$(echo "$output" | jq -r '.driver')" "local"
+  assert_equal "$(echo "$output" | jq -r '.scope')" "nodelocal"
+  assert_equal "$(echo "$output" | jq -r '.status')" "ready"
+  assert_equal "$(echo "$output" | jq -r '.ceph')" "null"
+}
+
+@test "inspecting an unknown pool fails" {
+  run beanstack pool inspect "$(unique_name it-pool-ghost)"
+  assert_failure
+}
+
+@test "inspect without an identifier is a usage error" {
+  run beanstack pool inspect
+  assert_failure
+  assert_output --partial "identifier is required"
+}
+
+@test "a deleted pool leaves the list" {
+  run beanstack pool create --name "$(unique_name it-pool)" --driver local -o json
+  assert_success
+  remember_pool_from_output "$output"
+  wait_for_pool_status "$POOL_ID" ready
+
+  run beanstack pool delete "$POOL_ID"
+  assert_success
+  wait_for_pool_gone "$POOL_ID"
+
+  run beanstack pool list -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r --arg id "$POOL_ID" '[.pools[] | select(.id == $id)] | length')" "0"
 }
 
 # bats test_tags=ceph
@@ -81,9 +149,9 @@ wait_for_pool_gone() {
   assert_success
   remember_pool_from_output "$output"
 
-  assert_equal "$(pool_row "$POOL_ID" driver)" "ceph"
-  assert_equal "$(pool_row "$POOL_ID" details | jq -r '.pool')" "$name"
-  assert_equal "$(pool_row "$POOL_ID" details | jq -r '.owned')" "true"
+  assert_equal "$(pool_field "$POOL_ID" driver)" "ceph"
+  assert_equal "$(pool_field "$POOL_ID" ceph.pool)" "$name"
+  assert_equal "$(pool_field "$POOL_ID" ceph.owned)" "true"
   wait_for_pool_status "$POOL_ID" ready 60
 }
 
@@ -92,9 +160,9 @@ wait_for_pool_gone() {
   assert_success
   remember_pool_from_output "$output"
 
-  assert_equal "$(pool_row "$POOL_ID" details | jq -r '.pool')" "existing-rbd"
-  assert_equal "$(pool_row "$POOL_ID" details | jq -r '.owned')" "false"
-  assert_equal "$(pool_row "$POOL_ID" scope)" "distributed"
+  assert_equal "$(pool_field "$POOL_ID" ceph.pool)" "existing-rbd"
+  assert_equal "$(pool_field "$POOL_ID" ceph.owned)" "false"
+  assert_equal "$(pool_field "$POOL_ID" scope)" "distributed"
   wait_for_pool_status "$POOL_ID" ready
 }
 

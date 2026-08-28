@@ -16,8 +16,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	PoolService_CreatePool_FullMethodName = "/northbound.PoolService/CreatePool"
-	PoolService_DeletePool_FullMethodName = "/northbound.PoolService/DeletePool"
+	PoolService_CreatePool_FullMethodName  = "/northbound.PoolService/CreatePool"
+	PoolService_DeletePool_FullMethodName  = "/northbound.PoolService/DeletePool"
+	PoolService_ListPools_FullMethodName   = "/northbound.PoolService/ListPools"
+	PoolService_InspectPool_FullMethodName = "/northbound.PoolService/InspectPool"
 )
 
 // PoolServiceClient is the client API for PoolService service.
@@ -26,6 +28,8 @@ const (
 type PoolServiceClient interface {
 	CreatePool(ctx context.Context, in *CreatePoolRequest, opts ...grpc.CallOption) (*CreatePoolResponse, error)
 	DeletePool(ctx context.Context, in *DeletePoolRequest, opts ...grpc.CallOption) (*DeletePoolResponse, error)
+	ListPools(ctx context.Context, in *ListPoolsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListPoolsResponse], error)
+	InspectPool(ctx context.Context, in *InspectPoolRequest, opts ...grpc.CallOption) (*InspectPoolResponse, error)
 }
 
 type poolServiceClient struct {
@@ -56,12 +60,43 @@ func (c *poolServiceClient) DeletePool(ctx context.Context, in *DeletePoolReques
 	return out, nil
 }
 
+func (c *poolServiceClient) ListPools(ctx context.Context, in *ListPoolsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListPoolsResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &PoolService_ServiceDesc.Streams[0], PoolService_ListPools_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListPoolsRequest, ListPoolsResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type PoolService_ListPoolsClient = grpc.ServerStreamingClient[ListPoolsResponse]
+
+func (c *poolServiceClient) InspectPool(ctx context.Context, in *InspectPoolRequest, opts ...grpc.CallOption) (*InspectPoolResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InspectPoolResponse)
+	err := c.cc.Invoke(ctx, PoolService_InspectPool_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // PoolServiceServer is the server API for PoolService service.
 // All implementations must embed UnimplementedPoolServiceServer
 // for forward compatibility.
 type PoolServiceServer interface {
 	CreatePool(context.Context, *CreatePoolRequest) (*CreatePoolResponse, error)
 	DeletePool(context.Context, *DeletePoolRequest) (*DeletePoolResponse, error)
+	ListPools(*ListPoolsRequest, grpc.ServerStreamingServer[ListPoolsResponse]) error
+	InspectPool(context.Context, *InspectPoolRequest) (*InspectPoolResponse, error)
 	mustEmbedUnimplementedPoolServiceServer()
 }
 
@@ -77,6 +112,12 @@ func (UnimplementedPoolServiceServer) CreatePool(context.Context, *CreatePoolReq
 }
 func (UnimplementedPoolServiceServer) DeletePool(context.Context, *DeletePoolRequest) (*DeletePoolResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeletePool not implemented")
+}
+func (UnimplementedPoolServiceServer) ListPools(*ListPoolsRequest, grpc.ServerStreamingServer[ListPoolsResponse]) error {
+	return status.Error(codes.Unimplemented, "method ListPools not implemented")
+}
+func (UnimplementedPoolServiceServer) InspectPool(context.Context, *InspectPoolRequest) (*InspectPoolResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectPool not implemented")
 }
 func (UnimplementedPoolServiceServer) mustEmbedUnimplementedPoolServiceServer() {}
 func (UnimplementedPoolServiceServer) testEmbeddedByValue()                     {}
@@ -135,6 +176,35 @@ func _PoolService_DeletePool_Handler(srv interface{}, ctx context.Context, dec f
 	return interceptor(ctx, in, info, handler)
 }
 
+func _PoolService_ListPools_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListPoolsRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(PoolServiceServer).ListPools(m, &grpc.GenericServerStream[ListPoolsRequest, ListPoolsResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type PoolService_ListPoolsServer = grpc.ServerStreamingServer[ListPoolsResponse]
+
+func _PoolService_InspectPool_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectPoolRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(PoolServiceServer).InspectPool(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: PoolService_InspectPool_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(PoolServiceServer).InspectPool(ctx, req.(*InspectPoolRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // PoolService_ServiceDesc is the grpc.ServiceDesc for PoolService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -150,7 +220,17 @@ var PoolService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "DeletePool",
 			Handler:    _PoolService_DeletePool_Handler,
 		},
+		{
+			MethodName: "InspectPool",
+			Handler:    _PoolService_InspectPool_Handler,
+		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ListPools",
+			Handler:       _PoolService_ListPools_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "controlplane/northbound/pool.proto",
 }

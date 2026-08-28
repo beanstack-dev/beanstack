@@ -9,6 +9,8 @@ func Command() *cli.Command {
 		Usage:   "manage beanstack storage pools",
 		Commands: []*cli.Command{
 			CreateCommand(),
+			ListCommand(),
+			InspectCommand(),
 			DeleteCommand(),
 		},
 	}

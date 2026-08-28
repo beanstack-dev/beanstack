@@ -4,9 +4,13 @@ option go_package = "beanstack/api/controlplane/northbound";
 option csharp_namespace="Beanstack.Api";
 package northbound;
 
+import "types/pool.proto";
+
 service PoolService {
   rpc CreatePool(CreatePoolRequest) returns (CreatePoolResponse);
   rpc DeletePool(DeletePoolRequest) returns (DeletePoolResponse);
+  rpc ListPools(ListPoolsRequest) returns (stream ListPoolsResponse);
+  rpc InspectPool(InspectPoolRequest) returns (InspectPoolResponse);
 }
 
 message CreatePoolRequest {
@@ -34,4 +38,43 @@ message DeletePoolRequest {
 }
 
 message DeletePoolResponse {
+}
+
+message ListPoolsRequest {
+}
+
+message ListPoolsResponse {
+  string id = 1;
+  string name = 2;
+  oneof details {
+    CephPoolDetails ceph = 3;
+    LocalPoolDetails local = 4;
+  }
+  PoolScope scope = 5;
+  PoolStatus status = 6;
+  optional string status_error = 7;
+}
+
+message CephPoolDetails {
+  string pool = 1;
+  bool owned = 2;
+}
+
+message LocalPoolDetails {
+}
+
+message InspectPoolRequest {
+  string identifier = 1;
+}
+
+message InspectPoolResponse {
+  string id = 1;
+  string name = 2;
+  oneof details {
+    CephPoolDetails ceph = 3;
+    LocalPoolDetails local = 4;
+  }
+  PoolScope scope = 5;
+  PoolStatus status = 6;
+  optional string status_error = 7;
 }

@@ -4,6 +4,7 @@
 package northbound
 
 import (
+	types "beanstack/api/types"
 	protoreflect "google.golang.org/protobuf/reflect/protoreflect"
 	protoimpl "google.golang.org/protobuf/runtime/protoimpl"
 	reflect "reflect"
@@ -320,12 +321,424 @@ func (*DeletePoolResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{5}
 }
 
+type ListPoolsRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPoolsRequest) Reset() {
+	*x = ListPoolsRequest{}
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPoolsRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPoolsRequest) ProtoMessage() {}
+
+func (x *ListPoolsRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPoolsRequest.ProtoReflect.Descriptor instead.
+func (*ListPoolsRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{6}
+}
+
+type ListPoolsResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Types that are valid to be assigned to Details:
+	//
+	//	*ListPoolsResponse_Ceph
+	//	*ListPoolsResponse_Local
+	Details       isListPoolsResponse_Details `protobuf_oneof:"details"`
+	Scope         types.PoolScope             `protobuf:"varint,5,opt,name=scope,proto3,enum=PoolScope" json:"scope,omitempty"`
+	Status        types.PoolStatus            `protobuf:"varint,6,opt,name=status,proto3,enum=PoolStatus" json:"status,omitempty"`
+	StatusError   *string                     `protobuf:"bytes,7,opt,name=status_error,json=statusError,proto3,oneof" json:"status_error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListPoolsResponse) Reset() {
+	*x = ListPoolsResponse{}
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListPoolsResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListPoolsResponse) ProtoMessage() {}
+
+func (x *ListPoolsResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListPoolsResponse.ProtoReflect.Descriptor instead.
+func (*ListPoolsResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{7}
+}
+
+func (x *ListPoolsResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ListPoolsResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *ListPoolsResponse) GetDetails() isListPoolsResponse_Details {
+	if x != nil {
+		return x.Details
+	}
+	return nil
+}
+
+func (x *ListPoolsResponse) GetCeph() *CephPoolDetails {
+	if x != nil {
+		if x, ok := x.Details.(*ListPoolsResponse_Ceph); ok {
+			return x.Ceph
+		}
+	}
+	return nil
+}
+
+func (x *ListPoolsResponse) GetLocal() *LocalPoolDetails {
+	if x != nil {
+		if x, ok := x.Details.(*ListPoolsResponse_Local); ok {
+			return x.Local
+		}
+	}
+	return nil
+}
+
+func (x *ListPoolsResponse) GetScope() types.PoolScope {
+	if x != nil {
+		return x.Scope
+	}
+	return types.PoolScope(0)
+}
+
+func (x *ListPoolsResponse) GetStatus() types.PoolStatus {
+	if x != nil {
+		return x.Status
+	}
+	return types.PoolStatus(0)
+}
+
+func (x *ListPoolsResponse) GetStatusError() string {
+	if x != nil && x.StatusError != nil {
+		return *x.StatusError
+	}
+	return ""
+}
+
+type isListPoolsResponse_Details interface {
+	isListPoolsResponse_Details()
+}
+
+type ListPoolsResponse_Ceph struct {
+	Ceph *CephPoolDetails `protobuf:"bytes,3,opt,name=ceph,proto3,oneof"`
+}
+
+type ListPoolsResponse_Local struct {
+	Local *LocalPoolDetails `protobuf:"bytes,4,opt,name=local,proto3,oneof"`
+}
+
+func (*ListPoolsResponse_Ceph) isListPoolsResponse_Details() {}
+
+func (*ListPoolsResponse_Local) isListPoolsResponse_Details() {}
+
+type CephPoolDetails struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Pool          string                 `protobuf:"bytes,1,opt,name=pool,proto3" json:"pool,omitempty"`
+	Owned         bool                   `protobuf:"varint,2,opt,name=owned,proto3" json:"owned,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *CephPoolDetails) Reset() {
+	*x = CephPoolDetails{}
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *CephPoolDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*CephPoolDetails) ProtoMessage() {}
+
+func (x *CephPoolDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use CephPoolDetails.ProtoReflect.Descriptor instead.
+func (*CephPoolDetails) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *CephPoolDetails) GetPool() string {
+	if x != nil {
+		return x.Pool
+	}
+	return ""
+}
+
+func (x *CephPoolDetails) GetOwned() bool {
+	if x != nil {
+		return x.Owned
+	}
+	return false
+}
+
+type LocalPoolDetails struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LocalPoolDetails) Reset() {
+	*x = LocalPoolDetails{}
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[9]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocalPoolDetails) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocalPoolDetails) ProtoMessage() {}
+
+func (x *LocalPoolDetails) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[9]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocalPoolDetails.ProtoReflect.Descriptor instead.
+func (*LocalPoolDetails) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{9}
+}
+
+type InspectPoolRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InspectPoolRequest) Reset() {
+	*x = InspectPoolRequest{}
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[10]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectPoolRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectPoolRequest) ProtoMessage() {}
+
+func (x *InspectPoolRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[10]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InspectPoolRequest.ProtoReflect.Descriptor instead.
+func (*InspectPoolRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{10}
+}
+
+func (x *InspectPoolRequest) GetIdentifier() string {
+	if x != nil {
+		return x.Identifier
+	}
+	return ""
+}
+
+type InspectPoolResponse struct {
+	state protoimpl.MessageState `protogen:"open.v1"`
+	Id    string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	Name  string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
+	// Types that are valid to be assigned to Details:
+	//
+	//	*InspectPoolResponse_Ceph
+	//	*InspectPoolResponse_Local
+	Details       isInspectPoolResponse_Details `protobuf_oneof:"details"`
+	Scope         types.PoolScope               `protobuf:"varint,5,opt,name=scope,proto3,enum=PoolScope" json:"scope,omitempty"`
+	Status        types.PoolStatus              `protobuf:"varint,6,opt,name=status,proto3,enum=PoolStatus" json:"status,omitempty"`
+	StatusError   *string                       `protobuf:"bytes,7,opt,name=status_error,json=statusError,proto3,oneof" json:"status_error,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InspectPoolResponse) Reset() {
+	*x = InspectPoolResponse{}
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[11]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InspectPoolResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InspectPoolResponse) ProtoMessage() {}
+
+func (x *InspectPoolResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_pool_proto_msgTypes[11]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InspectPoolResponse.ProtoReflect.Descriptor instead.
+func (*InspectPoolResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_pool_proto_rawDescGZIP(), []int{11}
+}
+
+func (x *InspectPoolResponse) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *InspectPoolResponse) GetName() string {
+	if x != nil {
+		return x.Name
+	}
+	return ""
+}
+
+func (x *InspectPoolResponse) GetDetails() isInspectPoolResponse_Details {
+	if x != nil {
+		return x.Details
+	}
+	return nil
+}
+
+func (x *InspectPoolResponse) GetCeph() *CephPoolDetails {
+	if x != nil {
+		if x, ok := x.Details.(*InspectPoolResponse_Ceph); ok {
+			return x.Ceph
+		}
+	}
+	return nil
+}
+
+func (x *InspectPoolResponse) GetLocal() *LocalPoolDetails {
+	if x != nil {
+		if x, ok := x.Details.(*InspectPoolResponse_Local); ok {
+			return x.Local
+		}
+	}
+	return nil
+}
+
+func (x *InspectPoolResponse) GetScope() types.PoolScope {
+	if x != nil {
+		return x.Scope
+	}
+	return types.PoolScope(0)
+}
+
+func (x *InspectPoolResponse) GetStatus() types.PoolStatus {
+	if x != nil {
+		return x.Status
+	}
+	return types.PoolStatus(0)
+}
+
+func (x *InspectPoolResponse) GetStatusError() string {
+	if x != nil && x.StatusError != nil {
+		return *x.StatusError
+	}
+	return ""
+}
+
+type isInspectPoolResponse_Details interface {
+	isInspectPoolResponse_Details()
+}
+
+type InspectPoolResponse_Ceph struct {
+	Ceph *CephPoolDetails `protobuf:"bytes,3,opt,name=ceph,proto3,oneof"`
+}
+
+type InspectPoolResponse_Local struct {
+	Local *LocalPoolDetails `protobuf:"bytes,4,opt,name=local,proto3,oneof"`
+}
+
+func (*InspectPoolResponse_Ceph) isInspectPoolResponse_Details() {}
+
+func (*InspectPoolResponse_Local) isInspectPoolResponse_Details() {}
+
 var File_controlplane_northbound_pool_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_pool_proto_rawDesc = "" +
 	"\n" +
 	"\"controlplane/northbound/pool.proto\x12\n" +
-	"northbound\"\xa0\x01\n" +
+	"northbound\x1a\x10types/pool.proto\"\xa0\x01\n" +
 	"\x11CreatePoolRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12,\n" +
@@ -342,12 +755,45 @@ const file_controlplane_northbound_pool_proto_rawDesc = "" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"\x14\n" +
-	"\x12DeletePoolResponse2\xa7\x01\n" +
+	"\x12DeletePoolResponse\"\x12\n" +
+	"\x10ListPoolsRequest\"\xab\x02\n" +
+	"\x11ListPoolsResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
+	"\x04ceph\x18\x03 \x01(\v2\x1b.northbound.CephPoolDetailsH\x00R\x04ceph\x124\n" +
+	"\x05local\x18\x04 \x01(\v2\x1c.northbound.LocalPoolDetailsH\x00R\x05local\x12 \n" +
+	"\x05scope\x18\x05 \x01(\x0e2\n" +
+	".PoolScopeR\x05scope\x12#\n" +
+	"\x06status\x18\x06 \x01(\x0e2\v.PoolStatusR\x06status\x12&\n" +
+	"\fstatus_error\x18\a \x01(\tH\x01R\vstatusError\x88\x01\x01B\t\n" +
+	"\adetailsB\x0f\n" +
+	"\r_status_error\";\n" +
+	"\x0fCephPoolDetails\x12\x12\n" +
+	"\x04pool\x18\x01 \x01(\tR\x04pool\x12\x14\n" +
+	"\x05owned\x18\x02 \x01(\bR\x05owned\"\x12\n" +
+	"\x10LocalPoolDetails\"4\n" +
+	"\x12InspectPoolRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\"\xad\x02\n" +
+	"\x13InspectPoolResponse\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
+	"\x04name\x18\x02 \x01(\tR\x04name\x121\n" +
+	"\x04ceph\x18\x03 \x01(\v2\x1b.northbound.CephPoolDetailsH\x00R\x04ceph\x124\n" +
+	"\x05local\x18\x04 \x01(\v2\x1c.northbound.LocalPoolDetailsH\x00R\x05local\x12 \n" +
+	"\x05scope\x18\x05 \x01(\x0e2\n" +
+	".PoolScopeR\x05scope\x12#\n" +
+	"\x06status\x18\x06 \x01(\x0e2\v.PoolStatusR\x06status\x12&\n" +
+	"\fstatus_error\x18\a \x01(\tH\x01R\vstatusError\x88\x01\x01B\t\n" +
+	"\adetailsB\x0f\n" +
+	"\r_status_error2\xc3\x02\n" +
 	"\vPoolService\x12K\n" +
 	"\n" +
 	"CreatePool\x12\x1d.northbound.CreatePoolRequest\x1a\x1e.northbound.CreatePoolResponse\x12K\n" +
 	"\n" +
-	"DeletePool\x12\x1d.northbound.DeletePoolRequest\x1a\x1e.northbound.DeletePoolResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
+	"DeletePool\x12\x1d.northbound.DeletePoolRequest\x1a\x1e.northbound.DeletePoolResponse\x12J\n" +
+	"\tListPools\x12\x1c.northbound.ListPoolsRequest\x1a\x1d.northbound.ListPoolsResponse0\x01\x12N\n" +
+	"\vInspectPool\x12\x1e.northbound.InspectPoolRequest\x1a\x1f.northbound.InspectPoolResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
 
 var (
 	file_controlplane_northbound_pool_proto_rawDescOnce sync.Once
@@ -361,27 +807,47 @@ func file_controlplane_northbound_pool_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_pool_proto_rawDescData
 }
 
-var file_controlplane_northbound_pool_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
+var file_controlplane_northbound_pool_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_controlplane_northbound_pool_proto_goTypes = []any{
-	(*CreatePoolRequest)(nil),  // 0: northbound.CreatePoolRequest
-	(*CephDriver)(nil),         // 1: northbound.CephDriver
-	(*LocalDriver)(nil),        // 2: northbound.LocalDriver
-	(*CreatePoolResponse)(nil), // 3: northbound.CreatePoolResponse
-	(*DeletePoolRequest)(nil),  // 4: northbound.DeletePoolRequest
-	(*DeletePoolResponse)(nil), // 5: northbound.DeletePoolResponse
+	(*CreatePoolRequest)(nil),   // 0: northbound.CreatePoolRequest
+	(*CephDriver)(nil),          // 1: northbound.CephDriver
+	(*LocalDriver)(nil),         // 2: northbound.LocalDriver
+	(*CreatePoolResponse)(nil),  // 3: northbound.CreatePoolResponse
+	(*DeletePoolRequest)(nil),   // 4: northbound.DeletePoolRequest
+	(*DeletePoolResponse)(nil),  // 5: northbound.DeletePoolResponse
+	(*ListPoolsRequest)(nil),    // 6: northbound.ListPoolsRequest
+	(*ListPoolsResponse)(nil),   // 7: northbound.ListPoolsResponse
+	(*CephPoolDetails)(nil),     // 8: northbound.CephPoolDetails
+	(*LocalPoolDetails)(nil),    // 9: northbound.LocalPoolDetails
+	(*InspectPoolRequest)(nil),  // 10: northbound.InspectPoolRequest
+	(*InspectPoolResponse)(nil), // 11: northbound.InspectPoolResponse
+	(types.PoolScope)(0),        // 12: PoolScope
+	(types.PoolStatus)(0),       // 13: PoolStatus
 }
 var file_controlplane_northbound_pool_proto_depIdxs = []int32{
-	1, // 0: northbound.CreatePoolRequest.ceph:type_name -> northbound.CephDriver
-	2, // 1: northbound.CreatePoolRequest.local:type_name -> northbound.LocalDriver
-	0, // 2: northbound.PoolService.CreatePool:input_type -> northbound.CreatePoolRequest
-	4, // 3: northbound.PoolService.DeletePool:input_type -> northbound.DeletePoolRequest
-	3, // 4: northbound.PoolService.CreatePool:output_type -> northbound.CreatePoolResponse
-	5, // 5: northbound.PoolService.DeletePool:output_type -> northbound.DeletePoolResponse
-	4, // [4:6] is the sub-list for method output_type
-	2, // [2:4] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	1,  // 0: northbound.CreatePoolRequest.ceph:type_name -> northbound.CephDriver
+	2,  // 1: northbound.CreatePoolRequest.local:type_name -> northbound.LocalDriver
+	8,  // 2: northbound.ListPoolsResponse.ceph:type_name -> northbound.CephPoolDetails
+	9,  // 3: northbound.ListPoolsResponse.local:type_name -> northbound.LocalPoolDetails
+	12, // 4: northbound.ListPoolsResponse.scope:type_name -> PoolScope
+	13, // 5: northbound.ListPoolsResponse.status:type_name -> PoolStatus
+	8,  // 6: northbound.InspectPoolResponse.ceph:type_name -> northbound.CephPoolDetails
+	9,  // 7: northbound.InspectPoolResponse.local:type_name -> northbound.LocalPoolDetails
+	12, // 8: northbound.InspectPoolResponse.scope:type_name -> PoolScope
+	13, // 9: northbound.InspectPoolResponse.status:type_name -> PoolStatus
+	0,  // 10: northbound.PoolService.CreatePool:input_type -> northbound.CreatePoolRequest
+	4,  // 11: northbound.PoolService.DeletePool:input_type -> northbound.DeletePoolRequest
+	6,  // 12: northbound.PoolService.ListPools:input_type -> northbound.ListPoolsRequest
+	10, // 13: northbound.PoolService.InspectPool:input_type -> northbound.InspectPoolRequest
+	3,  // 14: northbound.PoolService.CreatePool:output_type -> northbound.CreatePoolResponse
+	5,  // 15: northbound.PoolService.DeletePool:output_type -> northbound.DeletePoolResponse
+	7,  // 16: northbound.PoolService.ListPools:output_type -> northbound.ListPoolsResponse
+	11, // 17: northbound.PoolService.InspectPool:output_type -> northbound.InspectPoolResponse
+	14, // [14:18] is the sub-list for method output_type
+	10, // [10:14] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_pool_proto_init() }
@@ -393,13 +859,21 @@ func file_controlplane_northbound_pool_proto_init() {
 		(*CreatePoolRequest_Ceph)(nil),
 		(*CreatePoolRequest_Local)(nil),
 	}
+	file_controlplane_northbound_pool_proto_msgTypes[7].OneofWrappers = []any{
+		(*ListPoolsResponse_Ceph)(nil),
+		(*ListPoolsResponse_Local)(nil),
+	}
+	file_controlplane_northbound_pool_proto_msgTypes[11].OneofWrappers = []any{
+		(*InspectPoolResponse_Ceph)(nil),
+		(*InspectPoolResponse_Local)(nil),
+	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_pool_proto_rawDesc), len(file_controlplane_northbound_pool_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   6,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
