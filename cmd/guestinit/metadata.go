@@ -95,4 +95,14 @@ func provision() {
 	}
 
 	logf("provision: fetched %d bytes of user-data", len(userData))
+
+	config, err := parseCloudConfig(userData)
+	if err != nil {
+		logf("provision: %v", err)
+		return
+	}
+
+	applyCloudConfig(config)
+
+	logf("provision: done")
 }
