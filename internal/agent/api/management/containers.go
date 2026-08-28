@@ -352,10 +352,27 @@ func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *proto.Ge
 		return nil, err
 	}
 
+	state, err := mapContainerState(container.GetState())
+	if err != nil {
+		return nil, err
+	}
+
 	return &proto.GetContainerResponse{
 		PlacementStatus: placementStatus,
 		PlacementError:  container.GetPlacementError(),
+		State:           state,
 	}, nil
+}
+
+func mapContainerState(state types.ContainerState) (proto.InstanceState, error) {
+	switch state {
+	case types.ContainerStateRunning:
+		return proto.InstanceState_Running, nil
+	case types.ContainerStateStopped:
+		return proto.InstanceState_Stopped, nil
+	default:
+		return 0, fmt.Errorf("unknown container state: %s", state)
+	}
 }
 
 func mapContainerPlacementStatus(status repositories.ContainerPlacementStatus) (proto.VmPlacementStatus, error) {

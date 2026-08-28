@@ -19,6 +19,138 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ListInstanceStatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstanceStatesRequest) Reset() {
+	*x = ListInstanceStatesRequest{}
+	mi := &file_agent_management_node_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstanceStatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstanceStatesRequest) ProtoMessage() {}
+
+func (x *ListInstanceStatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_node_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstanceStatesRequest.ProtoReflect.Descriptor instead.
+func (*ListInstanceStatesRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_node_proto_rawDescGZIP(), []int{0}
+}
+
+type ListInstanceStatesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	States        []*InstanceStateEntry  `protobuf:"bytes,1,rep,name=states,proto3" json:"states,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListInstanceStatesResponse) Reset() {
+	*x = ListInstanceStatesResponse{}
+	mi := &file_agent_management_node_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListInstanceStatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListInstanceStatesResponse) ProtoMessage() {}
+
+func (x *ListInstanceStatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_node_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListInstanceStatesResponse.ProtoReflect.Descriptor instead.
+func (*ListInstanceStatesResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_node_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ListInstanceStatesResponse) GetStates() []*InstanceStateEntry {
+	if x != nil {
+		return x.States
+	}
+	return nil
+}
+
+type InstanceStateEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
+	State         InstanceState          `protobuf:"varint,2,opt,name=state,proto3,enum=agent.InstanceState" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *InstanceStateEntry) Reset() {
+	*x = InstanceStateEntry{}
+	mi := &file_agent_management_node_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *InstanceStateEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*InstanceStateEntry) ProtoMessage() {}
+
+func (x *InstanceStateEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_node_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use InstanceStateEntry.ProtoReflect.Descriptor instead.
+func (*InstanceStateEntry) Descriptor() ([]byte, []int) {
+	return file_agent_management_node_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *InstanceStateEntry) GetInstanceId() string {
+	if x != nil {
+		return x.InstanceId
+	}
+	return ""
+}
+
+func (x *InstanceStateEntry) GetState() InstanceState {
+	if x != nil {
+		return x.State
+	}
+	return InstanceState_Unknown
+}
+
 type ExecSqlRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Query         *types.SqlQuery        `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
@@ -28,7 +160,7 @@ type ExecSqlRequest struct {
 
 func (x *ExecSqlRequest) Reset() {
 	*x = ExecSqlRequest{}
-	mi := &file_agent_management_node_proto_msgTypes[0]
+	mi := &file_agent_management_node_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -40,7 +172,7 @@ func (x *ExecSqlRequest) String() string {
 func (*ExecSqlRequest) ProtoMessage() {}
 
 func (x *ExecSqlRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_node_proto_msgTypes[0]
+	mi := &file_agent_management_node_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -53,7 +185,7 @@ func (x *ExecSqlRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecSqlRequest.ProtoReflect.Descriptor instead.
 func (*ExecSqlRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_node_proto_rawDescGZIP(), []int{0}
+	return file_agent_management_node_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *ExecSqlRequest) GetQuery() *types.SqlQuery {
@@ -72,7 +204,7 @@ type ExecSqlResponse struct {
 
 func (x *ExecSqlResponse) Reset() {
 	*x = ExecSqlResponse{}
-	mi := &file_agent_management_node_proto_msgTypes[1]
+	mi := &file_agent_management_node_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -84,7 +216,7 @@ func (x *ExecSqlResponse) String() string {
 func (*ExecSqlResponse) ProtoMessage() {}
 
 func (x *ExecSqlResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_node_proto_msgTypes[1]
+	mi := &file_agent_management_node_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -97,7 +229,7 @@ func (x *ExecSqlResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ExecSqlResponse.ProtoReflect.Descriptor instead.
 func (*ExecSqlResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_node_proto_rawDescGZIP(), []int{1}
+	return file_agent_management_node_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ExecSqlResponse) GetResult() *types.SqlResult {
@@ -111,14 +243,22 @@ var File_agent_management_node_proto protoreflect.FileDescriptor
 
 const file_agent_management_node_proto_rawDesc = "" +
 	"\n" +
-	"\x1bagent/management/node.proto\x12\x05agent\x1a\x0ftypes/sql.proto\"1\n" +
+	"\x1bagent/management/node.proto\x12\x05agent\x1a\x0ftypes/sql.proto\x1a\x19agent/management/vm.proto\"\x1b\n" +
+	"\x19ListInstanceStatesRequest\"O\n" +
+	"\x1aListInstanceStatesResponse\x121\n" +
+	"\x06states\x18\x01 \x03(\v2\x19.agent.InstanceStateEntryR\x06states\"a\n" +
+	"\x12InstanceStateEntry\x12\x1f\n" +
+	"\vinstance_id\x18\x01 \x01(\tR\n" +
+	"instanceId\x12*\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x14.agent.InstanceStateR\x05state\"1\n" +
 	"\x0eExecSqlRequest\x12\x1f\n" +
 	"\x05query\x18\x01 \x01(\v2\t.SqlQueryR\x05query\"5\n" +
 	"\x0fExecSqlResponse\x12\"\n" +
 	"\x06result\x18\x01 \x01(\v2\n" +
-	".SqlResultR\x06result2G\n" +
+	".SqlResultR\x06result2\xa2\x01\n" +
 	"\vNodeService\x128\n" +
-	"\aExecSql\x12\x15.agent.ExecSqlRequest\x1a\x16.agent.ExecSqlResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
+	"\aExecSql\x12\x15.agent.ExecSqlRequest\x1a\x16.agent.ExecSqlResponse\x12Y\n" +
+	"\x12ListInstanceStates\x12 .agent.ListInstanceStatesRequest\x1a!.agent.ListInstanceStatesResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
 	file_agent_management_node_proto_rawDescOnce sync.Once
@@ -132,23 +272,31 @@ func file_agent_management_node_proto_rawDescGZIP() []byte {
 	return file_agent_management_node_proto_rawDescData
 }
 
-var file_agent_management_node_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_agent_management_node_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_agent_management_node_proto_goTypes = []any{
-	(*ExecSqlRequest)(nil),  // 0: agent.ExecSqlRequest
-	(*ExecSqlResponse)(nil), // 1: agent.ExecSqlResponse
-	(*types.SqlQuery)(nil),  // 2: SqlQuery
-	(*types.SqlResult)(nil), // 3: SqlResult
+	(*ListInstanceStatesRequest)(nil),  // 0: agent.ListInstanceStatesRequest
+	(*ListInstanceStatesResponse)(nil), // 1: agent.ListInstanceStatesResponse
+	(*InstanceStateEntry)(nil),         // 2: agent.InstanceStateEntry
+	(*ExecSqlRequest)(nil),             // 3: agent.ExecSqlRequest
+	(*ExecSqlResponse)(nil),            // 4: agent.ExecSqlResponse
+	(InstanceState)(0),                 // 5: agent.InstanceState
+	(*types.SqlQuery)(nil),             // 6: SqlQuery
+	(*types.SqlResult)(nil),            // 7: SqlResult
 }
 var file_agent_management_node_proto_depIdxs = []int32{
-	2, // 0: agent.ExecSqlRequest.query:type_name -> SqlQuery
-	3, // 1: agent.ExecSqlResponse.result:type_name -> SqlResult
-	0, // 2: agent.NodeService.ExecSql:input_type -> agent.ExecSqlRequest
-	1, // 3: agent.NodeService.ExecSql:output_type -> agent.ExecSqlResponse
-	3, // [3:4] is the sub-list for method output_type
-	2, // [2:3] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	2, // 0: agent.ListInstanceStatesResponse.states:type_name -> agent.InstanceStateEntry
+	5, // 1: agent.InstanceStateEntry.state:type_name -> agent.InstanceState
+	6, // 2: agent.ExecSqlRequest.query:type_name -> SqlQuery
+	7, // 3: agent.ExecSqlResponse.result:type_name -> SqlResult
+	3, // 4: agent.NodeService.ExecSql:input_type -> agent.ExecSqlRequest
+	0, // 5: agent.NodeService.ListInstanceStates:input_type -> agent.ListInstanceStatesRequest
+	4, // 6: agent.NodeService.ExecSql:output_type -> agent.ExecSqlResponse
+	1, // 7: agent.NodeService.ListInstanceStates:output_type -> agent.ListInstanceStatesResponse
+	6, // [6:8] is the sub-list for method output_type
+	4, // [4:6] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_node_proto_init() }
@@ -156,13 +304,14 @@ func file_agent_management_node_proto_init() {
 	if File_agent_management_node_proto != nil {
 		return
 	}
+	file_agent_management_vm_proto_init()
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_node_proto_rawDesc), len(file_agent_management_node_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

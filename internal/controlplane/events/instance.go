@@ -87,12 +87,7 @@ func updateInstanceState(ctx context.Context, instanceId uuid.UUID, state reposi
 	if err != nil {
 		return fmt.Errorf("retrieving instance: %w", err)
 	}
-	instance.SetCurrentState(state)
-	dbContext.Instances().Update(instance)
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return fmt.Errorf("saving changes: %w", err)
-	}
 
-	return nil
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	return r.UpdateCurrentState(ctx, instance, state)
 }

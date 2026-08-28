@@ -39,6 +39,7 @@ type Reconciler interface {
 	ReconcileVolume(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
+	UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error
 }
 
 type reconciler struct {
@@ -107,6 +108,11 @@ func (r *reconciler) runPickupMissedReconciliationLoop(ctx context.Context) {
 		err := r.pickupMissedReconciliations(ctx)
 		if err != nil {
 			logging.FromContext(ctx).Errorf("pickup missed reconciliations failed: %v", err)
+		}
+
+		err = r.pollInstancePowerStates(ctx)
+		if err != nil {
+			logging.FromContext(ctx).Errorf("polling instance power states failed: %v", err)
 		}
 
 		select {
@@ -294,6 +300,111 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	}
 
 	return r.UpdateReconciliationState(ctx, instance)
+}
+
+func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	placed, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus("placed"))
+	if err != nil {
+		return fmt.Errorf("listing placed instances: %w", err)
+	}
+
+	instancesByNode := make(map[uuid.UUID][]*repositories.Instance)
+	for _, instance := range placed {
+		nodeId := instance.GetNodeId()
+		instancesByNode[nodeId] = append(instancesByNode[nodeId], instance)
+	}
+
+	for nodeId, instances := range instancesByNode {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+		err = r.pollNodePowerStates(nodeCtx, dbContext, nodeId, instances)
+		cancel()
+		if err != nil {
+			logging.FromContext(ctx).Errorf("polling power states on node %s failed: %v", nodeId, err)
+		}
+	}
+
+	return nil
+}
+
+func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Context, nodeId uuid.UUID, instances []*repositories.Instance) error {
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(nodeId))
+	if err != nil {
+		return fmt.Errorf("getting node: %w", err)
+	}
+
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	nodeClient := agent.NewNodeServiceClient(conn)
+	resp, err := nodeClient.ListInstanceStates(ctx, &agent.ListInstanceStatesRequest{})
+	if err != nil {
+		return fmt.Errorf("listing instance states on node: %w", err)
+	}
+
+	statesById := make(map[uuid.UUID]agent.InstanceState, len(resp.GetStates()))
+	for _, entry := range resp.GetStates() {
+		instanceId, err := uuid.Parse(entry.GetInstanceId())
+		if err != nil {
+			logging.FromContext(ctx).Errorf("parsing instance id %q reported by node %s failed: %v", entry.GetInstanceId(), nodeId, err)
+			continue
+		}
+		statesById[instanceId] = entry.GetState()
+	}
+
+	for _, instance := range instances {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		agentState, ok := statesById[instance.GetId()]
+		if !ok {
+			logging.FromContext(ctx).Errorf("instance %s is placed on node %s but the agent does not report it", instance.GetId(), nodeId)
+			continue
+		}
+
+		currentState, err := mapAgentInstanceState(agentState)
+		if err != nil {
+			logging.FromContext(ctx).Errorf("mapping power state for instance %s failed: %v", instance.GetId(), err)
+			continue
+		}
+
+		err = r.UpdateCurrentState(ctx, instance, currentState)
+		if err != nil {
+			logging.FromContext(ctx).Errorf("updating current state for instance %s failed: %v", instance.GetId(), err)
+			continue
+		}
+	}
+
+	return nil
+}
+
+func mapAgentInstanceState(state agent.InstanceState) (repositories.InstanceState, error) {
+	switch state {
+	case agent.InstanceState_Unknown:
+		return repositories.InstanceStateUnknown, nil
+	case agent.InstanceState_Running:
+		return repositories.InstanceStateRunning, nil
+	case agent.InstanceState_Stopped:
+		return repositories.InstanceStateStopped, nil
+	default:
+		return "", fmt.Errorf("unknown instance state: %s", state)
+	}
 }
 
 func (r *reconciler) CreateInstance(id uuid.UUID) {
@@ -979,6 +1090,27 @@ func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *re
 	if err != nil {
 		return fmt.Errorf("saving changes: %w", err)
 	}
+	return nil
+}
+
+func (r *reconciler) UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error {
+	if instance.GetCurrentState() == state {
+		return nil
+	}
+
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	instance.SetCurrentState(state)
+	dbContext.Instances().Update(instance)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
 	return nil
 }
 

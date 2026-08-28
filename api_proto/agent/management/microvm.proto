@@ -82,4 +82,5 @@ message GetMicroVmRequest {
 message GetMicroVmResponse {
   VmPlacementStatus placement_status = 1;
   optional string placement_error = 2;
+  InstanceState state = 3;
 }

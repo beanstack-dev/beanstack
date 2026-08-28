@@ -323,10 +323,27 @@ func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*
 		return nil, err
 	}
 
+	state, err := mapVmState(vm.GetState())
+	if err != nil {
+		return nil, err
+	}
+
 	return &proto.GetVmResponse{
 		PlacementStatus: placementStatus,
 		PlacementError:  vm.GetPlacementError(),
+		State:           state,
 	}, nil
+}
+
+func mapVmState(state types.VmState) (proto.InstanceState, error) {
+	switch state {
+	case types.VmStateRunning:
+		return proto.InstanceState_Running, nil
+	case types.VmStateStopped:
+		return proto.InstanceState_Stopped, nil
+	default:
+		return 0, fmt.Errorf("unknown vm state: %s", state)
+	}
 }
 
 func mapPlacementStatus(status repositories.VmPlacementStatus) (proto.VmPlacementStatus, error) {

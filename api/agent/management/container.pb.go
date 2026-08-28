@@ -747,6 +747,7 @@ type GetContainerResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	PlacementStatus VmPlacementStatus      `protobuf:"varint,1,opt,name=placement_status,json=placementStatus,proto3,enum=agent.VmPlacementStatus" json:"placement_status,omitempty"`
 	PlacementError  *string                `protobuf:"bytes,2,opt,name=placement_error,json=placementError,proto3,oneof" json:"placement_error,omitempty"`
+	State           InstanceState          `protobuf:"varint,3,opt,name=state,proto3,enum=agent.InstanceState" json:"state,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -795,6 +796,13 @@ func (x *GetContainerResponse) GetPlacementError() string {
 	return ""
 }
 
+func (x *GetContainerResponse) GetState() InstanceState {
+	if x != nil {
+		return x.State
+	}
+	return InstanceState_Unknown
+}
+
 var File_agent_management_container_proto protoreflect.FileDescriptor
 
 const file_agent_management_container_proto_rawDesc = "" +
@@ -839,10 +847,11 @@ const file_agent_management_container_proto_rawDesc = "" +
 	"\x1cOpenContainerConsoleResponse\x12\x12\n" +
 	"\x04port\x18\x01 \x01(\x05R\x04port\"8\n" +
 	"\x13GetContainerRequest\x12!\n" +
-	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x9d\x01\n" +
+	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\xc9\x01\n" +
 	"\x14GetContainerResponse\x12C\n" +
 	"\x10placement_status\x18\x01 \x01(\x0e2\x18.agent.VmPlacementStatusR\x0fplacementStatus\x12,\n" +
-	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01B\x12\n" +
+	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01\x12*\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x14.agent.InstanceStateR\x05stateB\x12\n" +
 	"\x10_placement_error2\x9f\x05\n" +
 	"\x10ContainerService\x12P\n" +
 	"\x0fCreateContainer\x12\x1d.agent.CreateContainerRequest\x1a\x1e.agent.CreateContainerResponse\x12P\n" +
@@ -889,6 +898,7 @@ var file_agent_management_container_proto_goTypes = []any{
 	(*types.VmVolumeInfo)(nil),           // 18: VmVolumeInfo
 	(*types.ContainerProcess)(nil),       // 19: ContainerProcess
 	(VmPlacementStatus)(0),               // 20: agent.VmPlacementStatus
+	(InstanceState)(0),                   // 21: agent.InstanceState
 }
 var file_agent_management_container_proto_depIdxs = []int32{
 	16, // 0: agent.CreateContainerRequest.container_spec:type_name -> ContainerSpec
@@ -900,27 +910,28 @@ var file_agent_management_container_proto_depIdxs = []int32{
 	18, // 6: agent.ModifyContainerRequest.volumes:type_name -> VmVolumeInfo
 	18, // 7: agent.StartContainerRequest.volumes:type_name -> VmVolumeInfo
 	20, // 8: agent.GetContainerResponse.placement_status:type_name -> agent.VmPlacementStatus
-	0,  // 9: agent.ContainerService.CreateContainer:input_type -> agent.CreateContainerRequest
-	2,  // 10: agent.ContainerService.ModifyContainer:input_type -> agent.ModifyContainerRequest
-	4,  // 11: agent.ContainerService.StartContainer:input_type -> agent.StartContainerRequest
-	6,  // 12: agent.ContainerService.StopContainer:input_type -> agent.StopContainerRequest
-	8,  // 13: agent.ContainerService.RestartContainer:input_type -> agent.RestartContainerRequest
-	10, // 14: agent.ContainerService.DeleteContainer:input_type -> agent.DeleteContainerRequest
-	12, // 15: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenContainerConsoleRequest
-	14, // 16: agent.ContainerService.GetContainer:input_type -> agent.GetContainerRequest
-	1,  // 17: agent.ContainerService.CreateContainer:output_type -> agent.CreateContainerResponse
-	3,  // 18: agent.ContainerService.ModifyContainer:output_type -> agent.ModifyContainerResponse
-	5,  // 19: agent.ContainerService.StartContainer:output_type -> agent.StartContainerResponse
-	7,  // 20: agent.ContainerService.StopContainer:output_type -> agent.StopContainerResponse
-	9,  // 21: agent.ContainerService.RestartContainer:output_type -> agent.RestartContainerResponse
-	11, // 22: agent.ContainerService.DeleteContainer:output_type -> agent.DeleteContainerResponse
-	13, // 23: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenContainerConsoleResponse
-	15, // 24: agent.ContainerService.GetContainer:output_type -> agent.GetContainerResponse
-	17, // [17:25] is the sub-list for method output_type
-	9,  // [9:17] is the sub-list for method input_type
-	9,  // [9:9] is the sub-list for extension type_name
-	9,  // [9:9] is the sub-list for extension extendee
-	0,  // [0:9] is the sub-list for field type_name
+	21, // 9: agent.GetContainerResponse.state:type_name -> agent.InstanceState
+	0,  // 10: agent.ContainerService.CreateContainer:input_type -> agent.CreateContainerRequest
+	2,  // 11: agent.ContainerService.ModifyContainer:input_type -> agent.ModifyContainerRequest
+	4,  // 12: agent.ContainerService.StartContainer:input_type -> agent.StartContainerRequest
+	6,  // 13: agent.ContainerService.StopContainer:input_type -> agent.StopContainerRequest
+	8,  // 14: agent.ContainerService.RestartContainer:input_type -> agent.RestartContainerRequest
+	10, // 15: agent.ContainerService.DeleteContainer:input_type -> agent.DeleteContainerRequest
+	12, // 16: agent.ContainerService.OpenSerialConsole:input_type -> agent.OpenContainerConsoleRequest
+	14, // 17: agent.ContainerService.GetContainer:input_type -> agent.GetContainerRequest
+	1,  // 18: agent.ContainerService.CreateContainer:output_type -> agent.CreateContainerResponse
+	3,  // 19: agent.ContainerService.ModifyContainer:output_type -> agent.ModifyContainerResponse
+	5,  // 20: agent.ContainerService.StartContainer:output_type -> agent.StartContainerResponse
+	7,  // 21: agent.ContainerService.StopContainer:output_type -> agent.StopContainerResponse
+	9,  // 22: agent.ContainerService.RestartContainer:output_type -> agent.RestartContainerResponse
+	11, // 23: agent.ContainerService.DeleteContainer:output_type -> agent.DeleteContainerResponse
+	13, // 24: agent.ContainerService.OpenSerialConsole:output_type -> agent.OpenContainerConsoleResponse
+	15, // 25: agent.ContainerService.GetContainer:output_type -> agent.GetContainerResponse
+	18, // [18:26] is the sub-list for method output_type
+	10, // [10:18] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_container_proto_init() }

@@ -85,6 +85,12 @@ enum VmPlacementStatus {
   Failed = 2;
 }
 
+enum InstanceState {
+  Unknown = 0;
+  Running = 1;
+  Stopped = 2;
+}
+
 message GetVmRequest {
   string vm_id = 1;
 }
@@ -92,4 +98,5 @@ message GetVmRequest {
 message GetVmResponse {
   VmPlacementStatus placement_status = 1;
   optional string placement_error = 2;
+  InstanceState state = 3;
 }

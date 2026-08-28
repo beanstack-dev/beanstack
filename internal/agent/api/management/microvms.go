@@ -318,10 +318,27 @@ func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMic
 		return nil, err
 	}
 
+	state, err := mapMicroVmState(microVm.GetState())
+	if err != nil {
+		return nil, err
+	}
+
 	return &proto.GetMicroVmResponse{
 		PlacementStatus: placementStatus,
 		PlacementError:  microVm.GetPlacementError(),
+		State:           state,
 	}, nil
+}
+
+func mapMicroVmState(state types.MicroVmState) (proto.InstanceState, error) {
+	switch state {
+	case types.MicroVmStateRunning:
+		return proto.InstanceState_Running, nil
+	case types.MicroVmStateStopped:
+		return proto.InstanceState_Stopped, nil
+	default:
+		return 0, fmt.Errorf("unknown microvm state: %s", state)
+	}
 }
 
 func mapMicroVmPlacementStatus(status repositories.MicroVmPlacementStatus) (proto.VmPlacementStatus, error) {

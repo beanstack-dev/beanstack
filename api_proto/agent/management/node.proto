@@ -4,9 +4,23 @@ option go_package = "beanstack/api/agent/management";
 package agent;
 
 import "types/sql.proto";
+import "agent/management/vm.proto";
 
 service NodeService {
   rpc ExecSql(ExecSqlRequest) returns (ExecSqlResponse);
+  rpc ListInstanceStates(ListInstanceStatesRequest) returns (ListInstanceStatesResponse);
+}
+
+message ListInstanceStatesRequest {
+}
+
+message ListInstanceStatesResponse {
+  repeated InstanceStateEntry states = 1;
+}
+
+message InstanceStateEntry {
+  string instance_id = 1;
+  InstanceState state = 2;
 }
 
 message ExecSqlRequest {

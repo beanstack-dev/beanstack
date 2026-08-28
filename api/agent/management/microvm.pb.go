@@ -723,6 +723,7 @@ type GetMicroVmResponse struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	PlacementStatus VmPlacementStatus      `protobuf:"varint,1,opt,name=placement_status,json=placementStatus,proto3,enum=agent.VmPlacementStatus" json:"placement_status,omitempty"`
 	PlacementError  *string                `protobuf:"bytes,2,opt,name=placement_error,json=placementError,proto3,oneof" json:"placement_error,omitempty"`
+	State           InstanceState          `protobuf:"varint,3,opt,name=state,proto3,enum=agent.InstanceState" json:"state,omitempty"`
 	unknownFields   protoimpl.UnknownFields
 	sizeCache       protoimpl.SizeCache
 }
@@ -771,6 +772,13 @@ func (x *GetMicroVmResponse) GetPlacementError() string {
 	return ""
 }
 
+func (x *GetMicroVmResponse) GetState() InstanceState {
+	if x != nil {
+		return x.State
+	}
+	return InstanceState_Unknown
+}
+
 var File_agent_management_microvm_proto protoreflect.FileDescriptor
 
 const file_agent_management_microvm_proto_rawDesc = "" +
@@ -811,10 +819,11 @@ const file_agent_management_microvm_proto_rawDesc = "" +
 	" OpenMicrovmSerialConsoleResponse\x12\x12\n" +
 	"\x04port\x18\x01 \x01(\x05R\x04port\"3\n" +
 	"\x11GetMicroVmRequest\x12\x1e\n" +
-	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\"\x9b\x01\n" +
+	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\"\xc7\x01\n" +
 	"\x12GetMicroVmResponse\x12C\n" +
 	"\x10placement_status\x18\x01 \x01(\x0e2\x18.agent.VmPlacementStatusR\x0fplacementStatus\x12,\n" +
-	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01B\x12\n" +
+	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01\x12*\n" +
+	"\x05state\x18\x03 \x01(\x0e2\x14.agent.InstanceStateR\x05stateB\x12\n" +
 	"\x10_placement_error2\xfb\x04\n" +
 	"\x0eMicroVmService\x12J\n" +
 	"\rCreateMicroVm\x12\x1b.agent.CreateMicroVmRequest\x1a\x1c.agent.CreateMicroVmResponse\x12J\n" +
@@ -861,6 +870,7 @@ var file_agent_management_microvm_proto_goTypes = []any{
 	(*types.VmNetworkInfo)(nil),              // 17: VmNetworkInfo
 	(*types.VmVolumeInfo)(nil),               // 18: VmVolumeInfo
 	(VmPlacementStatus)(0),                   // 19: agent.VmPlacementStatus
+	(InstanceState)(0),                       // 20: agent.InstanceState
 }
 var file_agent_management_microvm_proto_depIdxs = []int32{
 	16, // 0: agent.CreateMicroVmRequest.machine_spec:type_name -> MachineSpec
@@ -869,27 +879,28 @@ var file_agent_management_microvm_proto_depIdxs = []int32{
 	17, // 3: agent.ModifyMicroVmRequest.networks:type_name -> VmNetworkInfo
 	18, // 4: agent.StartMicroVmRequest.volumes:type_name -> VmVolumeInfo
 	19, // 5: agent.GetMicroVmResponse.placement_status:type_name -> agent.VmPlacementStatus
-	0,  // 6: agent.MicroVmService.CreateMicroVm:input_type -> agent.CreateMicroVmRequest
-	2,  // 7: agent.MicroVmService.ModifyMicroVm:input_type -> agent.ModifyMicroVmRequest
-	4,  // 8: agent.MicroVmService.StartMicroVm:input_type -> agent.StartMicroVmRequest
-	6,  // 9: agent.MicroVmService.StopMicroVm:input_type -> agent.StopMicroVmRequest
-	8,  // 10: agent.MicroVmService.RestartMicroVm:input_type -> agent.RestartMicroVmRequest
-	10, // 11: agent.MicroVmService.DeleteMicroVm:input_type -> agent.DeleteMicroVmRequest
-	12, // 12: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenMicrovmSerialConsoleRequest
-	14, // 13: agent.MicroVmService.GetMicroVm:input_type -> agent.GetMicroVmRequest
-	1,  // 14: agent.MicroVmService.CreateMicroVm:output_type -> agent.CreateMicroVmResponse
-	3,  // 15: agent.MicroVmService.ModifyMicroVm:output_type -> agent.ModifyMicroVmResponse
-	5,  // 16: agent.MicroVmService.StartMicroVm:output_type -> agent.StartMicroVmResponse
-	7,  // 17: agent.MicroVmService.StopMicroVm:output_type -> agent.StopMicroVmResponse
-	9,  // 18: agent.MicroVmService.RestartMicroVm:output_type -> agent.RestartMicroVmResponse
-	11, // 19: agent.MicroVmService.DeleteMicroVm:output_type -> agent.DeleteMicroVmResponse
-	13, // 20: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenMicrovmSerialConsoleResponse
-	15, // 21: agent.MicroVmService.GetMicroVm:output_type -> agent.GetMicroVmResponse
-	14, // [14:22] is the sub-list for method output_type
-	6,  // [6:14] is the sub-list for method input_type
-	6,  // [6:6] is the sub-list for extension type_name
-	6,  // [6:6] is the sub-list for extension extendee
-	0,  // [0:6] is the sub-list for field type_name
+	20, // 6: agent.GetMicroVmResponse.state:type_name -> agent.InstanceState
+	0,  // 7: agent.MicroVmService.CreateMicroVm:input_type -> agent.CreateMicroVmRequest
+	2,  // 8: agent.MicroVmService.ModifyMicroVm:input_type -> agent.ModifyMicroVmRequest
+	4,  // 9: agent.MicroVmService.StartMicroVm:input_type -> agent.StartMicroVmRequest
+	6,  // 10: agent.MicroVmService.StopMicroVm:input_type -> agent.StopMicroVmRequest
+	8,  // 11: agent.MicroVmService.RestartMicroVm:input_type -> agent.RestartMicroVmRequest
+	10, // 12: agent.MicroVmService.DeleteMicroVm:input_type -> agent.DeleteMicroVmRequest
+	12, // 13: agent.MicroVmService.OpenSerialConsole:input_type -> agent.OpenMicrovmSerialConsoleRequest
+	14, // 14: agent.MicroVmService.GetMicroVm:input_type -> agent.GetMicroVmRequest
+	1,  // 15: agent.MicroVmService.CreateMicroVm:output_type -> agent.CreateMicroVmResponse
+	3,  // 16: agent.MicroVmService.ModifyMicroVm:output_type -> agent.ModifyMicroVmResponse
+	5,  // 17: agent.MicroVmService.StartMicroVm:output_type -> agent.StartMicroVmResponse
+	7,  // 18: agent.MicroVmService.StopMicroVm:output_type -> agent.StopMicroVmResponse
+	9,  // 19: agent.MicroVmService.RestartMicroVm:output_type -> agent.RestartMicroVmResponse
+	11, // 20: agent.MicroVmService.DeleteMicroVm:output_type -> agent.DeleteMicroVmResponse
+	13, // 21: agent.MicroVmService.OpenSerialConsole:output_type -> agent.OpenMicrovmSerialConsoleResponse
+	15, // 22: agent.MicroVmService.GetMicroVm:output_type -> agent.GetMicroVmResponse
+	15, // [15:23] is the sub-list for method output_type
+	7,  // [7:15] is the sub-list for method input_type
+	7,  // [7:7] is the sub-list for extension type_name
+	7,  // [7:7] is the sub-list for extension extendee
+	0,  // [0:7] is the sub-list for field type_name
 }
 
 func init() { file_agent_management_microvm_proto_init() }
