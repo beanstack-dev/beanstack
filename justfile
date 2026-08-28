@@ -92,7 +92,7 @@ integration-test-ceph:
     bats --filter-tags 'ceph' test/integration/*.bats
 
 grpc-generate:
-    rm -rf ./api/*
+    find ./api -name '*.pb.go' -delete
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/osmanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/supervisor -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/qemumanager -name '*.proto') $(find ./api_proto/types -name '*.proto')
@@ -106,6 +106,7 @@ grpc-generate:
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/microvm -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/container -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/metadata -name '*.proto') $(find ./api_proto/types -name '*.proto')
+    protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/dhcp -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/agent/terminal -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/controlplane/northbound -name '*.proto') $(find ./api_proto/types -name '*.proto')
     protoc --proto_path=./api_proto --go_out=./api --go_opt=paths=source_relative --go-grpc_out=./api --go-grpc_opt=paths=source_relative $(find ./api_proto/controlplane/southbound -name '*.proto') $(find ./api_proto/types -name '*.proto')
