@@ -8,41 +8,50 @@ import (
 	"golang.org/x/sys/unix"
 )
 
+type mount struct {
+	source string
+	target string
+	fstype string
+}
+
+var earlyMounts = []mount{
+	{source: "devtmpfs", target: "/dev", fstype: "devtmpfs"},
+	{source: "proc", target: "/proc", fstype: "proc"},
+	{source: "sysfs", target: "/sys", fstype: "sysfs"},
+}
+
+var runtimeMounts = []mount{
+	{source: "devpts", target: "/dev/pts", fstype: "devpts"},
+	{source: "tmpfs", target: "/dev/shm", fstype: "tmpfs"},
+	{source: "tmpfs", target: "/run", fstype: "tmpfs"},
+}
+
 func mountEarly(log *logging.Logger) error {
-	err := mountAt(log, "devtmpfs", "/dev", "devtmpfs", 0)
-	if err != nil {
-		return err
-	}
-
-	err = mountAt(log, "proc", "/proc", "proc", 0)
-	if err != nil {
-		return err
-	}
-
-	return mountAt(log, "sysfs", "/sys", "sysfs", 0)
+	return mountAll(log, earlyMounts)
 }
 
 func mountRuntime(log *logging.Logger) error {
-	err := mountAt(log, "devpts", "/dev/pts", "devpts", 0)
-	if err != nil {
-		return err
-	}
-
-	err = mountAt(log, "tmpfs", "/dev/shm", "tmpfs", 0)
-	if err != nil {
-		return err
-	}
-
-	return mountAt(log, "tmpfs", "/run", "tmpfs", 0)
+	return mountAll(log, runtimeMounts)
 }
 
-func mountAt(log *logging.Logger, source string, target string, fstype string, flags uintptr) error {
+func mountAll(log *logging.Logger, mounts []mount) error {
+	for _, m := range mounts {
+		err := mountAt(log, m.source, m.target, m.fstype)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func mountAt(log *logging.Logger, source string, target string, fstype string) error {
 	err := os.MkdirAll(target, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", target, err)
 	}
 
-	err = unix.Mount(source, target, fstype, flags, "")
+	err = unix.Mount(source, target, fstype, 0, "")
 	if err != nil {
 		return fmt.Errorf("mounting %s on %s: %w", source, target, err)
 	}
@@ -52,17 +61,17 @@ func mountAt(log *logging.Logger, source string, target string, fstype string, f
 }
 
 func moveEarlyMounts() error {
-	for _, dir := range []string{"/dev", "/proc", "/sys"} {
-		target := newRoot + dir
+	for _, m := range earlyMounts {
+		target := newRoot + m.target
 
 		err := os.MkdirAll(target, 0o755)
 		if err != nil {
 			return fmt.Errorf("creating %s: %w", target, err)
 		}
 
-		err = unix.Mount(dir, target, "", unix.MS_MOVE, "")
+		err = unix.Mount(m.target, target, "", unix.MS_MOVE, "")
 		if err != nil {
-			return fmt.Errorf("moving %s to %s: %w", dir, target, err)
+			return fmt.Errorf("moving %s to %s: %w", m.target, target, err)
 		}
 	}
 

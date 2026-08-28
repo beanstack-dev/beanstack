@@ -16,12 +16,10 @@ func stageOne(base *logging.Logger) {
 	log.Infof("starting")
 
 	err := runStageOne(log)
-	if err != nil {
-		log.Errorf("%v", err)
-		log.Errorf("cannot continue, holding")
-		reapForever()
-		return
-	}
+
+	log.Errorf("%v", err)
+	log.Errorf("cannot continue, holding")
+	reapForever()
 }
 
 func runStageOne(log *logging.Logger) error {
@@ -30,7 +28,7 @@ func runStageOne(log *logging.Logger) error {
 		return err
 	}
 
-	err = mountAt(log, rootDevice, newRoot, "ext4", 0)
+	err = mountAt(log, rootDevice, newRoot, "ext4")
 	if err != nil {
 		return err
 	}
@@ -81,11 +79,16 @@ func copyFile(source string, target string) error {
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", target, err)
 	}
-	defer out.Close()
 
 	_, err = io.Copy(out, in)
 	if err != nil {
+		out.Close()
 		return fmt.Errorf("copying %s to %s: %w", source, target, err)
+	}
+
+	err = out.Close()
+	if err != nil {
+		return fmt.Errorf("closing %s: %w", target, err)
 	}
 
 	return nil

@@ -51,18 +51,18 @@ func Provision(base *logging.Logger, s *seed.Seed) *Config {
 	userData, err := s.ReadFile("user-data")
 	if err != nil {
 		log.Errorf("%v", err)
-		return nil
+		return &Config{}
 	}
 
 	if userData == "" {
 		log.Infof("seed carries no user-data")
-		return nil
+		return &Config{}
 	}
 
 	config, err := parseConfig(log, userData)
 	if err != nil {
 		log.Errorf("%v", err)
-		return nil
+		return &Config{}
 	}
 
 	applyConfig(log, config)

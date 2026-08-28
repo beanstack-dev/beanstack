@@ -27,7 +27,7 @@ func stageTwo(base *logging.Logger) {
 
 	s := mountSeed(base)
 
-	var config *cloudinit.Config
+	config := &cloudinit.Config{}
 	if s != nil {
 		config = cloudinit.Provision(base, s)
 	}
@@ -54,10 +54,7 @@ func stageTwo(base *logging.Logger) {
 
 	if s != nil {
 		go func() {
-			if config != nil {
-				cloudinit.RunCommands(base, s, config.RunCmd)
-			}
-
+			cloudinit.RunCommands(base, s, config.RunCmd)
 			workload.Start(base, r, s)
 		}()
 	}
@@ -91,7 +88,8 @@ func bringLinksUp(log *logging.Logger) ([]string, error) {
 
 		err = netlink.LinkSetUp(link)
 		if err != nil {
-			return nil, fmt.Errorf("bringing up %s: %w", name, err)
+			log.Errorf("bringing up %s: %v", name, err)
+			continue
 		}
 
 		log.Infof("brought up %s", name)
