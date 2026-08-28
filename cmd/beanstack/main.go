@@ -8,6 +8,7 @@ import (
 	"errors"
 	"fmt"
 	"os"
+	"strings"
 
 	urfave "github.com/urfave/cli/v3"
 	"go.uber.org/zap"
@@ -40,7 +41,12 @@ func main() {
 	err := app.Run(ctx, os.Args)
 
 	if err != nil {
-		logging.FromContext(ctx).Error(err)
+		violations := cliError.FieldViolations(err)
+		if len(violations) == 0 {
+			logging.FromContext(ctx).Error(err)
+		} else {
+			logging.FromContext(ctx).Error(fmt.Errorf("%w:\n  - %s", err, strings.Join(violations, "\n  - ")))
+		}
 	}
 
 	var usageError cliError.UsageError
