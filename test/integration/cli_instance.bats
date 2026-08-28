@@ -80,6 +80,42 @@ create_test_container() {
   assert_equal "$(echo "$output" | jq -r '.networks[0].id')" "$TEST_NETWORK_ID"
 }
 
+@test "a network can be referenced by name" {
+  local name
+  name=$(unique_name it-cli-inst)
+
+  run create_instance_from_spec "$(container_spec_yaml_with_networks "$name" "$FIXTURE_IMAGE_NAME" "  - name: $TEST_NETWORK_NAME")"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  run beanstack instance inspect "$TEST_INSTANCE_ID" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.networks[0].id')" "$TEST_NETWORK_ID"
+  assert_equal "$(echo "$output" | jq -r '.networks[0].name')" "$TEST_NETWORK_NAME"
+}
+
+@test "a network reference carrying both an id and a name is rejected" {
+  local networks
+  networks="  - id: $TEST_NETWORK_ID
+    name: $TEST_NETWORK_NAME"
+
+  run create_instance_from_spec "$(container_spec_yaml_with_networks "$(unique_name it-cli-inst)" "$FIXTURE_IMAGE_NAME" "$networks")"
+  assert_failure
+  assert_output --partial "networks[0]: must specify only one of id or name"
+}
+
+@test "a network reference carrying neither an id nor a name is rejected" {
+  run create_instance_from_spec "$(container_spec_yaml_with_networks "$(unique_name it-cli-inst)" "$FIXTURE_IMAGE_NAME" "  - addresses: []")"
+  assert_failure
+  assert_output --partial "networks[0]: must specify id or name"
+}
+
+@test "a server side field violation reaches the user" {
+  run create_instance_from_spec "$(container_spec_yaml "$(unique_name it-cli-inst)" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")" --id not-a-uuid
+  assert_failure
+  assert_output --partial "id: must be a valid UUID"
+}
+
 @test "status reports a state" {
   run create_test_container "$(unique_name it-cli-inst)"
   assert_success

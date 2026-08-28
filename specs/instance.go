@@ -84,7 +84,8 @@ func (r RootFs) Merge(other RootFs) RootFs {
 }
 
 type Network struct {
-	Id        string   `yaml:"id" json:"id"`
+	Id        string   `yaml:"id,omitempty" json:"id,omitempty"`
+	Name      string   `yaml:"name,omitempty" json:"name,omitempty"`
 	Addresses []string `yaml:"addresses,omitempty" json:"addresses,omitempty"`
 }
 
@@ -199,6 +200,15 @@ func (i InstanceSpec) Validate() error {
 		v.add("resources.disk is required")
 	} else if _, err := humanize.ParseBytes(*i.Resources.Disk); err != nil {
 		v.add("resources.disk: %v", err)
+	}
+
+	for index, network := range i.Networks {
+		switch {
+		case network.Id != "" && network.Name != "":
+			v.add("networks[%d]: must specify only one of id or name", index)
+		case network.Id == "" && network.Name == "":
+			v.add("networks[%d]: must specify id or name", index)
+		}
 	}
 
 	switch i.Kind {

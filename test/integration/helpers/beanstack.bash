@@ -41,8 +41,8 @@ microvm:
 EOF
 }
 
-container_spec_yaml() {
-  local name="$1" image="$2" network_id="$3"
+container_spec_yaml_with_networks() {
+  local name="$1" image="$2" networks="$3"
   cat <<EOF
 kind: container
 name: ${name}
@@ -53,7 +53,7 @@ resources:
   memory: 512M
   disk: 1G
 networks:
-  - id: ${network_id}
+${networks}
 container:
   hostname: ${name}
   process:
@@ -64,6 +64,11 @@ container:
     terminal: false
     noNewPrivileges: true
 EOF
+}
+
+container_spec_yaml() {
+  local name="$1" image="$2" network_id="$3"
+  container_spec_yaml_with_networks "$name" "$image" "  - id: ${network_id}"
 }
 
 create_instance_from_spec() {

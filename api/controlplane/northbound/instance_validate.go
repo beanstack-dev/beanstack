@@ -58,6 +58,8 @@ func (req *CreateInstanceRequest) Validate() error {
 		}
 
 		switch {
+		case n.GetId() != "" && n.GetName() != "":
+			v.Add(fmt.Sprintf("networks[%d]", i), "must specify only one of id or name")
 		case identifier == "":
 			v.Add(fmt.Sprintf("networks[%d]", i), "must specify id or name")
 		case seen[identifier]:
