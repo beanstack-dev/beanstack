@@ -1,16 +1,24 @@
 package main
 
 import (
+	"beanstack/internal/dhcpclient"
+	"beanstack/internal/shared/logging"
+	"context"
 	"fmt"
 	"io"
+	"net"
 	"os"
 	"time"
 
+	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
 )
 
 const (
 	stageTwoArg = "--stage2"
+	dhcpArg     = "--dhcp"
+
+	dhcpRequestTimeout = 10 * time.Second
 
 	newRoot      = "/rootfs"
 	beanstackDir = ".beanstack"
@@ -22,6 +30,11 @@ const (
 func main() {
 	if len(os.Args) > 1 && os.Args[1] == stageTwoArg {
 		stageTwo()
+		return
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == dhcpArg {
+		runDhcp(os.Args[2:])
 		return
 	}
 
@@ -180,7 +193,64 @@ func stageTwo() {
 
 	reportRoot()
 
-	reapForever()
+	r := newReaper()
+
+	interfaces, err := bringLinksUp()
+	if err != nil {
+		logf("stage 2: %v", err)
+	}
+
+	if len(interfaces) == 0 {
+		logf("stage 2: no network interfaces, not starting dhcp")
+	} else {
+		argv := append([]string{initPath, dhcpArg}, interfaces...)
+		go r.supervise("dhcp", argv)
+	}
+
+	r.run()
+}
+
+func bringLinksUp() ([]string, error) {
+	links, err := netlink.LinkList()
+	if err != nil {
+		return nil, fmt.Errorf("listing links: %w", err)
+	}
+
+	configurable := make([]string, 0, len(links))
+
+	for _, link := range links {
+		name := link.Attrs().Name
+
+		err = netlink.LinkSetUp(link)
+		if err != nil {
+			return nil, fmt.Errorf("bringing up %s: %w", name, err)
+		}
+
+		logf("brought up %s", name)
+
+		if link.Attrs().Flags&net.FlagLoopback != 0 {
+			continue
+		}
+
+		configurable = append(configurable, name)
+	}
+
+	return configurable, nil
+}
+
+func runDhcp(interfaces []string) {
+	logging.Init(false)
+
+	if len(interfaces) == 0 {
+		logf("dhcp: no interfaces given")
+		os.Exit(1)
+	}
+
+	err := dhcpclient.Run(context.Background(), interfaces, dhcpRequestTimeout)
+	if err != nil {
+		logf("dhcp: %v", err)
+		os.Exit(1)
+	}
 }
 
 func mountRuntime() error {
