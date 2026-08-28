@@ -26,6 +26,13 @@ type Manager interface {
 	DeleteVm(ctx context.Context, id uuid.UUID) error
 }
 
+type CloudInitOptions struct {
+	Meta    string
+	Vendor  string
+	User    string
+	Network string
+}
+
 type InitMode string
 
 const (
@@ -41,6 +48,7 @@ type CreateVmOptions struct {
 	ReadonlyDisk bool
 	Kernel       string
 	InitMode     InitMode
+	CloudInit    CloudInitOptions
 	Image        string
 	Networks     []NetworkOptions
 	SerialNumber string
@@ -73,6 +81,7 @@ type vmConfig struct {
 	volumes      []VolumeOptions
 	kernel       string
 	initMode     InitMode
+	cloudInit    CloudInitOptions
 	networks     []NetworkOptions
 	serialNumber string
 }
@@ -155,6 +164,7 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 		readonlyDisk: opts.ReadonlyDisk,
 		kernel:       opts.Kernel,
 		initMode:     opts.InitMode,
+		cloudInit:    opts.CloudInit,
 		networks:     opts.Networks,
 		serialNumber: opts.SerialNumber,
 	}
@@ -182,6 +192,7 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 		readonlyDisk: opts.ReadonlyDisk,
 		kernel:       existing.kernel,
 		initMode:     existing.initMode,
+		cloudInit:    existing.cloudInit,
 		networks:     opts.Networks,
 		serialNumber: existing.serialNumber,
 	}
@@ -231,13 +242,19 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 	}
 
 	err = d.Start(driver.StartOptions{
-		CpuCount:        cfg.cpuCores,
-		MemorySize:      cfg.ramBytes,
-		DiskSize:        cfg.diskBytes,
-		ReadonlyDisk:    cfg.readonlyDisk,
-		Kernel:          cfg.kernel,
-		Initramfs:       initramfs,
-		Cmdline:         cmdline,
+		CpuCount:     cfg.cpuCores,
+		MemorySize:   cfg.ramBytes,
+		DiskSize:     cfg.diskBytes,
+		ReadonlyDisk: cfg.readonlyDisk,
+		Kernel:       cfg.kernel,
+		Initramfs:    initramfs,
+		Cmdline:      cmdline,
+		CloudInit: driver.CloudInit{
+			Meta:    cfg.cloudInit.Meta,
+			Vendor:  cfg.cloudInit.Vendor,
+			User:    cfg.cloudInit.User,
+			Network: cfg.cloudInit.Network,
+		},
 		Volumes:         toDriverVolumes(cfg.volumes),
 		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
 		OemStrings:      []string{cfg.serialNumber},

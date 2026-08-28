@@ -36,10 +36,11 @@ type StorageFilename string
 type RuntimeFilename string
 
 const (
-	rootDiskFileName    StorageFilename = "rootfs.raw"
-	createdFlagFileName StorageFilename = "created"
-	apiSocketFileName   RuntimeFilename = "api.sock"
-	unitNameFileName    RuntimeFilename = "unit-name"
+	rootDiskFileName      StorageFilename = "rootfs.raw"
+	cloudInitSeedFileName StorageFilename = "cloud-init.iso"
+	createdFlagFileName   StorageFilename = "created"
+	apiSocketFileName     RuntimeFilename = "api.sock"
+	unitNameFileName      RuntimeFilename = "unit-name"
 
 	ConsoleSocketFileName RuntimeFilename = "console.sock"
 )
@@ -262,6 +263,21 @@ func (d *driver) Start(opts StartOptions) error {
 		Readonly:  &opts.ReadonlyDisk,
 		ImageType: pointer.To(chclient.ImageType("Raw")),
 	}}
+
+	if !opts.CloudInit.isEmpty() {
+		seedPath := d.storagePath(cloudInitSeedFileName)
+
+		err := opts.CloudInit.writeSeed(seedPath)
+		if err != nil {
+			return fmt.Errorf("writing cloud-init seed: %w", err)
+		}
+
+		disks = append(disks, chclient.DiskConfig{
+			Path:      &seedPath,
+			Readonly:  pointer.To(true),
+			ImageType: pointer.To(chclient.ImageType("Raw")),
+		})
+	}
 
 	for _, volume := range opts.Volumes {
 		disks = append(disks, chclient.DiskConfig{

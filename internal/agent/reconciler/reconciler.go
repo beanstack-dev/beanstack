@@ -311,6 +311,12 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		Networks:     networkAdapters,
 		SerialNumber: microVm.GetSerialNumber(),
 		InitMode:     initMode,
+		CloudInit: &types.CloudInitData{
+			Meta:    microVm.GetCloudInitMetaData(),
+			Vendor:  microVm.GetCloudInitVendorData(),
+			User:    microVm.GetCloudInitUserData(),
+			Network: microVm.GetCloudInitNetworkConfig(),
+		},
 	})
 	if err != nil {
 		return fmt.Errorf("calling microvm manager to create vm: %w", err)

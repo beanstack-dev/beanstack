@@ -59,6 +59,12 @@ func (s *MicroVmServiceServer) CreateVm(ctx context.Context, req *microvmmanager
 		ReadonlyDisk: req.ReadonlyDisk,
 		Kernel:       req.Kernel,
 		InitMode:     initMode,
+		CloudInit: manager.CloudInitOptions{
+			Meta:    req.GetCloudInit().GetMeta(),
+			Vendor:  req.GetCloudInit().GetVendor(),
+			User:    req.GetCloudInit().GetUser(),
+			Network: req.GetCloudInit().GetNetwork(),
+		},
 		Image:        req.Image,
 		Networks:     networks,
 		SerialNumber: req.GetSerialNumber(),

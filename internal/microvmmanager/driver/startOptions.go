@@ -14,6 +14,8 @@ type StartOptions struct {
 	Initramfs string
 	Cmdline   string
 
+	CloudInit CloudInit
+
 	Volumes []VolumeOptions
 
 	NetworkAdapters []NetworkAdapter

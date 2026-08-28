@@ -193,6 +193,8 @@ func stageTwo() {
 
 	reportRoot()
 
+	provision()
+
 	r := newReaper()
 
 	interfaces, err := bringLinksUp()
@@ -206,8 +208,6 @@ func stageTwo() {
 		argv := append([]string{initPath, dhcpArg}, interfaces...)
 		go r.supervise("dhcp", argv)
 	}
-
-	go provision()
 
 	r.run()
 }
