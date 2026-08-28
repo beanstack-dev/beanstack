@@ -27,6 +27,7 @@ message CreateVmRequest {
   string serial_number = 7;
   InitMode init_mode = 8;
   CloudInitData cloud_init = 9;
+  string image_metadata = 10;
 }
 
 message NetworkAdapterInfo {

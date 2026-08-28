@@ -80,6 +80,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 		req.GetCloudInit().GetVendor(),
 		req.GetCloudInit().GetUser(),
 		req.GetCloudInit().GetNetwork(),
+		req.GetImageMetadata(),
 		types.MicroVmStateStopped,
 		req.GetSerialNumber(),
 	)

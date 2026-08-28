@@ -55,6 +55,8 @@ type MicroVm struct {
 	cloudInitUserData      string
 	cloudInitNetworkConfig string
 
+	imageMetadata string
+
 	state types.MicroVmState
 
 	placementStatus MicroVmPlacementStatus
@@ -77,6 +79,7 @@ func NewMicroVm(
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
+	imageMetadata string,
 	state types.MicroVmState,
 	serialNumber string,
 ) *MicroVm {
@@ -97,6 +100,8 @@ func NewMicroVm(
 		cloudInitUserData:      cloudInitUserData,
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
 
+		imageMetadata: imageMetadata,
+
 		state:           state,
 		placementStatus: MicroVmPlacementStatusPending,
 		serialNumber:    serialNumber,
@@ -116,6 +121,7 @@ func NewMicroVmFromDB(
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
+	imageMetadata string,
 	state types.MicroVmState,
 	placementStatus MicroVmPlacementStatus,
 	placementError *string,
@@ -138,6 +144,8 @@ func NewMicroVmFromDB(
 		cloudInitVendorData:    cloudInitVendorData,
 		cloudInitUserData:      cloudInitUserData,
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
+
+		imageMetadata: imageMetadata,
 
 		state:           state,
 		placementStatus: placementStatus,
@@ -196,6 +204,10 @@ func (v *MicroVm) GetCloudInitUserData() string {
 
 func (v *MicroVm) GetCloudInitNetworkConfig() string {
 	return v.cloudInitNetworkConfig
+}
+
+func (v *MicroVm) GetImageMetadata() string {
+	return v.imageMetadata
 }
 
 func (v *MicroVm) GetState() types.MicroVmState {

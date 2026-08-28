@@ -30,6 +30,7 @@ type CreateVmRequest struct {
 	SerialNumber  string                 `protobuf:"bytes,7,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	InitMode      types.InitMode         `protobuf:"varint,8,opt,name=init_mode,json=initMode,proto3,enum=InitMode" json:"init_mode,omitempty"`
 	CloudInit     *types.CloudInitData   `protobuf:"bytes,9,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	ImageMetadata string                 `protobuf:"bytes,10,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -125,6 +126,13 @@ func (x *CreateVmRequest) GetCloudInit() *types.CloudInitData {
 		return x.CloudInit
 	}
 	return nil
+}
+
+func (x *CreateVmRequest) GetImageMetadata() string {
+	if x != nil {
+		return x.ImageMetadata
+	}
+	return ""
 }
 
 type NetworkAdapterInfo struct {
@@ -947,7 +955,7 @@ var File_microvmmanager_microvmmanager_proto protoreflect.FileDescriptor
 
 const file_microvmmanager_microvmmanager_proto_rawDesc = "" +
 	"\n" +
-	"#microvmmanager/microvmmanager.proto\x12\x0emicrovmmanager\x1a\x17types/machinespec.proto\x1a\x14types/initmode.proto\x1a\x15types/cloudinit.proto\"\xd2\x02\n" +
+	"#microvmmanager/microvmmanager.proto\x12\x0emicrovmmanager\x1a\x17types/machinespec.proto\x1a\x14types/initmode.proto\x1a\x15types/cloudinit.proto\"\xf9\x02\n" +
 	"\x0fCreateVmRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12 \n" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12#\n" +
@@ -958,7 +966,9 @@ const file_microvmmanager_microvmmanager_proto_rawDesc = "" +
 	"\rserial_number\x18\a \x01(\tR\fserialNumber\x12&\n" +
 	"\tinit_mode\x18\b \x01(\x0e2\t.InitModeR\binitMode\x12-\n" +
 	"\n" +
-	"cloud_init\x18\t \x01(\v2\x0e.CloudInitDataR\tcloudInit\"y\n" +
+	"cloud_init\x18\t \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12%\n" +
+	"\x0eimage_metadata\x18\n" +
+	" \x01(\tR\rimageMetadata\"y\n" +
 	"\x12NetworkAdapterInfo\x12!\n" +
 	"\fadapter_name\x18\x01 \x01(\tR\vadapterName\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +

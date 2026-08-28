@@ -226,8 +226,14 @@ func stageTwo() {
 
 	go r.supervise("sshd", []string{initPath, sshdArg})
 
-	if config != nil {
-		go runCommands(config.RunCmd)
+	if hasSeed {
+		go func() {
+			if config != nil {
+				runCommands(config.RunCmd)
+			}
+
+			startWorkload(r)
+		}()
 	}
 
 	r.run()

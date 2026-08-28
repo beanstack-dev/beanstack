@@ -264,10 +264,10 @@ func (d *driver) Start(opts StartOptions) error {
 		ImageType: pointer.To(chclient.ImageType("Raw")),
 	}}
 
-	if !opts.CloudInit.isEmpty() {
+	if !opts.CloudInit.isEmpty() || opts.ImageMetadata != "" {
 		seedPath := d.storagePath(cloudInitSeedFileName)
 
-		err := opts.CloudInit.writeSeed(seedPath)
+		err := opts.CloudInit.writeSeed(seedPath, opts.ImageMetadata)
 		if err != nil {
 			return fmt.Errorf("writing cloud-init seed: %w", err)
 		}

@@ -7,6 +7,8 @@ import (
 )
 
 const (
+	ociConfigFileName = "beanstack-oci-config"
+
 	cloudInitVolumeLabel = "cidata"
 	cloudInitSeedSize    = "1M"
 )
@@ -28,7 +30,7 @@ func (c CloudInit) isEmpty() bool {
 	return c.Meta == "" && c.Vendor == "" && c.User == "" && c.Network == ""
 }
 
-func (c CloudInit) writeSeed(seedPath string) error {
+func (c CloudInit) writeSeed(seedPath string, imageMetadata string) error {
 	stagingPath := seedPath + ".contents"
 
 	err := os.RemoveAll(stagingPath)
@@ -48,6 +50,7 @@ func (c CloudInit) writeSeed(seedPath string) error {
 		{name: "user-data", content: c.User, always: true},
 		{name: "vendor-data", content: c.Vendor},
 		{name: "network-config", content: c.Network},
+		{name: ociConfigFileName, content: imageMetadata},
 	}
 
 	for _, file := range files {

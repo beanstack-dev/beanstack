@@ -31,6 +31,7 @@ type CreateMicroVmRequest struct {
 	SerialNumber     string                 `protobuf:"bytes,8,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
 	InitMode         types.InitMode         `protobuf:"varint,9,opt,name=init_mode,json=initMode,proto3,enum=InitMode" json:"init_mode,omitempty"`
 	CloudInit        *types.CloudInitData   `protobuf:"bytes,10,opt,name=cloud_init,json=cloudInit,proto3" json:"cloud_init,omitempty"`
+	ImageMetadata    string                 `protobuf:"bytes,11,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -133,6 +134,13 @@ func (x *CreateMicroVmRequest) GetCloudInit() *types.CloudInitData {
 		return x.CloudInit
 	}
 	return nil
+}
+
+func (x *CreateMicroVmRequest) GetImageMetadata() string {
+	if x != nil {
+		return x.ImageMetadata
+	}
+	return ""
 }
 
 type CreateMicroVmResponse struct {
@@ -799,7 +807,7 @@ var File_agent_management_microvm_proto protoreflect.FileDescriptor
 
 const file_agent_management_microvm_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x14types/initmode.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x12types/volume.proto\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\x1a\x19agent/management/vm.proto\"\x8f\x03\n" +
+	"\x1eagent/management/microvm.proto\x12\x05agent\x1a\x14types/initmode.proto\x1a\x19types/vmNetworkInfo.proto\x1a\x12types/volume.proto\x1a\x17types/machinespec.proto\x1a\x15types/cloudinit.proto\x1a\x19agent/management/vm.proto\"\xb6\x03\n" +
 	"\x14CreateMicroVmRequest\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12/\n" +
@@ -812,7 +820,8 @@ const file_agent_management_microvm_proto_rawDesc = "" +
 	"\tinit_mode\x18\t \x01(\x0e2\t.InitModeR\binitMode\x12-\n" +
 	"\n" +
 	"cloud_init\x18\n" +
-	" \x01(\v2\x0e.CloudInitDataR\tcloudInit\"\x17\n" +
+	" \x01(\v2\x0e.CloudInitDataR\tcloudInit\x12%\n" +
+	"\x0eimage_metadata\x18\v \x01(\tR\rimageMetadata\"\x17\n" +
 	"\x15CreateMicroVmResponse\"\xb8\x01\n" +
 	"\x14ModifyMicroVmRequest\x12\x1e\n" +
 	"\vmicro_vm_id\x18\x01 \x01(\tR\tmicroVmId\x12/\n" +

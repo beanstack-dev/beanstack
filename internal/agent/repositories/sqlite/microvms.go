@@ -37,6 +37,8 @@ type microVm struct {
 	cloudInitUserData      string
 	cloudInitNetworkConfig string
 
+	imageMetadata string
+
 	state string
 
 	placementStatus string
@@ -61,6 +63,7 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.cloudInitVendorData,
 		&m.cloudInitUserData,
 		&m.cloudInitNetworkConfig,
+		&m.imageMetadata,
 		&m.state,
 		&m.placementStatus,
 		&m.placementError,
@@ -98,6 +101,8 @@ func mapMicroVm(m *repositories.MicroVm) *microVm {
 		cloudInitUserData:      m.GetCloudInitUserData(),
 		cloudInitNetworkConfig: m.GetCloudInitNetworkConfig(),
 
+		imageMetadata: m.GetImageMetadata(),
+
 		state:           string(m.GetState()),
 		placementStatus: string(m.GetPlacementStatus()),
 		placementError:  m.GetPlacementError(),
@@ -130,6 +135,7 @@ func (m *microVm) Map() *repositories.MicroVm {
 		m.cloudInitVendorData,
 		m.cloudInitUserData,
 		m.cloudInitNetworkConfig,
+		m.imageMetadata,
 		types.MicroVmState(m.state),
 		repositories.MicroVmPlacementStatus(m.placementStatus),
 		m.placementError,
@@ -168,6 +174,7 @@ func (r *MicroVmRepository) selectQuery(filter *repositories.MicroVmFilter) *sql
 		"cloud_init_vendor_data",
 		"cloud_init_user_data",
 		"cloud_init_network_config",
+		"image_metadata",
 		"state",
 		"placement_status",
 		"placement_error",
@@ -271,6 +278,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		"cloud_init_vendor_data",
 		"cloud_init_user_data",
 		"cloud_init_network_config",
+		"image_metadata",
 		"state",
 		"placement_status",
 		"placement_error",
@@ -291,6 +299,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		mapped.cloudInitVendorData,
 		mapped.cloudInitUserData,
 		mapped.cloudInitNetworkConfig,
+		mapped.imageMetadata,
 		mapped.state,
 		mapped.placementStatus,
 		mapped.placementError,

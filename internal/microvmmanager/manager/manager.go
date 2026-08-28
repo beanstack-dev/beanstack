@@ -41,17 +41,18 @@ const (
 )
 
 type CreateVmOptions struct {
-	Id           uuid.UUID
-	CpuCores     uint32
-	RamBytes     uint64
-	DiskBytes    uint64
-	ReadonlyDisk bool
-	Kernel       string
-	InitMode     InitMode
-	CloudInit    CloudInitOptions
-	Image        string
-	Networks     []NetworkOptions
-	SerialNumber string
+	Id            uuid.UUID
+	CpuCores      uint32
+	RamBytes      uint64
+	DiskBytes     uint64
+	ReadonlyDisk  bool
+	Kernel        string
+	InitMode      InitMode
+	CloudInit     CloudInitOptions
+	ImageMetadata string
+	Image         string
+	Networks      []NetworkOptions
+	SerialNumber  string
 }
 
 type ModifyVmOptions struct {
@@ -74,16 +75,17 @@ type VolumeOptions struct {
 }
 
 type vmConfig struct {
-	cpuCores     uint32
-	ramBytes     uint64
-	diskBytes    uint64
-	readonlyDisk bool
-	volumes      []VolumeOptions
-	kernel       string
-	initMode     InitMode
-	cloudInit    CloudInitOptions
-	networks     []NetworkOptions
-	serialNumber string
+	cpuCores      uint32
+	ramBytes      uint64
+	diskBytes     uint64
+	readonlyDisk  bool
+	volumes       []VolumeOptions
+	kernel        string
+	initMode      InitMode
+	cloudInit     CloudInitOptions
+	imageMetadata string
+	networks      []NetworkOptions
+	serialNumber  string
 }
 
 const (
@@ -158,15 +160,16 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 	defer m.mu.Unlock()
 
 	m.vms[opts.Id] = vmConfig{
-		cpuCores:     opts.CpuCores,
-		ramBytes:     opts.RamBytes,
-		diskBytes:    opts.DiskBytes,
-		readonlyDisk: opts.ReadonlyDisk,
-		kernel:       opts.Kernel,
-		initMode:     opts.InitMode,
-		cloudInit:    opts.CloudInit,
-		networks:     opts.Networks,
-		serialNumber: opts.SerialNumber,
+		cpuCores:      opts.CpuCores,
+		ramBytes:      opts.RamBytes,
+		diskBytes:     opts.DiskBytes,
+		readonlyDisk:  opts.ReadonlyDisk,
+		kernel:        opts.Kernel,
+		initMode:      opts.InitMode,
+		cloudInit:     opts.CloudInit,
+		imageMetadata: opts.ImageMetadata,
+		networks:      opts.Networks,
+		serialNumber:  opts.SerialNumber,
 	}
 
 	return nil
@@ -186,15 +189,16 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 	}
 
 	m.vms[opts.Id] = vmConfig{
-		cpuCores:     opts.CpuCores,
-		ramBytes:     opts.RamBytes,
-		diskBytes:    opts.DiskBytes,
-		readonlyDisk: opts.ReadonlyDisk,
-		kernel:       existing.kernel,
-		initMode:     existing.initMode,
-		cloudInit:    existing.cloudInit,
-		networks:     opts.Networks,
-		serialNumber: existing.serialNumber,
+		cpuCores:      opts.CpuCores,
+		ramBytes:      opts.RamBytes,
+		diskBytes:     opts.DiskBytes,
+		readonlyDisk:  opts.ReadonlyDisk,
+		kernel:        existing.kernel,
+		initMode:      existing.initMode,
+		cloudInit:     existing.cloudInit,
+		imageMetadata: existing.imageMetadata,
+		networks:      opts.Networks,
+		serialNumber:  existing.serialNumber,
 	}
 
 	return nil
@@ -255,6 +259,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 			User:    cfg.cloudInit.User,
 			Network: cfg.cloudInit.Network,
 		},
+		ImageMetadata:   cfg.imageMetadata,
 		Volumes:         toDriverVolumes(cfg.volumes),
 		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
 		OemStrings:      []string{cfg.serialNumber},

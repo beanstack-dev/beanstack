@@ -14,7 +14,8 @@ type StartOptions struct {
 	Initramfs string
 	Cmdline   string
 
-	CloudInit CloudInit
+	CloudInit     CloudInit
+	ImageMetadata string
 
 	Volumes []VolumeOptions
 

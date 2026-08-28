@@ -32,6 +32,7 @@ message CreateMicroVmRequest {
   string serial_number = 8;
   InitMode init_mode = 9;
   CloudInitData cloud_init = 10;
+  string image_metadata = 11;
 }
 
 message CreateMicroVmResponse {

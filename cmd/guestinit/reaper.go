@@ -57,14 +57,16 @@ func (r *reaper) deliver(pid int, status syscall.WaitStatus) {
 }
 
 func (r *reaper) spawn(argv []string) (int, chan syscall.WaitStatus, error) {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-
-	attr := &syscall.ProcAttr{
+	return r.spawnWith(argv, &syscall.ProcAttr{
 		Dir:   "/",
 		Env:   os.Environ(),
 		Files: []uintptr{0, 1, 2},
-	}
+	})
+}
+
+func (r *reaper) spawnWith(argv []string, attr *syscall.ProcAttr) (int, chan syscall.WaitStatus, error) {
+	r.mu.Lock()
+	defer r.mu.Unlock()
 
 	pid, err := syscall.ForkExec(argv[0], argv, attr)
 	if err != nil {
