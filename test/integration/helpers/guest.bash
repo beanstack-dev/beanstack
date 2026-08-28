@@ -52,6 +52,59 @@ vm:
 EOF
 }
 
+sshable_microvm_spec_yaml() {
+  local name="$1" image="$2" kernel="$3" network_id="$4" subnet_prefix="$5"
+  local pubkey
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+  cat <<EOF
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${image}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${network_id}
+    addresses:
+      - ${subnet_prefix}.10
+microvm:
+  kernel: ${kernel}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: ${GUEST_SSH_USER}
+          shell: /bin/sh
+          ssh_authorized_keys:
+            - ${pubkey}
+      write_files:
+        - path: /etc/beanstack-write-files
+          content: "written by cloud-init"
+          permissions: "0640"
+      runcmd:
+        - cd /var/log
+        - date +%s > runcmd-stamp
+        - sync
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth*"
+          addresses:
+            - ${subnet_prefix}.10/24
+          routes:
+            - to: default
+              via: ${subnet_prefix}.1
+          nameservers:
+            addresses: [1.1.1.1]
+EOF
+}
+
 guest_ssh() {
   local address="$1"
   shift

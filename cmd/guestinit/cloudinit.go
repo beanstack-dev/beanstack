@@ -2,6 +2,7 @@ package main
 
 import (
 	"fmt"
+	"io"
 	"os"
 	"path"
 	"strconv"
@@ -115,9 +116,9 @@ func writeFile(file cloudConfigFile) error {
 		return fmt.Errorf("creating directory for %s: %w", file.Path, err)
 	}
 
-	err = os.WriteFile(file.Path, []byte(file.Content), mode)
+	err = writeFileDurable(file.Path, []byte(file.Content), mode)
 	if err != nil {
-		return fmt.Errorf("writing %s: %w", file.Path, err)
+		return err
 	}
 
 	return os.Chmod(file.Path, mode)
@@ -243,18 +244,58 @@ func createUser(user cloudConfigUser) (int, string, error) {
 }
 
 func appendLine(filePath string, line string) error {
-	file, err := os.OpenFile(filePath, os.O_WRONLY|os.O_APPEND|os.O_CREATE, 0o644)
+	file, err := os.OpenFile(filePath, os.O_RDWR|os.O_CREATE, 0o644)
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filePath, err)
 	}
 	defer file.Close()
 
-	_, err = file.WriteString(line + "\n")
+	needsNewline, err := endsMidLine(file)
+	if err != nil {
+		return fmt.Errorf("inspecting %s: %w", filePath, err)
+	}
+
+	prefix := ""
+	if needsNewline {
+		prefix = "\n"
+	}
+
+	_, err = file.Seek(0, io.SeekEnd)
+	if err != nil {
+		return fmt.Errorf("seeking %s: %w", filePath, err)
+	}
+
+	_, err = file.WriteString(prefix + line + "\n")
 	if err != nil {
 		return fmt.Errorf("appending to %s: %w", filePath, err)
 	}
 
+	err = file.Sync()
+	if err != nil {
+		return fmt.Errorf("syncing %s: %w", filePath, err)
+	}
+
 	return nil
+}
+
+func endsMidLine(file *os.File) (bool, error) {
+	info, err := file.Stat()
+	if err != nil {
+		return false, err
+	}
+
+	if info.Size() == 0 {
+		return false, nil
+	}
+
+	last := make([]byte, 1)
+
+	_, err = file.ReadAt(last, info.Size()-1)
+	if err != nil {
+		return false, err
+	}
+
+	return last[0] != '\n', nil
 }
 
 func writeAuthorizedKeys(home string, uid int, keys []string) error {
@@ -272,9 +313,9 @@ func writeAuthorizedKeys(home string, uid int, keys []string) error {
 
 	keysPath := path.Join(sshDirectory, "authorized_keys")
 
-	err = os.WriteFile(keysPath, []byte(strings.Join(keys, "\n")+"\n"), authorizedKeysMode)
+	err = writeFileDurable(keysPath, []byte(strings.Join(keys, "\n")+"\n"), authorizedKeysMode)
 	if err != nil {
-		return fmt.Errorf("writing %s: %w", keysPath, err)
+		return err
 	}
 
 	err = os.Chown(keysPath, uid, uid)

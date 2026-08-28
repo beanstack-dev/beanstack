@@ -5,6 +5,7 @@ import (
 	"crypto/rand"
 	"encoding/binary"
 	"encoding/pem"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -12,6 +13,7 @@ import (
 	"os/exec"
 	"path"
 	"strings"
+	"sync"
 	"syscall"
 
 	"golang.org/x/crypto/ssh"
@@ -57,12 +59,17 @@ func runSshd() {
 
 func loadOrCreateHostKey() (ssh.Signer, error) {
 	raw, err := os.ReadFile(hostKeyPath)
-	if err == nil {
-		return ssh.ParsePrivateKey(raw)
+	if err != nil && !os.IsNotExist(err) {
+		return nil, fmt.Errorf("reading %s: %w", hostKeyPath, err)
 	}
 
-	if !os.IsNotExist(err) {
-		return nil, fmt.Errorf("reading %s: %w", hostKeyPath, err)
+	if err == nil {
+		signer, parseErr := ssh.ParsePrivateKey(raw)
+		if parseErr == nil {
+			return signer, nil
+		}
+
+		logf("sshd: host key at %s is unusable (%v), generating a new one", hostKeyPath, parseErr)
 	}
 
 	_, private, err := ed25519.GenerateKey(rand.Reader)
@@ -80,9 +87,9 @@ func loadOrCreateHostKey() (ssh.Signer, error) {
 		return nil, fmt.Errorf("creating %s: %w", path.Dir(hostKeyPath), err)
 	}
 
-	err = os.WriteFile(hostKeyPath, pem.EncodeToMemory(encoded), hostKeyMode)
+	err = writeFileDurable(hostKeyPath, pem.EncodeToMemory(encoded), hostKeyMode)
 	if err != nil {
-		return nil, fmt.Errorf("writing %s: %w", hostKeyPath, err)
+		return nil, err
 	}
 
 	logf("sshd: generated a host key at %s", hostKeyPath)
@@ -308,41 +315,102 @@ func runShell(user string, channel ssh.Channel, ptmx *os.File, slave *os.File, a
 		Credential: &syscall.Credential{Uid: uint32(uid), Gid: uint32(uid)},
 	}
 
+	var status int
+	var runErr error
+
 	if slave != nil {
-		command.Stdin = slave
-		command.Stdout = slave
-		command.Stderr = slave
-		command.SysProcAttr.Setsid = true
-		command.SysProcAttr.Setctty = true
-		command.SysProcAttr.Ctty = 0
+		status, runErr = runOnPty(command, channel, ptmx, slave)
 	} else {
-		command.Stdin = channel
-		command.Stdout = channel
-		command.Stderr = channel
+		status, runErr = runOnPipes(command, channel)
+	}
+
+	if runErr != nil {
+		logf("sshd: running %s for %s: %v", shell, user, runErr)
+	}
+
+	channel.SendRequest("exit-status", false, exitStatusPayload(status))
+}
+
+func runOnPty(command *exec.Cmd, channel ssh.Channel, ptmx *os.File, slave *os.File) (int, error) {
+	command.Stdin = slave
+	command.Stdout = slave
+	command.Stderr = slave
+	command.SysProcAttr.Setsid = true
+	command.SysProcAttr.Setctty = true
+	command.SysProcAttr.Ctty = 0
+
+	err := command.Start()
+	if err != nil {
+		return 0, fmt.Errorf("starting: %w", err)
+	}
+
+	slave.Close()
+
+	go io.Copy(ptmx, channel)
+	io.Copy(channel, ptmx)
+
+	err = command.Wait()
+
+	return exitStatusOf(err), nil
+}
+
+func runOnPipes(command *exec.Cmd, channel ssh.Channel) (int, error) {
+	stdin, err := command.StdinPipe()
+	if err != nil {
+		return 0, fmt.Errorf("opening stdin: %w", err)
+	}
+
+	stdout, err := command.StdoutPipe()
+	if err != nil {
+		return 0, fmt.Errorf("opening stdout: %w", err)
+	}
+
+	stderr, err := command.StderrPipe()
+	if err != nil {
+		return 0, fmt.Errorf("opening stderr: %w", err)
 	}
 
 	err = command.Start()
 	if err != nil {
-		logf("sshd: starting %s for %s: %v", shell, user, err)
-		return
+		return 0, fmt.Errorf("starting: %w", err)
 	}
 
-	if ptmx != nil {
-		go io.Copy(ptmx, channel)
-		go io.Copy(channel, ptmx)
+	go func() {
+		io.Copy(stdin, channel)
+		stdin.Close()
+	}()
+
+	var copies sync.WaitGroup
+	copies.Add(2)
+
+	go func() {
+		defer copies.Done()
+		io.Copy(channel, stdout)
+	}()
+
+	go func() {
+		defer copies.Done()
+		io.Copy(channel.Stderr(), stderr)
+	}()
+
+	copies.Wait()
+
+	err = command.Wait()
+
+	return exitStatusOf(err), nil
+}
+
+func exitStatusOf(err error) int {
+	if err == nil {
+		return 0
 	}
 
-	state, err := command.Process.Wait()
-	if err != nil {
-		logf("sshd: waiting for %s: %v", shell, err)
+	var exitErr *exec.ExitError
+	if errors.As(err, &exitErr) {
+		return exitErr.ExitCode()
 	}
 
-	status := 0
-	if state != nil {
-		status = state.ExitCode()
-	}
-
-	channel.SendRequest("exit-status", false, exitStatusPayload(status))
+	return 1
 }
 
 func exitStatusPayload(status int) []byte {

@@ -103,12 +103,7 @@ func markRan(instanceId string) error {
 		return fmt.Errorf("creating %s: %w", path.Dir(runCmdMarkerPath), err)
 	}
 
-	err = os.WriteFile(runCmdMarkerPath, []byte(instanceId+"\n"), 0o644)
-	if err != nil {
-		return fmt.Errorf("writing %s: %w", runCmdMarkerPath, err)
-	}
-
-	return nil
+	return writeFileDurable(runCmdMarkerPath, []byte(instanceId+"\n"), 0o644)
 }
 
 func runScript(commands []string) error {
