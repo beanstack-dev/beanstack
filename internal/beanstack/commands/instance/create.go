@@ -175,7 +175,7 @@ func CreateCommand() *cli.Command {
 			},
 			&cli.BoolFlag{
 				Name:        "wait",
-				Usage:       "wait for the instance to be placed (or fail) before returning",
+				Usage:       "wait for the instance to be placed (or fail) before returning, note that placement is not readiness and a placed instance may not be started or reachable yet",
 				Destination: &CreateCommandOptions.wait,
 				OnlyOnce:    true,
 			},
