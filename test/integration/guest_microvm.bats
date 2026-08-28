@@ -86,3 +86,11 @@ start_sshable_microvm() {
   assert_success
   assert_output "$first"
 }
+
+@test "the guest pty follows a mid-session terminal resize" {
+  start_sshable_microvm
+
+  run python3 "$BATS_TEST_DIRNAME/helpers/pty_resize.py" \
+    "$BATS_FILE_TMPDIR/guest_key" "$GUEST_SSH_USER" "$GUEST_ADDRESS"
+  assert_success
+}
