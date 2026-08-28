@@ -895,6 +895,12 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),
 			InitMode:         initMode,
+			CloudInit: &types.CloudInitData{
+				Vendor:  microVmDetails.CloudInitVendorData,
+				Meta:    microVmDetails.CloudInitMetaData,
+				User:    microVmDetails.CloudInitUserData,
+				Network: microVmDetails.CloudInitNetworkConfig,
+			},
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to create microvm: %w", err)

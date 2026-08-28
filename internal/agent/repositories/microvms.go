@@ -50,6 +50,11 @@ type MicroVm struct {
 
 	initMode InitMode
 
+	cloudInitMetaData      string
+	cloudInitVendorData    string
+	cloudInitUserData      string
+	cloudInitNetworkConfig string
+
 	state types.MicroVmState
 
 	placementStatus MicroVmPlacementStatus
@@ -68,20 +73,30 @@ func NewMicroVm(
 	networkOrder []uuid.UUID,
 	kernel string,
 	initMode InitMode,
+	cloudInitMetaData string,
+	cloudInitVendorData string,
+	cloudInitUserData string,
+	cloudInitNetworkConfig string,
 	state types.MicroVmState,
 	serialNumber string,
 ) *MicroVm {
 	return &MicroVm{
-		Base:            NewBaseWithId(id),
-		List:            change.NewChanges[MicroVmChange](),
-		cpuCount:        cpuCount,
-		ramBytes:        ramBytes,
-		diskBytes:       diskBytes,
-		readonlyDisk:    readonlyDisk,
-		image:           image,
-		networkOrder:    networkOrder,
-		kernel:          kernel,
-		initMode:        initMode,
+		Base:         NewBaseWithId(id),
+		List:         change.NewChanges[MicroVmChange](),
+		cpuCount:     cpuCount,
+		ramBytes:     ramBytes,
+		diskBytes:    diskBytes,
+		readonlyDisk: readonlyDisk,
+		image:        image,
+		networkOrder: networkOrder,
+		kernel:       kernel,
+		initMode:     initMode,
+
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
+
 		state:           state,
 		placementStatus: MicroVmPlacementStatusPending,
 		serialNumber:    serialNumber,
@@ -97,6 +112,10 @@ func NewMicroVmFromDB(
 	networkOrder []uuid.UUID,
 	kernel string,
 	initMode InitMode,
+	cloudInitMetaData string,
+	cloudInitVendorData string,
+	cloudInitUserData string,
+	cloudInitNetworkConfig string,
 	state types.MicroVmState,
 	placementStatus MicroVmPlacementStatus,
 	placementError *string,
@@ -104,16 +123,22 @@ func NewMicroVmFromDB(
 	base Base,
 ) *MicroVm {
 	return &MicroVm{
-		Base:            base,
-		List:            change.NewChanges[MicroVmChange](),
-		cpuCount:        cpuCount,
-		ramBytes:        ramBytes,
-		diskBytes:       diskBytes,
-		readonlyDisk:    readonlyDisk,
-		image:           image,
-		networkOrder:    networkOrder,
-		kernel:          kernel,
-		initMode:        initMode,
+		Base:         base,
+		List:         change.NewChanges[MicroVmChange](),
+		cpuCount:     cpuCount,
+		ramBytes:     ramBytes,
+		diskBytes:    diskBytes,
+		readonlyDisk: readonlyDisk,
+		image:        image,
+		networkOrder: networkOrder,
+		kernel:       kernel,
+		initMode:     initMode,
+
+		cloudInitMetaData:      cloudInitMetaData,
+		cloudInitVendorData:    cloudInitVendorData,
+		cloudInitUserData:      cloudInitUserData,
+		cloudInitNetworkConfig: cloudInitNetworkConfig,
+
 		state:           state,
 		placementStatus: placementStatus,
 		placementError:  placementError,
@@ -155,6 +180,22 @@ func (v *MicroVm) GetKernel() string {
 
 func (v *MicroVm) GetInitMode() InitMode {
 	return v.initMode
+}
+
+func (v *MicroVm) GetCloudInitMetaData() string {
+	return v.cloudInitMetaData
+}
+
+func (v *MicroVm) GetCloudInitVendorData() string {
+	return v.cloudInitVendorData
+}
+
+func (v *MicroVm) GetCloudInitUserData() string {
+	return v.cloudInitUserData
+}
+
+func (v *MicroVm) GetCloudInitNetworkConfig() string {
+	return v.cloudInitNetworkConfig
 }
 
 func (v *MicroVm) GetState() types.MicroVmState {

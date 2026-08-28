@@ -19,6 +19,11 @@ create table microvms
 
     init_mode text not null,
 
+    cloud_init_meta_data text not null,
+    cloud_init_vendor_data text not null,
+    cloud_init_user_data text not null,
+    cloud_init_network_config text not null,
+
     state text not null,
 
     placement_status text not null,

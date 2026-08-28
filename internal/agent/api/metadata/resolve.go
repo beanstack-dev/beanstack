@@ -58,7 +58,16 @@ func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex u
 			return nil, fmt.Errorf("getting microvm: %w", err)
 		}
 
-		return &resolvedInstance{id: microVm.GetId(), serialNumber: microVm.GetSerialNumber()}, nil
+		return &resolvedInstance{
+			id:           microVm.GetId(),
+			serialNumber: microVm.GetSerialNumber(),
+			cloudInit: &types.CloudInitData{
+				Meta:    microVm.GetCloudInitMetaData(),
+				Vendor:  microVm.GetCloudInitVendorData(),
+				User:    microVm.GetCloudInitUserData(),
+				Network: microVm.GetCloudInitNetworkConfig(),
+			},
+		}, nil
 
 	case networkAdapter.GetContainerId() != nil:
 		container, err := dbContext.Containers().First(ctx, repositories.NewContainerFilter().WithId(*networkAdapter.GetContainerId()))
