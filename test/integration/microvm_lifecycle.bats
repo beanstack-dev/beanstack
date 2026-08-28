@@ -34,7 +34,7 @@ teardown() {
   assert_equal "$init_mode" "beanstack"
 }
 
-@test "microvm cloud-init round-trips to the instance row" {
+@test "microvm cloud-init round-trips through inspect" {
   local name spec details
   name=$(unique_name "it-microvm")
 
@@ -50,12 +50,12 @@ teardown() {
   assert_success
   TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 
-  details=$(beanstack cluster sql --query "select details from instances where id = '$TEST_INSTANCE_ID'" -o json | jq -r ".[0].details")
+  details=$(beanstack instance inspect "$TEST_INSTANCE_ID" -o json | jq -c '.microvm.cloudInit')
 
-  assert_equal "$(echo "$details" | jq -r '.cloudInitUserData')" "user-payload"
-  assert_equal "$(echo "$details" | jq -r '.cloudInitMetaData')" "meta-payload"
-  assert_equal "$(echo "$details" | jq -r '.cloudInitVendorData')" "vendor-payload"
-  assert_equal "$(echo "$details" | jq -r '.cloudInitNetworkConfig')" "network-payload"
+  assert_equal "$(echo "$details" | jq -r '.user')" "user-payload"
+  assert_equal "$(echo "$details" | jq -r '.metadata')" "meta-payload"
+  assert_equal "$(echo "$details" | jq -r '.vendor')" "vendor-payload"
+  assert_equal "$(echo "$details" | jq -r '.network')" "network-payload"
 }
 
 @test "creating a microvm and deleting it works" {

@@ -2,6 +2,7 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
@@ -116,9 +117,10 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	o := InspectCommandOutput{
 		Spec: &specs.InstanceSpec{
-			Id:   pointer.To(response.GetId()),
-			Name: pointer.To(response.GetName()),
-			Arch: pointer.To(response.GetArch()),
+			Id:    pointer.To(response.GetId()),
+			Name:  pointer.To(response.GetName()),
+			Arch:  pointer.To(response.GetArch()),
+			Image: pointer.To(response.GetImage()),
 			Scheduling: specs.SchedulingInfo{
 				NodePool:        pointer.To(response.GetSchedulingInfo().GetNodePool()),
 				SchedulingGroup: pointer.To(response.GetSchedulingInfo().GetGroup()),
@@ -144,12 +146,23 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	switch d := response.Details.(type) {
 	case *northbound.InspectInstanceResponse_VmDetails:
 		o.Spec.Kind = specs.InstanceKindVM
+		o.Spec.VmDetails = &specs.VmSpec{
+			CloudInit: cloudInitSpecOf(d.VmDetails.GetCloudInit()),
+		}
 
 	case *northbound.InspectInstanceResponse_MicroVmDetails:
 		o.Spec.Kind = specs.InstanceKindMicroVM
+		o.Spec.MicroVmDetails = &specs.MicroVmSpec{
+			Kernel:    d.MicroVmDetails.GetKernel(),
+			CloudInit: cloudInitSpecOf(d.MicroVmDetails.GetCloudInit()),
+		}
 
 	case *northbound.InspectInstanceResponse_ContainerDetails:
 		o.Spec.Kind = specs.InstanceKindContainer
+		o.Spec.ContainerDetails = &specs.ContainerSpec{
+			Hostname: d.ContainerDetails.GetHostname(),
+			Process:  processSpecOf(d.ContainerDetails.GetProcess()),
+		}
 
 	default:
 		return fmt.Errorf("unsupported instance details type: %T", d)
@@ -157,4 +170,47 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
 	return nil
+}
+
+func cloudInitSpecOf(data *types.CloudInitData) *specs.CloudInit {
+	if data == nil {
+		return nil
+	}
+
+	return &specs.CloudInit{
+		Metadata: nonEmpty(data.GetMeta()),
+		Vendor:   nonEmpty(data.GetVendor()),
+		User:     nonEmpty(data.GetUser()),
+		Network:  nonEmpty(data.GetNetwork()),
+	}
+}
+
+func processSpecOf(process *types.ContainerProcess) *specs.Process {
+	if process == nil {
+		return nil
+	}
+
+	spec := &specs.Process{
+		Args: process.GetArgs(),
+		Env:  process.GetEnv(),
+		Cwd:  process.GetCwd(),
+	}
+
+	if process.GetTerminal() != nil {
+		spec.Terminal = pointer.To(process.GetTerminal().GetValue())
+	}
+
+	if process.GetNoNewPrivileges() != nil {
+		spec.NoNewPrivileges = pointer.To(process.GetNoNewPrivileges().GetValue())
+	}
+
+	return spec
+}
+
+func nonEmpty(value string) *string {
+	if value == "" {
+		return nil
+	}
+
+	return pointer.To(value)
 }

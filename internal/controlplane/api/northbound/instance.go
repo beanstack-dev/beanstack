@@ -701,6 +701,23 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	return &northbound.RestartInstanceResponse{}, nil
 }
 
+func imageIdentifier(ctx context.Context, dbContext db.Context, imageId *uuid.UUID) (string, error) {
+	if imageId == nil {
+		return "", nil
+	}
+
+	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithId(*imageId))
+	if err != nil {
+		return "", fmt.Errorf("getting image %s: %w", imageId, err)
+	}
+
+	if image.GetName() != nil {
+		return *image.GetName(), nil
+	}
+
+	return image.GetSha256(), nil
+}
+
 func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northbound.InspectInstanceRequest) (*northbound.InspectInstanceResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -766,9 +783,15 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		})
 	}
 
+	image, err := imageIdentifier(ctx, dbContext, instance.GetImageId())
+	if err != nil {
+		return nil, err
+	}
+
 	response := &northbound.InspectInstanceResponse{
-		Id:   instance.GetId().String(),
-		Arch: instance.GetArch(),
+		Id:    instance.GetId().String(),
+		Arch:  instance.GetArch(),
+		Image: image,
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  instance.GetCpuCount(),
 			RamBytes:  instance.GetRamBytes(),
@@ -800,9 +823,14 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		}
 
 	case *repositories.MicoVmDetails:
+		kernel, err := imageIdentifier(ctx, dbContext, &d.KernelImageId)
+		if err != nil {
+			return nil, err
+		}
+
 		response.Details = &northbound.InspectInstanceResponse_MicroVmDetails{
 			MicroVmDetails: &northbound.MicroVmDetails{
-				Kernel: d.KernelImageId.String(),
+				Kernel: kernel,
 				CloudInit: &types.CloudInitData{
 					Vendor:  d.CloudInitVendorData,
 					Meta:    d.CloudInitMetaData,
