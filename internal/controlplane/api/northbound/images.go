@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
@@ -218,12 +219,12 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	return nil
 }
 
-func initModeOf(mode northbound.InitMode) (repositories.InitMode, error) {
+func initModeOf(mode types.InitMode) (repositories.InitMode, error) {
 	switch mode {
-	case northbound.InitMode_InitImage:
+	case types.InitMode_InitImage:
 		return repositories.InitModeImage, nil
 
-	case northbound.InitMode_InitBeanstack:
+	case types.InitMode_InitBeanstack:
 		return repositories.InitModeBeanstack, nil
 
 	default:
@@ -231,13 +232,13 @@ func initModeOf(mode northbound.InitMode) (repositories.InitMode, error) {
 	}
 }
 
-func initModeProtoOf(mode repositories.InitMode) (northbound.InitMode, error) {
+func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 	switch mode {
 	case repositories.InitModeImage:
-		return northbound.InitMode_InitImage, nil
+		return types.InitMode_InitImage, nil
 
 	case repositories.InitModeBeanstack:
-		return northbound.InitMode_InitBeanstack, nil
+		return types.InitMode_InitBeanstack, nil
 
 	default:
 		return 0, fmt.Errorf("unknown init mode: %s", mode)

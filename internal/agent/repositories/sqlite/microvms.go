@@ -30,6 +30,8 @@ type microVm struct {
 
 	kernel string
 
+	initMode string
+
 	state string
 
 	placementStatus string
@@ -49,6 +51,7 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.image,
 		&m.networkOrder,
 		&m.kernel,
+		&m.initMode,
 		&m.state,
 		&m.placementStatus,
 		&m.placementError,
@@ -79,6 +82,7 @@ func mapMicroVm(m *repositories.MicroVm) *microVm {
 		image:           m.GetImage(),
 		networkOrder:    networkOrder,
 		kernel:          m.GetKernel(),
+		initMode:        string(m.GetInitMode()),
 		state:           string(m.GetState()),
 		placementStatus: string(m.GetPlacementStatus()),
 		placementError:  m.GetPlacementError(),
@@ -106,6 +110,7 @@ func (m *microVm) Map() *repositories.MicroVm {
 		m.image,
 		networkOrder,
 		m.kernel,
+		repositories.InitMode(m.initMode),
 		types.MicroVmState(m.state),
 		repositories.MicroVmPlacementStatus(m.placementStatus),
 		m.placementError,
@@ -139,6 +144,7 @@ func (r *MicroVmRepository) selectQuery(filter *repositories.MicroVmFilter) *sql
 		"image",
 		"network_order",
 		"kernel",
+		"init_mode",
 		"state",
 		"placement_status",
 		"placement_error",
@@ -237,6 +243,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		"image",
 		"network_order",
 		"kernel",
+		"init_mode",
 		"state",
 		"placement_status",
 		"placement_error",
@@ -252,6 +259,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 		mapped.image,
 		mapped.networkOrder,
 		mapped.kernel,
+		mapped.initMode,
 		mapped.state,
 		mapped.placementStatus,
 		mapped.placementError,

@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/microvmmanager"
+	"beanstack/api/types"
 	"beanstack/internal/microvmmanager/manager"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -10,6 +11,19 @@ import (
 
 	"github.com/google/uuid"
 )
+
+func initModeOf(mode types.InitMode) (manager.InitMode, error) {
+	switch mode {
+	case types.InitMode_InitImage:
+		return manager.InitModeImage, nil
+
+	case types.InitMode_InitBeanstack:
+		return manager.InitModeBeanstack, nil
+
+	default:
+		return "", fmt.Errorf("unknown init mode: %s", mode)
+	}
+}
 
 type MicroVmServiceServer struct {
 	microvmmanager.UnimplementedMicroVmServiceServer
@@ -32,6 +46,11 @@ func (s *MicroVmServiceServer) CreateVm(ctx context.Context, req *microvmmanager
 	vmId := uuid.MustParse(req.Id)
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
+	initMode, err := initModeOf(req.GetInitMode())
+	if err != nil {
+		return nil, err
+	}
+
 	err = s.manager.CreateVm(ctx, manager.CreateVmOptions{
 		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
@@ -39,6 +58,7 @@ func (s *MicroVmServiceServer) CreateVm(ctx context.Context, req *microvmmanager
 		DiskBytes:    req.Spec.DiskBytes,
 		ReadonlyDisk: req.ReadonlyDisk,
 		Kernel:       req.Kernel,
+		InitMode:     initMode,
 		Image:        req.Image,
 		Networks:     networks,
 		SerialNumber: req.GetSerialNumber(),

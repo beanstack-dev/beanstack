@@ -17,6 +17,8 @@ create table microvms
 
     kernel text not null,
 
+    init_mode text not null,
+
     state text not null,
 
     placement_status text not null,

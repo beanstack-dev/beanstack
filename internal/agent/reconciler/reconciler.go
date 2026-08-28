@@ -196,6 +196,19 @@ func (r *reconciler) ModifyMicroVm(id uuid.UUID) {
 	}()
 }
 
+func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
+	switch mode {
+	case repositories.InitModeImage:
+		return types.InitMode_InitImage, nil
+
+	case repositories.InitModeBeanstack:
+		return types.InitMode_InitBeanstack, nil
+
+	default:
+		return 0, fmt.Errorf("unknown init mode: %s", mode)
+	}
+}
+
 func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmediately bool) (err error) {
 	logger := logging.FromContext(ctx)
 
@@ -279,6 +292,11 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 
 	microVmManager := microvmmanager.NewMicroVmServiceClient(microVmManagerConn)
 
+	initMode, err := initModeProtoOf(microVm.GetInitMode())
+	if err != nil {
+		return err
+	}
+
 	logger.Infof("Calling microvm manager to create vm")
 	_, err = microVmManager.CreateVm(ctx, &microvmmanager.CreateVmRequest{
 		Id: microVm.GetId().String(),
@@ -292,6 +310,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		Image:        r.imagePath("ext4", microVm.GetImage()),
 		Networks:     networkAdapters,
 		SerialNumber: microVm.GetSerialNumber(),
+		InitMode:     initMode,
 	})
 	if err != nil {
 		return fmt.Errorf("calling microvm manager to create vm: %w", err)

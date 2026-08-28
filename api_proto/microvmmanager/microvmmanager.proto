@@ -1,5 +1,6 @@
 syntax = 'proto3';
 import "types/machinespec.proto";
+import "types/initmode.proto";
 
 option go_package="beanstack/api/microvmmanager";
 package microvmmanager;
@@ -23,6 +24,7 @@ message CreateVmRequest {
   string image = 5;
   repeated NetworkAdapterInfo networks = 6;
   string serial_number = 7;
+  InitMode init_mode = 8;
 }
 
 message NetworkAdapterInfo {

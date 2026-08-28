@@ -61,6 +61,11 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
 	}
 
+	initMode, err := initModeOf(req.GetInitMode())
+	if err != nil {
+		return nil, err
+	}
+
 	microVm := repositories.NewMicroVm(
 		microVmId,
 		req.GetMachineSpec().GetCpuCores(),
@@ -70,6 +75,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 		req.GetImage(),
 		networkAdapterIds,
 		req.GetKernel(),
+		initMode,
 		types.MicroVmStateStopped,
 		req.GetSerialNumber(),
 	)
@@ -85,6 +91,19 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 	r.CreateMicroVm(microVmId, req.GetStartImmediately())
 
 	return &proto.CreateMicroVmResponse{}, nil
+}
+
+func initModeOf(mode protoTypes.InitMode) (repositories.InitMode, error) {
+	switch mode {
+	case protoTypes.InitMode_InitImage:
+		return repositories.InitModeImage, nil
+
+	case protoTypes.InitMode_InitBeanstack:
+		return repositories.InitModeBeanstack, nil
+
+	default:
+		return "", fmt.Errorf("unknown init mode: %s", mode)
+	}
 }
 
 func (s *MicroVmServiceServer) ModifyMicroVm(ctx context.Context, req *proto.ModifyMicroVmRequest) (*proto.ModifyMicroVmResponse, error) {

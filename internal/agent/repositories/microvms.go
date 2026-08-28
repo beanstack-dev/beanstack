@@ -10,6 +10,13 @@ import (
 	"github.com/google/uuid"
 )
 
+type InitMode string
+
+const (
+	InitModeImage     InitMode = "image"
+	InitModeBeanstack InitMode = "beanstack"
+)
+
 type MicroVmChange int
 
 const (
@@ -41,6 +48,8 @@ type MicroVm struct {
 
 	kernel string
 
+	initMode InitMode
+
 	state types.MicroVmState
 
 	placementStatus MicroVmPlacementStatus
@@ -58,6 +67,7 @@ func NewMicroVm(
 	image string,
 	networkOrder []uuid.UUID,
 	kernel string,
+	initMode InitMode,
 	state types.MicroVmState,
 	serialNumber string,
 ) *MicroVm {
@@ -71,6 +81,7 @@ func NewMicroVm(
 		image:           image,
 		networkOrder:    networkOrder,
 		kernel:          kernel,
+		initMode:        initMode,
 		state:           state,
 		placementStatus: MicroVmPlacementStatusPending,
 		serialNumber:    serialNumber,
@@ -85,6 +96,7 @@ func NewMicroVmFromDB(
 	image string,
 	networkOrder []uuid.UUID,
 	kernel string,
+	initMode InitMode,
 	state types.MicroVmState,
 	placementStatus MicroVmPlacementStatus,
 	placementError *string,
@@ -101,6 +113,7 @@ func NewMicroVmFromDB(
 		image:           image,
 		networkOrder:    networkOrder,
 		kernel:          kernel,
+		initMode:        initMode,
 		state:           state,
 		placementStatus: placementStatus,
 		placementError:  placementError,
@@ -138,6 +151,10 @@ func (v *MicroVm) GetNetworkOrder() []uuid.UUID {
 
 func (v *MicroVm) GetKernel() string {
 	return v.kernel
+}
+
+func (v *MicroVm) GetInitMode() InitMode {
+	return v.initMode
 }
 
 func (v *MicroVm) GetState() types.MicroVmState {

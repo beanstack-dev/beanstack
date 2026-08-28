@@ -2,6 +2,7 @@ package image
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
@@ -47,11 +48,11 @@ func formatImageType(imageType northbound.ImageType) (string, error) {
 	}
 }
 
-func formatInitMode(initMode northbound.InitMode) (string, error) {
+func formatInitMode(initMode types.InitMode) (string, error) {
 	switch initMode {
-	case northbound.InitMode_InitImage:
+	case types.InitMode_InitImage:
 		return "image", nil
-	case northbound.InitMode_InitBeanstack:
+	case types.InitMode_InitBeanstack:
 		return "beanstack", nil
 	default:
 		return "", fmt.Errorf("unknown init mode: %s", initMode)

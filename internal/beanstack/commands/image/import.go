@@ -2,6 +2,7 @@ package image
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
@@ -118,28 +119,28 @@ func getImageType(imageType string, cmd *cli.Command) (northbound.ImageType, err
 	}
 }
 
-func buildInitMode(imageType northbound.ImageType, source string) (northbound.InitMode, error) {
+func buildInitMode(imageType northbound.ImageType, source string) (types.InitMode, error) {
 	if imageType != northbound.ImageType_MicroVmRootFs {
 		if ImportCommandOptions.InitMode != "" {
 			return 0, fmt.Errorf("--init-mode only applies to rootfs images")
 		}
 
-		return northbound.InitMode_InitImage, nil
+		return types.InitMode_InitImage, nil
 	}
 
 	switch ImportCommandOptions.InitMode {
 	case "image":
-		return northbound.InitMode_InitImage, nil
+		return types.InitMode_InitImage, nil
 
 	case "beanstack":
-		return northbound.InitMode_InitBeanstack, nil
+		return types.InitMode_InitBeanstack, nil
 
 	case "":
 		if strings.HasPrefix(source, "oci://") {
-			return northbound.InitMode_InitBeanstack, nil
+			return types.InitMode_InitBeanstack, nil
 		}
 
-		return northbound.InitMode_InitImage, nil
+		return types.InitMode_InitImage, nil
 
 	default:
 		return 0, fmt.Errorf("unknown --init-mode %q, expected image or beanstack", ImportCommandOptions.InitMode)
@@ -242,7 +243,7 @@ func isUrl(source string) bool {
 	return false
 }
 
-func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode northbound.InitMode) error {
+func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
 	metadata := &northbound.ImageMetadata{
 		Type:     imageType,
 		InitMode: initMode,
@@ -307,7 +308,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 	return nil
 }
 
-func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode northbound.InitMode) error {
+func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
 	f, err := os.Open(ImportCommandOptions.Source)
 	if err != nil {
 		return fmt.Errorf("failed to open %q: %w", ImportCommandOptions.Source, err)

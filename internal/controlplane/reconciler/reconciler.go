@@ -225,6 +225,19 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 	return nil
 }
 
+func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
+	switch mode {
+	case repositories.InitModeImage:
+		return types.InitMode_InitImage, nil
+
+	case repositories.InitModeBeanstack:
+		return types.InitMode_InitBeanstack, nil
+
+	default:
+		return 0, fmt.Errorf("unknown init mode: %s", mode)
+	}
+}
+
 func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *repositories.Instance) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
@@ -863,6 +876,11 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("kernel image not found: %w", err)
 		}
 
+		initMode, err := initModeProtoOf(image.GetInitMode())
+		if err != nil {
+			return err
+		}
+
 		_, err = microVmClient.CreateMicroVm(ctx, &agent.CreateMicroVmRequest{
 			MicroVmId: instance.GetId().String(),
 			Image:     image.GetSha256(),
@@ -876,6 +894,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			Kernel:           kernelImage.GetSha256(),
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),
+			InitMode:         initMode,
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to create microvm: %w", err)

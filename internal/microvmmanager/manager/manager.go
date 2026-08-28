@@ -26,6 +26,13 @@ type Manager interface {
 	DeleteVm(ctx context.Context, id uuid.UUID) error
 }
 
+type InitMode string
+
+const (
+	InitModeImage     InitMode = "image"
+	InitModeBeanstack InitMode = "beanstack"
+)
+
 type CreateVmOptions struct {
 	Id           uuid.UUID
 	CpuCores     uint32
@@ -33,6 +40,7 @@ type CreateVmOptions struct {
 	DiskBytes    uint64
 	ReadonlyDisk bool
 	Kernel       string
+	InitMode     InitMode
 	Image        string
 	Networks     []NetworkOptions
 	SerialNumber string
@@ -64,11 +72,15 @@ type vmConfig struct {
 	readonlyDisk bool
 	volumes      []VolumeOptions
 	kernel       string
+	initMode     InitMode
 	networks     []NetworkOptions
 	serialNumber string
 }
 
-const defaultKernelCmdline = "console=ttyS0"
+const (
+	beanstackInitCmdline = "console=ttyS0"
+	imageInitCmdline     = "console=ttyS0 root=/dev/vda rw"
+)
 
 type manager struct {
 	drivers      map[uuid.UUID]driver.Driver
@@ -140,6 +152,7 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 		diskBytes:    opts.DiskBytes,
 		readonlyDisk: opts.ReadonlyDisk,
 		kernel:       opts.Kernel,
+		initMode:     opts.InitMode,
 		networks:     opts.Networks,
 		serialNumber: opts.SerialNumber,
 	}
@@ -166,11 +179,25 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 		diskBytes:    opts.DiskBytes,
 		readonlyDisk: opts.ReadonlyDisk,
 		kernel:       existing.kernel,
+		initMode:     existing.initMode,
 		networks:     opts.Networks,
 		serialNumber: existing.serialNumber,
 	}
 
 	return nil
+}
+
+func (m *manager) bootPayload(initMode InitMode) (string, string, error) {
+	switch initMode {
+	case InitModeBeanstack:
+		return m.guestInitramfsPath, beanstackInitCmdline, nil
+
+	case InitModeImage:
+		return "", imageInitCmdline, nil
+
+	default:
+		return "", "", fmt.Errorf("unknown init mode: %s", initMode)
+	}
 }
 
 func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
@@ -195,14 +222,19 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		return fmt.Errorf("creating instance runtime directory: %w", err)
 	}
 
+	initramfs, cmdline, err := m.bootPayload(cfg.initMode)
+	if err != nil {
+		return fmt.Errorf("resolving boot payload: %w", err)
+	}
+
 	err = d.Start(driver.StartOptions{
 		CpuCount:        cfg.cpuCores,
 		MemorySize:      cfg.ramBytes,
 		DiskSize:        cfg.diskBytes,
 		ReadonlyDisk:    cfg.readonlyDisk,
 		Kernel:          cfg.kernel,
-		Initramfs:       m.guestInitramfsPath,
-		Cmdline:         defaultKernelCmdline,
+		Initramfs:       initramfs,
+		Cmdline:         cmdline,
 		Volumes:         toDriverVolumes(cfg.volumes),
 		NetworkAdapters: toDriverNetworkAdapters(cfg.networks),
 		OemStrings:      []string{cfg.serialNumber},
