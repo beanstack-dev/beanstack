@@ -12,6 +12,8 @@ service VolumeService {
   rpc DeleteVolume(DeleteVolumeRequest) returns (DeleteVolumeResponse);
   rpc AttachVolume(AttachVolumeRequest) returns (AttachVolumeResponse);
   rpc DetachVolume(DetachVolumeRequest) returns (DetachVolumeResponse);
+  rpc ListVolumes(ListVolumesRequest) returns (stream ListVolumesResponse);
+  rpc InspectVolume(InspectVolumeRequest) returns (InspectVolumeResponse);
 }
 
 message CreateVolumeRequest {
@@ -49,4 +51,38 @@ message DetachVolumeRequest {
 }
 
 message DetachVolumeResponse {
+}
+
+message ListVolumesRequest {
+}
+
+message ListVolumesResponse {
+  string id = 1;
+  string name = 2;
+  string pool = 3;
+  uint64 size_bytes = 4;
+  VolumeContent content = 5;
+  VolumeStatus status = 6;
+  optional string status_error = 7;
+  optional string attached_instance = 8;
+}
+
+message InspectVolumeRequest {
+  string identifier = 1;
+}
+
+message InspectVolumeResponse {
+  string id = 1;
+  string name = 2;
+  string serial = 3;
+  string pool_id = 4;
+  string pool = 5;
+  optional string node_id = 6;
+  uint64 size_bytes = 7;
+  VolumeContent content = 8;
+  VolumeStatus status = 9;
+  optional string status_error = 10;
+  optional string attached_instance_id = 11;
+  optional string attached_instance = 12;
+  optional string destination = 13;
 }

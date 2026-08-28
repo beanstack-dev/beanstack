@@ -64,6 +64,55 @@ func (VolumeContent) EnumDescriptor() ([]byte, []int) {
 	return file_types_volume_proto_rawDescGZIP(), []int{0}
 }
 
+type VolumeStatus int32
+
+const (
+	VolumeStatus_VolumeStatusPending  VolumeStatus = 0
+	VolumeStatus_VolumeStatusReady    VolumeStatus = 1
+	VolumeStatus_VolumeStatusDeleting VolumeStatus = 2
+)
+
+// Enum value maps for VolumeStatus.
+var (
+	VolumeStatus_name = map[int32]string{
+		0: "VolumeStatusPending",
+		1: "VolumeStatusReady",
+		2: "VolumeStatusDeleting",
+	}
+	VolumeStatus_value = map[string]int32{
+		"VolumeStatusPending":  0,
+		"VolumeStatusReady":    1,
+		"VolumeStatusDeleting": 2,
+	}
+)
+
+func (x VolumeStatus) Enum() *VolumeStatus {
+	p := new(VolumeStatus)
+	*p = x
+	return p
+}
+
+func (x VolumeStatus) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (VolumeStatus) Descriptor() protoreflect.EnumDescriptor {
+	return file_types_volume_proto_enumTypes[1].Descriptor()
+}
+
+func (VolumeStatus) Type() protoreflect.EnumType {
+	return &file_types_volume_proto_enumTypes[1]
+}
+
+func (x VolumeStatus) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use VolumeStatus.Descriptor instead.
+func (VolumeStatus) EnumDescriptor() ([]byte, []int) {
+	return file_types_volume_proto_rawDescGZIP(), []int{1}
+}
+
 type LocalVolumeDriver struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -222,7 +271,11 @@ const file_types_volume_proto_rawDesc = "" +
 	"\x06driver*D\n" +
 	"\rVolumeContent\x12\x16\n" +
 	"\x12VolumeContentBlock\x10\x00\x12\x1b\n" +
-	"\x17VolumeContentFilesystem\x10\x01B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x17VolumeContentFilesystem\x10\x01*X\n" +
+	"\fVolumeStatus\x12\x17\n" +
+	"\x13VolumeStatusPending\x10\x00\x12\x15\n" +
+	"\x11VolumeStatusReady\x10\x01\x12\x18\n" +
+	"\x14VolumeStatusDeleting\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_volume_proto_rawDescOnce sync.Once
@@ -236,16 +289,17 @@ func file_types_volume_proto_rawDescGZIP() []byte {
 	return file_types_volume_proto_rawDescData
 }
 
-var file_types_volume_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_types_volume_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_types_volume_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
 var file_types_volume_proto_goTypes = []any{
 	(VolumeContent)(0),        // 0: VolumeContent
-	(*LocalVolumeDriver)(nil), // 1: LocalVolumeDriver
-	(*VmVolumeInfo)(nil),      // 2: VmVolumeInfo
+	(VolumeStatus)(0),         // 1: VolumeStatus
+	(*LocalVolumeDriver)(nil), // 2: LocalVolumeDriver
+	(*VmVolumeInfo)(nil),      // 3: VmVolumeInfo
 }
 var file_types_volume_proto_depIdxs = []int32{
 	0, // 0: VmVolumeInfo.content:type_name -> VolumeContent
-	1, // 1: VmVolumeInfo.local:type_name -> LocalVolumeDriver
+	2, // 1: VmVolumeInfo.local:type_name -> LocalVolumeDriver
 	2, // [2:2] is the sub-list for method output_type
 	2, // [2:2] is the sub-list for method input_type
 	2, // [2:2] is the sub-list for extension type_name
@@ -266,7 +320,7 @@ func file_types_volume_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_types_volume_proto_rawDesc), len(file_types_volume_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   2,
 			NumExtensions: 0,
 			NumServices:   0,

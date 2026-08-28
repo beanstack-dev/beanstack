@@ -16,14 +16,19 @@ teardown() {
   done
 }
 
-volume_row() {
-  local id="$1" column="$2"
-  beanstack cluster sql --query "select ${column} from volumes where id = '${id}'" -o json | jq -r ".[0].${column}"
+volume_field() {
+  local id="$1" field="$2"
+  beanstack volume inspect "$id" -o json 2>/dev/null | jq -r ".${field}"
+}
+
+volume_count() {
+  local id="$1"
+  beanstack volume list -o json | jq -r --arg id "$id" '[.volumes[] | select(.id == $id)] | length'
 }
 
 pool_status() {
   local id="$1"
-  beanstack cluster sql --query "select status from pools where id = '${id}'" -o json | jq -r '.[0].status'
+  beanstack pool inspect "$id" -o json 2>/dev/null | jq -r '.status'
 }
 
 wait_for_pool_ready() {
@@ -66,12 +71,63 @@ create_ready_distributed_pool() {
   VOLUME_ID=$(echo "$output" | jq -r '.id')
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
 
-  assert_equal "$(volume_row "$VOLUME_ID" name)" "$name"
-  assert_equal "$(volume_row "$VOLUME_ID" content)" "block"
-  assert_equal "$(volume_row "$VOLUME_ID" size_bytes)" "1073741824"
-  assert_equal "$(volume_row "$VOLUME_ID" pool_id)" "$POOL_ID"
-  [ "$(volume_row "$VOLUME_ID" node_id)" != "null" ]
-  assert_equal "$(volume_row "$VOLUME_ID" serial | wc -c)" "21"
+  assert_equal "$(volume_field "$VOLUME_ID" name)" "$name"
+  assert_equal "$(volume_field "$VOLUME_ID" content)" "block"
+  assert_equal "$(volume_field "$VOLUME_ID" sizeBytes)" "1073741824"
+  assert_equal "$(volume_field "$VOLUME_ID" poolId)" "$POOL_ID"
+  [ "$(volume_field "$VOLUME_ID" nodeId)" != "null" ]
+  assert_equal "$(volume_field "$VOLUME_ID" serial | wc -c)" "21"
+}
+
+@test "list reports the volume" {
+  create_ready_local_pool
+
+  local name pool_name
+  name=$(unique_name it-vol)
+  pool_name=$(beanstack pool inspect "$POOL_ID" -o json | jq -r '.name')
+
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block --name "$name" -o json
+  assert_success
+  VOLUME_ID=$(echo "$output" | jq -r '.id')
+  CREATED_VOLUME_IDS+=("$VOLUME_ID")
+  wait_for_volume_status "$VOLUME_ID" ready
+
+  run beanstack volume list -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .name')" "$name"
+  assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .pool')" "$pool_name"
+  assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .content')" "block"
+  assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .status')" "ready"
+  assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .sizeBytes')" "1073741824"
+  assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .attachedInstance')" "null"
+}
+
+@test "inspect resolves the volume by name" {
+  create_ready_local_pool
+
+  local name
+  name=$(unique_name it-vol)
+
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block --name "$name" -o json
+  assert_success
+  VOLUME_ID=$(echo "$output" | jq -r '.id')
+  CREATED_VOLUME_IDS+=("$VOLUME_ID")
+
+  run beanstack volume inspect "$name" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.id')" "$VOLUME_ID"
+  assert_equal "$(echo "$output" | jq -r '.attachedInstance')" "null"
+}
+
+@test "inspecting an unknown volume fails" {
+  run beanstack volume inspect "$(unique_name it-vol-ghost)"
+  assert_failure
+}
+
+@test "inspect without an identifier is a usage error" {
+  run beanstack volume inspect
+  assert_failure
+  assert_output --partial "identifier is required"
 }
 
 @test "a caller supplied serial round-trips" {
@@ -82,7 +138,7 @@ create_ready_distributed_pool() {
   VOLUME_ID=$(echo "$output" | jq -r '.id')
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
 
-  assert_equal "$(volume_row "$VOLUME_ID" serial)" "vol-cafebabe"
+  assert_equal "$(volume_field "$VOLUME_ID" serial)" "vol-cafebabe"
 }
 
 @test "a block volume with an unaligned size is rejected" {
@@ -134,13 +190,13 @@ wait_for_volume_status() {
   local waited=0 status
 
   while true; do
-    status=$(volume_row "$id" status)
+    status=$(volume_field "$id" status)
     if [[ "$status" == "$want" ]]; then
       return 0
     fi
 
     if (( waited >= timeout )); then
-      echo "timed out waiting for volume $id to reach status '$want' (last seen: '$status', error: '$(volume_row "$id" status_error)')" >&2
+      echo "timed out waiting for volume $id to reach status '$want' (last seen: '$status', error: '$(volume_field "$id" statusError)')" >&2
       return 1
     fi
 
@@ -154,12 +210,12 @@ wait_for_volume_gone() {
   local waited=0
 
   while true; do
-    if [[ "$(volume_row "$id" id)" == "null" ]]; then
+    if [[ "$(volume_count "$id")" == "0" ]]; then
       return 0
     fi
 
     if (( waited >= timeout )); then
-      echo "timed out waiting for volume $id to be deleted (status: '$(volume_row "$id" status)', error: '$(volume_row "$id" status_error)')" >&2
+      echo "timed out waiting for volume $id to be deleted (status: '$(volume_field "$id" status)', error: '$(volume_field "$id" statusError)')" >&2
       return 1
     fi
 
@@ -177,7 +233,7 @@ wait_for_volume_gone() {
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
 
   wait_for_volume_status "$VOLUME_ID" ready
-  assert_equal "$(volume_row "$VOLUME_ID" status_error)" "NULL"
+  assert_equal "$(volume_field "$VOLUME_ID" statusError)" "null"
 
   run beanstack volume delete "$VOLUME_ID"
   assert_success
@@ -194,7 +250,7 @@ wait_for_volume_gone() {
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
 
   wait_for_volume_status "$VOLUME_ID" ready
-  assert_equal "$(volume_row "$VOLUME_ID" status_error)" "NULL"
+  assert_equal "$(volume_field "$VOLUME_ID" statusError)" "null"
 
   run beanstack volume delete "$VOLUME_ID"
   assert_success
@@ -287,11 +343,17 @@ SPEC
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
   wait_for_volume_status "$VOLUME_ID" ready
 
-  WRITER_ID=$(create_stopped_container "$(unique_name it-writer)" "$NETWORK_ID" "$FIXTURE_IMAGE_NAME" /bin/sh -c "echo proof > /data/proof && sleep 3600")
+  local writer_name
+  writer_name=$(unique_name it-writer)
+  WRITER_ID=$(create_stopped_container "$writer_name" "$NETWORK_ID" "$FIXTURE_IMAGE_NAME" /bin/sh -c "echo proof > /data/proof && sleep 3600")
   [ -n "$WRITER_ID" ]
 
   run beanstack volume attach "$VOLUME_ID" "$WRITER_ID" --dest /data
   assert_success
+
+  assert_equal "$(volume_field "$VOLUME_ID" attachedInstanceId)" "$WRITER_ID"
+  assert_equal "$(volume_field "$VOLUME_ID" attachedInstance)" "$writer_name"
+  assert_equal "$(volume_field "$VOLUME_ID" destination)" "/data"
 
   run beanstack volume delete "$VOLUME_ID"
   assert_failure
@@ -311,6 +373,8 @@ SPEC
 
   run beanstack volume detach "$VOLUME_ID"
   assert_success
+
+  assert_equal "$(volume_field "$VOLUME_ID" attachedInstance)" "null"
 
   READER_ID=$(create_stopped_container "$(unique_name it-reader)" "$NETWORK_ID" "$FIXTURE_IMAGE_NAME" /bin/sh -c "test -f /data/proof && sleep 3600")
   [ -n "$READER_ID" ]

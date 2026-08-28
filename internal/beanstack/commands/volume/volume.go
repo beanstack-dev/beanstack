@@ -9,6 +9,8 @@ func Command() *cli.Command {
 		Usage:   "manage beanstack volumes",
 		Commands: []*cli.Command{
 			CreateCommand(),
+			ListCommand(),
+			InspectCommand(),
 			DeleteCommand(),
 			AttachCommand(),
 			DetachCommand(),

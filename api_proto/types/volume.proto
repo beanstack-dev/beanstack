@@ -8,6 +8,12 @@ enum VolumeContent {
   VolumeContentFilesystem = 1;
 }
 
+enum VolumeStatus {
+  VolumeStatusPending = 0;
+  VolumeStatusReady = 1;
+  VolumeStatusDeleting = 2;
+}
+
 message LocalVolumeDriver {
 }
 

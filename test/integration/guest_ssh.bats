@@ -40,12 +40,12 @@ teardown() {
 
 pool_status() {
   local id="$1"
-  beanstack cluster sql --query "select status from pools where id = '${id}'" -o json | jq -r '.[0].status'
+  beanstack pool inspect "$id" -o json 2>/dev/null | jq -r '.status'
 }
 
 volume_status() {
   local id="$1"
-  beanstack cluster sql --query "select status from volumes where id = '${id}'" -o json | jq -r '.[0].status'
+  beanstack volume inspect "$id" -o json 2>/dev/null | jq -r '.status'
 }
 
 wait_for_pool_ready() {

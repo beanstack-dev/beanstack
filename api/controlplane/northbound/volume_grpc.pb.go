@@ -16,10 +16,12 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	VolumeService_CreateVolume_FullMethodName = "/northbound.VolumeService/CreateVolume"
-	VolumeService_DeleteVolume_FullMethodName = "/northbound.VolumeService/DeleteVolume"
-	VolumeService_AttachVolume_FullMethodName = "/northbound.VolumeService/AttachVolume"
-	VolumeService_DetachVolume_FullMethodName = "/northbound.VolumeService/DetachVolume"
+	VolumeService_CreateVolume_FullMethodName  = "/northbound.VolumeService/CreateVolume"
+	VolumeService_DeleteVolume_FullMethodName  = "/northbound.VolumeService/DeleteVolume"
+	VolumeService_AttachVolume_FullMethodName  = "/northbound.VolumeService/AttachVolume"
+	VolumeService_DetachVolume_FullMethodName  = "/northbound.VolumeService/DetachVolume"
+	VolumeService_ListVolumes_FullMethodName   = "/northbound.VolumeService/ListVolumes"
+	VolumeService_InspectVolume_FullMethodName = "/northbound.VolumeService/InspectVolume"
 )
 
 // VolumeServiceClient is the client API for VolumeService service.
@@ -30,6 +32,8 @@ type VolumeServiceClient interface {
 	DeleteVolume(ctx context.Context, in *DeleteVolumeRequest, opts ...grpc.CallOption) (*DeleteVolumeResponse, error)
 	AttachVolume(ctx context.Context, in *AttachVolumeRequest, opts ...grpc.CallOption) (*AttachVolumeResponse, error)
 	DetachVolume(ctx context.Context, in *DetachVolumeRequest, opts ...grpc.CallOption) (*DetachVolumeResponse, error)
+	ListVolumes(ctx context.Context, in *ListVolumesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListVolumesResponse], error)
+	InspectVolume(ctx context.Context, in *InspectVolumeRequest, opts ...grpc.CallOption) (*InspectVolumeResponse, error)
 }
 
 type volumeServiceClient struct {
@@ -80,6 +84,35 @@ func (c *volumeServiceClient) DetachVolume(ctx context.Context, in *DetachVolume
 	return out, nil
 }
 
+func (c *volumeServiceClient) ListVolumes(ctx context.Context, in *ListVolumesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListVolumesResponse], error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	stream, err := c.cc.NewStream(ctx, &VolumeService_ServiceDesc.Streams[0], VolumeService_ListVolumes_FullMethodName, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	x := &grpc.GenericClientStream[ListVolumesRequest, ListVolumesResponse]{ClientStream: stream}
+	if err := x.ClientStream.SendMsg(in); err != nil {
+		return nil, err
+	}
+	if err := x.ClientStream.CloseSend(); err != nil {
+		return nil, err
+	}
+	return x, nil
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VolumeService_ListVolumesClient = grpc.ServerStreamingClient[ListVolumesResponse]
+
+func (c *volumeServiceClient) InspectVolume(ctx context.Context, in *InspectVolumeRequest, opts ...grpc.CallOption) (*InspectVolumeResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InspectVolumeResponse)
+	err := c.cc.Invoke(ctx, VolumeService_InspectVolume_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // VolumeServiceServer is the server API for VolumeService service.
 // All implementations must embed UnimplementedVolumeServiceServer
 // for forward compatibility.
@@ -88,6 +121,8 @@ type VolumeServiceServer interface {
 	DeleteVolume(context.Context, *DeleteVolumeRequest) (*DeleteVolumeResponse, error)
 	AttachVolume(context.Context, *AttachVolumeRequest) (*AttachVolumeResponse, error)
 	DetachVolume(context.Context, *DetachVolumeRequest) (*DetachVolumeResponse, error)
+	ListVolumes(*ListVolumesRequest, grpc.ServerStreamingServer[ListVolumesResponse]) error
+	InspectVolume(context.Context, *InspectVolumeRequest) (*InspectVolumeResponse, error)
 	mustEmbedUnimplementedVolumeServiceServer()
 }
 
@@ -109,6 +144,12 @@ func (UnimplementedVolumeServiceServer) AttachVolume(context.Context, *AttachVol
 }
 func (UnimplementedVolumeServiceServer) DetachVolume(context.Context, *DetachVolumeRequest) (*DetachVolumeResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DetachVolume not implemented")
+}
+func (UnimplementedVolumeServiceServer) ListVolumes(*ListVolumesRequest, grpc.ServerStreamingServer[ListVolumesResponse]) error {
+	return status.Error(codes.Unimplemented, "method ListVolumes not implemented")
+}
+func (UnimplementedVolumeServiceServer) InspectVolume(context.Context, *InspectVolumeRequest) (*InspectVolumeResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectVolume not implemented")
 }
 func (UnimplementedVolumeServiceServer) mustEmbedUnimplementedVolumeServiceServer() {}
 func (UnimplementedVolumeServiceServer) testEmbeddedByValue()                       {}
@@ -203,6 +244,35 @@ func _VolumeService_DetachVolume_Handler(srv interface{}, ctx context.Context, d
 	return interceptor(ctx, in, info, handler)
 }
 
+func _VolumeService_ListVolumes_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(ListVolumesRequest)
+	if err := stream.RecvMsg(m); err != nil {
+		return err
+	}
+	return srv.(VolumeServiceServer).ListVolumes(m, &grpc.GenericServerStream[ListVolumesRequest, ListVolumesResponse]{ServerStream: stream})
+}
+
+// This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
+type VolumeService_ListVolumesServer = grpc.ServerStreamingServer[ListVolumesResponse]
+
+func _VolumeService_InspectVolume_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectVolumeRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VolumeServiceServer).InspectVolume(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VolumeService_InspectVolume_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VolumeServiceServer).InspectVolume(ctx, req.(*InspectVolumeRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // VolumeService_ServiceDesc is the grpc.ServiceDesc for VolumeService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -226,7 +296,17 @@ var VolumeService_ServiceDesc = grpc.ServiceDesc{
 			MethodName: "DetachVolume",
 			Handler:    _VolumeService_DetachVolume_Handler,
 		},
+		{
+			MethodName: "InspectVolume",
+			Handler:    _VolumeService_InspectVolume_Handler,
+		},
 	},
-	Streams:  []grpc.StreamDesc{},
+	Streams: []grpc.StreamDesc{
+		{
+			StreamName:    "ListVolumes",
+			Handler:       _VolumeService_ListVolumes_Handler,
+			ServerStreams: true,
+		},
+	},
 	Metadata: "controlplane/northbound/volume.proto",
 }
