@@ -4,6 +4,7 @@ import (
 	"beanstack/api/containermanager"
 	"beanstack/api/microvmmanager"
 	qemu "beanstack/api/qemumanager"
+	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
@@ -13,6 +14,7 @@ import (
 	"fmt"
 	"time"
 
+	"codeberg.org/gwenya/go-fanout"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -29,6 +31,7 @@ type Sweeper interface {
 
 type sweeper struct {
 	dbFactory           db.Factory
+	eventFanout         fanout.Fanout[*protoTypes.Event]
 	qemuManagerApi      string
 	microVmManagerApi   string
 	containerManagerApi string
@@ -36,12 +39,14 @@ type sweeper struct {
 
 func New(
 	dbFactory db.Factory,
+	eventFanout fanout.Fanout[*protoTypes.Event],
 	qemuManagerApi string,
 	microVmManagerApi string,
 	containerManagerApi string,
 ) Sweeper {
 	return &sweeper{
 		dbFactory:           dbFactory,
+		eventFanout:         eventFanout,
 		qemuManagerApi:      qemuManagerApi,
 		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
@@ -142,6 +147,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 		logger.Warnf("repairing vm %s state %s -> %s", vm.GetId(), vm.GetState(), state)
 		vm.SetState(state)
 		dbContext.Vms().Update(vm)
+		s.publishStateEvent(vm.GetId(), state == types.VmStateRunning)
 	}
 
 	return s.save(ctx, dbContext)
@@ -207,6 +213,7 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 		logger.Warnf("repairing microvm %s state %s -> %s", microVm.GetId(), microVm.GetState(), state)
 		microVm.SetState(state)
 		dbContext.MicroVms().Update(microVm)
+		s.publishStateEvent(microVm.GetId(), state == types.MicroVmStateRunning)
 	}
 
 	return s.save(ctx, dbContext)
@@ -276,9 +283,36 @@ func (s *sweeper) sweepContainers(ctx context.Context) error {
 		logger.Warnf("repairing container %s state %s -> %s", container.GetId(), container.GetState(), state)
 		container.SetState(state)
 		dbContext.Containers().Update(container)
+		s.publishStateEvent(container.GetId(), state == types.ContainerStateRunning)
 	}
 
 	return s.save(ctx, dbContext)
+}
+
+func (s *sweeper) publishStateEvent(id uuid.UUID, running bool) {
+	instanceEvent := &protoTypes.InstanceEvent{
+		InstanceId: id.String(),
+	}
+
+	if running {
+		instanceEvent.Kind = &protoTypes.InstanceEvent_StartedEvent{
+			StartedEvent: &protoTypes.InstanceStartedEvent{},
+		}
+	} else {
+		instanceEvent.Kind = &protoTypes.InstanceEvent_StoppedEvent{
+			StoppedEvent: &protoTypes.InstanceStoppedEvent{
+				GuestInitiated: false,
+			},
+		}
+	}
+
+	s.eventFanout.Publish(&protoTypes.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		Kind: &protoTypes.Event_InstanceEvent{
+			InstanceEvent: instanceEvent,
+		},
+	})
 }
 
 func (s *sweeper) save(ctx context.Context, dbContext db.Context) error {
