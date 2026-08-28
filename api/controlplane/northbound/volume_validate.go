@@ -22,6 +22,10 @@ func (req *CreateVolumeRequest) Validate() error {
 		v.Add("content", "must be a known volume content")
 	}
 
+	if req.GetContent() == types.VolumeContent_VolumeContentBlock && req.GetSizeBytes()%4096 != 0 {
+		v.Add("size_bytes", "must be a multiple of 4096 for block volumes, decimal sizes like 1G are not, use binary units like 1Gi")
+	}
+
 	if len(req.GetSerial()) > 20 {
 		v.Add("serial", "must be at most 20 bytes, the virtio-blk serial limit")
 	}

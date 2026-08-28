@@ -87,14 +87,14 @@ func CreateCommand() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:        "size",
-				Usage:       "size of the volume, specify like 1024M or 10G",
+				Usage:       "size of the volume, specify like 512Mi or 10Gi (block volumes need 4096-aligned sizes, which decimal units like 10G are not)",
 				Destination: &CreateCommandOptions.Size,
 				OnlyOnce:    true,
 				Required:    true,
 				Validator: func(s string) error {
 					_, err := humanize.ParseBytes(s)
 					if err != nil {
-						return fmt.Errorf("invalid size %q, specify like 1024M or 10G", s)
+						return fmt.Errorf("invalid size %q, specify like 512Mi or 10Gi", s)
 					}
 					return nil
 				},

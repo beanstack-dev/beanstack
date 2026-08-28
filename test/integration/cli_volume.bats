@@ -61,14 +61,14 @@ create_ready_distributed_pool() {
   local name
   name=$(unique_name it-vol)
 
-  run beanstack volume create --pool "$POOL_ID" --size 1G --content block --name "$name" -o json
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block --name "$name" -o json
   assert_success
   VOLUME_ID=$(echo "$output" | jq -r '.id')
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
 
   assert_equal "$(volume_row "$VOLUME_ID" name)" "$name"
   assert_equal "$(volume_row "$VOLUME_ID" content)" "block"
-  assert_equal "$(volume_row "$VOLUME_ID" size_bytes)" "1000000000"
+  assert_equal "$(volume_row "$VOLUME_ID" size_bytes)" "1073741824"
   assert_equal "$(volume_row "$VOLUME_ID" pool_id)" "$POOL_ID"
   [ "$(volume_row "$VOLUME_ID" node_id)" != "null" ]
   assert_equal "$(volume_row "$VOLUME_ID" serial | wc -c)" "21"
@@ -85,23 +85,31 @@ create_ready_distributed_pool() {
   assert_equal "$(volume_row "$VOLUME_ID" serial)" "vol-cafebabe"
 }
 
+@test "a block volume with an unaligned size is rejected" {
+  create_ready_local_pool
+
+  run beanstack volume create --pool "$POOL_ID" --size 1G --content block
+  assert_failure
+  assert_output --partial "InvalidArgument"
+}
+
 @test "a node is rejected for volumes in distributed pools" {
   create_ready_distributed_pool
 
-  run beanstack volume create --pool "$POOL_ID" --size 1G --content block --node some-node
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block --node some-node
   assert_failure
   assert_output --partial "only valid for nodelocal pools"
 }
 
 @test "creating a volume in an unknown pool fails" {
-  run beanstack volume create --pool "$(unique_name it-vol-ghost)" --size 1G --content block
+  run beanstack volume create --pool "$(unique_name it-vol-ghost)" --size 1Gi --content block
   assert_failure
 }
 
 @test "a pool with volumes refuses deletion" {
   create_ready_local_pool
 
-  run beanstack volume create --pool "$POOL_ID" --size 1G --content block -o json
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block -o json
   assert_success
   CREATED_VOLUME_IDS+=("$(echo "$output" | jq -r '.id')")
 
@@ -163,7 +171,7 @@ wait_for_volume_gone() {
 @test "a local block volume reaches ready and deletes cleanly" {
   create_ready_local_pool
 
-  run beanstack volume create --pool "$POOL_ID" --size 1G --content block -o json
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block -o json
   assert_success
   VOLUME_ID=$(echo "$output" | jq -r '.id')
   CREATED_VOLUME_IDS+=("$VOLUME_ID")
@@ -197,7 +205,7 @@ wait_for_volume_gone() {
 @test "deleting a pool works after its volumes are gone" {
   create_ready_local_pool
 
-  run beanstack volume create --pool "$POOL_ID" --size 1G --content block -o json
+  run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block -o json
   assert_success
   VOLUME_ID=$(echo "$output" | jq -r '.id')
 
