@@ -193,7 +193,10 @@ func stageTwo() {
 
 	reportRoot()
 
-	provision()
+	hasSeed := mountCloudInitSeed()
+	if hasSeed {
+		provision()
+	}
 
 	r := newReaper()
 
@@ -202,8 +205,12 @@ func stageTwo() {
 		logf("stage 2: %v", err)
 	}
 
+	if hasSeed {
+		interfaces = configureNetwork(interfaces)
+	}
+
 	if len(interfaces) == 0 {
-		logf("stage 2: no network interfaces, not starting dhcp")
+		logf("stage 2: no interfaces left for dhcp")
 	} else {
 		argv := append([]string{initPath, dhcpArg}, interfaces...)
 		go r.supervise("dhcp", argv)

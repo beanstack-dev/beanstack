@@ -37,7 +37,7 @@ type RuntimeFilename string
 
 const (
 	rootDiskFileName      StorageFilename = "rootfs.raw"
-	cloudInitSeedFileName StorageFilename = "cloud-init.iso"
+	cloudInitSeedFileName StorageFilename = "cloud-init.img"
 	createdFlagFileName   StorageFilename = "created"
 	apiSocketFileName     RuntimeFilename = "api.sock"
 	unitNameFileName      RuntimeFilename = "unit-name"
