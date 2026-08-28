@@ -17,6 +17,7 @@ import (
 const (
 	stageTwoArg = "--stage2"
 	dhcpArg     = "--dhcp"
+	sshdArg     = "--sshd"
 
 	dhcpRequestTimeout = 10 * time.Second
 
@@ -35,6 +36,11 @@ func main() {
 
 	if len(os.Args) > 1 && os.Args[1] == dhcpArg {
 		runDhcp(os.Args[2:])
+		return
+	}
+
+	if len(os.Args) > 1 && os.Args[1] == sshdArg {
+		runSshd()
 		return
 	}
 
@@ -215,6 +221,8 @@ func stageTwo() {
 		argv := append([]string{initPath, dhcpArg}, interfaces...)
 		go r.supervise("dhcp", argv)
 	}
+
+	go r.supervise("sshd", []string{initPath, sshdArg})
 
 	r.run()
 }
