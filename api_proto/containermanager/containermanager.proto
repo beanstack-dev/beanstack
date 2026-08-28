@@ -14,6 +14,7 @@ service ContainerService {
   rpc RestartContainer(RestartContainerRequest) returns (RestartContainerResponse);
   rpc DeleteContainer(DeleteContainerRequest) returns (DeleteContainerResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
+  rpc ListContainerStates(ListContainerStatesRequest) returns (ListContainerStatesResponse);
 }
 
 message CreateContainerRequest {
@@ -74,3 +75,21 @@ message StartTerminalServerRequest {
 }
 
 message StartTerminalServerResponse {}
+
+enum ContainerPowerState {
+  Unknown = 0;
+  Stopped = 1;
+  Running = 2;
+  Paused = 3;
+}
+
+message ListContainerStatesRequest {}
+
+message ListContainerStatesResponse {
+  repeated ContainerStateEntry states = 1;
+}
+
+message ContainerStateEntry {
+  string id = 1;
+  ContainerPowerState state = 2;
+}

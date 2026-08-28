@@ -19,6 +19,21 @@ type Manager interface {
 	RestartContainer(id uuid.UUID) error
 	DeleteContainer(id uuid.UUID) error
 	StartTerminalServer(containerId uuid.UUID) error
+	ListContainerStates() []ContainerStateInfo
+}
+
+type ContainerPowerState string
+
+const (
+	ContainerPowerUnknown ContainerPowerState = "unknown"
+	ContainerPowerStopped ContainerPowerState = "stopped"
+	ContainerPowerRunning ContainerPowerState = "running"
+	ContainerPowerPaused  ContainerPowerState = "paused"
+)
+
+type ContainerStateInfo struct {
+	Id    uuid.UUID
+	State ContainerPowerState
 }
 
 type ContainerConfig struct {

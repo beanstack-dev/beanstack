@@ -24,6 +24,12 @@ type Manager interface {
 	StopVm(ctx context.Context, id uuid.UUID) error
 	RestartVm(ctx context.Context, id uuid.UUID) error
 	DeleteVm(ctx context.Context, id uuid.UUID) error
+	ListVmStates(ctx context.Context) []VmStateInfo
+}
+
+type VmStateInfo struct {
+	Id    uuid.UUID
+	State driver.Status
 }
 
 type CloudInitOptions struct {
@@ -366,6 +372,29 @@ func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
 	m.mu.Unlock()
 
 	return nil
+}
+
+func (m *manager) ListVmStates(ctx context.Context) []VmStateInfo {
+	m.mu.RLock()
+	ids := make([]uuid.UUID, 0, len(m.vms))
+	for id := range m.vms {
+		ids = append(ids, id)
+	}
+	m.mu.RUnlock()
+
+	states := make([]VmStateInfo, 0, len(ids))
+
+	for _, id := range ids {
+		d, err := m.getDriver(ctx, id)
+		if err != nil {
+			states = append(states, VmStateInfo{Id: id, State: driver.Unknown})
+			continue
+		}
+
+		states = append(states, VmStateInfo{Id: id, State: d.GetStatus()})
+	}
+
+	return states
 }
 
 func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {

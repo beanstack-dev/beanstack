@@ -14,6 +14,7 @@ service MicroVmService {
   rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
   rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
   rpc GetVms(GetVmsRequest) returns (GetVmsResponse);
+  rpc ListVmStates(ListVmStatesRequest) returns (ListVmStatesResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
@@ -89,6 +90,25 @@ message GetVmInfo {
   bool readonly_disk = 3;
   string kernel = 4;
   repeated NetworkAdapterInfo networks = 5;
+}
+
+enum VmPowerState {
+  Unknown = 0;
+  Uninitialized = 1;
+  Stopped = 2;
+  Running = 3;
+  Paused = 4;
+}
+
+message ListVmStatesRequest {}
+
+message ListVmStatesResponse {
+  repeated VmStateEntry states = 1;
+}
+
+message VmStateEntry {
+  string id = 1;
+  VmPowerState state = 2;
 }
 
 message StartTerminalServerRequest {

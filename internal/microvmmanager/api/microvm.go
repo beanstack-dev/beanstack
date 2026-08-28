@@ -3,6 +3,7 @@ package api
 import (
 	"beanstack/api/microvmmanager"
 	"beanstack/api/types"
+	"beanstack/internal/microvmmanager/driver"
 	"beanstack/internal/microvmmanager/manager"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -186,4 +187,39 @@ func toNetworkOptions(networks []*microvmmanager.NetworkAdapterInfo) ([]manager.
 		})
 	}
 	return options, nil
+}
+
+func (s *MicroVmServiceServer) ListVmStates(ctx context.Context, _ *microvmmanager.ListVmStatesRequest) (*microvmmanager.ListVmStatesResponse, error) {
+	response := &microvmmanager.ListVmStatesResponse{}
+
+	for _, info := range s.manager.ListVmStates(ctx) {
+		state, err := mapPowerState(info.State)
+		if err != nil {
+			return nil, err
+		}
+
+		response.States = append(response.States, &microvmmanager.VmStateEntry{
+			Id:    info.Id.String(),
+			State: state,
+		})
+	}
+
+	return response, nil
+}
+
+func mapPowerState(status driver.Status) (microvmmanager.VmPowerState, error) {
+	switch status {
+	case driver.Unknown:
+		return microvmmanager.VmPowerState_Unknown, nil
+	case driver.Uninitialized:
+		return microvmmanager.VmPowerState_Uninitialized, nil
+	case driver.Stopped:
+		return microvmmanager.VmPowerState_Stopped, nil
+	case driver.Running:
+		return microvmmanager.VmPowerState_Running, nil
+	case driver.Paused:
+		return microvmmanager.VmPowerState_Paused, nil
+	default:
+		return 0, fmt.Errorf("unknown driver status: %s", status)
+	}
 }

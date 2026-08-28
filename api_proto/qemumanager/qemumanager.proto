@@ -13,6 +13,7 @@ service QemuService {
   rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
   rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
   rpc GetVms(GetVmsRequest) returns (GetVmsResponse);
+  rpc ListVmStates(ListVmStatesRequest) returns (ListVmStatesResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
@@ -88,6 +89,25 @@ message GetVmInfo {
   repeated NetworkAdapterInfo networks = 4;
   repeated VolumeInfo volumes = 5;
   CloudInitData cloud_init = 6;
+}
+
+enum VmPowerState {
+  Unknown = 0;
+  Uninitialized = 1;
+  Stopped = 2;
+  Running = 3;
+  Paused = 4;
+}
+
+message ListVmStatesRequest {}
+
+message ListVmStatesResponse {
+  repeated VmStateEntry states = 1;
+}
+
+message VmStateEntry {
+  string id = 1;
+  VmPowerState state = 2;
 }
 
 message StartTerminalServerRequest {

@@ -19,6 +19,61 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type VmPowerState int32
+
+const (
+	VmPowerState_Unknown       VmPowerState = 0
+	VmPowerState_Uninitialized VmPowerState = 1
+	VmPowerState_Stopped       VmPowerState = 2
+	VmPowerState_Running       VmPowerState = 3
+	VmPowerState_Paused        VmPowerState = 4
+)
+
+// Enum value maps for VmPowerState.
+var (
+	VmPowerState_name = map[int32]string{
+		0: "Unknown",
+		1: "Uninitialized",
+		2: "Stopped",
+		3: "Running",
+		4: "Paused",
+	}
+	VmPowerState_value = map[string]int32{
+		"Unknown":       0,
+		"Uninitialized": 1,
+		"Stopped":       2,
+		"Running":       3,
+		"Paused":        4,
+	}
+)
+
+func (x VmPowerState) Enum() *VmPowerState {
+	p := new(VmPowerState)
+	*p = x
+	return p
+}
+
+func (x VmPowerState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (VmPowerState) Descriptor() protoreflect.EnumDescriptor {
+	return file_microvmmanager_microvmmanager_proto_enumTypes[0].Descriptor()
+}
+
+func (VmPowerState) Type() protoreflect.EnumType {
+	return &file_microvmmanager_microvmmanager_proto_enumTypes[0]
+}
+
+func (x VmPowerState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use VmPowerState.Descriptor instead.
+func (VmPowerState) EnumDescriptor() ([]byte, []int) {
+	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{0}
+}
+
 type CreateVmRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -871,6 +926,138 @@ func (x *GetVmInfo) GetNetworks() []*NetworkAdapterInfo {
 	return nil
 }
 
+type ListVmStatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListVmStatesRequest) Reset() {
+	*x = ListVmStatesRequest{}
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListVmStatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListVmStatesRequest) ProtoMessage() {}
+
+func (x *ListVmStatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListVmStatesRequest.ProtoReflect.Descriptor instead.
+func (*ListVmStatesRequest) Descriptor() ([]byte, []int) {
+	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{17}
+}
+
+type ListVmStatesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	States        []*VmStateEntry        `protobuf:"bytes,1,rep,name=states,proto3" json:"states,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListVmStatesResponse) Reset() {
+	*x = ListVmStatesResponse{}
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[18]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListVmStatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListVmStatesResponse) ProtoMessage() {}
+
+func (x *ListVmStatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[18]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListVmStatesResponse.ProtoReflect.Descriptor instead.
+func (*ListVmStatesResponse) Descriptor() ([]byte, []int) {
+	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{18}
+}
+
+func (x *ListVmStatesResponse) GetStates() []*VmStateEntry {
+	if x != nil {
+		return x.States
+	}
+	return nil
+}
+
+type VmStateEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	State         VmPowerState           `protobuf:"varint,2,opt,name=state,proto3,enum=microvmmanager.VmPowerState" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *VmStateEntry) Reset() {
+	*x = VmStateEntry{}
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[19]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *VmStateEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*VmStateEntry) ProtoMessage() {}
+
+func (x *VmStateEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[19]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use VmStateEntry.ProtoReflect.Descriptor instead.
+func (*VmStateEntry) Descriptor() ([]byte, []int) {
+	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{19}
+}
+
+func (x *VmStateEntry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *VmStateEntry) GetState() VmPowerState {
+	if x != nil {
+		return x.State
+	}
+	return VmPowerState_Unknown
+}
+
 type StartTerminalServerRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VmId          string                 `protobuf:"bytes,1,opt,name=vm_id,json=vmId,proto3" json:"vm_id,omitempty"`
@@ -880,7 +1067,7 @@ type StartTerminalServerRequest struct {
 
 func (x *StartTerminalServerRequest) Reset() {
 	*x = StartTerminalServerRequest{}
-	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[17]
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[20]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -892,7 +1079,7 @@ func (x *StartTerminalServerRequest) String() string {
 func (*StartTerminalServerRequest) ProtoMessage() {}
 
 func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[17]
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[20]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -905,7 +1092,7 @@ func (x *StartTerminalServerRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTerminalServerRequest.ProtoReflect.Descriptor instead.
 func (*StartTerminalServerRequest) Descriptor() ([]byte, []int) {
-	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{17}
+	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{20}
 }
 
 func (x *StartTerminalServerRequest) GetVmId() string {
@@ -923,7 +1110,7 @@ type StartTerminalServerResponse struct {
 
 func (x *StartTerminalServerResponse) Reset() {
 	*x = StartTerminalServerResponse{}
-	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[18]
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[21]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -935,7 +1122,7 @@ func (x *StartTerminalServerResponse) String() string {
 func (*StartTerminalServerResponse) ProtoMessage() {}
 
 func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[18]
+	mi := &file_microvmmanager_microvmmanager_proto_msgTypes[21]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -948,7 +1135,7 @@ func (x *StartTerminalServerResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use StartTerminalServerResponse.ProtoReflect.Descriptor instead.
 func (*StartTerminalServerResponse) Descriptor() ([]byte, []int) {
-	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{18}
+	return file_microvmmanager_microvmmanager_proto_rawDescGZIP(), []int{21}
 }
 
 var File_microvmmanager_microvmmanager_proto protoreflect.FileDescriptor
@@ -1007,10 +1194,23 @@ const file_microvmmanager_microvmmanager_proto_rawDesc = "" +
 	"\x04spec\x18\x02 \x01(\v2\f.MachineSpecR\x04spec\x12#\n" +
 	"\rreadonly_disk\x18\x03 \x01(\bR\freadonlyDisk\x12\x16\n" +
 	"\x06kernel\x18\x04 \x01(\tR\x06kernel\x12>\n" +
-	"\bnetworks\x18\x05 \x03(\v2\".microvmmanager.NetworkAdapterInfoR\bnetworks\"1\n" +
+	"\bnetworks\x18\x05 \x03(\v2\".microvmmanager.NetworkAdapterInfoR\bnetworks\"\x15\n" +
+	"\x13ListVmStatesRequest\"L\n" +
+	"\x14ListVmStatesResponse\x124\n" +
+	"\x06states\x18\x01 \x03(\v2\x1c.microvmmanager.VmStateEntryR\x06states\"R\n" +
+	"\fVmStateEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x122\n" +
+	"\x05state\x18\x02 \x01(\x0e2\x1c.microvmmanager.VmPowerStateR\x05state\"1\n" +
 	"\x1aStartTerminalServerRequest\x12\x13\n" +
 	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x1d\n" +
-	"\x1bStartTerminalServerResponse2\x9d\x05\n" +
+	"\x1bStartTerminalServerResponse*T\n" +
+	"\fVmPowerState\x12\v\n" +
+	"\aUnknown\x10\x00\x12\x11\n" +
+	"\rUninitialized\x10\x01\x12\v\n" +
+	"\aStopped\x10\x02\x12\v\n" +
+	"\aRunning\x10\x03\x12\n" +
+	"\n" +
+	"\x06Paused\x10\x042\xf8\x05\n" +
 	"\x0eMicroVmService\x12M\n" +
 	"\bCreateVm\x12\x1f.microvmmanager.CreateVmRequest\x1a .microvmmanager.CreateVmResponse\x12M\n" +
 	"\bModifyVm\x12\x1f.microvmmanager.ModifyVmRequest\x1a .microvmmanager.ModifyVmResponse\x12J\n" +
@@ -1018,7 +1218,8 @@ const file_microvmmanager_microvmmanager_proto_rawDesc = "" +
 	"\x06StopVm\x12\x1d.microvmmanager.StopVmRequest\x1a\x1e.microvmmanager.StopVmResponse\x12P\n" +
 	"\tRestartVm\x12 .microvmmanager.RestartVmRequest\x1a!.microvmmanager.RestartVmResponse\x12M\n" +
 	"\bDeleteVm\x12\x1f.microvmmanager.DeleteVmRequest\x1a .microvmmanager.DeleteVmResponse\x12G\n" +
-	"\x06GetVms\x12\x1d.microvmmanager.GetVmsRequest\x1a\x1e.microvmmanager.GetVmsResponse\x12n\n" +
+	"\x06GetVms\x12\x1d.microvmmanager.GetVmsRequest\x1a\x1e.microvmmanager.GetVmsResponse\x12Y\n" +
+	"\fListVmStates\x12#.microvmmanager.ListVmStatesRequest\x1a$.microvmmanager.ListVmStatesResponse\x12n\n" +
 	"\x13StartTerminalServer\x12*.microvmmanager.StartTerminalServerRequest\x1a+.microvmmanager.StartTerminalServerResponseB\x1eZ\x1cbeanstack/api/microvmmanagerb\x06proto3"
 
 var (
@@ -1033,63 +1234,72 @@ func file_microvmmanager_microvmmanager_proto_rawDescGZIP() []byte {
 	return file_microvmmanager_microvmmanager_proto_rawDescData
 }
 
-var file_microvmmanager_microvmmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 19)
+var file_microvmmanager_microvmmanager_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_microvmmanager_microvmmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 22)
 var file_microvmmanager_microvmmanager_proto_goTypes = []any{
-	(*CreateVmRequest)(nil),             // 0: microvmmanager.CreateVmRequest
-	(*NetworkAdapterInfo)(nil),          // 1: microvmmanager.NetworkAdapterInfo
-	(*CreateVmResponse)(nil),            // 2: microvmmanager.CreateVmResponse
-	(*ModifyVmRequest)(nil),             // 3: microvmmanager.ModifyVmRequest
-	(*ModifyVmResponse)(nil),            // 4: microvmmanager.ModifyVmResponse
-	(*StartVmRequest)(nil),              // 5: microvmmanager.StartVmRequest
-	(*VolumeInfo)(nil),                  // 6: microvmmanager.VolumeInfo
-	(*StartVmResponse)(nil),             // 7: microvmmanager.StartVmResponse
-	(*StopVmRequest)(nil),               // 8: microvmmanager.StopVmRequest
-	(*StopVmResponse)(nil),              // 9: microvmmanager.StopVmResponse
-	(*RestartVmRequest)(nil),            // 10: microvmmanager.RestartVmRequest
-	(*RestartVmResponse)(nil),           // 11: microvmmanager.RestartVmResponse
-	(*DeleteVmRequest)(nil),             // 12: microvmmanager.DeleteVmRequest
-	(*DeleteVmResponse)(nil),            // 13: microvmmanager.DeleteVmResponse
-	(*GetVmsRequest)(nil),               // 14: microvmmanager.GetVmsRequest
-	(*GetVmsResponse)(nil),              // 15: microvmmanager.GetVmsResponse
-	(*GetVmInfo)(nil),                   // 16: microvmmanager.GetVmInfo
-	(*StartTerminalServerRequest)(nil),  // 17: microvmmanager.StartTerminalServerRequest
-	(*StartTerminalServerResponse)(nil), // 18: microvmmanager.StartTerminalServerResponse
-	(*types.MachineSpec)(nil),           // 19: MachineSpec
-	(types.InitMode)(0),                 // 20: InitMode
-	(*types.CloudInitData)(nil),         // 21: CloudInitData
+	(VmPowerState)(0),                   // 0: microvmmanager.VmPowerState
+	(*CreateVmRequest)(nil),             // 1: microvmmanager.CreateVmRequest
+	(*NetworkAdapterInfo)(nil),          // 2: microvmmanager.NetworkAdapterInfo
+	(*CreateVmResponse)(nil),            // 3: microvmmanager.CreateVmResponse
+	(*ModifyVmRequest)(nil),             // 4: microvmmanager.ModifyVmRequest
+	(*ModifyVmResponse)(nil),            // 5: microvmmanager.ModifyVmResponse
+	(*StartVmRequest)(nil),              // 6: microvmmanager.StartVmRequest
+	(*VolumeInfo)(nil),                  // 7: microvmmanager.VolumeInfo
+	(*StartVmResponse)(nil),             // 8: microvmmanager.StartVmResponse
+	(*StopVmRequest)(nil),               // 9: microvmmanager.StopVmRequest
+	(*StopVmResponse)(nil),              // 10: microvmmanager.StopVmResponse
+	(*RestartVmRequest)(nil),            // 11: microvmmanager.RestartVmRequest
+	(*RestartVmResponse)(nil),           // 12: microvmmanager.RestartVmResponse
+	(*DeleteVmRequest)(nil),             // 13: microvmmanager.DeleteVmRequest
+	(*DeleteVmResponse)(nil),            // 14: microvmmanager.DeleteVmResponse
+	(*GetVmsRequest)(nil),               // 15: microvmmanager.GetVmsRequest
+	(*GetVmsResponse)(nil),              // 16: microvmmanager.GetVmsResponse
+	(*GetVmInfo)(nil),                   // 17: microvmmanager.GetVmInfo
+	(*ListVmStatesRequest)(nil),         // 18: microvmmanager.ListVmStatesRequest
+	(*ListVmStatesResponse)(nil),        // 19: microvmmanager.ListVmStatesResponse
+	(*VmStateEntry)(nil),                // 20: microvmmanager.VmStateEntry
+	(*StartTerminalServerRequest)(nil),  // 21: microvmmanager.StartTerminalServerRequest
+	(*StartTerminalServerResponse)(nil), // 22: microvmmanager.StartTerminalServerResponse
+	(*types.MachineSpec)(nil),           // 23: MachineSpec
+	(types.InitMode)(0),                 // 24: InitMode
+	(*types.CloudInitData)(nil),         // 25: CloudInitData
 }
 var file_microvmmanager_microvmmanager_proto_depIdxs = []int32{
-	19, // 0: microvmmanager.CreateVmRequest.spec:type_name -> MachineSpec
-	1,  // 1: microvmmanager.CreateVmRequest.networks:type_name -> microvmmanager.NetworkAdapterInfo
-	20, // 2: microvmmanager.CreateVmRequest.init_mode:type_name -> InitMode
-	21, // 3: microvmmanager.CreateVmRequest.cloud_init:type_name -> CloudInitData
-	19, // 4: microvmmanager.ModifyVmRequest.spec:type_name -> MachineSpec
-	1,  // 5: microvmmanager.ModifyVmRequest.networks:type_name -> microvmmanager.NetworkAdapterInfo
-	6,  // 6: microvmmanager.StartVmRequest.volumes:type_name -> microvmmanager.VolumeInfo
-	16, // 7: microvmmanager.GetVmsResponse.vms:type_name -> microvmmanager.GetVmInfo
-	19, // 8: microvmmanager.GetVmInfo.spec:type_name -> MachineSpec
-	1,  // 9: microvmmanager.GetVmInfo.networks:type_name -> microvmmanager.NetworkAdapterInfo
-	0,  // 10: microvmmanager.MicroVmService.CreateVm:input_type -> microvmmanager.CreateVmRequest
-	3,  // 11: microvmmanager.MicroVmService.ModifyVm:input_type -> microvmmanager.ModifyVmRequest
-	5,  // 12: microvmmanager.MicroVmService.StartVm:input_type -> microvmmanager.StartVmRequest
-	8,  // 13: microvmmanager.MicroVmService.StopVm:input_type -> microvmmanager.StopVmRequest
-	10, // 14: microvmmanager.MicroVmService.RestartVm:input_type -> microvmmanager.RestartVmRequest
-	12, // 15: microvmmanager.MicroVmService.DeleteVm:input_type -> microvmmanager.DeleteVmRequest
-	14, // 16: microvmmanager.MicroVmService.GetVms:input_type -> microvmmanager.GetVmsRequest
-	17, // 17: microvmmanager.MicroVmService.StartTerminalServer:input_type -> microvmmanager.StartTerminalServerRequest
-	2,  // 18: microvmmanager.MicroVmService.CreateVm:output_type -> microvmmanager.CreateVmResponse
-	4,  // 19: microvmmanager.MicroVmService.ModifyVm:output_type -> microvmmanager.ModifyVmResponse
-	7,  // 20: microvmmanager.MicroVmService.StartVm:output_type -> microvmmanager.StartVmResponse
-	9,  // 21: microvmmanager.MicroVmService.StopVm:output_type -> microvmmanager.StopVmResponse
-	11, // 22: microvmmanager.MicroVmService.RestartVm:output_type -> microvmmanager.RestartVmResponse
-	13, // 23: microvmmanager.MicroVmService.DeleteVm:output_type -> microvmmanager.DeleteVmResponse
-	15, // 24: microvmmanager.MicroVmService.GetVms:output_type -> microvmmanager.GetVmsResponse
-	18, // 25: microvmmanager.MicroVmService.StartTerminalServer:output_type -> microvmmanager.StartTerminalServerResponse
-	18, // [18:26] is the sub-list for method output_type
-	10, // [10:18] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	23, // 0: microvmmanager.CreateVmRequest.spec:type_name -> MachineSpec
+	2,  // 1: microvmmanager.CreateVmRequest.networks:type_name -> microvmmanager.NetworkAdapterInfo
+	24, // 2: microvmmanager.CreateVmRequest.init_mode:type_name -> InitMode
+	25, // 3: microvmmanager.CreateVmRequest.cloud_init:type_name -> CloudInitData
+	23, // 4: microvmmanager.ModifyVmRequest.spec:type_name -> MachineSpec
+	2,  // 5: microvmmanager.ModifyVmRequest.networks:type_name -> microvmmanager.NetworkAdapterInfo
+	7,  // 6: microvmmanager.StartVmRequest.volumes:type_name -> microvmmanager.VolumeInfo
+	17, // 7: microvmmanager.GetVmsResponse.vms:type_name -> microvmmanager.GetVmInfo
+	23, // 8: microvmmanager.GetVmInfo.spec:type_name -> MachineSpec
+	2,  // 9: microvmmanager.GetVmInfo.networks:type_name -> microvmmanager.NetworkAdapterInfo
+	20, // 10: microvmmanager.ListVmStatesResponse.states:type_name -> microvmmanager.VmStateEntry
+	0,  // 11: microvmmanager.VmStateEntry.state:type_name -> microvmmanager.VmPowerState
+	1,  // 12: microvmmanager.MicroVmService.CreateVm:input_type -> microvmmanager.CreateVmRequest
+	4,  // 13: microvmmanager.MicroVmService.ModifyVm:input_type -> microvmmanager.ModifyVmRequest
+	6,  // 14: microvmmanager.MicroVmService.StartVm:input_type -> microvmmanager.StartVmRequest
+	9,  // 15: microvmmanager.MicroVmService.StopVm:input_type -> microvmmanager.StopVmRequest
+	11, // 16: microvmmanager.MicroVmService.RestartVm:input_type -> microvmmanager.RestartVmRequest
+	13, // 17: microvmmanager.MicroVmService.DeleteVm:input_type -> microvmmanager.DeleteVmRequest
+	15, // 18: microvmmanager.MicroVmService.GetVms:input_type -> microvmmanager.GetVmsRequest
+	18, // 19: microvmmanager.MicroVmService.ListVmStates:input_type -> microvmmanager.ListVmStatesRequest
+	21, // 20: microvmmanager.MicroVmService.StartTerminalServer:input_type -> microvmmanager.StartTerminalServerRequest
+	3,  // 21: microvmmanager.MicroVmService.CreateVm:output_type -> microvmmanager.CreateVmResponse
+	5,  // 22: microvmmanager.MicroVmService.ModifyVm:output_type -> microvmmanager.ModifyVmResponse
+	8,  // 23: microvmmanager.MicroVmService.StartVm:output_type -> microvmmanager.StartVmResponse
+	10, // 24: microvmmanager.MicroVmService.StopVm:output_type -> microvmmanager.StopVmResponse
+	12, // 25: microvmmanager.MicroVmService.RestartVm:output_type -> microvmmanager.RestartVmResponse
+	14, // 26: microvmmanager.MicroVmService.DeleteVm:output_type -> microvmmanager.DeleteVmResponse
+	16, // 27: microvmmanager.MicroVmService.GetVms:output_type -> microvmmanager.GetVmsResponse
+	19, // 28: microvmmanager.MicroVmService.ListVmStates:output_type -> microvmmanager.ListVmStatesResponse
+	22, // 29: microvmmanager.MicroVmService.StartTerminalServer:output_type -> microvmmanager.StartTerminalServerResponse
+	21, // [21:30] is the sub-list for method output_type
+	12, // [12:21] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_microvmmanager_microvmmanager_proto_init() }
@@ -1102,13 +1312,14 @@ func file_microvmmanager_microvmmanager_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_microvmmanager_microvmmanager_proto_rawDesc), len(file_microvmmanager_microvmmanager_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   19,
+			NumEnums:      1,
+			NumMessages:   22,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_microvmmanager_microvmmanager_proto_goTypes,
 		DependencyIndexes: file_microvmmanager_microvmmanager_proto_depIdxs,
+		EnumInfos:         file_microvmmanager_microvmmanager_proto_enumTypes,
 		MessageInfos:      file_microvmmanager_microvmmanager_proto_msgTypes,
 	}.Build()
 	File_microvmmanager_microvmmanager_proto = out.File

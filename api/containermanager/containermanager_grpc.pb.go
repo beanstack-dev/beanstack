@@ -23,6 +23,7 @@ const (
 	ContainerService_RestartContainer_FullMethodName    = "/containermanager.ContainerService/RestartContainer"
 	ContainerService_DeleteContainer_FullMethodName     = "/containermanager.ContainerService/DeleteContainer"
 	ContainerService_StartTerminalServer_FullMethodName = "/containermanager.ContainerService/StartTerminalServer"
+	ContainerService_ListContainerStates_FullMethodName = "/containermanager.ContainerService/ListContainerStates"
 )
 
 // ContainerServiceClient is the client API for ContainerService service.
@@ -36,6 +37,7 @@ type ContainerServiceClient interface {
 	RestartContainer(ctx context.Context, in *RestartContainerRequest, opts ...grpc.CallOption) (*RestartContainerResponse, error)
 	DeleteContainer(ctx context.Context, in *DeleteContainerRequest, opts ...grpc.CallOption) (*DeleteContainerResponse, error)
 	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
+	ListContainerStates(ctx context.Context, in *ListContainerStatesRequest, opts ...grpc.CallOption) (*ListContainerStatesResponse, error)
 }
 
 type containerServiceClient struct {
@@ -116,6 +118,16 @@ func (c *containerServiceClient) StartTerminalServer(ctx context.Context, in *St
 	return out, nil
 }
 
+func (c *containerServiceClient) ListContainerStates(ctx context.Context, in *ListContainerStatesRequest, opts ...grpc.CallOption) (*ListContainerStatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListContainerStatesResponse)
+	err := c.cc.Invoke(ctx, ContainerService_ListContainerStates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // ContainerServiceServer is the server API for ContainerService service.
 // All implementations must embed UnimplementedContainerServiceServer
 // for forward compatibility.
@@ -127,6 +139,7 @@ type ContainerServiceServer interface {
 	RestartContainer(context.Context, *RestartContainerRequest) (*RestartContainerResponse, error)
 	DeleteContainer(context.Context, *DeleteContainerRequest) (*DeleteContainerResponse, error)
 	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
+	ListContainerStates(context.Context, *ListContainerStatesRequest) (*ListContainerStatesResponse, error)
 	mustEmbedUnimplementedContainerServiceServer()
 }
 
@@ -157,6 +170,9 @@ func (UnimplementedContainerServiceServer) DeleteContainer(context.Context, *Del
 }
 func (UnimplementedContainerServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
+}
+func (UnimplementedContainerServiceServer) ListContainerStates(context.Context, *ListContainerStatesRequest) (*ListContainerStatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListContainerStates not implemented")
 }
 func (UnimplementedContainerServiceServer) mustEmbedUnimplementedContainerServiceServer() {}
 func (UnimplementedContainerServiceServer) testEmbeddedByValue()                          {}
@@ -305,6 +321,24 @@ func _ContainerService_StartTerminalServer_Handler(srv interface{}, ctx context.
 	return interceptor(ctx, in, info, handler)
 }
 
+func _ContainerService_ListContainerStates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListContainerStatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(ContainerServiceServer).ListContainerStates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: ContainerService_ListContainerStates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(ContainerServiceServer).ListContainerStates(ctx, req.(*ListContainerStatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // ContainerService_ServiceDesc is the grpc.ServiceDesc for ContainerService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -339,6 +373,10 @@ var ContainerService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "StartTerminalServer",
 			Handler:    _ContainerService_StartTerminalServer_Handler,
+		},
+		{
+			MethodName: "ListContainerStates",
+			Handler:    _ContainerService_ListContainerStates_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

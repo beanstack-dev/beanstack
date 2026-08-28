@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/setup"
+	"beanstack/internal/agent/sweeper"
 	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
@@ -90,6 +91,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 	})
 
 	setup.Reconciler(dc, config.C)
+	setup.Sweeper(dc, config.C)
 
 	dbConnection, err := setup.Database(dc, config.C.Db)
 	if err != nil {
@@ -204,6 +206,8 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 }
 
 func (a *AgentApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+	go ioc.GetDependency[sweeper.Sweeper](dp).Run(ctx)
+
 	shutdown.Wait(ctx, cancel)
 	return nil
 }

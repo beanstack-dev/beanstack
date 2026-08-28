@@ -23,6 +23,7 @@ const (
 	MicroVmService_RestartVm_FullMethodName           = "/microvmmanager.MicroVmService/RestartVm"
 	MicroVmService_DeleteVm_FullMethodName            = "/microvmmanager.MicroVmService/DeleteVm"
 	MicroVmService_GetVms_FullMethodName              = "/microvmmanager.MicroVmService/GetVms"
+	MicroVmService_ListVmStates_FullMethodName        = "/microvmmanager.MicroVmService/ListVmStates"
 	MicroVmService_StartTerminalServer_FullMethodName = "/microvmmanager.MicroVmService/StartTerminalServer"
 )
 
@@ -37,6 +38,7 @@ type MicroVmServiceClient interface {
 	RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error)
 	DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error)
 	GetVms(ctx context.Context, in *GetVmsRequest, opts ...grpc.CallOption) (*GetVmsResponse, error)
+	ListVmStates(ctx context.Context, in *ListVmStatesRequest, opts ...grpc.CallOption) (*ListVmStatesResponse, error)
 	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
 }
 
@@ -118,6 +120,16 @@ func (c *microVmServiceClient) GetVms(ctx context.Context, in *GetVmsRequest, op
 	return out, nil
 }
 
+func (c *microVmServiceClient) ListVmStates(ctx context.Context, in *ListVmStatesRequest, opts ...grpc.CallOption) (*ListVmStatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListVmStatesResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_ListVmStates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *microVmServiceClient) StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StartTerminalServerResponse)
@@ -139,6 +151,7 @@ type MicroVmServiceServer interface {
 	RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error)
 	DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error)
 	GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error)
+	ListVmStates(context.Context, *ListVmStatesRequest) (*ListVmStatesResponse, error)
 	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
 	mustEmbedUnimplementedMicroVmServiceServer()
 }
@@ -170,6 +183,9 @@ func (UnimplementedMicroVmServiceServer) DeleteVm(context.Context, *DeleteVmRequ
 }
 func (UnimplementedMicroVmServiceServer) GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetVms not implemented")
+}
+func (UnimplementedMicroVmServiceServer) ListVmStates(context.Context, *ListVmStatesRequest) (*ListVmStatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListVmStates not implemented")
 }
 func (UnimplementedMicroVmServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
@@ -321,6 +337,24 @@ func _MicroVmService_GetVms_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MicroVmService_ListVmStates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListVmStatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MicroVmServiceServer).ListVmStates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MicroVmService_ListVmStates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MicroVmServiceServer).ListVmStates(ctx, req.(*ListVmStatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _MicroVmService_StartTerminalServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StartTerminalServerRequest)
 	if err := dec(in); err != nil {
@@ -373,6 +407,10 @@ var MicroVmService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetVms",
 			Handler:    _MicroVmService_GetVms_Handler,
+		},
+		{
+			MethodName: "ListVmStates",
+			Handler:    _MicroVmService_ListVmStates_Handler,
 		},
 		{
 			MethodName: "StartTerminalServer",

@@ -19,6 +19,58 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ContainerPowerState int32
+
+const (
+	ContainerPowerState_Unknown ContainerPowerState = 0
+	ContainerPowerState_Stopped ContainerPowerState = 1
+	ContainerPowerState_Running ContainerPowerState = 2
+	ContainerPowerState_Paused  ContainerPowerState = 3
+)
+
+// Enum value maps for ContainerPowerState.
+var (
+	ContainerPowerState_name = map[int32]string{
+		0: "Unknown",
+		1: "Stopped",
+		2: "Running",
+		3: "Paused",
+	}
+	ContainerPowerState_value = map[string]int32{
+		"Unknown": 0,
+		"Stopped": 1,
+		"Running": 2,
+		"Paused":  3,
+	}
+)
+
+func (x ContainerPowerState) Enum() *ContainerPowerState {
+	p := new(ContainerPowerState)
+	*p = x
+	return p
+}
+
+func (x ContainerPowerState) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (ContainerPowerState) Descriptor() protoreflect.EnumDescriptor {
+	return file_containermanager_containermanager_proto_enumTypes[0].Descriptor()
+}
+
+func (ContainerPowerState) Type() protoreflect.EnumType {
+	return &file_containermanager_containermanager_proto_enumTypes[0]
+}
+
+func (x ContainerPowerState) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use ContainerPowerState.Descriptor instead.
+func (ContainerPowerState) EnumDescriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{0}
+}
+
 type CreateContainerRequest struct {
 	state          protoimpl.MessageState  `protogen:"open.v1"`
 	Id             string                  `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
@@ -719,6 +771,138 @@ func (*StartTerminalServerResponse) Descriptor() ([]byte, []int) {
 	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{14}
 }
 
+type ListContainerStatesRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListContainerStatesRequest) Reset() {
+	*x = ListContainerStatesRequest{}
+	mi := &file_containermanager_containermanager_proto_msgTypes[15]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListContainerStatesRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListContainerStatesRequest) ProtoMessage() {}
+
+func (x *ListContainerStatesRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_containermanager_containermanager_proto_msgTypes[15]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListContainerStatesRequest.ProtoReflect.Descriptor instead.
+func (*ListContainerStatesRequest) Descriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{15}
+}
+
+type ListContainerStatesResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	States        []*ContainerStateEntry `protobuf:"bytes,1,rep,name=states,proto3" json:"states,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListContainerStatesResponse) Reset() {
+	*x = ListContainerStatesResponse{}
+	mi := &file_containermanager_containermanager_proto_msgTypes[16]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListContainerStatesResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListContainerStatesResponse) ProtoMessage() {}
+
+func (x *ListContainerStatesResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_containermanager_containermanager_proto_msgTypes[16]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListContainerStatesResponse.ProtoReflect.Descriptor instead.
+func (*ListContainerStatesResponse) Descriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{16}
+}
+
+func (x *ListContainerStatesResponse) GetStates() []*ContainerStateEntry {
+	if x != nil {
+		return x.States
+	}
+	return nil
+}
+
+type ContainerStateEntry struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Id            string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
+	State         ContainerPowerState    `protobuf:"varint,2,opt,name=state,proto3,enum=containermanager.ContainerPowerState" json:"state,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ContainerStateEntry) Reset() {
+	*x = ContainerStateEntry{}
+	mi := &file_containermanager_containermanager_proto_msgTypes[17]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ContainerStateEntry) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ContainerStateEntry) ProtoMessage() {}
+
+func (x *ContainerStateEntry) ProtoReflect() protoreflect.Message {
+	mi := &file_containermanager_containermanager_proto_msgTypes[17]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ContainerStateEntry.ProtoReflect.Descriptor instead.
+func (*ContainerStateEntry) Descriptor() ([]byte, []int) {
+	return file_containermanager_containermanager_proto_rawDescGZIP(), []int{17}
+}
+
+func (x *ContainerStateEntry) GetId() string {
+	if x != nil {
+		return x.Id
+	}
+	return ""
+}
+
+func (x *ContainerStateEntry) GetState() ContainerPowerState {
+	if x != nil {
+		return x.State
+	}
+	return ContainerPowerState_Unknown
+}
+
 var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
@@ -759,7 +943,19 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\x17DeleteContainerResponse\"?\n" +
 	"\x1aStartTerminalServerRequest\x12!\n" +
 	"\fcontainer_id\x18\x01 \x01(\tR\vcontainerId\"\x1d\n" +
-	"\x1bStartTerminalServerResponse2\xf0\x05\n" +
+	"\x1bStartTerminalServerResponse\"\x1c\n" +
+	"\x1aListContainerStatesRequest\"\\\n" +
+	"\x1bListContainerStatesResponse\x12=\n" +
+	"\x06states\x18\x01 \x03(\v2%.containermanager.ContainerStateEntryR\x06states\"b\n" +
+	"\x13ContainerStateEntry\x12\x0e\n" +
+	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
+	"\x05state\x18\x02 \x01(\x0e2%.containermanager.ContainerPowerStateR\x05state*H\n" +
+	"\x13ContainerPowerState\x12\v\n" +
+	"\aUnknown\x10\x00\x12\v\n" +
+	"\aStopped\x10\x01\x12\v\n" +
+	"\aRunning\x10\x02\x12\n" +
+	"\n" +
+	"\x06Paused\x10\x032\xe4\x06\n" +
 	"\x10ContainerService\x12f\n" +
 	"\x0fCreateContainer\x12(.containermanager.CreateContainerRequest\x1a).containermanager.CreateContainerResponse\x12f\n" +
 	"\x0fModifyContainer\x12(.containermanager.ModifyContainerRequest\x1a).containermanager.ModifyContainerResponse\x12c\n" +
@@ -767,7 +963,8 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\rStopContainer\x12&.containermanager.StopContainerRequest\x1a'.containermanager.StopContainerResponse\x12i\n" +
 	"\x10RestartContainer\x12).containermanager.RestartContainerRequest\x1a*.containermanager.RestartContainerResponse\x12f\n" +
 	"\x0fDeleteContainer\x12(.containermanager.DeleteContainerRequest\x1a).containermanager.DeleteContainerResponse\x12r\n" +
-	"\x13StartTerminalServer\x12,.containermanager.StartTerminalServerRequest\x1a-.containermanager.StartTerminalServerResponseB Z\x1ebeanstack/api/containermanagerb\x06proto3"
+	"\x13StartTerminalServer\x12,.containermanager.StartTerminalServerRequest\x1a-.containermanager.StartTerminalServerResponse\x12r\n" +
+	"\x13ListContainerStates\x12,.containermanager.ListContainerStatesRequest\x1a-.containermanager.ListContainerStatesResponseB Z\x1ebeanstack/api/containermanagerb\x06proto3"
 
 var (
 	file_containermanager_containermanager_proto_rawDescOnce sync.Once
@@ -781,50 +978,59 @@ func file_containermanager_containermanager_proto_rawDescGZIP() []byte {
 	return file_containermanager_containermanager_proto_rawDescData
 }
 
-var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.MessageInfo, 15)
+var file_containermanager_containermanager_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_containermanager_containermanager_proto_msgTypes = make([]protoimpl.MessageInfo, 18)
 var file_containermanager_containermanager_proto_goTypes = []any{
-	(*CreateContainerRequest)(nil),      // 0: containermanager.CreateContainerRequest
-	(*CreateContainerResponse)(nil),     // 1: containermanager.CreateContainerResponse
-	(*ModifyContainerRequest)(nil),      // 2: containermanager.ModifyContainerRequest
-	(*ModifyContainerResponse)(nil),     // 3: containermanager.ModifyContainerResponse
-	(*StartContainerRequest)(nil),       // 4: containermanager.StartContainerRequest
-	(*VolumeMount)(nil),                 // 5: containermanager.VolumeMount
-	(*StartContainerResponse)(nil),      // 6: containermanager.StartContainerResponse
-	(*StopContainerRequest)(nil),        // 7: containermanager.StopContainerRequest
-	(*StopContainerResponse)(nil),       // 8: containermanager.StopContainerResponse
-	(*RestartContainerRequest)(nil),     // 9: containermanager.RestartContainerRequest
-	(*RestartContainerResponse)(nil),    // 10: containermanager.RestartContainerResponse
-	(*DeleteContainerRequest)(nil),      // 11: containermanager.DeleteContainerRequest
-	(*DeleteContainerResponse)(nil),     // 12: containermanager.DeleteContainerResponse
-	(*StartTerminalServerRequest)(nil),  // 13: containermanager.StartTerminalServerRequest
-	(*StartTerminalServerResponse)(nil), // 14: containermanager.StartTerminalServerResponse
-	(*types.ContainerSpec)(nil),         // 15: ContainerSpec
-	(*types.ContainerProcess)(nil),      // 16: ContainerProcess
+	(ContainerPowerState)(0),            // 0: containermanager.ContainerPowerState
+	(*CreateContainerRequest)(nil),      // 1: containermanager.CreateContainerRequest
+	(*CreateContainerResponse)(nil),     // 2: containermanager.CreateContainerResponse
+	(*ModifyContainerRequest)(nil),      // 3: containermanager.ModifyContainerRequest
+	(*ModifyContainerResponse)(nil),     // 4: containermanager.ModifyContainerResponse
+	(*StartContainerRequest)(nil),       // 5: containermanager.StartContainerRequest
+	(*VolumeMount)(nil),                 // 6: containermanager.VolumeMount
+	(*StartContainerResponse)(nil),      // 7: containermanager.StartContainerResponse
+	(*StopContainerRequest)(nil),        // 8: containermanager.StopContainerRequest
+	(*StopContainerResponse)(nil),       // 9: containermanager.StopContainerResponse
+	(*RestartContainerRequest)(nil),     // 10: containermanager.RestartContainerRequest
+	(*RestartContainerResponse)(nil),    // 11: containermanager.RestartContainerResponse
+	(*DeleteContainerRequest)(nil),      // 12: containermanager.DeleteContainerRequest
+	(*DeleteContainerResponse)(nil),     // 13: containermanager.DeleteContainerResponse
+	(*StartTerminalServerRequest)(nil),  // 14: containermanager.StartTerminalServerRequest
+	(*StartTerminalServerResponse)(nil), // 15: containermanager.StartTerminalServerResponse
+	(*ListContainerStatesRequest)(nil),  // 16: containermanager.ListContainerStatesRequest
+	(*ListContainerStatesResponse)(nil), // 17: containermanager.ListContainerStatesResponse
+	(*ContainerStateEntry)(nil),         // 18: containermanager.ContainerStateEntry
+	(*types.ContainerSpec)(nil),         // 19: ContainerSpec
+	(*types.ContainerProcess)(nil),      // 20: ContainerProcess
 }
 var file_containermanager_containermanager_proto_depIdxs = []int32{
-	15, // 0: containermanager.CreateContainerRequest.container_spec:type_name -> ContainerSpec
-	16, // 1: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
-	15, // 2: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
-	5,  // 3: containermanager.StartContainerRequest.mounts:type_name -> containermanager.VolumeMount
-	0,  // 4: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
-	2,  // 5: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
-	4,  // 6: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
-	7,  // 7: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
-	9,  // 8: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
-	11, // 9: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
-	13, // 10: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
-	1,  // 11: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
-	3,  // 12: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
-	6,  // 13: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
-	8,  // 14: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
-	10, // 15: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
-	12, // 16: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
-	14, // 17: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
-	11, // [11:18] is the sub-list for method output_type
-	4,  // [4:11] is the sub-list for method input_type
-	4,  // [4:4] is the sub-list for extension type_name
-	4,  // [4:4] is the sub-list for extension extendee
-	0,  // [0:4] is the sub-list for field type_name
+	19, // 0: containermanager.CreateContainerRequest.container_spec:type_name -> ContainerSpec
+	20, // 1: containermanager.CreateContainerRequest.process:type_name -> ContainerProcess
+	19, // 2: containermanager.ModifyContainerRequest.container_spec:type_name -> ContainerSpec
+	6,  // 3: containermanager.StartContainerRequest.mounts:type_name -> containermanager.VolumeMount
+	18, // 4: containermanager.ListContainerStatesResponse.states:type_name -> containermanager.ContainerStateEntry
+	0,  // 5: containermanager.ContainerStateEntry.state:type_name -> containermanager.ContainerPowerState
+	1,  // 6: containermanager.ContainerService.CreateContainer:input_type -> containermanager.CreateContainerRequest
+	3,  // 7: containermanager.ContainerService.ModifyContainer:input_type -> containermanager.ModifyContainerRequest
+	5,  // 8: containermanager.ContainerService.StartContainer:input_type -> containermanager.StartContainerRequest
+	8,  // 9: containermanager.ContainerService.StopContainer:input_type -> containermanager.StopContainerRequest
+	10, // 10: containermanager.ContainerService.RestartContainer:input_type -> containermanager.RestartContainerRequest
+	12, // 11: containermanager.ContainerService.DeleteContainer:input_type -> containermanager.DeleteContainerRequest
+	14, // 12: containermanager.ContainerService.StartTerminalServer:input_type -> containermanager.StartTerminalServerRequest
+	16, // 13: containermanager.ContainerService.ListContainerStates:input_type -> containermanager.ListContainerStatesRequest
+	2,  // 14: containermanager.ContainerService.CreateContainer:output_type -> containermanager.CreateContainerResponse
+	4,  // 15: containermanager.ContainerService.ModifyContainer:output_type -> containermanager.ModifyContainerResponse
+	7,  // 16: containermanager.ContainerService.StartContainer:output_type -> containermanager.StartContainerResponse
+	9,  // 17: containermanager.ContainerService.StopContainer:output_type -> containermanager.StopContainerResponse
+	11, // 18: containermanager.ContainerService.RestartContainer:output_type -> containermanager.RestartContainerResponse
+	13, // 19: containermanager.ContainerService.DeleteContainer:output_type -> containermanager.DeleteContainerResponse
+	15, // 20: containermanager.ContainerService.StartTerminalServer:output_type -> containermanager.StartTerminalServerResponse
+	17, // 21: containermanager.ContainerService.ListContainerStates:output_type -> containermanager.ListContainerStatesResponse
+	14, // [14:22] is the sub-list for method output_type
+	6,  // [6:14] is the sub-list for method input_type
+	6,  // [6:6] is the sub-list for extension type_name
+	6,  // [6:6] is the sub-list for extension extendee
+	0,  // [0:6] is the sub-list for field type_name
 }
 
 func init() { file_containermanager_containermanager_proto_init() }
@@ -837,13 +1043,14 @@ func file_containermanager_containermanager_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_containermanager_containermanager_proto_rawDesc), len(file_containermanager_containermanager_proto_rawDesc)),
-			NumEnums:      0,
-			NumMessages:   15,
+			NumEnums:      1,
+			NumMessages:   18,
 			NumExtensions: 0,
 			NumServices:   1,
 		},
 		GoTypes:           file_containermanager_containermanager_proto_goTypes,
 		DependencyIndexes: file_containermanager_containermanager_proto_depIdxs,
+		EnumInfos:         file_containermanager_containermanager_proto_enumTypes,
 		MessageInfos:      file_containermanager_containermanager_proto_msgTypes,
 	}.Build()
 	File_containermanager_containermanager_proto = out.File

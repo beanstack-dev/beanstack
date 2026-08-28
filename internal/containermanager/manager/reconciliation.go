@@ -201,6 +201,44 @@ func (m *manager) DeleteContainer(id uuid.UUID) error {
 	return nil
 }
 
+func (m *manager) ListContainerStates() []ContainerStateInfo {
+	m.mu.RLock()
+	ids := make([]uuid.UUID, 0, len(m.containers))
+	for id := range m.containers {
+		ids = append(ids, id)
+	}
+	m.mu.RUnlock()
+
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+
+	states := make([]ContainerStateInfo, 0, len(ids))
+
+	for _, id := range ids {
+		state, err := ociRuntime.State(id.String())
+		if err != nil {
+			states = append(states, ContainerStateInfo{Id: id, State: ContainerPowerUnknown})
+			continue
+		}
+
+		states = append(states, ContainerStateInfo{Id: id, State: mapOciState(state.Status)})
+	}
+
+	return states
+}
+
+func mapOciState(status specs.ContainerState) ContainerPowerState {
+	switch status {
+	case specs.StateRunning:
+		return ContainerPowerRunning
+	case specs.StateCreated, specs.StateStopped:
+		return ContainerPowerStopped
+	case specs.ContainerState("paused"):
+		return ContainerPowerPaused
+	default:
+		return ContainerPowerUnknown
+	}
+}
+
 func (m *manager) ensureExists(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
 	containerId := id.String()
 

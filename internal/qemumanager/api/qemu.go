@@ -9,6 +9,7 @@ import (
 	"net"
 
 	"github.com/google/uuid"
+	"github.com/gwenya/qemu-driver/driver"
 )
 
 type QemuServiceServer struct {
@@ -178,4 +179,39 @@ func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumana
 	}
 
 	return &qemumanager.StartTerminalServerResponse{}, nil
+}
+
+func (s *QemuServiceServer) ListVmStates(ctx context.Context, _ *qemumanager.ListVmStatesRequest) (*qemumanager.ListVmStatesResponse, error) {
+	response := &qemumanager.ListVmStatesResponse{}
+
+	for _, info := range s.manager.ListVmStates(ctx) {
+		state, err := mapPowerState(info.State)
+		if err != nil {
+			return nil, err
+		}
+
+		response.States = append(response.States, &qemumanager.VmStateEntry{
+			Id:    info.Id.String(),
+			State: state,
+		})
+	}
+
+	return response, nil
+}
+
+func mapPowerState(status driver.Status) (qemumanager.VmPowerState, error) {
+	switch status {
+	case driver.Unknown:
+		return qemumanager.VmPowerState_Unknown, nil
+	case driver.Uninitialized:
+		return qemumanager.VmPowerState_Uninitialized, nil
+	case driver.Stopped:
+		return qemumanager.VmPowerState_Stopped, nil
+	case driver.Running:
+		return qemumanager.VmPowerState_Running, nil
+	case driver.Paused:
+		return qemumanager.VmPowerState_Paused, nil
+	default:
+		return 0, fmt.Errorf("unknown driver status: %s", status)
+	}
 }

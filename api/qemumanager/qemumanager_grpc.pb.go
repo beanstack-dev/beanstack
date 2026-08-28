@@ -23,6 +23,7 @@ const (
 	QemuService_RestartVm_FullMethodName           = "/qemumanager.QemuService/RestartVm"
 	QemuService_DeleteVm_FullMethodName            = "/qemumanager.QemuService/DeleteVm"
 	QemuService_GetVms_FullMethodName              = "/qemumanager.QemuService/GetVms"
+	QemuService_ListVmStates_FullMethodName        = "/qemumanager.QemuService/ListVmStates"
 	QemuService_StartTerminalServer_FullMethodName = "/qemumanager.QemuService/StartTerminalServer"
 )
 
@@ -37,6 +38,7 @@ type QemuServiceClient interface {
 	RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error)
 	DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error)
 	GetVms(ctx context.Context, in *GetVmsRequest, opts ...grpc.CallOption) (*GetVmsResponse, error)
+	ListVmStates(ctx context.Context, in *ListVmStatesRequest, opts ...grpc.CallOption) (*ListVmStatesResponse, error)
 	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
 }
 
@@ -118,6 +120,16 @@ func (c *qemuServiceClient) GetVms(ctx context.Context, in *GetVmsRequest, opts 
 	return out, nil
 }
 
+func (c *qemuServiceClient) ListVmStates(ctx context.Context, in *ListVmStatesRequest, opts ...grpc.CallOption) (*ListVmStatesResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListVmStatesResponse)
+	err := c.cc.Invoke(ctx, QemuService_ListVmStates_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 func (c *qemuServiceClient) StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(StartTerminalServerResponse)
@@ -139,6 +151,7 @@ type QemuServiceServer interface {
 	RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error)
 	DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error)
 	GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error)
+	ListVmStates(context.Context, *ListVmStatesRequest) (*ListVmStatesResponse, error)
 	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
 	mustEmbedUnimplementedQemuServiceServer()
 }
@@ -170,6 +183,9 @@ func (UnimplementedQemuServiceServer) DeleteVm(context.Context, *DeleteVmRequest
 }
 func (UnimplementedQemuServiceServer) GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetVms not implemented")
+}
+func (UnimplementedQemuServiceServer) ListVmStates(context.Context, *ListVmStatesRequest) (*ListVmStatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListVmStates not implemented")
 }
 func (UnimplementedQemuServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
@@ -321,6 +337,24 @@ func _QemuService_GetVms_Handler(srv interface{}, ctx context.Context, dec func(
 	return interceptor(ctx, in, info, handler)
 }
 
+func _QemuService_ListVmStates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListVmStatesRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(QemuServiceServer).ListVmStates(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: QemuService_ListVmStates_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(QemuServiceServer).ListVmStates(ctx, req.(*ListVmStatesRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 func _QemuService_StartTerminalServer_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(StartTerminalServerRequest)
 	if err := dec(in); err != nil {
@@ -373,6 +407,10 @@ var QemuService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetVms",
 			Handler:    _QemuService_GetVms_Handler,
+		},
+		{
+			MethodName: "ListVmStates",
+			Handler:    _QemuService_ListVmStates_Handler,
 		},
 		{
 			MethodName: "StartTerminalServer",

@@ -98,3 +98,36 @@ func (s *ContainerServiceServer) StartTerminalServer(_ context.Context, req *con
 
 	return &containermanager.StartTerminalServerResponse{}, nil
 }
+
+func (s *ContainerServiceServer) ListContainerStates(_ context.Context, _ *containermanager.ListContainerStatesRequest) (*containermanager.ListContainerStatesResponse, error) {
+	response := &containermanager.ListContainerStatesResponse{}
+
+	for _, info := range manager.Instance.ListContainerStates() {
+		state, err := mapContainerPowerState(info.State)
+		if err != nil {
+			return nil, err
+		}
+
+		response.States = append(response.States, &containermanager.ContainerStateEntry{
+			Id:    info.Id.String(),
+			State: state,
+		})
+	}
+
+	return response, nil
+}
+
+func mapContainerPowerState(state manager.ContainerPowerState) (containermanager.ContainerPowerState, error) {
+	switch state {
+	case manager.ContainerPowerUnknown:
+		return containermanager.ContainerPowerState_Unknown, nil
+	case manager.ContainerPowerStopped:
+		return containermanager.ContainerPowerState_Stopped, nil
+	case manager.ContainerPowerRunning:
+		return containermanager.ContainerPowerState_Running, nil
+	case manager.ContainerPowerPaused:
+		return containermanager.ContainerPowerState_Paused, nil
+	default:
+		return 0, fmt.Errorf("unknown container power state: %s", state)
+	}
+}
