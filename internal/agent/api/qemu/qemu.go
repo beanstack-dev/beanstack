@@ -97,6 +97,7 @@ func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.Noti
 	}
 
 	vm.SetState(types.VmStateRunning)
+	dbContext.Vms().Update(vm)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -140,6 +141,7 @@ func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.Noti
 	}
 
 	vm.SetState(types.VmStateStopped)
+	dbContext.Vms().Update(vm)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -183,6 +185,7 @@ func (s *QemuServiceServer) NotifyVmRestarted(ctx context.Context, req *proto.No
 	}
 
 	vm.SetState(types.VmStateRunning)
+	dbContext.Vms().Update(vm)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

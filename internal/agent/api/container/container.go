@@ -81,6 +81,7 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 	}
 
 	container.SetState(types.ContainerStateRunning)
+	dbContext.Containers().Update(container)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -122,6 +123,7 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 	}
 
 	container.SetState(types.ContainerStateStopped)
+	dbContext.Containers().Update(container)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -163,6 +165,7 @@ func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, r
 	}
 
 	container.SetState(types.ContainerStateRunning)
+	dbContext.Containers().Update(container)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

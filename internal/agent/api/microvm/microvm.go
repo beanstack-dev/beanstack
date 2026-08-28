@@ -81,6 +81,7 @@ func (s *MicroVmServiceServer) NotifyMicroVmStarted(ctx context.Context, req *pr
 	}
 
 	microVm.SetState(types.MicroVmStateRunning)
+	dbContext.MicroVms().Update(microVm)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -124,6 +125,7 @@ func (s *MicroVmServiceServer) NotifyMicroVmStopped(ctx context.Context, req *pr
 	}
 
 	microVm.SetState(types.MicroVmStateStopped)
+	dbContext.MicroVms().Update(microVm)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -167,6 +169,7 @@ func (s *MicroVmServiceServer) NotifyMicroVmRestarted(ctx context.Context, req *
 	}
 
 	microVm.SetState(types.MicroVmStateRunning)
+	dbContext.MicroVms().Update(microVm)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
