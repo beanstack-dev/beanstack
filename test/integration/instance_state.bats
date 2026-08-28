@@ -50,3 +50,28 @@ teardown() {
 
   wait_for_current_state "$TEST_INSTANCE_ID" "Stopped" 180
 }
+
+@test "an instance whose agent record vanished can still be deleted" {
+  run create_instance_from_spec "$(container_spec_yaml "$(unique_name it-state)" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_current_state "$TEST_INSTANCE_ID" "Stopped" 90
+
+  local node
+  node=$(beanstack cluster sql --query "select id from nodes" -o json | jq -r '.[0].id')
+
+  run beanstack cluster node sql "$node" --query "delete from network_adapters where container_id = '$TEST_INSTANCE_ID'"
+  assert_success
+  run beanstack cluster node sql "$node" --query "delete from containers where id = '$TEST_INSTANCE_ID'"
+  assert_success
+
+  run beanstack instance delete "$TEST_INSTANCE_ID"
+  assert_success
+
+  run beanstack instance list -o json
+  assert_success
+  refute_output --partial "$TEST_INSTANCE_ID"
+
+  TEST_INSTANCE_ID=""
+}

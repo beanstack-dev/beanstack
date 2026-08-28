@@ -251,13 +251,6 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 }
 
 func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
-	m.mu.RLock()
-	_, ok := m.vms[id]
-	m.mu.RUnlock()
-	if !ok {
-		return fmt.Errorf("unknown VM %s", id)
-	}
-
 	d, err := m.getDriver(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
@@ -338,19 +331,13 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 }
 
 func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
-	m.mu.RLock()
-	_, ok := m.vms[id]
-	m.mu.RUnlock()
-	if !ok {
-		return fmt.Errorf("unknown VM %s", id)
-	}
-
 	d, err := m.getDriver(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	if d.GetStatus() != driver.Stopped {
+	status := d.GetStatus()
+	if status != driver.Stopped && status != driver.Uninitialized {
 		return fmt.Errorf("VM is not stopped")
 	}
 

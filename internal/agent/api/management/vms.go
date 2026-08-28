@@ -14,6 +14,7 @@ import (
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -209,6 +210,10 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	}
 
 	vm, err := dbContext.Vms().Find(ctx, uuid.MustParse(req.VmId))
+	if errors.Is(err, repositories.ErrVmNotFound) {
+		logging.FromContext(ctx).Warnf("vm %s has no agent record, delete is satisfied", req.VmId)
+		return &proto.DeleteVmResponse{}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}

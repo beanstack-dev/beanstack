@@ -16,6 +16,7 @@ import (
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -243,6 +244,10 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	}
 
 	container, err := dbContext.Containers().Find(ctx, uuid.MustParse(req.ContainerId))
+	if errors.Is(err, repositories.ErrContainerNotFound) {
+		logging.FromContext(ctx).Warnf("container %s has no agent record, delete is satisfied", req.ContainerId)
+		return &proto.DeleteContainerResponse{}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("getting container: %w", err)
 	}

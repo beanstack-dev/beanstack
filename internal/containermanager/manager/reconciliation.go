@@ -131,12 +131,16 @@ func (m *manager) StopContainer(id uuid.UUID) error {
 	lock.Lock()
 	defer lock.Unlock()
 
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+
 	_, ok := m.getContainerConfig(id)
 	if !ok {
-		return fmt.Errorf("unknown container %s", id)
+		_, err := ociRuntime.State(id.String())
+		if err != nil {
+			return nil
+		}
 	}
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
 	err := m.ensureContainerStopped(ociRuntime, id)
 	if err != nil {
 		return err
@@ -184,11 +188,6 @@ func (m *manager) DeleteContainer(id uuid.UUID) error {
 	lock := m.containerLock(id)
 	lock.Lock()
 	defer lock.Unlock()
-
-	_, ok := m.getContainerConfig(id)
-	if !ok {
-		return nil
-	}
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
 

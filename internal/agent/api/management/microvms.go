@@ -16,6 +16,7 @@ import (
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/random"
 	"context"
+	"errors"
 	"fmt"
 	"time"
 
@@ -228,6 +229,10 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	}
 
 	microVm, err := dbContext.MicroVms().Find(ctx, uuid.MustParse(req.MicroVmId))
+	if errors.Is(err, repositories.ErrMicroVmNotFound) {
+		logging.FromContext(ctx).Warnf("microvm %s has no agent record, delete is satisfied", req.MicroVmId)
+		return &proto.DeleteMicroVmResponse{}, nil
+	}
 	if err != nil {
 		return nil, fmt.Errorf("getting microvm: %w", err)
 	}
