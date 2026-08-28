@@ -78,8 +78,10 @@ type vmConfig struct {
 }
 
 const (
-	beanstackInitCmdline = "console=ttyS0"
-	imageInitCmdline     = "console=ttyS0 root=/dev/vda rw"
+	baseCmdline      = "console=ttyS0"
+	imageInitCmdline = baseCmdline + " root=/dev/vda rw"
+
+	SerialNumberCmdlineKey = "beanstack.serial"
 )
 
 type manager struct {
@@ -187,10 +189,11 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 	return nil
 }
 
-func (m *manager) bootPayload(initMode InitMode) (string, string, error) {
+func (m *manager) bootPayload(initMode InitMode, serialNumber string) (string, string, error) {
 	switch initMode {
 	case InitModeBeanstack:
-		return m.guestInitramfsPath, beanstackInitCmdline, nil
+		cmdline := fmt.Sprintf("%s %s=%s", baseCmdline, SerialNumberCmdlineKey, serialNumber)
+		return m.guestInitramfsPath, cmdline, nil
 
 	case InitModeImage:
 		return "", imageInitCmdline, nil
@@ -222,7 +225,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		return fmt.Errorf("creating instance runtime directory: %w", err)
 	}
 
-	initramfs, cmdline, err := m.bootPayload(cfg.initMode)
+	initramfs, cmdline, err := m.bootPayload(cfg.initMode, cfg.serialNumber)
 	if err != nil {
 		return fmt.Errorf("resolving boot payload: %w", err)
 	}

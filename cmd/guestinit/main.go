@@ -207,6 +207,8 @@ func stageTwo() {
 		go r.supervise("dhcp", argv)
 	}
 
+	go provision()
+
 	r.run()
 }
 
