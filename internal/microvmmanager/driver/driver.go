@@ -2,6 +2,7 @@ package driver
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"io"
 	"net"
@@ -41,6 +42,11 @@ const (
 	unitNameFileName    RuntimeFilename = "unit-name"
 
 	ConsoleSocketFileName RuntimeFilename = "console.sock"
+)
+
+const (
+	rootDiskBlockSize = 4096
+	e2fsckErrorsFixed = 1
 )
 
 type driver struct {
@@ -145,16 +151,23 @@ func (d *driver) createRootDisk(sourcePath string, sourceFormat string) error {
 func (d *driver) resizeRootDisk(size uint64) error {
 	rootDiskPath := d.storagePath(rootDiskFileName)
 
+	alignedSize := size - (size % rootDiskBlockSize)
+
 	stat, err := os.Stat(rootDiskPath)
 	if err != nil {
 		return fmt.Errorf("stat %q: %w", rootDiskPath, err)
 	}
 
-	if uint64(stat.Size()) == size {
+	if uint64(stat.Size()) == alignedSize {
 		return nil
 	}
 
-	err = runCmd("truncate", "-s", fmt.Sprintf("%d", size), rootDiskPath)
+	err = checkRootDiskFilesystem(rootDiskPath)
+	if err != nil {
+		return fmt.Errorf("checking root filesystem: %w", err)
+	}
+
+	err = runCmd("truncate", "-s", fmt.Sprintf("%d", alignedSize), rootDiskPath)
 	if err != nil {
 		return fmt.Errorf("truncating root disk: %w", err)
 	}
@@ -165,6 +178,25 @@ func (d *driver) resizeRootDisk(size uint64) error {
 	}
 
 	return nil
+}
+
+func checkRootDiskFilesystem(rootDiskPath string) error {
+	cmd := exec.Command("e2fsck", "-p", "-f", rootDiskPath)
+	cmd.Stdout = os.Stdout
+	cmd.Stderr = os.Stderr
+
+	err := cmd.Run()
+	if err == nil {
+		return nil
+	}
+
+	var exitErr *exec.ExitError
+	isExitError := errors.As(err, &exitErr)
+	if isExitError && exitErr.ExitCode() == e2fsckErrorsFixed {
+		return nil
+	}
+
+	return err
 }
 
 func (d *driver) Start(opts StartOptions) error {
@@ -257,7 +289,7 @@ func (d *driver) Start(opts StartOptions) error {
 			Size: int64(opts.MemorySize),
 		},
 		Payload: payload,
-		Disks: &disks,
+		Disks:   &disks,
 		Serial: &chclient.SerialConfig{
 			Mode:   "Socket",
 			Socket: &consoleSocketPath,
