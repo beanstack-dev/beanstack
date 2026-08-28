@@ -74,7 +74,7 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 		req.GetCloudInit().GetVendor(),
 		req.GetCloudInit().GetUser(),
 		req.GetCloudInit().GetNetwork(),
-		types.VmStateRunning,
+		types.VmStateStopped,
 		req.GetSerialNumber(),
 	)
 
