@@ -2,6 +2,7 @@ package manager
 
 import (
 	rpcTypes "beanstack/api/types"
+	"beanstack/internal/shared/logging"
 	"beanstack/oci/runtime"
 	"encoding/json"
 	"errors"
@@ -329,6 +330,17 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		rootPath = path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged")
 	}
 
+	if len(cfg.DnsNameservers) > 0 {
+		if cfg.ReadonlyRootFs {
+			logging.Logger.Warnf("container %s has dns nameservers but a readonly rootfs, not writing resolv.conf", name)
+		} else {
+			err = writeResolvConf(rootPath, cfg.DnsNameservers, cfg.UidGidMapBase)
+			if err != nil {
+				return fmt.Errorf("writing resolv.conf: %w", err)
+			}
+		}
+	}
+
 	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), 0755)
 	if err != nil {
 		return fmt.Errorf("creating container bundle directory: %w", err)
@@ -485,6 +497,38 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	m.mu.Lock()
 	m.knownContainers[id] = container
 	m.mu.Unlock()
+
+	return nil
+}
+
+func writeResolvConf(rootPath string, nameservers []string, uidGidMapBase uint32) error {
+	etcPath := path.Join(rootPath, "etc")
+	err := os.MkdirAll(etcPath, 0755)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", etcPath, err)
+	}
+
+	var content strings.Builder
+	for _, nameserver := range nameservers {
+		content.WriteString("nameserver " + nameserver + "\n")
+	}
+
+	resolvConfPath := path.Join(etcPath, "resolv.conf")
+
+	err = os.Remove(resolvConfPath)
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return fmt.Errorf("removing %s: %w", resolvConfPath, err)
+	}
+
+	err = os.WriteFile(resolvConfPath, []byte(content.String()), 0644)
+	if err != nil {
+		return fmt.Errorf("writing %s: %w", resolvConfPath, err)
+	}
+
+	err = os.Chown(resolvConfPath, int(uidGidMapBase), int(uidGidMapBase))
+	if err != nil {
+		return fmt.Errorf("chowning %s: %w", resolvConfPath, err)
+	}
 
 	return nil
 }

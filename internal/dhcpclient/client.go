@@ -25,17 +25,22 @@ type Logger interface {
 	Errorf(format string, args ...any)
 }
 
+type DnsSink interface {
+	SetNameservers(interfaceName string, addresses []net.IP)
+}
+
 type client struct {
 	logger         Logger
 	interfaceName  string
 	requestTimeout time.Duration
+	dnsSink        DnsSink
 
 	link    netlink.Link
 	address *net.IPNet
 	gateway net.IP
 }
 
-func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTimeout time.Duration) error {
+func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTimeout time.Duration, dnsSink DnsSink) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -53,6 +58,7 @@ func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTim
 				logger:         logger,
 				interfaceName:  interfaceName,
 				requestTimeout: requestTimeout,
+				dnsSink:        dnsSink,
 			}
 
 			err := c.run(ctx)
@@ -188,6 +194,11 @@ func (c *client) applyLease(lease *nclient4.Lease) error {
 		if err != nil {
 			return err
 		}
+	}
+
+	nameservers := lease.ACK.DNS()
+	if c.dnsSink != nil && len(nameservers) > 0 {
+		c.dnsSink.SetNameservers(c.interfaceName, nameservers)
 	}
 
 	routers := lease.ACK.Router()

@@ -108,6 +108,18 @@ func (s *Server) reply(
 		modifiers = append(modifiers, dhcpv4.WithOption(dhcpv4.OptRouter(router)))
 	}
 
+	nameservers := make([]net.IP, 0, len(lease.GetDnsNameservers()))
+	for _, nameserver := range lease.GetDnsNameservers() {
+		ip := net.ParseIP(nameserver)
+		if ip == nil {
+			return nil, fmt.Errorf("agent returned an unparsable nameserver %q", nameserver)
+		}
+		nameservers = append(nameservers, ip)
+	}
+	if len(nameservers) > 0 {
+		modifiers = append(modifiers, dhcpv4.WithOption(dhcpv4.OptDNS(nameservers...)))
+	}
+
 	reply, err := dhcpv4.NewReplyFromRequest(request, modifiers...)
 	if err != nil {
 		return nil, fmt.Errorf("building %s: %w", messageType, err)

@@ -82,6 +82,7 @@ type CreateContainerRequest struct {
 	ImageMetadata  string                  `protobuf:"bytes,8,opt,name=image_metadata,json=imageMetadata,proto3" json:"image_metadata,omitempty"`
 	UidGidMapBase  uint32                  `protobuf:"varint,9,opt,name=uid_gid_map_base,json=uidGidMapBase,proto3" json:"uid_gid_map_base,omitempty"`
 	SerialNumber   string                  `protobuf:"bytes,11,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
+	DnsNameservers []string                `protobuf:"bytes,12,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -177,6 +178,13 @@ func (x *CreateContainerRequest) GetSerialNumber() string {
 		return x.SerialNumber
 	}
 	return ""
+}
+
+func (x *CreateContainerRequest) GetDnsNameservers() []string {
+	if x != nil {
+		return x.DnsNameservers
+	}
+	return nil
 }
 
 type CreateContainerResponse struct {
@@ -907,7 +915,7 @@ var File_containermanager_containermanager_proto protoreflect.FileDescriptor
 
 const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\n" +
-	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\xdc\x02\n" +
+	"'containermanager/containermanager.proto\x12\x10containermanager\x1a\x19types/containerspec.proto\x1a\x1btypes/container_types.proto\"\x85\x03\n" +
 	"\x16CreateContainerRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x14\n" +
 	"\x05image\x18\x02 \x01(\tR\x05image\x12'\n" +
@@ -917,7 +925,8 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\aprocess\x18\a \x01(\v2\x11.ContainerProcessR\aprocess\x12%\n" +
 	"\x0eimage_metadata\x18\b \x01(\tR\rimageMetadata\x12'\n" +
 	"\x10uid_gid_map_base\x18\t \x01(\rR\ruidGidMapBase\x12#\n" +
-	"\rserial_number\x18\v \x01(\tR\fserialNumber\"+\n" +
+	"\rserial_number\x18\v \x01(\tR\fserialNumber\x12'\n" +
+	"\x0fdns_nameservers\x18\f \x03(\tR\x0ednsNameservers\"+\n" +
 	"\x17CreateContainerResponse\x12\x10\n" +
 	"\x03pid\x18\x01 \x01(\rR\x03pid\"_\n" +
 	"\x16ModifyContainerRequest\x12\x0e\n" +

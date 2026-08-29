@@ -18,6 +18,31 @@ type lease struct {
 	prefixLength  uint32
 	router        string
 	serverAddress string
+	nameservers   []string
+}
+
+func leaseNameservers(network *repositories.Network) ([]string, error) {
+	switch network.GetDnsMode() {
+	case repositories.DnsModeDefault, repositories.DnsModeNone:
+		return nil, nil
+
+	case repositories.DnsModeCustom:
+		result := make([]string, 0, len(network.GetDnsNameservers()))
+		for _, nameserver := range network.GetDnsNameservers() {
+			address, err := netip.ParseAddr(nameserver)
+			if err != nil {
+				return nil, fmt.Errorf("parsing nameserver %q: %w", nameserver, err)
+			}
+
+			if address.Is4() {
+				result = append(result, nameserver)
+			}
+		}
+		return result, nil
+
+	default:
+		return nil, fmt.Errorf("unknown dns mode: %s", network.GetDnsMode())
+	}
 }
 
 func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*lease, error) {
@@ -94,10 +119,16 @@ func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint
 		router = gateway.String()
 	}
 
+	nameservers, err := leaseNameservers(network)
+	if err != nil {
+		return nil, err
+	}
+
 	return &lease{
 		address:       address.String(),
 		prefixLength:  uint32(prefix.Bits()),
 		router:        router,
 		serverAddress: gateway.String(),
+		nameservers:   nameservers,
 	}, nil
 }

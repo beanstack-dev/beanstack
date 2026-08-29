@@ -42,10 +42,11 @@ func (s *DhcpServiceServer) ResolveLease(ctx context.Context, req *proto.Resolve
 	}
 
 	return &proto.ResolveLeaseResponse{
-		Address:       lease.address,
-		PrefixLength:  lease.prefixLength,
-		Router:        lease.router,
-		ServerAddress: lease.serverAddress,
-		LeaseSeconds:  leaseSeconds,
+		Address:        lease.address,
+		PrefixLength:   lease.prefixLength,
+		Router:         lease.router,
+		ServerAddress:  lease.serverAddress,
+		LeaseSeconds:   leaseSeconds,
+		DnsNameservers: lease.nameservers,
 	}, nil
 }

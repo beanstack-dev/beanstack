@@ -18,4 +18,5 @@ message ResolveLeaseResponse {
   string router = 3;
   string server_address = 4;
   uint32 lease_seconds = 5;
+  repeated string dns_nameservers = 6;
 }

@@ -177,3 +177,50 @@ teardown() {
   assert_failure
   assert_output --partial "unknown --dns-mode"
 }
+
+load 'helpers/fixtures'
+
+@test "a container on a custom dns network boots with the nameservers in resolv.conf" {
+  local image name
+  image=$(ensure_fixture_container_image)
+  name=$(unique_name it-dns-guest)
+
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.221.0.0/24 --dns-nameservers 1.1.1.1,9.9.9.9 -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  INSTANCE_ID=$(cat <<SPEC | beanstack instance create --spec-file - --wait --start -o json | jq -r '.id'
+kind: container
+name: ${name}
+arch: x86_64
+image: ${image}
+resources:
+  cpu: 1
+  memory: 256M
+  disk: 1G
+networks:
+  - id: ${NETWORK_ID}
+container:
+  hostname: ${name}
+  process:
+    args:
+      - "/bin/sh"
+      - "-c"
+      - "grep -q 'nameserver 1.1.1.1' /etc/resolv.conf && grep -q 'nameserver 9.9.9.9' /etc/resolv.conf && sleep 3600"
+    cwd: /
+    terminal: false
+    noNewPrivileges: true
+SPEC
+)
+  [ -n "$INSTANCE_ID" ]
+
+  wait_for_current_state "$INSTANCE_ID" "Running" 90
+
+  sleep 3
+  run beanstack instance status "$INSTANCE_ID" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.currentState')" "Running"
+
+  beanstack instance delete "$INSTANCE_ID" --force >/dev/null 2>&1 || true
+}

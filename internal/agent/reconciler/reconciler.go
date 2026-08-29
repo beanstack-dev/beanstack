@@ -15,6 +15,7 @@ import (
 	"fmt"
 	"net/netip"
 	"path"
+	"slices"
 	"time"
 
 	"codeberg.org/gwenya/go-fanout"
@@ -106,6 +107,19 @@ func ipamModeToWire(mode repositories.IpamMode) (types.IpamMode, error) {
 
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
+	}
+}
+
+func networkDnsNameservers(network *repositories.Network) ([]string, error) {
+	switch network.GetDnsMode() {
+	case repositories.DnsModeDefault, repositories.DnsModeNone:
+		return nil, nil
+
+	case repositories.DnsModeCustom:
+		return network.GetDnsNameservers(), nil
+
+	default:
+		return nil, fmt.Errorf("unknown dns mode: %s", network.GetDnsMode())
 	}
 }
 
@@ -524,6 +538,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	}
 
 	instanceAdapters := make([]*networkmanager.InstanceAdapter, 0, len(container.GetNetworkOrder()))
+	var dnsNameservers []string
 
 	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
@@ -553,6 +568,16 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			return err
 		}
 
+		networkNameservers, err := networkDnsNameservers(network)
+		if err != nil {
+			return fmt.Errorf("resolving dns nameservers of network %s: %w", network.GetId(), err)
+		}
+		for _, nameserver := range networkNameservers {
+			if !slices.Contains(dnsNameservers, nameserver) {
+				dnsNameservers = append(dnsNameservers, nameserver)
+			}
+		}
+
 		instanceAdapters = append(instanceAdapters, &networkmanager.InstanceAdapter{
 			AdapterKey:    adapter.GetAdapterKey(),
 			InterfaceName: netdev.InstanceInterfaceName(len(instanceAdapters)),
@@ -576,10 +601,11 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			CpuPeriodUs:      container.GetCpuPeriodUs(),
 			MemoryLimitBytes: container.GetMemoryLimitBytes(),
 		},
-		Hostname:      container.GetHostName(),
-		Process:       process,
-		UidGidMapBase: uidGidMapBase,
-		SerialNumber:  container.GetSerialNumber(),
+		Hostname:       container.GetHostName(),
+		Process:        process,
+		UidGidMapBase:  uidGidMapBase,
+		SerialNumber:   container.GetSerialNumber(),
+		DnsNameservers: dnsNameservers,
 	})
 	if err != nil {
 		return fmt.Errorf("calling container manager to create container: %w", err)

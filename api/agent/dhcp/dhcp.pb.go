@@ -71,14 +71,15 @@ func (x *ResolveLeaseRequest) GetMacAddress() string {
 }
 
 type ResolveLeaseResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
-	PrefixLength  uint32                 `protobuf:"varint,2,opt,name=prefix_length,json=prefixLength,proto3" json:"prefix_length,omitempty"`
-	Router        string                 `protobuf:"bytes,3,opt,name=router,proto3" json:"router,omitempty"`
-	ServerAddress string                 `protobuf:"bytes,4,opt,name=server_address,json=serverAddress,proto3" json:"server_address,omitempty"`
-	LeaseSeconds  uint32                 `protobuf:"varint,5,opt,name=lease_seconds,json=leaseSeconds,proto3" json:"lease_seconds,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	Address        string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	PrefixLength   uint32                 `protobuf:"varint,2,opt,name=prefix_length,json=prefixLength,proto3" json:"prefix_length,omitempty"`
+	Router         string                 `protobuf:"bytes,3,opt,name=router,proto3" json:"router,omitempty"`
+	ServerAddress  string                 `protobuf:"bytes,4,opt,name=server_address,json=serverAddress,proto3" json:"server_address,omitempty"`
+	LeaseSeconds   uint32                 `protobuf:"varint,5,opt,name=lease_seconds,json=leaseSeconds,proto3" json:"lease_seconds,omitempty"`
+	DnsNameservers []string               `protobuf:"bytes,6,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ResolveLeaseResponse) Reset() {
@@ -146,6 +147,13 @@ func (x *ResolveLeaseResponse) GetLeaseSeconds() uint32 {
 	return 0
 }
 
+func (x *ResolveLeaseResponse) GetDnsNameservers() []string {
+	if x != nil {
+		return x.DnsNameservers
+	}
+	return nil
+}
+
 var File_agent_dhcp_dhcp_proto protoreflect.FileDescriptor
 
 const file_agent_dhcp_dhcp_proto_rawDesc = "" +
@@ -154,13 +162,14 @@ const file_agent_dhcp_dhcp_proto_rawDesc = "" +
 	"\x13ResolveLeaseRequest\x12'\n" +
 	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
-	"macAddress\"\xb9\x01\n" +
+	"macAddress\"\xe2\x01\n" +
 	"\x14ResolveLeaseResponse\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12#\n" +
 	"\rprefix_length\x18\x02 \x01(\rR\fprefixLength\x12\x16\n" +
 	"\x06router\x18\x03 \x01(\tR\x06router\x12%\n" +
 	"\x0eserver_address\x18\x04 \x01(\tR\rserverAddress\x12#\n" +
-	"\rlease_seconds\x18\x05 \x01(\rR\fleaseSeconds2T\n" +
+	"\rlease_seconds\x18\x05 \x01(\rR\fleaseSeconds\x12'\n" +
+	"\x0fdns_nameservers\x18\x06 \x03(\tR\x0ednsNameservers2T\n" +
 	"\vDhcpService\x12E\n" +
 	"\fResolveLease\x12\x19.dhcp.ResolveLeaseRequest\x1a\x1a.dhcp.ResolveLeaseResponseB\x1aZ\x18beanstack/api/agent/dhcpb\x06proto3"
 

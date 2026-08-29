@@ -27,6 +27,7 @@ message CreateContainerRequest {
   string image_metadata = 8;
   uint32 uid_gid_map_base = 9;
   string serial_number = 11;
+  repeated string dns_nameservers = 12;
 }
 
 message CreateContainerResponse {

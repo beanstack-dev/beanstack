@@ -86,6 +86,37 @@ func TestDiscoverIsOfferedTheResolvedLease(t *testing.T) {
 	assert.EqualValues(t, 3600, reply.IPAddressLeaseTime(0).Seconds())
 }
 
+func TestLeaseNameserversRideOptionSix(t *testing.T) {
+	withDns := lease()
+	withDns.DnsNameservers = []string{"1.1.1.1", "9.9.9.9"}
+	s := serverFor(&fakeAgent{response: withDns})
+
+	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+	require.NoError(t, err)
+	require.NotNil(t, reply)
+
+	assert.Equal(t, []net.IP{net.ParseIP("1.1.1.1").To4(), net.ParseIP("9.9.9.9").To4()}, reply.DNS())
+}
+
+func TestLeaseWithoutNameserversCarriesNoOptionSix(t *testing.T) {
+	s := serverFor(&fakeAgent{response: lease()})
+
+	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+	require.NoError(t, err)
+	require.NotNil(t, reply)
+
+	assert.Empty(t, reply.DNS())
+}
+
+func TestUnparsableNameserverIsAnError(t *testing.T) {
+	withDns := lease()
+	withDns.DnsNameservers = []string{"not-an-ip"}
+	s := serverFor(&fakeAgent{response: withDns})
+
+	_, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+	require.Error(t, err)
+}
+
 func TestIdentityComesFromGiaddrAndChaddr(t *testing.T) {
 	agent := &fakeAgent{response: lease()}
 	s := serverFor(agent)

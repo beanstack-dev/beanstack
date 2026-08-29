@@ -46,6 +46,7 @@ type ContainerConfig struct {
 	UidGidMapBase  uint32
 	SerialNumber   string
 	Mounts         []VolumeMount
+	DnsNameservers []string
 }
 
 type VolumeMount struct {

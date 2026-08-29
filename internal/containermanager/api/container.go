@@ -27,6 +27,7 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		Process:        req.GetProcess(),
 		UidGidMapBase:  req.GetUidGidMapBase(),
 		SerialNumber:   req.GetSerialNumber(),
+		DnsNameservers: req.GetDnsNameservers(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating container: %w", err)
