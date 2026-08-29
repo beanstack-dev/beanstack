@@ -33,11 +33,10 @@ func (s *EventServiceServer) Events(bss grpc.BidiStreamingServer[northbound.Even
 		events.Unsubscribe(eventCh)
 	}()
 
-loop:
 	for {
 		select {
 		case <-ctx.Done():
-			break loop
+			return nil
 		case event := <-eventCh:
 			err := bss.Send(&northbound.EventsResponse{
 				Event: event,
@@ -47,6 +46,4 @@ loop:
 			}
 		}
 	}
-
-	return fmt.Errorf("context cancelled: %w", ctx.Err())
 }
