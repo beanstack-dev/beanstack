@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
 	"os"
 	"os/exec"
 	"path"
@@ -550,11 +551,12 @@ func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
 		}
 
 		if len(cfg.Process.Env) > 0 {
-			var envStrings []string
-			for k, v := range cfg.Process.Env {
-				envStrings = append(envStrings, k+"="+v)
+			for _, key := range slices.Sorted(maps.Keys(cfg.Process.Env)) {
+				spec.Process.Env = slices.DeleteFunc(spec.Process.Env, func(entry string) bool {
+					return strings.HasPrefix(entry, key+"=")
+				})
+				spec.Process.Env = append(spec.Process.Env, key+"="+cfg.Process.Env[key])
 			}
-			spec.Process.Env = envStrings
 		}
 
 		if cfg.Process.Terminal != nil {
