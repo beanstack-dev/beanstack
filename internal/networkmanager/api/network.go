@@ -21,6 +21,7 @@ import (
 type NetworkServiceOptions struct {
 	Parent                   string
 	DhcpClientExecutablePath string
+	MetadataIpv4Address      net.IP
 }
 
 type NetworkServiceServer struct {

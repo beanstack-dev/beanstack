@@ -8,6 +8,7 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"net/netip"
 
 	"github.com/google/uuid"
 	"github.com/vishvananda/netlink"
@@ -111,7 +112,65 @@ func (n *NetworkServiceServer) attachInstanceAdapter(
 		return fmt.Errorf("bringing up %s in instance namespace: %w", interfaceName, err)
 	}
 
-	return n.setInstanceAddresses(ctx, handle, link, adapter)
+	err = n.setInstanceAddresses(ctx, handle, link, adapter)
+	if err != nil {
+		return err
+	}
+
+	return n.setInstanceRoutes(ctx, handle, link, adapter)
+}
+
+func (n *NetworkServiceServer) setInstanceRoutes(
+	ctx context.Context,
+	handle *netlink.Handle,
+	link netlink.Link,
+	adapter *networkmanager.InstanceAdapter,
+) error {
+	logger := logging.FromContext(ctx)
+
+	if adapter.GetIpamMode() == types.IpamMode_IpamUnmanaged {
+		return nil
+	}
+
+	if adapter.GetSubnet() == "" {
+		return nil
+	}
+
+	if n.opts.MetadataIpv4Address != nil {
+		err := handle.RouteReplace(&netlink.Route{
+			LinkIndex: link.Attrs().Index,
+			Dst:       &net.IPNet{IP: n.opts.MetadataIpv4Address, Mask: net.CIDRMask(32, 32)},
+			Scope:     netlink.SCOPE_LINK,
+		})
+		if err != nil {
+			return fmt.Errorf("routing %s on-link on %s: %w", n.opts.MetadataIpv4Address, adapter.GetInterfaceName(), err)
+		}
+
+		logger.Infof("routed %s on-link on %s", n.opts.MetadataIpv4Address, adapter.GetInterfaceName())
+	}
+
+	if !adapter.GetNatEnabled() {
+		return nil
+	}
+
+	prefix, err := netip.ParsePrefix(adapter.GetSubnet())
+	if err != nil {
+		return fmt.Errorf("parsing subnet %q: %w", adapter.GetSubnet(), err)
+	}
+
+	gateway := net.IP(prefix.Masked().Addr().Next().AsSlice())
+
+	err = handle.RouteReplace(&netlink.Route{
+		LinkIndex: link.Attrs().Index,
+		Gw:        gateway,
+	})
+	if err != nil {
+		return fmt.Errorf("routing %s through %s: %w", adapter.GetInterfaceName(), gateway, err)
+	}
+
+	logger.Infof("routed %s through %s", adapter.GetInterfaceName(), gateway)
+
+	return nil
 }
 
 func (n *NetworkServiceServer) setInstanceAddresses(

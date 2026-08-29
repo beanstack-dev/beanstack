@@ -69,6 +69,8 @@ message InstanceAdapter {
   string interface_name = 2;
   repeated string addresses = 3;
   IpamMode ipam_mode = 4;
+  bool nat_enabled = 5;
+  string subnet = 6;
 }
 
 message AttachInstanceAdaptersResponse {}

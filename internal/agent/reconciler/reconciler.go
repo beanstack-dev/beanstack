@@ -597,6 +597,8 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			InterfaceName: netdev.InstanceInterfaceName(len(instanceAdapters)),
 			Addresses:     addresses,
 			IpamMode:      ipamMode,
+			NatEnabled:    network.GetNatEnabled(),
+			Subnet:        network.GetSubnet(),
 		})
 
 		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)

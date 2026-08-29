@@ -513,6 +513,8 @@ type InstanceAdapter struct {
 	InterfaceName string                 `protobuf:"bytes,2,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`
 	Addresses     []string               `protobuf:"bytes,3,rep,name=addresses,proto3" json:"addresses,omitempty"`
 	IpamMode      types.IpamMode         `protobuf:"varint,4,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	NatEnabled    bool                   `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet        string                 `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -573,6 +575,20 @@ func (x *InstanceAdapter) GetIpamMode() types.IpamMode {
 		return x.IpamMode
 	}
 	return types.IpamMode(0)
+}
+
+func (x *InstanceAdapter) GetNatEnabled() bool {
+	if x != nil {
+		return x.NatEnabled
+	}
+	return false
+}
+
+func (x *InstanceAdapter) GetSubnet() string {
+	if x != nil {
+		return x.Subnet
+	}
+	return ""
 }
 
 type AttachInstanceAdaptersResponse struct {
@@ -844,13 +860,16 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x10\n" +
 	"\x03pid\x18\x02 \x01(\rR\x03pid\x12;\n" +
-	"\badapters\x18\x03 \x03(\v2\x1f.networkmanager.InstanceAdapterR\badapters\"\x9f\x01\n" +
+	"\badapters\x18\x03 \x03(\v2\x1f.networkmanager.InstanceAdapterR\badapters\"\xd8\x01\n" +
 	"\x0fInstanceAdapter\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12%\n" +
 	"\x0einterface_name\x18\x02 \x01(\tR\rinterfaceName\x12\x1c\n" +
 	"\taddresses\x18\x03 \x03(\tR\taddresses\x12&\n" +
-	"\tipam_mode\x18\x04 \x01(\x0e2\t.IpamModeR\bipamMode\" \n" +
+	"\tipam_mode\x18\x04 \x01(\x0e2\t.IpamModeR\bipamMode\x12\x1f\n" +
+	"\vnat_enabled\x18\x05 \x01(\bR\n" +
+	"natEnabled\x12\x16\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnet\" \n" +
 	"\x1eAttachInstanceAdaptersResponse\"@\n" +
 	"\x1dDetachInstanceAdaptersRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
