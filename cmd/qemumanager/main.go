@@ -85,6 +85,8 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 		}
+		//goland:noinspection GoUnhandledErrorResult
+		defer conn.Close()
 
 		agentClient := qemu.NewQemuServiceClient(conn)
 
@@ -125,6 +127,8 @@ func requestCurrentInstanceStates(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	agentClient := qemu.NewQemuServiceClient(conn)
 

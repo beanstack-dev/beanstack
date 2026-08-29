@@ -119,22 +119,22 @@ func (s *MicroVmServiceServer) ModifyMicroVm(ctx context.Context, req *proto.Mod
 	panic("implement me")
 }
 
-func (s *MicroVmServiceServer) microVmManager() (microvmmanager.MicroVmServiceClient, error) {
+func (s *MicroVmServiceServer) microVmManager() (microvmmanager.MicroVmServiceClient, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(config.C.MicroVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return microvmmanager.NewMicroVmServiceClient(conn), nil
+	return microvmmanager.NewMicroVmServiceClient(conn), conn, nil
 }
 
-func (s *MicroVmServiceServer) networkManager() (networkmanager.NetworkServiceClient, error) {
+func (s *MicroVmServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return networkmanager.NewNetworkServiceClient(conn), nil
+	return networkmanager.NewNetworkServiceClient(conn), conn, nil
 }
 
 func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.StartMicroVmRequest) (*proto.StartMicroVmResponse, error) {
@@ -157,10 +157,12 @@ func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.Star
 		})
 	}
 
-	microVmManager, err := s.microVmManager()
+	microVmManager, microVmManagerConn, err := s.microVmManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	_, err = microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
 		Id:      req.MicroVmId,
@@ -176,10 +178,12 @@ func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.Star
 func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopMicroVmRequest) (*proto.StopMicroVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
-	microVmManager, err := s.microVmManager()
+	microVmManager, microVmManagerConn, err := s.microVmManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	_, err = microVmManager.StopVm(ctx, &microvmmanager.StopVmRequest{
 		Id: req.MicroVmId,
@@ -194,10 +198,12 @@ func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopM
 func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.RestartMicroVmRequest) (*proto.RestartMicroVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
-	microVmManager, err := s.microVmManager()
+	microVmManager, microVmManagerConn, err := s.microVmManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	_, err = microVmManager.RestartVm(ctx, &microvmmanager.RestartVmRequest{
 		Id: req.MicroVmId,
@@ -212,10 +218,12 @@ func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.Re
 func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.DeleteMicroVmRequest) (*proto.DeleteMicroVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
-	microVmManager, err := s.microVmManager()
+	microVmManager, microVmManagerConn, err := s.microVmManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	_, err = microVmManager.DeleteVm(ctx, &microvmmanager.DeleteVmRequest{
 		Id: req.MicroVmId,
@@ -250,10 +258,12 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
 
-	networkManager, err := s.networkManager()
+	networkManager, networkManagerConn, err := s.networkManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkIds := make([]uuid.UUID, 0, len(adapters))
 
@@ -310,10 +320,12 @@ func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 	waitChannel := terminalService.WaitForTerminalReady(instanceId)
 
-	microVmManager, err := s.microVmManager()
+	microVmManager, microVmManagerConn, err := s.microVmManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	_, err = microVmManager.StartTerminalServer(ctx, &microvmmanager.StartTerminalServerRequest{
 		VmId: req.GetInstanceId(),

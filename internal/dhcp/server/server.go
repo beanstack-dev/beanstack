@@ -26,6 +26,8 @@ func Start(ctx context.Context, agentSocket string, listenAddress net.IP) error 
 	if err != nil {
 		return fmt.Errorf("creating agent grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: listenAddress, Port: serverPort})
 	if err != nil {

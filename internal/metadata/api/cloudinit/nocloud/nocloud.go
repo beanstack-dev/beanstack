@@ -16,6 +16,8 @@ func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 		logging.Logger.Errorf("failed to create grpc client: %s", err)
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer agentMetadataApiConn.Close()
 
 	ifi := r.Context().Value("ifi").(uint32)
 

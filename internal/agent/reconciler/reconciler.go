@@ -288,6 +288,8 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
@@ -317,6 +319,8 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	microVmManager := microvmmanager.NewMicroVmServiceClient(microVmManagerConn)
 
@@ -412,6 +416,8 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
@@ -441,6 +447,8 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer microVmManagerConn.Close()
 
 	microVmManager := microvmmanager.NewMicroVmServiceClient(microVmManagerConn)
 
@@ -527,6 +535,8 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	if err != nil {
 		return fmt.Errorf("creating container manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer containerManagerConn.Close()
 
 	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
@@ -558,6 +568,8 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
@@ -796,6 +808,8 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
@@ -825,6 +839,8 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
@@ -928,6 +944,8 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
 
@@ -957,6 +975,8 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 

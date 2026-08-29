@@ -118,22 +118,22 @@ func (s *ContainerServiceServer) ModifyContainer(ctx context.Context, req *proto
 	panic("implement me")
 }
 
-func (s *ContainerServiceServer) containerManager() (containermanager.ContainerServiceClient, error) {
+func (s *ContainerServiceServer) containerManager() (containermanager.ContainerServiceClient, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return containermanager.NewContainerServiceClient(conn), nil
+	return containermanager.NewContainerServiceClient(conn), conn, nil
 }
 
-func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkServiceClient, error) {
+func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return networkmanager.NewNetworkServiceClient(conn), nil
+	return networkmanager.NewNetworkServiceClient(conn), conn, nil
 }
 
 func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.StartContainerRequest) (*proto.StartContainerResponse, error) {
@@ -160,10 +160,12 @@ func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.
 		})
 	}
 
-	containerManager, err := s.containerManager()
+	containerManager, containerManagerConn, err := s.containerManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer containerManagerConn.Close()
 
 	_, err = containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
 		Id:     req.ContainerId,
@@ -179,10 +181,12 @@ func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.
 func (s *ContainerServiceServer) StopContainer(ctx context.Context, req *proto.StopContainerRequest) (*proto.StopContainerResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
 
-	containerManager, err := s.containerManager()
+	containerManager, containerManagerConn, err := s.containerManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer containerManagerConn.Close()
 
 	_, err = containerManager.StopContainer(ctx, &containermanager.StopContainerRequest{
 		Id: req.ContainerId,
@@ -197,10 +201,12 @@ func (s *ContainerServiceServer) StopContainer(ctx context.Context, req *proto.S
 func (s *ContainerServiceServer) RestartContainer(ctx context.Context, req *proto.RestartContainerRequest) (*proto.RestartContainerResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
 
-	containerManager, err := s.containerManager()
+	containerManager, containerManagerConn, err := s.containerManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer containerManagerConn.Close()
 
 	_, err = containerManager.RestartContainer(ctx, &containermanager.RestartContainerRequest{
 		Id: req.ContainerId,
@@ -215,15 +221,19 @@ func (s *ContainerServiceServer) RestartContainer(ctx context.Context, req *prot
 func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto.DeleteContainerRequest) (*proto.DeleteContainerResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.ContainerId))
 
-	containerManager, err := s.containerManager()
+	containerManager, containerManagerConn, err := s.containerManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer containerManagerConn.Close()
 
-	networkManager, err := s.networkManager()
+	networkManager, networkManagerConn, err := s.networkManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	_, err = networkManager.DetachInstanceAdapters(ctx, &networkmanager.DetachInstanceAdaptersRequest{
 		InstanceId: req.ContainerId,
@@ -320,10 +330,12 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 	waitChannel := terminalService.WaitForTerminalReady(instanceId)
 
-	containerManager, err := s.containerManager()
+	containerManager, containerManagerConn, err := s.containerManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer containerManagerConn.Close()
 
 	_, err = containerManager.StartTerminalServer(ctx, &containermanager.StartTerminalServerRequest{
 		ContainerId: req.GetInstanceId(),

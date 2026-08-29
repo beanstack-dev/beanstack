@@ -100,22 +100,22 @@ func (s *VmServiceServer) ModifyVm(ctx context.Context, req *proto.ModifyVmReque
 	panic("implement me")
 }
 
-func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, error) {
+func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return qemumanager.NewQemuServiceClient(conn), nil
+	return qemumanager.NewQemuServiceClient(conn), conn, nil
 }
 
-func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient, error) {
+func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
 	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 
-	return networkmanager.NewNetworkServiceClient(conn), nil
+	return networkmanager.NewNetworkServiceClient(conn), conn, nil
 }
 
 func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest) (*proto.StartVmResponse, error) {
@@ -138,10 +138,12 @@ func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest
 		})
 	}
 
-	qemuManager, err := s.qemuManager()
+	qemuManager, qemuManagerConn, err := s.qemuManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	_, err = qemuManager.StartVm(ctx, &qemumanager.StartVmRequest{
 		Id:      req.VmId,
@@ -157,10 +159,12 @@ func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest
 func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) (*proto.StopVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
-	qemuManager, err := s.qemuManager()
+	qemuManager, qemuManagerConn, err := s.qemuManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	_, err = qemuManager.StopVm(ctx, &qemumanager.StopVmRequest{
 		Id: req.VmId,
@@ -175,10 +179,12 @@ func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) 
 func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmRequest) (*proto.RestartVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
-	qemuManager, err := s.qemuManager()
+	qemuManager, qemuManagerConn, err := s.qemuManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	_, err = qemuManager.RestartVm(ctx, &qemumanager.RestartVmRequest{
 		Id: req.VmId,
@@ -193,10 +199,12 @@ func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmReq
 func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmRequest) (*proto.DeleteVmResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
-	qemuManager, err := s.qemuManager()
+	qemuManager, qemuManagerConn, err := s.qemuManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	_, err = qemuManager.DeleteVm(ctx, &qemumanager.DeleteVmRequest{
 		Id: req.VmId,
@@ -231,10 +239,12 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
 
-	networkManager, err := s.networkManager()
+	networkManager, networkManagerConn, err := s.networkManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
 
 	networkIds := make([]uuid.UUID, 0, len(adapters))
 
@@ -291,10 +301,12 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 	waitChannel := terminalService.WaitForTerminalReady(instanceId)
 
-	qemuManager, err := s.qemuManager()
+	qemuManager, qemuManagerConn, err := s.qemuManager()
 	if err != nil {
 		return nil, err
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer qemuManagerConn.Close()
 
 	_, err = qemuManager.StartTerminalServer(ctx, &qemumanager.StartTerminalServerRequest{
 		VmId: req.GetInstanceId(),

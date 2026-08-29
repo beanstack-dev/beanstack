@@ -159,6 +159,8 @@ func notifyAgent(ctx context.Context, port int) {
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create agent terminal client: %s", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	terminalServiceClient := terminal.NewTerminalServiceClient(conn)
 
