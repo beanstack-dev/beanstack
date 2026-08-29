@@ -25,6 +25,9 @@ type network struct {
 	natEnabled bool
 	subnet     string
 	ipamMode   string
+
+	dnsMode        string
+	dnsNameservers string
 }
 
 func scanNetwork(values []any) (*network, error) {
@@ -47,17 +50,22 @@ func scanNetwork(values []any) (*network, error) {
 	subnet := values[idx.Next()].(string)
 	ipamMode := values[idx.Next()].(string)
 
+	dnsMode := values[idx.Next()].(string)
+	dnsNameservers := values[idx.Next()].(string)
+
 	return &network{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
-		name:       name,
-		kind:       kind,
-		details:    details,
-		natEnabled: natEnabled,
-		subnet:     subnet,
-		ipamMode:   ipamMode,
+		name:           name,
+		kind:           kind,
+		details:        details,
+		natEnabled:     natEnabled,
+		subnet:         subnet,
+		ipamMode:       ipamMode,
+		dnsMode:        dnsMode,
+		dnsNameservers: dnsNameservers,
 	}, nil
 }
 
@@ -67,14 +75,25 @@ func mapNetwork(n *repositories.Network) *network {
 		logging.Logger.Panicf("failed to marshal network details: %s", err)
 	}
 
+	nameservers := n.GetDnsNameservers()
+	if nameservers == nil {
+		nameservers = []string{}
+	}
+	nameserversJson, err := json.Marshal(nameservers)
+	if err != nil {
+		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
+	}
+
 	return &network{
-		base:       mapBase(n.Base),
-		name:       n.GetName(),
-		kind:       string(n.GetKind()),
-		details:    string(detailsJson),
-		natEnabled: n.GetNatEnabled(),
-		subnet:     n.GetSubnet(),
-		ipamMode:   string(n.GetIpamMode()),
+		base:           mapBase(n.Base),
+		name:           n.GetName(),
+		kind:           string(n.GetKind()),
+		details:        string(detailsJson),
+		natEnabled:     n.GetNatEnabled(),
+		subnet:         n.GetSubnet(),
+		ipamMode:       string(n.GetIpamMode()),
+		dnsMode:        string(n.GetDnsMode()),
+		dnsNameservers: string(nameserversJson),
 	}
 }
 
@@ -109,12 +128,20 @@ func (n *network) Map() *repositories.Network {
 		logging.Logger.Panicf("unknown network kind: %s", n.kind)
 	}
 
+	var dnsNameservers []string
+	err := json.Unmarshal([]byte(n.dnsNameservers), &dnsNameservers)
+	if err != nil {
+		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
+	}
+
 	return repositories.NewNetworkFromDB(
 		n.name,
 		details,
 		n.natEnabled,
 		n.subnet,
 		repositories.IpamMode(n.ipamMode),
+		repositories.DnsMode(n.dnsMode),
+		dnsNameservers,
 		n.base.MapBase(),
 	)
 }
@@ -143,6 +170,8 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"nat_enabled",
 		"subnet",
 		"ipam_mode",
+		"dns_mode",
+		"dns_nameservers",
 	).From("networks")
 
 	if filter.HasIds() {
@@ -273,6 +302,8 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		"nat_enabled",
 		"subnet",
 		"ipam_mode",
+		"dns_mode",
+		"dns_nameservers",
 	)
 	s.Values(
 		mapped.id,
@@ -283,6 +314,8 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		mapped.natEnabled,
 		mapped.subnet,
 		mapped.ipamMode,
+		mapped.dnsMode,
+		mapped.dnsNameservers,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

@@ -27,12 +27,14 @@ type CreateNetworkRequest struct {
 	//
 	//	*CreateNetworkRequest_Vxlan
 	//	*CreateNetworkRequest_Vlan
-	Transport     isCreateNetworkRequest_Transport `protobuf_oneof:"transport"`
-	NatEnabled    bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
-	Subnet        string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	IpamMode      types.IpamMode                   `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Transport      isCreateNetworkRequest_Transport `protobuf_oneof:"transport"`
+	NatEnabled     bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet         string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	IpamMode       types.IpamMode                   `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	DnsMode        types.DnsMode                    `protobuf:"varint,8,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
+	DnsNameservers []string                         `protobuf:"bytes,9,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *CreateNetworkRequest) Reset() {
@@ -123,6 +125,20 @@ func (x *CreateNetworkRequest) GetIpamMode() types.IpamMode {
 		return x.IpamMode
 	}
 	return types.IpamMode(0)
+}
+
+func (x *CreateNetworkRequest) GetDnsMode() types.DnsMode {
+	if x != nil {
+		return x.DnsMode
+	}
+	return types.DnsMode(0)
+}
+
+func (x *CreateNetworkRequest) GetDnsNameservers() []string {
+	if x != nil {
+		return x.DnsNameservers
+	}
+	return nil
 }
 
 type isCreateNetworkRequest_Transport interface {
@@ -507,12 +523,14 @@ type ListNetworksResponse struct {
 	//
 	//	*ListNetworksResponse_Vxlan
 	//	*ListNetworksResponse_Vlan
-	Transport     isListNetworksResponse_Transport `protobuf_oneof:"transport"`
-	NatEnabled    bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
-	Subnet        string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	IpamMode      types.IpamMode                   `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Transport      isListNetworksResponse_Transport `protobuf_oneof:"transport"`
+	NatEnabled     bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet         string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	IpamMode       types.IpamMode                   `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	DnsMode        types.DnsMode                    `protobuf:"varint,8,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
+	DnsNameservers []string                         `protobuf:"bytes,9,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListNetworksResponse) Reset() {
@@ -605,6 +623,20 @@ func (x *ListNetworksResponse) GetIpamMode() types.IpamMode {
 	return types.IpamMode(0)
 }
 
+func (x *ListNetworksResponse) GetDnsMode() types.DnsMode {
+	if x != nil {
+		return x.DnsMode
+	}
+	return types.DnsMode(0)
+}
+
+func (x *ListNetworksResponse) GetDnsNameservers() []string {
+	if x != nil {
+		return x.DnsNameservers
+	}
+	return nil
+}
+
 type isListNetworksResponse_Transport interface {
 	isListNetworksResponse_Transport()
 }
@@ -626,7 +658,7 @@ var File_controlplane_northbound_network_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\n" +
 	"%controlplane/northbound/network.proto\x12\n" +
-	"northbound\x1a\x10types/ipam.proto\"\x8d\x02\n" +
+	"northbound\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xdb\x02\n" +
 	"\x14CreateNetworkRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
@@ -635,7 +667,9 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12&\n" +
-	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamModeB\v\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
+	"\bdns_mode\x18\b \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
+	"\x0fdns_nameservers\x18\t \x03(\tR\x0ednsNameserversB\v\n" +
 	"\ttransport\"m\n" +
 	"\x0eVxlanTransport\x12)\n" +
 	"\x04vtep\x18\x01 \x01(\v2\x13.northbound.VtepFdbH\x00R\x04vtep\x12)\n" +
@@ -652,7 +686,7 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"\x17\n" +
 	"\x15DeleteNetworkResponse\"\x15\n" +
-	"\x13ListNetworksRequest\"\x8d\x02\n" +
+	"\x13ListNetworksRequest\"\xdb\x02\n" +
 	"\x14ListNetworksResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
@@ -661,7 +695,9 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12&\n" +
-	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamModeB\v\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
+	"\bdns_mode\x18\b \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
+	"\x0fdns_nameservers\x18\t \x03(\tR\x0ednsNameserversB\v\n" +
 	"\ttransport2\x91\x02\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12T\n" +
@@ -693,27 +729,30 @@ var file_controlplane_northbound_network_proto_goTypes = []any{
 	(*ListNetworksRequest)(nil),   // 8: northbound.ListNetworksRequest
 	(*ListNetworksResponse)(nil),  // 9: northbound.ListNetworksResponse
 	(types.IpamMode)(0),           // 10: IpamMode
+	(types.DnsMode)(0),            // 11: DnsMode
 }
 var file_controlplane_northbound_network_proto_depIdxs = []int32{
 	1,  // 0: northbound.CreateNetworkRequest.vxlan:type_name -> northbound.VxlanTransport
 	4,  // 1: northbound.CreateNetworkRequest.vlan:type_name -> northbound.VlanTransport
 	10, // 2: northbound.CreateNetworkRequest.ipam_mode:type_name -> IpamMode
-	2,  // 3: northbound.VxlanTransport.vtep:type_name -> northbound.VtepFdb
-	3,  // 4: northbound.VxlanTransport.evpn:type_name -> northbound.EvpnFdb
-	1,  // 5: northbound.ListNetworksResponse.vxlan:type_name -> northbound.VxlanTransport
-	4,  // 6: northbound.ListNetworksResponse.vlan:type_name -> northbound.VlanTransport
-	10, // 7: northbound.ListNetworksResponse.ipam_mode:type_name -> IpamMode
-	0,  // 8: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	6,  // 9: northbound.NetworkService.DeleteNetwork:input_type -> northbound.DeleteNetworkRequest
-	8,  // 10: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
-	5,  // 11: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	7,  // 12: northbound.NetworkService.DeleteNetwork:output_type -> northbound.DeleteNetworkResponse
-	9,  // 13: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
-	11, // [11:14] is the sub-list for method output_type
-	8,  // [8:11] is the sub-list for method input_type
-	8,  // [8:8] is the sub-list for extension type_name
-	8,  // [8:8] is the sub-list for extension extendee
-	0,  // [0:8] is the sub-list for field type_name
+	11, // 3: northbound.CreateNetworkRequest.dns_mode:type_name -> DnsMode
+	2,  // 4: northbound.VxlanTransport.vtep:type_name -> northbound.VtepFdb
+	3,  // 5: northbound.VxlanTransport.evpn:type_name -> northbound.EvpnFdb
+	1,  // 6: northbound.ListNetworksResponse.vxlan:type_name -> northbound.VxlanTransport
+	4,  // 7: northbound.ListNetworksResponse.vlan:type_name -> northbound.VlanTransport
+	10, // 8: northbound.ListNetworksResponse.ipam_mode:type_name -> IpamMode
+	11, // 9: northbound.ListNetworksResponse.dns_mode:type_name -> DnsMode
+	0,  // 10: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	6,  // 11: northbound.NetworkService.DeleteNetwork:input_type -> northbound.DeleteNetworkRequest
+	8,  // 12: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
+	5,  // 13: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	7,  // 14: northbound.NetworkService.DeleteNetwork:output_type -> northbound.DeleteNetworkResponse
+	9,  // 15: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
+	13, // [13:16] is the sub-list for method output_type
+	10, // [10:13] is the sub-list for method input_type
+	10, // [10:10] is the sub-list for extension type_name
+	10, // [10:10] is the sub-list for extension extendee
+	0,  // [0:10] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_network_proto_init() }

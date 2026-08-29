@@ -26,6 +26,14 @@ const (
 	IpamModeUnmanaged IpamMode = "unmanaged"
 )
 
+type DnsMode string
+
+const (
+	DnsModeDefault DnsMode = "default"
+	DnsModeNone    DnsMode = "none"
+	DnsModeCustom  DnsMode = "custom"
+)
+
 type NetworkDetails interface {
 	IsDirty() bool
 }
@@ -82,6 +90,9 @@ type Network struct {
 	natEnabled bool
 	subnet     string
 	ipamMode   IpamMode
+
+	dnsMode        DnsMode
+	dnsNameservers []string
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -98,27 +109,31 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode) *Network {
+func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string) *Network {
 	return &Network{
-		Base:       NewBaseWithId(id),
-		name:       name,
-		kind:       kindOf(details),
-		details:    details,
-		natEnabled: natEnabled,
-		subnet:     subnet,
-		ipamMode:   ipamMode,
+		Base:           NewBaseWithId(id),
+		name:           name,
+		kind:           kindOf(details),
+		details:        details,
+		natEnabled:     natEnabled,
+		subnet:         subnet,
+		ipamMode:       ipamMode,
+		dnsMode:        dnsMode,
+		dnsNameservers: dnsNameservers,
 	}
 }
 
-func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, base Base) *Network {
+func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, base Base) *Network {
 	return &Network{
-		Base:       base,
-		name:       name,
-		kind:       kindOf(details),
-		details:    details,
-		natEnabled: natEnabled,
-		subnet:     subnet,
-		ipamMode:   ipamMode,
+		Base:           base,
+		name:           name,
+		kind:           kindOf(details),
+		details:        details,
+		natEnabled:     natEnabled,
+		subnet:         subnet,
+		ipamMode:       ipamMode,
+		dnsMode:        dnsMode,
+		dnsNameservers: dnsNameservers,
 	}
 }
 
@@ -144,6 +159,14 @@ func (n *Network) GetSubnet() string {
 
 func (n *Network) GetIpamMode() IpamMode {
 	return n.ipamMode
+}
+
+func (n *Network) GetDnsMode() DnsMode {
+	return n.dnsMode
+}
+
+func (n *Network) GetDnsNameservers() []string {
+	return n.dnsNameservers
 }
 
 type NetworkFilter struct {

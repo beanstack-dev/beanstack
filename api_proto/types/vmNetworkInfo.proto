@@ -4,6 +4,7 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 import "types/ipam.proto";
+import "types/dns.proto";
 
 message VmNetworkInfo {
   string network_id = 1;
@@ -16,6 +17,8 @@ message VmNetworkInfo {
   string subnet = 6;
   repeated string addresses = 7;
   IpamMode ipam_mode = 8;
+  DnsMode dns_mode = 9;
+  repeated string dns_nameservers = 10;
 }
 
 message VlanNetworkDetails {

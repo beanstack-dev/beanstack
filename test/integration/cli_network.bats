@@ -92,3 +92,88 @@ teardown() {
   assert_failure
   assert_output --partial "unknown --fdb"
 }
+
+@test "dns mode defaults to default with no nameservers" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  assert_equal "$(network_field "$NETWORK_ID" dns_mode)" "default"
+  assert_equal "$(network_field "$NETWORK_ID" 'dns_nameservers | length')" "0"
+}
+
+@test "--dns-nameservers derives custom mode and round-trips through list" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.213.0.0/24 --dns-nameservers 1.1.1.1,8.8.8.8 -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  assert_equal "$(network_field "$NETWORK_ID" dns_mode)" "custom"
+  assert_equal "$(network_field "$NETWORK_ID" 'dns_nameservers | join(",")')" "1.1.1.1,8.8.8.8"
+}
+
+@test "an ipv6 nameserver is accepted" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.214.0.0/24 --dns-nameservers 2606:4700:4700::1111 -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  assert_equal "$(network_field "$NETWORK_ID" 'dns_nameservers[0]')" "2606:4700:4700::1111"
+}
+
+@test "--dns-mode none round-trips through list" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --dns-mode none -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  assert_equal "$(network_field "$NETWORK_ID" dns_mode)" "none"
+}
+
+@test "custom dns mode without nameservers is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.215.0.0/24 --dns-mode custom
+  assert_failure
+  assert_output --partial "must not be empty when dns_mode is DnsCustom"
+}
+
+@test "nameservers without custom dns mode are rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.216.0.0/24 --dns-mode none --dns-nameservers 1.1.1.1
+  assert_failure
+  assert_output --partial "must be empty unless dns_mode is DnsCustom"
+}
+
+@test "an invalid nameserver address is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.217.0.0/24 --dns-nameservers not-an-ip
+  assert_failure
+  assert_output --partial "must be a valid IP address"
+}
+
+@test "a duplicate nameserver is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --subnet 10.218.0.0/24 --dns-nameservers 1.1.1.1,1.1.1.1
+  assert_failure
+  assert_output --partial "duplicate nameserver"
+}
+
+@test "custom dns on a network without a subnet is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --dns-nameservers 1.1.1.1
+  assert_failure
+  assert_output --partial "must not be DnsCustom when subnet is empty"
+}
+
+@test "dns configuration on an unmanaged network is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --ipam unmanaged --dns-mode none
+  assert_failure
+  assert_output --partial "must be DnsDefault when ipam_mode is IpamUnmanaged"
+}
+
+@test "an unknown dns mode is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --dns-mode carrier-pigeon
+  assert_failure
+  assert_output --partial "unknown --dns-mode"
+}

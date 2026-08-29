@@ -715,6 +715,22 @@ func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 	}
 }
 
+func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
+	switch mode {
+	case repositories.DnsModeDefault:
+		return types.DnsMode_DnsDefault, nil
+
+	case repositories.DnsModeNone:
+		return types.DnsMode_DnsNone, nil
+
+	case repositories.DnsModeCustom:
+		return types.DnsMode_DnsCustom, nil
+
+	default:
+		return 0, fmt.Errorf("unknown dns mode: %s", mode)
+	}
+}
+
 func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (*types.VmNetworkInfo, error) {
 	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
 	if err != nil {
@@ -736,13 +752,20 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 		return nil, err
 	}
 
+	dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+	if err != nil {
+		return nil, err
+	}
+
 	networkInfo := &types.VmNetworkInfo{
-		NetworkId:  network.GetId().String(),
-		MacAddress: adapter.GetMacAddress(),
-		NatEnabled: network.GetNatEnabled(),
-		Subnet:     network.GetSubnet(),
-		Addresses:  addresses,
-		IpamMode:   ipamMode,
+		NetworkId:      network.GetId().String(),
+		MacAddress:     adapter.GetMacAddress(),
+		NatEnabled:     network.GetNatEnabled(),
+		Subnet:         network.GetSubnet(),
+		Addresses:      addresses,
+		IpamMode:       ipamMode,
+		DnsMode:        dnsMode,
+		DnsNameservers: network.GetDnsNameservers(),
 	}
 
 	switch details := network.GetDetails().(type) {

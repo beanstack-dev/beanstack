@@ -3,6 +3,7 @@ package northbound
 import (
 	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
+	"fmt"
 	"net"
 )
 
@@ -11,6 +12,36 @@ func (req *CreateNetworkRequest) Validate() error {
 
 	if _, ok := types.IpamMode_name[int32(req.GetIpamMode())]; !ok {
 		v.Add("ipam_mode", "must be a known ipam mode")
+	}
+
+	if _, ok := types.DnsMode_name[int32(req.GetDnsMode())]; !ok {
+		v.Add("dns_mode", "must be a known dns mode")
+	}
+
+	if req.GetDnsMode() == types.DnsMode_DnsCustom {
+		if len(req.GetDnsNameservers()) == 0 {
+			v.Add("dns_nameservers", "must not be empty when dns_mode is DnsCustom")
+		}
+		if req.GetSubnet() == "" {
+			v.Add("dns_mode", "must not be DnsCustom when subnet is empty, nameservers are delivered via dhcp which needs a subnet")
+		}
+	} else if len(req.GetDnsNameservers()) > 0 {
+		v.Add("dns_nameservers", "must be empty unless dns_mode is DnsCustom")
+	}
+
+	seenNameservers := make(map[string]bool, len(req.GetDnsNameservers()))
+	for i, nameserver := range req.GetDnsNameservers() {
+		field := fmt.Sprintf("dns_nameservers[%d]", i)
+
+		if net.ParseIP(nameserver) == nil {
+			v.Add(field, "must be a valid IP address")
+			continue
+		}
+
+		if seenNameservers[nameserver] {
+			v.Add(field, fmt.Sprintf("duplicate nameserver %q", nameserver))
+		}
+		seenNameservers[nameserver] = true
 	}
 
 	if req.GetSubnet() == "" {
@@ -30,6 +61,9 @@ func (req *CreateNetworkRequest) Validate() error {
 		}
 		if req.GetNatEnabled() {
 			v.Add("nat_enabled", "must be false when ipam_mode is IpamUnmanaged")
+		}
+		if req.GetDnsMode() != types.DnsMode_DnsDefault {
+			v.Add("dns_mode", "must be DnsDefault when ipam_mode is IpamUnmanaged, beanstack owns no addressing on an unmanaged network")
 		}
 	}
 

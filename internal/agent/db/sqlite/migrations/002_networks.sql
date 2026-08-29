@@ -10,7 +10,10 @@ create table networks (
     nat_enabled boolean not null,
     subnet text not null,
 
-    ipam_mode text not null
+    ipam_mode text not null,
+
+    dns_mode text not null,
+    dns_nameservers text not null
 );
 
 

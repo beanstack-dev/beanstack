@@ -51,14 +51,16 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
-	Id        string
-	Name      string
-	Transport string
-	Fdb       string
-	VlanId    uint32
-	Nat       bool
-	Subnet    string
-	Ipam      string
+	Id             string
+	Name           string
+	Transport      string
+	Fdb            string
+	VlanId         uint32
+	Nat            bool
+	Subnet         string
+	Ipam           string
+	DnsMode        string
+	DnsNameservers []string
 }
 
 func CreateCommand() *cli.Command {
@@ -124,6 +126,18 @@ func CreateCommand() *cli.Command {
 				Destination: &CreateCommandOptions.Ipam,
 				OnlyOnce:    true,
 			},
+			&cli.StringFlag{
+				Name:        "dns-mode",
+				Usage:       "which dns servers instances on this network are told about: default (the platform default, currently none), none (never advertise any) or custom (advertise exactly --dns-nameservers)",
+				DefaultText: "custom when --dns-nameservers is set, otherwise default",
+				Destination: &CreateCommandOptions.DnsMode,
+				OnlyOnce:    true,
+			},
+			&cli.StringSliceFlag{
+				Name:        "dns-nameservers",
+				Usage:       "comma-separated dns server addresses to advertise, requires --dns-mode=custom",
+				Destination: &CreateCommandOptions.DnsNameservers,
+			},
 		},
 		Action:  createCmd,
 		Suggest: true,
@@ -175,6 +189,24 @@ func getTransport(name string) (transport, error) {
 	}
 }
 
+func buildDnsMode() (types.DnsMode, error) {
+	switch CreateCommandOptions.DnsMode {
+	case "default":
+		return types.DnsMode_DnsDefault, nil
+	case "none":
+		return types.DnsMode_DnsNone, nil
+	case "custom":
+		return types.DnsMode_DnsCustom, nil
+	case "":
+		if len(CreateCommandOptions.DnsNameservers) > 0 {
+			return types.DnsMode_DnsCustom, nil
+		}
+		return types.DnsMode_DnsDefault, nil
+	default:
+		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", CreateCommandOptions.DnsMode)
+	}
+}
+
 func buildIpamMode() (types.IpamMode, error) {
 	switch CreateCommandOptions.Ipam {
 	case "auto":
@@ -209,6 +241,11 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		return err
 	}
 
+	dnsMode, err := buildDnsMode()
+	if err != nil {
+		return err
+	}
+
 	if CreateCommandOptions.Nat && CreateCommandOptions.Subnet == "" {
 		return fmt.Errorf("--subnet is required when --nat is set")
 	}
@@ -218,6 +255,8 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	req.NatEnabled = CreateCommandOptions.Nat
 	req.Subnet = CreateCommandOptions.Subnet
 	req.IpamMode = ipamMode
+	req.DnsMode = dnsMode
+	req.DnsNameservers = CreateCommandOptions.DnsNameservers
 
 	configManager := config.NewManager()
 	_, profile, err := configManager.GetCurrentProfile()

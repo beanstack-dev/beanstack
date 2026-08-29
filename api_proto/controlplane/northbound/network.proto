@@ -5,6 +5,7 @@ option csharp_namespace="Beanstack.Api";
 package northbound;
 
 import "types/ipam.proto";
+import "types/dns.proto";
 
 service NetworkService {
   rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
@@ -22,6 +23,8 @@ message CreateNetworkRequest {
   bool nat_enabled = 5;
   string subnet = 6;
   IpamMode ipam_mode = 7;
+  DnsMode dns_mode = 8;
+  repeated string dns_nameservers = 9;
 }
 
 message VxlanTransport {
@@ -65,4 +68,6 @@ message ListNetworksResponse {
   bool nat_enabled = 5;
   string subnet = 6;
   IpamMode ipam_mode = 7;
+  DnsMode dns_mode = 8;
+  repeated string dns_nameservers = 9;
 }

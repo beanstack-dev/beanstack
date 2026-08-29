@@ -1,0 +1,10 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+option csharp_namespace="Beanstack.Api.Types";
+
+enum DnsMode {
+  DnsDefault = 0;
+  DnsNone = 1;
+  DnsCustom = 2;
+}

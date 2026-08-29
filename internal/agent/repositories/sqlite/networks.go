@@ -24,6 +24,9 @@ type network struct {
 	natEnabled bool
 	subnet     string
 	ipamMode   string
+
+	dnsMode        string
+	dnsNameservers string
 }
 
 func (n *network) scan(row scan.Row) error {
@@ -35,6 +38,8 @@ func (n *network) scan(row scan.Row) error {
 		&n.natEnabled,
 		&n.subnet,
 		&n.ipamMode,
+		&n.dnsMode,
+		&n.dnsNameservers,
 	)
 
 	if err != nil {
@@ -50,13 +55,24 @@ func mapNetwork(n *repositories.Network) *network {
 		logging.Logger.Panicf("failed to marshal network details: %s", err)
 	}
 
+	nameservers := n.GetDnsNameservers()
+	if nameservers == nil {
+		nameservers = []string{}
+	}
+	nameserversJson, err := json.Marshal(nameservers)
+	if err != nil {
+		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
+	}
+
 	return &network{
-		sqliteBase: mapBase(n.Base),
-		kind:       string(n.GetKind()),
-		details:    string(detailsJson),
-		natEnabled: n.GetNatEnabled(),
-		subnet:     n.GetSubnet(),
-		ipamMode:   string(n.GetIpamMode()),
+		sqliteBase:     mapBase(n.Base),
+		kind:           string(n.GetKind()),
+		details:        string(detailsJson),
+		natEnabled:     n.GetNatEnabled(),
+		subnet:         n.GetSubnet(),
+		ipamMode:       string(n.GetIpamMode()),
+		dnsMode:        string(n.GetDnsMode()),
+		dnsNameservers: string(nameserversJson),
 	}
 }
 
@@ -83,11 +99,19 @@ func (n *network) Map() *repositories.Network {
 		logging.Logger.Panicf("unknown network kind: %s", n.kind)
 	}
 
+	var dnsNameservers []string
+	err := json.Unmarshal([]byte(n.dnsNameservers), &dnsNameservers)
+	if err != nil {
+		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
+	}
+
 	return repositories.NewNetworkFromDB(
 		details,
 		n.natEnabled,
 		n.subnet,
 		repositories.IpamMode(n.ipamMode),
+		repositories.DnsMode(n.dnsMode),
+		dnsNameservers,
 		n.MapBase(),
 	)
 }
@@ -115,6 +139,8 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"nat_enabled",
 		"subnet",
 		"ipam_mode",
+		"dns_mode",
+		"dns_nameservers",
 	).From("networks")
 
 	if filter.HasId() {
@@ -201,6 +227,8 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 		"nat_enabled",
 		"subnet",
 		"ipam_mode",
+		"dns_mode",
+		"dns_nameservers",
 	)
 	s.Values(
 		mapped.id,
@@ -210,6 +238,8 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 		mapped.natEnabled,
 		mapped.subnet,
 		mapped.ipamMode,
+		mapped.dnsMode,
+		mapped.dnsNameservers,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

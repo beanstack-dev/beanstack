@@ -36,7 +36,12 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 		return nil, err
 	}
 
-	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode)
+	dnsMode, err := dnsModeFromWire(networkInfo.GetDnsMode())
+	if err != nil {
+		return nil, err
+	}
+
+	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode, dnsMode, networkInfo.GetDnsNameservers())
 	dbContext.Networks().Insert(network)
 
 	return network, nil
@@ -55,6 +60,22 @@ func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
 
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
+	}
+}
+
+func dnsModeFromWire(mode protoTypes.DnsMode) (repositories.DnsMode, error) {
+	switch mode {
+	case protoTypes.DnsMode_DnsDefault:
+		return repositories.DnsModeDefault, nil
+
+	case protoTypes.DnsMode_DnsNone:
+		return repositories.DnsModeNone, nil
+
+	case protoTypes.DnsMode_DnsCustom:
+		return repositories.DnsModeCustom, nil
+
+	default:
+		return "", fmt.Errorf("unknown dns mode: %s", mode)
 	}
 }
 

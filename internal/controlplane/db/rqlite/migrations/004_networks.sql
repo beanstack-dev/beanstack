@@ -15,6 +15,9 @@ create table networks
 
     ipam_mode            text    not null,
 
+    dns_mode             text    not null,
+    dns_nameservers      text    not null,
+
     unique (name)
 );
 

@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -28,9 +29,14 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM"})
+	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM", "DNS"})
 	for _, network := range l.Networks {
-		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode})
+		dns := network.DnsMode
+		if len(network.DnsNameservers) > 0 {
+			dns = fmt.Sprintf("%s(%s)", network.DnsMode, strings.Join(network.DnsNameservers, ","))
+		}
+
+		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode, dns})
 	}
 
 	tw.Render()
@@ -54,12 +60,14 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id         string `json:"id" yaml:"id"`
-	Name       string `json:"name" yaml:"name"`
-	Transport  string `json:"transport" yaml:"transport"`
-	NatEnabled bool   `json:"nat_enabled" yaml:"nat_enabled"`
-	Subnet     string `json:"subnet" yaml:"subnet"`
-	IpamMode   string `json:"ipam_mode" yaml:"ipam_mode"`
+	Id             string   `json:"id" yaml:"id"`
+	Name           string   `json:"name" yaml:"name"`
+	Transport      string   `json:"transport" yaml:"transport"`
+	NatEnabled     bool     `json:"nat_enabled" yaml:"nat_enabled"`
+	Subnet         string   `json:"subnet" yaml:"subnet"`
+	IpamMode       string   `json:"ipam_mode" yaml:"ipam_mode"`
+	DnsMode        string   `json:"dns_mode" yaml:"dns_mode"`
+	DnsNameservers []string `json:"dns_nameservers" yaml:"dns_nameservers"`
 }
 
 func formatIpamMode(mode types.IpamMode) (string, error) {
@@ -72,6 +80,19 @@ func formatIpamMode(mode types.IpamMode) (string, error) {
 		return "unmanaged", nil
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
+	}
+}
+
+func formatDnsMode(mode types.DnsMode) (string, error) {
+	switch mode {
+	case types.DnsMode_DnsDefault:
+		return "default", nil
+	case types.DnsMode_DnsNone:
+		return "none", nil
+	case types.DnsMode_DnsCustom:
+		return "custom", nil
+	default:
+		return "", fmt.Errorf("unknown dns mode: %s", mode)
 	}
 }
 
@@ -141,18 +162,25 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return err
 		}
 
+		dnsMode, err := formatDnsMode(resp.GetDnsMode())
+		if err != nil {
+			return err
+		}
+
 		transport, err := formatTransport(resp)
 		if err != nil {
 			return err
 		}
 
 		listOutput.Networks = append(listOutput.Networks, ListCommandOutputItem{
-			Id:         resp.GetId(),
-			Name:       resp.GetName(),
-			Transport:  transport,
-			NatEnabled: resp.GetNatEnabled(),
-			Subnet:     resp.GetSubnet(),
-			IpamMode:   ipamMode,
+			Id:             resp.GetId(),
+			Name:           resp.GetName(),
+			Transport:      transport,
+			NatEnabled:     resp.GetNatEnabled(),
+			Subnet:         resp.GetSubnet(),
+			IpamMode:       ipamMode,
+			DnsMode:        dnsMode,
+			DnsNameservers: resp.GetDnsNameservers(),
 		})
 	}
 

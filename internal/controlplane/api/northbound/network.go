@@ -51,6 +51,11 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, err
 	}
 
+	dnsMode, err := dnsModeOf(req.GetDnsMode())
+	if err != nil {
+		return nil, err
+	}
+
 	network := repositories.NewNetwork(
 		id,
 		name,
@@ -58,6 +63,8 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		req.GetNatEnabled(),
 		req.GetSubnet(),
 		ipamMode,
+		dnsMode,
+		req.GetDnsNameservers(),
 	)
 	dbContext.Networks().Insert(network)
 
@@ -99,6 +106,35 @@ func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 		return types.IpamMode_IpamUnmanaged, nil
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
+	}
+}
+
+func dnsModeOf(mode types.DnsMode) (repositories.DnsMode, error) {
+	switch mode {
+	case types.DnsMode_DnsDefault:
+		return repositories.DnsModeDefault, nil
+
+	case types.DnsMode_DnsNone:
+		return repositories.DnsModeNone, nil
+
+	case types.DnsMode_DnsCustom:
+		return repositories.DnsModeCustom, nil
+
+	default:
+		return "", fmt.Errorf("unknown dns mode: %s", mode)
+	}
+}
+
+func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
+	switch mode {
+	case repositories.DnsModeDefault:
+		return types.DnsMode_DnsDefault, nil
+	case repositories.DnsModeNone:
+		return types.DnsMode_DnsNone, nil
+	case repositories.DnsModeCustom:
+		return types.DnsMode_DnsCustom, nil
+	default:
+		return 0, fmt.Errorf("unknown dns mode: %s", mode)
 	}
 }
 
@@ -225,12 +261,19 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			return err
 		}
 
+		dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+		if err != nil {
+			return err
+		}
+
 		resp := &northbound.ListNetworksResponse{
-			Id:         network.GetId().String(),
-			Name:       network.GetName(),
-			NatEnabled: network.GetNatEnabled(),
-			Subnet:     network.GetSubnet(),
-			IpamMode:   ipamMode,
+			Id:             network.GetId().String(),
+			Name:           network.GetName(),
+			NatEnabled:     network.GetNatEnabled(),
+			Subnet:         network.GetSubnet(),
+			IpamMode:       ipamMode,
+			DnsMode:        dnsMode,
+			DnsNameservers: network.GetDnsNameservers(),
 		}
 
 		switch details := network.GetDetails().(type) {

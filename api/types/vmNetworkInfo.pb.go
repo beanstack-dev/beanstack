@@ -26,13 +26,15 @@ type VmNetworkInfo struct {
 	//
 	//	*VmNetworkInfo_Vlan
 	//	*VmNetworkInfo_Vxlan
-	Details       isVmNetworkInfo_Details `protobuf_oneof:"details"`
-	NatEnabled    bool                    `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
-	Subnet        string                  `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	Addresses     []string                `protobuf:"bytes,7,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	IpamMode      IpamMode                `protobuf:"varint,8,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	Details        isVmNetworkInfo_Details `protobuf_oneof:"details"`
+	NatEnabled     bool                    `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet         string                  `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	Addresses      []string                `protobuf:"bytes,7,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	IpamMode       IpamMode                `protobuf:"varint,8,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	DnsMode        DnsMode                 `protobuf:"varint,9,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
+	DnsNameservers []string                `protobuf:"bytes,10,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
 }
 
 func (x *VmNetworkInfo) Reset() {
@@ -130,6 +132,20 @@ func (x *VmNetworkInfo) GetIpamMode() IpamMode {
 		return x.IpamMode
 	}
 	return IpamMode_IpamAuto
+}
+
+func (x *VmNetworkInfo) GetDnsMode() DnsMode {
+	if x != nil {
+		return x.DnsMode
+	}
+	return DnsMode_DnsDefault
+}
+
+func (x *VmNetworkInfo) GetDnsNameservers() []string {
+	if x != nil {
+		return x.DnsNameservers
+	}
+	return nil
 }
 
 type isVmNetworkInfo_Details interface {
@@ -240,7 +256,7 @@ var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\"\xb2\x02\n" +
+	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\x80\x03\n" +
 	"\rVmNetworkInfo\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
@@ -252,7 +268,10 @@ const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12\x1c\n" +
 	"\taddresses\x18\a \x03(\tR\taddresses\x12&\n" +
-	"\tipam_mode\x18\b \x01(\x0e2\t.IpamModeR\bipamModeB\t\n" +
+	"\tipam_mode\x18\b \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
+	"\bdns_mode\x18\t \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
+	"\x0fdns_nameservers\x18\n" +
+	" \x03(\tR\x0ednsNameserversB\t\n" +
 	"\adetails\"-\n" +
 	"\x12VlanNetworkDetails\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"'\n" +
@@ -277,16 +296,18 @@ var file_types_vmNetworkInfo_proto_goTypes = []any{
 	(*VlanNetworkDetails)(nil),  // 1: VlanNetworkDetails
 	(*VxlanNetworkDetails)(nil), // 2: VxlanNetworkDetails
 	(IpamMode)(0),               // 3: IpamMode
+	(DnsMode)(0),                // 4: DnsMode
 }
 var file_types_vmNetworkInfo_proto_depIdxs = []int32{
 	1, // 0: VmNetworkInfo.vlan:type_name -> VlanNetworkDetails
 	2, // 1: VmNetworkInfo.vxlan:type_name -> VxlanNetworkDetails
 	3, // 2: VmNetworkInfo.ipam_mode:type_name -> IpamMode
-	3, // [3:3] is the sub-list for method output_type
-	3, // [3:3] is the sub-list for method input_type
-	3, // [3:3] is the sub-list for extension type_name
-	3, // [3:3] is the sub-list for extension extendee
-	0, // [0:3] is the sub-list for field type_name
+	4, // 3: VmNetworkInfo.dns_mode:type_name -> DnsMode
+	4, // [4:4] is the sub-list for method output_type
+	4, // [4:4] is the sub-list for method input_type
+	4, // [4:4] is the sub-list for extension type_name
+	4, // [4:4] is the sub-list for extension extendee
+	0, // [0:4] is the sub-list for field type_name
 }
 
 func init() { file_types_vmNetworkInfo_proto_init() }
@@ -295,6 +316,7 @@ func file_types_vmNetworkInfo_proto_init() {
 		return
 	}
 	file_types_ipam_proto_init()
+	file_types_dns_proto_init()
 	file_types_vmNetworkInfo_proto_msgTypes[0].OneofWrappers = []any{
 		(*VmNetworkInfo_Vlan)(nil),
 		(*VmNetworkInfo_Vxlan)(nil),
