@@ -117,6 +117,16 @@ const (
 	InstanceStateStopped InstanceState = "stopped"
 )
 
+type ReservationStatus string
+
+const (
+	ReservationStatusPending    ReservationStatus = "pending"
+	ReservationStatusConfirmed  ReservationStatus = "confirmed"
+	ReservationStatusDispatched ReservationStatus = "dispatched"
+	ReservationStatusPlaced     ReservationStatus = "placed"
+	ReservationStatusFailed     ReservationStatus = "failed"
+)
+
 type Instance struct {
 	Base
 	change.List[InstanceChange]
@@ -129,7 +139,7 @@ type Instance struct {
 	currentState InstanceState
 
 	nodeId            uuid.UUID
-	reservationStatus string
+	reservationStatus ReservationStatus
 	reservationError  *string
 
 	imageId *uuid.UUID
@@ -188,7 +198,7 @@ func NewInstance(
 		desiredState:      desiredState,
 		currentState:      InstanceStateUnknown,
 		nodeId:            nodeId,
-		reservationStatus: "pending",
+		reservationStatus: ReservationStatusPending,
 		imageId:           &imageId,
 		nodePool:          nodePool,
 		arch:              arch,
@@ -208,7 +218,7 @@ func NewInstanceFromDb(
 	desiredState InstanceState,
 	currentState InstanceState,
 	nodeId uuid.UUID,
-	reservationStatus string,
+	reservationStatus ReservationStatus,
 	reservationError *string,
 	imageId *uuid.UUID,
 	nodePool string,
@@ -297,11 +307,11 @@ func (i *Instance) GetNodeId() uuid.UUID {
 	return i.nodeId
 }
 
-func (i *Instance) GetReservationStatus() string {
+func (i *Instance) GetReservationStatus() ReservationStatus {
 	return i.reservationStatus
 }
 
-func (i *Instance) SetReservationStatus(reservationStatus string) {
+func (i *Instance) SetReservationStatus(reservationStatus ReservationStatus) {
 	if reservationStatus == i.reservationStatus {
 		return
 	}
@@ -367,7 +377,7 @@ type InstanceFilter struct {
 	id                *uuid.UUID
 	name              *string
 	nodeId            *uuid.UUID
-	reservationStatus *string
+	reservationStatus *ReservationStatus
 }
 
 func NewInstanceFilter() *InstanceFilter {
@@ -421,7 +431,7 @@ func (f *InstanceFilter) GetNodeId() uuid.UUID {
 	return pointer.DerefOrZero(f.nodeId)
 }
 
-func (f *InstanceFilter) WithReservationStatus(reservationStatus string) *InstanceFilter {
+func (f *InstanceFilter) WithReservationStatus(reservationStatus ReservationStatus) *InstanceFilter {
 	result := f.Clone()
 	result.reservationStatus = &reservationStatus
 	return result
@@ -431,7 +441,7 @@ func (f *InstanceFilter) HasReservationStatus() bool {
 	return f.reservationStatus != nil
 }
 
-func (f *InstanceFilter) GetReservationStatus() string {
+func (f *InstanceFilter) GetReservationStatus() ReservationStatus {
 	return pointer.DerefOrZero(f.reservationStatus)
 }
 

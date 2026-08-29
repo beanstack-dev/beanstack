@@ -199,7 +199,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instance.SetReservationStatus("confirmed")
+	instance.SetReservationStatus(repositories.ReservationStatusConfirmed)
 	dbContext.Instances().Update(instance)
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
@@ -887,7 +887,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		Networks:          networkInfos,
 		Name:              instance.GetName(),
 		Status:            mapInstanceState(instance.GetCurrentState()),
-		ReservationStatus: instance.GetReservationStatus(),
+		ReservationStatus: string(instance.GetReservationStatus()),
 		ReservationError:  instance.GetReservationError(),
 	}
 

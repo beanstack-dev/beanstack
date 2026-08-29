@@ -151,7 +151,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 
 		go func() {
 			var err error
-			if instance.GetReservationStatus() == "confirmed" {
+			if instance.GetReservationStatus() == repositories.ReservationStatusConfirmed {
 				err = r.createInstance(ctx, instanceId)
 			} else {
 				err = r.modifyInstance(ctx, instanceId)
@@ -163,7 +163,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}()
 	}
 
-	dispatched, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus("dispatched"))
+	dispatched, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus(repositories.ReservationStatusDispatched))
 	if err != nil {
 		return fmt.Errorf("listing dispatched instances: %w", err)
 	}
@@ -303,10 +303,10 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 
 	switch placementStatus {
 	case agent.VmPlacementStatus_Placed:
-		instance.SetReservationStatus("placed")
+		instance.SetReservationStatus(repositories.ReservationStatusPlaced)
 
 	case agent.VmPlacementStatus_Failed:
-		instance.SetReservationStatus("failed")
+		instance.SetReservationStatus(repositories.ReservationStatusFailed)
 		instance.SetReservationError(placementError)
 
 	default:
@@ -322,7 +322,7 @@ func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	placed, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus("placed"))
+	placed, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus(repositories.ReservationStatusPlaced))
 	if err != nil {
 		return fmt.Errorf("listing placed instances: %w", err)
 	}
@@ -1037,7 +1037,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
-	instance.SetReservationStatus("dispatched")
+	instance.SetReservationStatus(repositories.ReservationStatusDispatched)
 
 	err = r.UpdateReconciliationState(ctx, instance)
 	if err != nil {

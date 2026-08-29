@@ -46,14 +46,14 @@ func handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) 
 }
 
 func handleInstancePlaced(ctx context.Context, event InstancePlacedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceId, "placed", nil)
+	return nil, applyPlacementResult(ctx, event.InstanceId, repositories.ReservationStatusPlaced, nil)
 }
 
 func handleInstancePlacementFailed(ctx context.Context, event InstancePlacementFailedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceId, "failed", &event.Error)
+	return nil, applyPlacementResult(ctx, event.InstanceId, repositories.ReservationStatusFailed, &event.Error)
 }
 
-func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status string, placementError *string) error {
+func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repositories.ReservationStatus, placementError *string) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 	dbContext, err := dbFactory.NewContext(ctx)
