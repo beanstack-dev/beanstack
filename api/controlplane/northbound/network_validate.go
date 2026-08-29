@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"fmt"
 	"net"
+	"net/netip"
 )
 
 func (req *CreateNetworkRequest) Validate() error {
@@ -33,8 +34,9 @@ func (req *CreateNetworkRequest) Validate() error {
 	for i, nameserver := range req.GetDnsNameservers() {
 		field := fmt.Sprintf("dns_nameservers[%d]", i)
 
-		if net.ParseIP(nameserver) == nil {
-			v.Add(field, "must be a valid IP address")
+		address, err := netip.ParseAddr(nameserver)
+		if err != nil || !address.Is4() {
+			v.Add(field, "must be a valid IPv4 address")
 			continue
 		}
 

@@ -27,18 +27,17 @@ func leaseNameservers(network *repositories.Network) ([]string, error) {
 		return nil, nil
 
 	case repositories.DnsModeCustom:
-		result := make([]string, 0, len(network.GetDnsNameservers()))
 		for _, nameserver := range network.GetDnsNameservers() {
 			address, err := netip.ParseAddr(nameserver)
 			if err != nil {
 				return nil, fmt.Errorf("parsing nameserver %q: %w", nameserver, err)
 			}
 
-			if address.Is4() {
-				result = append(result, nameserver)
+			if !address.Is4() {
+				return nil, fmt.Errorf("nameserver %q is not an IPv4 address", nameserver)
 			}
 		}
-		return result, nil
+		return network.GetDnsNameservers(), nil
 
 	default:
 		return nil, fmt.Errorf("unknown dns mode: %s", network.GetDnsMode())

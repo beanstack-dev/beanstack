@@ -112,13 +112,11 @@ teardown() {
   assert_equal "$(network_field "$NETWORK_ID" 'dns_nameservers | join(",")')" "1.1.1.1,8.8.8.8"
 }
 
-@test "an ipv6 nameserver is accepted" {
+@test "an ipv6 nameserver is rejected" {
   run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
-    --subnet 10.214.0.0/24 --dns-nameservers 2606:4700:4700::1111 -o json
-  assert_success
-  remember_network_from_output "$output"
-
-  assert_equal "$(network_field "$NETWORK_ID" 'dns_nameservers[0]')" "2606:4700:4700::1111"
+    --subnet 10.214.0.0/24 --dns-nameservers 2606:4700:4700::1111
+  assert_failure
+  assert_output --partial "must be a valid IPv4 address"
 }
 
 @test "--dns-mode none round-trips through list" {
@@ -148,7 +146,7 @@ teardown() {
   run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
     --subnet 10.217.0.0/24 --dns-nameservers not-an-ip
   assert_failure
-  assert_output --partial "must be a valid IP address"
+  assert_output --partial "must be a valid IPv4 address"
 }
 
 @test "a duplicate nameserver is rejected" {

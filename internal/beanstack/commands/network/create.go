@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"net/netip"
 
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -135,8 +136,17 @@ func CreateCommand() *cli.Command {
 			},
 			&cli.StringSliceFlag{
 				Name:        "dns-nameservers",
-				Usage:       "comma-separated dns server addresses to advertise, requires --dns-mode=custom",
+				Usage:       "comma-separated IPv4 dns server addresses to advertise, requires --dns-mode=custom",
 				Destination: &CreateCommandOptions.DnsNameservers,
+				Validator: func(values []string) error {
+					for _, value := range values {
+						address, err := netip.ParseAddr(value)
+						if err != nil || !address.Is4() {
+							return fmt.Errorf("%q must be a valid IPv4 address", value)
+						}
+					}
+					return nil
+				},
 			},
 		},
 		Action:  createCmd,
