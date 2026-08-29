@@ -23,6 +23,7 @@ setup() {
   TEST_NETWORK_ID=$(echo "$output" | jq -r '.id')
 
   TEST_INSTANCE_ID=""
+  DNS_NETWORK_ID=""
 }
 
 teardown() {
@@ -30,6 +31,9 @@ teardown() {
     beanstack instance delete "$TEST_INSTANCE_ID" --force >/dev/null 2>&1 || true
   fi
   beanstack network delete "$TEST_NETWORK_ID" >/dev/null 2>&1 || true
+  if [[ -n "$DNS_NETWORK_ID" ]]; then
+    beanstack network delete "$DNS_NETWORK_ID" >/dev/null 2>&1 || true
+  fi
 }
 
 start_sshable_microvm() {
@@ -85,6 +89,40 @@ start_sshable_microvm() {
   run guest_ssh "$GUEST_ADDRESS" "cat /var/log/runcmd-stamp"
   assert_success
   assert_output "$first"
+}
+
+@test "dhcp delivers the network's nameservers into the guest's resolv.conf" {
+  local subnet_prefix address
+  subnet_prefix=$(unique_guest_subnet_prefix)
+  address="${subnet_prefix}.10"
+
+  run beanstack network create --name "$(unique_name it-guest-dns)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${subnet_prefix}.0/24" --ipam manual --dns-nameservers 192.0.2.53,198.51.100.53 -o json
+  assert_success
+  DNS_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  run create_instance_from_spec "$(sshable_microvm_spec_yaml \
+    "$(unique_name it-guest-dns)" "$FIXTURE_ROOTFS" "$FIXTURE_KERNEL" \
+    "$DNS_NETWORK_ID" "$subnet_prefix")" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_ssh "$address"
+
+  local waited=0
+  while ! guest_ssh "$address" "grep -q 'nameserver 192.0.2.53' /etc/resolv.conf" 2>/dev/null; do
+    if (( waited >= 60 )); then
+      break
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+
+  run guest_ssh "$address" "cat /etc/resolv.conf"
+  assert_success
+  assert_output --partial "nameserver 192.0.2.53"
+  assert_output --partial "nameserver 198.51.100.53"
+  refute_output --partial "nameserver 1.1.1.1"
 }
 
 @test "the guest pty follows a mid-session terminal resize" {
