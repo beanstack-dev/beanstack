@@ -62,6 +62,8 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	bootstrapClient := supervisor.NewBootstrapServiceClient(conn)
 	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, &supervisor.BootstrapBeanstackRequest{
@@ -297,6 +299,8 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	agentClient := agent.NewNodeServiceClient(conn)
 	response, err := agentClient.ExecSql(ctx, &agent.ExecSqlRequest{

@@ -66,6 +66,8 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
@@ -597,6 +599,8 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
@@ -673,6 +677,8 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
@@ -741,6 +747,8 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
