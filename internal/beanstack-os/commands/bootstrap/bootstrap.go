@@ -16,12 +16,12 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-type BootstrapCommandOutput struct {
+type CommandOutput struct {
 	MachineId               string `json:"machine_id" yaml:"machine_id"`
 	NodeRootCertFingerprint string `json:"node_root_cert_fingerprint" yaml:"node_root_cert_fingerprint"`
 }
 
-func (b BootstrapCommandOutput) FormatPlain(writer io.Writer) error {
+func (b CommandOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
@@ -33,7 +33,7 @@ func (b BootstrapCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (b BootstrapCommandOutput) FormatJson(writer io.Writer) error {
+func (b CommandOutput) FormatJson(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(b)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -41,7 +41,7 @@ func (b BootstrapCommandOutput) FormatJson(writer io.Writer) error {
 	return nil
 }
 
-func (b BootstrapCommandOutput) FormatYaml(writer io.Writer) error {
+func (b CommandOutput) FormatYaml(writer io.Writer) error {
 	err := yaml.NewEncoder(writer).Encode(b)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -49,7 +49,7 @@ func (b BootstrapCommandOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
-var BootstrapCommandOptions struct {
+var CommandOptions struct {
 	RootCertFingerprint string
 }
 
@@ -61,7 +61,7 @@ func Command() *cli.Command {
 			&cli.StringFlag{
 				Name:        "root-cert-fingerprint",
 				Usage:       "fingerprint of the root certificate to use for TLS",
-				Destination: &BootstrapCommandOptions.RootCertFingerprint,
+				Destination: &CommandOptions.RootCertFingerprint,
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -85,13 +85,13 @@ func bootstrapCmd(ctx context.Context, _ *cli.Command) error {
 	client := osmanager.NewBootstrapServiceClient(conn)
 
 	bootstrapResponse, err := client.Bootstrap(ctx, &osmanager.BootstrapRequest{
-		RootCertFingerprint: BootstrapCommandOptions.RootCertFingerprint,
+		RootCertFingerprint: CommandOptions.RootCertFingerprint,
 	})
 	if err != nil {
 		return fmt.Errorf("bootstrapping node: %w", err)
 	}
 
-	o := BootstrapCommandOutput{
+	o := CommandOutput{
 		MachineId:               bootstrapResponse.MachineId,
 		NodeRootCertFingerprint: bootstrapResponse.NodeRootCertFingerprint,
 	}
