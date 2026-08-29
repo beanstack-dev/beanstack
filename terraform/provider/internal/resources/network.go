@@ -6,7 +6,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"io"
 	beanstack "provider/internal/client"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
@@ -385,31 +384,21 @@ func getTransport(plan *NetworkResourceModel) (transport, error) {
 	}
 }
 
-func (r *NetworkResource) findNetwork(ctx context.Context, id string) (*northbound.ListNetworksResponse, error) {
-	ctx, cancel := context.WithCancel(ctx)
-	defer cancel()
-
-	stream, err := r.client.NetworkService().ListNetworks(ctx, &northbound.ListNetworksRequest{})
+func (r *NetworkResource) findNetwork(ctx context.Context, id string) (*northbound.InspectNetworkResponse, error) {
+	item, err := r.client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
+		Identifier: id,
+	})
+	if status.Code(err) == codes.NotFound {
+		return nil, nil
+	}
 	if err != nil {
-		return nil, fmt.Errorf("listing networks: %w", err)
+		return nil, fmt.Errorf("inspecting network: %w", err)
 	}
 
-	for {
-		item, err := stream.Recv()
-		if err == io.EOF {
-			return nil, nil
-		}
-		if err != nil {
-			return nil, fmt.Errorf("receiving network: %w", err)
-		}
-
-		if item.GetId() == id {
-			return item, nil
-		}
-	}
+	return item, nil
 }
 
-func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResourceModel, item *northbound.ListNetworksResponse) []error {
+func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResourceModel, item *northbound.InspectNetworkResponse) []error {
 	var errs []error
 
 	model.Id = types.StringValue(item.GetId())
@@ -421,7 +410,7 @@ func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResou
 	model.Local = types.ObjectNull(networkLocalAttributeTypes())
 
 	switch transport := item.GetTransport().(type) {
-	case *northbound.ListNetworksResponse_Vxlan:
+	case *northbound.InspectNetworkResponse_Vxlan:
 		fdb := ""
 		switch transport.Vxlan.GetFdb().(type) {
 		case *northbound.VxlanTransport_Vtep:
@@ -441,7 +430,7 @@ func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResou
 			model.Vxlan = object
 		}
 
-	case *northbound.ListNetworksResponse_Vlan:
+	case *northbound.InspectNetworkResponse_Vlan:
 		object, diags := types.ObjectValue(NetworkVlanModel{}.AttributeTypes(), map[string]attr.Value{
 			"vlan_id": types.Int32Value(int32(transport.Vlan.GetVlanId())),
 		})
@@ -450,7 +439,7 @@ func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResou
 		}
 		model.Vlan = object
 
-	case *northbound.ListNetworksResponse_Local:
+	case *northbound.InspectNetworkResponse_Local:
 		object, diags := types.ObjectValue(networkLocalAttributeTypes(), map[string]attr.Value{})
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
@@ -590,7 +579,7 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read back created network", fmt.Sprintf("network %s was created but not returned by the list endpoint", createResponse.GetId()))
+		resp.Diagnostics.AddError("failed to read back created network", fmt.Sprintf("network %s was created but the inspect endpoint does not know it", createResponse.GetId()))
 		return
 	}
 

@@ -4,7 +4,6 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"context"
 	"fmt"
-	"io"
 	beanstack "provider/internal/client"
 	"regexp"
 	"testing"
@@ -13,6 +12,8 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func testAccCheckNetworkDestroy(s *terraform.State) error {
@@ -26,30 +27,19 @@ func testAccCheckNetworkDestroy(s *terraform.State) error {
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
 
-	existing := map[string]bool{}
-
-	stream, err := client.NetworkService().ListNetworks(ctx, &northbound.ListNetworksRequest{})
-	if err != nil {
-		return fmt.Errorf("listing networks: %w", err)
-	}
-
-	for {
-		item, err := stream.Recv()
-		if err == io.EOF {
-			break
-		}
-		if err != nil {
-			return fmt.Errorf("receiving network: %w", err)
-		}
-		existing[item.GetId()] = true
-	}
-
 	for name, rs := range s.RootModule().Resources {
 		if rs.Type != "beanstack_network" {
 			continue
 		}
-		if existing[rs.Primary.ID] {
+
+		_, err := client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
+			Identifier: rs.Primary.ID,
+		})
+		if err == nil {
 			return fmt.Errorf("network %s (%s) still exists after destroy", name, rs.Primary.ID)
+		}
+		if status.Code(err) != codes.NotFound {
+			return fmt.Errorf("inspecting network %s (%s): %w", name, rs.Primary.ID, err)
 		}
 	}
 

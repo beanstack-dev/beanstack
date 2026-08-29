@@ -20,7 +20,7 @@ delete_remembered_networks() {
 
 network_field() {
   local id="$1" field="$2"
-  beanstack network list -o json | jq -r --arg id "$id" ".networks[] | select(.id == \$id) | .${field}"
+  beanstack network inspect "$id" -o json 2>/dev/null | jq -r ".${field}"
 }
 
 nic_device_names() {

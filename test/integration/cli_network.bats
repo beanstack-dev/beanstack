@@ -39,6 +39,31 @@ teardown() {
   assert_equal "$(network_field "$NETWORK_ID" transport)" "vxlan(evpn)"
 }
 
+@test "inspect resolves the network by name" {
+  local name
+  name=$(unique_name it-cli-net)
+
+  run beanstack network create --name "$name" --transport vlan --vlan-id "$(unique_vlan_id)" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network inspect "$name" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.id')" "$NETWORK_ID"
+  assert_equal "$(echo "$output" | jq -r '.name')" "$name"
+}
+
+@test "inspecting an unknown network fails" {
+  run beanstack network inspect "$(unique_name it-cli-net-ghost)"
+  assert_failure
+}
+
+@test "inspect without an identifier is a usage error" {
+  run beanstack network inspect
+  assert_failure
+  assert_output --partial "identifier is required"
+}
+
 @test "delete by name works" {
   local name
   name=$(unique_name it-cli-net)

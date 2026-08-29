@@ -379,3 +379,82 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 
 	return nil
 }
+
+func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbound.InspectNetworkRequest) (*northbound.InspectNetworkResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	id, err := identifierCache.NetworkId(ctx, req.GetIdentifier())
+	if err != nil {
+		return nil, fmt.Errorf("getting network id: %w", err)
+	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
+
+	network, err := dbContext.Networks().Find(ctx, id)
+	if err != nil {
+		return nil, fmt.Errorf("network not found: %w", err)
+	}
+
+	ipamMode, err := ipamModeProtoOf(network.GetIpamMode())
+	if err != nil {
+		return nil, err
+	}
+
+	dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+	if err != nil {
+		return nil, err
+	}
+
+	nodeId := ""
+	if network.GetNodeId() != nil {
+		nodeId = network.GetNodeId().String()
+	}
+
+	resp := &northbound.InspectNetworkResponse{
+		Id:             network.GetId().String(),
+		Name:           network.GetName(),
+		NatEnabled:     network.GetNatEnabled(),
+		Subnet:         network.GetSubnet(),
+		IpamMode:       ipamMode,
+		DnsMode:        dnsMode,
+		DnsNameservers: network.GetDnsNameservers(),
+		NodeId:         nodeId,
+	}
+
+	switch details := network.GetDetails().(type) {
+	case *repositories.VlanDetails:
+		resp.Transport = &northbound.InspectNetworkResponse_Vlan{
+			Vlan: &northbound.VlanTransport{VlanId: details.VlanId},
+		}
+
+	case *repositories.VxlanVtepDetails:
+		resp.Transport = &northbound.InspectNetworkResponse_Vxlan{
+			Vxlan: &northbound.VxlanTransport{
+				Fdb: &northbound.VxlanTransport_Vtep{Vtep: &northbound.VtepFdb{}},
+			},
+		}
+
+	case *repositories.VxlanEvpnDetails:
+		resp.Transport = &northbound.InspectNetworkResponse_Vxlan{
+			Vxlan: &northbound.VxlanTransport{
+				Fdb: &northbound.VxlanTransport_Evpn{Evpn: &northbound.EvpnFdb{}},
+			},
+		}
+
+	case *repositories.LocalDetails:
+		resp.Transport = &northbound.InspectNetworkResponse_Local{
+			Local: &northbound.LocalTransport{},
+		}
+
+	default:
+		return nil, fmt.Errorf("unknown network details type for network %s", network.GetId())
+	}
+
+	return resp, nil
+}

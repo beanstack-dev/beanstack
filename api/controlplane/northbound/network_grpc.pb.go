@@ -16,9 +16,10 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NetworkService_CreateNetwork_FullMethodName = "/northbound.NetworkService/CreateNetwork"
-	NetworkService_DeleteNetwork_FullMethodName = "/northbound.NetworkService/DeleteNetwork"
-	NetworkService_ListNetworks_FullMethodName  = "/northbound.NetworkService/ListNetworks"
+	NetworkService_CreateNetwork_FullMethodName  = "/northbound.NetworkService/CreateNetwork"
+	NetworkService_DeleteNetwork_FullMethodName  = "/northbound.NetworkService/DeleteNetwork"
+	NetworkService_ListNetworks_FullMethodName   = "/northbound.NetworkService/ListNetworks"
+	NetworkService_InspectNetwork_FullMethodName = "/northbound.NetworkService/InspectNetwork"
 )
 
 // NetworkServiceClient is the client API for NetworkService service.
@@ -28,6 +29,7 @@ type NetworkServiceClient interface {
 	CreateNetwork(ctx context.Context, in *CreateNetworkRequest, opts ...grpc.CallOption) (*CreateNetworkResponse, error)
 	DeleteNetwork(ctx context.Context, in *DeleteNetworkRequest, opts ...grpc.CallOption) (*DeleteNetworkResponse, error)
 	ListNetworks(ctx context.Context, in *ListNetworksRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNetworksResponse], error)
+	InspectNetwork(ctx context.Context, in *InspectNetworkRequest, opts ...grpc.CallOption) (*InspectNetworkResponse, error)
 }
 
 type networkServiceClient struct {
@@ -77,6 +79,16 @@ func (c *networkServiceClient) ListNetworks(ctx context.Context, in *ListNetwork
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type NetworkService_ListNetworksClient = grpc.ServerStreamingClient[ListNetworksResponse]
 
+func (c *networkServiceClient) InspectNetwork(ctx context.Context, in *InspectNetworkRequest, opts ...grpc.CallOption) (*InspectNetworkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(InspectNetworkResponse)
+	err := c.cc.Invoke(ctx, NetworkService_InspectNetwork_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NetworkServiceServer is the server API for NetworkService service.
 // All implementations must embed UnimplementedNetworkServiceServer
 // for forward compatibility.
@@ -84,6 +96,7 @@ type NetworkServiceServer interface {
 	CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error)
 	DeleteNetwork(context.Context, *DeleteNetworkRequest) (*DeleteNetworkResponse, error)
 	ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error
+	InspectNetwork(context.Context, *InspectNetworkRequest) (*InspectNetworkResponse, error)
 	mustEmbedUnimplementedNetworkServiceServer()
 }
 
@@ -102,6 +115,9 @@ func (UnimplementedNetworkServiceServer) DeleteNetwork(context.Context, *DeleteN
 }
 func (UnimplementedNetworkServiceServer) ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error {
 	return status.Error(codes.Unimplemented, "method ListNetworks not implemented")
+}
+func (UnimplementedNetworkServiceServer) InspectNetwork(context.Context, *InspectNetworkRequest) (*InspectNetworkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method InspectNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -171,6 +187,24 @@ func _NetworkService_ListNetworks_Handler(srv interface{}, stream grpc.ServerStr
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type NetworkService_ListNetworksServer = grpc.ServerStreamingServer[ListNetworksResponse]
 
+func _NetworkService_InspectNetwork_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(InspectNetworkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).InspectNetwork(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_InspectNetwork_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).InspectNetwork(ctx, req.(*InspectNetworkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NetworkService_ServiceDesc is the grpc.ServiceDesc for NetworkService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -185,6 +219,10 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "DeleteNetwork",
 			Handler:    _NetworkService_DeleteNetwork_Handler,
+		},
+		{
+			MethodName: "InspectNetwork",
+			Handler:    _NetworkService_InspectNetwork_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

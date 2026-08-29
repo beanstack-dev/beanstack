@@ -11,6 +11,7 @@ service NetworkService {
   rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
   rpc DeleteNetwork(DeleteNetworkRequest) returns (DeleteNetworkResponse);
   rpc ListNetworks(ListNetworksRequest) returns (stream ListNetworksResponse);
+  rpc InspectNetwork(InspectNetworkRequest) returns (InspectNetworkResponse);
 }
 
 message CreateNetworkRequest {
@@ -61,6 +62,26 @@ message DeleteNetworkResponse {
 }
 
 message ListNetworksRequest {
+}
+
+message InspectNetworkRequest {
+  string identifier = 1;
+}
+
+message InspectNetworkResponse {
+  string id = 1;
+  string name = 2;
+  oneof transport {
+    VxlanTransport vxlan = 3;
+    VlanTransport vlan = 4;
+    LocalTransport local = 10;
+  }
+  bool nat_enabled = 5;
+  string subnet = 6;
+  IpamMode ipam_mode = 7;
+  DnsMode dns_mode = 8;
+  repeated string dns_nameservers = 9;
+  string node_id = 11;
 }
 
 message ListNetworksResponse {
