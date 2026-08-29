@@ -80,7 +80,7 @@ func mapImage(i *repositories.Image) *image {
 		base:        mapBase(i.Base),
 		sha256:      i.GetSha256(),
 		_type:       string(i.GetType()),
-		arch:        string(i.GetArch()),
+		arch:        i.GetArch(),
 		name:        i.GetName(),
 		description: i.GetDescription(),
 		metadata:    i.GetMetadata(),

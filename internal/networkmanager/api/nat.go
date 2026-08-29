@@ -254,7 +254,7 @@ func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr ne
 			LinkIndex:    gateway.Attrs().Index,
 			Family:       netlink.FAMILY_V4,
 			State:        netlink.NUD_PERMANENT,
-			IP:           net.IP(address.AsSlice()),
+			IP:           address.AsSlice(),
 			HardwareAddr: macAddr,
 		})
 		if err != nil {
@@ -287,7 +287,7 @@ func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex 
 	}
 
 	if ingressIndex != 0 {
-		err = n.ebpf.RemoveArpResponse(ingressIndex, net.IP(gatewayAddr.AsSlice()))
+		err = n.ebpf.RemoveArpResponse(ingressIndex, gatewayAddr.AsSlice())
 		if err != nil {
 			return fmt.Errorf("removing gateway arp response: %w", err)
 		}
@@ -313,7 +313,7 @@ func (n *NetworkServiceServer) removeGatewayNeighbours(vlanId int, addresses []n
 		err = netlink.NeighDel(&netlink.Neigh{
 			LinkIndex: gateway.Attrs().Index,
 			Family:    netlink.FAMILY_V4,
-			IP:        net.IP(address.AsSlice()),
+			IP:        address.AsSlice(),
 		})
 		if err != nil && !errors.Is(err, os.ErrNotExist) {
 			return fmt.Errorf("removing neighbour %s from gateway adapter: %w", address, err)

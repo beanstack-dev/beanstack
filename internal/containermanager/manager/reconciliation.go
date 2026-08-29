@@ -233,7 +233,7 @@ func mapOciState(status specs.ContainerState) ContainerPowerState {
 		return ContainerPowerRunning
 	case specs.StateCreated, specs.StateStopped:
 		return ContainerPowerStopped
-	case specs.ContainerState("paused"):
+	case "paused":
 		return ContainerPowerPaused
 	default:
 		return ContainerPowerUnknown
