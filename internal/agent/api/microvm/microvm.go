@@ -50,7 +50,10 @@ func (s *MicroVmServiceServer) NotifyAboutMicroVmManagerRestart(ctx context.Cont
 }
 
 func (s *MicroVmServiceServer) NotifyMicroVmStarted(ctx context.Context, req *proto.NotifyMicroVmStartedRequest) (*proto.NotifyMicroVmStartedResponse, error) {
-	id := uuid.MustParse(req.Id)
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -92,7 +95,10 @@ func (s *MicroVmServiceServer) NotifyMicroVmStarted(ctx context.Context, req *pr
 }
 
 func (s *MicroVmServiceServer) NotifyMicroVmStopped(ctx context.Context, req *proto.NotifyMicroVmStoppedRequest) (*proto.NotifyMicroVmStoppedResponse, error) {
-	id := uuid.MustParse(req.Id)
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -136,7 +142,10 @@ func (s *MicroVmServiceServer) NotifyMicroVmStopped(ctx context.Context, req *pr
 }
 
 func (s *MicroVmServiceServer) NotifyMicroVmRestarted(ctx context.Context, req *proto.NotifyMicroVmRestartedRequest) (*proto.NotifyMicroVmRestartedResponse, error) {
-	id := uuid.MustParse(req.Id)
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
 
 	scope := interceptors.GetScope(ctx)

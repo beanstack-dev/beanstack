@@ -44,7 +44,10 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVmId := uuid.MustParse(req.GetMicroVmId())
+	microVmId, err := uuid.Parse(req.GetMicroVmId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetMicroVmId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", microVmId))
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
@@ -228,7 +231,12 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVm, err := dbContext.MicroVms().Find(ctx, uuid.MustParse(req.MicroVmId))
+	microvmId, err := uuid.Parse(req.MicroVmId)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.MicroVmId, err)
+	}
+
+	microVm, err := dbContext.MicroVms().Find(ctx, microvmId)
 	if errors.Is(err, repositories.ErrMicroVmNotFound) {
 		logging.FromContext(ctx).Warnf("microvm %s has no agent record, delete is satisfied", req.MicroVmId)
 		return &proto.DeleteMicroVmResponse{}, nil
@@ -293,7 +301,10 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenMicrovmSerialConsoleRequest) (*proto.OpenMicrovmSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
-	instanceId := uuid.MustParse(req.GetInstanceId())
+	instanceId, err := uuid.Parse(req.GetInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -334,7 +345,10 @@ func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMic
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVmId := uuid.MustParse(req.GetMicroVmId())
+	microVmId, err := uuid.Parse(req.GetMicroVmId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetMicroVmId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", microVmId))
 
 	microVm, err := dbContext.MicroVms().Find(ctx, microVmId)

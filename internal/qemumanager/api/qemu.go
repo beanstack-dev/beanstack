@@ -37,10 +37,13 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 		})
 	}
 
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.CreateVm(ctx, manager.CreateVmOptions{
+	err = s.manager.CreateVm(ctx, manager.CreateVmOptions{
 		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
 		RamBytes:     req.Spec.RamBytes,
@@ -84,10 +87,13 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 		})
 	}
 
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
+	err = s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
 		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
 		RamBytes:     req.Spec.RamBytes,
@@ -110,7 +116,10 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 }
 
 func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartVmRequest) (*qemumanager.StartVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
@@ -121,7 +130,7 @@ func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartV
 		})
 	}
 
-	err := s.manager.StartVm(ctx, vmId, volumes)
+	err = s.manager.StartVm(ctx, vmId, volumes)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
@@ -130,10 +139,13 @@ func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartV
 }
 
 func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmRequest) (*qemumanager.StopVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.StopVm(ctx, vmId)
+	err = s.manager.StopVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("stopping vm: %w", err)
 	}
@@ -142,10 +154,13 @@ func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmR
 }
 
 func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.RestartVmRequest) (*qemumanager.RestartVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.RestartVm(ctx, vmId)
+	err = s.manager.RestartVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
@@ -154,10 +169,13 @@ func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.Rest
 }
 
 func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.DeleteVmRequest) (*qemumanager.DeleteVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.DeleteVm(ctx, vmId)
+	err = s.manager.DeleteVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("deleting vm: %w", err)
 	}
@@ -171,9 +189,12 @@ func (s *QemuServiceServer) GetVms(ctx context.Context, request *qemumanager.Get
 }
 
 func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumanager.StartTerminalServerRequest) (*qemumanager.StartTerminalServerResponse, error) {
-	vmId := uuid.MustParse(req.GetVmId())
+	vmId, err := uuid.Parse(req.GetVmId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
+	}
 
-	err := s.manager.StartTerminalServer(vmId)
+	err = s.manager.StartTerminalServer(vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

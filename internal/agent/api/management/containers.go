@@ -44,7 +44,10 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	containerId := uuid.MustParse(req.GetContainerId())
+	containerId, err := uuid.Parse(req.GetContainerId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetContainerId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
 
 	var process *repositories.ContainerProcess
@@ -243,7 +246,12 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	container, err := dbContext.Containers().Find(ctx, uuid.MustParse(req.ContainerId))
+	containerId, err := uuid.Parse(req.ContainerId)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.ContainerId, err)
+	}
+
+	container, err := dbContext.Containers().Find(ctx, containerId)
 	if errors.Is(err, repositories.ErrContainerNotFound) {
 		logging.FromContext(ctx).Warnf("container %s has no agent record, delete is satisfied", req.ContainerId)
 		return &proto.DeleteContainerResponse{}, nil
@@ -303,7 +311,10 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenContainerConsoleRequest) (*proto.OpenContainerConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
-	instanceId := uuid.MustParse(req.GetInstanceId())
+	instanceId, err := uuid.Parse(req.GetInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -344,7 +355,10 @@ func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *proto.Ge
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	containerId := uuid.MustParse(req.GetContainerId())
+	containerId, err := uuid.Parse(req.GetContainerId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetContainerId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
 
 	container, err := dbContext.Containers().Find(ctx, containerId)

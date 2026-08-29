@@ -45,7 +45,10 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vmId := uuid.MustParse(req.GetVmId())
+	vmId, err := uuid.Parse(req.GetVmId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
@@ -209,7 +212,12 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vm, err := dbContext.Vms().Find(ctx, uuid.MustParse(req.VmId))
+	vmId, err := uuid.Parse(req.VmId)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.VmId, err)
+	}
+
+	vm, err := dbContext.Vms().Find(ctx, vmId)
 	if errors.Is(err, repositories.ErrVmNotFound) {
 		logging.FromContext(ctx).Warnf("vm %s has no agent record, delete is satisfied", req.VmId)
 		return &proto.DeleteVmResponse{}, nil
@@ -274,7 +282,10 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
-	instanceId := uuid.MustParse(req.GetInstanceId())
+	instanceId, err := uuid.Parse(req.GetInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -315,7 +326,10 @@ func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vmId := uuid.MustParse(req.GetVmId())
+	vmId, err := uuid.Parse(req.GetVmId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	vm, err := dbContext.Vms().Find(ctx, vmId)

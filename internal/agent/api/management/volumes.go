@@ -76,7 +76,10 @@ func NewVolumeServiceServer() *VolumeServiceServer {
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.CreateVolumeRequest) (*proto.CreateVolumeResponse, error) {
-	volumeId := uuid.MustParse(req.GetId())
+	volumeId, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
 	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
@@ -101,7 +104,10 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 }
 
 func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.DeleteVolumeRequest) (*proto.DeleteVolumeResponse, error) {
-	volumeId := uuid.MustParse(req.GetId())
+	volumeId, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
 	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()))

@@ -30,7 +30,10 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 		return nil, err
 	}
 
-	instanceId := uuid.MustParse(req.InstanceId)
+	instanceId, err := uuid.Parse(req.InstanceId)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.InstanceId, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)

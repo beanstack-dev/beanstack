@@ -44,7 +44,10 @@ func (s *MicroVmServiceServer) CreateVm(ctx context.Context, req *microvmmanager
 		return nil, err
 	}
 
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	initMode, err := initModeOf(req.GetInitMode())
@@ -84,7 +87,10 @@ func (s *MicroVmServiceServer) ModifyVm(ctx context.Context, req *microvmmanager
 		return nil, err
 	}
 
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
@@ -103,7 +109,10 @@ func (s *MicroVmServiceServer) ModifyVm(ctx context.Context, req *microvmmanager
 }
 
 func (s *MicroVmServiceServer) StartVm(ctx context.Context, req *microvmmanager.StartVmRequest) (*microvmmanager.StartVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
@@ -114,7 +123,7 @@ func (s *MicroVmServiceServer) StartVm(ctx context.Context, req *microvmmanager.
 		})
 	}
 
-	err := s.manager.StartVm(ctx, vmId, volumes)
+	err = s.manager.StartVm(ctx, vmId, volumes)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
@@ -123,10 +132,13 @@ func (s *MicroVmServiceServer) StartVm(ctx context.Context, req *microvmmanager.
 }
 
 func (s *MicroVmServiceServer) StopVm(ctx context.Context, req *microvmmanager.StopVmRequest) (*microvmmanager.StopVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.StopVm(ctx, vmId)
+	err = s.manager.StopVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("stopping vm: %w", err)
 	}
@@ -135,10 +147,13 @@ func (s *MicroVmServiceServer) StopVm(ctx context.Context, req *microvmmanager.S
 }
 
 func (s *MicroVmServiceServer) RestartVm(ctx context.Context, req *microvmmanager.RestartVmRequest) (*microvmmanager.RestartVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.RestartVm(ctx, vmId)
+	err = s.manager.RestartVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("restarting vm: %w", err)
 	}
@@ -147,10 +162,13 @@ func (s *MicroVmServiceServer) RestartVm(ctx context.Context, req *microvmmanage
 }
 
 func (s *MicroVmServiceServer) DeleteVm(ctx context.Context, req *microvmmanager.DeleteVmRequest) (*microvmmanager.DeleteVmResponse, error) {
-	vmId := uuid.MustParse(req.Id)
+	vmId, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err := s.manager.DeleteVm(ctx, vmId)
+	err = s.manager.DeleteVm(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("deleting vm: %w", err)
 	}
@@ -164,9 +182,12 @@ func (s *MicroVmServiceServer) GetVms(_ context.Context, _ *microvmmanager.GetVm
 }
 
 func (s *MicroVmServiceServer) StartTerminalServer(_ context.Context, req *microvmmanager.StartTerminalServerRequest) (*microvmmanager.StartTerminalServerResponse, error) {
-	vmId := uuid.MustParse(req.GetVmId())
+	vmId, err := uuid.Parse(req.GetVmId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
+	}
 
-	err := s.manager.StartTerminalServer(vmId)
+	err = s.manager.StartTerminalServer(vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

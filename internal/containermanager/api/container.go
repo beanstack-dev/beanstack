@@ -18,7 +18,12 @@ func NewContainerServiceServer() *ContainerServiceServer {
 }
 
 func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *containermanager.CreateContainerRequest) (*containermanager.CreateContainerResponse, error) {
-	pid, err := manager.Instance.CreateContainer(uuid.MustParse(req.GetId()), manager.ContainerConfig{
+	id, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid container id %q: %w", req.GetId(), err)
+	}
+
+	pid, err := manager.Instance.CreateContainer(id, manager.ContainerConfig{
 		Image:          req.GetImage(),
 		ImageMetadata:  req.GetImageMetadata(),
 		ReadonlyRootFs: req.GetReadonlyRootfs(),
@@ -37,7 +42,12 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 }
 
 func (s *ContainerServiceServer) ModifyContainer(_ context.Context, req *containermanager.ModifyContainerRequest) (*containermanager.ModifyContainerResponse, error) {
-	err := manager.Instance.ModifyContainer(uuid.MustParse(req.GetId()), req.GetContainerSpec())
+	id, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid container id %q: %w", req.GetId(), err)
+	}
+
+	err = manager.Instance.ModifyContainer(id, req.GetContainerSpec())
 	if err != nil {
 		return nil, fmt.Errorf("modifying container: %w", err)
 	}
@@ -54,7 +64,12 @@ func (s *ContainerServiceServer) StartContainer(_ context.Context, req *containe
 		})
 	}
 
-	err := manager.Instance.StartContainer(uuid.MustParse(req.GetId()), mounts)
+	id, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid container id %q: %w", req.GetId(), err)
+	}
+
+	err = manager.Instance.StartContainer(id, mounts)
 	if err != nil {
 		return nil, fmt.Errorf("starting container: %w", err)
 	}
@@ -63,7 +78,12 @@ func (s *ContainerServiceServer) StartContainer(_ context.Context, req *containe
 }
 
 func (s *ContainerServiceServer) StopContainer(_ context.Context, req *containermanager.StopContainerRequest) (*containermanager.StopContainerResponse, error) {
-	err := manager.Instance.StopContainer(uuid.MustParse(req.GetId()))
+	id, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid container id %q: %w", req.GetId(), err)
+	}
+
+	err = manager.Instance.StopContainer(id)
 	if err != nil {
 		return nil, fmt.Errorf("stopping container: %w", err)
 	}
@@ -72,7 +92,12 @@ func (s *ContainerServiceServer) StopContainer(_ context.Context, req *container
 }
 
 func (s *ContainerServiceServer) RestartContainer(_ context.Context, req *containermanager.RestartContainerRequest) (*containermanager.RestartContainerResponse, error) {
-	err := manager.Instance.RestartContainer(uuid.MustParse(req.GetId()))
+	id, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid container id %q: %w", req.GetId(), err)
+	}
+
+	err = manager.Instance.RestartContainer(id)
 	if err != nil {
 		return nil, fmt.Errorf("restarting container: %w", err)
 	}
@@ -81,7 +106,12 @@ func (s *ContainerServiceServer) RestartContainer(_ context.Context, req *contai
 }
 
 func (s *ContainerServiceServer) DeleteContainer(_ context.Context, req *containermanager.DeleteContainerRequest) (*containermanager.DeleteContainerResponse, error) {
-	err := manager.Instance.DeleteContainer(uuid.MustParse(req.GetId()))
+	id, err := uuid.Parse(req.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid container id %q: %w", req.GetId(), err)
+	}
+
+	err = manager.Instance.DeleteContainer(id)
 	if err != nil {
 		return nil, fmt.Errorf("deleting container: %w", err)
 	}
@@ -90,9 +120,12 @@ func (s *ContainerServiceServer) DeleteContainer(_ context.Context, req *contain
 }
 
 func (s *ContainerServiceServer) StartTerminalServer(_ context.Context, req *containermanager.StartTerminalServerRequest) (*containermanager.StartTerminalServerResponse, error) {
-	containerId := uuid.MustParse(req.ContainerId)
+	containerId, err := uuid.Parse(req.ContainerId)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.ContainerId, err)
+	}
 
-	err := manager.Instance.StartTerminalServer(containerId)
+	err = manager.Instance.StartTerminalServer(containerId)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

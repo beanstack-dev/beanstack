@@ -25,7 +25,10 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	requestingId := uuid.MustParse(req.GetRequestingInstanceId())
+	requestingId, err := uuid.Parse(req.GetRequestingInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId))
 
 	requesterAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(requestingId))

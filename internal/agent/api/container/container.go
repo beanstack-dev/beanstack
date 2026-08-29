@@ -50,7 +50,10 @@ func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.
 }
 
 func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req *proto.NotifyContainerStartedRequest) (*proto.NotifyContainerStartedResponse, error) {
-	id := uuid.MustParse(req.Id)
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -92,7 +95,10 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 }
 
 func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req *proto.NotifyContainerStoppedRequest) (*proto.NotifyContainerStoppedResponse, error) {
-	id := uuid.MustParse(req.Id)
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -134,7 +140,10 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 }
 
 func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, req *proto.NotifyContainerRestartedRequest) (*proto.NotifyContainerRestartedResponse, error) {
-	id := uuid.MustParse(req.Id)
+	id, err := uuid.Parse(req.Id)
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
 	scope := interceptors.GetScope(ctx)

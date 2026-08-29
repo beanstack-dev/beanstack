@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
+	"fmt"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -24,7 +25,10 @@ func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context,
 	scope := interceptors.GetScope(ctx)
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 
-	instanceId := uuid.MustParse(req.GetInstanceId())
+	instanceId, err := uuid.Parse(req.GetInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
+	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService.NotifyTerminalReady(instanceId, int(req.Port))
