@@ -706,7 +706,7 @@ func run(name string, args ...string) error {
 	return nil
 }
 
-func (rm *ImagesServiceServer) calculateImageSize(path string) (int64, error) {
+func (s *ImagesServiceServer) calculateImageSize(path string) (int64, error) {
 	imageSize, err := dirSize(path)
 	if err != nil {
 		return 0, fmt.Errorf("calculating image size: %w", err)
