@@ -16,9 +16,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	InstanceService_NotifyInstanceDeleted_FullMethodName     = "/southbound.InstanceService/NotifyInstanceDeleted"
-	InstanceService_NotifyInstanceStateChange_FullMethodName = "/southbound.InstanceService/NotifyInstanceStateChange"
-	InstanceService_ResolveInstanceName_FullMethodName       = "/southbound.InstanceService/ResolveInstanceName"
+	InstanceService_NotifyInstanceDeleted_FullMethodName = "/southbound.InstanceService/NotifyInstanceDeleted"
+	InstanceService_ResolveInstanceName_FullMethodName   = "/southbound.InstanceService/ResolveInstanceName"
 )
 
 // InstanceServiceClient is the client API for InstanceService service.
@@ -26,7 +25,6 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type InstanceServiceClient interface {
 	NotifyInstanceDeleted(ctx context.Context, in *NotifyInstanceDeletedRequest, opts ...grpc.CallOption) (*NotifyInstanceDeletedResponse, error)
-	NotifyInstanceStateChange(ctx context.Context, in *NotifyInstanceStateChangeRequest, opts ...grpc.CallOption) (*NotifyInstanceStateChangeResponse, error)
 	ResolveInstanceName(ctx context.Context, in *ResolveInstanceNameRequest, opts ...grpc.CallOption) (*ResolveInstanceNameResponse, error)
 }
 
@@ -48,16 +46,6 @@ func (c *instanceServiceClient) NotifyInstanceDeleted(ctx context.Context, in *N
 	return out, nil
 }
 
-func (c *instanceServiceClient) NotifyInstanceStateChange(ctx context.Context, in *NotifyInstanceStateChangeRequest, opts ...grpc.CallOption) (*NotifyInstanceStateChangeResponse, error) {
-	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NotifyInstanceStateChangeResponse)
-	err := c.cc.Invoke(ctx, InstanceService_NotifyInstanceStateChange_FullMethodName, in, out, cOpts...)
-	if err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 func (c *instanceServiceClient) ResolveInstanceName(ctx context.Context, in *ResolveInstanceNameRequest, opts ...grpc.CallOption) (*ResolveInstanceNameResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(ResolveInstanceNameResponse)
@@ -73,7 +61,6 @@ func (c *instanceServiceClient) ResolveInstanceName(ctx context.Context, in *Res
 // for forward compatibility.
 type InstanceServiceServer interface {
 	NotifyInstanceDeleted(context.Context, *NotifyInstanceDeletedRequest) (*NotifyInstanceDeletedResponse, error)
-	NotifyInstanceStateChange(context.Context, *NotifyInstanceStateChangeRequest) (*NotifyInstanceStateChangeResponse, error)
 	ResolveInstanceName(context.Context, *ResolveInstanceNameRequest) (*ResolveInstanceNameResponse, error)
 	mustEmbedUnimplementedInstanceServiceServer()
 }
@@ -87,9 +74,6 @@ type UnimplementedInstanceServiceServer struct{}
 
 func (UnimplementedInstanceServiceServer) NotifyInstanceDeleted(context.Context, *NotifyInstanceDeletedRequest) (*NotifyInstanceDeletedResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NotifyInstanceDeleted not implemented")
-}
-func (UnimplementedInstanceServiceServer) NotifyInstanceStateChange(context.Context, *NotifyInstanceStateChangeRequest) (*NotifyInstanceStateChangeResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NotifyInstanceStateChange not implemented")
 }
 func (UnimplementedInstanceServiceServer) ResolveInstanceName(context.Context, *ResolveInstanceNameRequest) (*ResolveInstanceNameResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveInstanceName not implemented")
@@ -133,24 +117,6 @@ func _InstanceService_NotifyInstanceDeleted_Handler(srv interface{}, ctx context
 	return interceptor(ctx, in, info, handler)
 }
 
-func _InstanceService_NotifyInstanceStateChange_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NotifyInstanceStateChangeRequest)
-	if err := dec(in); err != nil {
-		return nil, err
-	}
-	if interceptor == nil {
-		return srv.(InstanceServiceServer).NotifyInstanceStateChange(ctx, in)
-	}
-	info := &grpc.UnaryServerInfo{
-		Server:     srv,
-		FullMethod: InstanceService_NotifyInstanceStateChange_FullMethodName,
-	}
-	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(InstanceServiceServer).NotifyInstanceStateChange(ctx, req.(*NotifyInstanceStateChangeRequest))
-	}
-	return interceptor(ctx, in, info, handler)
-}
-
 func _InstanceService_ResolveInstanceName_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ResolveInstanceNameRequest)
 	if err := dec(in); err != nil {
@@ -179,10 +145,6 @@ var InstanceService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "NotifyInstanceDeleted",
 			Handler:    _InstanceService_NotifyInstanceDeleted_Handler,
-		},
-		{
-			MethodName: "NotifyInstanceStateChange",
-			Handler:    _InstanceService_NotifyInstanceStateChange_Handler,
 		},
 		{
 			MethodName: "ResolveInstanceName",
