@@ -46,6 +46,18 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrNodeNotFound):
 		return status.Errorf(codes.NotFound, "node not found")
 
+	case errors.Is(err, repositories.ErrPoolNotFound):
+		return status.Errorf(codes.NotFound, "pool not found")
+
+	case errors.Is(err, repositories.ErrImageNotFound):
+		return status.Errorf(codes.NotFound, "image not found")
+
+	case errors.Is(err, repositories.ErrIpAddressNotFound):
+		return status.Errorf(codes.NotFound, "ip address not found")
+
+	case errors.Is(err, repositories.ErrJoinedNodeNotFound):
+		return status.Errorf(codes.NotFound, "joined node not found")
+
 	case errors.Is(err, repositories.ErrInsufficientCapacity):
 		return status.Errorf(codes.ResourceExhausted, "no node with sufficient capacity")
 
