@@ -18,6 +18,162 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ResolveInstanceNameRequest struct {
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	RequestingInstanceId string                 `protobuf:"bytes,1,opt,name=requesting_instance_id,json=requestingInstanceId,proto3" json:"requesting_instance_id,omitempty"`
+	InstanceName         string                 `protobuf:"bytes,2,opt,name=instance_name,json=instanceName,proto3" json:"instance_name,omitempty"`
+	NetworkName          string                 `protobuf:"bytes,3,opt,name=network_name,json=networkName,proto3" json:"network_name,omitempty"`
+	unknownFields        protoimpl.UnknownFields
+	sizeCache            protoimpl.SizeCache
+}
+
+func (x *ResolveInstanceNameRequest) Reset() {
+	*x = ResolveInstanceNameRequest{}
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveInstanceNameRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveInstanceNameRequest) ProtoMessage() {}
+
+func (x *ResolveInstanceNameRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveInstanceNameRequest.ProtoReflect.Descriptor instead.
+func (*ResolveInstanceNameRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ResolveInstanceNameRequest) GetRequestingInstanceId() string {
+	if x != nil {
+		return x.RequestingInstanceId
+	}
+	return ""
+}
+
+func (x *ResolveInstanceNameRequest) GetInstanceName() string {
+	if x != nil {
+		return x.InstanceName
+	}
+	return ""
+}
+
+func (x *ResolveInstanceNameRequest) GetNetworkName() string {
+	if x != nil {
+		return x.NetworkName
+	}
+	return ""
+}
+
+type ResolveInstanceNameResponse struct {
+	state         protoimpl.MessageState     `protogen:"open.v1"`
+	Addresses     []*ResolvedInstanceAddress `protobuf:"bytes,1,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveInstanceNameResponse) Reset() {
+	*x = ResolveInstanceNameResponse{}
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveInstanceNameResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveInstanceNameResponse) ProtoMessage() {}
+
+func (x *ResolveInstanceNameResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveInstanceNameResponse.ProtoReflect.Descriptor instead.
+func (*ResolveInstanceNameResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ResolveInstanceNameResponse) GetAddresses() []*ResolvedInstanceAddress {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
+}
+
+type ResolvedInstanceAddress struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	NetworkName   string                 `protobuf:"bytes,2,opt,name=network_name,json=networkName,proto3" json:"network_name,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolvedInstanceAddress) Reset() {
+	*x = ResolvedInstanceAddress{}
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolvedInstanceAddress) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolvedInstanceAddress) ProtoMessage() {}
+
+func (x *ResolvedInstanceAddress) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolvedInstanceAddress.ProtoReflect.Descriptor instead.
+func (*ResolvedInstanceAddress) Descriptor() ([]byte, []int) {
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ResolvedInstanceAddress) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *ResolvedInstanceAddress) GetNetworkName() string {
+	if x != nil {
+		return x.NetworkName
+	}
+	return ""
+}
+
 type NotifyInstanceDeletedRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
@@ -27,7 +183,7 @@ type NotifyInstanceDeletedRequest struct {
 
 func (x *NotifyInstanceDeletedRequest) Reset() {
 	*x = NotifyInstanceDeletedRequest{}
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[0]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -39,7 +195,7 @@ func (x *NotifyInstanceDeletedRequest) String() string {
 func (*NotifyInstanceDeletedRequest) ProtoMessage() {}
 
 func (x *NotifyInstanceDeletedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[0]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -52,7 +208,7 @@ func (x *NotifyInstanceDeletedRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyInstanceDeletedRequest.ProtoReflect.Descriptor instead.
 func (*NotifyInstanceDeletedRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{0}
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *NotifyInstanceDeletedRequest) GetInstanceId() string {
@@ -70,7 +226,7 @@ type NotifyInstanceDeletedResponse struct {
 
 func (x *NotifyInstanceDeletedResponse) Reset() {
 	*x = NotifyInstanceDeletedResponse{}
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[1]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -82,7 +238,7 @@ func (x *NotifyInstanceDeletedResponse) String() string {
 func (*NotifyInstanceDeletedResponse) ProtoMessage() {}
 
 func (x *NotifyInstanceDeletedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[1]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -95,7 +251,7 @@ func (x *NotifyInstanceDeletedResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyInstanceDeletedResponse.ProtoReflect.Descriptor instead.
 func (*NotifyInstanceDeletedResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{1}
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{4}
 }
 
 type NotifyInstanceStateChangeRequest struct {
@@ -108,7 +264,7 @@ type NotifyInstanceStateChangeRequest struct {
 
 func (x *NotifyInstanceStateChangeRequest) Reset() {
 	*x = NotifyInstanceStateChangeRequest{}
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[2]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -120,7 +276,7 @@ func (x *NotifyInstanceStateChangeRequest) String() string {
 func (*NotifyInstanceStateChangeRequest) ProtoMessage() {}
 
 func (x *NotifyInstanceStateChangeRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[2]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -133,7 +289,7 @@ func (x *NotifyInstanceStateChangeRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use NotifyInstanceStateChangeRequest.ProtoReflect.Descriptor instead.
 func (*NotifyInstanceStateChangeRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{2}
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *NotifyInstanceStateChangeRequest) GetInstanceId() string {
@@ -158,7 +314,7 @@ type NotifyInstanceStateChangeResponse struct {
 
 func (x *NotifyInstanceStateChangeResponse) Reset() {
 	*x = NotifyInstanceStateChangeResponse{}
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[3]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -170,7 +326,7 @@ func (x *NotifyInstanceStateChangeResponse) String() string {
 func (*NotifyInstanceStateChangeResponse) ProtoMessage() {}
 
 func (x *NotifyInstanceStateChangeResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[3]
+	mi := &file_controlplane_southbound_southbound_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -183,7 +339,7 @@ func (x *NotifyInstanceStateChangeResponse) ProtoReflect() protoreflect.Message 
 
 // Deprecated: Use NotifyInstanceStateChangeResponse.ProtoReflect.Descriptor instead.
 func (*NotifyInstanceStateChangeResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{3}
+	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{6}
 }
 
 var File_controlplane_southbound_southbound_proto protoreflect.FileDescriptor
@@ -191,7 +347,16 @@ var File_controlplane_southbound_southbound_proto protoreflect.FileDescriptor
 const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"\n" +
 	"(controlplane/southbound/southbound.proto\x12\n" +
-	"southbound\"?\n" +
+	"southbound\"\x9a\x01\n" +
+	"\x1aResolveInstanceNameRequest\x124\n" +
+	"\x16requesting_instance_id\x18\x01 \x01(\tR\x14requestingInstanceId\x12#\n" +
+	"\rinstance_name\x18\x02 \x01(\tR\finstanceName\x12!\n" +
+	"\fnetwork_name\x18\x03 \x01(\tR\vnetworkName\"`\n" +
+	"\x1bResolveInstanceNameResponse\x12A\n" +
+	"\taddresses\x18\x01 \x03(\v2#.southbound.ResolvedInstanceAddressR\taddresses\"V\n" +
+	"\x17ResolvedInstanceAddress\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\x12!\n" +
+	"\fnetwork_name\x18\x02 \x01(\tR\vnetworkName\"?\n" +
 	"\x1cNotifyInstanceDeletedRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\"\x1f\n" +
@@ -200,10 +365,11 @@ const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x14\n" +
 	"\x05state\x18\x02 \x01(\tR\x05state\"#\n" +
-	"!NotifyInstanceStateChangeResponse2\xf9\x01\n" +
+	"!NotifyInstanceStateChangeResponse2\xe1\x02\n" +
 	"\x0fInstanceService\x12l\n" +
 	"\x15NotifyInstanceDeleted\x12(.southbound.NotifyInstanceDeletedRequest\x1a).southbound.NotifyInstanceDeletedResponse\x12x\n" +
-	"\x19NotifyInstanceStateChange\x12,.southbound.NotifyInstanceStateChangeRequest\x1a-.southbound.NotifyInstanceStateChangeResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
+	"\x19NotifyInstanceStateChange\x12,.southbound.NotifyInstanceStateChangeRequest\x1a-.southbound.NotifyInstanceStateChangeResponse\x12f\n" +
+	"\x13ResolveInstanceName\x12&.southbound.ResolveInstanceNameRequest\x1a'.southbound.ResolveInstanceNameResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
 
 var (
 	file_controlplane_southbound_southbound_proto_rawDescOnce sync.Once
@@ -217,23 +383,29 @@ func file_controlplane_southbound_southbound_proto_rawDescGZIP() []byte {
 	return file_controlplane_southbound_southbound_proto_rawDescData
 }
 
-var file_controlplane_southbound_southbound_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_controlplane_southbound_southbound_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
 var file_controlplane_southbound_southbound_proto_goTypes = []any{
-	(*NotifyInstanceDeletedRequest)(nil),      // 0: southbound.NotifyInstanceDeletedRequest
-	(*NotifyInstanceDeletedResponse)(nil),     // 1: southbound.NotifyInstanceDeletedResponse
-	(*NotifyInstanceStateChangeRequest)(nil),  // 2: southbound.NotifyInstanceStateChangeRequest
-	(*NotifyInstanceStateChangeResponse)(nil), // 3: southbound.NotifyInstanceStateChangeResponse
+	(*ResolveInstanceNameRequest)(nil),        // 0: southbound.ResolveInstanceNameRequest
+	(*ResolveInstanceNameResponse)(nil),       // 1: southbound.ResolveInstanceNameResponse
+	(*ResolvedInstanceAddress)(nil),           // 2: southbound.ResolvedInstanceAddress
+	(*NotifyInstanceDeletedRequest)(nil),      // 3: southbound.NotifyInstanceDeletedRequest
+	(*NotifyInstanceDeletedResponse)(nil),     // 4: southbound.NotifyInstanceDeletedResponse
+	(*NotifyInstanceStateChangeRequest)(nil),  // 5: southbound.NotifyInstanceStateChangeRequest
+	(*NotifyInstanceStateChangeResponse)(nil), // 6: southbound.NotifyInstanceStateChangeResponse
 }
 var file_controlplane_southbound_southbound_proto_depIdxs = []int32{
-	0, // 0: southbound.InstanceService.NotifyInstanceDeleted:input_type -> southbound.NotifyInstanceDeletedRequest
-	2, // 1: southbound.InstanceService.NotifyInstanceStateChange:input_type -> southbound.NotifyInstanceStateChangeRequest
-	1, // 2: southbound.InstanceService.NotifyInstanceDeleted:output_type -> southbound.NotifyInstanceDeletedResponse
-	3, // 3: southbound.InstanceService.NotifyInstanceStateChange:output_type -> southbound.NotifyInstanceStateChangeResponse
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	2, // 0: southbound.ResolveInstanceNameResponse.addresses:type_name -> southbound.ResolvedInstanceAddress
+	3, // 1: southbound.InstanceService.NotifyInstanceDeleted:input_type -> southbound.NotifyInstanceDeletedRequest
+	5, // 2: southbound.InstanceService.NotifyInstanceStateChange:input_type -> southbound.NotifyInstanceStateChangeRequest
+	0, // 3: southbound.InstanceService.ResolveInstanceName:input_type -> southbound.ResolveInstanceNameRequest
+	4, // 4: southbound.InstanceService.NotifyInstanceDeleted:output_type -> southbound.NotifyInstanceDeletedResponse
+	6, // 5: southbound.InstanceService.NotifyInstanceStateChange:output_type -> southbound.NotifyInstanceStateChangeResponse
+	1, // 6: southbound.InstanceService.ResolveInstanceName:output_type -> southbound.ResolveInstanceNameResponse
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
+	1, // [1:1] is the sub-list for extension type_name
+	1, // [1:1] is the sub-list for extension extendee
+	0, // [0:1] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_southbound_southbound_proto_init() }
@@ -247,7 +419,7 @@ func file_controlplane_southbound_southbound_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_southbound_southbound_proto_rawDesc), len(file_controlplane_southbound_southbound_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   7,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

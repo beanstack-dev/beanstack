@@ -22,6 +22,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     "./cmd/storagemanager"  \
     "./cmd/metadata"  \
     "./cmd/dhcp"  \
+    "./cmd/dns"  \
     "./cmd/metadata-relay"  \
     "./cmd/terminalserver"  \
     "./cmd/dhcpclient"  \
@@ -54,6 +55,7 @@ COPY --from=builder /src/storagemanager /beanstack-storagemanager
 COPY --from=builder /src/networkmanager /beanstack-networkmanager
 COPY --from=builder /src/metadata /beanstack-metadata
 COPY --from=builder /src/dhcp /beanstack-dhcp
+COPY --from=builder /src/dns /beanstack-dns
 COPY --from=builder /src/metadata-relay /beanstack-metadata-relay
 COPY --from=builder /src/terminalserver /beanstack-terminalserver
 COPY --from=builder /src/dhcpclient /beanstack-dhcpclient

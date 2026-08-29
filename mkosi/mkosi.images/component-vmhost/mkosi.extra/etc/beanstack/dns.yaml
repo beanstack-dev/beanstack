@@ -1,0 +1,3 @@
+agentDnsSocket: unix:///run/beanstack/agent/agent-dns.sock
+metadataBaseAddress: 'fd00:6265:616e::'
+healthSocketPath: /run/beanstack/dns/health.sock

@@ -4,6 +4,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/agent/api/container"
 	"beanstack/internal/agent/api/dhcp"
+	"beanstack/internal/agent/api/dns"
 	"beanstack/internal/agent/api/management"
 	"beanstack/internal/agent/api/metadata"
 	"beanstack/internal/agent/api/microvm"
@@ -69,6 +70,10 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 	if err != nil {
 		return fmt.Errorf("failed to parse ControlPlaneFingerprint in node config: %w", err)
 	}
+
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) node.Config {
+		return nodeConfig
+	})
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
@@ -156,6 +161,16 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 	err = dhcp.StartGrpc(ctx, dp, dhcpListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dhcp grpc server: %s", err)
+	}
+
+	dnsListener, err := network.ListenerForUrl(config.C.Server.DnsApi)
+	if err != nil {
+		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
+	}
+
+	err = dns.StartGrpc(ctx, dp, dnsListener)
+	if err != nil {
+		logging.FromContext(ctx).Panicf("failed to start dns grpc server: %s", err)
 	}
 
 	terminalListener, err := network.ListenerForUrl(config.C.Server.TerminalApi)

@@ -1,0 +1,23 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/dns";
+package dns;
+
+service DnsService {
+  rpc ResolveName(ResolveNameRequest) returns (ResolveNameResponse);
+}
+
+message ResolveNameRequest {
+  uint32 interface_index = 1;
+  string instance_name = 2;
+  string network_name = 3;
+}
+
+message ResolveNameResponse {
+  repeated ResolvedName addresses = 1;
+}
+
+message ResolvedName {
+  string address = 1;
+  string network_name = 2;
+}

@@ -5,6 +5,7 @@
 #include <linux/if_packet.h>
 #include <linux/ip.h>
 #include <linux/tcp.h>
+#include <linux/udp.h>
 #include <linux/pkt_cls.h>
 #include <bpf/bpf_helpers.h>
 #include <bpf/bpf_endian.h>
@@ -132,6 +133,9 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
     if (ip_copy.protocol == IPPROTO_TCP) {
         __wsum csum_delta = bpf_csum_diff((void *)&ip_copy.saddr, 8, (void *)&ipv6->saddr, 32, 0);
         bpf_l4_csum_replace(skb, sizeof(struct ethhdr) + sizeof(struct ipv6hdr) + offsetof(struct tcphdr, check), 0, csum_delta, BPF_F_PSEUDO_HDR);
+    } else if (ip_copy.protocol == IPPROTO_UDP) {
+        __wsum csum_delta = bpf_csum_diff((void *)&ip_copy.saddr, 8, (void *)&ipv6->saddr, 32, 0);
+        bpf_l4_csum_replace(skb, sizeof(struct ethhdr) + sizeof(struct ipv6hdr) + offsetof(struct udphdr, check), 0, csum_delta, BPF_F_PSEUDO_HDR | BPF_F_MARK_MANGLED_0);
     }
 
     return bpf_redirect(cfg->iface, 0);
@@ -219,6 +223,9 @@ int deliver_metadata_response_to_vm(struct __sk_buff *skb) {
     if (ip->protocol == IPPROTO_TCP) {
         __wsum csum_delta = bpf_csum_diff((void *)&ipv6_copy.saddr, 32, (void *)&ip->saddr, 8, 0);
         bpf_l4_csum_replace(skb, sizeof(struct ethhdr) + sizeof(struct iphdr) + offsetof(struct tcphdr, check), 0, csum_delta, BPF_F_PSEUDO_HDR);
+    } else if (ip->protocol == IPPROTO_UDP) {
+        __wsum csum_delta = bpf_csum_diff((void *)&ipv6_copy.saddr, 32, (void *)&ip->saddr, 8, 0);
+        bpf_l4_csum_replace(skb, sizeof(struct ethhdr) + sizeof(struct iphdr) + offsetof(struct udphdr, check), 0, csum_delta, BPF_F_PSEUDO_HDR | BPF_F_MARK_MANGLED_0);
     }
 
     return bpf_redirect(iface, BPF_F_INGRESS);

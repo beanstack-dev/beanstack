@@ -1,0 +1,105 @@
+package southbound
+
+import (
+	"beanstack/api/controlplane/southbound"
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
+	"context"
+	"fmt"
+
+	"github.com/The127/ioc"
+	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
+)
+
+func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *southbound.ResolveInstanceNameRequest) (*southbound.ResolveInstanceNameResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	requestingId := uuid.MustParse(req.GetRequestingInstanceId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId))
+
+	requesterAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(requestingId))
+	if err != nil {
+		return nil, fmt.Errorf("getting adapters of requesting instance: %w", err)
+	}
+
+	requesterNetworks := make(map[uuid.UUID]bool, len(requesterAdapters))
+	for _, adapter := range requesterAdapters {
+		requesterNetworks[adapter.GetNetworkId()] = true
+	}
+
+	var restrictTo *uuid.UUID
+	if req.GetNetworkName() != "" {
+		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithName(req.GetNetworkName()))
+		if err != nil {
+			return nil, fmt.Errorf("getting network %q: %w", req.GetNetworkName(), err)
+		}
+
+		if network == nil || !requesterNetworks[network.GetId()] {
+			return nil, status.Error(codes.NotFound, "the requesting instance is not on a network with this name")
+		}
+
+		id := network.GetId()
+		restrictTo = &id
+	}
+
+	target, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithName(req.GetInstanceName()))
+	if err != nil {
+		return nil, fmt.Errorf("getting instance %q: %w", req.GetInstanceName(), err)
+	}
+
+	if target == nil {
+		return nil, status.Error(codes.NotFound, "no instance with this name")
+	}
+
+	targetAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(target.GetId()))
+	if err != nil {
+		return nil, fmt.Errorf("getting adapters of instance %q: %w", req.GetInstanceName(), err)
+	}
+
+	response := &southbound.ResolveInstanceNameResponse{}
+	shared := 0
+	for _, adapter := range targetAdapters {
+		if !requesterNetworks[adapter.GetNetworkId()] {
+			continue
+		}
+
+		if restrictTo != nil && *restrictTo != adapter.GetNetworkId() {
+			continue
+		}
+
+		shared++
+
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return nil, fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+		}
+
+		addresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(adapter.GetId()))
+		if err != nil {
+			return nil, fmt.Errorf("getting addresses of adapter %s: %w", adapter.GetId(), err)
+		}
+
+		for _, address := range addresses {
+			response.Addresses = append(response.Addresses, &southbound.ResolvedInstanceAddress{
+				Address:     address.GetAddress(),
+				NetworkName: network.GetName(),
+			})
+		}
+	}
+
+	if shared == 0 {
+		return nil, status.Error(codes.NotFound, "no instance with this name")
+	}
+
+	return response, nil
+}

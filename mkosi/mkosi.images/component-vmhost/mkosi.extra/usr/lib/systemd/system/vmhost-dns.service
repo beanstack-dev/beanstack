@@ -1,0 +1,20 @@
+[Unit]
+Description=The dns responder of the beanstack virtualization platform
+After=vmhost-agent.service
+After=vmhost-metadata-net.service
+# the metadata service's ExecStartPre owns the namespace's lo/vnet setup and
+# the AnyIP local route for the stamped prefix -- replies from stamped source
+# addresses fail without it, so this unit orders after it instead of racing to
+# duplicate non-idempotent route commands.
+After=vmhost-metadata.service
+
+[Service]
+Type=notify
+ExecStart=/usr/bin/beanstack-dns --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/dns
+StateDirectory=beanstack
+NetworkNamespacePath=/run/netns/beanstack-metadata
+
+[Install]
+WantedBy=multi-user.target

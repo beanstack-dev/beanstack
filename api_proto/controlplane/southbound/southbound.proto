@@ -6,6 +6,22 @@ package southbound;
 service InstanceService {
   rpc NotifyInstanceDeleted(NotifyInstanceDeletedRequest) returns (NotifyInstanceDeletedResponse);
   rpc NotifyInstanceStateChange(NotifyInstanceStateChangeRequest) returns (NotifyInstanceStateChangeResponse);
+  rpc ResolveInstanceName(ResolveInstanceNameRequest) returns (ResolveInstanceNameResponse);
+}
+
+message ResolveInstanceNameRequest {
+  string requesting_instance_id = 1;
+  string instance_name = 2;
+  string network_name = 3;
+}
+
+message ResolveInstanceNameResponse {
+  repeated ResolvedInstanceAddress addresses = 1;
+}
+
+message ResolvedInstanceAddress {
+  string address = 1;
+  string network_name = 2;
 }
 
 message NotifyInstanceDeletedRequest {

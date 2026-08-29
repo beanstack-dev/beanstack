@@ -18,6 +18,7 @@ server:
   qemuApi: unix:///run/beanstack/agent/agent-qemu.sock
   metadataApi: unix:///run/beanstack/agent/agent-metadata.sock
   dhcpApi: unix:///run/beanstack/agent/agent-dhcp.sock
+  dnsApi: unix:///run/beanstack/agent/agent-dns.sock
   terminalApi: unix:///run/beanstack/agent/agent-terminal.sock
 
 db:

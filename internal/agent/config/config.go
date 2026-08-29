@@ -42,6 +42,7 @@ type ServerConfig struct {
 	QemuApi       string
 	MetadataApi   string
 	DhcpApi       string
+	DnsApi        string
 	TerminalApi   string
 }
 
@@ -183,6 +184,10 @@ func setServerDefaults() error {
 
 	if C.Server.DhcpApi == "" {
 		return fmt.Errorf("DhcpApi must be set")
+	}
+
+	if C.Server.DnsApi == "" {
+		return fmt.Errorf("DnsApi must be set")
 	}
 
 	if C.Server.MetadataApi == "" {
