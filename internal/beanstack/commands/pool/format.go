@@ -11,7 +11,7 @@ type CephDetails struct {
 	Owned bool   `json:"owned" yaml:"owned"`
 }
 
-type PoolItem struct {
+type Item struct {
 	Id          string       `json:"id" yaml:"id"`
 	Name        string       `json:"name" yaml:"name"`
 	Driver      string       `json:"driver" yaml:"driver"`
@@ -21,7 +21,7 @@ type PoolItem struct {
 	StatusError *string      `json:"statusError" yaml:"statusError"`
 }
 
-func (p PoolItem) DriverCell() string {
+func (p Item) DriverCell() string {
 	if p.Ceph == nil {
 		return p.Driver
 	}
@@ -29,7 +29,7 @@ func (p PoolItem) DriverCell() string {
 	return fmt.Sprintf("%s(%s)", p.Driver, p.Ceph.Pool)
 }
 
-func (p PoolItem) StatusErrorCell() string {
+func (p Item) StatusErrorCell() string {
 	if p.StatusError == nil {
 		return ""
 	}
@@ -66,18 +66,18 @@ func formatPoolStatus(status types.PoolStatus) (string, error) {
 	}
 }
 
-func poolItemOfListResponse(resp *northbound.ListPoolsResponse) (PoolItem, error) {
+func poolItemOfListResponse(resp *northbound.ListPoolsResponse) (Item, error) {
 	scope, err := formatPoolScope(resp.GetScope())
 	if err != nil {
-		return PoolItem{}, err
+		return Item{}, err
 	}
 
 	status, err := formatPoolStatus(resp.GetStatus())
 	if err != nil {
-		return PoolItem{}, err
+		return Item{}, err
 	}
 
-	item := PoolItem{
+	item := Item{
 		Id:          resp.GetId(),
 		Name:        resp.GetName(),
 		Scope:       scope,
@@ -97,24 +97,24 @@ func poolItemOfListResponse(resp *northbound.ListPoolsResponse) (PoolItem, error
 		}
 
 	default:
-		return PoolItem{}, fmt.Errorf("unknown pool details: %T", resp.GetDetails())
+		return Item{}, fmt.Errorf("unknown pool details: %T", resp.GetDetails())
 	}
 
 	return item, nil
 }
 
-func poolItemOfInspectResponse(resp *northbound.InspectPoolResponse) (PoolItem, error) {
+func poolItemOfInspectResponse(resp *northbound.InspectPoolResponse) (Item, error) {
 	scope, err := formatPoolScope(resp.GetScope())
 	if err != nil {
-		return PoolItem{}, err
+		return Item{}, err
 	}
 
 	status, err := formatPoolStatus(resp.GetStatus())
 	if err != nil {
-		return PoolItem{}, err
+		return Item{}, err
 	}
 
-	item := PoolItem{
+	item := Item{
 		Id:          resp.GetId(),
 		Name:        resp.GetName(),
 		Scope:       scope,
@@ -134,7 +134,7 @@ func poolItemOfInspectResponse(resp *northbound.InspectPoolResponse) (PoolItem, 
 		}
 
 	default:
-		return PoolItem{}, fmt.Errorf("unknown pool details: %T", resp.GetDetails())
+		return Item{}, fmt.Errorf("unknown pool details: %T", resp.GetDetails())
 	}
 
 	return item, nil

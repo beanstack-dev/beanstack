@@ -17,7 +17,7 @@ import (
 )
 
 type InspectCommandOutput struct {
-	PoolItem
+	Item
 }
 
 func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
@@ -41,7 +41,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 }
 
 func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
-	err := json.NewEncoder(writer).Encode(i.PoolItem)
+	err := json.NewEncoder(writer).Encode(i.Item)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
@@ -49,7 +49,7 @@ func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
 }
 
 func (i InspectCommandOutput) FormatYaml(writer io.Writer) error {
-	err := yaml.NewEncoder(writer).Encode(i.PoolItem)
+	err := yaml.NewEncoder(writer).Encode(i.Item)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
@@ -90,6 +90,6 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	output.WriteOutput(InspectCommandOutput{PoolItem: item}, commands.GlobalFlags.OutputFormat)
+	output.WriteOutput(InspectCommandOutput{Item: item}, commands.GlobalFlags.OutputFormat)
 	return nil
 }

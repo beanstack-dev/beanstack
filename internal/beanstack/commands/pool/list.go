@@ -17,7 +17,7 @@ import (
 )
 
 type ListCommandOutput struct {
-	Pools []PoolItem `json:"pools" yaml:"pools"`
+	Pools []Item `json:"pools" yaml:"pools"`
 }
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
@@ -74,7 +74,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	listOutput := ListCommandOutput{
-		Pools: make([]PoolItem, 0),
+		Pools: make([]Item, 0),
 	}
 
 	for {

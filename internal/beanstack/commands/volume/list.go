@@ -18,7 +18,7 @@ import (
 )
 
 type ListCommandOutput struct {
-	Volumes []VolumeItem `json:"volumes" yaml:"volumes"`
+	Volumes []Item `json:"volumes" yaml:"volumes"`
 }
 
 func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
@@ -59,18 +59,18 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
-func volumeItemOfListResponse(resp *northbound.ListVolumesResponse) (VolumeItem, error) {
+func volumeItemOfListResponse(resp *northbound.ListVolumesResponse) (Item, error) {
 	content, err := formatVolumeContent(resp.GetContent())
 	if err != nil {
-		return VolumeItem{}, err
+		return Item{}, err
 	}
 
 	status, err := formatVolumeStatus(resp.GetStatus())
 	if err != nil {
-		return VolumeItem{}, err
+		return Item{}, err
 	}
 
-	return VolumeItem{
+	return Item{
 		Id:               resp.GetId(),
 		Name:             resp.GetName(),
 		Pool:             resp.GetPool(),
@@ -107,7 +107,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	listOutput := ListCommandOutput{
-		Volumes: make([]VolumeItem, 0),
+		Volumes: make([]Item, 0),
 	}
 
 	for {

@@ -18,7 +18,7 @@ import (
 )
 
 type InspectCommandOutput struct {
-	VolumeItem
+	Item
 }
 
 func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
@@ -46,7 +46,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 }
 
 func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
-	err := json.NewEncoder(writer).Encode(i.VolumeItem)
+	err := json.NewEncoder(writer).Encode(i.Item)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
@@ -54,25 +54,25 @@ func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
 }
 
 func (i InspectCommandOutput) FormatYaml(writer io.Writer) error {
-	err := yaml.NewEncoder(writer).Encode(i.VolumeItem)
+	err := yaml.NewEncoder(writer).Encode(i.Item)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
 	return nil
 }
 
-func volumeItemOfInspectResponse(resp *northbound.InspectVolumeResponse) (VolumeItem, error) {
+func volumeItemOfInspectResponse(resp *northbound.InspectVolumeResponse) (Item, error) {
 	content, err := formatVolumeContent(resp.GetContent())
 	if err != nil {
-		return VolumeItem{}, err
+		return Item{}, err
 	}
 
 	status, err := formatVolumeStatus(resp.GetStatus())
 	if err != nil {
-		return VolumeItem{}, err
+		return Item{}, err
 	}
 
-	return VolumeItem{
+	return Item{
 		Id:                 resp.GetId(),
 		Name:               resp.GetName(),
 		Serial:             resp.GetSerial(),
@@ -124,6 +124,6 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	output.WriteOutput(InspectCommandOutput{VolumeItem: item}, commands.GlobalFlags.OutputFormat)
+	output.WriteOutput(InspectCommandOutput{Item: item}, commands.GlobalFlags.OutputFormat)
 	return nil
 }

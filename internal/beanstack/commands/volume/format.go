@@ -5,7 +5,7 @@ import (
 	"fmt"
 )
 
-type VolumeItem struct {
+type Item struct {
 	Id                 string  `json:"id" yaml:"id"`
 	Name               string  `json:"name" yaml:"name"`
 	Serial             string  `json:"serial,omitempty" yaml:"serial,omitempty"`
@@ -30,23 +30,23 @@ func cell(value *string) string {
 	return *value
 }
 
-func (v VolumeItem) StatusErrorCell() string {
+func (v Item) StatusErrorCell() string {
 	return cell(v.StatusError)
 }
 
-func (v VolumeItem) AttachedInstanceCell() string {
+func (v Item) AttachedInstanceCell() string {
 	return cell(v.AttachedInstance)
 }
 
-func (v VolumeItem) DestinationCell() string {
+func (v Item) DestinationCell() string {
 	return cell(v.Destination)
 }
 
-func (v VolumeItem) NodeIdCell() string {
+func (v Item) NodeIdCell() string {
 	return cell(v.NodeId)
 }
 
-func (v VolumeItem) AttachedInstanceIdCell() string {
+func (v Item) AttachedInstanceIdCell() string {
 	return cell(v.AttachedInstanceId)
 }
 
