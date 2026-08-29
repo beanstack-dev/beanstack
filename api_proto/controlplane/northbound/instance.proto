@@ -58,6 +58,7 @@ message NetworkInfo {
   string name = 2;
   string mac_address = 3;
   repeated string addresses = 4;
+  repeated string aliases = 5;
 }
 
 message CreateInstanceResponse {

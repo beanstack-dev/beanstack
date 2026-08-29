@@ -151,6 +151,8 @@ networks:
   - id: ${TEST_NETWORK_ID}
     addresses:
       - ${peer_address}
+    aliases:
+      - web
 container:
   process:
     args:
@@ -163,6 +165,35 @@ SPEC
 )
   [ -n "$PEER_ID" ]
 
+  local second_address
+  second_address="${GUEST_SUBNET_PREFIX}.21"
+  SECOND_ID=$(cat <<SPEC | beanstack instance create --spec-file - --wait -o json | jq -r '.id'
+kind: container
+name: $(unique_name it-dns-second)
+arch: x86_64
+image: ${image}
+resources:
+  cpu: 1
+  memory: 256M
+  disk: 1G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${second_address}
+    aliases:
+      - web
+container:
+  process:
+    args:
+      - "sleep"
+      - "3600"
+    cwd: /
+    terminal: false
+    noNewPrivileges: true
+SPEC
+)
+  [ -n "$SECOND_ID" ]
+
   run guest_ssh "$GUEST_ADDRESS" "nslookup ${peer_name} 169.254.169.254"
   assert_success
   assert_output --partial "$peer_address"
@@ -172,6 +203,15 @@ SPEC
   assert_output --partial "$peer_address"
 
   run guest_ssh "$GUEST_ADDRESS" "nslookup ${peer_name}.${TEST_NETWORK_NAME}.internal 169.254.169.254"
+  assert_success
+  assert_output --partial "$peer_address"
+
+  run guest_ssh "$GUEST_ADDRESS" "nslookup web 169.254.169.254"
+  assert_success
+  assert_output --partial "$peer_address"
+  assert_output --partial "$second_address"
+
+  run guest_ssh "$GUEST_ADDRESS" "nslookup web.internal 169.254.169.254"
   assert_success
   assert_output --partial "$peer_address"
 
@@ -201,6 +241,9 @@ resources:
   disk: 1G
 networks:
   - id: ${OTHER_NETWORK_ID}
+    aliases:
+      - web
+      - foreign-alias
 container:
   process:
     args:
@@ -222,7 +265,15 @@ SPEC
   run guest_ssh "$GUEST_ADDRESS" "nslookup ${stranger_name}.${other_network_name}.internal 169.254.169.254"
   assert_failure
 
+  run guest_ssh "$GUEST_ADDRESS" "nslookup web 169.254.169.254"
+  assert_success
+  refute_output --partial "10.222.0."
+
+  run guest_ssh "$GUEST_ADDRESS" "nslookup foreign-alias 169.254.169.254"
+  assert_failure
+
   beanstack instance delete "$STRANGER_ID" --force >/dev/null 2>&1 || true
+  beanstack instance delete "$SECOND_ID" --force >/dev/null 2>&1 || true
   beanstack instance delete "$PEER_ID" --force >/dev/null 2>&1 || true
   sleep 2
   beanstack network delete "$OTHER_NETWORK_ID" >/dev/null 2>&1 || true

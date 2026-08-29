@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -19,6 +20,7 @@ type networkAdapter struct {
 	networkId  string
 	instanceId string
 	macAddress string
+	aliases    string
 }
 
 func scanNetworkAdapter(values []any) (*networkAdapter, error) {
@@ -34,6 +36,7 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 	instanceId := values[idx.Next()].(string)
 	networkId := values[idx.Next()].(string)
 	macAddress := values[idx.Next()].(string)
+	aliases := values[idx.Next()].(string)
 
 	return &networkAdapter{
 		base: base{
@@ -43,24 +46,42 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 		networkId:  networkId,
 		instanceId: instanceId,
 		macAddress: macAddress,
+		aliases:    aliases,
 	}, nil
 }
 
 func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
+	aliases := a.GetAliases()
+	if aliases == nil {
+		aliases = []string{}
+	}
+	aliasesJson, err := json.Marshal(aliases)
+	if err != nil {
+		logging.Logger.Panicf("failed to marshal network adapter aliases: %s", err)
+	}
+
 	return &networkAdapter{
 		base:       mapBase(a.Base),
 		networkId:  a.GetNetworkId().String(),
 		instanceId: a.GetInstanceId().String(),
 		macAddress: a.GetMacAddress(),
+		aliases:    string(aliasesJson),
 	}
 }
 
 func (a *networkAdapter) Map() *repositories.NetworkAdapter {
+	var aliases []string
+	err := json.Unmarshal([]byte(a.aliases), &aliases)
+	if err != nil {
+		logging.Logger.Panicf("failed to unmarshal network adapter aliases: %s", err)
+	}
+
 	return repositories.NewNetworkAdapterFromDB(
 		a.base.MapBase(),
 		uuid.MustParse(a.instanceId),
 		uuid.MustParse(a.networkId),
 		a.macAddress,
+		aliases,
 	)
 }
 
@@ -85,6 +106,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"instance_id",
 		"network_id",
 		"mac_address",
+		"aliases",
 	).From("network_adapters")
 
 	if filter.HasId() {
@@ -97,6 +119,20 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 
 	if filter.HasNetworkId() {
 		s.Where(s.Equal("network_id", filter.GetNetworkId()))
+	}
+
+	if filter.HasNetworkIds() {
+		ids := filter.GetNetworkIds()
+		if len(ids) == 0 {
+			s.Where("1 = 0")
+		} else {
+			values := make([]any, 0, len(ids))
+			for _, id := range ids {
+				values = append(values, id)
+			}
+
+			s.Where(s.In("network_id", values...))
+		}
 	}
 
 	return s
@@ -206,6 +242,7 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 		"instance_id",
 		"network_id",
 		"mac_address",
+		"aliases",
 	)
 	s.Values(
 		mapped.id,
@@ -213,6 +250,7 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 		mapped.instanceId,
 		mapped.networkId,
 		mapped.macAddress,
+		mapped.aliases,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

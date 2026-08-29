@@ -13,23 +13,26 @@ type NetworkAdapter struct {
 	instanceId uuid.UUID
 	networkId  uuid.UUID
 	macAddress string
+	aliases    []string
 }
 
-func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID, macAddress string) *NetworkAdapter {
+func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID, macAddress string, aliases []string) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       NewBase(),
 		instanceId: instanceId,
 		networkId:  networkId,
 		macAddress: macAddress,
+		aliases:    aliases,
 	}
 }
 
-func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string) *NetworkAdapter {
+func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string, aliases []string) *NetworkAdapter {
 	return &NetworkAdapter{
 		Base:       base,
 		instanceId: instanceId,
 		networkId:  networkId,
 		macAddress: macAddress,
+		aliases:    aliases,
 	}
 }
 
@@ -45,10 +48,15 @@ func (a *NetworkAdapter) GetMacAddress() string {
 	return a.macAddress
 }
 
+func (a *NetworkAdapter) GetAliases() []string {
+	return a.aliases
+}
+
 type NetworkAdapterFilter struct {
 	Id         *uuid.UUID
 	InstanceId *uuid.UUID
 	NetworkId  *uuid.UUID
+	NetworkIds *[]uuid.UUID
 }
 
 func NewNetworkAdapterFilter() *NetworkAdapterFilter {
@@ -100,6 +108,20 @@ func (f *NetworkAdapterFilter) HasNetworkId() bool {
 
 func (f *NetworkAdapterFilter) GetNetworkId() uuid.UUID {
 	return pointer.DerefOrZero(f.NetworkId)
+}
+
+func (f *NetworkAdapterFilter) WithNetworkIds(networkIds []uuid.UUID) *NetworkAdapterFilter {
+	result := f.clone()
+	result.NetworkIds = &networkIds
+	return result
+}
+
+func (f *NetworkAdapterFilter) HasNetworkIds() bool {
+	return f.NetworkIds != nil
+}
+
+func (f *NetworkAdapterFilter) GetNetworkIds() []uuid.UUID {
+	return pointer.DerefOrZero(f.NetworkIds)
 }
 
 var ErrNetworkAdapterNotFound = errors.New("network adapter not found")

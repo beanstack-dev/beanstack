@@ -87,6 +87,7 @@ type Network struct {
 	Id        string   `yaml:"id,omitempty" json:"id,omitempty"`
 	Name      string   `yaml:"name,omitempty" json:"name,omitempty"`
 	Addresses []string `yaml:"addresses,omitempty" json:"addresses,omitempty"`
+	Aliases   []string `yaml:"aliases,omitempty" json:"aliases,omitempty"`
 }
 
 type InstanceSpec struct {
@@ -209,6 +210,12 @@ func (i InstanceSpec) Validate() error {
 		case network.Id == "" && network.Name == "":
 			v.add("networks[%d]: must specify id or name", index)
 		}
+
+		for aliasIndex, alias := range network.Aliases {
+			if !validDnsLabel(alias) {
+				v.add("networks[%d].aliases[%d]: must be a dns label: lowercase letters, digits and hyphens, not at the edges, at most 63 characters", index, aliasIndex)
+			}
+		}
 	}
 
 	switch i.Kind {
@@ -224,6 +231,28 @@ func (i InstanceSpec) Validate() error {
 	}
 
 	return v.err()
+}
+
+func validDnsLabel(label string) bool {
+	if label == "" || len(label) > 63 {
+		return false
+	}
+
+	for i := 0; i < len(label); i++ {
+		c := label[i]
+		switch {
+		case c >= 'a' && c <= 'z':
+		case c >= '0' && c <= '9':
+		case c == '-':
+			if i == 0 || i == len(label)-1 {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+
+	return true
 }
 
 type VmSpec struct {

@@ -351,6 +351,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 			instance.GetId(),
 			networkId,
 			req.GetNetworks()[i].GetMacAddress(),
+			req.GetNetworks()[i].GetAliases(),
 		)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
@@ -779,6 +780,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 			Name:       instanceNetwork.GetName(),
 			MacAddress: networkAdapter.GetMacAddress(),
 			Addresses:  addresses,
+			Aliases:    networkAdapter.GetAliases(),
 		})
 	}
 

@@ -345,6 +345,7 @@ func buildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) 
 			Name:       n.Name,
 			MacAddress: randomMacAddress().String(),
 			Addresses:  n.Addresses,
+			Aliases:    n.Aliases,
 		})
 	}
 

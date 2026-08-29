@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
+	"slices"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -57,47 +58,94 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		return nil, fmt.Errorf("getting instance %q: %w", req.GetInstanceName(), err)
 	}
 
-	if target == nil {
-		return nil, status.Error(codes.NotFound, "no instance with this name")
-	}
-
-	targetAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(target.GetId()))
-	if err != nil {
-		return nil, fmt.Errorf("getting adapters of instance %q: %w", req.GetInstanceName(), err)
-	}
+	networkNames := make(map[uuid.UUID]string)
 
 	response := &southbound.ResolveInstanceNameResponse{}
-	shared := 0
-	for _, adapter := range targetAdapters {
-		if !requesterNetworks[adapter.GetNetworkId()] {
-			continue
-		}
+	matched := 0
 
-		if restrictTo != nil && *restrictTo != adapter.GetNetworkId() {
-			continue
-		}
+	appendAdapter := func(adapter *repositories.NetworkAdapter) error {
+		matched++
 
-		shared++
+		name, ok := networkNames[adapter.GetNetworkId()]
+		if !ok {
+			network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+			if err != nil {
+				return fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+			}
 
-		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
-		if err != nil {
-			return nil, fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+			name = network.GetName()
+			networkNames[adapter.GetNetworkId()] = name
 		}
 
 		addresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(adapter.GetId()))
 		if err != nil {
-			return nil, fmt.Errorf("getting addresses of adapter %s: %w", adapter.GetId(), err)
+			return fmt.Errorf("getting addresses of adapter %s: %w", adapter.GetId(), err)
 		}
 
 		for _, address := range addresses {
 			response.Addresses = append(response.Addresses, &southbound.ResolvedInstanceAddress{
 				Address:     address.GetAddress(),
-				NetworkName: network.GetName(),
+				NetworkName: name,
 			})
+		}
+
+		return nil
+	}
+
+	if target != nil {
+		targetAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(target.GetId()))
+		if err != nil {
+			return nil, fmt.Errorf("getting adapters of instance %q: %w", req.GetInstanceName(), err)
+		}
+
+		for _, adapter := range targetAdapters {
+			if !requesterNetworks[adapter.GetNetworkId()] {
+				continue
+			}
+
+			if restrictTo != nil && *restrictTo != adapter.GetNetworkId() {
+				continue
+			}
+
+			err = appendAdapter(adapter)
+			if err != nil {
+				return nil, err
+			}
 		}
 	}
 
-	if shared == 0 {
+	searchNetworks := make([]uuid.UUID, 0, len(requesterNetworks))
+	if restrictTo != nil {
+		searchNetworks = append(searchNetworks, *restrictTo)
+	} else {
+		for networkId := range requesterNetworks {
+			searchNetworks = append(searchNetworks, networkId)
+		}
+	}
+
+	if len(searchNetworks) > 0 {
+		candidates, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithNetworkIds(searchNetworks))
+		if err != nil {
+			return nil, fmt.Errorf("getting adapters on the requester's networks: %w", err)
+		}
+
+		for _, adapter := range candidates {
+			if !slices.Contains(adapter.GetAliases(), req.GetInstanceName()) {
+				continue
+			}
+
+			if target != nil && adapter.GetInstanceId() == target.GetId() {
+				continue
+			}
+
+			err = appendAdapter(adapter)
+			if err != nil {
+				return nil, err
+			}
+		}
+	}
+
+	if matched == 0 {
 		return nil, status.Error(codes.NotFound, "no instance with this name")
 	}
 

@@ -91,7 +91,43 @@ func (req *CreateInstanceRequest) Validate() error {
 			}
 			seenAddresses[address] = true
 		}
+
+		seenAliases := make(map[string]bool, len(n.GetAliases()))
+		for j, alias := range n.GetAliases() {
+			field := fmt.Sprintf("networks[%d].aliases[%d]", i, j)
+			if !validDnsLabel(alias) {
+				v.Add(field, "must be a dns label: lowercase letters, digits and hyphens, not at the edges, at most 63 characters")
+				continue
+			}
+
+			if seenAliases[alias] {
+				v.Add(field, fmt.Sprintf("duplicate alias %q", alias))
+			}
+			seenAliases[alias] = true
+		}
 	}
 
 	return v.Err()
+}
+
+func validDnsLabel(label string) bool {
+	if label == "" || len(label) > 63 {
+		return false
+	}
+
+	for i := 0; i < len(label); i++ {
+		c := label[i]
+		switch {
+		case c >= 'a' && c <= 'z':
+		case c >= '0' && c <= '9':
+		case c == '-':
+			if i == 0 || i == len(label)-1 {
+				return false
+			}
+		default:
+			return false
+		}
+	}
+
+	return true
 }
