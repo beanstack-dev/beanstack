@@ -21,13 +21,6 @@ type BootstrapServiceServer struct {
 	bootstrapDone  chan struct{}
 }
 
-func NewBootstrapServiceServer(nodeConfigPath string, bootstrapDone chan struct{}) *BootstrapServiceServer {
-	return &BootstrapServiceServer{
-		nodeConfigPath: nodeConfigPath,
-		bootstrapDone:  bootstrapDone,
-	}
-}
-
 func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.BootstrapRequest) (*osmanager.BootstrapResponse, error) {
 	machineIdBytes, err := os.ReadFile("/etc/machine-id")
 	if err != nil {
