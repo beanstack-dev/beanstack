@@ -971,7 +971,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 				MemoryLimitBytes: instance.GetRamBytes(),
 			},
 			Networks:         networkInfos,
-			Hostname:         containerDetails.Hostname,
+			Hostname:         instance.GetName(),
 			Process:          process,
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),

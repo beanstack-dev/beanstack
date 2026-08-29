@@ -51,7 +51,6 @@ message MicroVmDetails {
 
 message ContainerDetails {
   optional ContainerProcess process = 1;
-  string hostname = 3;
 }
 
 message NetworkInfo {

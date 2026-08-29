@@ -300,7 +300,6 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		}
 
 		details = repositories.NewContainerDetails(
-			d.ContainerDetails.GetHostname(),
 			process,
 		)
 
@@ -864,8 +863,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 
 		response.Details = &northbound.InspectInstanceResponse_ContainerDetails{
 			ContainerDetails: &northbound.ContainerDetails{
-				Process:  process,
-				Hostname: d.Hostname,
+				Process: process,
 			},
 		}
 

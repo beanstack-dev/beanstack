@@ -55,7 +55,6 @@ resources:
 networks:
 ${networks}
 container:
-  hostname: ${name}
   process:
     args:
       - /bin/sleep

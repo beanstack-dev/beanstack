@@ -303,8 +303,7 @@ func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
 }
 
 type ContainerSpec struct {
-	Hostname string   `yaml:"hostname" json:"hostname"`
-	Process  *Process `yaml:"process,omitempty" json:"process,omitempty"`
+	Process *Process `yaml:"process,omitempty" json:"process,omitempty"`
 }
 
 func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
@@ -314,10 +313,6 @@ func (c *ContainerSpec) Merge(other *ContainerSpec) *ContainerSpec {
 
 	if other == nil {
 		return c
-	}
-
-	if other.Hostname != "" {
-		c.Hostname = other.Hostname
 	}
 
 	c.Process = c.Process.Merge(other.Process)

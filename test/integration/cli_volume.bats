@@ -300,7 +300,6 @@ resources:
 networks:
   - id: ${network_id}
 container:
-  hostname: ${name}
   process:
     args:
 ${args_yaml}    cwd: /

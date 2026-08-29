@@ -277,7 +277,9 @@ func loadSpecFile(path string) (specs.InstanceSpec, error) {
 		source = specFile
 	}
 
-	err := yaml.NewDecoder(source).Decode(&spec)
+	decoder := yaml.NewDecoder(source)
+	decoder.KnownFields(true)
+	err := decoder.Decode(&spec)
 	if err != nil {
 		return spec, fmt.Errorf("decoding spec file: %w", err)
 	}
@@ -454,8 +456,7 @@ func buildContainerDetails(spec *specs.ContainerSpec) *northbound.CreateInstance
 
 	return &northbound.CreateInstanceRequest_ContainerDetails{
 		ContainerDetails: &northbound.ContainerDetails{
-			Process:  process,
-			Hostname: spec.Hostname,
+			Process: process,
 		},
 	}
 }

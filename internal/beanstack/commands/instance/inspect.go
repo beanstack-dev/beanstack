@@ -161,8 +161,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	case *northbound.InspectInstanceResponse_ContainerDetails:
 		o.Spec.Kind = specs.InstanceKindContainer
 		o.Spec.ContainerDetails = &specs.ContainerSpec{
-			Hostname: d.ContainerDetails.GetHostname(),
-			Process:  processSpecOf(d.ContainerDetails.GetProcess()),
+			Process: processSpecOf(d.ContainerDetails.GetProcess()),
 		}
 
 	default:

@@ -200,7 +200,6 @@ resources:
 networks:
   - id: ${NETWORK_ID}
 container:
-  hostname: ${name}
   process:
     args:
       - "/bin/sh"
