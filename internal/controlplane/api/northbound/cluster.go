@@ -233,7 +233,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	//goland:noinspection GoUnhandledErrorResult
 	defer response.Body.Close()
 
-	var healthResponse health.HealthResponse
+	var healthResponse health.Response
 	err = json.NewDecoder(response.Body).Decode(&healthResponse)
 	if err != nil {
 		return nil, fmt.Errorf("decoding health check response: %w", err)

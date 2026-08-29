@@ -33,19 +33,19 @@ func StartHealthServer(
 	}()
 }
 
-type HealthCheck struct {
+type Check struct {
 	ServiceName string
 	Endpoint    string
 }
 
-type HealthCheckResult struct {
+type CheckResult struct {
 	Status healthCheck.Status `json:"status"`
 	Reason string             `json:"reason,omitempty"`
 }
 
-type HealthResponse struct {
-	Status   healthCheck.Status           `json:"status"`
-	Services map[string]HealthCheckResult `json:"services"`
+type Response struct {
+	Status   healthCheck.Status     `json:"status"`
+	Services map[string]CheckResult `json:"services"`
 }
 
 func Handler(w http.ResponseWriter, r *http.Request) {
@@ -54,12 +54,12 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	result := HealthResponse{
+	result := Response{
 		Status:   healthCheck.StatusOK,
-		Services: make(map[string]HealthCheckResult),
+		Services: make(map[string]CheckResult),
 	}
 
-	healthEndpoints := []HealthCheck{
+	healthEndpoints := []Check{
 		{
 			ServiceName: "ContainerManager",
 			Endpoint:    config.C.AgentHealth,
@@ -112,10 +112,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(result)
 }
 
-func callHealthEndpoint(endpoint string) HealthCheckResult {
+func callHealthEndpoint(endpoint string) CheckResult {
 	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: endpoint, Net: "unix"})
 	if err != nil {
-		return HealthCheckResult{
+		return CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
@@ -125,7 +125,7 @@ func callHealthEndpoint(endpoint string) HealthCheckResult {
 
 	err = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 	if err != nil {
-		return HealthCheckResult{
+		return CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
@@ -133,7 +133,7 @@ func callHealthEndpoint(endpoint string) HealthCheckResult {
 
 	msg, err := io.ReadAll(conn)
 	if err != nil {
-		return HealthCheckResult{
+		return CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
@@ -141,13 +141,13 @@ func callHealthEndpoint(endpoint string) HealthCheckResult {
 
 	parts := strings.SplitN(string(msg), " ", 2)
 	if len(parts) != 2 {
-		return HealthCheckResult{
+		return CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: "invalid health check response",
 		}
 	}
 
-	return HealthCheckResult{
+	return CheckResult{
 		Status: healthCheck.Status(parts[0]),
 		Reason: parts[1],
 	}
