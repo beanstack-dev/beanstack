@@ -120,6 +120,14 @@ func upCmd(ctx context.Context, _ *cli.Command) error {
 		return err
 	}
 
+	if UpCommandOptions.Pool == "" {
+		for key := range project.File.Volumes {
+			if _, external, _ := project.VolumeName(key); !external {
+				return fmt.Errorf("the compose file declares volumes, --pool is required")
+			}
+		}
+	}
+
 	conn, err := dial()
 	if err != nil {
 		return err
