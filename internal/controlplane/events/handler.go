@@ -145,7 +145,12 @@ func eventKey(e *types.Event) (uuid.UUID, bool) {
 func mapEvent(e *types.Event) any {
 	switch kind := e.Kind.(type) {
 	case *types.Event_InstanceEvent:
-		instanceId := uuid.MustParse(kind.InstanceEvent.InstanceId)
+		instanceId, err := uuid.Parse(kind.InstanceEvent.GetInstanceId())
+		if err != nil {
+			logging.Logger.Warnf("dropping instance event with unparsable instance id %q", kind.InstanceEvent.GetInstanceId())
+			return nil
+		}
+
 		switch kind.InstanceEvent.Kind.(type) {
 		case *types.InstanceEvent_StartedEvent:
 			return InstanceStartedEvent{
@@ -168,8 +173,14 @@ func mapEvent(e *types.Event) any {
 				InstanceId: instanceId,
 				Error:      kind.InstanceEvent.GetPlacementFailedEvent().GetError(),
 			}
-		}
-	}
 
-	return nil
+		default:
+			logging.Logger.Warnf("dropping instance event with unhandled kind %T", kind.InstanceEvent.GetKind())
+			return nil
+		}
+
+	default:
+		logging.Logger.Warnf("dropping event with unhandled kind %T", e.GetKind())
+		return nil
+	}
 }
