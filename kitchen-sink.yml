@@ -1,0 +1,62 @@
+name: kitchen-sink
+
+services:
+  web:
+    image: nginx:alpine
+    networks:
+      - frontend
+      - backend
+    depends_on:
+      db:
+        condition: service_healthy
+      cache:
+        condition: service_started
+    ports:
+      - "8080:80"
+
+  db:
+    image: postgres:16-alpine
+    networks:
+      - backend
+    environment:
+      POSTGRES_PASSWORD: beans
+      POSTGRES_DB: appdb
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    deploy:
+      resources:
+        limits:
+          cpus: "1.5"
+          memory: 768M
+
+  cache:
+    image: redis:alpine
+    networks: [backend]
+    command: redis-server --maxmemory 64mb
+
+  probe:
+    image: alpine
+    networks:
+      - frontend
+      - backend
+    depends_on: [web]
+    environment:
+      - TARGETS=web db cache
+    command:
+      - /bin/sh
+      - -c
+      - |
+        for t in $TARGETS; do
+          until nslookup $t 169.254.169.254; do echo "waiting for $t"; sleep 2; done
+          echo "resolved $t"
+        done
+        sleep 3600
+
+networks:
+  frontend:
+  backend:
+
+volumes:
+  pgdata:
+
+x-notes: this whole block is ignored per the compose spec
