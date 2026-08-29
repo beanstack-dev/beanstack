@@ -141,6 +141,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 			Id:        network.GetId(),
 			Name:      network.GetName(),
 			Addresses: network.GetAddresses(),
+			Aliases:   network.GetAliases(),
 		})
 	}
 

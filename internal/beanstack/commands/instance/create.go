@@ -212,7 +212,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		return err
 	}
 
-	createInstanceRequest, err := buildCreateInstanceRequest(spec, CreateCommandOptions.startImmediately)
+	createInstanceRequest, err := BuildCreateInstanceRequest(spec, CreateCommandOptions.startImmediately)
 	if err != nil {
 		return fmt.Errorf("building create request: %w", err)
 	}
@@ -242,7 +242,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if CreateCommandOptions.wait {
-		reservationStatus, reservationError, err := waitForPlacement(ctx, conn, client, createResponse.GetId(), CreateCommandOptions.timeout)
+		reservationStatus, reservationError, err := WaitForPlacement(ctx, conn, client, createResponse.GetId(), CreateCommandOptions.timeout)
 		if err != nil {
 			return err
 		}
@@ -327,7 +327,7 @@ func flagOverrides(cmd *cli.Command) specs.InstanceSpec {
 	return overrides
 }
 
-func buildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) (*northbound.CreateInstanceRequest, error) {
+func BuildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) (*northbound.CreateInstanceRequest, error) {
 	ramBytes, err := humanize.ParseBytes(*spec.Resources.Memory)
 	if err != nil {
 		return nil, fmt.Errorf("parsing memory bytes: %w", err)
