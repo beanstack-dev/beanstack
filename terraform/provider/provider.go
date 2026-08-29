@@ -87,6 +87,5 @@ func (p *BeanstackProvider) Resources(_ context.Context) []func() resource.Resou
 	return []func() resource.Resource{
 		resources.NewNetworkResource,
 		resources.NewVolumeResource,
-		resources.NewInstanceResource,
 	}
 }

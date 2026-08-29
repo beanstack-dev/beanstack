@@ -1,6 +1,6 @@
 #!/usr/bin/env just --justfile
 
-build-all:
+build-all: terraform-vet
     rm -rf build
     mkdir -p build
     podman build . -o build
@@ -85,6 +85,12 @@ down-dev: stop-dev
     sudo rm -rf /var/lib/beanstack/images 2> /dev/null || true
     sudo rm -rf /var/lib/beanstack/volumes 2> /dev/null || true
     sudo rm -rf /run/beanstack 2> /dev/null || true
+
+terraform-vet:
+    cd terraform/provider && go build ./... && go vet ./...
+
+terraform-test:
+    cd terraform/provider && just test-acc
 
 integration-test:
     bats --filter-tags '!ceph' test/integration/*.bats

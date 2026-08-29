@@ -5,3 +5,9 @@ PROVIDER_NAME := "terraform-provider-beanstack"
 build-tf:
     go build -o build/{{PROVIDER_NAME}}
 
+vet:
+    go build ./...
+    go vet ./...
+
+test-acc:
+    TF_ACC=1 TF_ACC_TERRAFORM_PATH=$(which tofu) TF_ACC_PROVIDER_HOST=registry.opentofu.org go test ./... -timeout 30m
