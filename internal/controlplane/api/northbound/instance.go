@@ -873,6 +873,11 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		return nil, err
 	}
 
+	instanceStatus, err := mapInstanceState(instance.GetCurrentState())
+	if err != nil {
+		return nil, err
+	}
+
 	response := &northbound.InspectInstanceResponse{
 		Id:    instance.GetId().String(),
 		Arch:  instance.GetArch(),
@@ -889,7 +894,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		},
 		Networks:          networkInfos,
 		Name:              instance.GetName(),
-		Status:            mapInstanceState(instance.GetCurrentState()),
+		Status:            instanceStatus,
 		ReservationStatus: string(instance.GetReservationStatus()),
 		ReservationError:  instance.GetReservationError(),
 	}
@@ -960,16 +965,16 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	return response, nil
 }
 
-func mapInstanceState(state repositories.InstanceState) types.InstanceStatus {
+func mapInstanceState(state repositories.InstanceState) (types.InstanceStatus, error) {
 	switch state {
 	case repositories.InstanceStateUnknown:
-		return types.InstanceStatus_Creating // not the right mapping but whatever
+		return types.InstanceStatus_Creating, nil
 	case repositories.InstanceStateRunning:
-		return types.InstanceStatus_Running
+		return types.InstanceStatus_Running, nil
 	case repositories.InstanceStateStopped:
-		return types.InstanceStatus_Stopped
+		return types.InstanceStatus_Stopped, nil
 	default:
-		panic("invalid InstanceState value")
+		return 0, fmt.Errorf("unknown instance state: %s", state)
 	}
 }
 
@@ -995,7 +1000,12 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
+	instanceStatus, err := mapInstanceState(instance.GetCurrentState())
+	if err != nil {
+		return nil, err
+	}
+
 	return &northbound.GetStatusResponse{
-		Status: mapInstanceState(instance.GetCurrentState()),
+		Status: instanceStatus,
 	}, nil
 }
