@@ -16,6 +16,7 @@ const (
 	NetworkKindVlan      NetworkKind = "vlan"
 	NetworkKindVxlanVtep NetworkKind = "vxlan_vtep"
 	NetworkKindVxlanEvpn NetworkKind = "vxlan_evpn"
+	NetworkKindLocal     NetworkKind = "local"
 )
 
 type IpamMode string
@@ -80,6 +81,20 @@ func (d *VxlanEvpnDetails) IsDirty() bool {
 	return false
 }
 
+type LocalDetails struct {
+	SegmentId uint32 `json:"segmentId"`
+}
+
+func NewLocalDetails(segmentId uint32) *LocalDetails {
+	return &LocalDetails{
+		SegmentId: segmentId,
+	}
+}
+
+func (d *LocalDetails) IsDirty() bool {
+	return false
+}
+
 type Network struct {
 	Base
 	name string
@@ -93,6 +108,8 @@ type Network struct {
 
 	dnsMode        DnsMode
 	dnsNameservers []string
+
+	nodeId *uuid.UUID
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -103,13 +120,15 @@ func kindOf(details NetworkDetails) NetworkKind {
 		return NetworkKindVxlanVtep
 	case *VxlanEvpnDetails:
 		return NetworkKindVxlanEvpn
+	case *LocalDetails:
+		return NetworkKindLocal
 	default:
 		logging.Logger.Panicf("unsupported network details: %q", reflect.TypeOf(details).Name())
 		return ""
 	}
 }
 
-func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string) *Network {
+func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, nodeId *uuid.UUID) *Network {
 	return &Network{
 		Base:           NewBaseWithId(id),
 		name:           name,
@@ -120,10 +139,11 @@ func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bo
 		ipamMode:       ipamMode,
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
+		nodeId:         nodeId,
 	}
 }
 
-func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, base Base) *Network {
+func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, nodeId *uuid.UUID, base Base) *Network {
 	return &Network{
 		Base:           base,
 		name:           name,
@@ -134,6 +154,7 @@ func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subn
 		ipamMode:       ipamMode,
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
+		nodeId:         nodeId,
 	}
 }
 
@@ -167,6 +188,10 @@ func (n *Network) GetDnsMode() DnsMode {
 
 func (n *Network) GetDnsNameservers() []string {
 	return n.dnsNameservers
+}
+
+func (n *Network) GetNodeId() *uuid.UUID {
+	return n.nodeId
 }
 
 type NetworkFilter struct {

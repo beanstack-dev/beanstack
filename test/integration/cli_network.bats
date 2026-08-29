@@ -221,3 +221,29 @@ SPEC
 
   beanstack instance delete "$INSTANCE_ID" --force >/dev/null 2>&1 || true
 }
+
+@test "a local transport network round-trips with a node and no vlan id" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport local -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  assert_equal "$(network_field "$NETWORK_ID" transport)" "local"
+}
+
+@test "local transport rejects --vlan-id" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport local --vlan-id 5
+  assert_failure
+  assert_output --partial "--vlan-id only applies"
+}
+
+@test "a vlan id above 4094 is rejected" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id 5000
+  assert_failure
+  assert_output --partial "must be between 1 and 4094"
+}
+
+@test "--node is rejected for fabric transports" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" --node whatever
+  assert_failure
+  assert_output --partial "only valid for local transport"
+}

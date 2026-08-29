@@ -19,6 +19,52 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type SegmentTransport int32
+
+const (
+	SegmentTransport_SegmentVlan  SegmentTransport = 0
+	SegmentTransport_SegmentLocal SegmentTransport = 1
+)
+
+// Enum value maps for SegmentTransport.
+var (
+	SegmentTransport_name = map[int32]string{
+		0: "SegmentVlan",
+		1: "SegmentLocal",
+	}
+	SegmentTransport_value = map[string]int32{
+		"SegmentVlan":  0,
+		"SegmentLocal": 1,
+	}
+)
+
+func (x SegmentTransport) Enum() *SegmentTransport {
+	p := new(SegmentTransport)
+	*p = x
+	return p
+}
+
+func (x SegmentTransport) String() string {
+	return protoimpl.X.EnumStringOf(x.Descriptor(), protoreflect.EnumNumber(x))
+}
+
+func (SegmentTransport) Descriptor() protoreflect.EnumDescriptor {
+	return file_networkmanager_networkmanager_proto_enumTypes[0].Descriptor()
+}
+
+func (SegmentTransport) Type() protoreflect.EnumType {
+	return &file_networkmanager_networkmanager_proto_enumTypes[0]
+}
+
+func (x SegmentTransport) Number() protoreflect.EnumNumber {
+	return protoreflect.EnumNumber(x)
+}
+
+// Deprecated: Use SegmentTransport.Descriptor instead.
+func (SegmentTransport) EnumDescriptor() ([]byte, []int) {
+	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{0}
+}
+
 type AdapterType int32
 
 const (
@@ -49,11 +95,11 @@ func (x AdapterType) String() string {
 }
 
 func (AdapterType) Descriptor() protoreflect.EnumDescriptor {
-	return file_networkmanager_networkmanager_proto_enumTypes[0].Descriptor()
+	return file_networkmanager_networkmanager_proto_enumTypes[1].Descriptor()
 }
 
 func (AdapterType) Type() protoreflect.EnumType {
-	return &file_networkmanager_networkmanager_proto_enumTypes[0]
+	return &file_networkmanager_networkmanager_proto_enumTypes[1]
 }
 
 func (x AdapterType) Number() protoreflect.EnumNumber {
@@ -62,7 +108,7 @@ func (x AdapterType) Number() protoreflect.EnumNumber {
 
 // Deprecated: Use AdapterType.Descriptor instead.
 func (AdapterType) EnumDescriptor() ([]byte, []int) {
-	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{0}
+	return file_networkmanager_networkmanager_proto_rawDescGZIP(), []int{1}
 }
 
 type ConfigureNetworkRequest struct {
@@ -70,6 +116,7 @@ type ConfigureNetworkRequest struct {
 	VlanId        uint32                 `protobuf:"varint,1,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
 	NatEnabled    bool                   `protobuf:"varint,2,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet        string                 `protobuf:"bytes,3,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	Transport     SegmentTransport       `protobuf:"varint,4,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -125,6 +172,13 @@ func (x *ConfigureNetworkRequest) GetSubnet() string {
 	return ""
 }
 
+func (x *ConfigureNetworkRequest) GetTransport() SegmentTransport {
+	if x != nil {
+		return x.Transport
+	}
+	return SegmentTransport_SegmentVlan
+}
+
 type ConfigureNetworkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -164,6 +218,7 @@ func (*ConfigureNetworkResponse) Descriptor() ([]byte, []int) {
 type RemoveNetworkRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	VlanId        uint32                 `protobuf:"varint,1,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	Transport     SegmentTransport       `protobuf:"varint,2,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -203,6 +258,13 @@ func (x *RemoveNetworkRequest) GetVlanId() uint32 {
 		return x.VlanId
 	}
 	return 0
+}
+
+func (x *RemoveNetworkRequest) GetTransport() SegmentTransport {
+	if x != nil {
+		return x.Transport
+	}
+	return SegmentTransport_SegmentVlan
 }
 
 type RemoveNetworkResponse struct {
@@ -251,6 +313,7 @@ type ConfigureAdapterRequest struct {
 	AdapterType   AdapterType            `protobuf:"varint,6,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
 	IpamMode      types.IpamMode         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
 	Addresses     []string               `protobuf:"bytes,8,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	Transport     SegmentTransport       `protobuf:"varint,9,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -339,6 +402,13 @@ func (x *ConfigureAdapterRequest) GetAddresses() []string {
 		return x.Addresses
 	}
 	return nil
+}
+
+func (x *ConfigureAdapterRequest) GetTransport() SegmentTransport {
+	if x != nil {
+		return x.Transport
+	}
+	return SegmentTransport_SegmentVlan
 }
 
 type ConfigureAdapterResponse struct {
@@ -628,6 +698,7 @@ type RemoveAdapterRequest struct {
 	Subnet        string                 `protobuf:"bytes,3,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	AdapterType   AdapterType            `protobuf:"varint,4,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
 	Addresses     []string               `protobuf:"bytes,5,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	Transport     SegmentTransport       `protobuf:"varint,6,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -697,6 +768,13 @@ func (x *RemoveAdapterRequest) GetAddresses() []string {
 	return nil
 }
 
+func (x *RemoveAdapterRequest) GetTransport() SegmentTransport {
+	if x != nil {
+		return x.Transport
+	}
+	return SegmentTransport_SegmentVlan
+}
+
 type RemoveAdapterResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -737,16 +815,18 @@ var File_networkmanager_networkmanager_proto protoreflect.FileDescriptor
 
 const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\n" +
-	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\x1a\x10types/ipam.proto\"k\n" +
+	"#networkmanager/networkmanager.proto\x12\x0enetworkmanager\x1a\x10types/ipam.proto\"\xab\x01\n" +
 	"\x17ConfigureNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\x12\x1f\n" +
 	"\vnat_enabled\x18\x02 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
-	"\x06subnet\x18\x03 \x01(\tR\x06subnet\"\x1a\n" +
-	"\x18ConfigureNetworkResponse\"/\n" +
+	"\x06subnet\x18\x03 \x01(\tR\x06subnet\x12>\n" +
+	"\ttransport\x18\x04 \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x1a\n" +
+	"\x18ConfigureNetworkResponse\"o\n" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
-	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"\x17\n" +
-	"\x15RemoveNetworkResponse\"\xad\x02\n" +
+	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\x12>\n" +
+	"\ttransport\x18\x02 \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x17\n" +
+	"\x15RemoveNetworkResponse\"\xed\x02\n" +
 	"\x17ConfigureAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12\x17\n" +
@@ -757,7 +837,8 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x06subnet\x18\x05 \x01(\tR\x06subnet\x12>\n" +
 	"\fadapter_type\x18\x06 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12&\n" +
 	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12\x1c\n" +
-	"\taddresses\x18\b \x03(\tR\taddresses\"\x1a\n" +
+	"\taddresses\x18\b \x03(\tR\taddresses\x12>\n" +
+	"\ttransport\x18\t \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"\x8f\x01\n" +
 	"\x1dAttachInstanceAdaptersRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
@@ -774,15 +855,19 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x1dDetachInstanceAdaptersRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\" \n" +
-	"\x1eDetachInstanceAdaptersResponse\"\xc6\x01\n" +
+	"\x1eDetachInstanceAdaptersResponse\"\x86\x02\n" +
 	"\x14RemoveAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12\x17\n" +
 	"\avlan_id\x18\x02 \x01(\rR\x06vlanId\x12\x16\n" +
 	"\x06subnet\x18\x03 \x01(\tR\x06subnet\x12>\n" +
 	"\fadapter_type\x18\x04 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12\x1c\n" +
-	"\taddresses\x18\x05 \x03(\tR\taddresses\"\x17\n" +
-	"\x15RemoveAdapterResponse*'\n" +
+	"\taddresses\x18\x05 \x03(\tR\taddresses\x12>\n" +
+	"\ttransport\x18\x06 \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x17\n" +
+	"\x15RemoveAdapterResponse*5\n" +
+	"\x10SegmentTransport\x12\x0f\n" +
+	"\vSegmentVlan\x10\x00\x12\x10\n" +
+	"\fSegmentLocal\x10\x01*'\n" +
 	"\vAdapterType\x12\v\n" +
 	"\aMACVTAP\x10\x00\x12\v\n" +
 	"\aMACVLAN\x10\x012\x8c\x05\n" +
@@ -806,48 +891,53 @@ func file_networkmanager_networkmanager_proto_rawDescGZIP() []byte {
 	return file_networkmanager_networkmanager_proto_rawDescData
 }
 
-var file_networkmanager_networkmanager_proto_enumTypes = make([]protoimpl.EnumInfo, 1)
+var file_networkmanager_networkmanager_proto_enumTypes = make([]protoimpl.EnumInfo, 2)
 var file_networkmanager_networkmanager_proto_msgTypes = make([]protoimpl.MessageInfo, 13)
 var file_networkmanager_networkmanager_proto_goTypes = []any{
-	(AdapterType)(0),                       // 0: networkmanager.AdapterType
-	(*ConfigureNetworkRequest)(nil),        // 1: networkmanager.ConfigureNetworkRequest
-	(*ConfigureNetworkResponse)(nil),       // 2: networkmanager.ConfigureNetworkResponse
-	(*RemoveNetworkRequest)(nil),           // 3: networkmanager.RemoveNetworkRequest
-	(*RemoveNetworkResponse)(nil),          // 4: networkmanager.RemoveNetworkResponse
-	(*ConfigureAdapterRequest)(nil),        // 5: networkmanager.ConfigureAdapterRequest
-	(*ConfigureAdapterResponse)(nil),       // 6: networkmanager.ConfigureAdapterResponse
-	(*AttachInstanceAdaptersRequest)(nil),  // 7: networkmanager.AttachInstanceAdaptersRequest
-	(*InstanceAdapter)(nil),                // 8: networkmanager.InstanceAdapter
-	(*AttachInstanceAdaptersResponse)(nil), // 9: networkmanager.AttachInstanceAdaptersResponse
-	(*DetachInstanceAdaptersRequest)(nil),  // 10: networkmanager.DetachInstanceAdaptersRequest
-	(*DetachInstanceAdaptersResponse)(nil), // 11: networkmanager.DetachInstanceAdaptersResponse
-	(*RemoveAdapterRequest)(nil),           // 12: networkmanager.RemoveAdapterRequest
-	(*RemoveAdapterResponse)(nil),          // 13: networkmanager.RemoveAdapterResponse
-	(types.IpamMode)(0),                    // 14: IpamMode
+	(SegmentTransport)(0),                  // 0: networkmanager.SegmentTransport
+	(AdapterType)(0),                       // 1: networkmanager.AdapterType
+	(*ConfigureNetworkRequest)(nil),        // 2: networkmanager.ConfigureNetworkRequest
+	(*ConfigureNetworkResponse)(nil),       // 3: networkmanager.ConfigureNetworkResponse
+	(*RemoveNetworkRequest)(nil),           // 4: networkmanager.RemoveNetworkRequest
+	(*RemoveNetworkResponse)(nil),          // 5: networkmanager.RemoveNetworkResponse
+	(*ConfigureAdapterRequest)(nil),        // 6: networkmanager.ConfigureAdapterRequest
+	(*ConfigureAdapterResponse)(nil),       // 7: networkmanager.ConfigureAdapterResponse
+	(*AttachInstanceAdaptersRequest)(nil),  // 8: networkmanager.AttachInstanceAdaptersRequest
+	(*InstanceAdapter)(nil),                // 9: networkmanager.InstanceAdapter
+	(*AttachInstanceAdaptersResponse)(nil), // 10: networkmanager.AttachInstanceAdaptersResponse
+	(*DetachInstanceAdaptersRequest)(nil),  // 11: networkmanager.DetachInstanceAdaptersRequest
+	(*DetachInstanceAdaptersResponse)(nil), // 12: networkmanager.DetachInstanceAdaptersResponse
+	(*RemoveAdapterRequest)(nil),           // 13: networkmanager.RemoveAdapterRequest
+	(*RemoveAdapterResponse)(nil),          // 14: networkmanager.RemoveAdapterResponse
+	(types.IpamMode)(0),                    // 15: IpamMode
 }
 var file_networkmanager_networkmanager_proto_depIdxs = []int32{
-	0,  // 0: networkmanager.ConfigureAdapterRequest.adapter_type:type_name -> networkmanager.AdapterType
-	14, // 1: networkmanager.ConfigureAdapterRequest.ipam_mode:type_name -> IpamMode
-	8,  // 2: networkmanager.AttachInstanceAdaptersRequest.adapters:type_name -> networkmanager.InstanceAdapter
-	14, // 3: networkmanager.InstanceAdapter.ipam_mode:type_name -> IpamMode
-	0,  // 4: networkmanager.RemoveAdapterRequest.adapter_type:type_name -> networkmanager.AdapterType
-	1,  // 5: networkmanager.NetworkService.ConfigureNetwork:input_type -> networkmanager.ConfigureNetworkRequest
-	3,  // 6: networkmanager.NetworkService.RemoveNetwork:input_type -> networkmanager.RemoveNetworkRequest
-	5,  // 7: networkmanager.NetworkService.ConfigureAdapter:input_type -> networkmanager.ConfigureAdapterRequest
-	12, // 8: networkmanager.NetworkService.RemoveAdapter:input_type -> networkmanager.RemoveAdapterRequest
-	7,  // 9: networkmanager.NetworkService.AttachInstanceAdapters:input_type -> networkmanager.AttachInstanceAdaptersRequest
-	10, // 10: networkmanager.NetworkService.DetachInstanceAdapters:input_type -> networkmanager.DetachInstanceAdaptersRequest
-	2,  // 11: networkmanager.NetworkService.ConfigureNetwork:output_type -> networkmanager.ConfigureNetworkResponse
-	4,  // 12: networkmanager.NetworkService.RemoveNetwork:output_type -> networkmanager.RemoveNetworkResponse
-	6,  // 13: networkmanager.NetworkService.ConfigureAdapter:output_type -> networkmanager.ConfigureAdapterResponse
-	13, // 14: networkmanager.NetworkService.RemoveAdapter:output_type -> networkmanager.RemoveAdapterResponse
-	9,  // 15: networkmanager.NetworkService.AttachInstanceAdapters:output_type -> networkmanager.AttachInstanceAdaptersResponse
-	11, // 16: networkmanager.NetworkService.DetachInstanceAdapters:output_type -> networkmanager.DetachInstanceAdaptersResponse
-	11, // [11:17] is the sub-list for method output_type
-	5,  // [5:11] is the sub-list for method input_type
-	5,  // [5:5] is the sub-list for extension type_name
-	5,  // [5:5] is the sub-list for extension extendee
-	0,  // [0:5] is the sub-list for field type_name
+	0,  // 0: networkmanager.ConfigureNetworkRequest.transport:type_name -> networkmanager.SegmentTransport
+	0,  // 1: networkmanager.RemoveNetworkRequest.transport:type_name -> networkmanager.SegmentTransport
+	1,  // 2: networkmanager.ConfigureAdapterRequest.adapter_type:type_name -> networkmanager.AdapterType
+	15, // 3: networkmanager.ConfigureAdapterRequest.ipam_mode:type_name -> IpamMode
+	0,  // 4: networkmanager.ConfigureAdapterRequest.transport:type_name -> networkmanager.SegmentTransport
+	9,  // 5: networkmanager.AttachInstanceAdaptersRequest.adapters:type_name -> networkmanager.InstanceAdapter
+	15, // 6: networkmanager.InstanceAdapter.ipam_mode:type_name -> IpamMode
+	1,  // 7: networkmanager.RemoveAdapterRequest.adapter_type:type_name -> networkmanager.AdapterType
+	0,  // 8: networkmanager.RemoveAdapterRequest.transport:type_name -> networkmanager.SegmentTransport
+	2,  // 9: networkmanager.NetworkService.ConfigureNetwork:input_type -> networkmanager.ConfigureNetworkRequest
+	4,  // 10: networkmanager.NetworkService.RemoveNetwork:input_type -> networkmanager.RemoveNetworkRequest
+	6,  // 11: networkmanager.NetworkService.ConfigureAdapter:input_type -> networkmanager.ConfigureAdapterRequest
+	13, // 12: networkmanager.NetworkService.RemoveAdapter:input_type -> networkmanager.RemoveAdapterRequest
+	8,  // 13: networkmanager.NetworkService.AttachInstanceAdapters:input_type -> networkmanager.AttachInstanceAdaptersRequest
+	11, // 14: networkmanager.NetworkService.DetachInstanceAdapters:input_type -> networkmanager.DetachInstanceAdaptersRequest
+	3,  // 15: networkmanager.NetworkService.ConfigureNetwork:output_type -> networkmanager.ConfigureNetworkResponse
+	5,  // 16: networkmanager.NetworkService.RemoveNetwork:output_type -> networkmanager.RemoveNetworkResponse
+	7,  // 17: networkmanager.NetworkService.ConfigureAdapter:output_type -> networkmanager.ConfigureAdapterResponse
+	14, // 18: networkmanager.NetworkService.RemoveAdapter:output_type -> networkmanager.RemoveAdapterResponse
+	10, // 19: networkmanager.NetworkService.AttachInstanceAdapters:output_type -> networkmanager.AttachInstanceAdaptersResponse
+	12, // 20: networkmanager.NetworkService.DetachInstanceAdapters:output_type -> networkmanager.DetachInstanceAdaptersResponse
+	15, // [15:21] is the sub-list for method output_type
+	9,  // [9:15] is the sub-list for method input_type
+	9,  // [9:9] is the sub-list for extension type_name
+	9,  // [9:9] is the sub-list for extension extendee
+	0,  // [0:9] is the sub-list for field type_name
 }
 
 func init() { file_networkmanager_networkmanager_proto_init() }
@@ -860,7 +950,7 @@ func file_networkmanager_networkmanager_proto_init() {
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_networkmanager_networkmanager_proto_rawDesc), len(file_networkmanager_networkmanager_proto_rawDesc)),
-			NumEnums:      1,
+			NumEnums:      2,
 			NumMessages:   13,
 			NumExtensions: 0,
 			NumServices:   1,

@@ -87,6 +87,9 @@ func networkDetailsFromWire(networkInfo *protoTypes.VmNetworkInfo) (repositories
 	case *protoTypes.VmNetworkInfo_Vxlan:
 		return repositories.NewVxlanDetails(details.Vxlan.GetVni()), nil
 
+	case *protoTypes.VmNetworkInfo_Local:
+		return repositories.NewLocalDetails(details.Local.GetSegmentId()), nil
+
 	default:
 		return nil, errors.New("network info is missing transport details")
 	}

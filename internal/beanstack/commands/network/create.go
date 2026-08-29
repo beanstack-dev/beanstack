@@ -62,6 +62,7 @@ var CreateCommandOptions struct {
 	Ipam           string
 	DnsMode        string
 	DnsNameservers []string
+	Node           string
 }
 
 func CreateCommand() *cli.Command {
@@ -83,7 +84,7 @@ func CreateCommand() *cli.Command {
 			},
 			&cli.StringFlag{
 				Name:        "transport",
-				Usage:       "how this network's segments reach each other across nodes: vxlan (default) or vlan",
+				Usage:       "how this network's segments reach each other across nodes: vxlan (default), vlan, or local (a single-node network with no fabric)",
 				Value:       "vxlan",
 				Destination: &CreateCommandOptions.Transport,
 				OnlyOnce:    true,
@@ -94,6 +95,12 @@ func CreateCommand() *cli.Command {
 					}
 					return nil
 				},
+			},
+			&cli.StringFlag{
+				Name:        "node",
+				Usage:       "local transport only: the node this network lives on (default: the only node, when the cluster has exactly one)",
+				Destination: &CreateCommandOptions.Node,
+				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
 				Name:        "fdb",
@@ -171,6 +178,19 @@ func (vlanTransport) request() (*northbound.CreateNetworkRequest, error) {
 	}, nil
 }
 
+type localTransport struct{}
+
+func (localTransport) request() (*northbound.CreateNetworkRequest, error) {
+	if CreateCommandOptions.VlanId != 0 {
+		return nil, fmt.Errorf("--vlan-id only applies to --transport vlan")
+	}
+	return &northbound.CreateNetworkRequest{
+		Transport: &northbound.CreateNetworkRequest_Local{
+			Local: &northbound.LocalTransport{},
+		},
+	}, nil
+}
+
 type vxlanTransport struct{}
 
 func (vxlanTransport) request() (*northbound.CreateNetworkRequest, error) {
@@ -194,8 +214,10 @@ func getTransport(name string) (transport, error) {
 		return vlanTransport{}, nil
 	case "vxlan":
 		return vxlanTransport{}, nil
+	case "local":
+		return localTransport{}, nil
 	default:
-		return nil, fmt.Errorf("unknown transport %q, expected vxlan or vlan", name)
+		return nil, fmt.Errorf("unknown transport %q, expected vxlan, vlan or local", name)
 	}
 }
 
@@ -267,6 +289,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	req.IpamMode = ipamMode
 	req.DnsMode = dnsMode
 	req.DnsNameservers = CreateCommandOptions.DnsNameservers
+	req.Node = CreateCommandOptions.Node
 
 	configManager := config.NewManager()
 	_, profile, err := configManager.GetCurrentProfile()

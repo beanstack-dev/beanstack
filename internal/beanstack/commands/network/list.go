@@ -68,6 +68,7 @@ type ListCommandOutputItem struct {
 	IpamMode       string   `json:"ipam_mode" yaml:"ipam_mode"`
 	DnsMode        string   `json:"dns_mode" yaml:"dns_mode"`
 	DnsNameservers []string `json:"dns_nameservers" yaml:"dns_nameservers"`
+	NodeId         string   `json:"node_id,omitempty" yaml:"node_id,omitempty"`
 }
 
 func formatIpamMode(mode types.IpamMode) (string, error) {
@@ -100,6 +101,9 @@ func formatTransport(resp *northbound.ListNetworksResponse) (string, error) {
 	switch transport := resp.GetTransport().(type) {
 	case *northbound.ListNetworksResponse_Vlan:
 		return fmt.Sprintf("vlan(%d)", transport.Vlan.GetVlanId()), nil
+
+	case *northbound.ListNetworksResponse_Local:
+		return "local", nil
 
 	case *northbound.ListNetworksResponse_Vxlan:
 		switch transport.Vxlan.GetFdb().(type) {
@@ -181,6 +185,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			IpamMode:       ipamMode,
 			DnsMode:        dnsMode,
 			DnsNameservers: resp.GetDnsNameservers(),
+			NodeId:         resp.GetNodeId(),
 		})
 	}
 

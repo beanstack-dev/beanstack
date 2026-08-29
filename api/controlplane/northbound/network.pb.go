@@ -27,12 +27,14 @@ type CreateNetworkRequest struct {
 	//
 	//	*CreateNetworkRequest_Vxlan
 	//	*CreateNetworkRequest_Vlan
+	//	*CreateNetworkRequest_Local
 	Transport      isCreateNetworkRequest_Transport `protobuf_oneof:"transport"`
 	NatEnabled     bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet         string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	IpamMode       types.IpamMode                   `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
 	DnsMode        types.DnsMode                    `protobuf:"varint,8,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
 	DnsNameservers []string                         `protobuf:"bytes,9,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	Node           string                           `protobuf:"bytes,11,opt,name=node,proto3" json:"node,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -106,6 +108,15 @@ func (x *CreateNetworkRequest) GetVlan() *VlanTransport {
 	return nil
 }
 
+func (x *CreateNetworkRequest) GetLocal() *LocalTransport {
+	if x != nil {
+		if x, ok := x.Transport.(*CreateNetworkRequest_Local); ok {
+			return x.Local
+		}
+	}
+	return nil
+}
+
 func (x *CreateNetworkRequest) GetNatEnabled() bool {
 	if x != nil {
 		return x.NatEnabled
@@ -141,6 +152,13 @@ func (x *CreateNetworkRequest) GetDnsNameservers() []string {
 	return nil
 }
 
+func (x *CreateNetworkRequest) GetNode() string {
+	if x != nil {
+		return x.Node
+	}
+	return ""
+}
+
 type isCreateNetworkRequest_Transport interface {
 	isCreateNetworkRequest_Transport()
 }
@@ -153,9 +171,51 @@ type CreateNetworkRequest_Vlan struct {
 	Vlan *VlanTransport `protobuf:"bytes,4,opt,name=vlan,proto3,oneof"`
 }
 
+type CreateNetworkRequest_Local struct {
+	Local *LocalTransport `protobuf:"bytes,10,opt,name=local,proto3,oneof"`
+}
+
 func (*CreateNetworkRequest_Vxlan) isCreateNetworkRequest_Transport() {}
 
 func (*CreateNetworkRequest_Vlan) isCreateNetworkRequest_Transport() {}
+
+func (*CreateNetworkRequest_Local) isCreateNetworkRequest_Transport() {}
+
+type LocalTransport struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *LocalTransport) Reset() {
+	*x = LocalTransport{}
+	mi := &file_controlplane_northbound_network_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *LocalTransport) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*LocalTransport) ProtoMessage() {}
+
+func (x *LocalTransport) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_network_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use LocalTransport.ProtoReflect.Descriptor instead.
+func (*LocalTransport) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{1}
+}
 
 type VxlanTransport struct {
 	state protoimpl.MessageState `protogen:"open.v1"`
@@ -170,7 +230,7 @@ type VxlanTransport struct {
 
 func (x *VxlanTransport) Reset() {
 	*x = VxlanTransport{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[1]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -182,7 +242,7 @@ func (x *VxlanTransport) String() string {
 func (*VxlanTransport) ProtoMessage() {}
 
 func (x *VxlanTransport) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[1]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -195,7 +255,7 @@ func (x *VxlanTransport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VxlanTransport.ProtoReflect.Descriptor instead.
 func (*VxlanTransport) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{1}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *VxlanTransport) GetFdb() isVxlanTransport_Fdb {
@@ -247,7 +307,7 @@ type VtepFdb struct {
 
 func (x *VtepFdb) Reset() {
 	*x = VtepFdb{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[2]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -259,7 +319,7 @@ func (x *VtepFdb) String() string {
 func (*VtepFdb) ProtoMessage() {}
 
 func (x *VtepFdb) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[2]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -272,7 +332,7 @@ func (x *VtepFdb) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VtepFdb.ProtoReflect.Descriptor instead.
 func (*VtepFdb) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{2}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{3}
 }
 
 type EvpnFdb struct {
@@ -283,7 +343,7 @@ type EvpnFdb struct {
 
 func (x *EvpnFdb) Reset() {
 	*x = EvpnFdb{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[3]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -295,7 +355,7 @@ func (x *EvpnFdb) String() string {
 func (*EvpnFdb) ProtoMessage() {}
 
 func (x *EvpnFdb) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[3]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -308,7 +368,7 @@ func (x *EvpnFdb) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use EvpnFdb.ProtoReflect.Descriptor instead.
 func (*EvpnFdb) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{3}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{4}
 }
 
 type VlanTransport struct {
@@ -320,7 +380,7 @@ type VlanTransport struct {
 
 func (x *VlanTransport) Reset() {
 	*x = VlanTransport{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[4]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -332,7 +392,7 @@ func (x *VlanTransport) String() string {
 func (*VlanTransport) ProtoMessage() {}
 
 func (x *VlanTransport) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[4]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -345,7 +405,7 @@ func (x *VlanTransport) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use VlanTransport.ProtoReflect.Descriptor instead.
 func (*VlanTransport) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{4}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *VlanTransport) GetVlanId() uint32 {
@@ -364,7 +424,7 @@ type CreateNetworkResponse struct {
 
 func (x *CreateNetworkResponse) Reset() {
 	*x = CreateNetworkResponse{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[5]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -376,7 +436,7 @@ func (x *CreateNetworkResponse) String() string {
 func (*CreateNetworkResponse) ProtoMessage() {}
 
 func (x *CreateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[5]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -389,7 +449,7 @@ func (x *CreateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*CreateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{5}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *CreateNetworkResponse) GetId() string {
@@ -408,7 +468,7 @@ type DeleteNetworkRequest struct {
 
 func (x *DeleteNetworkRequest) Reset() {
 	*x = DeleteNetworkRequest{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[6]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -420,7 +480,7 @@ func (x *DeleteNetworkRequest) String() string {
 func (*DeleteNetworkRequest) ProtoMessage() {}
 
 func (x *DeleteNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[6]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -433,7 +493,7 @@ func (x *DeleteNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteNetworkRequest.ProtoReflect.Descriptor instead.
 func (*DeleteNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{6}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{7}
 }
 
 func (x *DeleteNetworkRequest) GetIdentifier() string {
@@ -451,7 +511,7 @@ type DeleteNetworkResponse struct {
 
 func (x *DeleteNetworkResponse) Reset() {
 	*x = DeleteNetworkResponse{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[7]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -463,7 +523,7 @@ func (x *DeleteNetworkResponse) String() string {
 func (*DeleteNetworkResponse) ProtoMessage() {}
 
 func (x *DeleteNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[7]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -476,7 +536,7 @@ func (x *DeleteNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteNetworkResponse.ProtoReflect.Descriptor instead.
 func (*DeleteNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{7}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{8}
 }
 
 type ListNetworksRequest struct {
@@ -487,7 +547,7 @@ type ListNetworksRequest struct {
 
 func (x *ListNetworksRequest) Reset() {
 	*x = ListNetworksRequest{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[8]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -499,7 +559,7 @@ func (x *ListNetworksRequest) String() string {
 func (*ListNetworksRequest) ProtoMessage() {}
 
 func (x *ListNetworksRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[8]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -512,7 +572,7 @@ func (x *ListNetworksRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNetworksRequest.ProtoReflect.Descriptor instead.
 func (*ListNetworksRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{8}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{9}
 }
 
 type ListNetworksResponse struct {
@@ -523,19 +583,21 @@ type ListNetworksResponse struct {
 	//
 	//	*ListNetworksResponse_Vxlan
 	//	*ListNetworksResponse_Vlan
+	//	*ListNetworksResponse_Local
 	Transport      isListNetworksResponse_Transport `protobuf_oneof:"transport"`
 	NatEnabled     bool                             `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
 	Subnet         string                           `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
 	IpamMode       types.IpamMode                   `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
 	DnsMode        types.DnsMode                    `protobuf:"varint,8,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
 	DnsNameservers []string                         `protobuf:"bytes,9,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	NodeId         string                           `protobuf:"bytes,11,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
 
 func (x *ListNetworksResponse) Reset() {
 	*x = ListNetworksResponse{}
-	mi := &file_controlplane_northbound_network_proto_msgTypes[9]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -547,7 +609,7 @@ func (x *ListNetworksResponse) String() string {
 func (*ListNetworksResponse) ProtoMessage() {}
 
 func (x *ListNetworksResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_network_proto_msgTypes[9]
+	mi := &file_controlplane_northbound_network_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -560,7 +622,7 @@ func (x *ListNetworksResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListNetworksResponse.ProtoReflect.Descriptor instead.
 func (*ListNetworksResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{9}
+	return file_controlplane_northbound_network_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *ListNetworksResponse) GetId() string {
@@ -602,6 +664,15 @@ func (x *ListNetworksResponse) GetVlan() *VlanTransport {
 	return nil
 }
 
+func (x *ListNetworksResponse) GetLocal() *LocalTransport {
+	if x != nil {
+		if x, ok := x.Transport.(*ListNetworksResponse_Local); ok {
+			return x.Local
+		}
+	}
+	return nil
+}
+
 func (x *ListNetworksResponse) GetNatEnabled() bool {
 	if x != nil {
 		return x.NatEnabled
@@ -637,6 +708,13 @@ func (x *ListNetworksResponse) GetDnsNameservers() []string {
 	return nil
 }
 
+func (x *ListNetworksResponse) GetNodeId() string {
+	if x != nil {
+		return x.NodeId
+	}
+	return ""
+}
+
 type isListNetworksResponse_Transport interface {
 	isListNetworksResponse_Transport()
 }
@@ -649,28 +727,38 @@ type ListNetworksResponse_Vlan struct {
 	Vlan *VlanTransport `protobuf:"bytes,4,opt,name=vlan,proto3,oneof"`
 }
 
+type ListNetworksResponse_Local struct {
+	Local *LocalTransport `protobuf:"bytes,10,opt,name=local,proto3,oneof"`
+}
+
 func (*ListNetworksResponse_Vxlan) isListNetworksResponse_Transport() {}
 
 func (*ListNetworksResponse_Vlan) isListNetworksResponse_Transport() {}
+
+func (*ListNetworksResponse_Local) isListNetworksResponse_Transport() {}
 
 var File_controlplane_northbound_network_proto protoreflect.FileDescriptor
 
 const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"\n" +
 	"%controlplane/northbound/network.proto\x12\n" +
-	"northbound\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xdb\x02\n" +
+	"northbound\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xa3\x03\n" +
 	"\x14CreateNetworkRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
 	"\x05vxlan\x18\x03 \x01(\v2\x1a.northbound.VxlanTransportH\x00R\x05vxlan\x12/\n" +
-	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x12\x1f\n" +
+	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x122\n" +
+	"\x05local\x18\n" +
+	" \x01(\v2\x1a.northbound.LocalTransportH\x00R\x05local\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12&\n" +
 	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
 	"\bdns_mode\x18\b \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
-	"\x0fdns_nameservers\x18\t \x03(\tR\x0ednsNameserversB\v\n" +
-	"\ttransport\"m\n" +
+	"\x0fdns_nameservers\x18\t \x03(\tR\x0ednsNameservers\x12\x12\n" +
+	"\x04node\x18\v \x01(\tR\x04nodeB\v\n" +
+	"\ttransport\"\x10\n" +
+	"\x0eLocalTransport\"m\n" +
 	"\x0eVxlanTransport\x12)\n" +
 	"\x04vtep\x18\x01 \x01(\v2\x13.northbound.VtepFdbH\x00R\x04vtep\x12)\n" +
 	"\x04evpn\x18\x02 \x01(\v2\x13.northbound.EvpnFdbH\x00R\x04evpnB\x05\n" +
@@ -686,18 +774,21 @@ const file_controlplane_northbound_network_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\"\x17\n" +
 	"\x15DeleteNetworkResponse\"\x15\n" +
-	"\x13ListNetworksRequest\"\xdb\x02\n" +
+	"\x13ListNetworksRequest\"\xa8\x03\n" +
 	"\x14ListNetworksResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x122\n" +
 	"\x05vxlan\x18\x03 \x01(\v2\x1a.northbound.VxlanTransportH\x00R\x05vxlan\x12/\n" +
-	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x12\x1f\n" +
+	"\x04vlan\x18\x04 \x01(\v2\x19.northbound.VlanTransportH\x00R\x04vlan\x122\n" +
+	"\x05local\x18\n" +
+	" \x01(\v2\x1a.northbound.LocalTransportH\x00R\x05local\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12&\n" +
 	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
 	"\bdns_mode\x18\b \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
-	"\x0fdns_nameservers\x18\t \x03(\tR\x0ednsNameserversB\v\n" +
+	"\x0fdns_nameservers\x18\t \x03(\tR\x0ednsNameservers\x12\x17\n" +
+	"\anode_id\x18\v \x01(\tR\x06nodeIdB\v\n" +
 	"\ttransport2\x91\x02\n" +
 	"\x0eNetworkService\x12T\n" +
 	"\rCreateNetwork\x12 .northbound.CreateNetworkRequest\x1a!.northbound.CreateNetworkResponse\x12T\n" +
@@ -716,43 +807,46 @@ func file_controlplane_northbound_network_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_network_proto_rawDescData
 }
 
-var file_controlplane_northbound_network_proto_msgTypes = make([]protoimpl.MessageInfo, 10)
+var file_controlplane_northbound_network_proto_msgTypes = make([]protoimpl.MessageInfo, 11)
 var file_controlplane_northbound_network_proto_goTypes = []any{
 	(*CreateNetworkRequest)(nil),  // 0: northbound.CreateNetworkRequest
-	(*VxlanTransport)(nil),        // 1: northbound.VxlanTransport
-	(*VtepFdb)(nil),               // 2: northbound.VtepFdb
-	(*EvpnFdb)(nil),               // 3: northbound.EvpnFdb
-	(*VlanTransport)(nil),         // 4: northbound.VlanTransport
-	(*CreateNetworkResponse)(nil), // 5: northbound.CreateNetworkResponse
-	(*DeleteNetworkRequest)(nil),  // 6: northbound.DeleteNetworkRequest
-	(*DeleteNetworkResponse)(nil), // 7: northbound.DeleteNetworkResponse
-	(*ListNetworksRequest)(nil),   // 8: northbound.ListNetworksRequest
-	(*ListNetworksResponse)(nil),  // 9: northbound.ListNetworksResponse
-	(types.IpamMode)(0),           // 10: IpamMode
-	(types.DnsMode)(0),            // 11: DnsMode
+	(*LocalTransport)(nil),        // 1: northbound.LocalTransport
+	(*VxlanTransport)(nil),        // 2: northbound.VxlanTransport
+	(*VtepFdb)(nil),               // 3: northbound.VtepFdb
+	(*EvpnFdb)(nil),               // 4: northbound.EvpnFdb
+	(*VlanTransport)(nil),         // 5: northbound.VlanTransport
+	(*CreateNetworkResponse)(nil), // 6: northbound.CreateNetworkResponse
+	(*DeleteNetworkRequest)(nil),  // 7: northbound.DeleteNetworkRequest
+	(*DeleteNetworkResponse)(nil), // 8: northbound.DeleteNetworkResponse
+	(*ListNetworksRequest)(nil),   // 9: northbound.ListNetworksRequest
+	(*ListNetworksResponse)(nil),  // 10: northbound.ListNetworksResponse
+	(types.IpamMode)(0),           // 11: IpamMode
+	(types.DnsMode)(0),            // 12: DnsMode
 }
 var file_controlplane_northbound_network_proto_depIdxs = []int32{
-	1,  // 0: northbound.CreateNetworkRequest.vxlan:type_name -> northbound.VxlanTransport
-	4,  // 1: northbound.CreateNetworkRequest.vlan:type_name -> northbound.VlanTransport
-	10, // 2: northbound.CreateNetworkRequest.ipam_mode:type_name -> IpamMode
-	11, // 3: northbound.CreateNetworkRequest.dns_mode:type_name -> DnsMode
-	2,  // 4: northbound.VxlanTransport.vtep:type_name -> northbound.VtepFdb
-	3,  // 5: northbound.VxlanTransport.evpn:type_name -> northbound.EvpnFdb
-	1,  // 6: northbound.ListNetworksResponse.vxlan:type_name -> northbound.VxlanTransport
-	4,  // 7: northbound.ListNetworksResponse.vlan:type_name -> northbound.VlanTransport
-	10, // 8: northbound.ListNetworksResponse.ipam_mode:type_name -> IpamMode
-	11, // 9: northbound.ListNetworksResponse.dns_mode:type_name -> DnsMode
-	0,  // 10: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
-	6,  // 11: northbound.NetworkService.DeleteNetwork:input_type -> northbound.DeleteNetworkRequest
-	8,  // 12: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
-	5,  // 13: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
-	7,  // 14: northbound.NetworkService.DeleteNetwork:output_type -> northbound.DeleteNetworkResponse
-	9,  // 15: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
-	13, // [13:16] is the sub-list for method output_type
-	10, // [10:13] is the sub-list for method input_type
-	10, // [10:10] is the sub-list for extension type_name
-	10, // [10:10] is the sub-list for extension extendee
-	0,  // [0:10] is the sub-list for field type_name
+	2,  // 0: northbound.CreateNetworkRequest.vxlan:type_name -> northbound.VxlanTransport
+	5,  // 1: northbound.CreateNetworkRequest.vlan:type_name -> northbound.VlanTransport
+	1,  // 2: northbound.CreateNetworkRequest.local:type_name -> northbound.LocalTransport
+	11, // 3: northbound.CreateNetworkRequest.ipam_mode:type_name -> IpamMode
+	12, // 4: northbound.CreateNetworkRequest.dns_mode:type_name -> DnsMode
+	3,  // 5: northbound.VxlanTransport.vtep:type_name -> northbound.VtepFdb
+	4,  // 6: northbound.VxlanTransport.evpn:type_name -> northbound.EvpnFdb
+	2,  // 7: northbound.ListNetworksResponse.vxlan:type_name -> northbound.VxlanTransport
+	5,  // 8: northbound.ListNetworksResponse.vlan:type_name -> northbound.VlanTransport
+	1,  // 9: northbound.ListNetworksResponse.local:type_name -> northbound.LocalTransport
+	11, // 10: northbound.ListNetworksResponse.ipam_mode:type_name -> IpamMode
+	12, // 11: northbound.ListNetworksResponse.dns_mode:type_name -> DnsMode
+	0,  // 12: northbound.NetworkService.CreateNetwork:input_type -> northbound.CreateNetworkRequest
+	7,  // 13: northbound.NetworkService.DeleteNetwork:input_type -> northbound.DeleteNetworkRequest
+	9,  // 14: northbound.NetworkService.ListNetworks:input_type -> northbound.ListNetworksRequest
+	6,  // 15: northbound.NetworkService.CreateNetwork:output_type -> northbound.CreateNetworkResponse
+	8,  // 16: northbound.NetworkService.DeleteNetwork:output_type -> northbound.DeleteNetworkResponse
+	10, // 17: northbound.NetworkService.ListNetworks:output_type -> northbound.ListNetworksResponse
+	15, // [15:18] is the sub-list for method output_type
+	12, // [12:15] is the sub-list for method input_type
+	12, // [12:12] is the sub-list for extension type_name
+	12, // [12:12] is the sub-list for extension extendee
+	0,  // [0:12] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_network_proto_init() }
@@ -763,14 +857,16 @@ func file_controlplane_northbound_network_proto_init() {
 	file_controlplane_northbound_network_proto_msgTypes[0].OneofWrappers = []any{
 		(*CreateNetworkRequest_Vxlan)(nil),
 		(*CreateNetworkRequest_Vlan)(nil),
+		(*CreateNetworkRequest_Local)(nil),
 	}
-	file_controlplane_northbound_network_proto_msgTypes[1].OneofWrappers = []any{
+	file_controlplane_northbound_network_proto_msgTypes[2].OneofWrappers = []any{
 		(*VxlanTransport_Vtep)(nil),
 		(*VxlanTransport_Evpn)(nil),
 	}
-	file_controlplane_northbound_network_proto_msgTypes[9].OneofWrappers = []any{
+	file_controlplane_northbound_network_proto_msgTypes[10].OneofWrappers = []any{
 		(*ListNetworksResponse_Vxlan)(nil),
 		(*ListNetworksResponse_Vlan)(nil),
+		(*ListNetworksResponse_Local)(nil),
 	}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
@@ -778,7 +874,7 @@ func file_controlplane_northbound_network_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_network_proto_rawDesc), len(file_controlplane_northbound_network_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   10,
+			NumMessages:   11,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

@@ -51,7 +51,7 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.configureNetwork(ctx, vlanId, request.GetNatEnabled(), request.GetSubnet())
+	err := n.configureNetwork(ctx, request.GetTransport(), vlanId, request.GetNatEnabled(), request.GetSubnet())
 	if err != nil {
 		return nil, err
 	}
@@ -69,7 +69,7 @@ func (n *NetworkServiceServer) RemoveNetwork(
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.removeNetwork(ctx, vlanId)
+	err := n.removeNetwork(ctx, request.GetTransport(), vlanId)
 	if err != nil {
 		return nil, err
 	}
@@ -94,7 +94,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 		return nil, err
 	}
 
-	err = n.configureAdapter(ctx, adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode(), addresses)
+	err = n.configureAdapter(ctx, request.GetTransport(), adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode(), addresses)
 	if err != nil {
 		return nil, err
 	}
@@ -123,31 +123,89 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	return &networkmanager.RemoveAdapterResponse{}, nil
 }
 
-func (n *NetworkServiceServer) configureNetwork(ctx context.Context, vlanId int, natEnabled bool, subnet string) error {
-	logging.FromContext(ctx).Infof("configuring vlan %d", vlanId)
-	vlan, err := n.configureVlan(vlanId)
+func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentId int, natEnabled bool, subnet string) error {
+	logging.FromContext(ctx).Infof("configuring %s segment %d", transport, segmentId)
+	segment, err := n.configureSegment(transport, segmentId)
 	if err != nil {
 		return err
 	}
 
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", n.vlanName(vlanId)), []byte("1"), 0o644)
+	name, err := n.segmentName(transport, segmentId)
+	if err != nil {
+		return err
+	}
+
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
 	if err != nil {
 		return fmt.Errorf("configuring address generation mode: %w", err)
 	}
 
-	err = netlink.LinkSetUp(vlan)
+	err = netlink.LinkSetUp(segment)
 	if err != nil {
-		return fmt.Errorf("bringing up vlan %d: %w", vlanId, err)
+		return fmt.Errorf("bringing up segment %d: %w", segmentId, err)
 	}
 
 	if natEnabled {
-		err = n.configureNat(ctx, vlanId, vlan.Attrs().Index, subnet)
+		err = n.configureNat(ctx, segmentId, segment.Attrs().Index, subnet)
 		if err != nil {
 			return fmt.Errorf("configuring nat: %w", err)
 		}
 	}
 
 	return nil
+}
+
+func (n *NetworkServiceServer) segmentName(transport networkmanager.SegmentTransport, segmentId int) (string, error) {
+	switch transport {
+	case networkmanager.SegmentTransport_SegmentVlan:
+		return n.vlanName(segmentId), nil
+
+	case networkmanager.SegmentTransport_SegmentLocal:
+		return fmt.Sprintf("bslo%d", segmentId), nil
+
+	default:
+		return "", fmt.Errorf("unknown segment transport: %s", transport)
+	}
+}
+
+func (n *NetworkServiceServer) configureSegment(transport networkmanager.SegmentTransport, segmentId int) (netlink.Link, error) {
+	switch transport {
+	case networkmanager.SegmentTransport_SegmentVlan:
+		return n.configureVlan(segmentId)
+
+	case networkmanager.SegmentTransport_SegmentLocal:
+		return n.configureLocalSegment(segmentId)
+
+	default:
+		return nil, fmt.Errorf("unknown segment transport: %s", transport)
+	}
+}
+
+func (n *NetworkServiceServer) configureLocalSegment(segmentId int) (netlink.Link, error) {
+	name, err := n.segmentName(networkmanager.SegmentTransport_SegmentLocal, segmentId)
+	if err != nil {
+		return nil, err
+	}
+
+	link, err := netlink.LinkByName(name)
+	if err == nil {
+		return link, nil
+	}
+
+	if !errIsLinkNotFound(err) {
+		return nil, fmt.Errorf("getting local segment %q: %w", name, err)
+	}
+
+	linkAttrs := netlink.NewLinkAttrs()
+	linkAttrs.Name = name
+
+	dummy := &netlink.Dummy{LinkAttrs: linkAttrs}
+	err = netlink.LinkAdd(dummy)
+	if err != nil {
+		return nil, fmt.Errorf("creating local segment %q: %w", name, err)
+	}
+
+	return dummy, nil
 }
 
 func ensureParentInterface(name string) error {
@@ -207,15 +265,20 @@ func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
 	return vlan, nil
 }
 
-func (n *NetworkServiceServer) removeNetwork(ctx context.Context, vlanId int) error {
-	err := n.removeNat(ctx, vlanId)
+func (n *NetworkServiceServer) removeNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentId int) error {
+	err := n.removeNat(ctx, segmentId)
 	if err != nil {
 		return fmt.Errorf("removing nat: %w", err)
 	}
 
-	err = n.removeLink(n.vlanName(vlanId))
+	name, err := n.segmentName(transport, segmentId)
 	if err != nil {
-		return fmt.Errorf("removing vlan: %w", err)
+		return err
+	}
+
+	err = n.removeLink(name)
+	if err != nil {
+		return fmt.Errorf("removing segment: %w", err)
 	}
 
 	return nil
@@ -393,12 +456,17 @@ func parseAddresses(addresses []string) ([]netip.Addr, error) {
 	return parsed, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses []netip.Addr) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport networkmanager.SegmentTransport, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses []netip.Addr) error {
 	managed := ipamMode != types.IpamMode_IpamUnmanaged
 
-	vlan, err := netlink.LinkByName(n.vlanName(vlanId))
+	segmentName, err := n.segmentName(transport, vlanId)
 	if err != nil {
-		return fmt.Errorf("getting vlan: %w", err)
+		return err
+	}
+
+	vlan, err := netlink.LinkByName(segmentName)
+	if err != nil {
+		return fmt.Errorf("getting segment device: %w", err)
 	}
 
 	name := netdev.NicName(adapterKey)

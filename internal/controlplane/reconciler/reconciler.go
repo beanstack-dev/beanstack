@@ -815,6 +815,11 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 			Vxlan: &types.VxlanNetworkDetails{Vni: details.Vni},
 		}
 
+	case *repositories.LocalDetails:
+		networkInfo.Details = &types.VmNetworkInfo_Local{
+			Local: &types.LocalNetworkDetails{SegmentId: details.SegmentId},
+		}
+
 	default:
 		return nil, fmt.Errorf("unknown network details type for network %s", network.GetId())
 	}

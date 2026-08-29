@@ -123,6 +123,22 @@ func networkDnsNameservers(network *repositories.Network) ([]string, error) {
 	}
 }
 
+func networkSegment(network *repositories.Network) (uint32, networkmanager.SegmentTransport, error) {
+	switch details := network.GetDetails().(type) {
+	case *repositories.VlanDetails:
+		return details.VlanId, networkmanager.SegmentTransport_SegmentVlan, nil
+
+	case *repositories.LocalDetails:
+		return details.SegmentId, networkmanager.SegmentTransport_SegmentLocal, nil
+
+	case *repositories.VxlanDetails:
+		return 0, 0, fmt.Errorf("vxlan transport is not yet implemented (network vni %d)", details.Vni)
+
+	default:
+		return 0, 0, fmt.Errorf("unknown network kind %q", network.GetKind())
+	}
+}
+
 func (r *reconciler) configureNetworkAdapter(
 	ctx context.Context,
 	networkManager networkmanager.NetworkServiceClient,
@@ -132,54 +148,52 @@ func (r *reconciler) configureNetworkAdapter(
 ) error {
 	logger := logging.FromContext(ctx)
 
-	switch details := network.GetDetails().(type) {
-	case *repositories.VlanDetails:
-		r.networkLocks.Lock(network.GetId())
-		defer r.networkLocks.Unlock(network.GetId())
-
-		logger.Infof("Calling network manager to configure network (vlan %d)", details.VlanId)
-		_, err := networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
-			VlanId:     details.VlanId,
-			NatEnabled: network.GetNatEnabled(),
-			Subnet:     network.GetSubnet(),
-		})
-		if err != nil {
-			return fmt.Errorf("configuring network (vlan %d): %w", details.VlanId, err)
-		}
-
-		ipamMode, err := ipamModeToWire(network.GetIpamMode())
-		if err != nil {
-			return err
-		}
-
-		addresses, err := adapterAddresses(adapter, network)
-		if err != nil {
-			return err
-		}
-
-		logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
-		_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-			VlanId:      details.VlanId,
-			AdapterKey:  adapter.GetAdapterKey(),
-			MacAddr:     adapter.GetMacAddress(),
-			NatEnabled:  network.GetNatEnabled(),
-			Subnet:      network.GetSubnet(),
-			AdapterType: adapterType,
-			IpamMode:    ipamMode,
-			Addresses:   addresses,
-		})
-		if err != nil {
-			return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)
-		}
-
-		return nil
-
-	case *repositories.VxlanDetails:
-		return fmt.Errorf("vxlan transport is not yet implemented (network vni %d)", details.Vni)
-
-	default:
-		return fmt.Errorf("unknown network kind %q", network.GetKind())
+	segmentId, transport, err := networkSegment(network)
+	if err != nil {
+		return err
 	}
+
+	r.networkLocks.Lock(network.GetId())
+	defer r.networkLocks.Unlock(network.GetId())
+
+	logger.Infof("Calling network manager to configure network (%s segment %d)", transport, segmentId)
+	_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+		VlanId:     segmentId,
+		Transport:  transport,
+		NatEnabled: network.GetNatEnabled(),
+		Subnet:     network.GetSubnet(),
+	})
+	if err != nil {
+		return fmt.Errorf("configuring network (%s segment %d): %w", transport, segmentId, err)
+	}
+
+	ipamMode, err := ipamModeToWire(network.GetIpamMode())
+	if err != nil {
+		return err
+	}
+
+	addresses, err := adapterAddresses(adapter, network)
+	if err != nil {
+		return err
+	}
+
+	logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
+	_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+		VlanId:      segmentId,
+		Transport:   transport,
+		AdapterKey:  adapter.GetAdapterKey(),
+		MacAddr:     adapter.GetMacAddress(),
+		NatEnabled:  network.GetNatEnabled(),
+		Subnet:      network.GetSubnet(),
+		AdapterType: adapterType,
+		IpamMode:    ipamMode,
+		Addresses:   addresses,
+	})
+	if err != nil {
+		return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)
+	}
+
+	return nil
 }
 
 func (r *reconciler) CreateMicroVm(id uuid.UUID, startImmediately bool) {
@@ -977,34 +991,35 @@ func RemoveNetworkAdapter(
 ) error {
 	logger := logging.FromContext(ctx)
 
-	switch details := network.GetDetails().(type) {
-	case *repositories.VlanDetails:
-		addresses, err := adapterAddresses(adapter, network)
-		if err != nil {
-			return err
-		}
-
-		logger.Infof("Calling network manager to remove adapter %s", adapter.GetAdapterKey())
-		_, err = networkManager.RemoveAdapter(ctx, &networkmanager.RemoveAdapterRequest{
-			VlanId:      details.VlanId,
-			AdapterKey:  adapter.GetAdapterKey(),
-			Subnet:      network.GetSubnet(),
-			AdapterType: adapterType,
-			Addresses:   addresses,
-		})
-		if err != nil {
-			return fmt.Errorf("removing adapter %s: %w", adapter.GetAdapterKey(), err)
-		}
-
+	if details, ok := network.GetDetails().(*repositories.VxlanDetails); ok {
+		logger.Infof("Skipping adapter removal for %s: vxlan transport is never configured (vni %d)", adapter.GetAdapterKey(), details.Vni)
 		return nil
-
-	case *repositories.VxlanDetails:
-		logger.Infof("Skipping adapter removal for %s: vxlan transport is never configured", adapter.GetAdapterKey())
-		return nil
-
-	default:
-		return fmt.Errorf("unknown network kind %q", network.GetKind())
 	}
+
+	segmentId, transport, err := networkSegment(network)
+	if err != nil {
+		return err
+	}
+
+	addresses, err := adapterAddresses(adapter, network)
+	if err != nil {
+		return err
+	}
+
+	logger.Infof("Calling network manager to remove adapter %s", adapter.GetAdapterKey())
+	_, err = networkManager.RemoveAdapter(ctx, &networkmanager.RemoveAdapterRequest{
+		VlanId:      segmentId,
+		Transport:   transport,
+		AdapterKey:  adapter.GetAdapterKey(),
+		Subnet:      network.GetSubnet(),
+		AdapterType: adapterType,
+		Addresses:   addresses,
+	})
+	if err != nil {
+		return fmt.Errorf("removing adapter %s: %w", adapter.GetAdapterKey(), err)
+	}
+
+	return nil
 }
 
 func (r *reconciler) RemoveUnusedNetworks(networkIds []uuid.UUID) {
@@ -1066,13 +1081,19 @@ func (r *reconciler) removeNetworkIfUnused(
 		return fmt.Errorf("getting network %s: %w", networkId, err)
 	}
 
-	if details, ok := network.GetDetails().(*repositories.VlanDetails); ok {
-		logger.Infof("Calling network manager to remove network (vlan %d)", details.VlanId)
+	if _, ok := network.GetDetails().(*repositories.VxlanDetails); !ok {
+		segmentId, transport, err := networkSegment(network)
+		if err != nil {
+			return err
+		}
+
+		logger.Infof("Calling network manager to remove network (%s segment %d)", transport, segmentId)
 		_, err = networkManager.RemoveNetwork(ctx, &networkmanager.RemoveNetworkRequest{
-			VlanId: details.VlanId,
+			VlanId:    segmentId,
+			Transport: transport,
 		})
 		if err != nil {
-			return fmt.Errorf("removing network (vlan %d): %w", details.VlanId, err)
+			return fmt.Errorf("removing network (%s segment %d): %w", transport, segmentId, err)
 		}
 	}
 

@@ -279,6 +279,29 @@ SPEC
   beanstack network delete "$OTHER_NETWORK_ID" >/dev/null 2>&1 || true
 }
 
+@test "a local transport network carries a guest end to end" {
+  local subnet_prefix address
+  subnet_prefix=$(unique_guest_subnet_prefix)
+  address="${subnet_prefix}.10"
+
+  run beanstack network create --name "$(unique_name it-guest-local)" --transport local \
+    --nat --subnet "${subnet_prefix}.0/24" --ipam manual -o json
+  assert_success
+  DNS_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  run create_instance_from_spec "$(sshable_microvm_spec_yaml \
+    "$(unique_name it-guest-local)" "$FIXTURE_ROOTFS" "$FIXTURE_KERNEL" \
+    "$DNS_NETWORK_ID" "$subnet_prefix")" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_ssh "$address"
+
+  run guest_ssh "$address" "ip neigh show ${subnet_prefix}.1"
+  assert_success
+  assert_output --partial "lladdr"
+}
+
 @test "the guest pty follows a mid-session terminal resize" {
   start_sshable_microvm
 

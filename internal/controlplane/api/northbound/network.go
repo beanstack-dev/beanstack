@@ -18,6 +18,8 @@ import (
 	"github.com/google/uuid"
 )
 
+const localSegmentIdOffset = uint32(4095)
+
 type NetworkServiceServer struct {
 	northbound.UnimplementedNetworkServiceServer
 }
@@ -56,6 +58,11 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, err
 	}
 
+	nodeId, err := resolveNetworkNode(ctx, scope, dbContext, details, req.GetNode())
+	if err != nil {
+		return nil, err
+	}
+
 	network := repositories.NewNetwork(
 		id,
 		name,
@@ -65,6 +72,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		ipamMode,
 		dnsMode,
 		req.GetDnsNameservers(),
+		nodeId,
 	)
 	dbContext.Networks().Insert(network)
 
@@ -138,6 +146,45 @@ func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
 	}
 }
 
+func resolveNetworkNode(
+	ctx context.Context,
+	scope *ioc.DependencyProvider,
+	dbContext db.Context,
+	details repositories.NetworkDetails,
+	nodeIdentifier string,
+) (*uuid.UUID, error) {
+	_, isLocalTransport := details.(*repositories.LocalDetails)
+
+	if !isLocalTransport {
+		if nodeIdentifier != "" {
+			return nil, errors.New("a node is only valid for local transport networks")
+		}
+
+		return nil, nil
+	}
+
+	if nodeIdentifier != "" {
+		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+		nodeId, err := identifierCache.NodeId(ctx, nodeIdentifier)
+		if err != nil {
+			return nil, fmt.Errorf("getting node id: %w", err)
+		}
+
+		return pointer.To(nodeId), nil
+	}
+
+	nodes, err := dbContext.Nodes().List(ctx, repositories.NewNodeFilter())
+	if err != nil {
+		return nil, fmt.Errorf("listing nodes: %w", err)
+	}
+
+	if len(nodes) != 1 {
+		return nil, errors.New("a local transport network needs an explicit --node when the cluster has more than one node")
+	}
+
+	return pointer.To(nodes[0].GetId()), nil
+}
+
 func (s *NetworkServiceServer) buildNetworkDetails(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
@@ -148,6 +195,19 @@ func (s *NetworkServiceServer) buildNetworkDetails(
 	switch transport := req.GetTransport().(type) {
 	case *northbound.CreateNetworkRequest_Vlan:
 		return repositories.NewVlanDetails(transport.Vlan.GetVlanId()), func() {}, nil
+
+	case *northbound.CreateNetworkRequest_Local:
+		vni, err := s.reserveVni(ctx, scope)
+		if err != nil {
+			return nil, nil, fmt.Errorf("reserving segment id: %w", err)
+		}
+
+		confirm := func() {
+			vni.SetNetworkId(pointer.To(networkId))
+			dbContext.Vnis().Update(vni)
+		}
+
+		return repositories.NewLocalDetails(localSegmentIdOffset + vni.GetVni()), confirm, nil
 
 	case *northbound.CreateNetworkRequest_Vxlan:
 		vni, err := s.reserveVni(ctx, scope)
@@ -266,6 +326,11 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			return err
 		}
 
+		nodeId := ""
+		if network.GetNodeId() != nil {
+			nodeId = network.GetNodeId().String()
+		}
+
 		resp := &northbound.ListNetworksResponse{
 			Id:             network.GetId().String(),
 			Name:           network.GetName(),
@@ -274,6 +339,7 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			IpamMode:       ipamMode,
 			DnsMode:        dnsMode,
 			DnsNameservers: network.GetDnsNameservers(),
+			NodeId:         nodeId,
 		}
 
 		switch details := network.GetDetails().(type) {
@@ -294,6 +360,11 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 				Vxlan: &northbound.VxlanTransport{
 					Fdb: &northbound.VxlanTransport_Evpn{Evpn: &northbound.EvpnFdb{}},
 				},
+			}
+
+		case *repositories.LocalDetails:
+			resp.Transport = &northbound.ListNetworksResponse_Local{
+				Local: &northbound.LocalTransport{},
 			}
 
 		default:

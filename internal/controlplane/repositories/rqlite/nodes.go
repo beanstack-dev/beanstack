@@ -298,6 +298,10 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 	s.Where(s.GreaterEqualThan("(ram_bytes - ram_bytes_reserved)", filter.RamBytes))
 	s.Where(s.GreaterEqualThan("(disk_bytes - disk_bytes_reserved)", filter.DiskBytes))
 
+	if filter.NodeId != nil {
+		s.Where(s.Equal("id", *filter.NodeId))
+	}
+
 	if filter.SchedulingGroup != "" {
 		s.OrderByDesc("instances_count")
 	}

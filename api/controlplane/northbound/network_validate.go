@@ -15,6 +15,24 @@ func (req *CreateNetworkRequest) Validate() error {
 		v.Add("ipam_mode", "must be a known ipam mode")
 	}
 
+	switch transport := req.GetTransport().(type) {
+	case *CreateNetworkRequest_Vlan:
+		vlanId := transport.Vlan.GetVlanId()
+		if vlanId < 1 || vlanId > 4094 {
+			v.Add("transport.vlan.vlan_id", "must be between 1 and 4094")
+		}
+
+	case *CreateNetworkRequest_Vxlan:
+
+	case *CreateNetworkRequest_Local:
+
+	case nil:
+		v.Add("transport", "must be specified")
+
+	default:
+		v.Add("transport", "must be a known transport")
+	}
+
 	if _, ok := types.DnsMode_name[int32(req.GetDnsMode())]; !ok {
 		v.Add("dns_mode", "must be a known dns mode")
 	}

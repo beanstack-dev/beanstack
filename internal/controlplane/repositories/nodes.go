@@ -307,6 +307,7 @@ type SchedulingFilter struct {
 	CpuCount        uint32
 	RamBytes        uint64
 	DiskBytes       uint64
+	NodeId          *uuid.UUID
 }
 
 type NodeRepository interface {

@@ -17,16 +17,23 @@ service NetworkService {
 }
 
 
+enum SegmentTransport {
+  SegmentVlan = 0;
+  SegmentLocal = 1;
+}
+
 message ConfigureNetworkRequest {
   uint32 vlan_id = 1;
   bool nat_enabled = 2;
   string subnet = 3;
+  SegmentTransport transport = 4;
 }
 
 message ConfigureNetworkResponse {}
 
 message RemoveNetworkRequest {
   uint32 vlan_id = 1;
+  SegmentTransport transport = 2;
 }
 
 message RemoveNetworkResponse {}
@@ -46,6 +53,7 @@ message ConfigureAdapterRequest {
   AdapterType adapter_type = 6;
   IpamMode ipam_mode = 7;
   repeated string addresses = 8;
+  SegmentTransport transport = 9;
 }
 
 message ConfigureAdapterResponse {}
@@ -77,6 +85,7 @@ message RemoveAdapterRequest {
   string subnet = 3;
   AdapterType adapter_type = 4;
   repeated string addresses = 5;
+  SegmentTransport transport = 6;
 }
 
 message RemoveAdapterResponse {}

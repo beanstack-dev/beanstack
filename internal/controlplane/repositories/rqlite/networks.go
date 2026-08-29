@@ -28,6 +28,8 @@ type network struct {
 
 	dnsMode        string
 	dnsNameservers string
+
+	nodeId *string
 }
 
 func scanNetwork(values []any) (*network, error) {
@@ -53,6 +55,12 @@ func scanNetwork(values []any) (*network, error) {
 	dnsMode := values[idx.Next()].(string)
 	dnsNameservers := values[idx.Next()].(string)
 
+	var nodeId *string
+	if raw := values[idx.Next()]; raw != nil {
+		value := raw.(string)
+		nodeId = &value
+	}
+
 	return &network{
 		base: base{
 			id:      id,
@@ -66,6 +74,7 @@ func scanNetwork(values []any) (*network, error) {
 		ipamMode:       ipamMode,
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
+		nodeId:         nodeId,
 	}, nil
 }
 
@@ -84,6 +93,12 @@ func mapNetwork(n *repositories.Network) *network {
 		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
 	}
 
+	var nodeId *string
+	if n.GetNodeId() != nil {
+		value := n.GetNodeId().String()
+		nodeId = &value
+	}
+
 	return &network{
 		base:           mapBase(n.Base),
 		name:           n.GetName(),
@@ -94,6 +109,7 @@ func mapNetwork(n *repositories.Network) *network {
 		ipamMode:       string(n.GetIpamMode()),
 		dnsMode:        string(n.GetDnsMode()),
 		dnsNameservers: string(nameserversJson),
+		nodeId:         nodeId,
 	}
 }
 
@@ -124,6 +140,14 @@ func (n *network) Map() *repositories.Network {
 		}
 		details = &vxlanEvpnDetails
 
+	case repositories.NetworkKindLocal:
+		var localDetails repositories.LocalDetails
+		err := json.Unmarshal([]byte(n.details), &localDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal local details: %s", err)
+		}
+		details = &localDetails
+
 	default:
 		logging.Logger.Panicf("unknown network kind: %s", n.kind)
 	}
@@ -134,6 +158,12 @@ func (n *network) Map() *repositories.Network {
 		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
 	}
 
+	var nodeId *uuid.UUID
+	if n.nodeId != nil {
+		value := uuid.MustParse(*n.nodeId)
+		nodeId = &value
+	}
+
 	return repositories.NewNetworkFromDB(
 		n.name,
 		details,
@@ -142,6 +172,7 @@ func (n *network) Map() *repositories.Network {
 		repositories.IpamMode(n.ipamMode),
 		repositories.DnsMode(n.dnsMode),
 		dnsNameservers,
+		nodeId,
 		n.base.MapBase(),
 	)
 }
@@ -172,6 +203,7 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"ipam_mode",
 		"dns_mode",
 		"dns_nameservers",
+		"node_id",
 	).From("networks")
 
 	if filter.HasIds() {
@@ -304,6 +336,7 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		"ipam_mode",
 		"dns_mode",
 		"dns_nameservers",
+		"node_id",
 	)
 	s.Values(
 		mapped.id,
@@ -316,6 +349,7 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		mapped.ipamMode,
 		mapped.dnsMode,
 		mapped.dnsNameservers,
+		mapped.nodeId,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

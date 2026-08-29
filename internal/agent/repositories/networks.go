@@ -31,6 +31,7 @@ type NetworkKind string
 const (
 	NetworkKindVlan  NetworkKind = "vlan"
 	NetworkKindVxlan NetworkKind = "vxlan"
+	NetworkKindLocal NetworkKind = "local"
 )
 
 type NetworkDetails interface {
@@ -65,6 +66,20 @@ func (d *VxlanDetails) IsDirty() bool {
 	return false
 }
 
+type LocalDetails struct {
+	SegmentId uint32 `json:"segmentId"`
+}
+
+func NewLocalDetails(segmentId uint32) *LocalDetails {
+	return &LocalDetails{
+		SegmentId: segmentId,
+	}
+}
+
+func (d *LocalDetails) IsDirty() bool {
+	return false
+}
+
 type Network struct {
 	Base
 
@@ -85,6 +100,8 @@ func kindOf(details NetworkDetails) NetworkKind {
 		return NetworkKindVlan
 	case *VxlanDetails:
 		return NetworkKindVxlan
+	case *LocalDetails:
+		return NetworkKindLocal
 	default:
 		logging.Logger.Panicf("unsupported network details: %q", reflect.TypeOf(details).Name())
 		return ""

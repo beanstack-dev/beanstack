@@ -160,6 +160,16 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
+	pins, err := networkNodePins(ctx, scope, dbContext, req)
+	if err != nil {
+		return nil, err
+	}
+
+	pinnedNode, err := resolveNodePin(pins)
+	if err != nil {
+		return nil, err
+	}
+
 	schedulingFilter := repositories.SchedulingFilter{
 		Arch:            req.GetArch(),
 		NodePool:        req.GetSchedulingInfo().GetNodePool(),
@@ -167,6 +177,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		CpuCount:        req.GetMachineSpec().GetCpuCores(),
 		RamBytes:        req.GetMachineSpec().GetRamBytes(),
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
+		NodeId:          pinnedNode,
 	}
 	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
 	if errors.Is(err, repositories.ErrNodeNotFound) {
@@ -199,6 +210,65 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 func (s *InstanceServiceServer) ModifyInstance(ctx context.Context, req *northbound.ModifyInstanceRequest) (*northbound.ModifyInstanceResponse, error) {
 	panic("implement me")
+}
+
+type nodePin struct {
+	nodeId uuid.UUID
+	source string
+}
+
+func networkNodePins(
+	ctx context.Context,
+	scope *ioc.DependencyProvider,
+	dbContext db.Context,
+	req *northbound.CreateInstanceRequest,
+) ([]nodePin, error) {
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
+	var pins []nodePin
+
+	for _, networkInfo := range req.GetNetworks() {
+		networkIdentifier := networkInfo.GetId()
+		if networkIdentifier == "" {
+			networkIdentifier = networkInfo.GetName()
+		}
+
+		networkId, err := identifierCache.NetworkId(ctx, networkIdentifier)
+		if err != nil {
+			return nil, fmt.Errorf("getting network id: %w", err)
+		}
+
+		network, err := dbContext.Networks().Find(ctx, networkId)
+		if err != nil {
+			return nil, fmt.Errorf("getting network %q: %w", networkIdentifier, err)
+		}
+
+		if network.GetNodeId() == nil {
+			continue
+		}
+
+		pins = append(pins, nodePin{
+			nodeId: *network.GetNodeId(),
+			source: fmt.Sprintf("network %q", network.GetName()),
+		})
+	}
+
+	return pins, nil
+}
+
+func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
+	if len(pins) == 0 {
+		return nil, nil
+	}
+
+	first := pins[0]
+	for _, pin := range pins[1:] {
+		if pin.nodeId != first.nodeId {
+			return nil, fmt.Errorf("%s and %s are pinned to different nodes, the instance cannot use both", first.source, pin.source)
+		}
+	}
+
+	return &first.nodeId, nil
 }
 
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) (uuid.UUID, error) {

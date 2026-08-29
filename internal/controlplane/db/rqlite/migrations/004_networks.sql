@@ -18,6 +18,10 @@ create table networks
     dns_mode             text    not null,
     dns_nameservers      text    not null,
 
+    node_id              text,
+
+    foreign key (node_id) references nodes (id),
+
     unique (name)
 );
 

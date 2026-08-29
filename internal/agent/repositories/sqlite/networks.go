@@ -95,6 +95,14 @@ func (n *network) Map() *repositories.Network {
 		}
 		details = &vxlanDetails
 
+	case repositories.NetworkKindLocal:
+		var localDetails repositories.LocalDetails
+		err := json.Unmarshal([]byte(n.details), &localDetails)
+		if err != nil {
+			logging.Logger.Panicf("failed to unmarshal local details: %s", err)
+		}
+		details = &localDetails
+
 	default:
 		logging.Logger.Panicf("unknown network kind: %s", n.kind)
 	}

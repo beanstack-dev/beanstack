@@ -12,6 +12,7 @@ message VmNetworkInfo {
   oneof details {
     VlanNetworkDetails vlan = 3;
     VxlanNetworkDetails vxlan = 4;
+    LocalNetworkDetails local = 11;
   }
   bool nat_enabled = 5;
   string subnet = 6;
@@ -27,4 +28,8 @@ message VlanNetworkDetails {
 
 message VxlanNetworkDetails {
   uint32 vni = 1;
+}
+
+message LocalNetworkDetails {
+  uint32 segment_id = 1;
 }
