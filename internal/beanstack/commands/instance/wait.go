@@ -16,11 +16,11 @@ const (
 )
 
 type placementResult struct {
-	status   string
+	status   northbound.ReservationStatus
 	errorMsg string
 }
 
-func WaitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbound.InstanceServiceClient, identifier string, timeout time.Duration) (string, string, error) {
+func WaitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbound.InstanceServiceClient, identifier string, timeout time.Duration) (northbound.ReservationStatus, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -33,7 +33,24 @@ func WaitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbo
 	case result := <-resultCh:
 		return result.status, result.errorMsg, nil
 	case <-ctx.Done():
-		return "", "", fmt.Errorf("timed out waiting for instance to be placed: %w", ctx.Err())
+		return 0, "", fmt.Errorf("timed out waiting for instance to be placed: %w", ctx.Err())
+	}
+}
+
+func FormatReservationStatus(status northbound.ReservationStatus) (string, error) {
+	switch status {
+	case northbound.ReservationStatus_ReservationPending:
+		return "pending", nil
+	case northbound.ReservationStatus_ReservationConfirmed:
+		return "confirmed", nil
+	case northbound.ReservationStatus_ReservationDispatched:
+		return "dispatched", nil
+	case northbound.ReservationStatus_ReservationPlaced:
+		return "placed", nil
+	case northbound.ReservationStatus_ReservationFailed:
+		return "failed", nil
+	default:
+		return "", fmt.Errorf("unknown reservation status: %s", status)
 	}
 }
 
@@ -47,11 +64,11 @@ func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClie
 		})
 		if err == nil {
 			switch response.GetReservationStatus() {
-			case "placed":
-				resultCh <- placementResult{status: "placed"}
+			case northbound.ReservationStatus_ReservationPlaced:
+				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationPlaced}
 				return
-			case "failed":
-				resultCh <- placementResult{status: "failed", errorMsg: response.GetReservationError()}
+			case northbound.ReservationStatus_ReservationFailed:
+				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationFailed, errorMsg: response.GetReservationError()}
 				return
 			}
 		}
@@ -84,10 +101,10 @@ func watchForPlacement(ctx context.Context, conn *grpc.ClientConn, identifier st
 
 		switch kind := instanceEvent.GetKind().(type) {
 		case *types.InstanceEvent_PlacedEvent:
-			resultCh <- placementResult{status: "placed"}
+			resultCh <- placementResult{status: northbound.ReservationStatus_ReservationPlaced}
 			return
 		case *types.InstanceEvent_PlacementFailedEvent:
-			resultCh <- placementResult{status: "failed", errorMsg: kind.PlacementFailedEvent.GetError()}
+			resultCh <- placementResult{status: northbound.ReservationStatus_ReservationFailed, errorMsg: kind.PlacementFailedEvent.GetError()}
 			return
 		}
 	}

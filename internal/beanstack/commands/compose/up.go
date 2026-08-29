@@ -398,7 +398,7 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 	if err != nil {
 		return err
 	}
-	if reservationStatus == "failed" {
+	if reservationStatus == northbound.ReservationStatus_ReservationFailed {
 		return fmt.Errorf("instance %s failed to place: %s", instanceName, reservationError)
 	}
 

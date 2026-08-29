@@ -878,6 +878,11 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		return nil, err
 	}
 
+	reservationStatus, err := mapReservationStatus(instance.GetReservationStatus())
+	if err != nil {
+		return nil, err
+	}
+
 	response := &northbound.InspectInstanceResponse{
 		Id:    instance.GetId().String(),
 		Arch:  instance.GetArch(),
@@ -895,7 +900,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		Networks:          networkInfos,
 		Name:              instance.GetName(),
 		Status:            instanceStatus,
-		ReservationStatus: string(instance.GetReservationStatus()),
+		ReservationStatus: reservationStatus,
 		ReservationError:  instance.GetReservationError(),
 	}
 
@@ -963,6 +968,23 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	return response, nil
+}
+
+func mapReservationStatus(status repositories.ReservationStatus) (northbound.ReservationStatus, error) {
+	switch status {
+	case repositories.ReservationStatusPending:
+		return northbound.ReservationStatus_ReservationPending, nil
+	case repositories.ReservationStatusConfirmed:
+		return northbound.ReservationStatus_ReservationConfirmed, nil
+	case repositories.ReservationStatusDispatched:
+		return northbound.ReservationStatus_ReservationDispatched, nil
+	case repositories.ReservationStatusPlaced:
+		return northbound.ReservationStatus_ReservationPlaced, nil
+	case repositories.ReservationStatusFailed:
+		return northbound.ReservationStatus_ReservationFailed, nil
+	default:
+		return 0, fmt.Errorf("unknown reservation status: %s", status)
+	}
 }
 
 func mapInstanceState(state repositories.InstanceState) (types.InstanceStatus, error) {

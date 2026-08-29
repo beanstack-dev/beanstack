@@ -239,8 +239,12 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 			return err
 		}
 
-		createOutput.ReservationStatus = reservationStatus
-		if reservationStatus == "failed" {
+		createOutput.ReservationStatus, err = FormatReservationStatus(reservationStatus)
+		if err != nil {
+			return err
+		}
+
+		if reservationStatus == northbound.ReservationStatus_ReservationFailed {
 			output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 			return fmt.Errorf("instance failed to place: %s", reservationError)
 		}
