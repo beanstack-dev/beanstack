@@ -32,11 +32,11 @@ func (a *DhcpApp) Init() error {
 	return nil
 }
 
-func (a *DhcpApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+func (a *DhcpApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
 	return nil
 }
 
-func (a *DhcpApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+func (a *DhcpApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
@@ -50,7 +50,7 @@ func (a *DhcpApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	return nil
 }
 
-func (a *DhcpApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *DhcpApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
 	return nil
 }

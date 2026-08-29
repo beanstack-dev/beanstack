@@ -118,7 +118,7 @@ func (a *OsManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) er
 	return nil
 }
 
-func (a *OsManagerApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *OsManagerApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	if a.bootstrapDone != nil {
 		go func() {
 			<-a.bootstrapDone

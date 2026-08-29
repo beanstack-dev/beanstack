@@ -37,11 +37,11 @@ func (a *MicroVmManagerApp) Init() error {
 	return nil
 }
 
-func (a *MicroVmManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+func (a *MicroVmManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
 	return nil
 }
 
-func (a *MicroVmManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+func (a *MicroVmManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
@@ -67,7 +67,7 @@ func (a *MicroVmManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvide
 	return nil
 }
 
-func (a *MicroVmManagerApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *MicroVmManagerApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
 	return nil
 }

@@ -201,7 +201,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 	return nil
 }
 
-func (a *ControlPlaneApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *ControlPlaneApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
 	return nil
 }

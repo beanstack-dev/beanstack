@@ -32,11 +32,11 @@ func (a *MetadataRelayApp) Init() error {
 	return nil
 }
 
-func (a *MetadataRelayApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+func (a *MetadataRelayApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
 	return nil
 }
 
-func (a *MetadataRelayApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
+func (a *MetadataRelayApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
@@ -50,7 +50,7 @@ func (a *MetadataRelayApp) Serve(ctx context.Context, dp *ioc.DependencyProvider
 	return nil
 }
 
-func (a *MetadataRelayApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *MetadataRelayApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
 	return nil
 }

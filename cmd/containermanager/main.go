@@ -39,7 +39,7 @@ func (a *ContainerManagerApp) Init() error {
 	return nil
 }
 
-func (a *ContainerManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
+func (a *ContainerManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
 	return nil
 }
 
@@ -74,7 +74,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 	return nil
 }
 
-func (a *ContainerManagerApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *ContainerManagerApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
 	return nil
 }

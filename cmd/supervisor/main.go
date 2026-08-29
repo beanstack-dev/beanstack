@@ -118,7 +118,7 @@ func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) e
 	return nil
 }
 
-func (a *SupervisorApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
+func (a *SupervisorApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	if a.apiListener != nil {
 		//goland:noinspection GoUnhandledErrorResult
 		defer a.apiListener.Close()
