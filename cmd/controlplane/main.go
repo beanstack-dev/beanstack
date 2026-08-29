@@ -2,7 +2,6 @@ package main
 
 import (
 	"beanstack/api/types"
-	"beanstack/internal/controlplane/api/cluster"
 	"beanstack/internal/controlplane/api/northbound"
 	"beanstack/internal/controlplane/api/southbound"
 	"beanstack/internal/controlplane/args"
@@ -193,16 +192,6 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 	err = southbound.StartGrpc(ctx, dp, southboundListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start southbound grpc server: %s", err)
-	}
-
-	clusterListener, err := network.ListenerForUrl(config.C.Server.Cluster)
-	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to create cluster listener: %s", err)
-	}
-
-	err = cluster.StartGrpc(ctx, dp, clusterListener)
-	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start cluster grpc server: %s", err)
 	}
 
 	if config.C.Metrics.Address != "" {
