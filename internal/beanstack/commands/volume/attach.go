@@ -8,8 +8,6 @@ import (
 	"fmt"
 
 	"github.com/urfave/cli/v3"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 var AttachCommandOptions struct {
@@ -59,15 +57,9 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 		return cliError.NewUsageError(cmd, "volume and instance are required")
 	}
 
-	configManager := config.NewManager()
-	_, profile, err := configManager.GetCurrentProfile()
+	conn, err := config.Dial()
 	if err != nil {
 		return err
-	}
-
-	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()

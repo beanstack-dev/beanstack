@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands/instance"
+	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/pointer"
 	"beanstack/specs"
 	"context"
@@ -128,7 +129,7 @@ func upCmd(ctx context.Context, _ *cli.Command) error {
 		}
 	}
 
-	conn, err := dial()
+	conn, err := config.Dial()
 	if err != nil {
 		return err
 	}

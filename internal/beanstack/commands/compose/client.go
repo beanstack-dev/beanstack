@@ -2,7 +2,6 @@ package compose
 
 import (
 	"beanstack/api/controlplane/northbound"
-	"beanstack/internal/beanstack/config"
 	"context"
 	"errors"
 	"fmt"
@@ -12,7 +11,6 @@ import (
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -22,21 +20,6 @@ func warnToStderr(format string, args ...any) {
 
 func say(format string, args ...any) {
 	fmt.Printf(format+"\n", args...)
-}
-
-func dial() (*grpc.ClientConn, error) {
-	configManager := config.NewManager()
-	_, profile, err := configManager.GetCurrentProfile()
-	if err != nil {
-		return nil, err
-	}
-
-	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
-	}
-
-	return conn, nil
 }
 
 func isNotFound(err error) bool {

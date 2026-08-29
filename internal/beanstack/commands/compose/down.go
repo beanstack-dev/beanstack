@@ -2,6 +2,7 @@ package compose
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/config"
 	"context"
 	"fmt"
 	"slices"
@@ -50,7 +51,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	slices.Reverse(order)
 
-	conn, err := dial()
+	conn, err := config.Dial()
 	if err != nil {
 		return err
 	}

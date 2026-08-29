@@ -172,7 +172,6 @@ func (p *Project) ServiceOrder() ([]string, error) {
 
 const addressPool = "10.128.0.0/16"
 
-
 func nextFreeSubnet(used []string) (string, error) {
 	pool := netip.MustParsePrefix(addressPool)
 

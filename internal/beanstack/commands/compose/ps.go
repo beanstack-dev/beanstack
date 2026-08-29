@@ -3,6 +3,7 @@ package compose
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/commands"
+	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
@@ -83,7 +84,7 @@ func psCmd(ctx context.Context, _ *cli.Command) error {
 		return err
 	}
 
-	conn, err := dial()
+	conn, err := config.Dial()
 	if err != nil {
 		return err
 	}

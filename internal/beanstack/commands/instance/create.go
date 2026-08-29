@@ -21,8 +21,6 @@ import (
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"gopkg.in/yaml.v3"
 )
 
@@ -217,15 +215,9 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("building create request: %w", err)
 	}
 
-	configManager := config.NewManager()
-	_, profile, err := configManager.GetCurrentProfile()
+	conn, err := config.Dial()
 	if err != nil {
 		return err
-	}
-
-	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
