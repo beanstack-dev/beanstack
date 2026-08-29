@@ -37,8 +37,9 @@ teardown() {
 }
 
 start_sshable_microvm() {
+  GUEST_INSTANCE_NAME=$(unique_name it-guest-mvm)
   run create_instance_from_spec "$(sshable_microvm_spec_yaml \
-    "$(unique_name it-guest-mvm)" "$FIXTURE_ROOTFS" "$FIXTURE_KERNEL" \
+    "$GUEST_INSTANCE_NAME" "$FIXTURE_ROOTFS" "$FIXTURE_KERNEL" \
     "$TEST_NETWORK_ID" "$GUEST_SUBNET_PREFIX")" --start
   assert_success
   TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
@@ -68,6 +69,10 @@ start_sshable_microvm() {
   run guest_ssh "$GUEST_ADDRESS" "grep -c nameserver /etc/resolv.conf"
   assert_success
   assert_output "1"
+
+  run guest_ssh "$GUEST_ADDRESS" "hostname"
+  assert_success
+  assert_output "$GUEST_INSTANCE_NAME"
 }
 
 @test "runcmd runs once per instance in a microvm guest" {

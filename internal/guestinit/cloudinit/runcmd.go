@@ -27,7 +27,8 @@ const (
 )
 
 type instanceMetadata struct {
-	InstanceId string `yaml:"instance-id"`
+	InstanceId    string `yaml:"instance-id"`
+	LocalHostname string `yaml:"local-hostname"`
 }
 
 func readInstanceId(s *seed.Seed) (string, error) {

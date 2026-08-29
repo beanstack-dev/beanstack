@@ -73,7 +73,9 @@ wait_for_volume_ready() {
 }
 
 @test "the host can ssh into a vm and the guest resolves the gateway over the macvtap" {
-  run create_instance_from_spec "$(sshable_vm_spec_yaml "$(unique_name it-guest-vm)" "$FIXTURE_VM_IMAGE" "$TEST_NETWORK_ID" "$GUEST_SUBNET_PREFIX")" --start
+  local name
+  name=$(unique_name it-guest-vm)
+  run create_instance_from_spec "$(sshable_vm_spec_yaml "$name" "$FIXTURE_VM_IMAGE" "$TEST_NETWORK_ID" "$GUEST_SUBNET_PREFIX")" --start
   assert_success
   TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 
@@ -82,6 +84,10 @@ wait_for_volume_ready() {
   run guest_ssh "$GUEST_ADDRESS" "ip neigh show ${GUEST_SUBNET_PREFIX}.1"
   assert_success
   assert_output --partial "lladdr"
+
+  run guest_ssh "$GUEST_ADDRESS" "hostname"
+  assert_success
+  assert_output "$name"
 }
 
 @test "a block volume is visible in the guest under its serial" {

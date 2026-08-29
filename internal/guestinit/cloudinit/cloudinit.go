@@ -25,12 +25,16 @@ var honouredKeys = map[string]bool{
 	"users":       true,
 	"write_files": true,
 	"runcmd":      true,
+	"hostname":    true,
+	"fqdn":        true,
 }
 
 type Config struct {
 	Users      []User   `yaml:"users"`
 	WriteFiles []File   `yaml:"write_files"`
 	RunCmd     []string `yaml:"runcmd"`
+	Hostname   string   `yaml:"hostname"`
+	Fqdn       string   `yaml:"fqdn"`
 }
 
 type User struct {
@@ -48,6 +52,17 @@ type File struct {
 func Provision(base *logging.Logger, s *seed.Seed) *Config {
 	log := base.Scoped("provision")
 
+	config := readConfig(log, s)
+
+	applyHostname(log, s, config)
+	applyConfig(log, config)
+
+	log.Infof("done")
+
+	return config
+}
+
+func readConfig(log *logging.Logger, s *seed.Seed) *Config {
 	userData, err := s.ReadFile("user-data")
 	if err != nil {
 		log.Errorf("%v", err)
@@ -64,10 +79,6 @@ func Provision(base *logging.Logger, s *seed.Seed) *Config {
 		log.Errorf("%v", err)
 		return &Config{}
 	}
-
-	applyConfig(log, config)
-
-	log.Infof("done")
 
 	return config
 }

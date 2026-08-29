@@ -21,6 +21,7 @@ import (
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
+	"gopkg.in/yaml.v3"
 )
 
 type reconcilerMode string
@@ -715,6 +716,36 @@ func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 	}
 }
 
+func withLocalHostname(meta string, hostname string) (string, error) {
+	parsed := map[string]any{}
+	if meta != "" {
+		err := yaml.Unmarshal([]byte(meta), &parsed)
+		if err != nil {
+			return "", fmt.Errorf("parsing cloud-init meta-data: %w", err)
+		}
+		if parsed == nil {
+			parsed = map[string]any{}
+		}
+	}
+
+	if _, ok := parsed["local-hostname"]; ok {
+		return meta, nil
+	}
+
+	parsed["local-hostname"] = hostname
+
+	result, err := yaml.Marshal(parsed)
+	if err != nil {
+		return "", fmt.Errorf("serializing cloud-init meta-data: %w", err)
+	}
+
+	return string(result), nil
+}
+
+func cloudInitIsEmpty(vendor string, meta string, user string, network string) bool {
+	return vendor == "" && meta == "" && user == "" && network == ""
+}
+
 func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
 	switch mode {
 	case repositories.DnsModeDefault:
@@ -862,6 +893,14 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("image not found: %w", err)
 		}
 
+		meta := vmDetails.CloudInitMetaData
+		if !cloudInitIsEmpty(vmDetails.CloudInitVendorData, meta, vmDetails.CloudInitUserData, vmDetails.CloudInitNetworkConfig) {
+			meta, err = withLocalHostname(meta, instance.GetName())
+			if err != nil {
+				return err
+			}
+		}
+
 		_, err = vmClient.CreateVm(ctx, &agent.CreateVmRequest{
 			VmId:  instance.GetId().String(),
 			Image: image.GetSha256(),
@@ -874,7 +913,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			Networks:     networkInfos,
 			CloudInit: &types.CloudInitData{
 				Vendor:  vmDetails.CloudInitVendorData,
-				Meta:    vmDetails.CloudInitMetaData,
+				Meta:    meta,
 				User:    vmDetails.CloudInitUserData,
 				Network: vmDetails.CloudInitNetworkConfig,
 			},
@@ -904,6 +943,15 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			return err
 		}
 
+		meta := microVmDetails.CloudInitMetaData
+		if image.GetInitMode() == repositories.InitModeBeanstack ||
+			!cloudInitIsEmpty(microVmDetails.CloudInitVendorData, meta, microVmDetails.CloudInitUserData, microVmDetails.CloudInitNetworkConfig) {
+			meta, err = withLocalHostname(meta, instance.GetName())
+			if err != nil {
+				return err
+			}
+		}
+
 		_, err = microVmClient.CreateMicroVm(ctx, &agent.CreateMicroVmRequest{
 			MicroVmId: instance.GetId().String(),
 			Image:     image.GetSha256(),
@@ -920,7 +968,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			InitMode:         initMode,
 			CloudInit: &types.CloudInitData{
 				Vendor:  microVmDetails.CloudInitVendorData,
-				Meta:    microVmDetails.CloudInitMetaData,
+				Meta:    meta,
 				User:    microVmDetails.CloudInitUserData,
 				Network: microVmDetails.CloudInitNetworkConfig,
 			},
@@ -1058,6 +1106,14 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 		vmClient := agent.NewVmServiceClient(conn)
 		vmDetails := instance.GetDetails().(*repositories.VmDetails)
 
+		meta := vmDetails.CloudInitMetaData
+		if !cloudInitIsEmpty(vmDetails.CloudInitVendorData, meta, vmDetails.CloudInitUserData, vmDetails.CloudInitNetworkConfig) {
+			meta, err = withLocalHostname(meta, instance.GetName())
+			if err != nil {
+				return err
+			}
+		}
+
 		_, err = vmClient.ModifyVm(ctx, &agent.ModifyVmRequest{
 			VmId: instance.GetId().String(),
 			MachineSpec: &types.MachineSpec{
@@ -1069,7 +1125,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 			Networks:     networkInfos,
 			CloudInit: &types.CloudInitData{
 				Vendor:  vmDetails.CloudInitVendorData,
-				Meta:    vmDetails.CloudInitMetaData,
+				Meta:    meta,
 				User:    vmDetails.CloudInitUserData,
 				Network: vmDetails.CloudInitNetworkConfig,
 			},
