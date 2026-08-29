@@ -201,6 +201,9 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 	instance.SetReservationStatus("confirmed")
 	dbContext.Instances().Update(instance)
+	if err = dbContext.SaveChanges(ctx); err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.CreateInstance(instance.GetId())
