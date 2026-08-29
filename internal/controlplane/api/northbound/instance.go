@@ -553,6 +553,9 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		}
 
 		port = agentResponse.GetPort()
+
+	default:
+		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
 	return &northbound.OpenSerialConsoleResponse{
