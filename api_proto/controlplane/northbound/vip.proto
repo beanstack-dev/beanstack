@@ -8,9 +8,29 @@ import "types/vip.proto";
 
 service VipService {
   rpc CreateVip(CreateVipRequest) returns (CreateVipResponse);
+  rpc AttachVip(AttachVipRequest) returns (AttachVipResponse);
+  rpc DetachVip(DetachVipRequest) returns (DetachVipResponse);
   rpc DeleteVip(DeleteVipRequest) returns (DeleteVipResponse);
   rpc ListVips(ListVipsRequest) returns (stream ListVipsResponse);
   rpc InspectVip(InspectVipRequest) returns (InspectVipResponse);
+}
+
+message AttachVipRequest {
+  string identifier = 1;
+  string instance = 2;
+  string network = 3;
+  bool take = 4;
+}
+
+message AttachVipResponse {
+  bool taken = 1;
+}
+
+message DetachVipRequest {
+  string identifier = 1;
+}
+
+message DetachVipResponse {
 }
 
 message CreateVipRequest {

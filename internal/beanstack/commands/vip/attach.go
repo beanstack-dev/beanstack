@@ -2,13 +2,50 @@ package vip
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/utils/cliError"
+	"beanstack/internal/utils/output"
 	"context"
+	"encoding/json"
 	"fmt"
+	"io"
 
 	"github.com/urfave/cli/v3"
+	"gopkg.in/yaml.v3"
 )
+
+type AttachOutput struct {
+	Taken bool `json:"taken" yaml:"taken"`
+}
+
+func (a AttachOutput) FormatPlain(writer io.Writer) error {
+	if !a.Taken {
+		return nil
+	}
+
+	_, err := fmt.Fprintln(writer, "taken over from its previous holder")
+	if err != nil {
+		return fmt.Errorf("writing output: %w", err)
+	}
+	return nil
+}
+
+func (a AttachOutput) FormatJson(writer io.Writer) error {
+	err := json.NewEncoder(writer).Encode(a)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
+
+func (a AttachOutput) FormatYaml(writer io.Writer) error {
+	err := yaml.NewEncoder(writer).Encode(a)
+	if err != nil {
+		return fmt.Errorf("encoding output: %w", err)
+	}
+	return nil
+}
 
 var AttachCommandOptions struct {
 	Identifier string
@@ -85,9 +122,6 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("calling northbound attach vip endpoint: %w", err)
 	}
 
-	if resp.GetPreviousHolderInstanceId() != "" {
-		fmt.Printf("taken over from instance %s\n", resp.GetPreviousHolderInstanceId())
-	}
-
+	output.WriteOutput(AttachOutput{Taken: resp.GetTaken()}, commands.GlobalFlags.OutputFormat)
 	return nil
 }

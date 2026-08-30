@@ -61,6 +61,14 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *northbound.Create
 	return &northbound.CreateVipResponse{Id: vip.GetId().String(), Address: vip.GetAddress()}, nil
 }
 
+func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.AttachVipRequest) (*northbound.AttachVipResponse, error) {
+	panic("implement me")
+}
+
+func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.DetachVipRequest) (*northbound.DetachVipResponse, error) {
+	panic("implement me")
+}
+
 func (s *VipServiceServer) DeleteVip(ctx context.Context, req *northbound.DeleteVipRequest) (*northbound.DeleteVipResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)

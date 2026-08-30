@@ -19,6 +19,198 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type AttachVipRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
+	Instance      string                 `protobuf:"bytes,2,opt,name=instance,proto3" json:"instance,omitempty"`
+	Network       string                 `protobuf:"bytes,3,opt,name=network,proto3" json:"network,omitempty"`
+	Take          bool                   `protobuf:"varint,4,opt,name=take,proto3" json:"take,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachVipRequest) Reset() {
+	*x = AttachVipRequest{}
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachVipRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachVipRequest) ProtoMessage() {}
+
+func (x *AttachVipRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachVipRequest.ProtoReflect.Descriptor instead.
+func (*AttachVipRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *AttachVipRequest) GetIdentifier() string {
+	if x != nil {
+		return x.Identifier
+	}
+	return ""
+}
+
+func (x *AttachVipRequest) GetInstance() string {
+	if x != nil {
+		return x.Instance
+	}
+	return ""
+}
+
+func (x *AttachVipRequest) GetNetwork() string {
+	if x != nil {
+		return x.Network
+	}
+	return ""
+}
+
+func (x *AttachVipRequest) GetTake() bool {
+	if x != nil {
+		return x.Take
+	}
+	return false
+}
+
+type AttachVipResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Taken         bool                   `protobuf:"varint,1,opt,name=taken,proto3" json:"taken,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *AttachVipResponse) Reset() {
+	*x = AttachVipResponse{}
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *AttachVipResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*AttachVipResponse) ProtoMessage() {}
+
+func (x *AttachVipResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use AttachVipResponse.ProtoReflect.Descriptor instead.
+func (*AttachVipResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *AttachVipResponse) GetTaken() bool {
+	if x != nil {
+		return x.Taken
+	}
+	return false
+}
+
+type DetachVipRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DetachVipRequest) Reset() {
+	*x = DetachVipRequest{}
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DetachVipRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DetachVipRequest) ProtoMessage() {}
+
+func (x *DetachVipRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DetachVipRequest.ProtoReflect.Descriptor instead.
+func (*DetachVipRequest) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *DetachVipRequest) GetIdentifier() string {
+	if x != nil {
+		return x.Identifier
+	}
+	return ""
+}
+
+type DetachVipResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *DetachVipResponse) Reset() {
+	*x = DetachVipResponse{}
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *DetachVipResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*DetachVipResponse) ProtoMessage() {}
+
+func (x *DetachVipResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use DetachVipResponse.ProtoReflect.Descriptor instead.
+func (*DetachVipResponse) Descriptor() ([]byte, []int) {
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{3}
+}
+
 type CreateVipRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Name          string                 `protobuf:"bytes,2,opt,name=name,proto3" json:"name,omitempty"`
@@ -30,7 +222,7 @@ type CreateVipRequest struct {
 
 func (x *CreateVipRequest) Reset() {
 	*x = CreateVipRequest{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[0]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -42,7 +234,7 @@ func (x *CreateVipRequest) String() string {
 func (*CreateVipRequest) ProtoMessage() {}
 
 func (x *CreateVipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[0]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -55,7 +247,7 @@ func (x *CreateVipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVipRequest.ProtoReflect.Descriptor instead.
 func (*CreateVipRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{0}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *CreateVipRequest) GetName() string {
@@ -89,7 +281,7 @@ type CreateVipResponse struct {
 
 func (x *CreateVipResponse) Reset() {
 	*x = CreateVipResponse{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[1]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -101,7 +293,7 @@ func (x *CreateVipResponse) String() string {
 func (*CreateVipResponse) ProtoMessage() {}
 
 func (x *CreateVipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[1]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -114,7 +306,7 @@ func (x *CreateVipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use CreateVipResponse.ProtoReflect.Descriptor instead.
 func (*CreateVipResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{1}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *CreateVipResponse) GetId() string {
@@ -140,7 +332,7 @@ type DeleteVipRequest struct {
 
 func (x *DeleteVipRequest) Reset() {
 	*x = DeleteVipRequest{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[2]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -152,7 +344,7 @@ func (x *DeleteVipRequest) String() string {
 func (*DeleteVipRequest) ProtoMessage() {}
 
 func (x *DeleteVipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[2]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -165,7 +357,7 @@ func (x *DeleteVipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteVipRequest.ProtoReflect.Descriptor instead.
 func (*DeleteVipRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{2}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{6}
 }
 
 func (x *DeleteVipRequest) GetIdentifier() string {
@@ -183,7 +375,7 @@ type DeleteVipResponse struct {
 
 func (x *DeleteVipResponse) Reset() {
 	*x = DeleteVipResponse{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[3]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -195,7 +387,7 @@ func (x *DeleteVipResponse) String() string {
 func (*DeleteVipResponse) ProtoMessage() {}
 
 func (x *DeleteVipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[3]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -208,7 +400,7 @@ func (x *DeleteVipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use DeleteVipResponse.ProtoReflect.Descriptor instead.
 func (*DeleteVipResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{3}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{7}
 }
 
 type ListVipsRequest struct {
@@ -219,7 +411,7 @@ type ListVipsRequest struct {
 
 func (x *ListVipsRequest) Reset() {
 	*x = ListVipsRequest{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[4]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[8]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -231,7 +423,7 @@ func (x *ListVipsRequest) String() string {
 func (*ListVipsRequest) ProtoMessage() {}
 
 func (x *ListVipsRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[4]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[8]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -244,7 +436,7 @@ func (x *ListVipsRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVipsRequest.ProtoReflect.Descriptor instead.
 func (*ListVipsRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{4}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{8}
 }
 
 type ListVipsResponse struct {
@@ -262,7 +454,7 @@ type ListVipsResponse struct {
 
 func (x *ListVipsResponse) Reset() {
 	*x = ListVipsResponse{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[5]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -274,7 +466,7 @@ func (x *ListVipsResponse) String() string {
 func (*ListVipsResponse) ProtoMessage() {}
 
 func (x *ListVipsResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[5]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -287,7 +479,7 @@ func (x *ListVipsResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ListVipsResponse.ProtoReflect.Descriptor instead.
 func (*ListVipsResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{5}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{9}
 }
 
 func (x *ListVipsResponse) GetId() string {
@@ -348,7 +540,7 @@ type InspectVipRequest struct {
 
 func (x *InspectVipRequest) Reset() {
 	*x = InspectVipRequest{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[6]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -360,7 +552,7 @@ func (x *InspectVipRequest) String() string {
 func (*InspectVipRequest) ProtoMessage() {}
 
 func (x *InspectVipRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[6]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -373,7 +565,7 @@ func (x *InspectVipRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InspectVipRequest.ProtoReflect.Descriptor instead.
 func (*InspectVipRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{6}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{10}
 }
 
 func (x *InspectVipRequest) GetIdentifier() string {
@@ -398,7 +590,7 @@ type InspectVipResponse struct {
 
 func (x *InspectVipResponse) Reset() {
 	*x = InspectVipResponse{}
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[7]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -410,7 +602,7 @@ func (x *InspectVipResponse) String() string {
 func (*InspectVipResponse) ProtoMessage() {}
 
 func (x *InspectVipResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_northbound_vip_proto_msgTypes[7]
+	mi := &file_controlplane_northbound_vip_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -423,7 +615,7 @@ func (x *InspectVipResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use InspectVipResponse.ProtoReflect.Descriptor instead.
 func (*InspectVipResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{7}
+	return file_controlplane_northbound_vip_proto_rawDescGZIP(), []int{11}
 }
 
 func (x *InspectVipResponse) GetId() string {
@@ -480,7 +672,21 @@ var File_controlplane_northbound_vip_proto protoreflect.FileDescriptor
 const file_controlplane_northbound_vip_proto_rawDesc = "" +
 	"\n" +
 	"!controlplane/northbound/vip.proto\x12\n" +
-	"northbound\x1a\x0ftypes/vip.proto\"Z\n" +
+	"northbound\x1a\x0ftypes/vip.proto\"|\n" +
+	"\x10AttachVipRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\x12\x1a\n" +
+	"\binstance\x18\x02 \x01(\tR\binstance\x12\x18\n" +
+	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
+	"\x04take\x18\x04 \x01(\bR\x04take\")\n" +
+	"\x11AttachVipResponse\x12\x14\n" +
+	"\x05taken\x18\x01 \x01(\bR\x05taken\"2\n" +
+	"\x10DetachVipRequest\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x01 \x01(\tR\n" +
+	"identifier\"\x13\n" +
+	"\x11DetachVipResponse\"Z\n" +
 	"\x10CreateVipRequest\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x18\n" +
@@ -519,10 +725,12 @@ const file_controlplane_northbound_vip_proto_rawDesc = "" +
 	".VipStatusR\x06status\x12&\n" +
 	"\fstatus_error\x18\x06 \x01(\tH\x00R\vstatusError\x88\x01\x01\x12,\n" +
 	"\x12holder_instance_id\x18\a \x01(\tR\x10holderInstanceIdB\x0f\n" +
-	"\r_status_error2\xb6\x02\n" +
+	"\r_status_error2\xca\x03\n" +
 	"\n" +
 	"VipService\x12H\n" +
 	"\tCreateVip\x12\x1c.northbound.CreateVipRequest\x1a\x1d.northbound.CreateVipResponse\x12H\n" +
+	"\tAttachVip\x12\x1c.northbound.AttachVipRequest\x1a\x1d.northbound.AttachVipResponse\x12H\n" +
+	"\tDetachVip\x12\x1c.northbound.DetachVipRequest\x1a\x1d.northbound.DetachVipResponse\x12H\n" +
 	"\tDeleteVip\x12\x1c.northbound.DeleteVipRequest\x1a\x1d.northbound.DeleteVipResponse\x12G\n" +
 	"\bListVips\x12\x1b.northbound.ListVipsRequest\x1a\x1c.northbound.ListVipsResponse0\x01\x12K\n" +
 	"\n" +
@@ -540,34 +748,42 @@ func file_controlplane_northbound_vip_proto_rawDescGZIP() []byte {
 	return file_controlplane_northbound_vip_proto_rawDescData
 }
 
-var file_controlplane_northbound_vip_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
+var file_controlplane_northbound_vip_proto_msgTypes = make([]protoimpl.MessageInfo, 12)
 var file_controlplane_northbound_vip_proto_goTypes = []any{
-	(*CreateVipRequest)(nil),   // 0: northbound.CreateVipRequest
-	(*CreateVipResponse)(nil),  // 1: northbound.CreateVipResponse
-	(*DeleteVipRequest)(nil),   // 2: northbound.DeleteVipRequest
-	(*DeleteVipResponse)(nil),  // 3: northbound.DeleteVipResponse
-	(*ListVipsRequest)(nil),    // 4: northbound.ListVipsRequest
-	(*ListVipsResponse)(nil),   // 5: northbound.ListVipsResponse
-	(*InspectVipRequest)(nil),  // 6: northbound.InspectVipRequest
-	(*InspectVipResponse)(nil), // 7: northbound.InspectVipResponse
-	(types.VipStatus)(0),       // 8: VipStatus
+	(*AttachVipRequest)(nil),   // 0: northbound.AttachVipRequest
+	(*AttachVipResponse)(nil),  // 1: northbound.AttachVipResponse
+	(*DetachVipRequest)(nil),   // 2: northbound.DetachVipRequest
+	(*DetachVipResponse)(nil),  // 3: northbound.DetachVipResponse
+	(*CreateVipRequest)(nil),   // 4: northbound.CreateVipRequest
+	(*CreateVipResponse)(nil),  // 5: northbound.CreateVipResponse
+	(*DeleteVipRequest)(nil),   // 6: northbound.DeleteVipRequest
+	(*DeleteVipResponse)(nil),  // 7: northbound.DeleteVipResponse
+	(*ListVipsRequest)(nil),    // 8: northbound.ListVipsRequest
+	(*ListVipsResponse)(nil),   // 9: northbound.ListVipsResponse
+	(*InspectVipRequest)(nil),  // 10: northbound.InspectVipRequest
+	(*InspectVipResponse)(nil), // 11: northbound.InspectVipResponse
+	(types.VipStatus)(0),       // 12: VipStatus
 }
 var file_controlplane_northbound_vip_proto_depIdxs = []int32{
-	8, // 0: northbound.ListVipsResponse.status:type_name -> VipStatus
-	8, // 1: northbound.InspectVipResponse.status:type_name -> VipStatus
-	0, // 2: northbound.VipService.CreateVip:input_type -> northbound.CreateVipRequest
-	2, // 3: northbound.VipService.DeleteVip:input_type -> northbound.DeleteVipRequest
-	4, // 4: northbound.VipService.ListVips:input_type -> northbound.ListVipsRequest
-	6, // 5: northbound.VipService.InspectVip:input_type -> northbound.InspectVipRequest
-	1, // 6: northbound.VipService.CreateVip:output_type -> northbound.CreateVipResponse
-	3, // 7: northbound.VipService.DeleteVip:output_type -> northbound.DeleteVipResponse
-	5, // 8: northbound.VipService.ListVips:output_type -> northbound.ListVipsResponse
-	7, // 9: northbound.VipService.InspectVip:output_type -> northbound.InspectVipResponse
-	6, // [6:10] is the sub-list for method output_type
-	2, // [2:6] is the sub-list for method input_type
-	2, // [2:2] is the sub-list for extension type_name
-	2, // [2:2] is the sub-list for extension extendee
-	0, // [0:2] is the sub-list for field type_name
+	12, // 0: northbound.ListVipsResponse.status:type_name -> VipStatus
+	12, // 1: northbound.InspectVipResponse.status:type_name -> VipStatus
+	4,  // 2: northbound.VipService.CreateVip:input_type -> northbound.CreateVipRequest
+	0,  // 3: northbound.VipService.AttachVip:input_type -> northbound.AttachVipRequest
+	2,  // 4: northbound.VipService.DetachVip:input_type -> northbound.DetachVipRequest
+	6,  // 5: northbound.VipService.DeleteVip:input_type -> northbound.DeleteVipRequest
+	8,  // 6: northbound.VipService.ListVips:input_type -> northbound.ListVipsRequest
+	10, // 7: northbound.VipService.InspectVip:input_type -> northbound.InspectVipRequest
+	5,  // 8: northbound.VipService.CreateVip:output_type -> northbound.CreateVipResponse
+	1,  // 9: northbound.VipService.AttachVip:output_type -> northbound.AttachVipResponse
+	3,  // 10: northbound.VipService.DetachVip:output_type -> northbound.DetachVipResponse
+	7,  // 11: northbound.VipService.DeleteVip:output_type -> northbound.DeleteVipResponse
+	9,  // 12: northbound.VipService.ListVips:output_type -> northbound.ListVipsResponse
+	11, // 13: northbound.VipService.InspectVip:output_type -> northbound.InspectVipResponse
+	8,  // [8:14] is the sub-list for method output_type
+	2,  // [2:8] is the sub-list for method input_type
+	2,  // [2:2] is the sub-list for extension type_name
+	2,  // [2:2] is the sub-list for extension extendee
+	0,  // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_vip_proto_init() }
@@ -575,15 +791,15 @@ func file_controlplane_northbound_vip_proto_init() {
 	if File_controlplane_northbound_vip_proto != nil {
 		return
 	}
-	file_controlplane_northbound_vip_proto_msgTypes[5].OneofWrappers = []any{}
-	file_controlplane_northbound_vip_proto_msgTypes[7].OneofWrappers = []any{}
+	file_controlplane_northbound_vip_proto_msgTypes[9].OneofWrappers = []any{}
+	file_controlplane_northbound_vip_proto_msgTypes[11].OneofWrappers = []any{}
 	type x struct{}
 	out := protoimpl.TypeBuilder{
 		File: protoimpl.DescBuilder{
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_northbound_vip_proto_rawDesc), len(file_controlplane_northbound_vip_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   8,
+			NumMessages:   12,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

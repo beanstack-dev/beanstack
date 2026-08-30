@@ -17,6 +17,8 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	VipService_CreateVip_FullMethodName  = "/northbound.VipService/CreateVip"
+	VipService_AttachVip_FullMethodName  = "/northbound.VipService/AttachVip"
+	VipService_DetachVip_FullMethodName  = "/northbound.VipService/DetachVip"
 	VipService_DeleteVip_FullMethodName  = "/northbound.VipService/DeleteVip"
 	VipService_ListVips_FullMethodName   = "/northbound.VipService/ListVips"
 	VipService_InspectVip_FullMethodName = "/northbound.VipService/InspectVip"
@@ -27,6 +29,8 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type VipServiceClient interface {
 	CreateVip(ctx context.Context, in *CreateVipRequest, opts ...grpc.CallOption) (*CreateVipResponse, error)
+	AttachVip(ctx context.Context, in *AttachVipRequest, opts ...grpc.CallOption) (*AttachVipResponse, error)
+	DetachVip(ctx context.Context, in *DetachVipRequest, opts ...grpc.CallOption) (*DetachVipResponse, error)
 	DeleteVip(ctx context.Context, in *DeleteVipRequest, opts ...grpc.CallOption) (*DeleteVipResponse, error)
 	ListVips(ctx context.Context, in *ListVipsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListVipsResponse], error)
 	InspectVip(ctx context.Context, in *InspectVipRequest, opts ...grpc.CallOption) (*InspectVipResponse, error)
@@ -44,6 +48,26 @@ func (c *vipServiceClient) CreateVip(ctx context.Context, in *CreateVipRequest, 
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateVipResponse)
 	err := c.cc.Invoke(ctx, VipService_CreateVip_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vipServiceClient) AttachVip(ctx context.Context, in *AttachVipRequest, opts ...grpc.CallOption) (*AttachVipResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(AttachVipResponse)
+	err := c.cc.Invoke(ctx, VipService_AttachVip_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *vipServiceClient) DetachVip(ctx context.Context, in *DetachVipRequest, opts ...grpc.CallOption) (*DetachVipResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DetachVipResponse)
+	err := c.cc.Invoke(ctx, VipService_DetachVip_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +118,8 @@ func (c *vipServiceClient) InspectVip(ctx context.Context, in *InspectVipRequest
 // for forward compatibility.
 type VipServiceServer interface {
 	CreateVip(context.Context, *CreateVipRequest) (*CreateVipResponse, error)
+	AttachVip(context.Context, *AttachVipRequest) (*AttachVipResponse, error)
+	DetachVip(context.Context, *DetachVipRequest) (*DetachVipResponse, error)
 	DeleteVip(context.Context, *DeleteVipRequest) (*DeleteVipResponse, error)
 	ListVips(*ListVipsRequest, grpc.ServerStreamingServer[ListVipsResponse]) error
 	InspectVip(context.Context, *InspectVipRequest) (*InspectVipResponse, error)
@@ -109,6 +135,12 @@ type UnimplementedVipServiceServer struct{}
 
 func (UnimplementedVipServiceServer) CreateVip(context.Context, *CreateVipRequest) (*CreateVipResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateVip not implemented")
+}
+func (UnimplementedVipServiceServer) AttachVip(context.Context, *AttachVipRequest) (*AttachVipResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method AttachVip not implemented")
+}
+func (UnimplementedVipServiceServer) DetachVip(context.Context, *DetachVipRequest) (*DetachVipResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DetachVip not implemented")
 }
 func (UnimplementedVipServiceServer) DeleteVip(context.Context, *DeleteVipRequest) (*DeleteVipResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteVip not implemented")
@@ -154,6 +186,42 @@ func _VipService_CreateVip_Handler(srv interface{}, ctx context.Context, dec fun
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(VipServiceServer).CreateVip(ctx, req.(*CreateVipRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VipService_AttachVip_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(AttachVipRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VipServiceServer).AttachVip(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VipService_AttachVip_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VipServiceServer).AttachVip(ctx, req.(*AttachVipRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _VipService_DetachVip_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DetachVipRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(VipServiceServer).DetachVip(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: VipService_DetachVip_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(VipServiceServer).DetachVip(ctx, req.(*DetachVipRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -215,6 +283,14 @@ var VipService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateVip",
 			Handler:    _VipService_CreateVip_Handler,
+		},
+		{
+			MethodName: "AttachVip",
+			Handler:    _VipService_AttachVip_Handler,
+		},
+		{
+			MethodName: "DetachVip",
+			Handler:    _VipService_DetachVip_Handler,
 		},
 		{
 			MethodName: "DeleteVip",

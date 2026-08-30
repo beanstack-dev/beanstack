@@ -29,3 +29,17 @@ func (req *CreateVipRequest) Validate() error {
 
 	return v.Err()
 }
+
+func (req *AttachVipRequest) Validate() error {
+	var v interceptors.Violations
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	if req.GetInstance() == "" {
+		v.Add("instance", "must not be empty")
+	}
+
+	return v.Err()
+}
