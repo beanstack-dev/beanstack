@@ -21,6 +21,10 @@ func NewNetworkServiceServer() *NetworkServiceServer {
 	return &NetworkServiceServer{}
 }
 
+func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *proto.UpdateAdapterRequest) (*proto.UpdateAdapterResponse, error) {
+	panic("implement me")
+}
+
 func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *proto.UpdateNetworkRequest) (*proto.UpdateNetworkResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)

@@ -17,6 +17,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	NetworkService_UpdateNetwork_FullMethodName = "/agent.NetworkService/UpdateNetwork"
+	NetworkService_UpdateAdapter_FullMethodName = "/agent.NetworkService/UpdateAdapter"
 )
 
 // NetworkServiceClient is the client API for NetworkService service.
@@ -24,6 +25,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NetworkServiceClient interface {
 	UpdateNetwork(ctx context.Context, in *UpdateNetworkRequest, opts ...grpc.CallOption) (*UpdateNetworkResponse, error)
+	UpdateAdapter(ctx context.Context, in *UpdateAdapterRequest, opts ...grpc.CallOption) (*UpdateAdapterResponse, error)
 }
 
 type networkServiceClient struct {
@@ -44,11 +46,22 @@ func (c *networkServiceClient) UpdateNetwork(ctx context.Context, in *UpdateNetw
 	return out, nil
 }
 
+func (c *networkServiceClient) UpdateAdapter(ctx context.Context, in *UpdateAdapterRequest, opts ...grpc.CallOption) (*UpdateAdapterResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(UpdateAdapterResponse)
+	err := c.cc.Invoke(ctx, NetworkService_UpdateAdapter_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NetworkServiceServer is the server API for NetworkService service.
 // All implementations must embed UnimplementedNetworkServiceServer
 // for forward compatibility.
 type NetworkServiceServer interface {
 	UpdateNetwork(context.Context, *UpdateNetworkRequest) (*UpdateNetworkResponse, error)
+	UpdateAdapter(context.Context, *UpdateAdapterRequest) (*UpdateAdapterResponse, error)
 	mustEmbedUnimplementedNetworkServiceServer()
 }
 
@@ -61,6 +74,9 @@ type UnimplementedNetworkServiceServer struct{}
 
 func (UnimplementedNetworkServiceServer) UpdateNetwork(context.Context, *UpdateNetworkRequest) (*UpdateNetworkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method UpdateNetwork not implemented")
+}
+func (UnimplementedNetworkServiceServer) UpdateAdapter(context.Context, *UpdateAdapterRequest) (*UpdateAdapterResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateAdapter not implemented")
 }
 func (UnimplementedNetworkServiceServer) mustEmbedUnimplementedNetworkServiceServer() {}
 func (UnimplementedNetworkServiceServer) testEmbeddedByValue()                        {}
@@ -101,6 +117,24 @@ func _NetworkService_UpdateNetwork_Handler(srv interface{}, ctx context.Context,
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NetworkService_UpdateAdapter_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateAdapterRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).UpdateAdapter(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_UpdateAdapter_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).UpdateAdapter(ctx, req.(*UpdateAdapterRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NetworkService_ServiceDesc is the grpc.ServiceDesc for NetworkService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -111,6 +145,10 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "UpdateNetwork",
 			Handler:    _NetworkService_UpdateNetwork_Handler,
+		},
+		{
+			MethodName: "UpdateAdapter",
+			Handler:    _NetworkService_UpdateAdapter_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

@@ -8,6 +8,7 @@ import "types/dns.proto";
 
 message VmNetworkInfo {
   string adapter_id = 13;
+  uint64 adapter_config_version = 14;
   string network_id = 1;
   string mac_address = 2;
   oneof details {

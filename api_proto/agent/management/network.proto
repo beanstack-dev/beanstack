@@ -7,6 +7,16 @@ import "types/dns.proto";
 
 service NetworkService {
   rpc UpdateNetwork(UpdateNetworkRequest) returns (UpdateNetworkResponse);
+  rpc UpdateAdapter(UpdateAdapterRequest) returns (UpdateAdapterResponse);
+}
+
+message UpdateAdapterRequest {
+  string adapter_id = 1;
+  repeated string addresses = 2;
+  uint64 config_version = 3;
+}
+
+message UpdateAdapterResponse {
 }
 
 message UpdateNetworkRequest {

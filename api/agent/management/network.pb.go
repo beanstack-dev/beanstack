@@ -19,6 +19,102 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type UpdateAdapterRequest struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	AdapterId     string                 `protobuf:"bytes,1,opt,name=adapter_id,json=adapterId,proto3" json:"adapter_id,omitempty"`
+	Addresses     []string               `protobuf:"bytes,2,rep,name=addresses,proto3" json:"addresses,omitempty"`
+	ConfigVersion uint64                 `protobuf:"varint,3,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAdapterRequest) Reset() {
+	*x = UpdateAdapterRequest{}
+	mi := &file_agent_management_network_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAdapterRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAdapterRequest) ProtoMessage() {}
+
+func (x *UpdateAdapterRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_network_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAdapterRequest.ProtoReflect.Descriptor instead.
+func (*UpdateAdapterRequest) Descriptor() ([]byte, []int) {
+	return file_agent_management_network_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *UpdateAdapterRequest) GetAdapterId() string {
+	if x != nil {
+		return x.AdapterId
+	}
+	return ""
+}
+
+func (x *UpdateAdapterRequest) GetAddresses() []string {
+	if x != nil {
+		return x.Addresses
+	}
+	return nil
+}
+
+func (x *UpdateAdapterRequest) GetConfigVersion() uint64 {
+	if x != nil {
+		return x.ConfigVersion
+	}
+	return 0
+}
+
+type UpdateAdapterResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *UpdateAdapterResponse) Reset() {
+	*x = UpdateAdapterResponse{}
+	mi := &file_agent_management_network_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *UpdateAdapterResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*UpdateAdapterResponse) ProtoMessage() {}
+
+func (x *UpdateAdapterResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_management_network_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use UpdateAdapterResponse.ProtoReflect.Descriptor instead.
+func (*UpdateAdapterResponse) Descriptor() ([]byte, []int) {
+	return file_agent_management_network_proto_rawDescGZIP(), []int{1}
+}
+
 type UpdateNetworkRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	NetworkId      string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
@@ -31,7 +127,7 @@ type UpdateNetworkRequest struct {
 
 func (x *UpdateNetworkRequest) Reset() {
 	*x = UpdateNetworkRequest{}
-	mi := &file_agent_management_network_proto_msgTypes[0]
+	mi := &file_agent_management_network_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -43,7 +139,7 @@ func (x *UpdateNetworkRequest) String() string {
 func (*UpdateNetworkRequest) ProtoMessage() {}
 
 func (x *UpdateNetworkRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_network_proto_msgTypes[0]
+	mi := &file_agent_management_network_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -56,7 +152,7 @@ func (x *UpdateNetworkRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateNetworkRequest.ProtoReflect.Descriptor instead.
 func (*UpdateNetworkRequest) Descriptor() ([]byte, []int) {
-	return file_agent_management_network_proto_rawDescGZIP(), []int{0}
+	return file_agent_management_network_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *UpdateNetworkRequest) GetNetworkId() string {
@@ -95,7 +191,7 @@ type UpdateNetworkResponse struct {
 
 func (x *UpdateNetworkResponse) Reset() {
 	*x = UpdateNetworkResponse{}
-	mi := &file_agent_management_network_proto_msgTypes[1]
+	mi := &file_agent_management_network_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -107,7 +203,7 @@ func (x *UpdateNetworkResponse) String() string {
 func (*UpdateNetworkResponse) ProtoMessage() {}
 
 func (x *UpdateNetworkResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_management_network_proto_msgTypes[1]
+	mi := &file_agent_management_network_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -120,23 +216,30 @@ func (x *UpdateNetworkResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use UpdateNetworkResponse.ProtoReflect.Descriptor instead.
 func (*UpdateNetworkResponse) Descriptor() ([]byte, []int) {
-	return file_agent_management_network_proto_rawDescGZIP(), []int{1}
+	return file_agent_management_network_proto_rawDescGZIP(), []int{3}
 }
 
 var File_agent_management_network_proto protoreflect.FileDescriptor
 
 const file_agent_management_network_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/network.proto\x12\x05agent\x1a\x0ftypes/dns.proto\"\xaa\x01\n" +
+	"\x1eagent/management/network.proto\x12\x05agent\x1a\x0ftypes/dns.proto\"z\n" +
+	"\x14UpdateAdapterRequest\x12\x1d\n" +
+	"\n" +
+	"adapter_id\x18\x01 \x01(\tR\tadapterId\x12\x1c\n" +
+	"\taddresses\x18\x02 \x03(\tR\taddresses\x12%\n" +
+	"\x0econfig_version\x18\x03 \x01(\x04R\rconfigVersion\"\x17\n" +
+	"\x15UpdateAdapterResponse\"\xaa\x01\n" +
 	"\x14UpdateNetworkRequest\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12#\n" +
 	"\bdns_mode\x18\x02 \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
 	"\x0fdns_nameservers\x18\x03 \x03(\tR\x0ednsNameservers\x12%\n" +
 	"\x0econfig_version\x18\x04 \x01(\x04R\rconfigVersion\"\x17\n" +
-	"\x15UpdateNetworkResponse2\\\n" +
+	"\x15UpdateNetworkResponse2\xa8\x01\n" +
 	"\x0eNetworkService\x12J\n" +
-	"\rUpdateNetwork\x12\x1b.agent.UpdateNetworkRequest\x1a\x1c.agent.UpdateNetworkResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
+	"\rUpdateNetwork\x12\x1b.agent.UpdateNetworkRequest\x1a\x1c.agent.UpdateNetworkResponse\x12J\n" +
+	"\rUpdateAdapter\x12\x1b.agent.UpdateAdapterRequest\x1a\x1c.agent.UpdateAdapterResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"
 
 var (
 	file_agent_management_network_proto_rawDescOnce sync.Once
@@ -150,18 +253,22 @@ func file_agent_management_network_proto_rawDescGZIP() []byte {
 	return file_agent_management_network_proto_rawDescData
 }
 
-var file_agent_management_network_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_agent_management_network_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_agent_management_network_proto_goTypes = []any{
-	(*UpdateNetworkRequest)(nil),  // 0: agent.UpdateNetworkRequest
-	(*UpdateNetworkResponse)(nil), // 1: agent.UpdateNetworkResponse
-	(types.DnsMode)(0),            // 2: DnsMode
+	(*UpdateAdapterRequest)(nil),  // 0: agent.UpdateAdapterRequest
+	(*UpdateAdapterResponse)(nil), // 1: agent.UpdateAdapterResponse
+	(*UpdateNetworkRequest)(nil),  // 2: agent.UpdateNetworkRequest
+	(*UpdateNetworkResponse)(nil), // 3: agent.UpdateNetworkResponse
+	(types.DnsMode)(0),            // 4: DnsMode
 }
 var file_agent_management_network_proto_depIdxs = []int32{
-	2, // 0: agent.UpdateNetworkRequest.dns_mode:type_name -> DnsMode
-	0, // 1: agent.NetworkService.UpdateNetwork:input_type -> agent.UpdateNetworkRequest
-	1, // 2: agent.NetworkService.UpdateNetwork:output_type -> agent.UpdateNetworkResponse
-	2, // [2:3] is the sub-list for method output_type
-	1, // [1:2] is the sub-list for method input_type
+	4, // 0: agent.UpdateNetworkRequest.dns_mode:type_name -> DnsMode
+	2, // 1: agent.NetworkService.UpdateNetwork:input_type -> agent.UpdateNetworkRequest
+	0, // 2: agent.NetworkService.UpdateAdapter:input_type -> agent.UpdateAdapterRequest
+	3, // 3: agent.NetworkService.UpdateNetwork:output_type -> agent.UpdateNetworkResponse
+	1, // 4: agent.NetworkService.UpdateAdapter:output_type -> agent.UpdateAdapterResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -178,7 +285,7 @@ func file_agent_management_network_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_management_network_proto_rawDesc), len(file_agent_management_network_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

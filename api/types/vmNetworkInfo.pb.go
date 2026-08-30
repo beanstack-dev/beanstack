@@ -19,10 +19,11 @@ const (
 )
 
 type VmNetworkInfo struct {
-	state      protoimpl.MessageState `protogen:"open.v1"`
-	AdapterId  string                 `protobuf:"bytes,13,opt,name=adapter_id,json=adapterId,proto3" json:"adapter_id,omitempty"`
-	NetworkId  string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
-	MacAddress string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	state                protoimpl.MessageState `protogen:"open.v1"`
+	AdapterId            string                 `protobuf:"bytes,13,opt,name=adapter_id,json=adapterId,proto3" json:"adapter_id,omitempty"`
+	AdapterConfigVersion uint64                 `protobuf:"varint,14,opt,name=adapter_config_version,json=adapterConfigVersion,proto3" json:"adapter_config_version,omitempty"`
+	NetworkId            string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
+	MacAddress           string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
 	// Types that are valid to be assigned to Details:
 	//
 	//	*VmNetworkInfo_Vlan
@@ -75,6 +76,13 @@ func (x *VmNetworkInfo) GetAdapterId() string {
 		return x.AdapterId
 	}
 	return ""
+}
+
+func (x *VmNetworkInfo) GetAdapterConfigVersion() uint64 {
+	if x != nil {
+		return x.AdapterConfigVersion
+	}
+	return 0
 }
 
 func (x *VmNetworkInfo) GetNetworkId() string {
@@ -332,10 +340,11 @@ var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xf4\x03\n" +
+	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xaa\x04\n" +
 	"\rVmNetworkInfo\x12\x1d\n" +
 	"\n" +
-	"adapter_id\x18\r \x01(\tR\tadapterId\x12\x1d\n" +
+	"adapter_id\x18\r \x01(\tR\tadapterId\x124\n" +
+	"\x16adapter_config_version\x18\x0e \x01(\x04R\x14adapterConfigVersion\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
