@@ -16,8 +16,8 @@ import (
 var ErrNoLeader = errors.New("no leader available")
 
 const (
-	subjectForwardCreateInstance  = "controlplane.leader.create_instance"
-	subjectForwardModifyInstance  = "controlplane.leader.modify_instance"
+	subjectForwardCreateInstance   = "controlplane.leader.create_instance"
+	subjectForwardModifyInstance   = "controlplane.leader.modify_instance"
 	subjectForwardReconcilePool    = "controlplane.leader.reconcile_pool"
 	subjectForwardReconcileVolume  = "controlplane.leader.reconcile_volume"
 	subjectForwardReconcileNetwork = "controlplane.leader.reconcile_network"

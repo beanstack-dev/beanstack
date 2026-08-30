@@ -1,0 +1,31 @@
+package northbound
+
+import (
+	"beanstack/internal/shared/interceptors"
+	"net/netip"
+
+	"github.com/google/uuid"
+)
+
+func (req *CreateVipRequest) Validate() error {
+	var v interceptors.Violations
+
+	if req.GetName() == "" {
+		v.Add("name", "must not be empty")
+	} else if _, err := uuid.Parse(req.GetName()); err == nil {
+		v.Add("name", "must not be a uuid")
+	}
+
+	if req.GetNetwork() == "" && req.GetAddress() == "" {
+		v.Add("address", "must be set for an external vip, beanstack has no subnet to allocate from")
+	}
+
+	if req.GetAddress() != "" {
+		address, err := netip.ParseAddr(req.GetAddress())
+		if err != nil || !address.Is4() {
+			v.Add("address", "must be a valid IPv4 address")
+		}
+	}
+
+	return v.Err()
+}

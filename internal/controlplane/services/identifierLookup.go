@@ -16,6 +16,7 @@ type IdentifierLookup interface {
 	ImageId(ctx context.Context, identifier string) (uuid.UUID, error)
 	PoolId(ctx context.Context, identifier string) (uuid.UUID, error)
 	NodeId(ctx context.Context, identifier string) (uuid.UUID, error)
+	VipId(ctx context.Context, identifier string) (uuid.UUID, error)
 }
 
 type dbIdentifierLookup struct {
@@ -54,6 +55,20 @@ func (n *dbIdentifierLookup) InstanceId(ctx context.Context, identifier string) 
 	}
 
 	return instance.GetId(), nil
+}
+
+func (n *dbIdentifierLookup) VipId(ctx context.Context, identifier string) (uuid.UUID, error) {
+	id, err := uuid.Parse(identifier)
+	if err == nil {
+		return id, nil
+	}
+
+	vip, err := n.dbContext.IpAddresses().First(ctx, repositories.NewIpAddressFilter().WithKind(repositories.IpAddressKindFloating).WithName(identifier))
+	if err != nil {
+		return uuid.Nil, fmt.Errorf("getting vip: %w", err)
+	}
+
+	return vip.GetId(), nil
 }
 
 func (n *dbIdentifierLookup) NetworkId(ctx context.Context, identifier string) (uuid.UUID, error) {

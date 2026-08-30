@@ -5,15 +5,26 @@ create table ip_addresses
     id                 text primary key,
     version            int  not null,
 
-    network_id         text not null,
+    kind               text not null,
+    name               text,
+
+    network_id         text,
     network_adapter_id text,
 
     address            text not null,
 
+    status             text not null,
+    status_error       text,
+
     unique (network_id, address),
+    unique (name),
     foreign key (network_id) references networks (id),
     foreign key (network_adapter_id) references network_adapters (id)
 );
+
+create unique index ip_addresses_external_unique
+    on ip_addresses (address)
+    where network_id is null;
 
 create trigger ip_addresses_version_check
     before update
@@ -40,7 +51,8 @@ create trigger ip_addresses_network_delete
 begin
 delete
 from ip_addresses
-where network_id = old.id;
+where network_id = old.id
+  and kind = 'fixed';
 end;
 
 -- +migrate Down

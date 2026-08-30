@@ -18,8 +18,14 @@ import (
 type ipAddress struct {
 	base
 
-	networkId string
+	kind string
+	name *string
+
+	networkId *string
 	address   string
+
+	status      string
+	statusError *string
 
 	networkAdapterId *string
 }
@@ -34,7 +40,17 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	networkId := values[idx.Next()].(string)
+	kind := values[idx.Next()].(string)
+
+	var name *string
+	if raw := values[idx.Next()]; raw != nil {
+		name = pointer.To(raw.(string))
+	}
+
+	var networkId *string
+	if raw := values[idx.Next()]; raw != nil {
+		networkId = pointer.To(raw.(string))
+	}
 
 	adapterValue := values[idx.Next()]
 	var networkAdapterId *string
@@ -44,14 +60,25 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 
 	address := values[idx.Next()].(string)
 
+	status := values[idx.Next()].(string)
+
+	var statusError *string
+	if raw := values[idx.Next()]; raw != nil {
+		statusError = pointer.To(raw.(string))
+	}
+
 	return &ipAddress{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
+		kind:             kind,
+		name:             name,
 		networkId:        networkId,
 		networkAdapterId: networkAdapterId,
 		address:          address,
+		status:           status,
+		statusError:      statusError,
 	}, nil
 }
 
@@ -61,11 +88,20 @@ func mapIpAddress(a *repositories.IpAddress) *ipAddress {
 		networkAdapterId = pointer.To(a.GetNetworkAdapterId().String())
 	}
 
+	var networkId *string
+	if a.GetNetworkId() != nil {
+		networkId = pointer.To(a.GetNetworkId().String())
+	}
+
 	return &ipAddress{
 		base:             mapBase(a.Base),
-		networkId:        a.GetNetworkId().String(),
+		kind:             string(a.GetKind()),
+		name:             a.GetName(),
+		networkId:        networkId,
 		networkAdapterId: networkAdapterId,
 		address:          a.GetAddress(),
+		status:           string(a.GetStatus()),
+		statusError:      a.GetStatusError(),
 	}
 }
 
@@ -75,9 +111,18 @@ func (a *ipAddress) Map() *repositories.IpAddress {
 		networkAdapterId = pointer.To(uuid.MustParse(*a.networkAdapterId))
 	}
 
+	var networkId *uuid.UUID
+	if a.networkId != nil {
+		networkId = pointer.To(uuid.MustParse(*a.networkId))
+	}
+
 	return repositories.NewIpAddressFromDB(
-		uuid.MustParse(a.networkId),
+		repositories.IpAddressKind(a.kind),
+		a.name,
+		networkId,
 		a.address,
+		repositories.IpAddressStatus(a.status),
+		a.statusError,
 		networkAdapterId,
 		a.MapBase(),
 	)
@@ -101,9 +146,13 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 	s := sqlbuilder.Select(
 		"id",
 		"version",
+		"kind",
+		"name",
 		"network_id",
 		"network_adapter_id",
 		"address",
+		"status",
+		"status_error",
 	).From("ip_addresses")
 
 	if filter.HasId() {
@@ -124,6 +173,14 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 
 	if filter.IsFree() {
 		s.Where(s.IsNull("network_adapter_id"))
+	}
+
+	if filter.HasKind() {
+		s.Where(s.Equal("kind", string(filter.GetKind())))
+	}
+
+	if filter.HasName() {
+		s.Where(s.Equal("name", filter.GetName()))
 	}
 
 	return s
@@ -230,16 +287,24 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 	s.Cols(
 		"id",
 		"version",
+		"kind",
+		"name",
 		"network_id",
 		"network_adapter_id",
 		"address",
+		"status",
+		"status_error",
 	)
 	s.Values(
 		mapped.id,
 		1,
+		mapped.kind,
+		mapped.name,
 		mapped.networkId,
 		mapped.networkAdapterId,
 		mapped.address,
+		mapped.status,
+		mapped.statusError,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -269,6 +334,18 @@ func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddr
 		switch field {
 		case repositories.IpAddressNetworkAdapterIdChange:
 			s.SetMore(s.Assign("network_adapter_id", mapped.networkAdapterId))
+
+		case repositories.IpAddressStatusChange:
+			s.SetMore(s.Assign("status", mapped.status))
+
+		case repositories.IpAddressStatusErrorChange:
+			s.SetMore(s.Assign("status_error", mapped.statusError))
+
+		case repositories.IpAddressKindChange:
+			s.SetMore(s.Assign("kind", mapped.kind))
+
+		case repositories.IpAddressNameChange:
+			s.SetMore(s.Assign("name", mapped.name))
 
 		default:
 			return nil, fmt.Errorf("unsupported change: %v", field)

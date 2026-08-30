@@ -9,6 +9,7 @@ import (
 	"beanstack/internal/beanstack/commands/network"
 	"beanstack/internal/beanstack/commands/pool"
 	"beanstack/internal/beanstack/commands/profile"
+	"beanstack/internal/beanstack/commands/vip"
 	"beanstack/internal/beanstack/commands/volume"
 	"beanstack/internal/utils/output"
 
@@ -80,6 +81,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 			profile.Command(),
 			cluster.Command(),
 			network.Command(),
+			vip.Command(),
 			pool.Command(),
 			volume.Command(),
 			instance.Command(),

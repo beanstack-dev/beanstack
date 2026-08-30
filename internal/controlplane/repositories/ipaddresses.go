@@ -13,14 +13,38 @@ type IpAddressChange int
 
 const (
 	IpAddressNetworkAdapterIdChange IpAddressChange = iota
+	IpAddressStatusChange
+	IpAddressStatusErrorChange
+	IpAddressKindChange
+	IpAddressNameChange
+)
+
+type IpAddressKind string
+
+const (
+	IpAddressKindFixed    IpAddressKind = "fixed"
+	IpAddressKindFloating IpAddressKind = "floating"
+)
+
+type IpAddressStatus string
+
+const (
+	IpAddressStatusReady   IpAddressStatus = "ready"
+	IpAddressStatusPending IpAddressStatus = "pending"
 )
 
 type IpAddress struct {
 	Base
 	change.List[IpAddressChange]
 
-	networkId uuid.UUID
+	kind IpAddressKind
+	name *string
+
+	networkId *uuid.UUID
 	address   string
+
+	status      IpAddressStatus
+	statusError *string
 
 	networkAdapterId *uuid.UUID
 }
@@ -29,23 +53,83 @@ func NewIpAddress(networkId uuid.UUID, address string) *IpAddress {
 	return &IpAddress{
 		Base:      NewBase(),
 		List:      change.NewChanges[IpAddressChange](),
-		networkId: networkId,
+		kind:      IpAddressKindFixed,
+		networkId: &networkId,
 		address:   address,
+		status:    IpAddressStatusReady,
 	}
 }
 
-func NewIpAddressFromDB(networkId uuid.UUID, address string, networkAdapterId *uuid.UUID, base Base) *IpAddress {
+func NewFloatingIpAddress(name string, networkId *uuid.UUID, address string) *IpAddress {
+	return &IpAddress{
+		Base:      NewBase(),
+		List:      change.NewChanges[IpAddressChange](),
+		kind:      IpAddressKindFloating,
+		name:      &name,
+		networkId: networkId,
+		address:   address,
+		status:    IpAddressStatusReady,
+	}
+}
+
+func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, address string, status IpAddressStatus, statusError *string, networkAdapterId *uuid.UUID, base Base) *IpAddress {
 	return &IpAddress{
 		Base:             base,
 		List:             change.NewChanges[IpAddressChange](),
+		kind:             kind,
+		name:             name,
 		networkId:        networkId,
 		address:          address,
+		status:           status,
+		statusError:      statusError,
 		networkAdapterId: networkAdapterId,
 	}
 }
 
-func (a *IpAddress) GetNetworkId() uuid.UUID {
+func (a *IpAddress) GetKind() IpAddressKind {
+	return a.kind
+}
+
+func (a *IpAddress) ConvertToFloating(name string) {
+	a.kind = IpAddressKindFloating
+	a.TrackChange(IpAddressKindChange)
+
+	a.name = &name
+	a.TrackChange(IpAddressNameChange)
+}
+
+func (a *IpAddress) GetName() *string {
+	return a.name
+}
+
+func (a *IpAddress) GetNetworkId() *uuid.UUID {
 	return a.networkId
+}
+
+func (a *IpAddress) GetStatus() IpAddressStatus {
+	return a.status
+}
+
+func (a *IpAddress) SetStatus(status IpAddressStatus) {
+	if a.status == status {
+		return
+	}
+
+	a.status = status
+	a.TrackChange(IpAddressStatusChange)
+}
+
+func (a *IpAddress) GetStatusError() *string {
+	return a.statusError
+}
+
+func (a *IpAddress) SetStatusError(statusError *string) {
+	if pointer.DerefOrZero(a.statusError) == pointer.DerefOrZero(statusError) {
+		return
+	}
+
+	a.statusError = statusError
+	a.TrackChange(IpAddressStatusErrorChange)
 }
 
 func (a *IpAddress) GetAddress() string {
@@ -71,6 +155,8 @@ type IpAddressFilter struct {
 	networkAdapterId *uuid.UUID
 	address          *string
 	free             bool
+	kind             *IpAddressKind
+	name             *string
 }
 
 func NewIpAddressFilter() *IpAddressFilter {
@@ -146,6 +232,34 @@ func (f *IpAddressFilter) WithFree() *IpAddressFilter {
 
 func (f *IpAddressFilter) IsFree() bool {
 	return f.free
+}
+
+func (f *IpAddressFilter) WithKind(kind IpAddressKind) *IpAddressFilter {
+	result := f.clone()
+	result.kind = &kind
+	return result
+}
+
+func (f *IpAddressFilter) HasKind() bool {
+	return f.kind != nil
+}
+
+func (f *IpAddressFilter) GetKind() IpAddressKind {
+	return pointer.DerefOrZero(f.kind)
+}
+
+func (f *IpAddressFilter) WithName(name string) *IpAddressFilter {
+	result := f.clone()
+	result.name = &name
+	return result
+}
+
+func (f *IpAddressFilter) HasName() bool {
+	return f.name != nil
+}
+
+func (f *IpAddressFilter) GetName() string {
+	return pointer.DerefOrZero(f.name)
 }
 
 var ErrIpAddressNotFound = errors.New("ip address not found")

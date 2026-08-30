@@ -1,0 +1,59 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/controlplane/northbound";
+option csharp_namespace="Beanstack.Api";
+package northbound;
+
+import "types/vip.proto";
+
+service VipService {
+  rpc CreateVip(CreateVipRequest) returns (CreateVipResponse);
+  rpc DeleteVip(DeleteVipRequest) returns (DeleteVipResponse);
+  rpc ListVips(ListVipsRequest) returns (stream ListVipsResponse);
+  rpc InspectVip(InspectVipRequest) returns (InspectVipResponse);
+}
+
+message CreateVipRequest {
+  string name = 2;
+  string network = 3;
+  string address = 4;
+}
+
+message CreateVipResponse {
+  string id = 1;
+  string address = 2;
+}
+
+message DeleteVipRequest {
+  string identifier = 1;
+}
+
+message DeleteVipResponse {
+}
+
+message ListVipsRequest {
+}
+
+message ListVipsResponse {
+  string id = 1;
+  string name = 2;
+  string network_id = 3;
+  string address = 4;
+  VipStatus status = 5;
+  optional string status_error = 6;
+  string holder_instance_id = 7;
+}
+
+message InspectVipRequest {
+  string identifier = 1;
+}
+
+message InspectVipResponse {
+  string id = 1;
+  string name = 2;
+  string network_id = 3;
+  string address = 4;
+  VipStatus status = 5;
+  optional string status_error = 6;
+  string holder_instance_id = 7;
+}
