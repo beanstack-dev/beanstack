@@ -39,6 +39,7 @@ type Reconciler interface {
 	ReconcilePool(id uuid.UUID)
 	ReconcileVolume(id uuid.UUID)
 	ReconcileNetwork(id uuid.UUID)
+	PushInstanceNetworks(ctx context.Context, instance *repositories.Instance) error
 	SetMode(mode reconcilerMode)
 	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
 	UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error
@@ -327,6 +328,11 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 
 	switch placementStatus {
 	case agent.VmPlacementStatus_Placed:
+		err = r.PushInstanceNetworks(ctx, instance)
+		if err != nil {
+			return fmt.Errorf("pushing network config to the instance's node: %w", err)
+		}
+
 		instance.SetReservationStatus(repositories.ReservationStatusPlaced)
 
 	case agent.VmPlacementStatus_Failed:
@@ -338,6 +344,37 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	}
 
 	return r.UpdateReconciliationState(ctx, instance)
+}
+
+func (r *reconciler) PushInstanceNetworks(ctx context.Context, instance *repositories.Instance) error {
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instance.GetId()))
+	if err != nil {
+		return fmt.Errorf("listing network adapters: %w", err)
+	}
+
+	for _, adapter := range adapters {
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		if err != nil {
+			return fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+		}
+
+		dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+		if err != nil {
+			return err
+		}
+
+		err = r.updateNetworkOnNode(ctx, dbContext, instance.GetNodeId(), network, dnsMode)
+		if err != nil {
+			return fmt.Errorf("network %s on node %s: %w", network.GetId(), instance.GetNodeId(), err)
+		}
+	}
+
+	return nil
 }
 
 func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
@@ -736,14 +773,9 @@ func (r *reconciler) reconcileNetwork(ctx context.Context, id uuid.UUID) error {
 		return nil
 
 	case repositories.NetworkStatusPending:
-		nodeIds, settled, err := r.realizingNodes(ctx, dbContext, id)
+		nodeIds, err := r.realizingNodes(ctx, dbContext, id)
 		if err != nil {
 			return err
-		}
-
-		if !settled {
-			logging.FromContext(ctx).Infof("network %s has instances still being placed, retrying later", id)
-			return nil
 		}
 
 		dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
@@ -774,10 +806,10 @@ func (r *reconciler) reconcileNetwork(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, networkId uuid.UUID) ([]uuid.UUID, bool, error) {
+func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, networkId uuid.UUID) ([]uuid.UUID, error) {
 	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithNetworkId(networkId))
 	if err != nil {
-		return nil, false, fmt.Errorf("listing network adapters: %w", err)
+		return nil, fmt.Errorf("listing network adapters: %w", err)
 	}
 
 	seen := make(map[uuid.UUID]bool, len(adapters))
@@ -786,11 +818,7 @@ func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, n
 	for _, adapter := range adapters {
 		instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(adapter.GetInstanceId()))
 		if err != nil {
-			return nil, false, fmt.Errorf("getting instance %s: %w", adapter.GetInstanceId(), err)
-		}
-
-		if instance.GetReservationStatus() != repositories.ReservationStatusPlaced {
-			return nil, false, nil
+			return nil, fmt.Errorf("getting instance %s: %w", adapter.GetInstanceId(), err)
 		}
 
 		if seen[instance.GetNodeId()] {
@@ -800,7 +828,7 @@ func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, n
 		nodeIds = append(nodeIds, instance.GetNodeId())
 	}
 
-	return nodeIds, true, nil
+	return nodeIds, nil
 }
 
 func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Context, nodeId uuid.UUID, network *repositories.Network, dnsMode types.DnsMode) error {
@@ -827,6 +855,7 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 		NetworkId:      network.GetId().String(),
 		DnsMode:        dnsMode,
 		DnsNameservers: network.GetDnsNameservers(),
+		ConfigVersion:  uint64(network.GetVersion().(int)),
 	})
 	if err != nil {
 		return fmt.Errorf("updating network on node: %w", err)
@@ -995,6 +1024,7 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 		IpamMode:       ipamMode,
 		DnsMode:        dnsMode,
 		DnsNameservers: network.GetDnsNameservers(),
+		ConfigVersion:  uint64(network.GetVersion().(int)),
 	}
 
 	switch details := network.GetDetails().(type) {

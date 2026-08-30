@@ -24,6 +24,7 @@ type UpdateNetworkRequest struct {
 	NetworkId      string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
 	DnsMode        types.DnsMode          `protobuf:"varint,2,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
 	DnsNameservers []string               `protobuf:"bytes,3,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	ConfigVersion  uint64                 `protobuf:"varint,4,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -79,6 +80,13 @@ func (x *UpdateNetworkRequest) GetDnsNameservers() []string {
 	return nil
 }
 
+func (x *UpdateNetworkRequest) GetConfigVersion() uint64 {
+	if x != nil {
+		return x.ConfigVersion
+	}
+	return 0
+}
+
 type UpdateNetworkResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
@@ -119,12 +127,13 @@ var File_agent_management_network_proto protoreflect.FileDescriptor
 
 const file_agent_management_network_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/network.proto\x12\x05agent\x1a\x0ftypes/dns.proto\"\x83\x01\n" +
+	"\x1eagent/management/network.proto\x12\x05agent\x1a\x0ftypes/dns.proto\"\xaa\x01\n" +
 	"\x14UpdateNetworkRequest\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12#\n" +
 	"\bdns_mode\x18\x02 \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
-	"\x0fdns_nameservers\x18\x03 \x03(\tR\x0ednsNameservers\"\x17\n" +
+	"\x0fdns_nameservers\x18\x03 \x03(\tR\x0ednsNameservers\x12%\n" +
+	"\x0econfig_version\x18\x04 \x01(\x04R\rconfigVersion\"\x17\n" +
 	"\x15UpdateNetworkResponse2\\\n" +
 	"\x0eNetworkService\x12J\n" +
 	"\rUpdateNetwork\x12\x1b.agent.UpdateNetworkRequest\x1a\x1c.agent.UpdateNetworkResponseB Z\x1ebeanstack/api/agent/managementb\x06proto3"

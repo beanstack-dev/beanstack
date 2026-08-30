@@ -20,6 +20,7 @@ message VmNetworkInfo {
   IpamMode ipam_mode = 8;
   DnsMode dns_mode = 9;
   repeated string dns_nameservers = 10;
+  uint64 config_version = 12;
 }
 
 message VlanNetworkDetails {

@@ -13,6 +13,7 @@ message UpdateNetworkRequest {
   string network_id = 1;
   DnsMode dns_mode = 2;
   repeated string dns_nameservers = 3;
+  uint64 config_version = 4;
 }
 
 message UpdateNetworkResponse {

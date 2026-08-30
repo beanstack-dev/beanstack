@@ -27,6 +27,8 @@ type network struct {
 
 	dnsMode        string
 	dnsNameservers string
+
+	configVersion uint64
 }
 
 func (n *network) scan(row scan.Row) error {
@@ -40,6 +42,7 @@ func (n *network) scan(row scan.Row) error {
 		&n.ipamMode,
 		&n.dnsMode,
 		&n.dnsNameservers,
+		&n.configVersion,
 	)
 
 	if err != nil {
@@ -73,6 +76,7 @@ func mapNetwork(n *repositories.Network) *network {
 		ipamMode:       string(n.GetIpamMode()),
 		dnsMode:        string(n.GetDnsMode()),
 		dnsNameservers: string(nameserversJson),
+		configVersion:  n.GetConfigVersion(),
 	}
 }
 
@@ -120,6 +124,7 @@ func (n *network) Map() *repositories.Network {
 		repositories.IpamMode(n.ipamMode),
 		repositories.DnsMode(n.dnsMode),
 		dnsNameservers,
+		n.configVersion,
 		n.MapBase(),
 	)
 }
@@ -149,6 +154,7 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"ipam_mode",
 		"dns_mode",
 		"dns_nameservers",
+		"config_version",
 	).From("networks")
 
 	if filter.HasId() {
@@ -228,6 +234,9 @@ func (r *NetworkRepository) ExecuteUpdate(tx *sql.Tx, n *repositories.Network) e
 		case repositories.NetworkDnsNameserversChange:
 			s.SetMore(s.Assign("dns_nameservers", mapped.dnsNameservers))
 
+		case repositories.NetworkConfigVersionChange:
+			s.SetMore(s.Assign("config_version", mapped.configVersion))
+
 		default:
 			return fmt.Errorf("unsupported change: %v", field)
 		}
@@ -289,6 +298,7 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 		"ipam_mode",
 		"dns_mode",
 		"dns_nameservers",
+		"config_version",
 	)
 	s.Values(
 		mapped.id,
@@ -300,6 +310,7 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 		mapped.ipamMode,
 		mapped.dnsMode,
 		mapped.dnsNameservers,
+		mapped.configVersion,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)

@@ -13,7 +13,9 @@ create table networks (
     ipam_mode text not null,
 
     dns_mode text not null,
-    dns_nameservers text not null
+    dns_nameservers text not null,
+
+    config_version int not null
 );
 
 

@@ -66,12 +66,20 @@ func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repo
 		return fmt.Errorf("retrieving instance: %w", err)
 	}
 
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
+	if status == repositories.ReservationStatusPlaced {
+		err = r.PushInstanceNetworks(ctx, instance)
+		if err != nil {
+			return fmt.Errorf("pushing network config to the instance's node: %w", err)
+		}
+	}
+
 	instance.SetReservationStatus(status)
 	if placementError != nil {
 		instance.SetReservationError(placementError)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	return r.UpdateReconciliationState(ctx, instance)
 }
 

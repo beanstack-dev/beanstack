@@ -34,6 +34,7 @@ type VmNetworkInfo struct {
 	IpamMode       IpamMode                `protobuf:"varint,8,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
 	DnsMode        DnsMode                 `protobuf:"varint,9,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
 	DnsNameservers []string                `protobuf:"bytes,10,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	ConfigVersion  uint64                  `protobuf:"varint,12,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
 	unknownFields  protoimpl.UnknownFields
 	sizeCache      protoimpl.SizeCache
 }
@@ -156,6 +157,13 @@ func (x *VmNetworkInfo) GetDnsNameservers() []string {
 		return x.DnsNameservers
 	}
 	return nil
+}
+
+func (x *VmNetworkInfo) GetConfigVersion() uint64 {
+	if x != nil {
+		return x.ConfigVersion
+	}
+	return 0
 }
 
 type isVmNetworkInfo_Details interface {
@@ -316,7 +324,7 @@ var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xae\x03\n" +
+	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xd5\x03\n" +
 	"\rVmNetworkInfo\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
@@ -332,7 +340,8 @@ const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\tipam_mode\x18\b \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
 	"\bdns_mode\x18\t \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
 	"\x0fdns_nameservers\x18\n" +
-	" \x03(\tR\x0ednsNameserversB\t\n" +
+	" \x03(\tR\x0ednsNameservers\x12%\n" +
+	"\x0econfig_version\x18\f \x01(\x04R\rconfigVersionB\t\n" +
 	"\adetails\"-\n" +
 	"\x12VlanNetworkDetails\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\"'\n" +

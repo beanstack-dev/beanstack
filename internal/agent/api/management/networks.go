@@ -23,6 +23,20 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 	}
 
 	if network != nil {
+		if networkInfo.GetConfigVersion() < network.GetConfigVersion() {
+			return network, nil
+		}
+
+		dnsMode, err := dnsModeFromWire(networkInfo.GetDnsMode())
+		if err != nil {
+			return nil, err
+		}
+
+		network.SetDnsMode(dnsMode)
+		network.SetDnsNameservers(networkInfo.GetDnsNameservers())
+		network.SetConfigVersion(networkInfo.GetConfigVersion())
+		dbContext.Networks().Update(network)
+
 		return network, nil
 	}
 
@@ -41,7 +55,7 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 		return nil, err
 	}
 
-	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode, dnsMode, networkInfo.GetDnsNameservers())
+	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode, dnsMode, networkInfo.GetDnsNameservers(), networkInfo.GetConfigVersion())
 	dbContext.Networks().Insert(network)
 
 	return network, nil

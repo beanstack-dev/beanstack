@@ -45,6 +45,11 @@ func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *proto.Upd
 		return &proto.UpdateNetworkResponse{}, nil
 	}
 
+	if req.GetConfigVersion() < network.GetConfigVersion() {
+		logging.FromContext(ctx).Infof("network %s already has config version %d, ignoring update at version %d", networkId, network.GetConfigVersion(), req.GetConfigVersion())
+		return &proto.UpdateNetworkResponse{}, nil
+	}
+
 	dnsMode, err := dnsModeFromWire(req.GetDnsMode())
 	if err != nil {
 		return nil, err
@@ -52,6 +57,7 @@ func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *proto.Upd
 
 	network.SetDnsMode(dnsMode)
 	network.SetDnsNameservers(req.GetDnsNameservers())
+	network.SetConfigVersion(req.GetConfigVersion())
 	dbContext.Networks().Update(network)
 
 	err = dbContext.SaveChanges(ctx)

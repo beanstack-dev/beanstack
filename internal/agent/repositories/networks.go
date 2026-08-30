@@ -17,6 +17,7 @@ type NetworkChange int
 const (
 	NetworkDnsModeChange NetworkChange = iota
 	NetworkDnsNameserversChange
+	NetworkConfigVersionChange
 )
 
 type IpamMode string
@@ -102,6 +103,8 @@ type Network struct {
 
 	dnsMode        DnsMode
 	dnsNameservers []string
+
+	configVersion uint64
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -118,7 +121,7 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string) *Network {
+func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, configVersion uint64) *Network {
 	return &Network{
 		Base:           NewBaseWithId(id),
 		List:           change.NewChanges[NetworkChange](),
@@ -129,10 +132,11 @@ func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet st
 		ipamMode:       ipamMode,
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
+		configVersion:  configVersion,
 	}
 }
 
-func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, base Base) *Network {
+func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, configVersion uint64, base Base) *Network {
 	return &Network{
 		Base:           base,
 		List:           change.NewChanges[NetworkChange](),
@@ -143,6 +147,7 @@ func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ip
 		ipamMode:       ipamMode,
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
+		configVersion:  configVersion,
 	}
 }
 
@@ -190,6 +195,19 @@ func (n *Network) SetDnsNameservers(dnsNameservers []string) {
 
 	n.dnsNameservers = dnsNameservers
 	n.TrackChange(NetworkDnsNameserversChange)
+}
+
+func (n *Network) GetConfigVersion() uint64 {
+	return n.configVersion
+}
+
+func (n *Network) SetConfigVersion(configVersion uint64) {
+	if n.configVersion == configVersion {
+		return
+	}
+
+	n.configVersion = configVersion
+	n.TrackChange(NetworkConfigVersionChange)
 }
 
 type NetworkFilter struct {
