@@ -22,6 +22,7 @@ type NetworkAdapter struct {
 }
 
 func NewVmNetworkAdapter(
+	id uuid.UUID,
 	vmId uuid.UUID,
 	networkId uuid.UUID,
 	adapterKey string,
@@ -29,7 +30,7 @@ func NewVmNetworkAdapter(
 	addresses []string,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:       NewBase(),
+		Base:       NewBaseWithId(id),
 		vmId:       &vmId,
 		networkId:  networkId,
 		adapterKey: adapterKey,
@@ -39,6 +40,7 @@ func NewVmNetworkAdapter(
 }
 
 func NewMicroVmNetworkAdapter(
+	id uuid.UUID,
 	microVmId uuid.UUID,
 	networkId uuid.UUID,
 	adapterKey string,
@@ -46,7 +48,7 @@ func NewMicroVmNetworkAdapter(
 	addresses []string,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:       NewBase(),
+		Base:       NewBaseWithId(id),
 		microVmId:  &microVmId,
 		networkId:  networkId,
 		adapterKey: adapterKey,
@@ -56,6 +58,7 @@ func NewMicroVmNetworkAdapter(
 }
 
 func NewContainerNetworkAdapter(
+	id uuid.UUID,
 	containerId uuid.UUID,
 	networkId uuid.UUID,
 	adapterKey string,
@@ -63,7 +66,7 @@ func NewContainerNetworkAdapter(
 	addresses []string,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:        NewBase(),
+		Base:        NewBaseWithId(id),
 		containerId: &containerId,
 		networkId:   networkId,
 		adapterKey:  adapterKey,

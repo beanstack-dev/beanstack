@@ -1016,6 +1016,7 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 	}
 
 	networkInfo := &types.VmNetworkInfo{
+		AdapterId:      adapter.GetId().String(),
 		NetworkId:      network.GetId().String(),
 		MacAddress:     adapter.GetMacAddress(),
 		NatEnabled:     network.GetNatEnabled(),

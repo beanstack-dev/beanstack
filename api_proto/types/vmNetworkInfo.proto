@@ -7,6 +7,7 @@ import "types/ipam.proto";
 import "types/dns.proto";
 
 message VmNetworkInfo {
+  string adapter_id = 13;
   string network_id = 1;
   string mac_address = 2;
   oneof details {

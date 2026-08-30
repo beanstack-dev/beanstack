@@ -20,6 +20,7 @@ const (
 
 type VmNetworkInfo struct {
 	state      protoimpl.MessageState `protogen:"open.v1"`
+	AdapterId  string                 `protobuf:"bytes,13,opt,name=adapter_id,json=adapterId,proto3" json:"adapter_id,omitempty"`
 	NetworkId  string                 `protobuf:"bytes,1,opt,name=network_id,json=networkId,proto3" json:"network_id,omitempty"`
 	MacAddress string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
 	// Types that are valid to be assigned to Details:
@@ -67,6 +68,13 @@ func (x *VmNetworkInfo) ProtoReflect() protoreflect.Message {
 // Deprecated: Use VmNetworkInfo.ProtoReflect.Descriptor instead.
 func (*VmNetworkInfo) Descriptor() ([]byte, []int) {
 	return file_types_vmNetworkInfo_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *VmNetworkInfo) GetAdapterId() string {
+	if x != nil {
+		return x.AdapterId
+	}
+	return ""
 }
 
 func (x *VmNetworkInfo) GetNetworkId() string {
@@ -324,8 +332,10 @@ var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xd5\x03\n" +
+	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xf4\x03\n" +
 	"\rVmNetworkInfo\x12\x1d\n" +
+	"\n" +
+	"adapter_id\x18\r \x01(\tR\tadapterId\x12\x1d\n" +
 	"\n" +
 	"network_id\x18\x01 \x01(\tR\tnetworkId\x12\x1f\n" +
 	"\vmac_address\x18\x02 \x01(\tR\n" +
