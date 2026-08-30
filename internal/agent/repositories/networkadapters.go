@@ -1,24 +1,35 @@
 package repositories
 
 import (
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
+	"slices"
 
 	"github.com/google/uuid"
 )
 
+type NetworkAdapterChange int
+
+const (
+	NetworkAdapterAddressesChange NetworkAdapterChange = iota
+	NetworkAdapterConfigVersionChange
+)
+
 type NetworkAdapter struct {
 	Base
+	change.List[NetworkAdapterChange]
 
 	vmId        *uuid.UUID
 	microVmId   *uuid.UUID
 	containerId *uuid.UUID
 	networkId   uuid.UUID
 
-	adapterKey string
-	macAddress string
-	addresses  []string
+	adapterKey    string
+	macAddress    string
+	addresses     []string
+	configVersion uint64
 }
 
 func NewVmNetworkAdapter(
@@ -28,14 +39,17 @@ func NewVmNetworkAdapter(
 	adapterKey string,
 	macAddress string,
 	addresses []string,
+	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:       NewBaseWithId(id),
-		vmId:       &vmId,
-		networkId:  networkId,
-		adapterKey: adapterKey,
-		macAddress: macAddress,
-		addresses:  addresses,
+		Base:          NewBaseWithId(id),
+		List:          change.NewChanges[NetworkAdapterChange](),
+		vmId:          &vmId,
+		networkId:     networkId,
+		adapterKey:    adapterKey,
+		macAddress:    macAddress,
+		addresses:     addresses,
+		configVersion: configVersion,
 	}
 }
 
@@ -46,14 +60,17 @@ func NewMicroVmNetworkAdapter(
 	adapterKey string,
 	macAddress string,
 	addresses []string,
+	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:       NewBaseWithId(id),
-		microVmId:  &microVmId,
-		networkId:  networkId,
-		adapterKey: adapterKey,
-		macAddress: macAddress,
-		addresses:  addresses,
+		Base:          NewBaseWithId(id),
+		List:          change.NewChanges[NetworkAdapterChange](),
+		microVmId:     &microVmId,
+		networkId:     networkId,
+		adapterKey:    adapterKey,
+		macAddress:    macAddress,
+		addresses:     addresses,
+		configVersion: configVersion,
 	}
 }
 
@@ -64,14 +81,17 @@ func NewContainerNetworkAdapter(
 	adapterKey string,
 	macAddress string,
 	addresses []string,
+	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:        NewBaseWithId(id),
-		containerId: &containerId,
-		networkId:   networkId,
-		adapterKey:  adapterKey,
-		macAddress:  macAddress,
-		addresses:   addresses,
+		Base:          NewBaseWithId(id),
+		List:          change.NewChanges[NetworkAdapterChange](),
+		containerId:   &containerId,
+		networkId:     networkId,
+		adapterKey:    adapterKey,
+		macAddress:    macAddress,
+		addresses:     addresses,
+		configVersion: configVersion,
 	}
 }
 
@@ -83,17 +103,20 @@ func NewNetworkAdapterFromDB(
 	adapterKey string,
 	macAddress string,
 	addresses []string,
+	configVersion uint64,
 	base Base,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:        base,
-		vmId:        vmId,
-		microVmId:   microVmId,
-		containerId: containerId,
-		networkId:   networkId,
-		adapterKey:  adapterKey,
-		macAddress:  macAddress,
-		addresses:   addresses,
+		Base:          base,
+		List:          change.NewChanges[NetworkAdapterChange](),
+		vmId:          vmId,
+		microVmId:     microVmId,
+		containerId:   containerId,
+		networkId:     networkId,
+		adapterKey:    adapterKey,
+		macAddress:    macAddress,
+		addresses:     addresses,
+		configVersion: configVersion,
 	}
 }
 
@@ -123,6 +146,28 @@ func (a *NetworkAdapter) GetMacAddress() string {
 
 func (a *NetworkAdapter) GetAddresses() []string {
 	return a.addresses
+}
+
+func (a *NetworkAdapter) SetAddresses(addresses []string) {
+	if slices.Equal(a.addresses, addresses) {
+		return
+	}
+
+	a.addresses = addresses
+	a.TrackChange(NetworkAdapterAddressesChange)
+}
+
+func (a *NetworkAdapter) GetConfigVersion() uint64 {
+	return a.configVersion
+}
+
+func (a *NetworkAdapter) SetConfigVersion(configVersion uint64) {
+	if a.configVersion == configVersion {
+		return
+	}
+
+	a.configVersion = configVersion
+	a.TrackChange(NetworkAdapterConfigVersionChange)
 }
 
 type NetworkAdapterFilter struct {
@@ -236,5 +281,6 @@ type NetworkAdapterRepository interface {
 	Find(ctx context.Context, id uuid.UUID) (*NetworkAdapter, error)
 	List(ctx context.Context, filter *NetworkAdapterFilter) ([]*NetworkAdapter, error)
 	Insert(networkAdapter *NetworkAdapter)
+	Update(networkAdapter *NetworkAdapter)
 	Delete(networkAdapter *NetworkAdapter)
 }

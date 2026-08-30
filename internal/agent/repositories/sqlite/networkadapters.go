@@ -25,9 +25,10 @@ type networkAdapter struct {
 
 	networkId string
 
-	adapterKey string
-	macAddress string
-	addresses  string
+	adapterKey    string
+	macAddress    string
+	addresses     string
+	configVersion uint64
 }
 
 func (a *networkAdapter) scan(row scan.Row) error {
@@ -41,6 +42,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 		&a.adapterKey,
 		&a.macAddress,
 		&a.addresses,
+		&a.configVersion,
 	)
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
@@ -76,14 +78,15 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 	}
 
 	return &networkAdapter{
-		sqliteBase:  mapBase(a.Base),
-		vmId:        vmId,
-		microVmId:   microVmId,
-		containerId: containerId,
-		networkId:   a.GetNetworkId().String(),
-		adapterKey:  a.GetAdapterKey(),
-		macAddress:  a.GetMacAddress(),
-		addresses:   string(addressesJson),
+		sqliteBase:    mapBase(a.Base),
+		vmId:          vmId,
+		microVmId:     microVmId,
+		containerId:   containerId,
+		networkId:     a.GetNetworkId().String(),
+		adapterKey:    a.GetAdapterKey(),
+		macAddress:    a.GetMacAddress(),
+		addresses:     string(addressesJson),
+		configVersion: a.GetConfigVersion(),
 	}
 }
 
@@ -117,6 +120,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		a.adapterKey,
 		a.macAddress,
 		addresses,
+		a.configVersion,
 		a.MapBase(),
 	)
 }
@@ -146,6 +150,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"adapter_key",
 		"mac_address",
 		"addresses",
+		"config_version",
 	).From("network_adapters")
 
 	if filter.HasId() {
@@ -247,6 +252,58 @@ func (r *NetworkAdapterRepository) Insert(a *repositories.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, a))
 }
 
+func (r *NetworkAdapterRepository) Update(a *repositories.NetworkAdapter) {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, a))
+}
+
+func (r *NetworkAdapterRepository) ExecuteUpdate(tx *sql.Tx, a *repositories.NetworkAdapter) error {
+	if !a.HasChanges() {
+		return nil
+	}
+
+	newVersion := a.GetVersion().(int) + 1
+	mapped := mapNetworkAdapter(a)
+
+	s := sqlbuilder.Update("network_adapters")
+	s.Where(s.Equal("id", mapped.id))
+
+	for _, field := range a.GetChanges() {
+		switch field {
+		case repositories.NetworkAdapterAddressesChange:
+			s.SetMore(s.Assign("addresses", mapped.addresses))
+
+		case repositories.NetworkAdapterConfigVersionChange:
+			s.SetMore(s.Assign("config_version", mapped.configVersion))
+
+		default:
+			return fmt.Errorf("unsupported change: %v", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", newVersion))
+	s.Where(s.Equal("version", mapped.version))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	result, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("getting rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return repositories.ErrConcurrentUpdate
+	}
+
+	a.SetVersion(newVersion)
+	a.ClearChanges()
+	return nil
+}
+
 func (r *NetworkAdapterRepository) Delete(a *repositories.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, a))
 }
@@ -279,6 +336,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		"adapter_key",
 		"mac_address",
 		"addresses",
+		"config_version",
 	)
 	s.Values(
 		mapped.id,
@@ -290,6 +348,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		mapped.adapterKey,
 		mapped.macAddress,
 		mapped.addresses,
+		mapped.configVersion,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -300,5 +359,6 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 	}
 
 	a.SetVersion(1)
+	a.ClearChanges()
 	return nil
 }

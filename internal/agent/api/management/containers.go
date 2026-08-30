@@ -85,7 +85,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewContainerNetworkAdapter(adapterId, containerId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetAddresses())
+		networkAdapter := repositories.NewContainerNetworkAdapter(adapterId, containerId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetAddresses(), networkInfo.GetAdapterConfigVersion())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())

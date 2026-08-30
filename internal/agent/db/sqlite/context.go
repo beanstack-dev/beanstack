@@ -178,6 +178,9 @@ func (c *Context) applyNetworkAdapterChange(tx *sql.Tx, ch *change.Entry) error 
 	case change.Added:
 		return c.networkAdapters.ExecuteInsert(tx, ch.GetItem().(*repositories.NetworkAdapter))
 
+	case change.Updated:
+		return c.networkAdapters.ExecuteUpdate(tx, ch.GetItem().(*repositories.NetworkAdapter))
+
 	case change.Deleted:
 		return c.networkAdapters.ExecuteDelete(tx, ch.GetItem().(*repositories.NetworkAdapter))
 

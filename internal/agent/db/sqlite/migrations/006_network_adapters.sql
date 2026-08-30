@@ -15,6 +15,8 @@ create table network_adapters (
 
     addresses text not null,
 
+    config_version int not null,
+
     foreign key (vm_id) references vms (id) deferrable initially deferred,
     foreign key (microvm_id) references microvms (id) deferrable initially deferred,
     foreign key (container_id) references containers (id) deferrable initially deferred,
