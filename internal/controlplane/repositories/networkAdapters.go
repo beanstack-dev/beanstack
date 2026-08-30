@@ -1,6 +1,7 @@
 package repositories
 
 import (
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -8,31 +9,44 @@ import (
 	"github.com/google/uuid"
 )
 
+type NetworkAdapterChange int
+
+const (
+	NetworkAdapterConfigVersionChange NetworkAdapterChange = iota
+)
+
 type NetworkAdapter struct {
 	Base
-	instanceId uuid.UUID
-	networkId  uuid.UUID
-	macAddress string
-	aliases    []string
+	change.List[NetworkAdapterChange]
+
+	instanceId    uuid.UUID
+	networkId     uuid.UUID
+	macAddress    string
+	aliases       []string
+	configVersion int
 }
 
 func NewNetworkAdapter(instanceId uuid.UUID, networkId uuid.UUID, macAddress string, aliases []string) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:       NewBase(),
-		instanceId: instanceId,
-		networkId:  networkId,
-		macAddress: macAddress,
-		aliases:    aliases,
+		Base:          NewBase(),
+		List:          change.NewChanges[NetworkAdapterChange](),
+		instanceId:    instanceId,
+		networkId:     networkId,
+		macAddress:    macAddress,
+		aliases:       aliases,
+		configVersion: 1,
 	}
 }
 
-func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string, aliases []string) *NetworkAdapter {
+func NewNetworkAdapterFromDB(base Base, instanceId uuid.UUID, networkId uuid.UUID, macAddress string, aliases []string, configVersion int) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:       base,
-		instanceId: instanceId,
-		networkId:  networkId,
-		macAddress: macAddress,
-		aliases:    aliases,
+		Base:          base,
+		List:          change.NewChanges[NetworkAdapterChange](),
+		instanceId:    instanceId,
+		networkId:     networkId,
+		macAddress:    macAddress,
+		aliases:       aliases,
+		configVersion: configVersion,
 	}
 }
 
@@ -50,6 +64,19 @@ func (a *NetworkAdapter) GetMacAddress() string {
 
 func (a *NetworkAdapter) GetAliases() []string {
 	return a.aliases
+}
+
+func (a *NetworkAdapter) GetConfigVersion() int {
+	return a.configVersion
+}
+
+func (a *NetworkAdapter) SetConfigVersion(configVersion int) {
+	if a.configVersion == configVersion {
+		return
+	}
+
+	a.configVersion = configVersion
+	a.TrackChange(NetworkAdapterConfigVersionChange)
 }
 
 type NetworkAdapterFilter struct {
@@ -132,5 +159,6 @@ type NetworkAdapterRepository interface {
 	First(ctx context.Context, filter *NetworkAdapterFilter) (*NetworkAdapter, error)
 	List(ctx context.Context, filter *NetworkAdapterFilter) ([]*NetworkAdapter, error)
 	Insert(networkAdapter *NetworkAdapter)
+	Update(networkAdapter *NetworkAdapter)
 	Delete(networkAdapter *NetworkAdapter)
 }

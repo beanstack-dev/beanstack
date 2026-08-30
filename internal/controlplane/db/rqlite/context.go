@@ -334,6 +334,9 @@ func (t *Context) getNetworkAdapterChange(c *change.Entry) (*rqlitehttp.SQLState
 	case change.Added:
 		return t.networkAdapters.CreateInsertStatement(c.GetItem().(*repositories.NetworkAdapter)), nil
 
+	case change.Updated:
+		return t.networkAdapters.CreateUpdateStatement(c.GetItem().(*repositories.NetworkAdapter))
+
 	case change.Deleted:
 		return t.networkAdapters.CreateDeleteStatement(c.GetItem().(*repositories.NetworkAdapter)), nil
 

@@ -17,10 +17,11 @@ import (
 
 type networkAdapter struct {
 	base
-	networkId  string
-	instanceId string
-	macAddress string
-	aliases    string
+	networkId     string
+	instanceId    string
+	macAddress    string
+	aliases       string
+	configVersion int
 }
 
 func scanNetworkAdapter(values []any) (*networkAdapter, error) {
@@ -38,15 +39,21 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 	macAddress := values[idx.Next()].(string)
 	aliases := values[idx.Next()].(string)
 
+	configVersion, err := values[idx.Next()].(json.Number).Int64()
+	if err != nil {
+		return nil, fmt.Errorf("parsing config version: %w", err)
+	}
+
 	return &networkAdapter{
 		base: base{
 			id:      id,
 			version: int(version),
 		},
-		networkId:  networkId,
-		instanceId: instanceId,
-		macAddress: macAddress,
-		aliases:    aliases,
+		networkId:     networkId,
+		instanceId:    instanceId,
+		macAddress:    macAddress,
+		aliases:       aliases,
+		configVersion: int(configVersion),
 	}, nil
 }
 
@@ -61,11 +68,12 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 	}
 
 	return &networkAdapter{
-		base:       mapBase(a.Base),
-		networkId:  a.GetNetworkId().String(),
-		instanceId: a.GetInstanceId().String(),
-		macAddress: a.GetMacAddress(),
-		aliases:    string(aliasesJson),
+		base:          mapBase(a.Base),
+		networkId:     a.GetNetworkId().String(),
+		instanceId:    a.GetInstanceId().String(),
+		macAddress:    a.GetMacAddress(),
+		aliases:       string(aliasesJson),
+		configVersion: a.GetConfigVersion(),
 	}
 }
 
@@ -82,6 +90,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		uuid.MustParse(a.networkId),
 		a.macAddress,
 		aliases,
+		a.configVersion,
 	)
 }
 
@@ -107,6 +116,7 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"network_id",
 		"mac_address",
 		"aliases",
+		"config_version",
 	).From("network_adapters")
 
 	if filter.HasId() {
@@ -243,6 +253,7 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 		"network_id",
 		"mac_address",
 		"aliases",
+		"config_version",
 	)
 	s.Values(
 		mapped.id,
@@ -251,15 +262,52 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 		mapped.networkId,
 		mapped.macAddress,
 		mapped.aliases,
+		mapped.configVersion,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
 	networkAdapter.SetVersion(1)
+	networkAdapter.ClearChanges()
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
 	}
+}
+
+func (r *NetworkAdapterRepository) Update(networkAdapter *repositories.NetworkAdapter) {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, networkAdapter))
+}
+
+func (r *NetworkAdapterRepository) CreateUpdateStatement(networkAdapter *repositories.NetworkAdapter) (*rqlitehttp.SQLStatement, error) {
+	if !networkAdapter.HasChanges() {
+		return nil, nil
+	}
+
+	mapped := mapNetworkAdapter(networkAdapter)
+
+	s := sqlbuilder.Update("network_adapters")
+	s.Where(s.Equal("id", mapped.id))
+	for _, field := range networkAdapter.GetChanges() {
+		switch field {
+		case repositories.NetworkAdapterConfigVersionChange:
+			s.SetMore(s.Assign("config_version", mapped.configVersion))
+
+		default:
+			return nil, fmt.Errorf("unsupported change: %v", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", networkAdapter.NextVersion()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	networkAdapter.SetVersion(networkAdapter.NextVersion())
+	networkAdapter.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
 }
 
 func (r *NetworkAdapterRepository) Delete(networkAdapter *repositories.NetworkAdapter) {

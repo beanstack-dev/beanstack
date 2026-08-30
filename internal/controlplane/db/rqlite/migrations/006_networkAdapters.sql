@@ -8,8 +8,9 @@ create table network_adapters
     instance_id text,
     network_id text,
 
-    mac_address text,
-    aliases     text not null,
+    mac_address    text,
+    aliases        text not null,
+    config_version int  not null,
 
     foreign key (instance_id) references instances (id),
     foreign key (network_id) references networks (id)
