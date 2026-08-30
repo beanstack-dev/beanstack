@@ -8,8 +8,9 @@ create table ip_addresses
     kind               text not null,
     name               text,
 
-    network_id         text,
-    network_adapter_id text,
+    network_id                 text,
+    network_adapter_id         text,
+    desired_network_adapter_id text,
 
     address            text not null,
 
@@ -19,7 +20,8 @@ create table ip_addresses
     unique (network_id, address),
     unique (name),
     foreign key (network_id) references networks (id),
-    foreign key (network_adapter_id) references network_adapters (id)
+    foreign key (network_adapter_id) references network_adapters (id),
+    foreign key (desired_network_adapter_id) references network_adapters (id)
 );
 
 create unique index ip_addresses_external_unique
@@ -40,9 +42,11 @@ create trigger ip_addresses_network_adapter_delete
     on network_adapters
 begin
 update ip_addresses
-set network_adapter_id = null,
-    version            = version + 1
-where network_adapter_id = old.id;
+set network_adapter_id         = case when network_adapter_id = old.id then null else network_adapter_id end,
+    desired_network_adapter_id = case when desired_network_adapter_id = old.id then null else desired_network_adapter_id end,
+    version                    = version + 1
+where network_adapter_id = old.id
+   or desired_network_adapter_id = old.id;
 end;
 
 create trigger ip_addresses_network_delete

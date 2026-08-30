@@ -13,6 +13,7 @@ type IpAddressChange int
 
 const (
 	IpAddressNetworkAdapterIdChange IpAddressChange = iota
+	IpAddressDesiredNetworkAdapterIdChange
 	IpAddressStatusChange
 	IpAddressStatusErrorChange
 	IpAddressKindChange
@@ -46,7 +47,8 @@ type IpAddress struct {
 	status      IpAddressStatus
 	statusError *string
 
-	networkAdapterId *uuid.UUID
+	networkAdapterId        *uuid.UUID
+	desiredNetworkAdapterId *uuid.UUID
 }
 
 func NewIpAddress(networkId uuid.UUID, address string) *IpAddress {
@@ -72,17 +74,18 @@ func NewFloatingIpAddress(name string, networkId *uuid.UUID, address string) *Ip
 	}
 }
 
-func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, address string, status IpAddressStatus, statusError *string, networkAdapterId *uuid.UUID, base Base) *IpAddress {
+func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, address string, status IpAddressStatus, statusError *string, networkAdapterId *uuid.UUID, desiredNetworkAdapterId *uuid.UUID, base Base) *IpAddress {
 	return &IpAddress{
-		Base:             base,
-		List:             change.NewChanges[IpAddressChange](),
-		kind:             kind,
-		name:             name,
-		networkId:        networkId,
-		address:          address,
-		status:           status,
-		statusError:      statusError,
-		networkAdapterId: networkAdapterId,
+		Base:                    base,
+		List:                    change.NewChanges[IpAddressChange](),
+		kind:                    kind,
+		name:                    name,
+		networkId:               networkId,
+		address:                 address,
+		status:                  status,
+		statusError:             statusError,
+		networkAdapterId:        networkAdapterId,
+		desiredNetworkAdapterId: desiredNetworkAdapterId,
 	}
 }
 
@@ -147,6 +150,19 @@ func (a *IpAddress) SetNetworkAdapterId(networkAdapterId *uuid.UUID) {
 
 	a.networkAdapterId = networkAdapterId
 	a.TrackChange(IpAddressNetworkAdapterIdChange)
+}
+
+func (a *IpAddress) GetDesiredNetworkAdapterId() *uuid.UUID {
+	return a.desiredNetworkAdapterId
+}
+
+func (a *IpAddress) SetDesiredNetworkAdapterId(desiredNetworkAdapterId *uuid.UUID) {
+	if a.desiredNetworkAdapterId == desiredNetworkAdapterId {
+		return
+	}
+
+	a.desiredNetworkAdapterId = desiredNetworkAdapterId
+	a.TrackChange(IpAddressDesiredNetworkAdapterIdChange)
 }
 
 type IpAddressFilter struct {

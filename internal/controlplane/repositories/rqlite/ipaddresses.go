@@ -27,7 +27,8 @@ type ipAddress struct {
 	status      string
 	statusError *string
 
-	networkAdapterId *string
+	networkAdapterId        *string
+	desiredNetworkAdapterId *string
 }
 
 func scanIpAddress(values []any) (*ipAddress, error) {
@@ -58,6 +59,12 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 		networkAdapterId = pointer.To(adapterValue.(string))
 	}
 
+	desiredAdapterValue := values[idx.Next()]
+	var desiredNetworkAdapterId *string
+	if desiredAdapterValue != nil {
+		desiredNetworkAdapterId = pointer.To(desiredAdapterValue.(string))
+	}
+
 	address := values[idx.Next()].(string)
 
 	status := values[idx.Next()].(string)
@@ -72,13 +79,14 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 			id:      id,
 			version: int(version),
 		},
-		kind:             kind,
-		name:             name,
-		networkId:        networkId,
-		networkAdapterId: networkAdapterId,
-		address:          address,
-		status:           status,
-		statusError:      statusError,
+		kind:                    kind,
+		name:                    name,
+		networkId:               networkId,
+		networkAdapterId:        networkAdapterId,
+		desiredNetworkAdapterId: desiredNetworkAdapterId,
+		address:                 address,
+		status:                  status,
+		statusError:             statusError,
 	}, nil
 }
 
@@ -88,20 +96,26 @@ func mapIpAddress(a *repositories.IpAddress) *ipAddress {
 		networkAdapterId = pointer.To(a.GetNetworkAdapterId().String())
 	}
 
+	var desiredNetworkAdapterId *string
+	if a.GetDesiredNetworkAdapterId() != nil {
+		desiredNetworkAdapterId = pointer.To(a.GetDesiredNetworkAdapterId().String())
+	}
+
 	var networkId *string
 	if a.GetNetworkId() != nil {
 		networkId = pointer.To(a.GetNetworkId().String())
 	}
 
 	return &ipAddress{
-		base:             mapBase(a.Base),
-		kind:             string(a.GetKind()),
-		name:             a.GetName(),
-		networkId:        networkId,
-		networkAdapterId: networkAdapterId,
-		address:          a.GetAddress(),
-		status:           string(a.GetStatus()),
-		statusError:      a.GetStatusError(),
+		base:                    mapBase(a.Base),
+		kind:                    string(a.GetKind()),
+		name:                    a.GetName(),
+		networkId:               networkId,
+		networkAdapterId:        networkAdapterId,
+		desiredNetworkAdapterId: desiredNetworkAdapterId,
+		address:                 a.GetAddress(),
+		status:                  string(a.GetStatus()),
+		statusError:             a.GetStatusError(),
 	}
 }
 
@@ -109,6 +123,11 @@ func (a *ipAddress) Map() *repositories.IpAddress {
 	var networkAdapterId *uuid.UUID
 	if a.networkAdapterId != nil {
 		networkAdapterId = pointer.To(uuid.MustParse(*a.networkAdapterId))
+	}
+
+	var desiredNetworkAdapterId *uuid.UUID
+	if a.desiredNetworkAdapterId != nil {
+		desiredNetworkAdapterId = pointer.To(uuid.MustParse(*a.desiredNetworkAdapterId))
 	}
 
 	var networkId *uuid.UUID
@@ -124,6 +143,7 @@ func (a *ipAddress) Map() *repositories.IpAddress {
 		repositories.IpAddressStatus(a.status),
 		a.statusError,
 		networkAdapterId,
+		desiredNetworkAdapterId,
 		a.MapBase(),
 	)
 }
@@ -150,6 +170,7 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 		"name",
 		"network_id",
 		"network_adapter_id",
+		"desired_network_adapter_id",
 		"address",
 		"status",
 		"status_error",
@@ -291,6 +312,7 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 		"name",
 		"network_id",
 		"network_adapter_id",
+		"desired_network_adapter_id",
 		"address",
 		"status",
 		"status_error",
@@ -302,6 +324,7 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 		mapped.name,
 		mapped.networkId,
 		mapped.networkAdapterId,
+		mapped.desiredNetworkAdapterId,
 		mapped.address,
 		mapped.status,
 		mapped.statusError,
@@ -334,6 +357,9 @@ func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddr
 		switch field {
 		case repositories.IpAddressNetworkAdapterIdChange:
 			s.SetMore(s.Assign("network_adapter_id", mapped.networkAdapterId))
+
+		case repositories.IpAddressDesiredNetworkAdapterIdChange:
+			s.SetMore(s.Assign("desired_network_adapter_id", mapped.desiredNetworkAdapterId))
 
 		case repositories.IpAddressStatusChange:
 			s.SetMore(s.Assign("status", mapped.status))
