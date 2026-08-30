@@ -117,6 +117,18 @@ guest_ssh() {
     "${GUEST_SSH_USER}@${address}" "$@"
 }
 
+guest_root_ssh() {
+  local address="$1"
+  shift
+  ssh -i "$BATS_FILE_TMPDIR/guest_key" \
+    -o StrictHostKeyChecking=no \
+    -o UserKnownHostsFile=/dev/null \
+    -o BatchMode=yes \
+    -o ConnectTimeout=3 \
+    -o LogLevel=ERROR \
+    "root@${address}" "$@"
+}
+
 wait_for_guest_ssh() {
   local address="$1" timeout="${2:-180}"
   local waited=0
@@ -128,6 +140,25 @@ wait_for_guest_ssh() {
 
     if (( waited >= timeout )); then
       echo "timed out waiting for ssh to guest $address" >&2
+      return 1
+    fi
+
+    sleep 3
+    waited=$((waited + 3))
+  done
+}
+
+wait_for_guest_root_ssh() {
+  local address="$1" timeout="${2:-180}"
+  local waited=0
+
+  while true; do
+    if guest_root_ssh "$address" true 2>/dev/null; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for root ssh to guest $address" >&2
       return 1
     fi
 
