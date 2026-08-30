@@ -134,6 +134,7 @@ func (x *AttachVipResponse) GetTaken() bool {
 type DetachVipRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Identifier    string                 `protobuf:"bytes,1,opt,name=identifier,proto3" json:"identifier,omitempty"`
+	Instance      string                 `protobuf:"bytes,2,opt,name=instance,proto3" json:"instance,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -171,6 +172,13 @@ func (*DetachVipRequest) Descriptor() ([]byte, []int) {
 func (x *DetachVipRequest) GetIdentifier() string {
 	if x != nil {
 		return x.Identifier
+	}
+	return ""
+}
+
+func (x *DetachVipRequest) GetInstance() string {
+	if x != nil {
+		return x.Instance
 	}
 	return ""
 }
@@ -681,11 +689,12 @@ const file_controlplane_northbound_vip_proto_rawDesc = "" +
 	"\anetwork\x18\x03 \x01(\tR\anetwork\x12\x12\n" +
 	"\x04take\x18\x04 \x01(\bR\x04take\")\n" +
 	"\x11AttachVipResponse\x12\x14\n" +
-	"\x05taken\x18\x01 \x01(\bR\x05taken\"2\n" +
+	"\x05taken\x18\x01 \x01(\bR\x05taken\"N\n" +
 	"\x10DetachVipRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
-	"identifier\"\x13\n" +
+	"identifier\x12\x1a\n" +
+	"\binstance\x18\x02 \x01(\tR\binstance\"\x13\n" +
 	"\x11DetachVipResponse\"Z\n" +
 	"\x10CreateVipRequest\x12\x12\n" +
 	"\x04name\x18\x02 \x01(\tR\x04name\x12\x18\n" +

@@ -12,12 +12,13 @@ import (
 
 var DetachCommandOptions struct {
 	Identifier string
+	Instance   string
 }
 
 func DetachCommand() *cli.Command {
 	return &cli.Command{
 		Name:    "detach",
-		Usage:   "detach a virtual ip from its holder, a no-op when it has none",
+		Usage:   "detach a virtual ip from an instance, a satisfied no-op when that instance does not hold it",
 		Action:  detachCmd,
 		Suggest: true,
 		Arguments: []cli.Argument{
@@ -29,14 +30,25 @@ func DetachCommand() *cli.Command {
 					TrimSpace: true,
 				},
 			},
+			&cli.StringArg{
+				Name:        "instance",
+				Destination: &DetachCommandOptions.Instance,
+				UsageText:   "instance to detach the vip from (id or name)",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+			},
 		},
-		ArgsUsage: "<identifier>",
+		ArgsUsage: "<identifier> <instance>",
 	}
 }
 
 func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	if DetachCommandOptions.Identifier == "" {
 		return cliError.NewUsageError(cmd, "identifier is required")
+	}
+	if DetachCommandOptions.Instance == "" {
+		return cliError.NewUsageError(cmd, "instance is required")
 	}
 
 	conn, err := config.Dial()
@@ -49,6 +61,7 @@ func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	client := northbound.NewVipServiceClient(conn)
 	_, err = client.DetachVip(ctx, &northbound.DetachVipRequest{
 		Identifier: DetachCommandOptions.Identifier,
+		Instance:   DetachCommandOptions.Instance,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound detach vip endpoint: %w", err)

@@ -28,6 +28,7 @@ message AttachVipResponse {
 
 message DetachVipRequest {
   string identifier = 1;
+  string instance = 2;
 }
 
 message DetachVipResponse {
