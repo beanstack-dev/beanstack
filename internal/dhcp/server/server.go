@@ -17,8 +17,9 @@ const serverPort = 67
 const maxPacketSize = 1500
 
 type Server struct {
-	agent agentdhcp.DhcpServiceClient
-	conn  *net.UDPConn
+	agent     agentdhcp.DhcpServiceClient
+	agentConn *grpc.ClientConn
+	conn      *net.UDPConn
 }
 
 func Start(ctx context.Context, agentSocket string, listenAddress net.IP) error {
@@ -26,17 +27,18 @@ func Start(ctx context.Context, agentSocket string, listenAddress net.IP) error 
 	if err != nil {
 		return fmt.Errorf("creating agent grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
 
 	listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: listenAddress, Port: serverPort})
 	if err != nil {
+		//goland:noinspection GoUnhandledErrorResult
+		conn.Close()
 		return fmt.Errorf("listening on %s:%d: %w", listenAddress, serverPort, err)
 	}
 
 	s := &Server{
-		agent: agentdhcp.NewDhcpServiceClient(conn),
-		conn:  listener,
+		agent:     agentdhcp.NewDhcpServiceClient(conn),
+		agentConn: conn,
+		conn:      listener,
 	}
 
 	logging.FromContext(ctx).Infof("dhcp responder listening on %s:%d", listenAddress, serverPort)
@@ -54,6 +56,8 @@ func (s *Server) serve(ctx context.Context) {
 		<-ctx.Done()
 		//goland:noinspection GoUnhandledErrorResult
 		s.conn.Close()
+		//goland:noinspection GoUnhandledErrorResult
+		s.agentConn.Close()
 	}()
 
 	for {
