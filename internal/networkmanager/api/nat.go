@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/internal/shared/logging"
+	"bytes"
 	"context"
 	"errors"
 	"fmt"
@@ -245,6 +246,40 @@ func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr ne
 		return fmt.Errorf("getting gateway adapter: %w", err)
 	}
 
+	wanted := make(map[netip.Addr]struct{}, len(addresses))
+	for _, address := range addresses {
+		if !address.Is4() {
+			continue
+		}
+
+		wanted[address.Unmap()] = struct{}{}
+	}
+
+	existing, err := netlink.NeighList(gateway.Attrs().Index, netlink.FAMILY_V4)
+	if err != nil {
+		return fmt.Errorf("listing neighbours on gateway adapter: %w", err)
+	}
+
+	for _, neighbour := range existing {
+		if !bytes.Equal(neighbour.HardwareAddr, macAddr) {
+			continue
+		}
+
+		address, ok := netip.AddrFromSlice(neighbour.IP)
+		if !ok {
+			continue
+		}
+
+		if _, ok := wanted[address.Unmap()]; ok {
+			continue
+		}
+
+		err = deleteGatewayNeighbour(gateway.Attrs().Index, neighbour.IP)
+		if err != nil {
+			return fmt.Errorf("removing stale neighbour %s from gateway adapter: %w", address, err)
+		}
+	}
+
 	for _, address := range addresses {
 		if !address.Is4() {
 			continue
@@ -310,14 +345,23 @@ func (n *NetworkServiceServer) removeGatewayNeighbours(vlanId int, addresses []n
 			continue
 		}
 
-		err = netlink.NeighDel(&netlink.Neigh{
-			LinkIndex: gateway.Attrs().Index,
-			Family:    netlink.FAMILY_V4,
-			IP:        address.AsSlice(),
-		})
-		if err != nil && !errors.Is(err, os.ErrNotExist) {
+		err = deleteGatewayNeighbour(gateway.Attrs().Index, address.AsSlice())
+		if err != nil {
 			return fmt.Errorf("removing neighbour %s from gateway adapter: %w", address, err)
 		}
+	}
+
+	return nil
+}
+
+func deleteGatewayNeighbour(linkIndex int, ip net.IP) error {
+	err := netlink.NeighDel(&netlink.Neigh{
+		LinkIndex: linkIndex,
+		Family:    netlink.FAMILY_V4,
+		IP:        ip,
+	})
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return err
 	}
 
 	return nil
