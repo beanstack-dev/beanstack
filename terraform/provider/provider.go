@@ -2,6 +2,7 @@ package main
 
 import (
 	"context"
+	"os"
 	client2 "provider/internal/client"
 	"provider/internal/resources"
 
@@ -43,8 +44,8 @@ func (p *BeanstackProvider) Schema(
 	resp.Schema = schema.Schema{
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
-				Required:    true,
-				Description: "Beanstack control plane gRPC endpoint.",
+				Optional:    true,
+				Description: "Beanstack control plane gRPC endpoint. Falls back to the BEANSTACK_ENDPOINT environment variable.",
 			},
 		},
 	}
@@ -58,15 +59,27 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 		return
 	}
 
-	if cfg.Endpoint.IsUnknown() || cfg.Endpoint.IsNull() {
+	if cfg.Endpoint.IsUnknown() {
 		resp.Diagnostics.AddError(
-			"Missing Beanstack Endpoint",
-			"The provider requires a valid gRPC endpoint.",
+			"Unknown Beanstack Endpoint",
+			"endpoint must be a known value at plan time, it cannot be derived from a resource attribute.",
 		)
 		return
 	}
 
-	client, err := client2.NewBeanstackClient(cfg.Endpoint.ValueString())
+	endpoint := cfg.Endpoint.ValueString()
+	if endpoint == "" {
+		endpoint = os.Getenv("BEANSTACK_ENDPOINT")
+	}
+	if endpoint == "" {
+		resp.Diagnostics.AddError(
+			"Missing Beanstack Endpoint",
+			"Set the endpoint provider attribute or the BEANSTACK_ENDPOINT environment variable.",
+		)
+		return
+	}
+
+	client, err := client2.NewBeanstackClient(endpoint)
 	if err != nil {
 		resp.Diagnostics.AddError(
 			"Unable to create Beanstack client",

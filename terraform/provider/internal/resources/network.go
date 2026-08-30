@@ -34,6 +34,8 @@ var _ resource.Resource = &NetworkResource{}
 var _ resource.ResourceWithConfigure = &NetworkResource{}
 var _ resource.ResourceWithConfigValidators = &NetworkResource{}
 var _ resource.ResourceWithValidateConfig = &NetworkResource{}
+var _ resource.ResourceWithImportState = &NetworkResource{}
+var _ resource.ResourceWithModifyPlan = &NetworkResource{}
 
 func NewNetworkResource() resource.Resource {
 	return &NetworkResource{}
@@ -88,6 +90,7 @@ func (r *NetworkResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
+		Description: "A beanstack network. Networks cannot be modified in place: every change forces a replacement. A network with attached instances cannot be deleted, so apply changes while nothing is attached.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -156,7 +159,7 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"subnet": schema.StringAttribute{
 				Optional:    true,
-				Description: "CIDR subnet for this network's gateway (required when nat_enabled is true), e.g. 10.66.0.0/24.",
+				Description: "CIDR subnet for this network, e.g. 10.66.0.0/24. The pool ipam auto allocates from, and the source of the NAT gateway's address. Required when ipam_mode is auto or nat_enabled is true.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},
@@ -199,7 +202,7 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"node": schema.StringAttribute{
 				Optional:    true,
-				Description: "local transport only: the node this network lives on, by id or machine id (default: the only node, when the cluster has exactly one).",
+				Description: "local transport only: the node this network lives on, by id or machine id (default: the only node, when the cluster has exactly one). Config-only, never read back: setting it on an imported network forces a replacement. Compare node_id instead.",
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
 				},
@@ -240,6 +243,44 @@ func (r *NetworkResource) Configure(_ context.Context, req resource.ConfigureReq
 	}
 
 	r.client = client
+}
+
+func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() {
+		return
+	}
+
+	var config NetworkResourceModel
+	diags := req.Config.Get(ctx, &config)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	var plan NetworkResourceModel
+	diags = req.Plan.Get(ctx, &plan)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	if plan.IpamMode.IsUnknown() && !config.Subnet.IsUnknown() {
+		mode := "manual"
+		if !config.Subnet.IsNull() {
+			mode = "auto"
+		}
+		diags = resp.Plan.SetAttribute(ctx, path.Root("ipam_mode"), mode)
+		resp.Diagnostics.Append(diags...)
+	}
+
+	if plan.DnsMode.IsUnknown() && !config.DnsNameservers.IsUnknown() {
+		mode := "default"
+		if !config.DnsNameservers.IsNull() {
+			mode = "custom"
+		}
+		diags = resp.Plan.SetAttribute(ctx, path.Root("dns_mode"), mode)
+		resp.Diagnostics.Append(diags...)
+	}
 }
 
 func (r *NetworkResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
@@ -624,6 +665,10 @@ func (r *NetworkResource) Read(ctx context.Context, req resource.ReadRequest, re
 
 	diags = resp.State.Set(ctx, state)
 	resp.Diagnostics.Append(diags...)
+}
+
+func (r *NetworkResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
 func (r *NetworkResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {

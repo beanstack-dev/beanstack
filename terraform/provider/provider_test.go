@@ -3,6 +3,7 @@ package main
 import (
 	"fmt"
 	"os"
+	"regexp"
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
@@ -36,6 +37,47 @@ func TestAccProviderConfigure(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccProviderConfig(),
+			},
+		},
+	})
+}
+
+func TestAccProviderEnvEndpoint(t *testing.T) {
+	t.Setenv("BEANSTACK_ENDPOINT", testAccEndpoint())
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckNetworkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+					provider "beanstack" {}
+
+					resource "beanstack_network" "test" {
+						name  = "tf-acc-provider-env"
+						vxlan = {}
+					}
+				`,
+				Check: resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
+			},
+		},
+	})
+}
+
+func TestAccProviderMissingEndpoint(t *testing.T) {
+	t.Setenv("BEANSTACK_ENDPOINT", "")
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		Steps: []resource.TestStep{
+			{
+				Config: `
+					provider "beanstack" {}
+
+					resource "beanstack_network" "test" {
+						name  = "tf-acc-provider-noendpoint"
+						vxlan = {}
+					}
+				`,
+				ExpectError: regexp.MustCompile(`Missing\s+Beanstack\s+Endpoint`),
 			},
 		},
 	})

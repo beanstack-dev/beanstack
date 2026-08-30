@@ -10,8 +10,10 @@ import (
 	"time"
 
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
+	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
+	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -58,6 +60,12 @@ func TestAccNetworkVxlanDefaults(t *testing.T) {
 						vxlan = {}
 					}
 				`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectKnownValue("beanstack_network.test", tfjsonpath.New("ipam_mode"), knownvalue.StringExact("manual")),
+						plancheck.ExpectKnownValue("beanstack_network.test", tfjsonpath.New("dns_mode"), knownvalue.StringExact("default")),
+					},
+				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
 					resource.TestCheckResourceAttr("beanstack_network.test", "name", "tf-acc-net-defaults"),
@@ -69,6 +77,11 @@ func TestAccNetworkVxlanDefaults(t *testing.T) {
 					resource.TestCheckNoResourceAttr("beanstack_network.test", "subnet"),
 					resource.TestCheckNoResourceAttr("beanstack_network.test", "node_id"),
 				),
+			},
+			{
+				ResourceName:      "beanstack_network.test",
+				ImportState:       true,
+				ImportStateVerify: true,
 			},
 			{
 				Config: testAccProviderConfig() + `
@@ -128,6 +141,12 @@ func TestAccNetworkLocalCustomDns(t *testing.T) {
 						dns_nameservers = ["9.9.9.9", "149.112.112.112"]
 					}
 				`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectKnownValue("beanstack_network.test", tfjsonpath.New("ipam_mode"), knownvalue.StringExact("auto")),
+						plancheck.ExpectKnownValue("beanstack_network.test", tfjsonpath.New("dns_mode"), knownvalue.StringExact("custom")),
+					},
+				},
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttr("beanstack_network.test", "ipam_mode", "auto"),
 					resource.TestCheckResourceAttr("beanstack_network.test", "dns_mode", "custom"),
@@ -135,6 +154,12 @@ func TestAccNetworkLocalCustomDns(t *testing.T) {
 					resource.TestCheckResourceAttrSet("beanstack_network.test", "node_id"),
 					resource.TestCheckNoResourceAttr("beanstack_network.test", "vxlan.fdb"),
 				),
+			},
+			{
+				ResourceName:      "beanstack_network.test",
+				ImportState:       true,
+				ImportStateId:     "tf-acc-net-local",
+				ImportStateVerify: true,
 			},
 		},
 	})
