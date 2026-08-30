@@ -14,7 +14,6 @@ type IpAddressChange int
 const (
 	IpAddressNetworkAdapterIdChange IpAddressChange = iota
 	IpAddressDesiredNetworkAdapterIdChange
-	IpAddressStatusChange
 	IpAddressStatusErrorChange
 	IpAddressKindChange
 	IpAddressNameChange
@@ -27,13 +26,6 @@ const (
 	IpAddressKindFloating IpAddressKind = "floating"
 )
 
-type IpAddressStatus string
-
-const (
-	IpAddressStatusReady   IpAddressStatus = "ready"
-	IpAddressStatusPending IpAddressStatus = "pending"
-)
-
 type IpAddress struct {
 	Base
 	change.List[IpAddressChange]
@@ -44,7 +36,6 @@ type IpAddress struct {
 	networkId *uuid.UUID
 	address   string
 
-	status      IpAddressStatus
 	statusError *string
 
 	networkAdapterId        *uuid.UUID
@@ -58,7 +49,6 @@ func NewIpAddress(networkId uuid.UUID, address string) *IpAddress {
 		kind:      IpAddressKindFixed,
 		networkId: &networkId,
 		address:   address,
-		status:    IpAddressStatusReady,
 	}
 }
 
@@ -70,11 +60,10 @@ func NewFloatingIpAddress(name string, networkId *uuid.UUID, address string) *Ip
 		name:      &name,
 		networkId: networkId,
 		address:   address,
-		status:    IpAddressStatusReady,
 	}
 }
 
-func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, address string, status IpAddressStatus, statusError *string, networkAdapterId *uuid.UUID, desiredNetworkAdapterId *uuid.UUID, base Base) *IpAddress {
+func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, address string, statusError *string, networkAdapterId *uuid.UUID, desiredNetworkAdapterId *uuid.UUID, base Base) *IpAddress {
 	return &IpAddress{
 		Base:                    base,
 		List:                    change.NewChanges[IpAddressChange](),
@@ -82,7 +71,6 @@ func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, 
 		name:                    name,
 		networkId:               networkId,
 		address:                 address,
-		status:                  status,
 		statusError:             statusError,
 		networkAdapterId:        networkAdapterId,
 		desiredNetworkAdapterId: desiredNetworkAdapterId,
@@ -107,19 +95,6 @@ func (a *IpAddress) GetName() *string {
 
 func (a *IpAddress) GetNetworkId() *uuid.UUID {
 	return a.networkId
-}
-
-func (a *IpAddress) GetStatus() IpAddressStatus {
-	return a.status
-}
-
-func (a *IpAddress) SetStatus(status IpAddressStatus) {
-	if a.status == status {
-		return
-	}
-
-	a.status = status
-	a.TrackChange(IpAddressStatusChange)
 }
 
 func (a *IpAddress) GetStatusError() *string {
@@ -174,6 +149,7 @@ type IpAddressFilter struct {
 	free                    bool
 	kind                    *IpAddressKind
 	name                    *string
+	diverged                bool
 }
 
 func NewIpAddressFilter() *IpAddressFilter {
@@ -277,6 +253,16 @@ func (f *IpAddressFilter) HasKind() bool {
 
 func (f *IpAddressFilter) GetKind() IpAddressKind {
 	return pointer.DerefOrZero(f.kind)
+}
+
+func (f *IpAddressFilter) WithDiverged() *IpAddressFilter {
+	result := f.clone()
+	result.diverged = true
+	return result
+}
+
+func (f *IpAddressFilter) IsDiverged() bool {
+	return f.diverged
 }
 
 func (f *IpAddressFilter) WithName(name string) *IpAddressFilter {

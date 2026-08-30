@@ -24,7 +24,6 @@ type ipAddress struct {
 	networkId *string
 	address   string
 
-	status      string
 	statusError *string
 
 	networkAdapterId        *string
@@ -67,8 +66,6 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 
 	address := values[idx.Next()].(string)
 
-	status := values[idx.Next()].(string)
-
 	var statusError *string
 	if raw := values[idx.Next()]; raw != nil {
 		statusError = pointer.To(raw.(string))
@@ -85,7 +82,6 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 		networkAdapterId:        networkAdapterId,
 		desiredNetworkAdapterId: desiredNetworkAdapterId,
 		address:                 address,
-		status:                  status,
 		statusError:             statusError,
 	}, nil
 }
@@ -114,7 +110,6 @@ func mapIpAddress(a *repositories.IpAddress) *ipAddress {
 		networkAdapterId:        networkAdapterId,
 		desiredNetworkAdapterId: desiredNetworkAdapterId,
 		address:                 a.GetAddress(),
-		status:                  string(a.GetStatus()),
 		statusError:             a.GetStatusError(),
 	}
 }
@@ -140,7 +135,6 @@ func (a *ipAddress) Map() *repositories.IpAddress {
 		a.name,
 		networkId,
 		a.address,
-		repositories.IpAddressStatus(a.status),
 		a.statusError,
 		networkAdapterId,
 		desiredNetworkAdapterId,
@@ -172,7 +166,6 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 		"network_adapter_id",
 		"desired_network_adapter_id",
 		"address",
-		"status",
 		"status_error",
 	).From("ip_addresses")
 
@@ -206,6 +199,10 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 
 	if filter.HasName() {
 		s.Where(s.Equal("name", filter.GetName()))
+	}
+
+	if filter.IsDiverged() {
+		s.Where("desired_network_adapter_id is not network_adapter_id")
 	}
 
 	return s
@@ -318,7 +315,6 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 		"network_adapter_id",
 		"desired_network_adapter_id",
 		"address",
-		"status",
 		"status_error",
 	)
 	s.Values(
@@ -330,7 +326,6 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 		mapped.networkAdapterId,
 		mapped.desiredNetworkAdapterId,
 		mapped.address,
-		mapped.status,
 		mapped.statusError,
 	)
 
@@ -364,9 +359,6 @@ func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddr
 
 		case repositories.IpAddressDesiredNetworkAdapterIdChange:
 			s.SetMore(s.Assign("desired_network_adapter_id", mapped.desiredNetworkAdapterId))
-
-		case repositories.IpAddressStatusChange:
-			s.SetMore(s.Assign("status", mapped.status))
 
 		case repositories.IpAddressStatusErrorChange:
 			s.SetMore(s.Assign("status_error", mapped.statusError))

@@ -14,7 +14,6 @@ create table ip_addresses
 
     address            text not null,
 
-    status             text not null,
     status_error       text,
 
     unique (network_id, address),

@@ -251,6 +251,27 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}()
 	}
 
+	divergedVips, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().
+		WithKind(repositories.IpAddressKindFloating).
+		WithDiverged())
+	if err != nil {
+		return fmt.Errorf("listing diverged vips: %w", err)
+	}
+
+	for _, vip := range divergedVips {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		vipId := vip.GetId()
+		go func() {
+			err := r.ConvergeVip(ctx, vipId)
+			if err != nil {
+				logging.FromContext(ctx).Errorf("converging diverged vip %s failed: %v", vipId, err)
+			}
+		}()
+	}
+
 	return nil
 }
 
@@ -409,7 +430,6 @@ func (r *reconciler) ConvergeVip(ctx context.Context, vipId uuid.UUID) error {
 	}
 
 	vip.SetNetworkAdapterId(desired)
-	vip.SetStatus(repositories.IpAddressStatusReady)
 	vip.SetStatusError(nil)
 	dbContext.IpAddresses().Update(vip)
 
@@ -422,7 +442,6 @@ func (r *reconciler) ConvergeVip(ctx context.Context, vipId uuid.UUID) error {
 }
 
 func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, vip *repositories.IpAddress, updateErr error) error {
-	vip.SetStatus(repositories.IpAddressStatusPending)
 	vip.SetStatusError(pointer.To(updateErr.Error()))
 	dbContext.IpAddresses().Update(vip)
 

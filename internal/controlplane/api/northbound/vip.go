@@ -118,7 +118,6 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.Attach
 
 	if oldDesired == nil || *oldDesired != targetId {
 		vip.SetDesiredNetworkAdapterId(&targetId)
-		vip.SetStatus(repositories.IpAddressStatusPending)
 		dbContext.IpAddresses().Update(vip)
 
 		bumpAdapterConfigVersion(dbContext, adapter)
@@ -141,7 +140,7 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.Attach
 	rec := ioc.GetDependency[reconciler.Reconciler](scope)
 	err = rec.ConvergeVip(ctx, vip.GetId())
 	if err != nil {
-		return nil, fmt.Errorf("vip %q attach is recorded but not yet realized, retry attach to converge: %w", *vip.GetName(), err)
+		return nil, fmt.Errorf("vip %q attach is recorded but not yet realized, convergence will be retried: %w", *vip.GetName(), err)
 	}
 
 	return &northbound.AttachVipResponse{Taken: taken}, nil
@@ -193,7 +192,6 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.Detach
 
 	if desired != nil {
 		vip.SetDesiredNetworkAdapterId(nil)
-		vip.SetStatus(repositories.IpAddressStatusPending)
 		dbContext.IpAddresses().Update(vip)
 
 		bumpAdapterConfigVersion(dbContext, adapter)
@@ -207,7 +205,7 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.Detach
 	rec := ioc.GetDependency[reconciler.Reconciler](scope)
 	err = rec.ConvergeVip(ctx, vip.GetId())
 	if err != nil {
-		return nil, fmt.Errorf("vip %q detach is recorded but not yet realized, retry detach to converge: %w", *vip.GetName(), err)
+		return nil, fmt.Errorf("vip %q detach is recorded but not yet realized, convergence will be retried: %w", *vip.GetName(), err)
 	}
 
 	return &northbound.DetachVipResponse{}, nil
@@ -260,17 +258,19 @@ func (s *VipServiceServer) findVip(ctx context.Context, scope *ioc.DependencyPro
 	return vip, nil
 }
 
-func vipStatusProtoOf(status repositories.IpAddressStatus) (types.VipStatus, error) {
-	switch status {
-	case repositories.IpAddressStatusReady:
-		return types.VipStatus_VipStatusReady, nil
+func vipStatusOf(vip *repositories.IpAddress) types.VipStatus {
+	desired := vip.GetDesiredNetworkAdapterId()
+	current := vip.GetNetworkAdapterId()
 
-	case repositories.IpAddressStatusPending:
-		return types.VipStatus_VipStatusPending, nil
-
-	default:
-		return 0, fmt.Errorf("unknown vip status: %s", status)
+	if desired == nil && current == nil {
+		return types.VipStatus_VipStatusReady
 	}
+
+	if desired != nil && current != nil && *desired == *current {
+		return types.VipStatus_VipStatusReady
+	}
+
+	return types.VipStatus_VipStatusPending
 }
 
 func (s *VipServiceServer) holderInstanceId(ctx context.Context, dbContext db.Context, vip *repositories.IpAddress) (string, error) {
@@ -300,10 +300,7 @@ func (s *VipServiceServer) InspectVip(ctx context.Context, req *northbound.Inspe
 		return nil, err
 	}
 
-	status, err := vipStatusProtoOf(vip.GetStatus())
-	if err != nil {
-		return nil, err
-	}
+	status := vipStatusOf(vip)
 
 	holder, err := s.holderInstanceId(ctx, dbContext, vip)
 	if err != nil {
@@ -347,10 +344,7 @@ func (s *VipServiceServer) ListVips(_ *northbound.ListVipsRequest, stream northb
 	}
 
 	for _, vip := range vips {
-		status, err := vipStatusProtoOf(vip.GetStatus())
-		if err != nil {
-			return err
-		}
+		status := vipStatusOf(vip)
 
 		holder, err := s.holderInstanceId(ctx, dbContext, vip)
 		if err != nil {
