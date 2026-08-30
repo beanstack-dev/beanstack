@@ -144,7 +144,7 @@ func (a *IpAddress) GetNetworkAdapterId() *uuid.UUID {
 }
 
 func (a *IpAddress) SetNetworkAdapterId(networkAdapterId *uuid.UUID) {
-	if a.networkAdapterId == networkAdapterId {
+	if pointer.DerefOrZero(a.networkAdapterId) == pointer.DerefOrZero(networkAdapterId) {
 		return
 	}
 
@@ -157,7 +157,7 @@ func (a *IpAddress) GetDesiredNetworkAdapterId() *uuid.UUID {
 }
 
 func (a *IpAddress) SetDesiredNetworkAdapterId(desiredNetworkAdapterId *uuid.UUID) {
-	if a.desiredNetworkAdapterId == desiredNetworkAdapterId {
+	if pointer.DerefOrZero(a.desiredNetworkAdapterId) == pointer.DerefOrZero(desiredNetworkAdapterId) {
 		return
 	}
 

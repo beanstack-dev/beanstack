@@ -561,6 +561,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 		if err != nil {
 			return fmt.Errorf("attaching source guard for %s: %w", name, err)
 		}
+	} else {
+		err = n.ebpf.RemoveSourceGuard(guardIndex)
+		if err != nil {
+			return fmt.Errorf("removing source guard for %s: %w", name, err)
+		}
 	}
 
 	if managed || natEnabled {
