@@ -38,6 +38,7 @@ type Reconciler interface {
 	ModifyInstance(id uuid.UUID)
 	ReconcilePool(id uuid.UUID)
 	ReconcileVolume(id uuid.UUID)
+	ReconcileNetwork(id uuid.UUID)
 	SetMode(mode reconcilerMode)
 	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
 	UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error
@@ -54,6 +55,7 @@ type reconciler struct {
 	instanceLocks *lock.Manager
 	poolLocks     *lock.Manager
 	volumeLocks   *lock.Manager
+	networkLocks  *lock.Manager
 }
 
 func New(
@@ -67,6 +69,7 @@ func New(
 		instanceLocks: lock.NewManager(),
 		poolLocks:     lock.NewManager(),
 		volumeLocks:   lock.NewManager(),
+		networkLocks:  lock.NewManager(),
 	}
 }
 
@@ -219,6 +222,27 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 			err := r.reconcileVolume(ctx, volumeId)
 			if err != nil {
 				logging.FromContext(ctx).Errorf("picking up unreconciled volume %s failed: %v", volumeId, err)
+			}
+		}()
+	}
+
+	unreconciledNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithStatuses([]repositories.NetworkStatus{
+		repositories.NetworkStatusPending,
+	}))
+	if err != nil {
+		return fmt.Errorf("listing unreconciled networks: %w", err)
+	}
+
+	for _, network := range unreconciledNetworks {
+		if ctx.Err() != nil {
+			return nil
+		}
+
+		networkId := network.GetId()
+		go func() {
+			err := r.reconcileNetwork(ctx, networkId)
+			if err != nil {
+				logging.FromContext(ctx).Errorf("picking up unreconciled network %s failed: %v", networkId, err)
 			}
 		}()
 	}
@@ -657,6 +681,180 @@ func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) ReconcileNetwork(id uuid.UUID) {
+	r.mu.Lock()
+	mode := r.mode
+	r.mu.Unlock()
+
+	go func() {
+		ctx := context.TODO()
+
+		var err error
+
+		switch mode {
+		case ModeLeader:
+			err = r.reconcileNetwork(ctx, id)
+
+		case ModeReplica:
+			err = r.forwardReconcileNetworkToLeader(ctx, id)
+
+		default:
+			err = fmt.Errorf("unsupported reconciler mode: %s", mode)
+		}
+
+		if err != nil {
+			logging.FromContext(ctx).Errorf("reconciling network %s failed: %v", id, err)
+		}
+	}()
+}
+
+func (r *reconciler) reconcileNetwork(ctx context.Context, id uuid.UUID) error {
+	err := r.networkLocks.TryLock(id)
+	if err != nil {
+		logging.FromContext(ctx).Infof("network %s is already being reconciled, retrying later", id)
+		return nil
+	}
+	defer r.networkLocks.Unlock(id)
+
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	network, err := dbContext.Networks().Find(ctx, id)
+	if err != nil {
+		return fmt.Errorf("getting network: %w", err)
+	}
+
+	switch network.GetStatus() {
+	case repositories.NetworkStatusReady:
+		return nil
+
+	case repositories.NetworkStatusPending:
+		nodeIds, settled, err := r.realizingNodes(ctx, dbContext, id)
+		if err != nil {
+			return err
+		}
+
+		if !settled {
+			logging.FromContext(ctx).Infof("network %s has instances still being placed, retrying later", id)
+			return nil
+		}
+
+		dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+		if err != nil {
+			return err
+		}
+
+		for _, nodeId := range nodeIds {
+			err = r.updateNetworkOnNode(ctx, dbContext, nodeId, network, dnsMode)
+			if err != nil {
+				return r.recordNetworkError(ctx, dbContext, network, fmt.Errorf("node %s: %w", nodeId, err))
+			}
+		}
+
+		network.SetStatus(repositories.NetworkStatusReady)
+		network.SetStatusError(nil)
+		dbContext.Networks().Update(network)
+
+	default:
+		return fmt.Errorf("unknown network status: %s", network.GetStatus())
+	}
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, networkId uuid.UUID) ([]uuid.UUID, bool, error) {
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithNetworkId(networkId))
+	if err != nil {
+		return nil, false, fmt.Errorf("listing network adapters: %w", err)
+	}
+
+	seen := make(map[uuid.UUID]bool, len(adapters))
+	var nodeIds []uuid.UUID
+
+	for _, adapter := range adapters {
+		instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(adapter.GetInstanceId()))
+		if err != nil {
+			return nil, false, fmt.Errorf("getting instance %s: %w", adapter.GetInstanceId(), err)
+		}
+
+		if instance.GetReservationStatus() != repositories.ReservationStatusPlaced {
+			return nil, false, nil
+		}
+
+		if seen[instance.GetNodeId()] {
+			continue
+		}
+		seen[instance.GetNodeId()] = true
+		nodeIds = append(nodeIds, instance.GetNodeId())
+	}
+
+	return nodeIds, true, nil
+}
+
+func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Context, nodeId uuid.UUID, network *repositories.Network, dnsMode types.DnsMode) error {
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(nodeId))
+	if err != nil {
+		return fmt.Errorf("getting node: %w", err)
+	}
+
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	networkClient := agent.NewNetworkServiceClient(conn)
+	_, err = networkClient.UpdateNetwork(nodeCtx, &agent.UpdateNetworkRequest{
+		NetworkId:      network.GetId().String(),
+		DnsMode:        dnsMode,
+		DnsNameservers: network.GetDnsNameservers(),
+	})
+	if err != nil {
+		return fmt.Errorf("updating network on node: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) recordNetworkError(ctx context.Context, dbContext db.Context, network *repositories.Network, updateErr error) error {
+	network.SetStatusError(pointer.To(updateErr.Error()))
+	dbContext.Networks().Update(network)
+
+	err := dbContext.SaveChanges(ctx)
+	if err != nil {
+		logging.FromContext(ctx).Errorf("recording network %s error failed: %v", network.GetId(), err)
+	}
+
+	return updateErr
+}
+
+func (r *reconciler) forwardReconcileNetworkToLeader(ctx context.Context, id uuid.UUID) error {
+	peer := ioc.GetDependency[*hub.Peer](r.dp)
+
+	_, err := peer.ForwardReconcileNetworkToLeader(ctx, hub.ForwardReconcileNetworkToLeaderMessage{
+		Id: id,
+	})
+	if err != nil {
+		return fmt.Errorf("forwarding reconcile network to leader: %w", err)
 	}
 
 	return nil

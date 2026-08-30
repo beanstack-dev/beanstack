@@ -17,6 +17,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	NetworkService_CreateNetwork_FullMethodName  = "/northbound.NetworkService/CreateNetwork"
+	NetworkService_ModifyNetwork_FullMethodName  = "/northbound.NetworkService/ModifyNetwork"
 	NetworkService_DeleteNetwork_FullMethodName  = "/northbound.NetworkService/DeleteNetwork"
 	NetworkService_ListNetworks_FullMethodName   = "/northbound.NetworkService/ListNetworks"
 	NetworkService_InspectNetwork_FullMethodName = "/northbound.NetworkService/InspectNetwork"
@@ -27,6 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NetworkServiceClient interface {
 	CreateNetwork(ctx context.Context, in *CreateNetworkRequest, opts ...grpc.CallOption) (*CreateNetworkResponse, error)
+	ModifyNetwork(ctx context.Context, in *ModifyNetworkRequest, opts ...grpc.CallOption) (*ModifyNetworkResponse, error)
 	DeleteNetwork(ctx context.Context, in *DeleteNetworkRequest, opts ...grpc.CallOption) (*DeleteNetworkResponse, error)
 	ListNetworks(ctx context.Context, in *ListNetworksRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNetworksResponse], error)
 	InspectNetwork(ctx context.Context, in *InspectNetworkRequest, opts ...grpc.CallOption) (*InspectNetworkResponse, error)
@@ -44,6 +46,16 @@ func (c *networkServiceClient) CreateNetwork(ctx context.Context, in *CreateNetw
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
 	out := new(CreateNetworkResponse)
 	err := c.cc.Invoke(ctx, NetworkService_CreateNetwork_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *networkServiceClient) ModifyNetwork(ctx context.Context, in *ModifyNetworkRequest, opts ...grpc.CallOption) (*ModifyNetworkResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ModifyNetworkResponse)
+	err := c.cc.Invoke(ctx, NetworkService_ModifyNetwork_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -94,6 +106,7 @@ func (c *networkServiceClient) InspectNetwork(ctx context.Context, in *InspectNe
 // for forward compatibility.
 type NetworkServiceServer interface {
 	CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error)
+	ModifyNetwork(context.Context, *ModifyNetworkRequest) (*ModifyNetworkResponse, error)
 	DeleteNetwork(context.Context, *DeleteNetworkRequest) (*DeleteNetworkResponse, error)
 	ListNetworks(*ListNetworksRequest, grpc.ServerStreamingServer[ListNetworksResponse]) error
 	InspectNetwork(context.Context, *InspectNetworkRequest) (*InspectNetworkResponse, error)
@@ -109,6 +122,9 @@ type UnimplementedNetworkServiceServer struct{}
 
 func (UnimplementedNetworkServiceServer) CreateNetwork(context.Context, *CreateNetworkRequest) (*CreateNetworkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method CreateNetwork not implemented")
+}
+func (UnimplementedNetworkServiceServer) ModifyNetwork(context.Context, *ModifyNetworkRequest) (*ModifyNetworkResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyNetwork not implemented")
 }
 func (UnimplementedNetworkServiceServer) DeleteNetwork(context.Context, *DeleteNetworkRequest) (*DeleteNetworkResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method DeleteNetwork not implemented")
@@ -154,6 +170,24 @@ func _NetworkService_CreateNetwork_Handler(srv interface{}, ctx context.Context,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
 		return srv.(NetworkServiceServer).CreateNetwork(ctx, req.(*CreateNetworkRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NetworkService_ModifyNetwork_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyNetworkRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NetworkServiceServer).ModifyNetwork(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NetworkService_ModifyNetwork_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NetworkServiceServer).ModifyNetwork(ctx, req.(*ModifyNetworkRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -215,6 +249,10 @@ var NetworkService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "CreateNetwork",
 			Handler:    _NetworkService_CreateNetwork_Handler,
+		},
+		{
+			MethodName: "ModifyNetwork",
+			Handler:    _NetworkService_ModifyNetwork_Handler,
 		},
 		{
 			MethodName: "DeleteNetwork",

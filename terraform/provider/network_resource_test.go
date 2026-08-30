@@ -83,20 +83,6 @@ func TestAccNetworkVxlanDefaults(t *testing.T) {
 				ImportState:       true,
 				ImportStateVerify: true,
 			},
-			{
-				Config: testAccProviderConfig() + `
-					resource "beanstack_network" "test" {
-						name  = "tf-acc-net-defaults-renamed"
-						vxlan = {}
-					}
-				`,
-				ConfigPlanChecks: resource.ConfigPlanChecks{
-					PreApply: []plancheck.PlanCheck{
-						plancheck.ExpectResourceAction("beanstack_network.test", plancheck.ResourceActionReplace),
-					},
-				},
-				Check: resource.TestCheckResourceAttr("beanstack_network.test", "name", "tf-acc-net-defaults-renamed"),
-			},
 		},
 	})
 }
@@ -160,6 +146,100 @@ func TestAccNetworkLocalCustomDns(t *testing.T) {
 				ImportState:       true,
 				ImportStateId:     "tf-acc-net-local",
 				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
+func TestAccNetworkRename(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckNetworkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccProviderConfig() + `
+					resource "beanstack_network" "test" {
+						name  = "tf-acc-net-rename"
+						vxlan = {}
+					}
+				`,
+				Check: resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
+			},
+			{
+				Config: testAccProviderConfig() + `
+					resource "beanstack_network" "test" {
+						name  = "tf-acc-net-rename-after"
+						vxlan = {}
+					}
+				`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("beanstack_network.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.TestCheckResourceAttr("beanstack_network.test", "name", "tf-acc-net-rename-after"),
+			},
+		},
+	})
+}
+
+func TestAccNetworkModifyDns(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckNetworkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccProviderConfig() + `
+					resource "beanstack_network" "test" {
+						name            = "tf-acc-net-dns"
+						vxlan           = {}
+						subnet          = "10.216.0.0/24"
+						dns_nameservers = ["9.9.9.9"]
+					}
+				`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("beanstack_network.test", "dns_mode", "custom"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "dns_nameservers.0", "9.9.9.9"),
+				),
+			},
+			{
+				Config: testAccProviderConfig() + `
+					resource "beanstack_network" "test" {
+						name            = "tf-acc-net-dns"
+						vxlan           = {}
+						subnet          = "10.216.0.0/24"
+						dns_nameservers = ["1.1.1.1", "8.8.8.8"]
+					}
+				`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("beanstack_network.test", plancheck.ResourceActionUpdate),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("beanstack_network.test", "dns_mode", "custom"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "dns_nameservers.#", "2"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "dns_nameservers.0", "1.1.1.1"),
+				),
+			},
+			{
+				Config: testAccProviderConfig() + `
+					resource "beanstack_network" "test" {
+						name   = "tf-acc-net-dns"
+						vxlan  = {}
+						subnet = "10.216.0.0/24"
+					}
+				`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectResourceAction("beanstack_network.test", plancheck.ResourceActionUpdate),
+						plancheck.ExpectKnownValue("beanstack_network.test", tfjsonpath.New("dns_mode"), knownvalue.StringExact("default")),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("beanstack_network.test", "dns_mode", "default"),
+					resource.TestCheckNoResourceAttr("beanstack_network.test", "dns_nameservers.#"),
+				),
 			},
 		},
 	})

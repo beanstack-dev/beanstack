@@ -288,6 +288,10 @@ func (t *Context) getNetworkChange(c *change.Entry) (*rqlitehttp.SQLStatement, e
 	switch c.GetChangeType() {
 	case change.Added:
 		return t.networks.CreateInsertStatement(c.GetItem().(*repositories.Network)), nil
+
+	case change.Updated:
+		return t.networks.CreateUpdateStatement(c.GetItem().(*repositories.Network))
+
 	case change.Deleted:
 		return t.networks.CreateDeleteStatement(c.GetItem().(*repositories.Network)), nil
 

@@ -27,14 +27,14 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
 
-	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM", "DNS"})
+	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM", "DNS", "Status"})
 	for _, network := range l.Networks {
 		dns := network.DnsMode
 		if len(network.DnsNameservers) > 0 {
 			dns = fmt.Sprintf("%s(%s)", network.DnsMode, strings.Join(network.DnsNameservers, ","))
 		}
 
-		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode, dns})
+		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode, dns, network.Status})
 	}
 
 	tw.Render()
@@ -67,6 +67,8 @@ type ListCommandOutputItem struct {
 	DnsMode        string   `json:"dns_mode" yaml:"dns_mode"`
 	DnsNameservers []string `json:"dns_nameservers" yaml:"dns_nameservers"`
 	NodeId         string   `json:"node_id,omitempty" yaml:"node_id,omitempty"`
+	Status         string   `json:"status" yaml:"status"`
+	StatusError    *string  `json:"status_error,omitempty" yaml:"status_error,omitempty"`
 }
 
 func formatIpamMode(mode types.IpamMode) (string, error) {
@@ -92,6 +94,17 @@ func formatDnsMode(mode types.DnsMode) (string, error) {
 		return "custom", nil
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)
+	}
+}
+
+func formatNetworkStatus(status types.NetworkStatus) (string, error) {
+	switch status {
+	case types.NetworkStatus_NetworkStatusReady:
+		return "ready", nil
+	case types.NetworkStatus_NetworkStatusPending:
+		return "pending", nil
+	default:
+		return "", fmt.Errorf("unknown network status: %s", status)
 	}
 }
 
@@ -168,6 +181,11 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return err
 		}
 
+		status, err := formatNetworkStatus(resp.GetStatus())
+		if err != nil {
+			return err
+		}
+
 		listOutput.Networks = append(listOutput.Networks, ListCommandOutputItem{
 			Id:             resp.GetId(),
 			Name:           resp.GetName(),
@@ -178,6 +196,8 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			DnsMode:        dnsMode,
 			DnsNameservers: resp.GetDnsNameservers(),
 			NodeId:         resp.GetNodeId(),
+			Status:         status,
+			StatusError:    resp.StatusError,
 		})
 	}
 

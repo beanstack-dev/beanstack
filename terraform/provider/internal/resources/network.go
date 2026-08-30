@@ -18,7 +18,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/booldefault"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/boolplanmodifier"
-	"github.com/hashicorp/terraform-plugin-framework/resource/schema/listplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/objectplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringdefault"
@@ -90,7 +89,7 @@ func (r *NetworkResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A beanstack network. Networks cannot be modified in place: every change forces a replacement. A network with attached instances cannot be deleted, so apply changes while nothing is attached.",
+		Description: "A beanstack network. name (while nothing is attached) and dns settings update in place; every other change forces a replacement. A network with attached instances cannot be deleted, so apply replacements while nothing is attached.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -101,10 +100,7 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"name": schema.StringAttribute{
 				Required:    true,
-				Description: "The name of the network.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
+				Description: "The name of the network. Renaming is only allowed while the network has no attached instances.",
 			},
 			"vxlan": schema.SingleNestedAttribute{
 				Optional:    true,
@@ -181,23 +177,17 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"dns_mode": schema.StringAttribute{
 				Optional:    true,
 				Computed:    true,
-				Description: "Which dns servers instances on this network are told about: default (the platform default, currently none), none (never advertise any) or custom (advertise exactly dns_nameservers). Defaults to custom when dns_nameservers is set, otherwise default.",
+				Description: "Which dns servers instances on this network are told about: default (the platform default, currently none), none (never advertise any) or custom (advertise exactly dns_nameservers). Defaults to custom when dns_nameservers is set, otherwise default. Changes apply in place and reach guests at their delivery points: dhcp renew, boot, container create.",
 				Validators: []validator.String{
 					stringvalidator.OneOf("default", "none", "custom"),
-				},
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"dns_nameservers": schema.ListAttribute{
 				Optional:    true,
 				ElementType: types.StringType,
-				Description: "IPv4 dns server addresses to advertise, requires dns_mode custom.",
+				Description: "IPv4 dns server addresses to advertise, requires dns_mode custom. Changes apply in place.",
 				Validators: []validator.List{
 					listvalidator.SizeAtLeast(1),
-				},
-				PlanModifiers: []planmodifier.List{
-					listplanmodifier.RequiresReplace(),
 				},
 			},
 			"node": schema.StringAttribute{
@@ -264,7 +254,7 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		return
 	}
 
-	if plan.IpamMode.IsUnknown() && !config.Subnet.IsUnknown() {
+	if config.IpamMode.IsNull() && !config.Subnet.IsUnknown() {
 		mode := "manual"
 		if !config.Subnet.IsNull() {
 			mode = "auto"
@@ -273,7 +263,7 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		resp.Diagnostics.Append(diags...)
 	}
 
-	if plan.DnsMode.IsUnknown() && !config.DnsNameservers.IsUnknown() {
+	if config.DnsMode.IsNull() && !config.DnsNameservers.IsUnknown() {
 		mode := "default"
 		if !config.DnsNameservers.IsNull() {
 			mode = "custom"
@@ -671,11 +661,78 @@ func (r *NetworkResource) ImportState(ctx context.Context, req resource.ImportSt
 	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
 }
 
-func (r *NetworkResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
-	resp.Diagnostics.AddError(
-		"Update not supported",
-		"beanstack networks cannot be modified in place, every change requires replacement",
-	)
+func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan NetworkResourceModel
+	diags := req.Plan.Get(ctx, &plan)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	var state NetworkResourceModel
+	diags = req.State.Get(ctx, &state)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	modifyRequest := &northbound.ModifyNetworkRequest{
+		Identifier: state.Id.ValueString(),
+	}
+
+	if !plan.Name.Equal(state.Name) {
+		name := plan.Name.ValueString()
+		modifyRequest.Name = &name
+	}
+
+	if !plan.DnsMode.Equal(state.DnsMode) || !plan.DnsNameservers.Equal(state.DnsNameservers) {
+		dnsModeProto, err := dnsModeToProto(plan.DnsMode.ValueString())
+		if err != nil {
+			resp.Diagnostics.AddError("invalid dns mode", err.Error())
+			return
+		}
+
+		var nameservers []string
+		if !plan.DnsNameservers.IsNull() {
+			diags = plan.DnsNameservers.ElementsAs(ctx, &nameservers, false)
+			resp.Diagnostics.Append(diags...)
+			if resp.Diagnostics.HasError() {
+				return
+			}
+		}
+
+		modifyRequest.Dns = &northbound.DnsConfig{
+			DnsMode:        dnsModeProto,
+			DnsNameservers: nameservers,
+		}
+	}
+
+	_, err := r.client.NetworkService().ModifyNetwork(ctx, modifyRequest)
+	if err != nil {
+		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to modify network", err)
+		return
+	}
+
+	item, err := r.findNetwork(ctx, state.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read back modified network", err.Error())
+		return
+	}
+	if item == nil {
+		resp.Diagnostics.AddError("failed to read back modified network", fmt.Sprintf("network %s was modified but the inspect endpoint does not know it", state.Id.ValueString()))
+		return
+	}
+
+	applyErrs := r.applyResponse(ctx, &plan, item)
+	for _, applyErr := range applyErrs {
+		resp.Diagnostics.AddError("failed to map network response", applyErr.Error())
+	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	diags = resp.State.Set(ctx, plan)
+	resp.Diagnostics.Append(diags...)
 }
 
 func (r *NetworkResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {

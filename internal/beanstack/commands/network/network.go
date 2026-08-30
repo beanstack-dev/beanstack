@@ -9,6 +9,7 @@ func Command() *cli.Command {
 		Usage:   "manage beanstack networks",
 		Commands: []*cli.Command{
 			CreateCommand(),
+			ModifyCommand(),
 			ListCommand(),
 			InspectCommand(),
 			DeleteCommand(),

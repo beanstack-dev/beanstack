@@ -1,0 +1,9 @@
+syntax = 'proto3';
+
+option go_package="beanstack/api/types";
+option csharp_namespace="Beanstack.Api.Types";
+
+enum NetworkStatus {
+  NetworkStatusReady = 0;
+  NetworkStatusPending = 1;
+}

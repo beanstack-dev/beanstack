@@ -1,0 +1,19 @@
+syntax = 'proto3';
+
+option go_package = "beanstack/api/agent/management";
+package agent;
+
+import "types/dns.proto";
+
+service NetworkService {
+  rpc UpdateNetwork(UpdateNetworkRequest) returns (UpdateNetworkResponse);
+}
+
+message UpdateNetworkRequest {
+  string network_id = 1;
+  DnsMode dns_mode = 2;
+  repeated string dns_nameservers = 3;
+}
+
+message UpdateNetworkResponse {
+}

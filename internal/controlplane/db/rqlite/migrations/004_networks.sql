@@ -18,6 +18,9 @@ create table networks
     dns_mode             text    not null,
     dns_nameservers      text    not null,
 
+    status               text    not null,
+    status_error         text,
+
     node_id              text,
 
     foreign key (node_id) references nodes (id),

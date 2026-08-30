@@ -6,7 +6,57 @@ import (
 	"fmt"
 	"net"
 	"net/netip"
+
+	"github.com/google/uuid"
 )
+
+func (req *ModifyNetworkRequest) Validate() error {
+	var v interceptors.Violations
+
+	if req.Name == nil && req.GetDns() == nil {
+		v.Add("name", "at least one of name or dns must be set")
+	}
+
+	if req.Name != nil {
+		if *req.Name == "" {
+			v.Add("name", "must not be empty")
+		} else if _, err := uuid.Parse(*req.Name); err == nil {
+			v.Add("name", "must not be a uuid")
+		}
+	}
+
+	if dns := req.GetDns(); dns != nil {
+		if _, ok := types.DnsMode_name[int32(dns.GetDnsMode())]; !ok {
+			v.Add("dns.dns_mode", "must be a known dns mode")
+		}
+
+		if dns.GetDnsMode() == types.DnsMode_DnsCustom {
+			if len(dns.GetDnsNameservers()) == 0 {
+				v.Add("dns.dns_nameservers", "must not be empty when dns_mode is DnsCustom")
+			}
+		} else if len(dns.GetDnsNameservers()) > 0 {
+			v.Add("dns.dns_nameservers", "must be empty unless dns_mode is DnsCustom")
+		}
+
+		seenNameservers := make(map[string]bool, len(dns.GetDnsNameservers()))
+		for i, nameserver := range dns.GetDnsNameservers() {
+			field := fmt.Sprintf("dns.dns_nameservers[%d]", i)
+
+			address, err := netip.ParseAddr(nameserver)
+			if err != nil || !address.Is4() {
+				v.Add(field, "must be a valid IPv4 address")
+				continue
+			}
+
+			if seenNameservers[nameserver] {
+				v.Add(field, fmt.Sprintf("duplicate nameserver %q", nameserver))
+			}
+			seenNameservers[nameserver] = true
+		}
+	}
+
+	return v.Err()
+}
 
 func (req *CreateNetworkRequest) Validate() error {
 	var v interceptors.Violations

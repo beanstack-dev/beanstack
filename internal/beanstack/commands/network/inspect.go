@@ -36,6 +36,13 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{"DNS Mode", i.DnsMode})
 	tw.AppendRow(table.Row{"DNS Nameservers", strings.Join(i.DnsNameservers, ",")})
 	tw.AppendRow(table.Row{"Node ID", i.NodeId})
+	tw.AppendRow(table.Row{"Status", i.Status})
+
+	statusError := ""
+	if i.StatusError != nil {
+		statusError = *i.StatusError
+	}
+	tw.AppendRow(table.Row{"Status Error", statusError})
 
 	tw.Render()
 	return nil
@@ -96,6 +103,11 @@ func networkItemOfInspectResponse(resp *northbound.InspectNetworkResponse) (List
 		return ListCommandOutputItem{}, err
 	}
 
+	status, err := formatNetworkStatus(resp.GetStatus())
+	if err != nil {
+		return ListCommandOutputItem{}, err
+	}
+
 	return ListCommandOutputItem{
 		Id:             resp.GetId(),
 		Name:           resp.GetName(),
@@ -106,6 +118,8 @@ func networkItemOfInspectResponse(resp *northbound.InspectNetworkResponse) (List
 		DnsMode:        dnsMode,
 		DnsNameservers: resp.GetDnsNameservers(),
 		NodeId:         resp.GetNodeId(),
+		Status:         status,
+		StatusError:    resp.StatusError,
 	}, nil
 }
 

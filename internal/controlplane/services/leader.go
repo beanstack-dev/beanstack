@@ -41,3 +41,9 @@ func (l *LeaderServiceImpl) OnForwardReconcileVolume(ctx context.Context, msg hu
 	r.ReconcileVolume(msg.Id)
 	return hub.ForwardReconcileVolumeToLeaderResponse{}, nil
 }
+
+func (l *LeaderServiceImpl) OnForwardReconcileNetwork(ctx context.Context, msg hub.ForwardReconcileNetworkToLeaderMessage) (hub.ForwardReconcileNetworkToLeaderResponse, error) {
+	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
+	r.ReconcileNetwork(msg.Id)
+	return hub.ForwardReconcileNetworkToLeaderResponse{}, nil
+}

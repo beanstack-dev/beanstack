@@ -205,6 +205,58 @@ func (r *NetworkRepository) Insert(n *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, n))
 }
 
+func (r *NetworkRepository) Update(n *repositories.Network) {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, n))
+}
+
+func (r *NetworkRepository) ExecuteUpdate(tx *sql.Tx, n *repositories.Network) error {
+	if !n.HasChanges() {
+		return nil
+	}
+
+	newVersion := n.GetVersion().(int) + 1
+	mapped := mapNetwork(n)
+
+	s := sqlbuilder.Update("networks")
+	s.Where(s.Equal("id", mapped.id))
+
+	for _, field := range n.GetChanges() {
+		switch field {
+		case repositories.NetworkDnsModeChange:
+			s.SetMore(s.Assign("dns_mode", mapped.dnsMode))
+
+		case repositories.NetworkDnsNameserversChange:
+			s.SetMore(s.Assign("dns_nameservers", mapped.dnsNameservers))
+
+		default:
+			return fmt.Errorf("unsupported change: %v", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", newVersion))
+	s.Where(s.Equal("version", mapped.version))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	result, err := tx.ExecContext(context.Background(), query, params...)
+	if err != nil {
+		return fmt.Errorf("executing query: %w", err)
+	}
+
+	rowsAffected, err := result.RowsAffected()
+	if err != nil {
+		return fmt.Errorf("getting rows affected: %w", err)
+	}
+
+	if rowsAffected == 0 {
+		return repositories.ErrConcurrentUpdate
+	}
+
+	n.SetVersion(newVersion)
+	n.ClearChanges()
+	return nil
+}
+
 func (r *NetworkRepository) Delete(n *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, n))
 }

@@ -2,12 +2,21 @@ package repositories
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
 	"reflect"
+	"slices"
 
 	"github.com/google/uuid"
+)
+
+type NetworkChange int
+
+const (
+	NetworkDnsModeChange NetworkChange = iota
+	NetworkDnsNameserversChange
 )
 
 type IpamMode string
@@ -82,6 +91,7 @@ func (d *LocalDetails) IsDirty() bool {
 
 type Network struct {
 	Base
+	change.List[NetworkChange]
 
 	kind    NetworkKind
 	details NetworkDetails
@@ -111,6 +121,7 @@ func kindOf(details NetworkDetails) NetworkKind {
 func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string) *Network {
 	return &Network{
 		Base:           NewBaseWithId(id),
+		List:           change.NewChanges[NetworkChange](),
 		kind:           kindOf(details),
 		details:        details,
 		natEnabled:     natEnabled,
@@ -124,6 +135,7 @@ func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet st
 func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, base Base) *Network {
 	return &Network{
 		Base:           base,
+		List:           change.NewChanges[NetworkChange](),
 		kind:           kindOf(details),
 		details:        details,
 		natEnabled:     natEnabled,
@@ -158,8 +170,26 @@ func (n *Network) GetDnsMode() DnsMode {
 	return n.dnsMode
 }
 
+func (n *Network) SetDnsMode(dnsMode DnsMode) {
+	if n.dnsMode == dnsMode {
+		return
+	}
+
+	n.dnsMode = dnsMode
+	n.TrackChange(NetworkDnsModeChange)
+}
+
 func (n *Network) GetDnsNameservers() []string {
 	return n.dnsNameservers
+}
+
+func (n *Network) SetDnsNameservers(dnsNameservers []string) {
+	if slices.Equal(n.dnsNameservers, dnsNameservers) {
+		return
+	}
+
+	n.dnsNameservers = dnsNameservers
+	n.TrackChange(NetworkDnsNameserversChange)
 }
 
 type NetworkFilter struct {
@@ -197,5 +227,6 @@ type NetworkRepository interface {
 	First(ctx context.Context, filter *NetworkFilter) (*Network, error)
 	Find(ctx context.Context, id uuid.UUID) (*Network, error)
 	Insert(network *Network)
+	Update(network *Network)
 	Delete(network *Network)
 }

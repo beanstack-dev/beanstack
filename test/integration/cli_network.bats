@@ -272,3 +272,130 @@ SPEC
   assert_failure
   assert_output --partial "only valid for local transport"
 }
+
+@test "a created network is born ready" {
+  run beanstack network create --name "$(unique_name it-cli-net)" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  assert_equal "$(network_field "$NETWORK_ID" status)" "ready"
+}
+
+@test "modify renames an empty network" {
+  local name new_name
+  name=$(unique_name it-cli-net)
+  new_name=$(unique_name it-cli-net-renamed)
+
+  run beanstack network create --name "$name" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network modify "$name" --name "$new_name"
+  assert_success
+
+  assert_equal "$(network_field "$NETWORK_ID" name)" "$new_name"
+
+  run beanstack network inspect "$name"
+  assert_failure
+}
+
+@test "modify changes dns in place and converges to ready" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --subnet 10.229.0.0/24 --dns-nameservers 9.9.9.9 -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network modify "$NETWORK_ID" --dns-nameservers 1.1.1.1,8.8.8.8
+  assert_success
+
+  assert_equal "$(network_field "$NETWORK_ID" dns_mode)" "custom"
+  assert_equal "$(network_field "$NETWORK_ID" dns_nameservers[0])" "1.1.1.1"
+  assert_equal "$(network_field "$NETWORK_ID" dns_nameservers[1])" "8.8.8.8"
+
+  wait_for_network_status "$NETWORK_ID" ready
+  assert_equal "$(network_field "$NETWORK_ID" status_error)" "null"
+}
+
+@test "modify can turn dns off" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --subnet 10.230.0.0/24 --dns-nameservers 9.9.9.9 -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network modify "$NETWORK_ID" --dns-mode none
+  assert_success
+
+  assert_equal "$(network_field "$NETWORK_ID" dns_mode)" "none"
+  assert_equal "$(network_field "$NETWORK_ID" dns_nameservers | jq -r 'length')" "0"
+  wait_for_network_status "$NETWORK_ID" ready
+}
+
+@test "modify with no flags is a usage error" {
+  run beanstack network create --name "$(unique_name it-cli-net)" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network modify "$NETWORK_ID"
+  assert_failure
+  assert_output --partial "nothing to modify"
+}
+
+@test "custom dns is refused on a network without a subnet" {
+  run beanstack network create --name "$(unique_name it-cli-net)" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network modify "$NETWORK_ID" --dns-nameservers 1.1.1.1
+  assert_failure
+  assert_output --partial "without a subnet"
+}
+
+@test "dns changes are refused on an unmanaged network" {
+  run beanstack network create --name "$(unique_name it-cli-net)" --ipam unmanaged -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  run beanstack network modify "$NETWORK_ID" --dns-mode none
+  assert_failure
+  assert_output --partial "unmanaged"
+}
+
+@test "renaming a network with an attached instance is refused" {
+  local name image
+  name=$(unique_name it-cli-net-cont)
+  image=$(ensure_fixture_container_image)
+
+  run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" -o json
+  assert_success
+  remember_network_from_output "$output"
+
+  INSTANCE_ID=$(cat <<SPEC | beanstack instance create --spec-file - --wait -o json | jq -r '.id'
+kind: container
+name: ${name}
+arch: x86_64
+image: ${image}
+resources:
+  cpu: 1
+  memory: 256M
+  disk: 1G
+networks:
+  - id: ${NETWORK_ID}
+container:
+  process:
+    args:
+      - "/bin/sh"
+    cwd: /
+    terminal: false
+    noNewPrivileges: true
+SPEC
+)
+  [ -n "$INSTANCE_ID" ]
+
+  run beanstack network modify "$NETWORK_ID" --name "$(unique_name it-cli-net-renamed)"
+  assert_failure
+  assert_output --partial "attached instances"
+
+  run beanstack network modify "$NETWORK_ID" --dns-mode none
+  assert_success
+  wait_for_network_status "$NETWORK_ID" ready
+
+  beanstack instance delete "$INSTANCE_ID" --force >/dev/null 2>&1 || true
+}

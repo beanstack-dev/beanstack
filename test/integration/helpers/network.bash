@@ -23,6 +23,26 @@ network_field() {
   beanstack network inspect "$id" -o json 2>/dev/null | jq -r ".${field}"
 }
 
+wait_for_network_status() {
+  local id="$1" want="$2" timeout="${3:-30}"
+  local waited=0 status
+
+  while true; do
+    status=$(network_field "$id" status)
+    if [[ "$status" == "$want" ]]; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for network $id to reach status '$want' (last seen: '$status', error: '$(network_field "$id" status_error)')" >&2
+      return 1
+    fi
+
+    sleep 2
+    waited=$((waited + 2))
+  done
+}
+
 nic_device_names() {
   ip -o link show | grep -o 'nic_[A-Za-z0-9]*' | sort -u
 }

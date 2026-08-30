@@ -6,12 +6,28 @@ package northbound;
 
 import "types/ipam.proto";
 import "types/dns.proto";
+import "types/network.proto";
 
 service NetworkService {
   rpc CreateNetwork(CreateNetworkRequest) returns (CreateNetworkResponse);
+  rpc ModifyNetwork(ModifyNetworkRequest) returns (ModifyNetworkResponse);
   rpc DeleteNetwork(DeleteNetworkRequest) returns (DeleteNetworkResponse);
   rpc ListNetworks(ListNetworksRequest) returns (stream ListNetworksResponse);
   rpc InspectNetwork(InspectNetworkRequest) returns (InspectNetworkResponse);
+}
+
+message ModifyNetworkRequest {
+  string identifier = 1;
+  optional string name = 2;
+  DnsConfig dns = 3;
+}
+
+message DnsConfig {
+  DnsMode dns_mode = 1;
+  repeated string dns_nameservers = 2;
+}
+
+message ModifyNetworkResponse {
 }
 
 message CreateNetworkRequest {
@@ -82,6 +98,8 @@ message InspectNetworkResponse {
   DnsMode dns_mode = 8;
   repeated string dns_nameservers = 9;
   string node_id = 11;
+  NetworkStatus status = 12;
+  optional string status_error = 13;
 }
 
 message ListNetworksResponse {
@@ -98,4 +116,6 @@ message ListNetworksResponse {
   DnsMode dns_mode = 8;
   repeated string dns_nameservers = 9;
   string node_id = 11;
+  NetworkStatus status = 12;
+  optional string status_error = 13;
 }

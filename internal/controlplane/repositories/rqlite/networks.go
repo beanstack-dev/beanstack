@@ -29,6 +29,9 @@ type network struct {
 	dnsMode        string
 	dnsNameservers string
 
+	status      string
+	statusError *string
+
 	nodeId *string
 }
 
@@ -55,6 +58,14 @@ func scanNetwork(values []any) (*network, error) {
 	dnsMode := values[idx.Next()].(string)
 	dnsNameservers := values[idx.Next()].(string)
 
+	status := values[idx.Next()].(string)
+
+	var statusError *string
+	if raw := values[idx.Next()]; raw != nil {
+		value := raw.(string)
+		statusError = &value
+	}
+
 	var nodeId *string
 	if raw := values[idx.Next()]; raw != nil {
 		value := raw.(string)
@@ -74,6 +85,8 @@ func scanNetwork(values []any) (*network, error) {
 		ipamMode:       ipamMode,
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
+		status:         status,
+		statusError:    statusError,
 		nodeId:         nodeId,
 	}, nil
 }
@@ -109,6 +122,8 @@ func mapNetwork(n *repositories.Network) *network {
 		ipamMode:       string(n.GetIpamMode()),
 		dnsMode:        string(n.GetDnsMode()),
 		dnsNameservers: string(nameserversJson),
+		status:         string(n.GetStatus()),
+		statusError:    n.GetStatusError(),
 		nodeId:         nodeId,
 	}
 }
@@ -172,6 +187,8 @@ func (n *network) Map() *repositories.Network {
 		repositories.IpamMode(n.ipamMode),
 		repositories.DnsMode(n.dnsMode),
 		dnsNameservers,
+		repositories.NetworkStatus(n.status),
+		n.statusError,
 		nodeId,
 		n.base.MapBase(),
 	)
@@ -203,6 +220,8 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"ipam_mode",
 		"dns_mode",
 		"dns_nameservers",
+		"status",
+		"status_error",
 		"node_id",
 	).From("networks")
 
@@ -222,6 +241,16 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 
 	if filter.HasName() {
 		s.Where(s.Equal("name", filter.GetName()))
+	}
+
+	if filter.HasStatuses() {
+		statuses := filter.GetStatuses()
+		values := make([]any, 0, len(statuses))
+		for _, status := range statuses {
+			values = append(values, string(status))
+		}
+
+		s.Where(s.In("status", values...))
 	}
 
 	return s
@@ -336,6 +365,8 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		"ipam_mode",
 		"dns_mode",
 		"dns_nameservers",
+		"status",
+		"status_error",
 		"node_id",
 	)
 	s.Values(
@@ -349,6 +380,8 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		mapped.ipamMode,
 		mapped.dnsMode,
 		mapped.dnsNameservers,
+		mapped.status,
+		mapped.statusError,
 		mapped.nodeId,
 	)
 
@@ -359,6 +392,53 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		SQL:              query,
 		PositionalParams: params,
 	}
+}
+
+func (r *NetworkRepository) Update(network *repositories.Network) {
+	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, network))
+}
+
+func (r *NetworkRepository) CreateUpdateStatement(network *repositories.Network) (*rqlitehttp.SQLStatement, error) {
+	if !network.HasChanges() {
+		return nil, nil
+	}
+
+	mapped := mapNetwork(network)
+
+	s := sqlbuilder.Update("networks")
+	s.Where(s.Equal("id", mapped.id))
+	for _, field := range network.GetChanges() {
+		switch field {
+		case repositories.NetworkNameChange:
+			s.SetMore(s.Assign("name", mapped.name))
+
+		case repositories.NetworkDnsModeChange:
+			s.SetMore(s.Assign("dns_mode", mapped.dnsMode))
+
+		case repositories.NetworkDnsNameserversChange:
+			s.SetMore(s.Assign("dns_nameservers", mapped.dnsNameservers))
+
+		case repositories.NetworkStatusChange:
+			s.SetMore(s.Assign("status", mapped.status))
+
+		case repositories.NetworkStatusErrorChange:
+			s.SetMore(s.Assign("status_error", mapped.statusError))
+
+		default:
+			return nil, fmt.Errorf("unsupported change: %v", field)
+		}
+	}
+
+	s.SetMore(s.Assign("version", network.NextVersion()))
+
+	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
+
+	network.SetVersion(network.NextVersion())
+	network.ClearChanges()
+	return &rqlitehttp.SQLStatement{
+		SQL:              query,
+		PositionalParams: params,
+	}, nil
 }
 
 func (r *NetworkRepository) CreateDeleteStatement(network *repositories.Network) *rqlitehttp.SQLStatement {
