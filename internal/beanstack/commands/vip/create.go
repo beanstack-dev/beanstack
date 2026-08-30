@@ -56,9 +56,10 @@ var CreateCommandOptions struct {
 
 func CreateCommand() *cli.Command {
 	return &cli.Command{
-		Name:   "create",
-		Usage:  "create a new virtual ip",
-		Action: createCmd,
+		Name:    "create",
+		Usage:   "create a new virtual ip",
+		Action:  createCmd,
+		Suggest: true,
 		Flags: []cli.Flag{
 			&cli.StringFlag{
 				Name:        "name",

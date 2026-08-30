@@ -9,6 +9,8 @@ func Command() *cli.Command {
 		Usage:   "manage beanstack virtual ips",
 		Commands: []*cli.Command{
 			CreateCommand(),
+			AttachCommand(),
+			DetachCommand(),
 			ListCommand(),
 			InspectCommand(),
 			DeleteCommand(),

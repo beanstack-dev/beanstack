@@ -59,18 +59,32 @@ func (i InspectCommandOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
+var InspectCommandOptions struct {
+	Identifier string
+}
+
 func InspectCommand() *cli.Command {
 	return &cli.Command{
-		Name:      "inspect",
-		Usage:     "show a beanstack virtual ip",
+		Name:    "inspect",
+		Usage:   "show a beanstack virtual ip",
+		Action:  inspectCmd,
+		Suggest: true,
+		Arguments: []cli.Argument{
+			&cli.StringArg{
+				Name:        "identifier",
+				Destination: &InspectCommandOptions.Identifier,
+				UsageText:   "vip to show (id or name)",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+			},
+		},
 		ArgsUsage: "<identifier>",
-		Action:    inspectCmd,
-		Suggest:   true,
 	}
 }
 
 func inspectCmd(ctx context.Context, cmd *cli.Command) error {
-	identifier := cmd.Args().First()
+	identifier := InspectCommandOptions.Identifier
 	if identifier == "" {
 		return cliError.NewUsageError(cmd, "identifier is required")
 	}
