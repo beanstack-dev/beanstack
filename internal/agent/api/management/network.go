@@ -3,6 +3,7 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
@@ -22,7 +23,45 @@ func NewNetworkServiceServer() *NetworkServiceServer {
 }
 
 func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *proto.UpdateAdapterRequest) (*proto.UpdateAdapterResponse, error) {
-	panic("implement me")
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	adapterId, err := uuid.Parse(req.GetAdapterId())
+	if err != nil {
+		return nil, fmt.Errorf("parsing adapter id %q: %w", req.GetAdapterId(), err)
+	}
+
+	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(adapterId))
+	if err != nil {
+		return nil, fmt.Errorf("getting network adapter %s from database: %w", adapterId, err)
+	}
+
+	if req.GetConfigVersion() < adapter.GetConfigVersion() {
+		logging.FromContext(ctx).Infof("adapter %s already has config version %d, ignoring update at version %d", adapterId, adapter.GetConfigVersion(), req.GetConfigVersion())
+		return &proto.UpdateAdapterResponse{}, nil
+	}
+
+	adapter.SetAddresses(req.GetAddresses())
+	adapter.SetConfigVersion(req.GetConfigVersion())
+	dbContext.NetworkAdapters().Update(adapter)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("saving changes: %w", err)
+	}
+
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	err = r.EnsureAdapter(ctx, adapterId)
+	if err != nil {
+		return nil, fmt.Errorf("ensuring adapter %s: %w", adapterId, err)
+	}
+
+	return &proto.UpdateAdapterResponse{}, nil
 }
 
 func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *proto.UpdateNetworkRequest) (*proto.UpdateNetworkResponse, error) {

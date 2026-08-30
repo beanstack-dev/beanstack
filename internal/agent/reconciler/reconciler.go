@@ -31,6 +31,7 @@ type Reconciler interface {
 	CreateMicroVm(id uuid.UUID, startImmediately bool)
 	ModifyMicroVm(id uuid.UUID)
 	RemoveUnusedNetworks(networkIds []uuid.UUID)
+	EnsureAdapter(ctx context.Context, adapterId uuid.UUID) error
 }
 
 type reconciler struct {
@@ -191,6 +192,60 @@ func (r *reconciler) configureNetworkAdapter(
 	})
 	if err != nil {
 		return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)
+	}
+
+	return nil
+}
+
+func adapterTypeOf(adapter *repositories.NetworkAdapter) (networkmanager.AdapterType, error) {
+	switch {
+	case adapter.GetVmId() != nil:
+		return networkmanager.AdapterType_MACVTAP, nil
+
+	case adapter.GetMicroVmId() != nil:
+		return networkmanager.AdapterType_MACVTAP, nil
+
+	case adapter.GetContainerId() != nil:
+		return networkmanager.AdapterType_MACVLAN, nil
+
+	default:
+		return 0, fmt.Errorf("network adapter %s belongs to no instance", adapter.GetId())
+	}
+}
+
+func (r *reconciler) EnsureAdapter(ctx context.Context, adapterId uuid.UUID) error {
+	dbContext, err := r.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterId)
+	if err != nil {
+		return fmt.Errorf("getting network adapter %s from db: %w", adapterId, err)
+	}
+
+	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+	if err != nil {
+		return fmt.Errorf("getting network %s from db: %w", adapter.GetNetworkId(), err)
+	}
+
+	adapterType, err := adapterTypeOf(adapter)
+	if err != nil {
+		return err
+	}
+
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	if err != nil {
+		return fmt.Errorf("creating network manager grpc client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer networkManagerConn.Close()
+
+	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+
+	err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, adapterType)
+	if err != nil {
+		return err
 	}
 
 	return nil
