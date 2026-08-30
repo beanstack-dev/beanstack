@@ -16,6 +16,7 @@ func newChClient(socketPath string) (*chclient.ClientWithResponses, error) {
 				var d net.Dialer
 				return d.DialContext(ctx, "unix", socketPath)
 			},
+			DisableKeepAlives: true,
 		},
 	}
 
