@@ -166,13 +166,14 @@ func (a *IpAddress) SetDesiredNetworkAdapterId(desiredNetworkAdapterId *uuid.UUI
 }
 
 type IpAddressFilter struct {
-	id               *uuid.UUID
-	networkId        *uuid.UUID
-	networkAdapterId *uuid.UUID
-	address          *string
-	free             bool
-	kind             *IpAddressKind
-	name             *string
+	id                      *uuid.UUID
+	networkId               *uuid.UUID
+	networkAdapterId        *uuid.UUID
+	desiredNetworkAdapterId *uuid.UUID
+	address                 *string
+	free                    bool
+	kind                    *IpAddressKind
+	name                    *string
 }
 
 func NewIpAddressFilter() *IpAddressFilter {
@@ -224,6 +225,20 @@ func (f *IpAddressFilter) HasNetworkAdapterId() bool {
 
 func (f *IpAddressFilter) GetNetworkAdapterId() uuid.UUID {
 	return pointer.DerefOrZero(f.networkAdapterId)
+}
+
+func (f *IpAddressFilter) WithDesiredNetworkAdapterId(desiredNetworkAdapterId uuid.UUID) *IpAddressFilter {
+	result := f.clone()
+	result.desiredNetworkAdapterId = &desiredNetworkAdapterId
+	return result
+}
+
+func (f *IpAddressFilter) HasDesiredNetworkAdapterId() bool {
+	return f.desiredNetworkAdapterId != nil
+}
+
+func (f *IpAddressFilter) GetDesiredNetworkAdapterId() uuid.UUID {
+	return pointer.DerefOrZero(f.desiredNetworkAdapterId)
 }
 
 func (f *IpAddressFilter) WithAddress(address string) *IpAddressFilter {

@@ -989,20 +989,41 @@ func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
 	}
 }
 
+func AdapterAddresses(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) ([]string, error) {
+	fixed, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().
+		WithNetworkAdapterId(adapter.GetId()).
+		WithKind(repositories.IpAddressKindFixed))
+	if err != nil {
+		return nil, fmt.Errorf("listing fixed addresses of network adapter %s: %w", adapter.GetId(), err)
+	}
+
+	floating, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().
+		WithDesiredNetworkAdapterId(adapter.GetId()).
+		WithKind(repositories.IpAddressKindFloating))
+	if err != nil {
+		return nil, fmt.Errorf("listing floating addresses of network adapter %s: %w", adapter.GetId(), err)
+	}
+
+	addresses := make([]string, 0, len(fixed)+len(floating))
+	for _, ipAddress := range fixed {
+		addresses = append(addresses, ipAddress.GetAddress())
+	}
+	for _, ipAddress := range floating {
+		addresses = append(addresses, ipAddress.GetAddress())
+	}
+
+	return addresses, nil
+}
+
 func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (*types.VmNetworkInfo, error) {
 	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
 	if err != nil {
 		return nil, fmt.Errorf("getting network: %w", err)
 	}
 
-	ipAddresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(adapter.GetId()))
+	addresses, err := AdapterAddresses(ctx, dbContext, adapter)
 	if err != nil {
-		return nil, fmt.Errorf("getting addresses of network adapter %s: %w", adapter.GetId(), err)
-	}
-
-	addresses := make([]string, 0, len(ipAddresses))
-	for _, ipAddress := range ipAddresses {
-		addresses = append(addresses, ipAddress.GetAddress())
+		return nil, err
 	}
 
 	ipamMode, err := ipamModeProtoOf(network.GetIpamMode())

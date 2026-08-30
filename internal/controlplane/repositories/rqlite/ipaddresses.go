@@ -188,6 +188,10 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 		s.Where(s.Equal("network_adapter_id", filter.GetNetworkAdapterId()))
 	}
 
+	if filter.HasDesiredNetworkAdapterId() {
+		s.Where(s.Equal("desired_network_adapter_id", filter.GetDesiredNetworkAdapterId()))
+	}
+
 	if filter.HasAddress() {
 		s.Where(s.Equal("address", filter.GetAddress()))
 	}
