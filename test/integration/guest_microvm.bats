@@ -401,3 +401,92 @@ SPEC
   assert_output --partial "nameserver 198.51.100.99"
   refute_output --partial "nameserver 192.0.2.53"
 }
+
+@test "the dhcp client leaves foreign addresses alone" {
+  local subnet_prefix address pubkey
+  subnet_prefix=$(unique_guest_subnet_prefix)
+  address="${subnet_prefix}.10"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-guest-foreign)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${subnet_prefix}.0/24" --ipam manual --dns-nameservers 198.51.100.53 -o json
+  assert_success
+  DNS_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  local name
+  name=$(unique_name it-guest-foreign)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${DNS_NETWORK_ID}
+    addresses:
+      - ${address}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth*"
+          addresses:
+            - ${address}/24
+          routes:
+            - to: default
+              via: ${subnet_prefix}.1
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "$address"
+
+  local waited=0
+  while ! guest_root_ssh "$address" "grep -q 'nameserver 198.51.100.53' /etc/resolv.conf" 2>/dev/null; do
+    if (( waited >= 60 )); then
+      echo "timed out waiting for the initial nameserver in resolv.conf" >&2
+      break
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+
+  run guest_root_ssh "$address" "ip addr add ${subnet_prefix}.77/24 dev eth0"
+  assert_success
+
+  run guest_root_ssh "$address" "printf '' > /etc/resolv.conf"
+  assert_success
+
+  run guest_root_ssh "$address" "pkill -f '[-]-dhcp'"
+  assert_success
+
+  waited=0
+  while ! guest_root_ssh "$address" "grep -q 'nameserver 198.51.100.53' /etc/resolv.conf" 2>/dev/null; do
+    if (( waited >= 60 )); then
+      echo "timed out waiting for the restarted dhcp client to reapply dns" >&2
+      break
+    fi
+    sleep 2
+    waited=$((waited + 2))
+  done
+
+  run guest_root_ssh "$address" "ip -o addr show eth0"
+  assert_success
+  assert_output --partial "${subnet_prefix}.77/24"
+}

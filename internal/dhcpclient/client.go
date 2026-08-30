@@ -222,13 +222,30 @@ func (c *client) applyLease(lease *nclient4.Lease) error {
 	return nil
 }
 
+func (c *client) addressLabel() (string, error) {
+	label := c.interfaceName + ":bs"
+	if len(label) > 15 {
+		return "", fmt.Errorf("address label %q exceeds the kernel's 15 character limit", label)
+	}
+	return label, nil
+}
+
 func (c *client) setAddress(address *net.IPNet) error {
+	label, err := c.addressLabel()
+	if err != nil {
+		return err
+	}
+
 	existing, err := netlink.AddrList(c.link, netlink.FAMILY_V4)
 	if err != nil {
 		return fmt.Errorf("listing addresses on %s: %w", c.interfaceName, err)
 	}
 
 	for _, addr := range existing {
+		if addr.Label != label {
+			continue
+		}
+
 		if sameAddress(addr.IPNet, address) {
 			continue
 		}
@@ -241,7 +258,7 @@ func (c *client) setAddress(address *net.IPNet) error {
 		c.logger.Infof("removed %s from %s", addr.IPNet, c.interfaceName)
 	}
 
-	err = netlink.AddrReplace(c.link, &netlink.Addr{IPNet: address})
+	err = netlink.AddrReplace(c.link, &netlink.Addr{IPNet: address, Label: label})
 	if err != nil {
 		return fmt.Errorf("adding %s to %s: %w", address, c.interfaceName, err)
 	}
