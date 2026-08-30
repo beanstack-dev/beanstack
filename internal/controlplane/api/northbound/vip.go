@@ -104,8 +104,11 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.Attach
 	}
 
 	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId).WithNetworkId(*vip.GetNetworkId()))
+	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
+		return nil, fmt.Errorf("instance %q has no adapter on the vip's network", req.GetInstance())
+	}
 	if err != nil {
-		return nil, fmt.Errorf("instance %q has no adapter on the vip's network: %w", req.GetInstance(), err)
+		return nil, fmt.Errorf("getting instance adapter: %w", err)
 	}
 
 	targetId := adapter.GetId()
