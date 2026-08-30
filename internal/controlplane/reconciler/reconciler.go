@@ -40,6 +40,7 @@ type Reconciler interface {
 	ReconcileVolume(id uuid.UUID)
 	ReconcileNetwork(id uuid.UUID)
 	PushInstanceNetworks(ctx context.Context, instance *repositories.Instance) error
+	ConvergeVip(ctx context.Context, vipId uuid.UUID) error
 	SetMode(mode reconcilerMode)
 	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
 	UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error
@@ -57,6 +58,7 @@ type reconciler struct {
 	poolLocks     *lock.Manager
 	volumeLocks   *lock.Manager
 	networkLocks  *lock.Manager
+	vipLocks      *lock.Manager
 }
 
 func New(
@@ -71,6 +73,7 @@ func New(
 		poolLocks:     lock.NewManager(),
 		volumeLocks:   lock.NewManager(),
 		networkLocks:  lock.NewManager(),
+		vipLocks:      lock.NewManager(),
 	}
 }
 
@@ -275,10 +278,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
-
-	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := r.dialNode(node)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -377,6 +377,119 @@ func (r *reconciler) PushInstanceNetworks(ctx context.Context, instance *reposit
 	return nil
 }
 
+func (r *reconciler) ConvergeVip(ctx context.Context, vipId uuid.UUID) error {
+	r.vipLocks.Lock(vipId)
+	defer r.vipLocks.Unlock(vipId)
+
+	dbContext, err := r.dbFactory.NewContext(ctx)
+	if err != nil {
+		return fmt.Errorf("creating db context: %w", err)
+	}
+
+	vip, err := dbContext.IpAddresses().Find(ctx, vipId)
+	if err != nil {
+		return fmt.Errorf("getting vip %s: %w", vipId, err)
+	}
+
+	desired := vip.GetDesiredNetworkAdapterId()
+	current := vip.GetNetworkAdapterId()
+
+	if current != nil && (desired == nil || *current != *desired) {
+		err = r.updateAdapterOnNode(ctx, dbContext, *current)
+		if err != nil {
+			return r.recordVipError(ctx, dbContext, vip, err)
+		}
+	}
+
+	if desired != nil {
+		err = r.updateAdapterOnNode(ctx, dbContext, *desired)
+		if err != nil {
+			return r.recordVipError(ctx, dbContext, vip, err)
+		}
+	}
+
+	vip.SetNetworkAdapterId(desired)
+	vip.SetStatus(repositories.IpAddressStatusReady)
+	vip.SetStatusError(nil)
+	dbContext.IpAddresses().Update(vip)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
+}
+
+func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, vip *repositories.IpAddress, updateErr error) error {
+	vip.SetStatus(repositories.IpAddressStatusPending)
+	vip.SetStatusError(pointer.To(updateErr.Error()))
+	dbContext.IpAddresses().Update(vip)
+
+	err := dbContext.SaveChanges(ctx)
+	if err != nil {
+		logging.FromContext(ctx).Errorf("recording vip %s error failed: %v", vip.GetId(), err)
+	}
+
+	return updateErr
+}
+
+func (r *reconciler) dialNode(node *repositories.Node) (*grpc.ClientConn, error) {
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
+
+	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	if err != nil {
+		return nil, err
+	}
+
+	return conn, nil
+}
+
+func (r *reconciler) updateAdapterOnNode(ctx context.Context, dbContext db.Context, adapterId uuid.UUID) error {
+	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(adapterId))
+	if err != nil {
+		return fmt.Errorf("getting adapter %s: %w", adapterId, err)
+	}
+
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(adapter.GetInstanceId()))
+	if err != nil {
+		return fmt.Errorf("getting instance of adapter %s: %w", adapterId, err)
+	}
+
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(instance.GetNodeId()))
+	if err != nil {
+		return fmt.Errorf("getting node: %w", err)
+	}
+
+	addresses, err := AdapterAddresses(ctx, dbContext, adapter)
+	if err != nil {
+		return err
+	}
+
+	conn, err := r.dialNode(node)
+	if err != nil {
+		return fmt.Errorf("creating grpc client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer conn.Close()
+
+	nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
+	defer cancel()
+
+	networkClient := agent.NewNetworkServiceClient(conn)
+	_, err = networkClient.UpdateAdapter(nodeCtx, &agent.UpdateAdapterRequest{
+		AdapterId:     adapter.GetId().String(),
+		Addresses:     addresses,
+		ConfigVersion: uint64(adapter.GetConfigVersion()),
+	})
+	if err != nil {
+		return fmt.Errorf("updating adapter on node: %w", err)
+	}
+
+	return nil
+}
+
 func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
@@ -416,10 +529,7 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
-
-	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := r.dialNode(node)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -837,10 +947,7 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
-
-	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := r.dialNode(node)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -1129,10 +1236,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
-
-	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := r.dialNode(node)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -1347,10 +1451,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
-
-	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := r.dialNode(node)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

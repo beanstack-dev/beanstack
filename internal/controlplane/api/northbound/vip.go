@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -62,11 +63,154 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *northbound.Create
 }
 
 func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.AttachVipRequest) (*northbound.AttachVipResponse, error) {
-	panic("implement me")
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	vip, err := s.findVip(ctx, scope, dbContext, req.GetIdentifier())
+	if err != nil {
+		return nil, err
+	}
+
+	if vip.GetNetworkId() == nil {
+		return nil, fmt.Errorf("vip %q is external, attaching external vips is not supported yet", *vip.GetName())
+	}
+
+	if req.GetNetwork() != "" {
+		return nil, fmt.Errorf("network is only for external vips, vip %q is bound to its network", *vip.GetName())
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.GetInstance())
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(instanceId))
+	if err != nil {
+		return nil, fmt.Errorf("instance not found: %w", err)
+	}
+
+	if instance.GetKind() == repositories.InstanceKindContainer {
+		return nil, fmt.Errorf("vips cannot be attached to containers yet, a container cannot configure the address itself and beanstack does not apply it live")
+	}
+
+	if instance.GetReservationStatus() != repositories.ReservationStatusPlaced {
+		return nil, fmt.Errorf("instance %q is not placed yet, wait for its creation to finish", req.GetInstance())
+	}
+
+	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId).WithNetworkId(*vip.GetNetworkId()))
+	if err != nil {
+		return nil, fmt.Errorf("instance %q has no adapter on the vip's network: %w", req.GetInstance(), err)
+	}
+
+	targetId := adapter.GetId()
+	oldDesired := vip.GetDesiredNetworkAdapterId()
+
+	taken := oldDesired != nil && *oldDesired != targetId
+	if taken && !req.GetTake() {
+		return nil, fmt.Errorf("vip %q is attached to another instance, use take to move it", *vip.GetName())
+	}
+
+	if oldDesired == nil || *oldDesired != targetId {
+		vip.SetDesiredNetworkAdapterId(&targetId)
+		vip.SetStatus(repositories.IpAddressStatusPending)
+		dbContext.IpAddresses().Update(vip)
+
+		bumpAdapterConfigVersion(dbContext, adapter)
+
+		if oldDesired != nil {
+			oldAdapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(*oldDesired))
+			if err != nil {
+				return nil, fmt.Errorf("getting displaced holder adapter: %w", err)
+			}
+
+			bumpAdapterConfigVersion(dbContext, oldAdapter)
+		}
+
+		err = dbContext.SaveChanges(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("saving changes: %w", err)
+		}
+	}
+
+	rec := ioc.GetDependency[reconciler.Reconciler](scope)
+	err = rec.ConvergeVip(ctx, vip.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("vip %q attach is recorded but not yet realized, retry attach to converge: %w", *vip.GetName(), err)
+	}
+
+	return &northbound.AttachVipResponse{Taken: taken}, nil
+}
+
+func bumpAdapterConfigVersion(dbContext db.Context, adapter *repositories.NetworkAdapter) {
+	adapter.SetConfigVersion(adapter.GetConfigVersion() + 1)
+	dbContext.NetworkAdapters().Update(adapter)
 }
 
 func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.DetachVipRequest) (*northbound.DetachVipResponse, error) {
-	panic("implement me")
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	vip, err := s.findVip(ctx, scope, dbContext, req.GetIdentifier())
+	if err != nil {
+		return nil, err
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+	instanceId, err := identifierCache.InstanceId(ctx, req.GetInstance())
+	if err != nil {
+		return nil, fmt.Errorf("getting instance id: %w", err)
+	}
+
+	desired := vip.GetDesiredNetworkAdapterId()
+
+	holderId := desired
+	if holderId == nil {
+		holderId = vip.GetNetworkAdapterId()
+	}
+	if holderId == nil {
+		return &northbound.DetachVipResponse{}, nil
+	}
+
+	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(*holderId))
+	if err != nil {
+		return nil, fmt.Errorf("getting holder adapter: %w", err)
+	}
+
+	if adapter.GetInstanceId() != instanceId {
+		return &northbound.DetachVipResponse{}, nil
+	}
+
+	if desired != nil {
+		vip.SetDesiredNetworkAdapterId(nil)
+		vip.SetStatus(repositories.IpAddressStatusPending)
+		dbContext.IpAddresses().Update(vip)
+
+		bumpAdapterConfigVersion(dbContext, adapter)
+
+		err = dbContext.SaveChanges(ctx)
+		if err != nil {
+			return nil, fmt.Errorf("saving changes: %w", err)
+		}
+	}
+
+	rec := ioc.GetDependency[reconciler.Reconciler](scope)
+	err = rec.ConvergeVip(ctx, vip.GetId())
+	if err != nil {
+		return nil, fmt.Errorf("vip %q detach is recorded but not yet realized, retry detach to converge: %w", *vip.GetName(), err)
+	}
+
+	return &northbound.DetachVipResponse{}, nil
 }
 
 func (s *VipServiceServer) DeleteVip(ctx context.Context, req *northbound.DeleteVipRequest) (*northbound.DeleteVipResponse, error) {
@@ -83,7 +227,7 @@ func (s *VipServiceServer) DeleteVip(ctx context.Context, req *northbound.Delete
 		return nil, err
 	}
 
-	if vip.GetNetworkAdapterId() != nil {
+	if vip.GetDesiredNetworkAdapterId() != nil || vip.GetNetworkAdapterId() != nil {
 		return nil, fmt.Errorf("vip %q is attached, detach it first", *vip.GetName())
 	}
 
@@ -130,11 +274,11 @@ func vipStatusProtoOf(status repositories.IpAddressStatus) (types.VipStatus, err
 }
 
 func (s *VipServiceServer) holderInstanceId(ctx context.Context, dbContext db.Context, vip *repositories.IpAddress) (string, error) {
-	if vip.GetNetworkAdapterId() == nil {
+	if vip.GetDesiredNetworkAdapterId() == nil {
 		return "", nil
 	}
 
-	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(*vip.GetNetworkAdapterId()))
+	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(*vip.GetDesiredNetworkAdapterId()))
 	if err != nil {
 		return "", fmt.Errorf("getting holder adapter: %w", err)
 	}
