@@ -1069,3 +1069,119 @@ SPEC
   run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 3 ${guard_gateway}"
   assert_success
 }
+
+wait_for_guest_default_route6() {
+  local address="$1" timeout="${2:-60}"
+  local waited=0
+
+  while true; do
+    if guest_root_ssh "$address" "ip -6 route show default" 2>/dev/null | grep -q "fe80::"; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for an ipv6 default route in guest $address" >&2
+      return 1
+    fi
+
+    sleep 3
+    waited=$((waited + 3))
+  done
+}
+
+start_advertised_guest() {
+  local prefix="$1" address="$2" name pubkey
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+  name=$(unique_name it-ra-mvm)
+
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+  - id: ${GUARD_NETWORK_ID}
+    addresses:
+      - ${address}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+        advertised:
+          match:
+            name: "eth1"
+          addresses:
+            - ${address}/64
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+}
+
+@test "a guest takes its ipv6 default route from the router advertisement" {
+  local vlan prefix
+  vlan=$(unique_vlan_id)
+  prefix=$(printf 'fd00:babe:%x' "$vlan")
+
+  run beanstack network create --name "$(unique_name it-ra)" --transport vlan --vlan-id "$vlan" \
+    --nat --subnet "${prefix}::/64" --ipam manual -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  start_advertised_guest "$prefix" "${prefix}::10"
+
+  wait_for_guest_default_route6 "$GUEST_ADDRESS"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -6 route show default"
+  assert_success
+  assert_output --partial "fe80::be:efff:fe00:"
+}
+
+@test "a guest does not autoconfigure an address from the advertised prefix" {
+  local vlan prefix globals
+  vlan=$(unique_vlan_id)
+  prefix=$(printf 'fd00:babe:%x' "$vlan")
+
+  run beanstack network create --name "$(unique_name it-ra)" --transport vlan --vlan-id "$vlan" \
+    --nat --subnet "${prefix}::/64" --ipam manual -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  start_advertised_guest "$prefix" "${prefix}::10"
+
+  wait_for_guest_default_route6 "$GUEST_ADDRESS"
+
+  globals=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global | wc -l")
+  assert_equal "$globals" "1"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global"
+  assert_success
+  assert_output --partial "${prefix}::10/64"
+}

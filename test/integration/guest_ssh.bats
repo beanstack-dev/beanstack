@@ -23,6 +23,7 @@ setup() {
   TEST_INSTANCE_ID=""
   TEST_VOLUME_ID=""
   TEST_POOL_ID=""
+  DHCP6_NETWORK_ID=""
 }
 
 teardown() {
@@ -36,6 +37,9 @@ teardown() {
     beanstack pool delete "$TEST_POOL_ID" >/dev/null 2>&1 || true
   fi
   beanstack network delete "$TEST_NETWORK_ID" >/dev/null 2>&1 || true
+  if [[ -n "$DHCP6_NETWORK_ID" ]]; then
+    beanstack network delete "$DHCP6_NETWORK_ID" >/dev/null 2>&1 || true
+  fi
 }
 
 pool_status() {
@@ -124,4 +128,62 @@ wait_for_volume_ready() {
 
   run beanstack volume detach "$TEST_VOLUME_ID"
   assert_success
+}
+
+@test "a guest with no static configuration gets its allocated address over dhcpv6" {
+  local vlan prefix name pubkey allocated
+  vlan=$(unique_vlan_id)
+  prefix=$(printf 'fd00:d6cb:%x' "$vlan")
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-dhcp6)" --transport vlan --vlan-id "$vlan" \
+    --nat --subnet "${prefix}::/64" -o json
+  assert_success
+  DHCP6_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-dhcp6-vm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: vm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_VM_IMAGE}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 8G
+networks:
+  - id: ${DHCP6_NETWORK_ID}
+vm:
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: ${GUEST_SSH_USER}
+          shell: /bin/bash
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "en*"
+          accept-ra: true
+          dhcp6: true
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  allocated=$(beanstack instance inspect "$TEST_INSTANCE_ID" -o json | jq -r '.networks[0].addresses[0]')
+  [ -n "$allocated" ]
+  [ "$allocated" != "null" ]
+
+  wait_for_guest_ssh "$allocated" 300
+
+  run guest_ssh "$allocated" "ip -o -6 addr show scope global"
+  assert_success
+  assert_output --partial "${allocated}/"
 }

@@ -129,3 +129,38 @@ SPEC
 
   assert_equal "$(gateway_neighbour_state "$V6_GATEWAY_DEVICE" "$GUEST_ADDRESS")" ""
 }
+
+@test "a v6 nat network gets a router advertiser and loses it with the network" {
+  run create_v6_test_network
+  assert_success
+  remember_network_from_output "$output"
+
+  place_v6_container
+
+  run systemctl is-active "beanstack-ra-${V6_VLAN_ID}.service"
+  assert_success
+  assert_output "active"
+
+  run beanstack instance delete "$TEST_INSTANCE_ID" --force
+  assert_success
+  TEST_INSTANCE_ID=""
+
+  run beanstack network delete "$NETWORK_ID"
+  assert_success
+  CREATED_NETWORK_IDS=()
+
+  run systemctl is-active "beanstack-ra-${V6_VLAN_ID}.service"
+  assert_failure
+}
+
+@test "the gateway holds the link local the advertiser sources from" {
+  run create_v6_test_network
+  assert_success
+  remember_network_from_output "$output"
+
+  place_v6_container
+
+  run ip -6 addr show dev "$V6_GATEWAY_DEVICE"
+  assert_success
+  assert_output --partial "fe80::be:efff:fe00:"
+}
