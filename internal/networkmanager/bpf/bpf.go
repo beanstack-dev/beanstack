@@ -35,6 +35,12 @@ type Manager interface {
 	RemoveGatewayConfig(iface int) error
 	SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) error
 	RemoveArpResponse(iface int, addr net.IP) error
+	AttachNdpResponder(iface int) error
+	RemoveNdpResponder(iface int) error
+	AttachNdpResponderEgress(iface int) error
+	RemoveNdpResponderEgress(iface int) error
+	SetNdpResponse(iface int, addr net.IP, mac net.HardwareAddr, router bool) error
+	RemoveNdpResponse(iface int, addr net.IP) error
 	AttachRelay(iface int) error
 	RemoveRelay(iface int) error
 	LinkRelay(iface int, peer int) error
@@ -50,6 +56,7 @@ type manager struct {
 	dhcpObjs  *dhcpguardObjects
 	relayDhcp *dhcprelayObjects
 	srcObjs   *srcguardObjects
+	ndpObjs   *ndpObjects
 
 	metadataAddr net.IP
 	metadataMac  net.HardwareAddr
@@ -90,6 +97,10 @@ func (m *manager) Close() error {
 
 	if m.relayDhcp != nil {
 		errs = append(errs, m.relayDhcp.Close())
+	}
+
+	if m.ndpObjs != nil {
+		errs = append(errs, m.ndpObjs.Close())
 	}
 
 	return errors.Join(errs...)
@@ -196,6 +207,19 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	m.srcObjs = &srcObjs
+
+	ndpSpec, err := loadNdp()
+	if err != nil {
+		return err
+	}
+
+	var ndpObjs ndpObjects
+	err = ndpSpec.LoadAndAssign(&ndpObjs, nil)
+	if err != nil {
+		return fmt.Errorf("loading ndp responder ebpf objects: %w", err)
+	}
+
+	m.ndpObjs = &ndpObjs
 
 	dhcpRelaySpec, err := loadDhcprelay()
 	if err != nil {
@@ -540,6 +564,91 @@ func (m *manager) RemoveArpResponse(iface int, addr net.IP) error {
 	err := m.arpObjs.ArpResponses.Delete(key)
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("deleting arp responses map entry: %w", err)
+	}
+
+	return nil
+}
+
+func ndpResponseKey(iface int, addr net.IP) (ndpNdpResponseKey, error) {
+	if addr.To4() != nil {
+		return ndpNdpResponseKey{}, fmt.Errorf("ndp response address %s is not ipv6", addr)
+	}
+
+	addr16 := addr.To16()
+	if addr16 == nil {
+		return ndpNdpResponseKey{}, fmt.Errorf("invalid ndp response address %s", addr)
+	}
+
+	key := ndpNdpResponseKey{
+		Ifindex: uint32(iface),
+		Addr:    [16]uint8(addr16),
+	}
+
+	return key, nil
+}
+
+func (m *manager) AttachNdpResponder(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-ndp", iface)
+
+	err := attachTcx(iface, m.ndpObjs.NdpResponder, ebpf.AttachTCXIngress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching ndp responder to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveNdpResponder(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-ndp", iface))
+}
+
+func (m *manager) AttachNdpResponderEgress(iface int) error {
+	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-ndp-egress", iface)
+
+	err := attachTcx(iface, m.ndpObjs.NdpResponderEgress, ebpf.AttachTCXEgress, pinName)
+	if err != nil {
+		return fmt.Errorf("attaching egress ndp responder to interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveNdpResponderEgress(iface int) error {
+	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-ndp-egress", iface))
+}
+
+func (m *manager) SetNdpResponse(iface int, addr net.IP, mac net.HardwareAddr, router bool) error {
+	key, err := ndpResponseKey(iface, addr)
+	if err != nil {
+		return err
+	}
+
+	if len(mac) != 6 {
+		return fmt.Errorf("ndp response mac %s is not a 6 byte address", mac)
+	}
+
+	value := ndpNdpResponse{Mac: [6]uint8(mac)}
+	if router {
+		value.Router = 1
+	}
+
+	err = m.ndpObjs.NdpResponses.Update(key, value, 0)
+	if err != nil {
+		return fmt.Errorf("updating ndp responses map: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveNdpResponse(iface int, addr net.IP) error {
+	key, err := ndpResponseKey(iface, addr)
+	if err != nil {
+		return err
+	}
+
+	err = m.ndpObjs.NdpResponses.Delete(key)
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("deleting ndp responses map entry: %w", err)
 	}
 
 	return nil
