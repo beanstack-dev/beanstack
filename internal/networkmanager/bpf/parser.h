@@ -138,6 +138,7 @@ static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, in
     }
 
     __u8 next = (*hdr)->nexthdr;
+    int resolved = 0;
 
     for (int i = 0; i < 4; i++) { // bounded loop to make the verifier happy
         if (next == 0) {
@@ -195,8 +196,13 @@ static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, in
 
             next = dest->ip6d_nxt;
         } else {
+            resolved = 1;
             break;
         }
+    }
+
+    if (!resolved) {
+        return 0;
     }
 
     if (nexthdr != NULL) {
