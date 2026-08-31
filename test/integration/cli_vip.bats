@@ -2,6 +2,7 @@ load 'helpers/setup'
 load 'helpers/beanstack'
 load 'helpers/network'
 load 'helpers/fixtures'
+load 'helpers/vip'
 
 setup() {
   CREATED_NETWORK_IDS=()
@@ -18,11 +19,6 @@ teardown() {
     beanstack vip delete "$id" >/dev/null 2>&1 || true
   done
   delete_remembered_networks
-}
-
-vip_field() {
-  local id="$1" field="$2"
-  beanstack vip inspect "$id" -o json 2>/dev/null | jq -r ".${field}"
 }
 
 remember_vip_from_output() {

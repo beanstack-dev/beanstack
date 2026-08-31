@@ -3,6 +3,7 @@ load 'helpers/beanstack'
 load 'helpers/fixtures'
 load 'helpers/guest'
 load 'helpers/network'
+load 'helpers/vip'
 
 setup_file() {
   ensure_fixture_rootfs > "$BATS_FILE_TMPDIR/fixture_rootfs"
@@ -28,9 +29,15 @@ setup() {
   GUARD_NETWORK_ID=""
   VIP_NETWORK_ID=""
   VIP_ID=""
+  EXTRA_NETWORK_IDS=()
+  EXTRA_INSTANCE_IDS=()
 }
 
 teardown() {
+  local id
+  for id in "${EXTRA_INSTANCE_IDS[@]}"; do
+    beanstack instance delete "$id" --force >/dev/null 2>&1 || true
+  done
   if [[ -n "$TEST_INSTANCE_ID" ]]; then
     beanstack instance delete "$TEST_INSTANCE_ID" --force >/dev/null 2>&1 || true
   fi
@@ -47,6 +54,9 @@ teardown() {
   if [[ -n "$VIP_NETWORK_ID" ]]; then
     beanstack network delete "$VIP_NETWORK_ID" >/dev/null 2>&1 || true
   fi
+  for id in "${EXTRA_NETWORK_IDS[@]}"; do
+    beanstack network delete "$id" >/dev/null 2>&1 || true
+  done
 }
 
 start_sshable_microvm() {
@@ -596,15 +606,23 @@ SPEC
 }
 
 @test "a vip is usable by its holder and is never handed out as a dhcp lease" {
-  local vip_prefix vip_address name pubkey
+  local vip_prefix vip_address lease_prefix lease_address lease_network_id name pubkey vip_iface lease_iface
   vip_prefix=$(unique_guest_subnet_prefix)
   vip_address="${vip_prefix}.50"
+  lease_prefix=$(unique_guest_subnet_prefix)
+  lease_address="${lease_prefix}.10"
   pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
 
   run beanstack network create --name "$(unique_name it-vip-lease)" --transport vlan --vlan-id "$(unique_vlan_id)" \
     --nat --subnet "${vip_prefix}.0/24" --ipam manual -o json
   assert_success
   VIP_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  run beanstack network create --name "$(unique_name it-lease-ctl)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${lease_prefix}.0/24" --ipam manual -o json
+  assert_success
+  lease_network_id=$(echo "$output" | jq -r '.id')
+  EXTRA_NETWORK_IDS+=("$lease_network_id")
 
   run beanstack vip create --name "$(unique_name it-vip-lease)" --network "$VIP_NETWORK_ID" --address "$vip_address" -o json
   assert_success
@@ -622,6 +640,98 @@ resources:
   disk: 4G
 networks:
   - id: ${VIP_NETWORK_ID}
+  - id: ${lease_network_id}
+    addresses:
+      - ${lease_address}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${vip_address}/24
+          routes:
+            - to: default
+              via: ${vip_prefix}.1
+        control:
+          match:
+            name: "eth1"
+          addresses:
+            - ${lease_address}/24
+SPEC
+)"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  run beanstack vip attach "$VIP_ID" "$TEST_INSTANCE_ID"
+  assert_success
+
+  run beanstack instance start "$TEST_INSTANCE_ID"
+  assert_success
+
+  wait_for_guest_root_ssh "$vip_address"
+
+  run guest_root_ssh "$vip_address" "ip -o -4 addr show | awk '\$4 ~ /^${vip_address}\\//{print \$2}'"
+  assert_success
+  vip_iface="$output"
+  [ -n "$vip_iface" ]
+
+  run guest_root_ssh "$vip_address" "ip -o -4 addr show | awk '\$4 ~ /^${lease_address}\\//{print \$2}'"
+  assert_success
+  lease_iface="$output"
+  [ -n "$lease_iface" ]
+
+  run guest_root_ssh "$vip_address" "udhcpc -n -q -f -t 3 -T 2 -i ${lease_iface} -s /bin/true"
+  assert_success
+  assert_output --partial "${lease_address}"
+
+  run guest_root_ssh "$vip_address" "udhcpc -n -q -f -t 3 -T 2 -i ${vip_iface} -s /bin/true"
+  assert_failure
+  assert_output --partial "No lease"
+}
+
+@test "a microvm guest claims a vip through the metadata service" {
+  local claim_prefix claim_address vip_name name pubkey instance_serial
+  claim_prefix=$(unique_guest_subnet_prefix)
+  claim_address="${claim_prefix}.50"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-vip-claim)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${claim_prefix}.0/24" --ipam manual -o json
+  assert_success
+  VIP_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  vip_name=$(unique_name it-vip-claim)
+  run beanstack vip create --name "$vip_name" --network "$VIP_NETWORK_ID" --address "$claim_address" -o json
+  assert_success
+  VIP_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-vip-claim-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${VIP_NETWORK_ID}
+    addresses:
+      - ${claim_prefix}.10
 microvm:
   kernel: ${FIXTURE_KERNEL}
   cloudInit:
@@ -640,24 +750,146 @@ microvm:
           match:
             name: "eth*"
           addresses:
-            - ${vip_address}/24
+            - ${claim_prefix}.10/24
           routes:
             - to: default
-              via: ${vip_prefix}.1
+              via: ${claim_prefix}.1
 SPEC
-)"
+)" --start
   assert_success
   TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 
-  run beanstack vip attach "$VIP_ID" "$TEST_INSTANCE_ID"
+  wait_for_guest_root_ssh "${claim_prefix}.10"
+
+  run guest_root_ssh "${claim_prefix}.10" "tr ' ' '\n' < /proc/cmdline | sed -n 's/^beanstack.serial=//p'"
   assert_success
+  instance_serial="$output"
+  [ -n "$instance_serial" ]
 
-  run beanstack instance start "$TEST_INSTANCE_ID"
-  assert_success
-
-  wait_for_guest_root_ssh "$vip_address"
-
-  run guest_root_ssh "$vip_address" "udhcpc -n -q -f -t 3 -T 2 -i eth0 -s /bin/true"
+  run guest_root_ssh "${claim_prefix}.10" "wget -O- --post-data=claim http://169.254.169.254/beanstack/vip/not-the-serial/${vip_name}/claim"
   assert_failure
-  assert_output --partial "No lease"
+  assert_output --partial "403"
+  assert_equal "$(vip_field "$VIP_ID" holder_instance_id)" "null"
+
+  run guest_root_ssh "${claim_prefix}.10" "wget -O- http://169.254.169.254/beanstack/vip/${instance_serial}/${vip_name}/claim"
+  assert_failure
+  assert_output --partial "405"
+
+  run guest_root_ssh "${claim_prefix}.10" "wget -O- --post-data=claim http://169.254.169.254/beanstack/vip/${instance_serial}/does-not-exist/claim"
+  assert_failure
+  assert_output --partial "404"
+
+  run guest_root_ssh "${claim_prefix}.10" "wget -q -O- --post-data=claim http://169.254.169.254/beanstack/vip/${instance_serial}/${vip_name}/claim"
+  assert_success
+  assert_output --partial "\"address\":\"${claim_address}\""
+  assert_output --partial "\"taken\":false"
+
+  assert_equal "$(vip_field "$VIP_ID" holder_instance_id)" "$TEST_INSTANCE_ID"
+  assert_equal "$(vip_field "$VIP_ID" status)" "ready"
+
+  run guest_root_ssh "${claim_prefix}.10" "ip addr add ${claim_address}/24 dev eth0"
+  assert_success
+
+  run guest_root_ssh "${claim_prefix}.10" "ip neigh flush dev eth0; ping -c 1 -W 2 -I ${claim_address} ${claim_prefix}.1 >/dev/null 2>&1; ip neigh show ${claim_prefix}.1 dev eth0"
+  assert_success
+  assert_output --partial "lladdr"
+}
+
+@test "a claim takes the vip from the instance holding it" {
+  local take_prefix take_address vip_name holder_name name pubkey holder_id
+  take_prefix=$(unique_guest_subnet_prefix)
+  take_address="${take_prefix}.50"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-vip-take)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${take_prefix}.0/24" --ipam manual -o json
+  assert_success
+  VIP_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  vip_name=$(unique_name it-vip-take)
+  run beanstack vip create --name "$vip_name" --network "$VIP_NETWORK_ID" --address "$take_address" -o json
+  assert_success
+  VIP_ID=$(echo "$output" | jq -r '.id')
+
+  holder_name=$(unique_name it-vip-take-holder)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${holder_name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${VIP_NETWORK_ID}
+    addresses:
+      - ${take_prefix}.11
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+SPEC
+)"
+  assert_success
+  holder_id=$(echo "$output" | jq -r '.id')
+  EXTRA_INSTANCE_IDS+=("$holder_id")
+
+  run beanstack vip attach "$VIP_ID" "$holder_id"
+  assert_success
+  assert_equal "$(vip_field "$VIP_ID" holder_instance_id)" "$holder_id"
+
+  name=$(unique_name it-vip-take-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${VIP_NETWORK_ID}
+    addresses:
+      - ${take_prefix}.10
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth*"
+          addresses:
+            - ${take_prefix}.10/24
+          routes:
+            - to: default
+              via: ${take_prefix}.1
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "${take_prefix}.10"
+
+  run guest_root_ssh "${take_prefix}.10" "tr ' ' '\n' < /proc/cmdline | sed -n 's/^beanstack.serial=//p'"
+  assert_success
+  instance_serial="$output"
+  [ -n "$instance_serial" ]
+
+  run guest_root_ssh "${take_prefix}.10" "wget -q -O- --post-data=claim http://169.254.169.254/beanstack/vip/${instance_serial}/${vip_name}/claim"
+  assert_success
+  assert_output --partial "\"taken\":true"
+  assert_output --partial "\"address\":\"${take_address}\""
+
+  assert_equal "$(vip_field "$VIP_ID" holder_instance_id)" "$TEST_INSTANCE_ID"
+  assert_equal "$(vip_field "$VIP_ID" status)" "ready"
 }
