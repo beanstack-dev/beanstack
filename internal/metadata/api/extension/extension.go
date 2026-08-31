@@ -2,7 +2,7 @@ package extension
 
 import (
 	agentmetadata "beanstack/api/agent/metadata"
-	"beanstack/internal/metadata/config"
+	"beanstack/internal/metadata/api/agentclient"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -10,9 +10,6 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
-
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 const InstanceIdHeader = "X-Beanstack-Instance-Id"
@@ -50,15 +47,16 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ifi := r.Context().Value("ifi").(uint32)
 
-		agentConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		client, err := agentclient.Dial()
 		if err != nil {
 			logging.Logger.Errorf("creating agent grpc client: %s", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 			return
 		}
+		//goland:noinspection GoUnhandledErrorResult
+		defer client.Close()
 
-		metadataClient := agentmetadata.NewMetadataServiceClient(agentConn)
-		resolved, err := metadataClient.ResolveInstance(r.Context(), &agentmetadata.ResolveInstanceRequest{
+		resolved, err := client.ResolveInstance(r.Context(), &agentmetadata.ResolveInstanceRequest{
 			InterfaceIndex: ifi,
 			SerialNumber:   r.Header.Get(SerialNumberHeader),
 		})

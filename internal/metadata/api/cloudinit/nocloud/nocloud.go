@@ -2,27 +2,23 @@ package nocloud
 
 import (
 	"beanstack/api/agent/metadata"
-	"beanstack/internal/metadata/config"
+	"beanstack/internal/metadata/api/agentclient"
 	"beanstack/internal/shared/logging"
 	"net/http"
-
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
-	agentMetadataApiConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	client, err := agentclient.Dial()
 	if err != nil {
 		logging.Logger.Errorf("failed to create grpc client: %s", err)
 		return nil, err
 	}
 	//goland:noinspection GoUnhandledErrorResult
-	defer agentMetadataApiConn.Close()
+	defer client.Close()
 
 	ifi := r.Context().Value("ifi").(uint32)
 
-	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
-	instanceMetadata, err := metadataServiceClient.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
+	instanceMetadata, err := client.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
 		InterfaceIndex: ifi,
 		SerialNumber:   r.PathValue("serial"),
 	})

@@ -2,14 +2,12 @@ package vip
 
 import (
 	"beanstack/api/agent/metadata"
-	"beanstack/internal/metadata/config"
+	"beanstack/internal/metadata/api/agentclient"
 	"beanstack/internal/shared/logging"
 	"encoding/json"
 	"net/http"
 
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/status"
 )
 
@@ -49,19 +47,18 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	agentMetadataApiConn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	client, err := agentclient.Dial()
 	if err != nil {
 		logging.Logger.Errorf("failed to create grpc client: %s", err)
 		http.Error(w, "claiming the vip failed", http.StatusInternalServerError)
 		return
 	}
 	//goland:noinspection GoUnhandledErrorResult
-	defer agentMetadataApiConn.Close()
+	defer client.Close()
 
 	ifi := r.Context().Value("ifi").(uint32)
 
-	metadataServiceClient := metadata.NewMetadataServiceClient(agentMetadataApiConn)
-	claimed, err := metadataServiceClient.ClaimVip(r.Context(), &metadata.ClaimVipRequest{
+	claimed, err := client.ClaimVip(r.Context(), &metadata.ClaimVipRequest{
 		InterfaceIndex: ifi,
 		SerialNumber:   r.PathValue("serial"),
 		Identifier:     r.PathValue("identifier"),
