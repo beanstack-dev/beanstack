@@ -199,12 +199,16 @@ func (n *NetworkServiceServer) setInstanceAddresses(
 		wanted = append(wanted, &net.IPNet{IP: ip, Mask: subnet.Mask})
 	}
 
-	existing, err := handle.AddrList(link, netlink.FAMILY_V4)
+	existing, err := handle.AddrList(link, netlink.FAMILY_ALL)
 	if err != nil {
 		return fmt.Errorf("listing addresses on %s: %w", adapter.GetInterfaceName(), err)
 	}
 
 	for _, addr := range existing {
+		if isIpv6LinkLocal(addr.IPNet) {
+			continue
+		}
+
 		if containsAddress(wanted, addr.IPNet) {
 			continue
 		}
@@ -227,6 +231,14 @@ func (n *NetworkServiceServer) setInstanceAddresses(
 	}
 
 	return nil
+}
+
+func isIpv6LinkLocal(address *net.IPNet) bool {
+	if address.IP.To4() != nil {
+		return false
+	}
+
+	return address.IP.IsLinkLocalUnicast()
 }
 
 func containsAddress(addresses []*net.IPNet, address *net.IPNet) bool {
