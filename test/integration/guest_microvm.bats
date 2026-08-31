@@ -70,16 +70,12 @@ start_sshable_microvm() {
   wait_for_guest_ssh "$GUEST_ADDRESS"
 }
 
-@test "the host can ssh into a microvm and the guest resolves the gateway over the macvtap" {
+@test "a provisioned microvm guest is reachable and correctly configured" {
   start_sshable_microvm
 
   run guest_ssh "$GUEST_ADDRESS" "ip neigh show ${GUEST_SUBNET_PREFIX}.1"
   assert_success
   assert_output --partial "lladdr"
-}
-
-@test "cloud-init provisions the microvm guest" {
-  start_sshable_microvm
 
   run guest_ssh "$GUEST_ADDRESS" "id -un"
   assert_success
@@ -96,6 +92,10 @@ start_sshable_microvm() {
   run guest_ssh "$GUEST_ADDRESS" "hostname"
   assert_success
   assert_output "$GUEST_INSTANCE_NAME"
+
+  run python3 "$BATS_TEST_DIRNAME/helpers/pty_resize.py" \
+    "$BATS_FILE_TMPDIR/guest_key" "$GUEST_SSH_USER" "$GUEST_ADDRESS"
+  assert_success
 }
 
 @test "runcmd runs once per instance in a microvm guest" {
@@ -117,40 +117,6 @@ start_sshable_microvm() {
   run guest_ssh "$GUEST_ADDRESS" "cat /var/log/runcmd-stamp"
   assert_success
   assert_output "$first"
-}
-
-@test "dhcp delivers the network's nameservers into the guest's resolv.conf" {
-  local subnet_prefix address
-  subnet_prefix=$(unique_guest_subnet_prefix)
-  address="${subnet_prefix}.10"
-
-  run beanstack network create --name "$(unique_name it-guest-dns)" --transport vlan --vlan-id "$(unique_vlan_id)" \
-    --nat --subnet "${subnet_prefix}.0/24" --ipam manual --dns-nameservers 192.0.2.53,198.51.100.53 -o json
-  assert_success
-  DNS_NETWORK_ID=$(echo "$output" | jq -r '.id')
-
-  run create_instance_from_spec "$(sshable_microvm_spec_yaml \
-    "$(unique_name it-guest-dns)" "$FIXTURE_ROOTFS" "$FIXTURE_KERNEL" \
-    "$DNS_NETWORK_ID" "$subnet_prefix")" --start
-  assert_success
-  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
-
-  wait_for_guest_ssh "$address"
-
-  local waited=0
-  while ! guest_ssh "$address" "grep -q 'nameserver 192.0.2.53' /etc/resolv.conf" 2>/dev/null; do
-    if (( waited >= 60 )); then
-      break
-    fi
-    sleep 2
-    waited=$((waited + 2))
-  done
-
-  run guest_ssh "$address" "cat /etc/resolv.conf"
-  assert_success
-  assert_output --partial "nameserver 192.0.2.53"
-  assert_output --partial "nameserver 198.51.100.53"
-  refute_output --partial "nameserver 1.1.1.1"
 }
 
 @test "a guest resolves instance names through the dns endpoint" {
@@ -325,22 +291,15 @@ SPEC
   assert_output --partial "lladdr"
 }
 
-@test "the guest pty follows a mid-session terminal resize" {
-  start_sshable_microvm
 
-  run python3 "$BATS_TEST_DIRNAME/helpers/pty_resize.py" \
-    "$BATS_FILE_TMPDIR/guest_key" "$GUEST_SSH_USER" "$GUEST_ADDRESS"
-  assert_success
-}
-
-@test "a modified network's nameservers reach the guest on the next lease" {
+@test "a network's nameservers reach the guest and follow a modification" {
   local subnet_prefix address pubkey
   subnet_prefix=$(unique_guest_subnet_prefix)
   address="${subnet_prefix}.10"
   pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
 
   run beanstack network create --name "$(unique_name it-guest-dnsmod)" --transport vlan --vlan-id "$(unique_vlan_id)" \
-    --nat --subnet "${subnet_prefix}.0/24" --ipam manual --dns-nameservers 192.0.2.53 -o json
+    --nat --subnet "${subnet_prefix}.0/24" --ipam manual --dns-nameservers 192.0.2.53,198.51.100.53 -o json
   assert_success
   DNS_NETWORK_ID=$(echo "$output" | jq -r '.id')
 
@@ -398,6 +357,12 @@ SPEC
     waited=$((waited + 2))
   done
 
+  run guest_root_ssh "$address" "cat /etc/resolv.conf"
+  assert_success
+  assert_output --partial "nameserver 192.0.2.53"
+  assert_output --partial "nameserver 198.51.100.53"
+  refute_output --partial "nameserver 1.1.1.1"
+
   run beanstack network modify "$DNS_NETWORK_ID" --dns-nameservers 198.51.100.99
   assert_success
   wait_for_network_status "$DNS_NETWORK_ID" ready
@@ -422,6 +387,7 @@ SPEC
   assert_success
   assert_output --partial "nameserver 198.51.100.99"
   refute_output --partial "nameserver 192.0.2.53"
+  refute_output --partial "nameserver 198.51.100.53"
 }
 
 @test "the dhcp client leaves foreign addresses alone" {
@@ -513,7 +479,7 @@ SPEC
   assert_output --partial "${subnet_prefix}.77/24"
 }
 
-@test "the source guard drops arp from an address beanstack never allocated" {
+@test "the source guard drops arp and ipv4 from an address beanstack never allocated" {
   local guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
   guard_prefix=$(unique_guest_subnet_prefix)
   guard_gateway="${guard_prefix}.1"
@@ -603,6 +569,17 @@ SPEC
   run guest_root_ssh "$GUEST_ADDRESS" "ip neigh flush dev ${guard_iface}; ping -c 1 -W 2 ${guard_gateway} >/dev/null 2>&1; ip neigh show ${guard_gateway} dev ${guard_iface}"
   assert_success
   assert_output --partial "lladdr"
+
+  # the neighbour is resolved now, so sourcing from an unallocated address
+  # exercises the ip source check rather than the arp one.
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${spoofed}/24 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 -I ${spoofed} ${guard_gateway}"
+  assert_failure
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 -I ${guard_address} ${guard_gateway}"
+  assert_success
 }
 
 @test "a vip is usable by its holder and is never handed out as a dhcp lease" {
@@ -894,90 +871,6 @@ SPEC
   assert_equal "$(vip_field "$VIP_ID" status)" "ready"
 }
 
-@test "the source guard drops ipv4 traffic from an address beanstack never allocated" {
-  local guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
-  guard_prefix=$(unique_guest_subnet_prefix)
-  guard_gateway="${guard_prefix}.1"
-  guard_address="${guard_prefix}.10"
-  spoofed="${guard_prefix}.77"
-  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
-
-  run beanstack network create --name "$(unique_name it-guard4)" --transport vlan --vlan-id "$(unique_vlan_id)" \
-    --nat --subnet "${guard_prefix}.0/24" --ipam manual -o json
-  assert_success
-  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
-
-  name=$(unique_name it-guard4-mvm)
-  run create_instance_from_spec "$(cat <<SPEC
-kind: microvm
-name: ${name}
-arch: x86_64
-image: ${FIXTURE_ROOTFS}
-resources:
-  cpu: 1
-  memory: 512M
-  disk: 4G
-networks:
-  - id: ${TEST_NETWORK_ID}
-    addresses:
-      - ${GUEST_ADDRESS}
-  - id: ${GUARD_NETWORK_ID}
-    addresses:
-      - ${guard_address}
-microvm:
-  kernel: ${FIXTURE_KERNEL}
-  cloudInit:
-    metadata: |
-      instance-id: ${name}
-    user: |
-      #cloud-config
-      users:
-        - name: root
-          ssh_authorized_keys:
-            - ${pubkey}
-    network: |
-      version: 2
-      ethernets:
-        primary:
-          match:
-            name: "eth0"
-          addresses:
-            - ${GUEST_ADDRESS}/24
-          routes:
-            - to: default
-              via: ${GUEST_SUBNET_PREFIX}.1
-        guarded:
-          match:
-            name: "eth1"
-          addresses:
-            - ${guard_address}/24
-SPEC
-)" --start
-  assert_success
-  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
-
-  wait_for_guest_root_ssh "$GUEST_ADDRESS"
-
-  guard_iface=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -4 addr show | awk '\$4 ~ /^${guard_address}\\//{print \$2}'")
-  [ -n "$guard_iface" ]
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 ${guard_gateway}"
-  assert_success
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ip neigh show ${guard_gateway} dev ${guard_iface}"
-  assert_success
-  assert_output --partial "lladdr"
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${spoofed}/24 dev ${guard_iface}"
-  assert_success
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 -I ${spoofed} ${guard_gateway}"
-  assert_failure
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 -I ${guard_address} ${guard_gateway}"
-  assert_success
-}
-
 @test "the source guard drops ipv6 traffic from an address beanstack never allocated" {
   local guard_vlan guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
   guard_vlan=$(unique_vlan_id)
@@ -1089,103 +982,6 @@ wait_for_guest_default_route6() {
   done
 }
 
-start_advertised_guest() {
-  local prefix="$1" address="$2" name pubkey
-  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
-  name=$(unique_name it-ra-mvm)
-
-  run create_instance_from_spec "$(cat <<SPEC
-kind: microvm
-name: ${name}
-arch: x86_64
-image: ${FIXTURE_ROOTFS}
-resources:
-  cpu: 1
-  memory: 512M
-  disk: 4G
-networks:
-  - id: ${TEST_NETWORK_ID}
-    addresses:
-      - ${GUEST_ADDRESS}
-  - id: ${GUARD_NETWORK_ID}
-    addresses:
-      - ${address}
-microvm:
-  kernel: ${FIXTURE_KERNEL}
-  cloudInit:
-    metadata: |
-      instance-id: ${name}
-    user: |
-      #cloud-config
-      users:
-        - name: root
-          ssh_authorized_keys:
-            - ${pubkey}
-    network: |
-      version: 2
-      ethernets:
-        primary:
-          match:
-            name: "eth0"
-          addresses:
-            - ${GUEST_ADDRESS}/24
-          routes:
-            - to: default
-              via: ${GUEST_SUBNET_PREFIX}.1
-        advertised:
-          match:
-            name: "eth1"
-          addresses:
-            - ${address}/64
-SPEC
-)" --start
-  assert_success
-  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
-
-  wait_for_guest_root_ssh "$GUEST_ADDRESS"
-}
-
-@test "a guest takes its ipv6 default route from the router advertisement" {
-  local vlan prefix
-  vlan=$(unique_vlan_id)
-  prefix=$(printf 'fd00:babe:%x' "$vlan")
-
-  run beanstack network create --name "$(unique_name it-ra)" --transport vlan --vlan-id "$vlan" \
-    --nat --subnet "${prefix}::/64" --ipam manual -o json
-  assert_success
-  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
-
-  start_advertised_guest "$prefix" "${prefix}::10"
-
-  wait_for_guest_default_route6 "$GUEST_ADDRESS"
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ip -6 route show default"
-  assert_success
-  assert_output --partial "fe80::be:efff:fe00:"
-}
-
-@test "a guest does not autoconfigure an address from the advertised prefix" {
-  local vlan prefix globals
-  vlan=$(unique_vlan_id)
-  prefix=$(printf 'fd00:babe:%x' "$vlan")
-
-  run beanstack network create --name "$(unique_name it-ra)" --transport vlan --vlan-id "$vlan" \
-    --nat --subnet "${prefix}::/64" --ipam manual -o json
-  assert_success
-  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
-
-  start_advertised_guest "$prefix" "${prefix}::10"
-
-  wait_for_guest_default_route6 "$GUEST_ADDRESS"
-
-  globals=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global | wc -l")
-  assert_equal "$globals" "1"
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global"
-  assert_success
-  assert_output --partial "${prefix}::10/64"
-}
-
 wait_for_guest_address6() {
   local ssh_address="$1" wanted="$2" timeout="${3:-90}"
   local waited=0
@@ -1205,18 +1001,18 @@ wait_for_guest_address6() {
   done
 }
 
-@test "a beanstack init guest gets its allocated address over dhcpv6" {
-  local vlan prefix name pubkey allocated
+@test "a guest configures ipv6 from the advertisement and dhcpv6" {
+  local vlan prefix name pubkey allocated globals
   vlan=$(unique_vlan_id)
-  prefix=$(printf 'fd00:d6cb:%x' "$vlan")
+  prefix=$(printf 'fd00:babe:%x' "$vlan")
   pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
 
-  run beanstack network create --name "$(unique_name it-mvm-dhcp6)" --transport vlan --vlan-id "$vlan" \
+  run beanstack network create --name "$(unique_name it-ra)" --transport vlan --vlan-id "$vlan" \
     --nat --subnet "${prefix}::/64" -o json
   assert_success
   GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
 
-  name=$(unique_name it-mvm-dhcp6)
+  name=$(unique_name it-ra-mvm)
   run create_instance_from_spec "$(cat <<SPEC
 kind: microvm
 name: ${name}
@@ -1263,61 +1059,17 @@ SPEC
   [ "$allocated" != "null" ]
 
   wait_for_guest_root_ssh "$GUEST_ADDRESS"
+  wait_for_guest_default_route6 "$GUEST_ADDRESS"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -6 route show default"
+  assert_success
+  assert_output --partial "fe80::be:efff:fe00:"
+
   wait_for_guest_address6 "$GUEST_ADDRESS" "$allocated"
-}
 
-@test "a guest on an ipv4 network takes no address from dhcpv6" {
-  local name pubkey
-  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
-  name=$(unique_name it-mvm-v4only)
+  globals=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global | wc -l")
+  assert_equal "$globals" "1"
 
-  run create_instance_from_spec "$(cat <<SPEC
-kind: microvm
-name: ${name}
-arch: x86_64
-image: ${FIXTURE_ROOTFS}
-resources:
-  cpu: 1
-  memory: 512M
-  disk: 4G
-networks:
-  - id: ${TEST_NETWORK_ID}
-    addresses:
-      - ${GUEST_ADDRESS}
-microvm:
-  kernel: ${FIXTURE_KERNEL}
-  cloudInit:
-    metadata: |
-      instance-id: ${name}
-    user: |
-      #cloud-config
-      users:
-        - name: root
-          ssh_authorized_keys:
-            - ${pubkey}
-    network: |
-      version: 2
-      ethernets:
-        primary:
-          match:
-            name: "eth0"
-          addresses:
-            - ${GUEST_ADDRESS}/24
-          routes:
-            - to: default
-              via: ${GUEST_SUBNET_PREFIX}.1
-SPEC
-)" --start
-  assert_success
-  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
-
-  wait_for_guest_root_ssh "$GUEST_ADDRESS"
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -4 addr show dev eth0"
-  assert_success
-  assert_output --partial "${GUEST_ADDRESS}/24"
-
-  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth0 scope global | wc -l"
-  assert_success
-  assert_output "0"
+  globals=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth0 scope global | wc -l")
+  assert_equal "$globals" "0"
 }
