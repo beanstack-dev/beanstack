@@ -7,7 +7,21 @@ import (
 	"net/netip"
 
 	"github.com/google/uuid"
+	"gopkg.in/yaml.v3"
 )
+
+const cloudInitMetaViolation = "must be a yaml mapping, cloud-init meta-data is a set of keys"
+
+func cloudInitMetaIsMapping(meta string) bool {
+	if meta == "" {
+		return true
+	}
+
+	parsed := map[string]any{}
+	err := yaml.Unmarshal([]byte(meta), &parsed)
+
+	return err == nil
+}
 
 func (req *CreateInstanceRequest) Validate() error {
 	var v interceptors.Violations
@@ -40,11 +54,17 @@ func (req *CreateInstanceRequest) Validate() error {
 			v.Add("micro_vm_details.kernel", "must not be empty")
 		}
 
+		if !cloudInitMetaIsMapping(d.MicroVmDetails.GetCloudInit().GetMeta()) {
+			v.Add("micro_vm_details.cloud_init.meta", cloudInitMetaViolation)
+		}
+
 	case *CreateInstanceRequest_ContainerDetails:
 		// process and user are optional and fall back to the image's own defaults
 
 	case *CreateInstanceRequest_VmDetails:
-		// no additional required fields
+		if !cloudInitMetaIsMapping(d.VmDetails.GetCloudInit().GetMeta()) {
+			v.Add("vm_details.cloud_init.meta", cloudInitMetaViolation)
+		}
 
 	default:
 		v.Add("details", "exactly one of vm_details, micro_vm_details, container_details is required")

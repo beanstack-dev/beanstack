@@ -4,8 +4,23 @@ import (
 	"fmt"
 	"strings"
 
+	"beanstack/internal/utils/pointer"
+
 	"github.com/dustin/go-humanize"
+	"gopkg.in/yaml.v3"
 )
+
+func cloudInitMetaIsMapping(cloudInit *CloudInit) bool {
+	meta := pointer.DerefOrZero(pointer.DerefOrZero(cloudInit).Metadata)
+	if meta == "" {
+		return true
+	}
+
+	parsed := map[string]any{}
+	err := yaml.Unmarshal([]byte(meta), &parsed)
+
+	return err == nil
+}
 
 type InstanceKind string
 
@@ -227,6 +242,15 @@ func (i InstanceSpec) Validate() error {
 	case InstanceKindMicroVM:
 		if i.MicroVmDetails == nil || i.MicroVmDetails.Kernel == "" {
 			v.add("microvm.kernel is required for kind %q", i.Kind)
+		}
+
+		if i.MicroVmDetails != nil && !cloudInitMetaIsMapping(i.MicroVmDetails.CloudInit) {
+			v.add("microvm.cloudInit.metadata must be a yaml mapping, cloud-init meta-data is a set of keys")
+		}
+
+	case InstanceKindVM:
+		if i.VmDetails != nil && !cloudInitMetaIsMapping(i.VmDetails.CloudInit) {
+			v.add("vm.cloudInit.metadata must be a yaml mapping, cloud-init meta-data is a set of keys")
 		}
 	}
 

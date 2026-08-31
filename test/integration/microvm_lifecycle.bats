@@ -42,7 +42,7 @@ teardown() {
   spec="${spec}
   cloudInit:
     user: user-payload
-    metadata: meta-payload
+    metadata: 'instance-id: meta-payload'
     vendor: vendor-payload
     network: network-payload"
 
@@ -53,7 +53,7 @@ teardown() {
   details=$(beanstack instance inspect "$TEST_INSTANCE_ID" -o json | jq -c '.microvm.cloudInit')
 
   assert_equal "$(echo "$details" | jq -r '.user')" "user-payload"
-  assert_equal "$(echo "$details" | jq -r '.metadata')" "meta-payload"
+  assert_equal "$(echo "$details" | jq -r '.metadata')" "instance-id: meta-payload"
   assert_equal "$(echo "$details" | jq -r '.vendor')" "vendor-payload"
   assert_equal "$(echo "$details" | jq -r '.network')" "network-payload"
 }
