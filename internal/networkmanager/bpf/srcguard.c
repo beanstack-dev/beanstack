@@ -68,10 +68,46 @@ static __always_inline int guard_ipv4(struct cursor *c, __u32 ifindex) {
     return address_allowed(ifindex, addr) ? TCX_NEXT : TCX_DROP;
 }
 
+static __always_inline int address_is_link_local(const __u8 addr[16]) {
+    return addr[0] == 0xfe && (addr[1] & 0xc0) == 0x80;
+}
+
+static __always_inline int guard_neighbour_advertisement(struct cursor *c, __u32 ifindex, __u8 nexthdr) {
+    if (nexthdr != NEXTHDR_ICMP6) {
+        return TCX_NEXT;
+    }
+
+    if (c->cur + sizeof(struct ndisc_nd_msg) > c->end) {
+        return TCX_NEXT;
+    }
+
+    struct ndisc_nd_msg *msg = c->cur;
+
+    if (msg->icmph.icmp6_type != NDISC_NEIGHBOUR_ADVERTISEMENT) {
+        return TCX_NEXT;
+    }
+
+    __u8 addr[16];
+    __builtin_memcpy(addr, &msg->target, 16);
+
+    if (address_is_link_local(addr)) {
+        return TCX_NEXT;
+    }
+
+    return address_allowed(ifindex, addr) ? TCX_NEXT : TCX_DROP;
+}
+
 static __always_inline int guard_ipv6(struct cursor *c, __u32 ifindex) {
     struct ipv6hdr *ip6;
-    if (!parse_ipv6(c, &ip6, 0, NULL, NULL)) {
+    __u8 nexthdr;
+
+    if (!parse_ipv6(c, &ip6, 1, NULL, &nexthdr)) {
         return TCX_DROP;
+    }
+
+    int advertisement = guard_neighbour_advertisement(c, ifindex, nexthdr);
+    if (advertisement != TCX_NEXT) {
+        return advertisement;
     }
 
     __u8 addr[16];
@@ -79,7 +115,7 @@ static __always_inline int guard_ipv6(struct cursor *c, __u32 ifindex) {
 
     // duplicate address detection sends from the unspecified address, and
     // neighbour discovery from a link local one beanstack never assigned.
-    if (addr[0] == 0xfe && (addr[1] & 0xc0) == 0x80) {
+    if (address_is_link_local(addr)) {
         return TCX_NEXT;
     }
 

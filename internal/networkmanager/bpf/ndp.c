@@ -7,7 +7,6 @@
 
 #include "parser.h"
 
-#define NEXTHDR_ICMP6 58
 #define NDP_HOP_LIMIT 255
 #define NDP_MSG_LEN 32
 #define NDP_BARE_MSG_LEN 24

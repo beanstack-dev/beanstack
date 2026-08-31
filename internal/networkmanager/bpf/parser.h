@@ -35,6 +35,8 @@ struct ipv6ext {
     struct ip6_dest *dest;
 };
 
+#define NEXTHDR_ICMP6 58
+
 #define NDISC_ROUTER_SOLICITATION	    133
 #define NDISC_ROUTER_ADVERTISEMENT	    134
 #define NDISC_NEIGHBOUR_SOLICITATION	135
