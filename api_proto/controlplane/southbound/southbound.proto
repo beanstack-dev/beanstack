@@ -6,6 +6,16 @@ package southbound;
 service InstanceService {
   rpc NotifyInstanceDeleted(NotifyInstanceDeletedRequest) returns (NotifyInstanceDeletedResponse);
   rpc ResolveInstanceName(ResolveInstanceNameRequest) returns (ResolveInstanceNameResponse);
+  rpc ClaimVip(ClaimVipRequest) returns (ClaimVipResponse);
+}
+
+message ClaimVipRequest {
+  string requesting_instance_id = 1;
+  string identifier = 2;
+}
+
+message ClaimVipResponse {
+  bool taken = 1;
 }
 
 message ResolveInstanceNameRequest {

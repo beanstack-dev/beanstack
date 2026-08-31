@@ -1,0 +1,49 @@
+package southbound
+
+import (
+	"beanstack/api/controlplane/southbound"
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
+	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
+	"context"
+	"fmt"
+
+	"github.com/The127/ioc"
+	"github.com/google/uuid"
+)
+
+func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.ClaimVipRequest) (*southbound.ClaimVipResponse, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	requestingId, err := uuid.Parse(req.GetRequestingInstanceId())
+	if err != nil {
+		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
+	}
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId, "vip", req.GetIdentifier()))
+
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(requestingId))
+	if err != nil {
+		return nil, fmt.Errorf("getting requesting instance: %w", err)
+	}
+
+	vip, err := services.ResolveVip(ctx, scope, dbContext, req.GetIdentifier())
+	if err != nil {
+		return nil, err
+	}
+
+	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, true)
+	if err != nil {
+		return nil, err
+	}
+
+	logging.FromContext(ctx).Infof("instance %s claimed vip %s (taken: %t)", instance.GetName(), *vip.GetName(), taken)
+	return &southbound.ClaimVipResponse{Taken: taken}, nil
+}
