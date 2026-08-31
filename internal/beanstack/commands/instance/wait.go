@@ -11,8 +11,9 @@ import (
 )
 
 const (
-	waitPollInterval   = 30 * time.Second
-	DefaultWaitTimeout = 5 * time.Minute
+	waitPollInterval    = 30 * time.Second
+	waitConfirmInterval = 500 * time.Millisecond
+	DefaultWaitTimeout  = 5 * time.Minute
 )
 
 type placementResult struct {
@@ -24,10 +25,11 @@ func WaitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbo
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
-	resultCh := make(chan placementResult, 2)
+	resultCh := make(chan placementResult, 1)
+	wakeCh := make(chan struct{}, 1)
 
-	go pollForPlacement(ctx, client, identifier, resultCh)
-	go watchForPlacement(ctx, conn, identifier, resultCh)
+	go pollForPlacement(ctx, client, identifier, wakeCh, resultCh)
+	go watchForPlacement(ctx, conn, identifier, wakeCh)
 
 	select {
 	case result := <-resultCh:
@@ -54,9 +56,8 @@ func FormatReservationStatus(status northbound.ReservationStatus) (string, error
 	}
 }
 
-func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClient, identifier string, resultCh chan<- placementResult) {
-	ticker := time.NewTicker(waitPollInterval)
-	defer ticker.Stop()
+func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClient, identifier string, wakeCh <-chan struct{}, resultCh chan<- placementResult) {
+	interval := waitPollInterval
 
 	for {
 		response, err := client.InspectInstance(ctx, &northbound.InspectInstanceRequest{
@@ -76,12 +77,16 @@ func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClie
 		select {
 		case <-ctx.Done():
 			return
-		case <-ticker.C:
+
+		case <-time.After(interval):
+
+		case <-wakeCh:
+			interval = waitConfirmInterval
 		}
 	}
 }
 
-func watchForPlacement(ctx context.Context, conn *grpc.ClientConn, identifier string, resultCh chan<- placementResult) {
+func watchForPlacement(ctx context.Context, conn *grpc.ClientConn, identifier string, wakeCh chan<- struct{}) {
 	eventsClient := northbound.NewEventServiceClient(conn)
 	stream, err := eventsClient.Events(ctx)
 	if err != nil {
@@ -99,12 +104,9 @@ func watchForPlacement(ctx context.Context, conn *grpc.ClientConn, identifier st
 			continue
 		}
 
-		switch kind := instanceEvent.GetKind().(type) {
-		case *types.InstanceEvent_PlacedEvent:
-			resultCh <- placementResult{status: northbound.ReservationStatus_ReservationPlaced}
-			return
-		case *types.InstanceEvent_PlacementFailedEvent:
-			resultCh <- placementResult{status: northbound.ReservationStatus_ReservationFailed, errorMsg: kind.PlacementFailedEvent.GetError()}
+		switch instanceEvent.GetKind().(type) {
+		case *types.InstanceEvent_PlacedEvent, *types.InstanceEvent_PlacementFailedEvent:
+			wakeCh <- struct{}{}
 			return
 		}
 	}
