@@ -25,15 +25,27 @@ setup() {
 
   TEST_INSTANCE_ID=""
   DNS_NETWORK_ID=""
+  GUARD_NETWORK_ID=""
+  VIP_NETWORK_ID=""
+  VIP_ID=""
 }
 
 teardown() {
   if [[ -n "$TEST_INSTANCE_ID" ]]; then
     beanstack instance delete "$TEST_INSTANCE_ID" --force >/dev/null 2>&1 || true
   fi
+  if [[ -n "$VIP_ID" ]]; then
+    beanstack vip delete "$VIP_ID" >/dev/null 2>&1 || true
+  fi
   beanstack network delete "$TEST_NETWORK_ID" >/dev/null 2>&1 || true
   if [[ -n "$DNS_NETWORK_ID" ]]; then
     beanstack network delete "$DNS_NETWORK_ID" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "$GUARD_NETWORK_ID" ]]; then
+    beanstack network delete "$GUARD_NETWORK_ID" >/dev/null 2>&1 || true
+  fi
+  if [[ -n "$VIP_NETWORK_ID" ]]; then
+    beanstack network delete "$VIP_NETWORK_ID" >/dev/null 2>&1 || true
   fi
 }
 
@@ -489,4 +501,163 @@ SPEC
   run guest_root_ssh "$address" "ip -o addr show eth0"
   assert_success
   assert_output --partial "${subnet_prefix}.77/24"
+}
+
+@test "the source guard drops arp from an address beanstack never allocated" {
+  local guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
+  guard_prefix=$(unique_guest_subnet_prefix)
+  guard_gateway="${guard_prefix}.1"
+  guard_address="${guard_prefix}.10"
+  spoofed="${guard_prefix}.77"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-guard)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${guard_prefix}.0/24" --ipam manual -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-guard-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+  - id: ${GUARD_NETWORK_ID}
+    addresses:
+      - ${guard_address}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+        guarded:
+          match:
+            name: "eth1"
+          addresses:
+            - ${guard_address}/24
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+
+  guard_iface=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -4 addr show | awk '\$4 ~ /^${guard_address}\\//{print \$2}'")
+  [ -n "$guard_iface" ]
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip neigh flush dev ${guard_iface}; ping -c 1 -W 2 ${guard_gateway} >/dev/null 2>&1; ip neigh show ${guard_gateway} dev ${guard_iface}"
+  assert_success
+  assert_output --partial "lladdr"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${spoofed}/24 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${guard_address}/24 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip neigh flush dev ${guard_iface}; ping -c 1 -W 2 ${guard_gateway} >/dev/null 2>&1; ip neigh show ${guard_gateway} dev ${guard_iface}"
+  assert_success
+  refute_output --partial "lladdr"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${guard_address}/24 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${spoofed}/24 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip neigh flush dev ${guard_iface}; ping -c 1 -W 2 ${guard_gateway} >/dev/null 2>&1; ip neigh show ${guard_gateway} dev ${guard_iface}"
+  assert_success
+  assert_output --partial "lladdr"
+}
+
+@test "a vip is usable by its holder and is never handed out as a dhcp lease" {
+  local vip_prefix vip_address name pubkey
+  vip_prefix=$(unique_guest_subnet_prefix)
+  vip_address="${vip_prefix}.50"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-vip-lease)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${vip_prefix}.0/24" --ipam manual -o json
+  assert_success
+  VIP_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  run beanstack vip create --name "$(unique_name it-vip-lease)" --network "$VIP_NETWORK_ID" --address "$vip_address" -o json
+  assert_success
+  VIP_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-vip-lease-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${VIP_NETWORK_ID}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth*"
+          addresses:
+            - ${vip_address}/24
+          routes:
+            - to: default
+              via: ${vip_prefix}.1
+SPEC
+)"
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  run beanstack vip attach "$VIP_ID" "$TEST_INSTANCE_ID"
+  assert_success
+
+  run beanstack instance start "$TEST_INSTANCE_ID"
+  assert_success
+
+  wait_for_guest_root_ssh "$vip_address"
+
+  run guest_root_ssh "$vip_address" "udhcpc -n -q -f -t 3 -T 2 -i eth0 -s /bin/true"
+  assert_failure
+  assert_output --partial "No lease"
 }
