@@ -584,20 +584,20 @@ SPEC
   assert_success
   assert_output --partial "lladdr"
 
-  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${spoofed}/24 dev ${guard_iface}"
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${guard_address}/24 dev ${guard_iface}"
   assert_success
 
-  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${guard_address}/24 dev ${guard_iface}"
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${spoofed}/24 dev ${guard_iface}"
   assert_success
 
   run guest_root_ssh "$GUEST_ADDRESS" "ip neigh flush dev ${guard_iface}; ping -c 1 -W 2 ${guard_gateway} >/dev/null 2>&1; ip neigh show ${guard_gateway} dev ${guard_iface}"
   assert_success
   refute_output --partial "lladdr"
 
-  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${guard_address}/24 dev ${guard_iface}"
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${spoofed}/24 dev ${guard_iface}"
   assert_success
 
-  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${spoofed}/24 dev ${guard_iface}"
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${guard_address}/24 dev ${guard_iface}"
   assert_success
 
   run guest_root_ssh "$GUEST_ADDRESS" "ip neigh flush dev ${guard_iface}; ping -c 1 -W 2 ${guard_gateway} >/dev/null 2>&1; ip neigh show ${guard_gateway} dev ${guard_iface}"
@@ -699,7 +699,7 @@ SPEC
 
   run guest_root_ssh "$vip_address" "udhcpc -n -q -f -t 3 -T 2 -i ${vip_iface} -s /bin/true"
   assert_failure
-  assert_output --partial "No lease"
+  assert_output --partial "no lease"
 }
 
 @test "a microvm guest claims a vip through the metadata service" {
