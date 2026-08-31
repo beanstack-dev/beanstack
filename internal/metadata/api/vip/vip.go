@@ -27,6 +27,9 @@ func claimFailure(err error) (int, string) {
 	case codes.Aborted:
 		return http.StatusConflict, "the vip changed while claiming it, retry"
 
+	case codes.DeadlineExceeded:
+		return http.StatusGatewayTimeout, "claiming the vip took too long, retry"
+
 	case codes.InvalidArgument:
 		return http.StatusBadRequest, "the claim request is malformed"
 

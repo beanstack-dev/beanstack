@@ -10,6 +10,12 @@ import (
 	"encoding/binary"
 	"net"
 	"net/http"
+	"time"
+)
+
+const (
+	requestTimeout    = 60 * time.Second
+	readHeaderTimeout = 10 * time.Second
 )
 
 func handleUnknownBeanstackRoute(w http.ResponseWriter, _ *http.Request) {
@@ -38,7 +44,8 @@ func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string
 	}
 
 	server := http.Server{
-		Addr: "[::]:80",
+		Addr:              "[::]:80",
+		ReadHeaderTimeout: readHeaderTimeout,
 		Handler: http.HandlerFunc(func(writer http.ResponseWriter, request *http.Request) {
 			addr, ok := request.Context().Value(http.LocalAddrContextKey).(*net.TCPAddr)
 			if !ok {
@@ -49,7 +56,11 @@ func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string
 			addr16 := addr.IP.To16()
 			if bytes.Equal(addr16[:6], metadataBaseAddress[:6]) {
 				interfaceIdx := binary.BigEndian.Uint32(addr16[12:])
-				r := request.WithContext(context.WithValue(request.Context(), "ifi", interfaceIdx))
+
+				ctx, cancel := context.WithTimeout(request.Context(), requestTimeout)
+				defer cancel()
+
+				r := request.WithContext(context.WithValue(ctx, "ifi", interfaceIdx))
 				mux.ServeHTTP(writer, r)
 			} else {
 				writer.WriteHeader(http.StatusBadRequest)
