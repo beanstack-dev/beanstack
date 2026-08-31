@@ -549,9 +549,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 		}
 	}
 
-	// an adapter beanstack allocated no address for has no list to enforce, and
-	// blocking everything there would black hole every subnet-less network.
-	if managed && len(addresses) > 0 {
+	if managed {
 		err = n.ebpf.SetAllowedSourceAddresses(guardIndex, addresses)
 		if err != nil {
 			return fmt.Errorf("setting allowed source addresses for %s: %w", name, err)
