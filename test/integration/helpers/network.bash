@@ -55,3 +55,30 @@ adapter_key_added_by() {
 device_has_xdp_program() {
   ip -o link show "$1" | grep -q 'prog/xdp'
 }
+
+choose_v6_network() {
+  V6_VLAN_ID=$(unique_vlan_id)
+  V6_SUBNET=$(printf 'fd00:beef:%x::/64' "$V6_VLAN_ID")
+  V6_GATEWAY=$(printf 'fd00:beef:%x::1' "$V6_VLAN_ID")
+  V6_GATEWAY_DEVICE="bsgw${V6_VLAN_ID}"
+}
+
+create_v6_test_network() {
+  beanstack network create \
+    --name "$(unique_name it-v6)" \
+    --transport vlan \
+    --vlan-id "$V6_VLAN_ID" \
+    --subnet "$V6_SUBNET" \
+    --nat \
+    -o json "$@"
+}
+
+gateway_neighbour_state() {
+  local device="$1" address="$2"
+  ip -6 neigh show dev "$device" 2>/dev/null | awk -v a="$address" '$1 == a { print $NF }'
+}
+
+guest_icmp6_counter() {
+  local pid="$1" counter="$2"
+  awk -v c="$counter" '$1 == c { print $2 }' "/proc/${pid}/net/snmp6" 2>/dev/null
+}
