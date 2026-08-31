@@ -5,6 +5,7 @@ package dhcp;
 
 service DhcpService {
   rpc ResolveLease(ResolveLeaseRequest) returns (ResolveLeaseResponse);
+  rpc ResolveLease6(ResolveLease6Request) returns (ResolveLease6Response);
 }
 
 message ResolveLeaseRequest {
@@ -19,4 +20,15 @@ message ResolveLeaseResponse {
   string server_address = 4;
   uint32 lease_seconds = 5;
   repeated string dns_nameservers = 6;
+}
+
+message ResolveLease6Request {
+  uint32 interface_index = 1;
+  string mac_address = 2;
+}
+
+message ResolveLease6Response {
+  string address = 1;
+  uint32 prefix_length = 2;
+  uint32 lease_seconds = 3;
 }

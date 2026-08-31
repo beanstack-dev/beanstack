@@ -281,10 +281,12 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	dhcpCfg := dhcprelayDhcpConfig{
-		Iface:      opts.InterfaceIndex,
-		ServerAddr: binary.NativeEndian.Uint32(dhcpServer),
-		RelayAddr:  binary.NativeEndian.Uint32(dhcpRelay),
-		MacAddr:    [6]uint8(opts.MacAddress),
+		Iface:       opts.InterfaceIndex,
+		ServerAddr:  binary.NativeEndian.Uint32(dhcpServer),
+		RelayAddr:   binary.NativeEndian.Uint32(dhcpRelay),
+		MacAddr:     [6]uint8(opts.MacAddress),
+		DaddrBase:   [16]uint8(opts.DestinationAddressBase),
+		ServerAddr6: [16]uint8(linkLocalFromMac(opts.MacAddress)),
 	}
 
 	err = m.relayDhcp.DhcpRelayConfig.Update(uint32(0), dhcpCfg, 0)
@@ -416,6 +418,13 @@ func (m *manager) RemoveDhcpGuard(iface int) error {
 	}
 
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface))
+}
+
+func linkLocalFromMac(mac net.HardwareAddr) net.IP {
+	return net.IP{
+		0xfe, 0x80, 0, 0, 0, 0, 0, 0,
+		mac[0] ^ 0x02, mac[1], mac[2], 0xff, 0xfe, mac[3], mac[4], mac[5],
+	}
 }
 
 func sourceAddressKey(iface int, addr netip.Addr) srcguardSrcAddrKey {

@@ -16,7 +16,8 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	DhcpService_ResolveLease_FullMethodName = "/dhcp.DhcpService/ResolveLease"
+	DhcpService_ResolveLease_FullMethodName  = "/dhcp.DhcpService/ResolveLease"
+	DhcpService_ResolveLease6_FullMethodName = "/dhcp.DhcpService/ResolveLease6"
 )
 
 // DhcpServiceClient is the client API for DhcpService service.
@@ -24,6 +25,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type DhcpServiceClient interface {
 	ResolveLease(ctx context.Context, in *ResolveLeaseRequest, opts ...grpc.CallOption) (*ResolveLeaseResponse, error)
+	ResolveLease6(ctx context.Context, in *ResolveLease6Request, opts ...grpc.CallOption) (*ResolveLease6Response, error)
 }
 
 type dhcpServiceClient struct {
@@ -44,11 +46,22 @@ func (c *dhcpServiceClient) ResolveLease(ctx context.Context, in *ResolveLeaseRe
 	return out, nil
 }
 
+func (c *dhcpServiceClient) ResolveLease6(ctx context.Context, in *ResolveLease6Request, opts ...grpc.CallOption) (*ResolveLease6Response, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ResolveLease6Response)
+	err := c.cc.Invoke(ctx, DhcpService_ResolveLease6_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // DhcpServiceServer is the server API for DhcpService service.
 // All implementations must embed UnimplementedDhcpServiceServer
 // for forward compatibility.
 type DhcpServiceServer interface {
 	ResolveLease(context.Context, *ResolveLeaseRequest) (*ResolveLeaseResponse, error)
+	ResolveLease6(context.Context, *ResolveLease6Request) (*ResolveLease6Response, error)
 	mustEmbedUnimplementedDhcpServiceServer()
 }
 
@@ -61,6 +74,9 @@ type UnimplementedDhcpServiceServer struct{}
 
 func (UnimplementedDhcpServiceServer) ResolveLease(context.Context, *ResolveLeaseRequest) (*ResolveLeaseResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveLease not implemented")
+}
+func (UnimplementedDhcpServiceServer) ResolveLease6(context.Context, *ResolveLease6Request) (*ResolveLease6Response, error) {
+	return nil, status.Error(codes.Unimplemented, "method ResolveLease6 not implemented")
 }
 func (UnimplementedDhcpServiceServer) mustEmbedUnimplementedDhcpServiceServer() {}
 func (UnimplementedDhcpServiceServer) testEmbeddedByValue()                     {}
@@ -101,6 +117,24 @@ func _DhcpService_ResolveLease_Handler(srv interface{}, ctx context.Context, dec
 	return interceptor(ctx, in, info, handler)
 }
 
+func _DhcpService_ResolveLease6_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ResolveLease6Request)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(DhcpServiceServer).ResolveLease6(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: DhcpService_ResolveLease6_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(DhcpServiceServer).ResolveLease6(ctx, req.(*ResolveLease6Request))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // DhcpService_ServiceDesc is the grpc.ServiceDesc for DhcpService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -111,6 +145,10 @@ var DhcpService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveLease",
 			Handler:    _DhcpService_ResolveLease_Handler,
+		},
+		{
+			MethodName: "ResolveLease6",
+			Handler:    _DhcpService_ResolveLease6_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

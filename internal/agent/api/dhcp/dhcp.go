@@ -50,3 +50,28 @@ func (s *DhcpServiceServer) ResolveLease(ctx context.Context, req *proto.Resolve
 		DnsNameservers: lease.nameservers,
 	}, nil
 }
+
+func (s *DhcpServiceServer) ResolveLease6(ctx context.Context, req *proto.ResolveLease6Request) (*proto.ResolveLease6Response, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return nil, fmt.Errorf("creating db context: %w", err)
+	}
+
+	lease, err := resolveLease6(ctx, dbContext, req.GetInterfaceIndex(), req.GetMacAddress())
+	if err != nil {
+		return nil, err
+	}
+
+	if lease == nil {
+		return nil, status.Error(codes.NotFound, "no lease for this adapter")
+	}
+
+	return &proto.ResolveLease6Response{
+		Address:      lease.address,
+		PrefixLength: lease.prefixLength,
+		LeaseSeconds: leaseSeconds,
+	}, nil
+}

@@ -154,6 +154,118 @@ func (x *ResolveLeaseResponse) GetDnsNameservers() []string {
 	return nil
 }
 
+type ResolveLease6Request struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InterfaceIndex uint32                 `protobuf:"varint,1,opt,name=interface_index,json=interfaceIndex,proto3" json:"interface_index,omitempty"`
+	MacAddress     string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ResolveLease6Request) Reset() {
+	*x = ResolveLease6Request{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[2]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveLease6Request) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveLease6Request) ProtoMessage() {}
+
+func (x *ResolveLease6Request) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[2]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveLease6Request.ProtoReflect.Descriptor instead.
+func (*ResolveLease6Request) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{2}
+}
+
+func (x *ResolveLease6Request) GetInterfaceIndex() uint32 {
+	if x != nil {
+		return x.InterfaceIndex
+	}
+	return 0
+}
+
+func (x *ResolveLease6Request) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
+	}
+	return ""
+}
+
+type ResolveLease6Response struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Address       string                 `protobuf:"bytes,1,opt,name=address,proto3" json:"address,omitempty"`
+	PrefixLength  uint32                 `protobuf:"varint,2,opt,name=prefix_length,json=prefixLength,proto3" json:"prefix_length,omitempty"`
+	LeaseSeconds  uint32                 `protobuf:"varint,3,opt,name=lease_seconds,json=leaseSeconds,proto3" json:"lease_seconds,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveLease6Response) Reset() {
+	*x = ResolveLease6Response{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[3]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveLease6Response) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveLease6Response) ProtoMessage() {}
+
+func (x *ResolveLease6Response) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[3]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveLease6Response.ProtoReflect.Descriptor instead.
+func (*ResolveLease6Response) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{3}
+}
+
+func (x *ResolveLease6Response) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
+func (x *ResolveLease6Response) GetPrefixLength() uint32 {
+	if x != nil {
+		return x.PrefixLength
+	}
+	return 0
+}
+
+func (x *ResolveLease6Response) GetLeaseSeconds() uint32 {
+	if x != nil {
+		return x.LeaseSeconds
+	}
+	return 0
+}
+
 var File_agent_dhcp_dhcp_proto protoreflect.FileDescriptor
 
 const file_agent_dhcp_dhcp_proto_rawDesc = "" +
@@ -169,9 +281,18 @@ const file_agent_dhcp_dhcp_proto_rawDesc = "" +
 	"\x06router\x18\x03 \x01(\tR\x06router\x12%\n" +
 	"\x0eserver_address\x18\x04 \x01(\tR\rserverAddress\x12#\n" +
 	"\rlease_seconds\x18\x05 \x01(\rR\fleaseSeconds\x12'\n" +
-	"\x0fdns_nameservers\x18\x06 \x03(\tR\x0ednsNameservers2T\n" +
+	"\x0fdns_nameservers\x18\x06 \x03(\tR\x0ednsNameservers\"`\n" +
+	"\x14ResolveLease6Request\x12'\n" +
+	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\x12\x1f\n" +
+	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"macAddress\"{\n" +
+	"\x15ResolveLease6Response\x12\x18\n" +
+	"\aaddress\x18\x01 \x01(\tR\aaddress\x12#\n" +
+	"\rprefix_length\x18\x02 \x01(\rR\fprefixLength\x12#\n" +
+	"\rlease_seconds\x18\x03 \x01(\rR\fleaseSeconds2\x9e\x01\n" +
 	"\vDhcpService\x12E\n" +
-	"\fResolveLease\x12\x19.dhcp.ResolveLeaseRequest\x1a\x1a.dhcp.ResolveLeaseResponseB\x1aZ\x18beanstack/api/agent/dhcpb\x06proto3"
+	"\fResolveLease\x12\x19.dhcp.ResolveLeaseRequest\x1a\x1a.dhcp.ResolveLeaseResponse\x12H\n" +
+	"\rResolveLease6\x12\x1a.dhcp.ResolveLease6Request\x1a\x1b.dhcp.ResolveLease6ResponseB\x1aZ\x18beanstack/api/agent/dhcpb\x06proto3"
 
 var (
 	file_agent_dhcp_dhcp_proto_rawDescOnce sync.Once
@@ -185,16 +306,20 @@ func file_agent_dhcp_dhcp_proto_rawDescGZIP() []byte {
 	return file_agent_dhcp_dhcp_proto_rawDescData
 }
 
-var file_agent_dhcp_dhcp_proto_msgTypes = make([]protoimpl.MessageInfo, 2)
+var file_agent_dhcp_dhcp_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
 var file_agent_dhcp_dhcp_proto_goTypes = []any{
-	(*ResolveLeaseRequest)(nil),  // 0: dhcp.ResolveLeaseRequest
-	(*ResolveLeaseResponse)(nil), // 1: dhcp.ResolveLeaseResponse
+	(*ResolveLeaseRequest)(nil),   // 0: dhcp.ResolveLeaseRequest
+	(*ResolveLeaseResponse)(nil),  // 1: dhcp.ResolveLeaseResponse
+	(*ResolveLease6Request)(nil),  // 2: dhcp.ResolveLease6Request
+	(*ResolveLease6Response)(nil), // 3: dhcp.ResolveLease6Response
 }
 var file_agent_dhcp_dhcp_proto_depIdxs = []int32{
 	0, // 0: dhcp.DhcpService.ResolveLease:input_type -> dhcp.ResolveLeaseRequest
-	1, // 1: dhcp.DhcpService.ResolveLease:output_type -> dhcp.ResolveLeaseResponse
-	1, // [1:2] is the sub-list for method output_type
-	0, // [0:1] is the sub-list for method input_type
+	2, // 1: dhcp.DhcpService.ResolveLease6:input_type -> dhcp.ResolveLease6Request
+	1, // 2: dhcp.DhcpService.ResolveLease:output_type -> dhcp.ResolveLeaseResponse
+	3, // 3: dhcp.DhcpService.ResolveLease6:output_type -> dhcp.ResolveLease6Response
+	2, // [2:4] is the sub-list for method output_type
+	0, // [0:2] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name
 	0, // [0:0] is the sub-list for extension extendee
 	0, // [0:0] is the sub-list for field type_name
@@ -211,7 +336,7 @@ func file_agent_dhcp_dhcp_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_dhcp_dhcp_proto_rawDesc), len(file_agent_dhcp_dhcp_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   2,
+			NumMessages:   4,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

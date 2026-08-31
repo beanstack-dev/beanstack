@@ -4,6 +4,7 @@ import (
 	agentdhcp "beanstack/api/agent/dhcp"
 	"beanstack/internal/shared/logging"
 	"context"
+	"fmt"
 	"net"
 	"os"
 	"testing"
@@ -33,6 +34,10 @@ func (f *fakeAgent) ResolveLease(_ context.Context, in *agentdhcp.ResolveLeaseRe
 	f.gotInterfaceIndex = in.GetInterfaceIndex()
 	f.gotMacAddress = in.GetMacAddress()
 	return f.response, f.err
+}
+
+func (f *fakeAgent) ResolveLease6(_ context.Context, _ *agentdhcp.ResolveLease6Request, _ ...grpc.CallOption) (*agentdhcp.ResolveLease6Response, error) {
+	return nil, fmt.Errorf("the v4 responder never resolves a v6 lease")
 }
 
 func lease() *agentdhcp.ResolveLeaseResponse {

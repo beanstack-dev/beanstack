@@ -1,0 +1,18 @@
+[Unit]
+Description=The dhcpv6 responder of the beanstack virtualization platform
+PartOf=beanstack.target
+After=beanstack-agent.service
+After=beanstack-metadata-net.service
+# same ordering as the dns responder: the metadata service's ExecStartPre owns
+# the namespace's lo/vnet setup and the AnyIP route for the stamped prefix, and
+# replies from stamped source addresses fail without it.
+After=beanstack-metadata.service
+ConditionPathExists=/etc/beanstack/node.yaml
+
+[Service]
+Type=notify
+ExecStart=/usr/local/bin/beanstack-dhcp6 --environment=DEVELOPMENT
+Restart=on-failure
+RuntimeDirectory=beanstack/dhcp6
+StateDirectory=beanstack
+NetworkNamespacePath=/run/netns/beanstack-metadata

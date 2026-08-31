@@ -9,7 +9,7 @@ build-os:
     mkosi -C mkosi build --force
 
 copy-to-beansnack:
-    scp build/beanstack-{networkmanager,qemumanager,agent,metadata,metadata-relay,dhcp,terminalserver,dhcpclient,ra} root@beansnack:/usr/local/bin
+    scp build/beanstack-{networkmanager,qemumanager,agent,metadata,metadata-relay,dhcp,terminalserver,dhcpclient,ra,dhcp6} root@beansnack:/usr/local/bin
 
 install-requirements:
     #!/usr/bin/env sh
@@ -54,6 +54,7 @@ install-dev: install
     sudo cp ./cmd/metadata/config.yaml /etc/beanstack/metadata.yaml
     sudo cp ./cmd/dhcp/config.yaml /etc/beanstack/dhcp.yaml
     sudo cp ./cmd/dns/config.yaml /etc/beanstack/dns.yaml
+    sudo cp ./cmd/dhcp6/config.yaml /etc/beanstack/dhcp6.yaml
     sudo cp ./cmd/metadata-relay/config.yaml /etc/beanstack/metadata-relay.yaml
     sudo cp ./cmd/controlplane/config.yaml /etc/beanstack/controlplane.yaml
     sudo cp ./cmd/supervisor/config.yaml /etc/beanstack/supervisor.yaml

@@ -14,12 +14,14 @@ import (
 )
 
 type dhcprelayDhcpConfig struct {
-	_          structs.HostLayout
-	Iface      uint32
-	ServerAddr uint32
-	RelayAddr  uint32
-	MacAddr    [6]uint8
-	_          [2]byte
+	_           structs.HostLayout
+	Iface       uint32
+	ServerAddr  uint32
+	RelayAddr   uint32
+	MacAddr     [6]uint8
+	DaddrBase   [16]uint8
+	ServerAddr6 [16]uint8
+	_           [2]byte
 }
 
 // loadDhcprelay returns the embedded CollectionSpec for dhcprelay.

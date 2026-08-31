@@ -1,0 +1,4 @@
+agentDhcpSocket: unix:///run/beanstack/agent/agent-dhcp.sock
+metadataBaseAddress: 'fd00:6265:616e::'
+healthSocketPath: /run/beanstack/dhcp6/health.sock
+serverMacAddress: '00:00:5e:00:53:00'
