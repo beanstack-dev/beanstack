@@ -116,7 +116,7 @@ func answerSolicitations(ctx context.Context, logger *zap.SugaredLogger, conn *n
 			continue
 		}
 
-		err = conn.WriteTo(message, nil, from)
+		err = conn.WriteTo(message, nil, allNodes)
 		if err != nil {
 			logger.Errorf("answering router solicitation from %s on %s: %s", from, device, err)
 		}
