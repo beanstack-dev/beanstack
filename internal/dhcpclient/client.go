@@ -67,6 +67,25 @@ func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTim
 				cancel()
 			}
 		}()
+
+		wg.Add(1)
+
+		go func() {
+			defer wg.Done()
+
+			c := &client6{
+				logger:         logger,
+				interfaceName:  interfaceName,
+				requestTimeout: requestTimeout,
+			}
+
+			// a v6 failure must never take v4 down with it: dhcp is the
+			// baseline delivery mechanism for guests with no cloud-init.
+			err := c.run(ctx)
+			if err != nil {
+				logger.Warnf("dhcpv6 on %s gave up: %s", interfaceName, err)
+			}
+		}()
 	}
 
 	wg.Wait()

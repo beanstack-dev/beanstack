@@ -1185,3 +1185,139 @@ SPEC
   assert_success
   assert_output --partial "${prefix}::10/64"
 }
+
+wait_for_guest_address6() {
+  local ssh_address="$1" wanted="$2" timeout="${3:-90}"
+  local waited=0
+
+  while true; do
+    if guest_root_ssh "$ssh_address" "ip -o -6 addr show scope global" 2>/dev/null | grep -q "${wanted}/"; then
+      return 0
+    fi
+
+    if (( waited >= timeout )); then
+      echo "timed out waiting for $wanted in guest $ssh_address" >&2
+      return 1
+    fi
+
+    sleep 5
+    waited=$((waited + 5))
+  done
+}
+
+@test "a beanstack init guest gets its allocated address over dhcpv6" {
+  local vlan prefix name pubkey allocated
+  vlan=$(unique_vlan_id)
+  prefix=$(printf 'fd00:d6cb:%x' "$vlan")
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-mvm-dhcp6)" --transport vlan --vlan-id "$vlan" \
+    --nat --subnet "${prefix}::/64" -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-mvm-dhcp6)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+  - id: ${GUARD_NETWORK_ID}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  allocated=$(beanstack instance inspect "$TEST_INSTANCE_ID" -o json | jq -r '.networks[] | select(.id == "'"$GUARD_NETWORK_ID"'") | .addresses[0]')
+  [ -n "$allocated" ]
+  [ "$allocated" != "null" ]
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+  wait_for_guest_address6 "$GUEST_ADDRESS" "$allocated"
+}
+
+@test "a guest on an ipv4 network takes no address from dhcpv6" {
+  local name pubkey
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+  name=$(unique_name it-mvm-v4only)
+
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -4 addr show dev eth0"
+  assert_success
+  assert_output --partial "${GUEST_ADDRESS}/24"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth0 scope global | wc -l"
+  assert_success
+  assert_output "0"
+}
