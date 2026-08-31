@@ -13,6 +13,7 @@ import (
 	"beanstack/internal/utils/lock"
 	"beanstack/internal/utils/pointer"
 	"context"
+	"errors"
 	"fmt"
 	"sync"
 	"time"
@@ -20,7 +21,9 @@ import (
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
+	"google.golang.org/grpc/status"
 	"gopkg.in/yaml.v3"
 )
 
@@ -32,6 +35,8 @@ const (
 )
 
 const containerCpuPeriodUs = 100000
+
+const detachedWriteTimeout = 15 * time.Second
 
 type Reconciler interface {
 	CreateInstance(id uuid.UUID)
@@ -433,7 +438,10 @@ func (r *reconciler) ConvergeVip(ctx context.Context, vipId uuid.UUID) error {
 	vip.SetStatusError(nil)
 	dbContext.IpAddresses().Update(vip)
 
-	err = dbContext.SaveChanges(ctx)
+	writeCtx, cancel := detachedWriteContext(ctx)
+	defer cancel()
+
+	err = dbContext.SaveChanges(writeCtx)
 	if err != nil {
 		return fmt.Errorf("saving changes: %w", err)
 	}
@@ -441,11 +449,32 @@ func (r *reconciler) ConvergeVip(ctx context.Context, vipId uuid.UUID) error {
 	return nil
 }
 
+func detachedWriteContext(ctx context.Context) (context.Context, context.CancelFunc) {
+	return context.WithTimeout(context.WithoutCancel(ctx), detachedWriteTimeout)
+}
+
+func callerAbandoned(err error) bool {
+	if errors.Is(err, context.Canceled) || errors.Is(err, context.DeadlineExceeded) {
+		return true
+	}
+
+	code := status.Code(err)
+	return code == codes.Canceled || code == codes.DeadlineExceeded
+}
+
 func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, vip *repositories.IpAddress, updateErr error) error {
+	if callerAbandoned(updateErr) {
+		logging.FromContext(ctx).Infof("vip %s convergence abandoned by its caller: %v", vip.GetId(), updateErr)
+		return updateErr
+	}
+
 	vip.SetStatusError(pointer.To(updateErr.Error()))
 	dbContext.IpAddresses().Update(vip)
 
-	err := dbContext.SaveChanges(ctx)
+	writeCtx, cancel := detachedWriteContext(ctx)
+	defer cancel()
+
+	err := dbContext.SaveChanges(writeCtx)
 	if err != nil {
 		logging.FromContext(ctx).Errorf("recording vip %s error failed: %v", vip.GetId(), err)
 	}
