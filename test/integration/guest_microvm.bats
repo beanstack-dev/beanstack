@@ -893,3 +893,179 @@ SPEC
   assert_equal "$(vip_field "$VIP_ID" holder_instance_id)" "$TEST_INSTANCE_ID"
   assert_equal "$(vip_field "$VIP_ID" status)" "ready"
 }
+
+@test "the source guard drops ipv4 traffic from an address beanstack never allocated" {
+  local guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
+  guard_prefix=$(unique_guest_subnet_prefix)
+  guard_gateway="${guard_prefix}.1"
+  guard_address="${guard_prefix}.10"
+  spoofed="${guard_prefix}.77"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-guard4)" --transport vlan --vlan-id "$(unique_vlan_id)" \
+    --nat --subnet "${guard_prefix}.0/24" --ipam manual -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-guard4-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+  - id: ${GUARD_NETWORK_ID}
+    addresses:
+      - ${guard_address}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+        guarded:
+          match:
+            name: "eth1"
+          addresses:
+            - ${guard_address}/24
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+
+  guard_iface=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -4 addr show | awk '\$4 ~ /^${guard_address}\\//{print \$2}'")
+  [ -n "$guard_iface" ]
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 ${guard_gateway}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip neigh show ${guard_gateway} dev ${guard_iface}"
+  assert_success
+  assert_output --partial "lladdr"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr add ${spoofed}/24 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 -I ${spoofed} ${guard_gateway}"
+  assert_failure
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 2 -I ${guard_address} ${guard_gateway}"
+  assert_success
+}
+
+@test "the source guard drops ipv6 traffic from an address beanstack never allocated" {
+  local guard_vlan guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
+  guard_vlan=$(unique_vlan_id)
+  guard_prefix=$(printf 'fd00:cafe:%x' "$guard_vlan")
+  guard_gateway="${guard_prefix}::1"
+  guard_address="${guard_prefix}::10"
+  spoofed="${guard_prefix}::77"
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-guard6)" --transport vlan --vlan-id "$guard_vlan" \
+    --nat --subnet "${guard_prefix}::/64" --ipam manual -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-guard6-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+  - id: ${GUARD_NETWORK_ID}
+    addresses:
+      - ${guard_address}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+        guarded:
+          match:
+            name: "eth1"
+          addresses:
+            - ${guard_address}/64
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+
+  guard_iface=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show | awk '\$4 ~ /^${guard_address}\\//{print \$2}'")
+  [ -n "$guard_iface" ]
+
+  guest_root_ssh "$GUEST_ADDRESS" "ping -c 1 -W 3 ${guard_gateway}" >/dev/null 2>&1 || true
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 3 ${guard_gateway}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -6 neigh show ${guard_gateway} dev ${guard_iface}"
+  assert_success
+  assert_output --partial "lladdr"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${guard_address}/64 dev ${guard_iface} && ip addr add ${spoofed}/64 dev ${guard_iface}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 3 ${guard_gateway}"
+  assert_failure
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip addr del ${spoofed}/64 dev ${guard_iface} && ip addr add ${guard_address}/64 dev ${guard_iface}"
+  assert_success
+
+  guest_root_ssh "$GUEST_ADDRESS" "ip -6 neigh flush dev ${guard_iface}; ping -c 1 -W 3 ${guard_gateway}" >/dev/null 2>&1 || true
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 3 ${guard_gateway}"
+  assert_success
+}
