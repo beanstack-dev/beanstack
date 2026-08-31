@@ -10,6 +10,7 @@ import (
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"fmt"
+	"net"
 
 	"github.com/The127/ioc"
 )
@@ -42,7 +43,7 @@ func (a *Dhcp6App) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	err = server.Start(ctx, config.C.AgentDhcpSocket, config.C.MetadataBaseAddress, config.C.ServerMacAddress)
+	err = server.Start(ctx, config.C.AgentDhcpSocket, config.C.MetadataBaseAddress, net.HardwareAddr(config.C.ServerMacAddress))
 	if err != nil {
 		return fmt.Errorf("starting dhcpv6 server: %w", err)
 	}

@@ -12,8 +12,20 @@ import (
 type Config struct {
 	AgentDhcpSocket     string
 	MetadataBaseAddress net.IP
-	ServerMacAddress    net.HardwareAddr
+	ServerMacAddress    HardwareAddr
 	HealthSocketPath    string
+}
+
+type HardwareAddr net.HardwareAddr
+
+func (h *HardwareAddr) UnmarshalText(text []byte) error {
+	addr, err := net.ParseMAC(string(text))
+	if err != nil {
+		return err
+	}
+
+	*h = HardwareAddr(addr)
+	return nil
 }
 
 var C Config
