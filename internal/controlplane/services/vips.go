@@ -11,6 +11,14 @@ import (
 	"github.com/The127/ioc"
 )
 
+type VipNotAttachableError struct {
+	Reason string
+}
+
+func (e VipNotAttachableError) Error() string {
+	return e.Reason
+}
+
 func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.IpAddress, error) {
 	identifierCache := ioc.GetDependency[IdentifierLookup](dp)
 	id, err := identifierCache.VipId(ctx, identifier)
@@ -32,20 +40,20 @@ func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Co
 
 func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *repositories.IpAddress, instance *repositories.Instance, take bool) (bool, error) {
 	if vip.GetNetworkId() == nil {
-		return false, fmt.Errorf("vip %q is external, attaching external vips is not supported yet", *vip.GetName())
+		return false, VipNotAttachableError{Reason: fmt.Sprintf("vip %q is external, attaching external vips is not supported yet", *vip.GetName())}
 	}
 
 	if instance.GetKind() == repositories.InstanceKindContainer {
-		return false, fmt.Errorf("vips cannot be attached to containers yet, a container cannot configure the address itself and beanstack does not apply it live")
+		return false, VipNotAttachableError{Reason: "vips cannot be attached to containers yet, a container cannot configure the address itself and beanstack does not apply it live"}
 	}
 
 	if instance.GetReservationStatus() != repositories.ReservationStatusPlaced {
-		return false, fmt.Errorf("instance %q is not placed yet, wait for its creation to finish", instance.GetName())
+		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q is not placed yet, wait for its creation to finish", instance.GetName())}
 	}
 
 	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instance.GetId()).WithNetworkId(*vip.GetNetworkId()))
 	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
-		return false, fmt.Errorf("instance %q has no adapter on the vip's network", instance.GetName())
+		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q has no adapter on the vip's network", instance.GetName())}
 	}
 	if err != nil {
 		return false, fmt.Errorf("getting instance adapter: %w", err)

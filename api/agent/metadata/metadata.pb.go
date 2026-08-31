@@ -19,6 +19,118 @@ const (
 	_ = protoimpl.EnforceVersion(protoimpl.MaxVersion - 20)
 )
 
+type ClaimVipRequest struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InterfaceIndex uint32                 `protobuf:"varint,1,opt,name=interface_index,json=interfaceIndex,proto3" json:"interface_index,omitempty"`
+	SerialNumber   string                 `protobuf:"bytes,2,opt,name=serial_number,json=serialNumber,proto3" json:"serial_number,omitempty"`
+	Identifier     string                 `protobuf:"bytes,3,opt,name=identifier,proto3" json:"identifier,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ClaimVipRequest) Reset() {
+	*x = ClaimVipRequest{}
+	mi := &file_agent_metadata_metadata_proto_msgTypes[0]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimVipRequest) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimVipRequest) ProtoMessage() {}
+
+func (x *ClaimVipRequest) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_metadata_metadata_proto_msgTypes[0]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimVipRequest.ProtoReflect.Descriptor instead.
+func (*ClaimVipRequest) Descriptor() ([]byte, []int) {
+	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{0}
+}
+
+func (x *ClaimVipRequest) GetInterfaceIndex() uint32 {
+	if x != nil {
+		return x.InterfaceIndex
+	}
+	return 0
+}
+
+func (x *ClaimVipRequest) GetSerialNumber() string {
+	if x != nil {
+		return x.SerialNumber
+	}
+	return ""
+}
+
+func (x *ClaimVipRequest) GetIdentifier() string {
+	if x != nil {
+		return x.Identifier
+	}
+	return ""
+}
+
+type ClaimVipResponse struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Taken         bool                   `protobuf:"varint,1,opt,name=taken,proto3" json:"taken,omitempty"`
+	Address       string                 `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ClaimVipResponse) Reset() {
+	*x = ClaimVipResponse{}
+	mi := &file_agent_metadata_metadata_proto_msgTypes[1]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ClaimVipResponse) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ClaimVipResponse) ProtoMessage() {}
+
+func (x *ClaimVipResponse) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_metadata_metadata_proto_msgTypes[1]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ClaimVipResponse.ProtoReflect.Descriptor instead.
+func (*ClaimVipResponse) Descriptor() ([]byte, []int) {
+	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{1}
+}
+
+func (x *ClaimVipResponse) GetTaken() bool {
+	if x != nil {
+		return x.Taken
+	}
+	return false
+}
+
+func (x *ClaimVipResponse) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
+}
+
 type GetMetadataRequest struct {
 	state          protoimpl.MessageState `protogen:"open.v1"`
 	InterfaceIndex uint32                 `protobuf:"varint,1,opt,name=interface_index,json=interfaceIndex,proto3" json:"interface_index,omitempty"`
@@ -29,7 +141,7 @@ type GetMetadataRequest struct {
 
 func (x *GetMetadataRequest) Reset() {
 	*x = GetMetadataRequest{}
-	mi := &file_agent_metadata_metadata_proto_msgTypes[0]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -41,7 +153,7 @@ func (x *GetMetadataRequest) String() string {
 func (*GetMetadataRequest) ProtoMessage() {}
 
 func (x *GetMetadataRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_metadata_metadata_proto_msgTypes[0]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -54,7 +166,7 @@ func (x *GetMetadataRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMetadataRequest.ProtoReflect.Descriptor instead.
 func (*GetMetadataRequest) Descriptor() ([]byte, []int) {
-	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{0}
+	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{2}
 }
 
 func (x *GetMetadataRequest) GetInterfaceIndex() uint32 {
@@ -80,7 +192,7 @@ type GetMetadataResponse struct {
 
 func (x *GetMetadataResponse) Reset() {
 	*x = GetMetadataResponse{}
-	mi := &file_agent_metadata_metadata_proto_msgTypes[1]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -92,7 +204,7 @@ func (x *GetMetadataResponse) String() string {
 func (*GetMetadataResponse) ProtoMessage() {}
 
 func (x *GetMetadataResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_metadata_metadata_proto_msgTypes[1]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -105,7 +217,7 @@ func (x *GetMetadataResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use GetMetadataResponse.ProtoReflect.Descriptor instead.
 func (*GetMetadataResponse) Descriptor() ([]byte, []int) {
-	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{1}
+	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{3}
 }
 
 func (x *GetMetadataResponse) GetCloudInit() *types.CloudInitData {
@@ -125,7 +237,7 @@ type ResolveInstanceRequest struct {
 
 func (x *ResolveInstanceRequest) Reset() {
 	*x = ResolveInstanceRequest{}
-	mi := &file_agent_metadata_metadata_proto_msgTypes[2]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -137,7 +249,7 @@ func (x *ResolveInstanceRequest) String() string {
 func (*ResolveInstanceRequest) ProtoMessage() {}
 
 func (x *ResolveInstanceRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_metadata_metadata_proto_msgTypes[2]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -150,7 +262,7 @@ func (x *ResolveInstanceRequest) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveInstanceRequest.ProtoReflect.Descriptor instead.
 func (*ResolveInstanceRequest) Descriptor() ([]byte, []int) {
-	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{2}
+	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{4}
 }
 
 func (x *ResolveInstanceRequest) GetInterfaceIndex() uint32 {
@@ -176,7 +288,7 @@ type ResolveInstanceResponse struct {
 
 func (x *ResolveInstanceResponse) Reset() {
 	*x = ResolveInstanceResponse{}
-	mi := &file_agent_metadata_metadata_proto_msgTypes[3]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
@@ -188,7 +300,7 @@ func (x *ResolveInstanceResponse) String() string {
 func (*ResolveInstanceResponse) ProtoMessage() {}
 
 func (x *ResolveInstanceResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_agent_metadata_metadata_proto_msgTypes[3]
+	mi := &file_agent_metadata_metadata_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 		if ms.LoadMessageInfo() == nil {
@@ -201,7 +313,7 @@ func (x *ResolveInstanceResponse) ProtoReflect() protoreflect.Message {
 
 // Deprecated: Use ResolveInstanceResponse.ProtoReflect.Descriptor instead.
 func (*ResolveInstanceResponse) Descriptor() ([]byte, []int) {
-	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{3}
+	return file_agent_metadata_metadata_proto_rawDescGZIP(), []int{5}
 }
 
 func (x *ResolveInstanceResponse) GetInstanceId() string {
@@ -215,7 +327,16 @@ var File_agent_metadata_metadata_proto protoreflect.FileDescriptor
 
 const file_agent_metadata_metadata_proto_rawDesc = "" +
 	"\n" +
-	"\x1dagent/metadata/metadata.proto\x12\bmetadata\x1a\x15types/cloudinit.proto\"b\n" +
+	"\x1dagent/metadata/metadata.proto\x12\bmetadata\x1a\x15types/cloudinit.proto\"\x7f\n" +
+	"\x0fClaimVipRequest\x12'\n" +
+	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\x12#\n" +
+	"\rserial_number\x18\x02 \x01(\tR\fserialNumber\x12\x1e\n" +
+	"\n" +
+	"identifier\x18\x03 \x01(\tR\n" +
+	"identifier\"B\n" +
+	"\x10ClaimVipResponse\x12\x14\n" +
+	"\x05taken\x18\x01 \x01(\bR\x05taken\x12\x18\n" +
+	"\aaddress\x18\x02 \x01(\tR\aaddress\"b\n" +
 	"\x12GetMetadataRequest\x12'\n" +
 	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\x12#\n" +
 	"\rserial_number\x18\x02 \x01(\tR\fserialNumber\"D\n" +
@@ -227,10 +348,11 @@ const file_agent_metadata_metadata_proto_rawDesc = "" +
 	"\rserial_number\x18\x02 \x01(\tR\fserialNumber\":\n" +
 	"\x17ResolveInstanceResponse\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId2\xb5\x01\n" +
+	"instanceId2\xf8\x01\n" +
 	"\x0fMetadataService\x12J\n" +
 	"\vGetMetadata\x12\x1c.metadata.GetMetadataRequest\x1a\x1d.metadata.GetMetadataResponse\x12V\n" +
-	"\x0fResolveInstance\x12 .metadata.ResolveInstanceRequest\x1a!.metadata.ResolveInstanceResponseB\x1eZ\x1cbeanstack/api/agent/metadatab\x06proto3"
+	"\x0fResolveInstance\x12 .metadata.ResolveInstanceRequest\x1a!.metadata.ResolveInstanceResponse\x12A\n" +
+	"\bClaimVip\x12\x19.metadata.ClaimVipRequest\x1a\x1a.metadata.ClaimVipResponseB\x1eZ\x1cbeanstack/api/agent/metadatab\x06proto3"
 
 var (
 	file_agent_metadata_metadata_proto_rawDescOnce sync.Once
@@ -244,22 +366,26 @@ func file_agent_metadata_metadata_proto_rawDescGZIP() []byte {
 	return file_agent_metadata_metadata_proto_rawDescData
 }
 
-var file_agent_metadata_metadata_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_agent_metadata_metadata_proto_msgTypes = make([]protoimpl.MessageInfo, 6)
 var file_agent_metadata_metadata_proto_goTypes = []any{
-	(*GetMetadataRequest)(nil),      // 0: metadata.GetMetadataRequest
-	(*GetMetadataResponse)(nil),     // 1: metadata.GetMetadataResponse
-	(*ResolveInstanceRequest)(nil),  // 2: metadata.ResolveInstanceRequest
-	(*ResolveInstanceResponse)(nil), // 3: metadata.ResolveInstanceResponse
-	(*types.CloudInitData)(nil),     // 4: CloudInitData
+	(*ClaimVipRequest)(nil),         // 0: metadata.ClaimVipRequest
+	(*ClaimVipResponse)(nil),        // 1: metadata.ClaimVipResponse
+	(*GetMetadataRequest)(nil),      // 2: metadata.GetMetadataRequest
+	(*GetMetadataResponse)(nil),     // 3: metadata.GetMetadataResponse
+	(*ResolveInstanceRequest)(nil),  // 4: metadata.ResolveInstanceRequest
+	(*ResolveInstanceResponse)(nil), // 5: metadata.ResolveInstanceResponse
+	(*types.CloudInitData)(nil),     // 6: CloudInitData
 }
 var file_agent_metadata_metadata_proto_depIdxs = []int32{
-	4, // 0: metadata.GetMetadataResponse.cloud_init:type_name -> CloudInitData
-	0, // 1: metadata.MetadataService.GetMetadata:input_type -> metadata.GetMetadataRequest
-	2, // 2: metadata.MetadataService.ResolveInstance:input_type -> metadata.ResolveInstanceRequest
-	1, // 3: metadata.MetadataService.GetMetadata:output_type -> metadata.GetMetadataResponse
-	3, // 4: metadata.MetadataService.ResolveInstance:output_type -> metadata.ResolveInstanceResponse
-	3, // [3:5] is the sub-list for method output_type
-	1, // [1:3] is the sub-list for method input_type
+	6, // 0: metadata.GetMetadataResponse.cloud_init:type_name -> CloudInitData
+	2, // 1: metadata.MetadataService.GetMetadata:input_type -> metadata.GetMetadataRequest
+	4, // 2: metadata.MetadataService.ResolveInstance:input_type -> metadata.ResolveInstanceRequest
+	0, // 3: metadata.MetadataService.ClaimVip:input_type -> metadata.ClaimVipRequest
+	3, // 4: metadata.MetadataService.GetMetadata:output_type -> metadata.GetMetadataResponse
+	5, // 5: metadata.MetadataService.ResolveInstance:output_type -> metadata.ResolveInstanceResponse
+	1, // 6: metadata.MetadataService.ClaimVip:output_type -> metadata.ClaimVipResponse
+	4, // [4:7] is the sub-list for method output_type
+	1, // [1:4] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -276,7 +402,7 @@ func file_agent_metadata_metadata_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_metadata_metadata_proto_rawDesc), len(file_agent_metadata_metadata_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   6,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

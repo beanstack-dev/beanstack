@@ -18,6 +18,7 @@ const _ = grpc.SupportPackageIsVersion9
 const (
 	MetadataService_GetMetadata_FullMethodName     = "/metadata.MetadataService/GetMetadata"
 	MetadataService_ResolveInstance_FullMethodName = "/metadata.MetadataService/ResolveInstance"
+	MetadataService_ClaimVip_FullMethodName        = "/metadata.MetadataService/ClaimVip"
 )
 
 // MetadataServiceClient is the client API for MetadataService service.
@@ -26,6 +27,7 @@ const (
 type MetadataServiceClient interface {
 	GetMetadata(ctx context.Context, in *GetMetadataRequest, opts ...grpc.CallOption) (*GetMetadataResponse, error)
 	ResolveInstance(ctx context.Context, in *ResolveInstanceRequest, opts ...grpc.CallOption) (*ResolveInstanceResponse, error)
+	ClaimVip(ctx context.Context, in *ClaimVipRequest, opts ...grpc.CallOption) (*ClaimVipResponse, error)
 }
 
 type metadataServiceClient struct {
@@ -56,12 +58,23 @@ func (c *metadataServiceClient) ResolveInstance(ctx context.Context, in *Resolve
 	return out, nil
 }
 
+func (c *metadataServiceClient) ClaimVip(ctx context.Context, in *ClaimVipRequest, opts ...grpc.CallOption) (*ClaimVipResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ClaimVipResponse)
+	err := c.cc.Invoke(ctx, MetadataService_ClaimVip_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // MetadataServiceServer is the server API for MetadataService service.
 // All implementations must embed UnimplementedMetadataServiceServer
 // for forward compatibility.
 type MetadataServiceServer interface {
 	GetMetadata(context.Context, *GetMetadataRequest) (*GetMetadataResponse, error)
 	ResolveInstance(context.Context, *ResolveInstanceRequest) (*ResolveInstanceResponse, error)
+	ClaimVip(context.Context, *ClaimVipRequest) (*ClaimVipResponse, error)
 	mustEmbedUnimplementedMetadataServiceServer()
 }
 
@@ -77,6 +90,9 @@ func (UnimplementedMetadataServiceServer) GetMetadata(context.Context, *GetMetad
 }
 func (UnimplementedMetadataServiceServer) ResolveInstance(context.Context, *ResolveInstanceRequest) (*ResolveInstanceResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ResolveInstance not implemented")
+}
+func (UnimplementedMetadataServiceServer) ClaimVip(context.Context, *ClaimVipRequest) (*ClaimVipResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ClaimVip not implemented")
 }
 func (UnimplementedMetadataServiceServer) mustEmbedUnimplementedMetadataServiceServer() {}
 func (UnimplementedMetadataServiceServer) testEmbeddedByValue()                         {}
@@ -135,6 +151,24 @@ func _MetadataService_ResolveInstance_Handler(srv interface{}, ctx context.Conte
 	return interceptor(ctx, in, info, handler)
 }
 
+func _MetadataService_ClaimVip_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ClaimVipRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(MetadataServiceServer).ClaimVip(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: MetadataService_ClaimVip_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(MetadataServiceServer).ClaimVip(ctx, req.(*ClaimVipRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // MetadataService_ServiceDesc is the grpc.ServiceDesc for MetadataService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -149,6 +183,10 @@ var MetadataService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "ResolveInstance",
 			Handler:    _MetadataService_ResolveInstance_Handler,
+		},
+		{
+			MethodName: "ClaimVip",
+			Handler:    _MetadataService_ClaimVip_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

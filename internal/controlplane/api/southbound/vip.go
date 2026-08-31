@@ -8,10 +8,13 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.ClaimVipRequest) (*southbound.ClaimVipResponse, error) {
@@ -36,14 +39,36 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 
 	vip, err := services.ResolveVip(ctx, scope, dbContext, req.GetIdentifier())
 	if err != nil {
-		return nil, err
+		return nil, claimError(ctx, err)
 	}
 
 	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, true)
 	if err != nil {
-		return nil, err
+		return nil, claimError(ctx, err)
 	}
 
 	logging.FromContext(ctx).Infof("instance %s claimed vip %s (taken: %t)", instance.GetName(), *vip.GetName(), taken)
-	return &southbound.ClaimVipResponse{Taken: taken}, nil
+	return &southbound.ClaimVipResponse{
+		Taken:   taken,
+		Address: vip.GetAddress(),
+	}, nil
+}
+
+func claimError(ctx context.Context, err error) error {
+	var saveChangesError db.SaveChangesError
+	var notAttachable services.VipNotAttachableError
+
+	switch {
+	case errors.Is(err, repositories.ErrIpAddressNotFound), errors.As(err, &notAttachable):
+		logging.FromContext(ctx).Infof("refusing claim: %s", err)
+		return status.Error(codes.NotFound, "vip not found")
+
+	case errors.As(err, &saveChangesError):
+		logging.FromContext(ctx).Infof("claim lost a concurrent update: %s", err)
+		return status.Error(codes.Aborted, "the vip changed while claiming it, retry")
+
+	default:
+		logging.FromContext(ctx).Errorf("claiming vip failed: %s", err)
+		return status.Error(codes.Internal, "claiming the vip failed")
+	}
 }

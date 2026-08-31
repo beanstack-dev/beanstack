@@ -73,6 +73,7 @@ func (x *ClaimVipRequest) GetIdentifier() string {
 type ClaimVipResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Taken         bool                   `protobuf:"varint,1,opt,name=taken,proto3" json:"taken,omitempty"`
+	Address       string                 `protobuf:"bytes,2,opt,name=address,proto3" json:"address,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
@@ -112,6 +113,13 @@ func (x *ClaimVipResponse) GetTaken() bool {
 		return x.Taken
 	}
 	return false
+}
+
+func (x *ClaimVipResponse) GetAddress() string {
+	if x != nil {
+		return x.Address
+	}
+	return ""
 }
 
 type ResolveInstanceNameRequest struct {
@@ -360,9 +368,10 @@ const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"\x16requesting_instance_id\x18\x01 \x01(\tR\x14requestingInstanceId\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x02 \x01(\tR\n" +
-	"identifier\"(\n" +
+	"identifier\"B\n" +
 	"\x10ClaimVipResponse\x12\x14\n" +
-	"\x05taken\x18\x01 \x01(\bR\x05taken\"\x9a\x01\n" +
+	"\x05taken\x18\x01 \x01(\bR\x05taken\x12\x18\n" +
+	"\aaddress\x18\x02 \x01(\tR\aaddress\"\x9a\x01\n" +
 	"\x1aResolveInstanceNameRequest\x124\n" +
 	"\x16requesting_instance_id\x18\x01 \x01(\tR\x14requestingInstanceId\x12#\n" +
 	"\rinstance_name\x18\x02 \x01(\tR\finstanceName\x12!\n" +

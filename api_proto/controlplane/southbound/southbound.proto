@@ -16,6 +16,7 @@ message ClaimVipRequest {
 
 message ClaimVipResponse {
   bool taken = 1;
+  string address = 2;
 }
 
 message ResolveInstanceNameRequest {

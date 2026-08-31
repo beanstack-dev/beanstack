@@ -7,6 +7,18 @@ import "types/cloudinit.proto";
 service MetadataService {
   rpc GetMetadata(GetMetadataRequest) returns (GetMetadataResponse);
   rpc ResolveInstance(ResolveInstanceRequest) returns (ResolveInstanceResponse);
+  rpc ClaimVip(ClaimVipRequest) returns (ClaimVipResponse);
+}
+
+message ClaimVipRequest {
+  uint32 interface_index = 1;
+  string serial_number = 2;
+  string identifier = 3;
+}
+
+message ClaimVipResponse {
+  bool taken = 1;
+  string address = 2;
 }
 
 message GetMetadataRequest {
