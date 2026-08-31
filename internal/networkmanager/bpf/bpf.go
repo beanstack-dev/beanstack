@@ -236,6 +236,10 @@ func (m *manager) Configure(opts Options) error {
 	m.metadataAddr = opts.MetadataAddressIpv4
 	m.metadataMac = opts.MacAddress
 
+	if len(opts.MacAddress) != 6 {
+		return fmt.Errorf("invalid mac address %s", opts.MacAddress)
+	}
+
 	if len(opts.SourceAddressBase) != 16 {
 		return fmt.Errorf("invalid source base address %s", opts.SourceAddressBase)
 	}
@@ -542,6 +546,10 @@ func (m *manager) SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) e
 		Addr:    binary.NativeEndian.Uint32(addr4),
 	}
 
+	if len(mac) != 6 {
+		return fmt.Errorf("arp response mac %s is not a 6 byte address", mac)
+	}
+
 	err := m.arpObjs.ArpResponses.Update(key, arpArpResponse{Mac: [6]uint8(mac)}, 0)
 	if err != nil {
 		return fmt.Errorf("updating arp responses map: %w", err)
@@ -658,6 +666,10 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 	addr := gatewayAddr.To4()
 	if addr == nil {
 		return fmt.Errorf("invalid gateway address %s", gatewayAddr)
+	}
+
+	if len(gatewayMac) != 6 {
+		return fmt.Errorf("gateway mac %s is not a 6 byte address", gatewayMac)
 	}
 
 	cfg := metadataGatewayConfig{

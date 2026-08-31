@@ -135,6 +135,12 @@ static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, in
             struct ip6_hbh *hbh;
             PARSE_HDR(c, hbh);
 
+            c->cur += (hbh->ip6h_len + 1) * 8 - sizeof(*hbh);
+
+            if (c->cur > c->end) {
+                return 0;
+            }
+
             if (ext != NULL) {
                 ext->hbh = hbh;
             }
@@ -143,6 +149,12 @@ static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, in
         } else if (next == 43) {
             struct ip6_rthdr *rthdr;
             PARSE_HDR(c, rthdr);
+
+            c->cur += (rthdr->ip6r_len + 1) * 8 - sizeof(*rthdr);
+
+            if (c->cur > c->end) {
+                return 0;
+            }
 
             if (ext != NULL) {
                 ext->rthdr = rthdr;
@@ -161,6 +173,12 @@ static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, in
         } else if (next == 60) {
             struct ip6_dest *dest;
             PARSE_HDR(c, dest);
+
+            c->cur += (dest->ip6d_len + 1) * 8 - sizeof(*dest);
+
+            if (c->cur > c->end) {
+                return 0;
+            }
 
             if (ext != NULL) {
                 ext->dest = dest;
@@ -194,24 +212,36 @@ static int __always_inline parse_ndisc_nd_msg(struct cursor *c, struct ndisc_nd_
         return 0;
     }
 
-    struct ndisc_tl *tl;
-
     for (int i = 0; i < 5; i++) {
-        PARSE_HDR(c, tl);
-        c->cur += tl->length * 8;
-        if (c->cur > c->end) {
+        if (c->cur + sizeof(struct ndisc_tl) > c->end) {
+            return 1;
+        }
+
+        struct ndisc_tl *tl = c->cur;
+
+        if (tl->length == 0) {
+            return 0;
+        }
+
+        void *next = c->cur + tl->length * 8;
+
+        if (next > c->end) {
             return 0;
         }
 
         if (
-            ((*msg)->icmph.icmp6_type == NDISC_NEIGHBOUR_SOLICITATION && tl->type == NDISC_OPT_SOURCE_LL_ADDR) ||
-            ((*msg)->icmph.icmp6_type == NDISC_NEIGHBOUR_ADVERTISEMENT && tl->type == NDISC_OPT_TARGET_LL_ADDR)
+            opts != NULL && (
+                ((*msg)->icmph.icmp6_type == NDISC_NEIGHBOUR_SOLICITATION && tl->type == NDISC_OPT_SOURCE_LL_ADDR) ||
+                ((*msg)->icmph.icmp6_type == NDISC_NEIGHBOUR_ADVERTISEMENT && tl->type == NDISC_OPT_TARGET_LL_ADDR)
+            )
         ) {
             opts->ll_addr = (struct ndisc_opt*) tl;
         }
+
+        c->cur = next;
     }
 
-    return 0;
+    return 1;
 }
 
 #undef PARSE_HDR
