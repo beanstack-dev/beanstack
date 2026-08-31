@@ -304,18 +304,19 @@ func (*RemoveNetworkResponse) Descriptor() ([]byte, []int) {
 }
 
 type ConfigureAdapterRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AdapterKey    string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
-	VlanId        uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
-	MacAddr       string                 `protobuf:"bytes,3,opt,name=mac_addr,json=macAddr,proto3" json:"mac_addr,omitempty"`
-	NatEnabled    bool                   `protobuf:"varint,4,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
-	Subnet        string                 `protobuf:"bytes,5,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	AdapterType   AdapterType            `protobuf:"varint,6,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
-	IpamMode      types.IpamMode         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
-	Addresses     []string               `protobuf:"bytes,8,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	Transport     SegmentTransport       `protobuf:"varint,9,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	AdapterKey        string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
+	VlanId            uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	MacAddr           string                 `protobuf:"bytes,3,opt,name=mac_addr,json=macAddr,proto3" json:"mac_addr,omitempty"`
+	NatEnabled        bool                   `protobuf:"varint,4,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet            string                 `protobuf:"bytes,5,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	AdapterType       AdapterType            `protobuf:"varint,6,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
+	IpamMode          types.IpamMode         `protobuf:"varint,7,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	FixedAddresses    []string               `protobuf:"bytes,8,rep,name=fixed_addresses,json=fixedAddresses,proto3" json:"fixed_addresses,omitempty"`
+	FloatingAddresses []string               `protobuf:"bytes,10,rep,name=floating_addresses,json=floatingAddresses,proto3" json:"floating_addresses,omitempty"`
+	Transport         SegmentTransport       `protobuf:"varint,9,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *ConfigureAdapterRequest) Reset() {
@@ -397,9 +398,16 @@ func (x *ConfigureAdapterRequest) GetIpamMode() types.IpamMode {
 	return types.IpamMode(0)
 }
 
-func (x *ConfigureAdapterRequest) GetAddresses() []string {
+func (x *ConfigureAdapterRequest) GetFixedAddresses() []string {
 	if x != nil {
-		return x.Addresses
+		return x.FixedAddresses
+	}
+	return nil
+}
+
+func (x *ConfigureAdapterRequest) GetFloatingAddresses() []string {
+	if x != nil {
+		return x.FloatingAddresses
 	}
 	return nil
 }
@@ -508,15 +516,16 @@ func (x *AttachInstanceAdaptersRequest) GetAdapters() []*InstanceAdapter {
 }
 
 type InstanceAdapter struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AdapterKey    string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
-	InterfaceName string                 `protobuf:"bytes,2,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`
-	Addresses     []string               `protobuf:"bytes,3,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	IpamMode      types.IpamMode         `protobuf:"varint,4,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
-	NatEnabled    bool                   `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
-	Subnet        string                 `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	AdapterKey        string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
+	InterfaceName     string                 `protobuf:"bytes,2,opt,name=interface_name,json=interfaceName,proto3" json:"interface_name,omitempty"`
+	FixedAddresses    []string               `protobuf:"bytes,3,rep,name=fixed_addresses,json=fixedAddresses,proto3" json:"fixed_addresses,omitempty"`
+	FloatingAddresses []string               `protobuf:"bytes,7,rep,name=floating_addresses,json=floatingAddresses,proto3" json:"floating_addresses,omitempty"`
+	IpamMode          types.IpamMode         `protobuf:"varint,4,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	NatEnabled        bool                   `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet            string                 `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *InstanceAdapter) Reset() {
@@ -563,9 +572,16 @@ func (x *InstanceAdapter) GetInterfaceName() string {
 	return ""
 }
 
-func (x *InstanceAdapter) GetAddresses() []string {
+func (x *InstanceAdapter) GetFixedAddresses() []string {
 	if x != nil {
-		return x.Addresses
+		return x.FixedAddresses
+	}
+	return nil
+}
+
+func (x *InstanceAdapter) GetFloatingAddresses() []string {
+	if x != nil {
+		return x.FloatingAddresses
 	}
 	return nil
 }
@@ -708,15 +724,16 @@ func (*DetachInstanceAdaptersResponse) Descriptor() ([]byte, []int) {
 }
 
 type RemoveAdapterRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AdapterKey    string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
-	VlanId        uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
-	Subnet        string                 `protobuf:"bytes,3,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	AdapterType   AdapterType            `protobuf:"varint,4,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
-	Addresses     []string               `protobuf:"bytes,5,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	Transport     SegmentTransport       `protobuf:"varint,6,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	AdapterKey        string                 `protobuf:"bytes,1,opt,name=adapter_key,json=adapterKey,proto3" json:"adapter_key,omitempty"`
+	VlanId            uint32                 `protobuf:"varint,2,opt,name=vlan_id,json=vlanId,proto3" json:"vlan_id,omitempty"`
+	Subnet            string                 `protobuf:"bytes,3,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	AdapterType       AdapterType            `protobuf:"varint,4,opt,name=adapter_type,json=adapterType,proto3,enum=networkmanager.AdapterType" json:"adapter_type,omitempty"`
+	FixedAddresses    []string               `protobuf:"bytes,5,rep,name=fixed_addresses,json=fixedAddresses,proto3" json:"fixed_addresses,omitempty"`
+	FloatingAddresses []string               `protobuf:"bytes,7,rep,name=floating_addresses,json=floatingAddresses,proto3" json:"floating_addresses,omitempty"`
+	Transport         SegmentTransport       `protobuf:"varint,6,opt,name=transport,proto3,enum=networkmanager.SegmentTransport" json:"transport,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *RemoveAdapterRequest) Reset() {
@@ -777,9 +794,16 @@ func (x *RemoveAdapterRequest) GetAdapterType() AdapterType {
 	return AdapterType_MACVTAP
 }
 
-func (x *RemoveAdapterRequest) GetAddresses() []string {
+func (x *RemoveAdapterRequest) GetFixedAddresses() []string {
 	if x != nil {
-		return x.Addresses
+		return x.FixedAddresses
+	}
+	return nil
+}
+
+func (x *RemoveAdapterRequest) GetFloatingAddresses() []string {
+	if x != nil {
+		return x.FloatingAddresses
 	}
 	return nil
 }
@@ -842,7 +866,7 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x14RemoveNetworkRequest\x12\x17\n" +
 	"\avlan_id\x18\x01 \x01(\rR\x06vlanId\x12>\n" +
 	"\ttransport\x18\x02 \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x17\n" +
-	"\x15RemoveNetworkResponse\"\xed\x02\n" +
+	"\x15RemoveNetworkResponse\"\xa7\x03\n" +
 	"\x17ConfigureAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12\x17\n" +
@@ -852,20 +876,23 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"natEnabled\x12\x16\n" +
 	"\x06subnet\x18\x05 \x01(\tR\x06subnet\x12>\n" +
 	"\fadapter_type\x18\x06 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12&\n" +
-	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12\x1c\n" +
-	"\taddresses\x18\b \x03(\tR\taddresses\x12>\n" +
+	"\tipam_mode\x18\a \x01(\x0e2\t.IpamModeR\bipamMode\x12'\n" +
+	"\x0ffixed_addresses\x18\b \x03(\tR\x0efixedAddresses\x12-\n" +
+	"\x12floating_addresses\x18\n" +
+	" \x03(\tR\x11floatingAddresses\x12>\n" +
 	"\ttransport\x18\t \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x1a\n" +
 	"\x18ConfigureAdapterResponse\"\x8f\x01\n" +
 	"\x1dAttachInstanceAdaptersRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\x12\x10\n" +
 	"\x03pid\x18\x02 \x01(\rR\x03pid\x12;\n" +
-	"\badapters\x18\x03 \x03(\v2\x1f.networkmanager.InstanceAdapterR\badapters\"\xd8\x01\n" +
+	"\badapters\x18\x03 \x03(\v2\x1f.networkmanager.InstanceAdapterR\badapters\"\x92\x02\n" +
 	"\x0fInstanceAdapter\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12%\n" +
-	"\x0einterface_name\x18\x02 \x01(\tR\rinterfaceName\x12\x1c\n" +
-	"\taddresses\x18\x03 \x03(\tR\taddresses\x12&\n" +
+	"\x0einterface_name\x18\x02 \x01(\tR\rinterfaceName\x12'\n" +
+	"\x0ffixed_addresses\x18\x03 \x03(\tR\x0efixedAddresses\x12-\n" +
+	"\x12floating_addresses\x18\a \x03(\tR\x11floatingAddresses\x12&\n" +
 	"\tipam_mode\x18\x04 \x01(\x0e2\t.IpamModeR\bipamMode\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
@@ -874,14 +901,15 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x1dDetachInstanceAdaptersRequest\x12\x1f\n" +
 	"\vinstance_id\x18\x01 \x01(\tR\n" +
 	"instanceId\" \n" +
-	"\x1eDetachInstanceAdaptersResponse\"\x86\x02\n" +
+	"\x1eDetachInstanceAdaptersResponse\"\xc0\x02\n" +
 	"\x14RemoveAdapterRequest\x12\x1f\n" +
 	"\vadapter_key\x18\x01 \x01(\tR\n" +
 	"adapterKey\x12\x17\n" +
 	"\avlan_id\x18\x02 \x01(\rR\x06vlanId\x12\x16\n" +
 	"\x06subnet\x18\x03 \x01(\tR\x06subnet\x12>\n" +
-	"\fadapter_type\x18\x04 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12\x1c\n" +
-	"\taddresses\x18\x05 \x03(\tR\taddresses\x12>\n" +
+	"\fadapter_type\x18\x04 \x01(\x0e2\x1b.networkmanager.AdapterTypeR\vadapterType\x12'\n" +
+	"\x0ffixed_addresses\x18\x05 \x03(\tR\x0efixedAddresses\x12-\n" +
+	"\x12floating_addresses\x18\a \x03(\tR\x11floatingAddresses\x12>\n" +
 	"\ttransport\x18\x06 \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x17\n" +
 	"\x15RemoveAdapterResponse*5\n" +
 	"\x10SegmentTransport\x12\x0f\n" +

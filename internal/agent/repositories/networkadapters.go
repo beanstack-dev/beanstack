@@ -13,7 +13,8 @@ import (
 type NetworkAdapterChange int
 
 const (
-	NetworkAdapterAddressesChange NetworkAdapterChange = iota
+	NetworkAdapterFixedAddressesChange NetworkAdapterChange = iota
+	NetworkAdapterFloatingAddressesChange
 	NetworkAdapterConfigVersionChange
 )
 
@@ -26,10 +27,11 @@ type NetworkAdapter struct {
 	containerId *uuid.UUID
 	networkId   uuid.UUID
 
-	adapterKey    string
-	macAddress    string
-	addresses     []string
-	configVersion uint64
+	adapterKey        string
+	macAddress        string
+	fixedAddresses    []string
+	floatingAddresses []string
+	configVersion     uint64
 }
 
 func NewVmNetworkAdapter(
@@ -38,18 +40,20 @@ func NewVmNetworkAdapter(
 	networkId uuid.UUID,
 	adapterKey string,
 	macAddress string,
-	addresses []string,
+	fixedAddresses []string,
+	floatingAddresses []string,
 	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:          NewBaseWithId(id),
-		List:          change.NewChanges[NetworkAdapterChange](),
-		vmId:          &vmId,
-		networkId:     networkId,
-		adapterKey:    adapterKey,
-		macAddress:    macAddress,
-		addresses:     addresses,
-		configVersion: configVersion,
+		Base:              NewBaseWithId(id),
+		List:              change.NewChanges[NetworkAdapterChange](),
+		vmId:              &vmId,
+		networkId:         networkId,
+		adapterKey:        adapterKey,
+		macAddress:        macAddress,
+		fixedAddresses:    fixedAddresses,
+		floatingAddresses: floatingAddresses,
+		configVersion:     configVersion,
 	}
 }
 
@@ -59,18 +63,20 @@ func NewMicroVmNetworkAdapter(
 	networkId uuid.UUID,
 	adapterKey string,
 	macAddress string,
-	addresses []string,
+	fixedAddresses []string,
+	floatingAddresses []string,
 	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:          NewBaseWithId(id),
-		List:          change.NewChanges[NetworkAdapterChange](),
-		microVmId:     &microVmId,
-		networkId:     networkId,
-		adapterKey:    adapterKey,
-		macAddress:    macAddress,
-		addresses:     addresses,
-		configVersion: configVersion,
+		Base:              NewBaseWithId(id),
+		List:              change.NewChanges[NetworkAdapterChange](),
+		microVmId:         &microVmId,
+		networkId:         networkId,
+		adapterKey:        adapterKey,
+		macAddress:        macAddress,
+		fixedAddresses:    fixedAddresses,
+		floatingAddresses: floatingAddresses,
+		configVersion:     configVersion,
 	}
 }
 
@@ -80,18 +86,20 @@ func NewContainerNetworkAdapter(
 	networkId uuid.UUID,
 	adapterKey string,
 	macAddress string,
-	addresses []string,
+	fixedAddresses []string,
+	floatingAddresses []string,
 	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:          NewBaseWithId(id),
-		List:          change.NewChanges[NetworkAdapterChange](),
-		containerId:   &containerId,
-		networkId:     networkId,
-		adapterKey:    adapterKey,
-		macAddress:    macAddress,
-		addresses:     addresses,
-		configVersion: configVersion,
+		Base:              NewBaseWithId(id),
+		List:              change.NewChanges[NetworkAdapterChange](),
+		containerId:       &containerId,
+		networkId:         networkId,
+		adapterKey:        adapterKey,
+		macAddress:        macAddress,
+		fixedAddresses:    fixedAddresses,
+		floatingAddresses: floatingAddresses,
+		configVersion:     configVersion,
 	}
 }
 
@@ -102,21 +110,23 @@ func NewNetworkAdapterFromDB(
 	networkId uuid.UUID,
 	adapterKey string,
 	macAddress string,
-	addresses []string,
+	fixedAddresses []string,
+	floatingAddresses []string,
 	configVersion uint64,
 	base Base,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:          base,
-		List:          change.NewChanges[NetworkAdapterChange](),
-		vmId:          vmId,
-		microVmId:     microVmId,
-		containerId:   containerId,
-		networkId:     networkId,
-		adapterKey:    adapterKey,
-		macAddress:    macAddress,
-		addresses:     addresses,
-		configVersion: configVersion,
+		Base:              base,
+		List:              change.NewChanges[NetworkAdapterChange](),
+		vmId:              vmId,
+		microVmId:         microVmId,
+		containerId:       containerId,
+		networkId:         networkId,
+		adapterKey:        adapterKey,
+		macAddress:        macAddress,
+		fixedAddresses:    fixedAddresses,
+		floatingAddresses: floatingAddresses,
+		configVersion:     configVersion,
 	}
 }
 
@@ -144,17 +154,30 @@ func (a *NetworkAdapter) GetMacAddress() string {
 	return a.macAddress
 }
 
-func (a *NetworkAdapter) GetAddresses() []string {
-	return a.addresses
+func (a *NetworkAdapter) GetFixedAddresses() []string {
+	return a.fixedAddresses
 }
 
-func (a *NetworkAdapter) SetAddresses(addresses []string) {
-	if slices.Equal(a.addresses, addresses) {
+func (a *NetworkAdapter) SetFixedAddresses(addresses []string) {
+	if slices.Equal(a.fixedAddresses, addresses) {
 		return
 	}
 
-	a.addresses = addresses
-	a.TrackChange(NetworkAdapterAddressesChange)
+	a.fixedAddresses = addresses
+	a.TrackChange(NetworkAdapterFixedAddressesChange)
+}
+
+func (a *NetworkAdapter) GetFloatingAddresses() []string {
+	return a.floatingAddresses
+}
+
+func (a *NetworkAdapter) SetFloatingAddresses(addresses []string) {
+	if slices.Equal(a.floatingAddresses, addresses) {
+		return
+	}
+
+	a.floatingAddresses = addresses
+	a.TrackChange(NetworkAdapterFloatingAddressesChange)
 }
 
 func (a *NetworkAdapter) GetConfigVersion() uint64 {

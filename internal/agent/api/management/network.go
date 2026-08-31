@@ -46,7 +46,8 @@ func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *proto.Upd
 		return &proto.UpdateAdapterResponse{}, nil
 	}
 
-	adapter.SetAddresses(req.GetAddresses())
+	adapter.SetFixedAddresses(req.GetFixedAddresses())
+	adapter.SetFloatingAddresses(req.GetFloatingAddresses())
 	adapter.SetConfigVersion(req.GetConfigVersion())
 	dbContext.NetworkAdapters().Update(adapter)
 

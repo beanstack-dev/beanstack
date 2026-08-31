@@ -90,7 +90,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	addresses, err := parseAddresses(request.GetAddresses())
+	addresses, err := parseAddressSet(request.GetFixedAddresses(), request.GetFloatingAddresses())
 	if err != nil {
 		return nil, err
 	}
@@ -111,7 +111,7 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	addresses, err := parseAddresses(request.GetAddresses())
+	addresses, err := parseAddressSet(request.GetFixedAddresses(), request.GetFloatingAddresses())
 	if err != nil {
 		return nil, err
 	}
@@ -443,6 +443,36 @@ func (n *NetworkServiceServer) configureVethPair(adapterKey string, macAddr net.
 	return host, nil
 }
 
+type addressSet struct {
+	fixed    []netip.Addr
+	floating []netip.Addr
+}
+
+func (s addressSet) all() []netip.Addr {
+	all := make([]netip.Addr, 0, len(s.fixed)+len(s.floating))
+	all = append(all, s.fixed...)
+	all = append(all, s.floating...)
+	return all
+}
+
+func parseAddressSet(fixed []string, floating []string) (addressSet, error) {
+	set := addressSet{}
+
+	parsedFixed, err := parseAddresses(fixed)
+	if err != nil {
+		return set, err
+	}
+
+	parsedFloating, err := parseAddresses(floating)
+	if err != nil {
+		return set, err
+	}
+
+	set.fixed = parsedFixed
+	set.floating = parsedFloating
+	return set, nil
+}
+
 func parseAddresses(addresses []string) ([]netip.Addr, error) {
 	parsed := make([]netip.Addr, 0, len(addresses))
 	for _, address := range addresses {
@@ -457,7 +487,7 @@ func parseAddresses(addresses []string) ([]netip.Addr, error) {
 	return parsed, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport networkmanager.SegmentTransport, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses []netip.Addr) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport networkmanager.SegmentTransport, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses addressSet) error {
 	managed := ipamMode != types.IpamMode_IpamUnmanaged
 
 	segmentName, err := n.segmentName(transport, vlanId)
@@ -550,7 +580,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	}
 
 	if managed {
-		err = n.ebpf.SetAllowedSourceAddresses(guardIndex, addresses)
+		err = n.ebpf.SetAllowedSourceAddresses(guardIndex, addresses.all())
 		if err != nil {
 			return fmt.Errorf("setting allowed source addresses for %s: %w", name, err)
 		}
@@ -600,7 +630,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 			return fmt.Errorf("configuring gateway redirect on %s: %w", name, err)
 		}
 
-		err = n.configureGatewayNeighbours(vlanId, macAddr, addresses)
+		err = n.configureGatewayNeighbours(vlanId, macAddr, addresses.all())
 		if err != nil {
 			return fmt.Errorf("configuring gateway neighbours for %s: %w", name, err)
 		}
@@ -621,7 +651,7 @@ func linkIndex(name string) (int, error) {
 	return link.Attrs().Index, nil
 }
 
-func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string, vlanId int, subnet string, adapterType networkmanager.AdapterType, addresses []netip.Addr) error {
+func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string, vlanId int, subnet string, adapterType networkmanager.AdapterType, addresses addressSet) error {
 	nicName := netdev.NicName(adapterKey)
 	hostName := netdev.VethHostName(adapterKey)
 
@@ -712,7 +742,7 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 		return fmt.Errorf("removing gateway redirect for %s: %w", nicName, err)
 	}
 
-	err = n.removeGatewayNeighbours(vlanId, addresses)
+	err = n.removeGatewayNeighbours(vlanId, addresses.all())
 	if err != nil {
 		return fmt.Errorf("removing gateway neighbours for %s: %w", nicName, err)
 	}

@@ -25,10 +25,11 @@ type networkAdapter struct {
 
 	networkId string
 
-	adapterKey    string
-	macAddress    string
-	addresses     string
-	configVersion uint64
+	adapterKey        string
+	macAddress        string
+	fixedAddresses    string
+	floatingAddresses string
+	configVersion     uint64
 }
 
 func (a *networkAdapter) scan(row scan.Row) error {
@@ -41,7 +42,8 @@ func (a *networkAdapter) scan(row scan.Row) error {
 		&a.networkId,
 		&a.adapterKey,
 		&a.macAddress,
-		&a.addresses,
+		&a.fixedAddresses,
+		&a.floatingAddresses,
 		&a.configVersion,
 	)
 	if err != nil {
@@ -67,27 +69,44 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		containerId = pointer.To(a.GetContainerId().String())
 	}
 
-	addresses := a.GetAddresses()
+	fixedAddressesJson := marshalAddresses(a.GetFixedAddresses(), "fixed")
+	floatingAddressesJson := marshalAddresses(a.GetFloatingAddresses(), "floating")
+
+	return &networkAdapter{
+		sqliteBase:        mapBase(a.Base),
+		vmId:              vmId,
+		microVmId:         microVmId,
+		containerId:       containerId,
+		networkId:         a.GetNetworkId().String(),
+		adapterKey:        a.GetAdapterKey(),
+		macAddress:        a.GetMacAddress(),
+		fixedAddresses:    fixedAddressesJson,
+		floatingAddresses: floatingAddressesJson,
+		configVersion:     a.GetConfigVersion(),
+	}
+}
+
+func marshalAddresses(addresses []string, kind string) string {
 	if addresses == nil {
 		addresses = []string{}
 	}
 
-	addressesJson, err := json.Marshal(addresses)
+	marshalled, err := json.Marshal(addresses)
 	if err != nil {
-		logging.Logger.Panicf("failed to marshal network adapter addresses: %s", err)
+		logging.Logger.Panicf("failed to marshal %s network adapter addresses: %s", kind, err)
 	}
 
-	return &networkAdapter{
-		sqliteBase:    mapBase(a.Base),
-		vmId:          vmId,
-		microVmId:     microVmId,
-		containerId:   containerId,
-		networkId:     a.GetNetworkId().String(),
-		adapterKey:    a.GetAdapterKey(),
-		macAddress:    a.GetMacAddress(),
-		addresses:     string(addressesJson),
-		configVersion: a.GetConfigVersion(),
+	return string(marshalled)
+}
+
+func unmarshalAddresses(addresses string, kind string) []string {
+	var unmarshalled []string
+	err := json.Unmarshal([]byte(addresses), &unmarshalled)
+	if err != nil {
+		logging.Logger.Panicf("failed to unmarshal %s network adapter addresses: %s", kind, err)
 	}
+
+	return unmarshalled
 }
 
 func (a *networkAdapter) Map() *repositories.NetworkAdapter {
@@ -106,11 +125,8 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		containerId = pointer.To(uuid.MustParse(*a.containerId))
 	}
 
-	var addresses []string
-	err := json.Unmarshal([]byte(a.addresses), &addresses)
-	if err != nil {
-		logging.Logger.Panicf("failed to unmarshal network adapter addresses: %s", err)
-	}
+	fixedAddresses := unmarshalAddresses(a.fixedAddresses, "fixed")
+	floatingAddresses := unmarshalAddresses(a.floatingAddresses, "floating")
 
 	return repositories.NewNetworkAdapterFromDB(
 		vmId,
@@ -119,7 +135,8 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 		uuid.MustParse(a.networkId),
 		a.adapterKey,
 		a.macAddress,
-		addresses,
+		fixedAddresses,
+		floatingAddresses,
 		a.configVersion,
 		a.MapBase(),
 	)
@@ -149,7 +166,8 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"network_id",
 		"adapter_key",
 		"mac_address",
-		"addresses",
+		"fixed_addresses",
+		"floating_addresses",
 		"config_version",
 	).From("network_adapters")
 
@@ -269,8 +287,11 @@ func (r *NetworkAdapterRepository) ExecuteUpdate(tx *sql.Tx, a *repositories.Net
 
 	for _, field := range a.GetChanges() {
 		switch field {
-		case repositories.NetworkAdapterAddressesChange:
-			s.SetMore(s.Assign("addresses", mapped.addresses))
+		case repositories.NetworkAdapterFixedAddressesChange:
+			s.SetMore(s.Assign("fixed_addresses", mapped.fixedAddresses))
+
+		case repositories.NetworkAdapterFloatingAddressesChange:
+			s.SetMore(s.Assign("floating_addresses", mapped.floatingAddresses))
 
 		case repositories.NetworkAdapterConfigVersionChange:
 			s.SetMore(s.Assign("config_version", mapped.configVersion))
@@ -335,7 +356,8 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		"network_id",
 		"adapter_key",
 		"mac_address",
-		"addresses",
+		"fixed_addresses",
+		"floating_addresses",
 		"config_version",
 	)
 	s.Values(
@@ -347,7 +369,8 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 		mapped.networkId,
 		mapped.adapterKey,
 		mapped.macAddress,
-		mapped.addresses,
+		mapped.fixedAddresses,
+		mapped.floatingAddresses,
 		mapped.configVersion,
 	)
 

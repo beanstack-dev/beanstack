@@ -18,7 +18,8 @@ message VmNetworkInfo {
   }
   bool nat_enabled = 5;
   string subnet = 6;
-  repeated string addresses = 7;
+  repeated string fixed_addresses = 7;
+  repeated string floating_addresses = 15;
   IpamMode ipam_mode = 8;
   DnsMode dns_mode = 9;
   repeated string dns_nameservers = 10;

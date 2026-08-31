@@ -65,7 +65,7 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewVmNetworkAdapter(adapterId, vmId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetAddresses(), networkInfo.GetAdapterConfigVersion())
+		networkAdapter := repositories.NewVmNetworkAdapter(adapterId, vmId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetFixedAddresses(), networkInfo.GetFloatingAddresses(), networkInfo.GetAdapterConfigVersion())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())

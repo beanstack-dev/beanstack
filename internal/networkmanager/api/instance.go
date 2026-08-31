@@ -185,8 +185,12 @@ func (n *NetworkServiceServer) setInstanceAddresses(
 		return nil
 	}
 
-	wanted := make([]*net.IPNet, 0, len(adapter.GetAddresses()))
-	for _, address := range adapter.GetAddresses() {
+	addresses := make([]string, 0, len(adapter.GetFixedAddresses())+len(adapter.GetFloatingAddresses()))
+	addresses = append(addresses, adapter.GetFixedAddresses()...)
+	addresses = append(addresses, adapter.GetFloatingAddresses()...)
+
+	wanted := make([]*net.IPNet, 0, len(addresses))
+	for _, address := range addresses {
 		ip, subnet, err := net.ParseCIDR(address)
 		if err != nil {
 			return fmt.Errorf("parsing address %q: %w", address, err)

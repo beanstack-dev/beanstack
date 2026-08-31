@@ -29,16 +29,17 @@ type VmNetworkInfo struct {
 	//	*VmNetworkInfo_Vlan
 	//	*VmNetworkInfo_Vxlan
 	//	*VmNetworkInfo_Local
-	Details        isVmNetworkInfo_Details `protobuf_oneof:"details"`
-	NatEnabled     bool                    `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
-	Subnet         string                  `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
-	Addresses      []string                `protobuf:"bytes,7,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	IpamMode       IpamMode                `protobuf:"varint,8,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
-	DnsMode        DnsMode                 `protobuf:"varint,9,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
-	DnsNameservers []string                `protobuf:"bytes,10,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
-	ConfigVersion  uint64                  `protobuf:"varint,12,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
-	unknownFields  protoimpl.UnknownFields
-	sizeCache      protoimpl.SizeCache
+	Details           isVmNetworkInfo_Details `protobuf_oneof:"details"`
+	NatEnabled        bool                    `protobuf:"varint,5,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	Subnet            string                  `protobuf:"bytes,6,opt,name=subnet,proto3" json:"subnet,omitempty"`
+	FixedAddresses    []string                `protobuf:"bytes,7,rep,name=fixed_addresses,json=fixedAddresses,proto3" json:"fixed_addresses,omitempty"`
+	FloatingAddresses []string                `protobuf:"bytes,15,rep,name=floating_addresses,json=floatingAddresses,proto3" json:"floating_addresses,omitempty"`
+	IpamMode          IpamMode                `protobuf:"varint,8,opt,name=ipam_mode,json=ipamMode,proto3,enum=IpamMode" json:"ipam_mode,omitempty"`
+	DnsMode           DnsMode                 `protobuf:"varint,9,opt,name=dns_mode,json=dnsMode,proto3,enum=DnsMode" json:"dns_mode,omitempty"`
+	DnsNameservers    []string                `protobuf:"bytes,10,rep,name=dns_nameservers,json=dnsNameservers,proto3" json:"dns_nameservers,omitempty"`
+	ConfigVersion     uint64                  `protobuf:"varint,12,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *VmNetworkInfo) Reset() {
@@ -147,9 +148,16 @@ func (x *VmNetworkInfo) GetSubnet() string {
 	return ""
 }
 
-func (x *VmNetworkInfo) GetAddresses() []string {
+func (x *VmNetworkInfo) GetFixedAddresses() []string {
 	if x != nil {
-		return x.Addresses
+		return x.FixedAddresses
+	}
+	return nil
+}
+
+func (x *VmNetworkInfo) GetFloatingAddresses() []string {
+	if x != nil {
+		return x.FloatingAddresses
 	}
 	return nil
 }
@@ -340,7 +348,7 @@ var File_types_vmNetworkInfo_proto protoreflect.FileDescriptor
 
 const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\n" +
-	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xaa\x04\n" +
+	"\x19types/vmNetworkInfo.proto\x1a\x10types/ipam.proto\x1a\x0ftypes/dns.proto\"\xe4\x04\n" +
 	"\rVmNetworkInfo\x12\x1d\n" +
 	"\n" +
 	"adapter_id\x18\r \x01(\tR\tadapterId\x124\n" +
@@ -354,8 +362,9 @@ const file_types_vmNetworkInfo_proto_rawDesc = "" +
 	"\x05local\x18\v \x01(\v2\x14.LocalNetworkDetailsH\x00R\x05local\x12\x1f\n" +
 	"\vnat_enabled\x18\x05 \x01(\bR\n" +
 	"natEnabled\x12\x16\n" +
-	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12\x1c\n" +
-	"\taddresses\x18\a \x03(\tR\taddresses\x12&\n" +
+	"\x06subnet\x18\x06 \x01(\tR\x06subnet\x12'\n" +
+	"\x0ffixed_addresses\x18\a \x03(\tR\x0efixedAddresses\x12-\n" +
+	"\x12floating_addresses\x18\x0f \x03(\tR\x11floatingAddresses\x12&\n" +
 	"\tipam_mode\x18\b \x01(\x0e2\t.IpamModeR\bipamMode\x12#\n" +
 	"\bdns_mode\x18\t \x01(\x0e2\b.DnsModeR\adnsMode\x12'\n" +
 	"\x0fdns_nameservers\x18\n" +

@@ -13,7 +13,8 @@ create table network_adapters (
 
     mac_address text not null,
 
-    addresses text not null,
+    fixed_addresses text not null,
+    floating_addresses text not null,
 
     config_version int not null,
 

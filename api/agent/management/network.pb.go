@@ -20,12 +20,13 @@ const (
 )
 
 type UpdateAdapterRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	AdapterId     string                 `protobuf:"bytes,1,opt,name=adapter_id,json=adapterId,proto3" json:"adapter_id,omitempty"`
-	Addresses     []string               `protobuf:"bytes,2,rep,name=addresses,proto3" json:"addresses,omitempty"`
-	ConfigVersion uint64                 `protobuf:"varint,3,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
+	state             protoimpl.MessageState `protogen:"open.v1"`
+	AdapterId         string                 `protobuf:"bytes,1,opt,name=adapter_id,json=adapterId,proto3" json:"adapter_id,omitempty"`
+	FixedAddresses    []string               `protobuf:"bytes,2,rep,name=fixed_addresses,json=fixedAddresses,proto3" json:"fixed_addresses,omitempty"`
+	FloatingAddresses []string               `protobuf:"bytes,4,rep,name=floating_addresses,json=floatingAddresses,proto3" json:"floating_addresses,omitempty"`
+	ConfigVersion     uint64                 `protobuf:"varint,3,opt,name=config_version,json=configVersion,proto3" json:"config_version,omitempty"`
+	unknownFields     protoimpl.UnknownFields
+	sizeCache         protoimpl.SizeCache
 }
 
 func (x *UpdateAdapterRequest) Reset() {
@@ -65,9 +66,16 @@ func (x *UpdateAdapterRequest) GetAdapterId() string {
 	return ""
 }
 
-func (x *UpdateAdapterRequest) GetAddresses() []string {
+func (x *UpdateAdapterRequest) GetFixedAddresses() []string {
 	if x != nil {
-		return x.Addresses
+		return x.FixedAddresses
+	}
+	return nil
+}
+
+func (x *UpdateAdapterRequest) GetFloatingAddresses() []string {
+	if x != nil {
+		return x.FloatingAddresses
 	}
 	return nil
 }
@@ -223,11 +231,12 @@ var File_agent_management_network_proto protoreflect.FileDescriptor
 
 const file_agent_management_network_proto_rawDesc = "" +
 	"\n" +
-	"\x1eagent/management/network.proto\x12\x05agent\x1a\x0ftypes/dns.proto\"z\n" +
+	"\x1eagent/management/network.proto\x12\x05agent\x1a\x0ftypes/dns.proto\"\xb4\x01\n" +
 	"\x14UpdateAdapterRequest\x12\x1d\n" +
 	"\n" +
-	"adapter_id\x18\x01 \x01(\tR\tadapterId\x12\x1c\n" +
-	"\taddresses\x18\x02 \x03(\tR\taddresses\x12%\n" +
+	"adapter_id\x18\x01 \x01(\tR\tadapterId\x12'\n" +
+	"\x0ffixed_addresses\x18\x02 \x03(\tR\x0efixedAddresses\x12-\n" +
+	"\x12floating_addresses\x18\x04 \x03(\tR\x11floatingAddresses\x12%\n" +
 	"\x0econfig_version\x18\x03 \x01(\x04R\rconfigVersion\"\x17\n" +
 	"\x15UpdateAdapterResponse\"\xaa\x01\n" +
 	"\x14UpdateNetworkRequest\x12\x1d\n" +

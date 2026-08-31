@@ -498,9 +498,10 @@ func (r *reconciler) updateAdapterOnNode(ctx context.Context, dbContext db.Conte
 
 	networkClient := agent.NewNetworkServiceClient(conn)
 	_, err = networkClient.UpdateAdapter(nodeCtx, &agent.UpdateAdapterRequest{
-		AdapterId:     adapter.GetId().String(),
-		Addresses:     addresses,
-		ConfigVersion: uint64(adapter.GetConfigVersion()),
+		AdapterId:         adapter.GetId().String(),
+		FixedAddresses:    addresses.Fixed,
+		FloatingAddresses: addresses.Floating,
+		ConfigVersion:     uint64(adapter.GetConfigVersion()),
 	})
 	if err != nil {
 		return fmt.Errorf("updating adapter on node: %w", err)
@@ -1115,30 +1116,39 @@ func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
 	}
 }
 
-func AdapterAddresses(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) ([]string, error) {
+type AdapterAddressSet struct {
+	Fixed    []string
+	Floating []string
+}
+
+func AdapterAddresses(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (AdapterAddressSet, error) {
+	set := AdapterAddressSet{}
+
 	fixed, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().
 		WithNetworkAdapterId(adapter.GetId()).
 		WithKind(repositories.IpAddressKindFixed))
 	if err != nil {
-		return nil, fmt.Errorf("listing fixed addresses of network adapter %s: %w", adapter.GetId(), err)
+		return set, fmt.Errorf("listing fixed addresses of network adapter %s: %w", adapter.GetId(), err)
 	}
 
 	floating, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().
 		WithDesiredNetworkAdapterId(adapter.GetId()).
 		WithKind(repositories.IpAddressKindFloating))
 	if err != nil {
-		return nil, fmt.Errorf("listing floating addresses of network adapter %s: %w", adapter.GetId(), err)
+		return set, fmt.Errorf("listing floating addresses of network adapter %s: %w", adapter.GetId(), err)
 	}
 
-	addresses := make([]string, 0, len(fixed)+len(floating))
+	set.Fixed = make([]string, 0, len(fixed))
 	for _, ipAddress := range fixed {
-		addresses = append(addresses, ipAddress.GetAddress())
-	}
-	for _, ipAddress := range floating {
-		addresses = append(addresses, ipAddress.GetAddress())
+		set.Fixed = append(set.Fixed, ipAddress.GetAddress())
 	}
 
-	return addresses, nil
+	set.Floating = make([]string, 0, len(floating))
+	for _, ipAddress := range floating {
+		set.Floating = append(set.Floating, ipAddress.GetAddress())
+	}
+
+	return set, nil
 }
 
 func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (*types.VmNetworkInfo, error) {
@@ -1169,7 +1179,8 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 		MacAddress:           adapter.GetMacAddress(),
 		NatEnabled:           network.GetNatEnabled(),
 		Subnet:               network.GetSubnet(),
-		Addresses:            addresses,
+		FixedAddresses:       addresses.Fixed,
+		FloatingAddresses:    addresses.Floating,
 		IpamMode:             ipamMode,
 		DnsMode:              dnsMode,
 		DnsNameservers:       network.GetDnsNameservers(),

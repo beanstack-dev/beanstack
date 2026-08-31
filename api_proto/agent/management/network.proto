@@ -12,7 +12,8 @@ service NetworkService {
 
 message UpdateAdapterRequest {
   string adapter_id = 1;
-  repeated string addresses = 2;
+  repeated string fixed_addresses = 2;
+  repeated string floating_addresses = 4;
   uint64 config_version = 3;
 }
 

@@ -64,7 +64,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewMicroVmNetworkAdapter(adapterId, microVmId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetAddresses(), networkInfo.GetAdapterConfigVersion())
+		networkAdapter := repositories.NewMicroVmNetworkAdapter(adapterId, microVmId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetFixedAddresses(), networkInfo.GetFloatingAddresses(), networkInfo.GetAdapterConfigVersion())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())

@@ -71,17 +71,39 @@ func New(
 	}
 }
 
-func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositories.Network) ([]string, error) {
-	addresses := adapter.GetAddresses()
-	if len(addresses) == 0 {
-		return nil, nil
+type adapterAddressSet struct {
+	fixed    []string
+	floating []string
+}
+
+func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositories.Network) (adapterAddressSet, error) {
+	set := adapterAddressSet{}
+
+	fixed := adapter.GetFixedAddresses()
+	floating := adapter.GetFloatingAddresses()
+	if len(fixed) == 0 && len(floating) == 0 {
+		return set, nil
 	}
 
 	prefix, err := netip.ParsePrefix(network.GetSubnet())
 	if err != nil {
-		return nil, fmt.Errorf("parsing subnet %q of network %s: %w", network.GetSubnet(), network.GetId(), err)
+		return set, fmt.Errorf("parsing subnet %q of network %s: %w", network.GetSubnet(), network.GetId(), err)
 	}
 
+	set.fixed, err = adapterCidrs(adapter, fixed, prefix.Bits())
+	if err != nil {
+		return set, err
+	}
+
+	set.floating, err = adapterCidrs(adapter, floating, prefix.Bits())
+	if err != nil {
+		return set, err
+	}
+
+	return set, nil
+}
+
+func adapterCidrs(adapter *repositories.NetworkAdapter, addresses []string, bits int) ([]string, error) {
 	cidrs := make([]string, 0, len(addresses))
 	for _, address := range addresses {
 		parsed, err := netip.ParseAddr(address)
@@ -89,7 +111,7 @@ func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositorie
 			return nil, fmt.Errorf("parsing address %q of adapter %s: %w", address, adapter.GetAdapterKey(), err)
 		}
 
-		cidrs = append(cidrs, netip.PrefixFrom(parsed, prefix.Bits()).String())
+		cidrs = append(cidrs, netip.PrefixFrom(parsed, bits).String())
 	}
 
 	return cidrs, nil
@@ -180,15 +202,16 @@ func (r *reconciler) configureNetworkAdapter(
 
 	logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
 	_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
-		VlanId:      segmentId,
-		Transport:   transport,
-		AdapterKey:  adapter.GetAdapterKey(),
-		MacAddr:     adapter.GetMacAddress(),
-		NatEnabled:  network.GetNatEnabled(),
-		Subnet:      network.GetSubnet(),
-		AdapterType: adapterType,
-		IpamMode:    ipamMode,
-		Addresses:   addresses,
+		VlanId:            segmentId,
+		Transport:         transport,
+		AdapterKey:        adapter.GetAdapterKey(),
+		MacAddr:           adapter.GetMacAddress(),
+		NatEnabled:        network.GetNatEnabled(),
+		Subnet:            network.GetSubnet(),
+		AdapterType:       adapterType,
+		IpamMode:          ipamMode,
+		FixedAddresses:    addresses.fixed,
+		FloatingAddresses: addresses.floating,
 	})
 	if err != nil {
 		return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)
@@ -660,12 +683,13 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 
 		instanceAdapters = append(instanceAdapters, &networkmanager.InstanceAdapter{
-			AdapterKey:    adapter.GetAdapterKey(),
-			InterfaceName: netdev.InstanceInterfaceName(len(instanceAdapters)),
-			Addresses:     addresses,
-			IpamMode:      ipamMode,
-			NatEnabled:    network.GetNatEnabled(),
-			Subnet:        network.GetSubnet(),
+			AdapterKey:        adapter.GetAdapterKey(),
+			InterfaceName:     netdev.InstanceInterfaceName(len(instanceAdapters)),
+			FixedAddresses:    addresses.fixed,
+			FloatingAddresses: addresses.floating,
+			IpamMode:          ipamMode,
+			NatEnabled:        network.GetNatEnabled(),
+			Subnet:            network.GetSubnet(),
 		})
 
 		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)
@@ -1085,12 +1109,13 @@ func RemoveNetworkAdapter(
 
 	logger.Infof("Calling network manager to remove adapter %s", adapter.GetAdapterKey())
 	_, err = networkManager.RemoveAdapter(ctx, &networkmanager.RemoveAdapterRequest{
-		VlanId:      segmentId,
-		Transport:   transport,
-		AdapterKey:  adapter.GetAdapterKey(),
-		Subnet:      network.GetSubnet(),
-		AdapterType: adapterType,
-		Addresses:   addresses,
+		VlanId:            segmentId,
+		Transport:         transport,
+		AdapterKey:        adapter.GetAdapterKey(),
+		Subnet:            network.GetSubnet(),
+		AdapterType:       adapterType,
+		FixedAddresses:    addresses.fixed,
+		FloatingAddresses: addresses.floating,
 	})
 	if err != nil {
 		return fmt.Errorf("removing adapter %s: %w", adapter.GetAdapterKey(), err)

@@ -87,7 +87,7 @@ func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint
 		return nil, nil
 	}
 
-	addresses := adapter.GetAddresses()
+	addresses := adapter.GetFixedAddresses()
 	if len(addresses) == 0 {
 		return nil, nil
 	}

@@ -52,7 +52,8 @@ message ConfigureAdapterRequest {
   string subnet = 5;
   AdapterType adapter_type = 6;
   IpamMode ipam_mode = 7;
-  repeated string addresses = 8;
+  repeated string fixed_addresses = 8;
+  repeated string floating_addresses = 10;
   SegmentTransport transport = 9;
 }
 
@@ -67,7 +68,8 @@ message AttachInstanceAdaptersRequest {
 message InstanceAdapter {
   string adapter_key = 1;
   string interface_name = 2;
-  repeated string addresses = 3;
+  repeated string fixed_addresses = 3;
+  repeated string floating_addresses = 7;
   IpamMode ipam_mode = 4;
   bool nat_enabled = 5;
   string subnet = 6;
@@ -86,7 +88,8 @@ message RemoveAdapterRequest {
   uint32 vlan_id = 2;
   string subnet = 3;
   AdapterType adapter_type = 4;
-  repeated string addresses = 5;
+  repeated string fixed_addresses = 5;
+  repeated string floating_addresses = 7;
   SegmentTransport transport = 6;
 }
 
