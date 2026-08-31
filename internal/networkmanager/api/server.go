@@ -37,7 +37,8 @@ func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) er
 
 	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
 		Parent:                   cfg.ParentInterface,
-		DhcpClientExecutablePath: cfg.DhcpClientExecutablePath,
+		DhcpClientExecutablePath:       cfg.DhcpClientExecutablePath,
+		RouterAdvertiserExecutablePath: cfg.RouterAdvertiserExecutablePath,
 		MetadataIpv4Address:      cfg.MetadataIpv4Address,
 	}))
 

@@ -20,7 +20,8 @@ import (
 
 type NetworkServiceOptions struct {
 	Parent                   string
-	DhcpClientExecutablePath string
+	DhcpClientExecutablePath       string
+	RouterAdvertiserExecutablePath string
 	MetadataIpv4Address      net.IP
 }
 
@@ -756,7 +757,7 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 		}
 	}
 
-	err = n.removeGatewayRedirect(nicIndex, ingressIndex, subnet)
+	err = n.removeGatewayRedirect(nicIndex, ingressIndex, vlanId, subnet)
 	if err != nil {
 		return fmt.Errorf("removing gateway redirect for %s: %w", nicName, err)
 	}

@@ -29,6 +29,15 @@ func gatewayMacAddress(vlanId int) net.HardwareAddr {
 	return net.HardwareAddr{0x02, 0xbe, 0xef, 0x00, byte(vlanId >> 8), byte(vlanId)}
 }
 
+func gatewayLinkLocalAddress(vlanId int) net.IP {
+	mac := gatewayMacAddress(vlanId)
+
+	return net.IP{
+		0xfe, 0x80, 0, 0, 0, 0, 0, 0,
+		mac[0] ^ 0x02, mac[1], mac[2], 0xff, 0xfe, mac[3], mac[4], mac[5],
+	}
+}
+
 func parseGatewaySubnet(subnet string) (netip.Prefix, netip.Addr, error) {
 	prefix, err := netip.ParsePrefix(subnet)
 	if err != nil {
@@ -71,6 +80,27 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 	err = netlink.AddrAdd(gateway, addr)
 	if err != nil && !errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("assigning gateway address: %w", err)
+	}
+
+	if gatewayAddr.Is6() {
+		linkLocal := &netlink.Addr{IPNet: &net.IPNet{
+			IP:   gatewayLinkLocalAddress(vlanId),
+			Mask: net.CIDRMask(64, 128),
+		}}
+
+		err = netlink.AddrAdd(gateway, linkLocal)
+		if err != nil && !errors.Is(err, os.ErrExist) {
+			return fmt.Errorf("assigning gateway link local address: %w", err)
+		}
+
+		logger.Infof("gateway for vlan %d holds link local %s", vlanId, linkLocal.IP)
+	}
+
+	if gatewayAddr.Is6() {
+		err = n.ensureAdvertiser(vlanId, prefix)
+		if err != nil {
+			return fmt.Errorf("ensuring router advertiser: %w", err)
+		}
 	}
 
 	err = enableForwarding(prefix.Addr())
@@ -203,10 +233,20 @@ func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressInd
 		return fmt.Errorf("setting gateway ndp response: %w", err)
 	}
 
+	err = n.ebpf.SetNdpResponse(ingressIndex, gatewayLinkLocalAddress(vlanId), mac, true)
+	if err != nil {
+		return fmt.Errorf("setting gateway link local ndp response: %w", err)
+	}
+
 	return nil
 }
 
 func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
+	err := n.stopAdvertiser(vlanId)
+	if err != nil {
+		return fmt.Errorf("stopping router advertiser: %w", err)
+	}
+
 	for _, family := range []nftables.TableFamily{nftables.TableFamilyIPv4, nftables.TableFamilyIPv6} {
 		err := n.removeMasqueradeRule(vlanId, family)
 		if err != nil {
@@ -214,7 +254,7 @@ func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
 		}
 	}
 
-	err := n.removeLink(gatewayAdapterName(vlanId))
+	err = n.removeLink(gatewayAdapterName(vlanId))
 	if err != nil {
 		return fmt.Errorf("removing gateway adapter: %w", err)
 	}
@@ -297,7 +337,7 @@ func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr ne
 	return nil
 }
 
-func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex int, subnet string) error {
+func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex int, vlanId int, subnet string) error {
 	if subnet == "" {
 		return nil
 	}
@@ -330,6 +370,11 @@ func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex 
 	err = n.ebpf.RemoveNdpResponse(ingressIndex, gatewayAddr.AsSlice())
 	if err != nil {
 		return fmt.Errorf("removing gateway ndp response: %w", err)
+	}
+
+	err = n.ebpf.RemoveNdpResponse(ingressIndex, gatewayLinkLocalAddress(vlanId))
+	if err != nil {
+		return fmt.Errorf("removing gateway link local ndp response: %w", err)
 	}
 
 	return nil

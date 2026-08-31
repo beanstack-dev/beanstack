@@ -9,4 +9,5 @@ metadataIpv4Address: 169.254.169.254
 dhcpServiceIpv4Address: 169.254.169.253
 dhcpRelayIpv4Address: 169.254.169.252
 dhcpClientExecutablePath: /usr/local/bin/beanstack-dhcpclient
+routerAdvertiserExecutablePath: /usr/local/bin/beanstack-ra
 healthSocketPath: /run/beanstack/networkmanager/health.sock
