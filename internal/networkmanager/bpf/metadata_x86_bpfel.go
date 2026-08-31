@@ -15,7 +15,7 @@ import (
 
 type metadataGatewayConfig struct {
 	_              structs.HostLayout
-	GatewayAddr    uint32
+	GatewayAddr    [16]uint8
 	GatewayIfindex uint32
 	GatewayMac     [6]uint8
 	_              [2]byte

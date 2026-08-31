@@ -605,6 +605,15 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 		if err != nil {
 			return fmt.Errorf("attaching arp responder for %s: %w", name, err)
 		}
+
+		if adapterType == networkmanager.AdapterType_MACVLAN {
+			err = n.ebpf.AttachNdpResponder(ingressIndex)
+		} else {
+			err = n.ebpf.AttachNdpResponderEgress(nicIndex)
+		}
+		if err != nil {
+			return fmt.Errorf("attaching ndp responder for %s: %w", name, err)
+		}
 	}
 
 	if managed {
@@ -718,12 +727,22 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 		if err != nil {
 			return fmt.Errorf("removing arp responder from interface %d: %w", ingressIndex, err)
 		}
+
+		err = n.ebpf.RemoveNdpResponder(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("removing ndp responder from interface %d: %w", ingressIndex, err)
+		}
 	}
 
 	if nicIndex != 0 {
 		err = n.ebpf.RemoveArpResponderEgress(nicIndex)
 		if err != nil {
 			return fmt.Errorf("removing egress arp responder from %s: %w", nicName, err)
+		}
+
+		err = n.ebpf.RemoveNdpResponderEgress(nicIndex)
+		if err != nil {
+			return fmt.Errorf("removing egress ndp responder from %s: %w", nicName, err)
 		}
 
 		err = n.ebpf.RemoveDhcpRelay(nicIndex)

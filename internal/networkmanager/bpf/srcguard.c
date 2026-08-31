@@ -36,13 +36,6 @@ static __always_inline int address_allowed(__u32 ifindex, const __u8 addr[16]) {
     return bpf_map_lookup_elem(&allowed_source_addresses, &key) != NULL;
 }
 
-static __always_inline void map_ipv4(__be32 addr, __u8 out[16]) {
-    __builtin_memset(out, 0, 16);
-    out[10] = 0xff;
-    out[11] = 0xff;
-    __builtin_memcpy(out + 12, &addr, 4);
-}
-
 static __always_inline int ipv4_is_dhcp_client(struct cursor *c, struct iphdr *ip) {
     if (ip->protocol != IPPROTO_UDP) {
         return 0;

@@ -598,7 +598,7 @@ func ndpResponseKey(iface int, addr net.IP) (ndpNdpResponseKey, error) {
 func (m *manager) AttachNdpResponder(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-ndp", iface)
 
-	err := attachTcx(iface, m.ndpObjs.NdpResponder, ebpf.AttachTCXIngress, pinName)
+	err := attachTcxFirst(iface, m.ndpObjs.NdpResponder, ebpf.AttachTCXIngress, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching ndp responder to interface %d: %w", iface, err)
 	}
@@ -663,7 +663,7 @@ func (m *manager) RemoveNdpResponse(iface int, addr net.IP) error {
 }
 
 func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex int, gatewayMac net.HardwareAddr) error {
-	addr := gatewayAddr.To4()
+	addr := gatewayAddr.To16()
 	if addr == nil {
 		return fmt.Errorf("invalid gateway address %s", gatewayAddr)
 	}
@@ -673,7 +673,7 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 	}
 
 	cfg := metadataGatewayConfig{
-		GatewayAddr:    binary.NativeEndian.Uint32(addr),
+		GatewayAddr:    [16]uint8(addr),
 		GatewayIfindex: uint32(gatewayIfindex),
 		GatewayMac:     [6]uint8(gatewayMac),
 	}

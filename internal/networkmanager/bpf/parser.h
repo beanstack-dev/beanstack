@@ -65,6 +65,13 @@ struct ndisc_opts {
     struct ndisc_opt *ll_addr;
 };
 
+static __always_inline void map_ipv4(__be32 addr, __u8 out[16]) {
+    __builtin_memset(out, 0, 16);
+    out[10] = 0xff;
+    out[11] = 0xff;
+    __builtin_memcpy(out + 12, &addr, 4);
+}
+
 struct cursor {
     void * cur;
     void * end;

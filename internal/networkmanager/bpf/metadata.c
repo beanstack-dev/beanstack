@@ -37,7 +37,7 @@ static __always_inline struct meta_config * load_config(void) {
 volatile const uint32_t metadata_addr_ipv4;
 
 struct gateway_config {
-    __u32 gateway_addr;
+    __u8 gateway_addr[16];
     __u32 gateway_ifindex;
     __u8 gateway_mac[6];
 };
@@ -53,6 +53,25 @@ static __always_inline struct gateway_config * load_gateway_config(__u32 ifindex
     return bpf_map_lookup_elem(&gateway_configs, &ifindex);
 }
 
+static __always_inline int redirect_ipv6_to_gateway(struct cursor *c, __u32 ifindex) {
+    struct ipv6hdr *ip6;
+
+    if (!parse_ipv6(c, &ip6, 0, NULL, NULL)) {
+        return TCX_NEXT;
+    }
+
+    struct gateway_config *gw = load_gateway_config(ifindex);
+    if (gw == NULL) {
+        return TCX_NEXT;
+    }
+
+    if (__builtin_memcmp(gw->gateway_addr, &ip6->daddr, 16) != 0) {
+        return TCX_NEXT;
+    }
+
+    return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
+}
+
 SEC("tcx/egress")
 int redirect_to_metadata_service(struct __sk_buff *skb) {
     struct cursor c;
@@ -65,6 +84,10 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
         return TCX_NEXT;
     }
 
+    if (eth->h_proto == bpf_htons(ETH_P_IPV6)) {
+        return redirect_ipv6_to_gateway(&c, skb->ifindex);
+    }
+
     if (eth->h_proto != bpf_htons(ETH_P_IP)) {
         return TCX_NEXT;
     }
@@ -75,8 +98,13 @@ int redirect_to_metadata_service(struct __sk_buff *skb) {
 
     if (ip->daddr != metadata_addr_ipv4) {
         struct gateway_config *gw = load_gateway_config(skb->ifindex);
-        if (gw != NULL && ip->daddr == gw->gateway_addr) {
-            return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
+        if (gw != NULL) {
+            __u8 daddr[16];
+            map_ipv4(ip->daddr, daddr);
+
+            if (__builtin_memcmp(gw->gateway_addr, daddr, 16) == 0) {
+                return bpf_redirect(gw->gateway_ifindex, BPF_F_INGRESS);
+            }
         }
 
         return TCX_NEXT;
