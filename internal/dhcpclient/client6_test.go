@@ -29,7 +29,7 @@ func assignment(address string, lifetime time.Duration) *dhcpv6.OptIANA {
 }
 
 func TestLeasedAddressTakesTheAssignedAddress(t *testing.T) {
-	address, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", time.Hour)))
+	address, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", time.Hour)), 64)
 	if err != nil {
 		t.Fatalf("unexpected error: %s", err)
 	}
@@ -43,22 +43,23 @@ func TestLeasedAddressTakesTheAssignedAddress(t *testing.T) {
 	}
 }
 
-// dhcpv6 says nothing about the prefix: on-link is the router
-// advertisement's business, so the lease is a host address and nothing more.
-func TestLeasedAddressIsAHostAddress(t *testing.T) {
-	address, _, err := leasedAddress(replyWith(assignment("fd00:beef::5", time.Hour)))
+// dhcpv6 says nothing about the prefix, so the lease takes the advertised
+// on-link length: at /128 it would collide with the same address configured
+// on-link by cloud-init.
+func TestLeasedAddressTakesTheAdvertisedPrefixLength(t *testing.T) {
+	address, _, err := leasedAddress(replyWith(assignment("fd00:beef::5", time.Hour)), 64)
 	if err != nil {
 		t.Fatalf("unexpected error: %s", err)
 	}
 
 	ones, bits := address.Mask.Size()
-	if ones != 128 || bits != 128 {
-		t.Errorf("got mask /%d of %d bits, want /128 of 128", ones, bits)
+	if ones != 64 || bits != 128 {
+		t.Errorf("got mask /%d of %d bits, want /64 of 128", ones, bits)
 	}
 }
 
 func TestLeasedAddressFallsBackWhenTheLifetimeIsZero(t *testing.T) {
-	_, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", 0)))
+	_, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", 0)), 64)
 	if err != nil {
 		t.Fatalf("unexpected error: %s", err)
 	}
@@ -69,14 +70,14 @@ func TestLeasedAddressFallsBackWhenTheLifetimeIsZero(t *testing.T) {
 }
 
 func TestLeasedAddressRejectsAReplyWithoutAnAssignment(t *testing.T) {
-	_, _, err := leasedAddress(replyWith())
+	_, _, err := leasedAddress(replyWith(), 64)
 	if err == nil {
 		t.Fatal("expected an error for a reply carrying no ia_na")
 	}
 }
 
 func TestLeasedAddressRejectsAnEmptyAssignment(t *testing.T) {
-	_, _, err := leasedAddress(replyWith(&dhcpv6.OptIANA{IaId: [4]byte{1, 2, 3, 4}}))
+	_, _, err := leasedAddress(replyWith(&dhcpv6.OptIANA{IaId: [4]byte{1, 2, 3, 4}}), 64)
 	if err == nil {
 		t.Fatal("expected an error for an ia_na carrying no address")
 	}
