@@ -21,6 +21,8 @@ type Manager interface {
 	RemoveArpResponderEgress(iface int) error
 	SetMetadataArpResponse(iface int) error
 	RemoveMetadataArpResponse(iface int) error
+	SetMetadataNdpResponse(iface int) error
+	RemoveMetadataNdpResponse(iface int) error
 	AttachXdpPass(iface int) error
 	AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error
 	RemoveDhcpGuard(iface int) error
@@ -58,8 +60,9 @@ type manager struct {
 	srcObjs   *srcguardObjects
 	ndpObjs   *ndpObjects
 
-	metadataAddr net.IP
-	metadataMac  net.HardwareAddr
+	metadataAddr  net.IP
+	metadataAddr6 net.IP
+	metadataMac   net.HardwareAddr
 }
 
 var Instance *manager
@@ -109,6 +112,7 @@ func (m *manager) Close() error {
 type Options struct {
 	InterfaceIndex         uint32
 	MetadataAddressIpv4    net.IP
+	MetadataAddressIpv6    net.IP
 	DhcpServiceAddressIpv4 net.IP
 	DhcpRelayAddressIpv4   net.IP
 	MacAddress             net.HardwareAddr
@@ -127,12 +131,25 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	metaAddrV4 := opts.MetadataAddressIpv4.To4()
-	if metaAddrV4 != nil {
-		metadataAddrIpv4Constant := spec.Variables["metadata_addr_ipv4"]
-		err := metadataAddrIpv4Constant.Set(binary.NativeEndian.Uint32(metaAddrV4))
-		if err != nil {
-			return fmt.Errorf("setting metadata ipv4 address: %w", err)
-		}
+	if metaAddrV4 == nil {
+		return fmt.Errorf("invalid metadata ipv4 address %s: not an ipv4 address", opts.MetadataAddressIpv4)
+	}
+
+	metadataAddrIpv4Constant := spec.Variables["metadata_addr_ipv4"]
+	err = metadataAddrIpv4Constant.Set(binary.NativeEndian.Uint32(metaAddrV4))
+	if err != nil {
+		return fmt.Errorf("setting metadata ipv4 address: %w", err)
+	}
+
+	metaAddrV6, err := ipv6Words(opts.MetadataAddressIpv6)
+	if err != nil {
+		return fmt.Errorf("invalid metadata ipv6 address %s: %w", opts.MetadataAddressIpv6, err)
+	}
+
+	metadataAddrIpv6Constant := spec.Variables["metadata_addr_ipv6"]
+	err = metadataAddrIpv6Constant.Set(metaAddrV6)
+	if err != nil {
+		return fmt.Errorf("setting metadata ipv6 address: %w", err)
 	}
 
 	var objs metadataObjects
@@ -234,6 +251,7 @@ func (m *manager) Configure(opts Options) error {
 
 	m.relayDhcp = &dhcpRelayObjs
 	m.metadataAddr = opts.MetadataAddressIpv4
+	m.metadataAddr6 = opts.MetadataAddressIpv6
 	m.metadataMac = opts.MacAddress
 
 	if len(opts.MacAddress) != 6 {
@@ -385,6 +403,24 @@ func (m *manager) RemoveMetadataArpResponse(iface int) error {
 	return nil
 }
 
+func (m *manager) SetMetadataNdpResponse(iface int) error {
+	err := m.SetNdpResponse(iface, m.metadataAddr6, m.metadataMac, false)
+	if err != nil {
+		return fmt.Errorf("adding metadata ndp response for interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveMetadataNdpResponse(iface int) error {
+	err := m.RemoveNdpResponse(iface, m.metadataAddr6)
+	if err != nil {
+		return fmt.Errorf("removing metadata ndp response for interface %d: %w", iface, err)
+	}
+
+	return nil
+}
+
 func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error {
 	if len(mac) != 6 {
 		return fmt.Errorf("invalid client mac address %s", mac)
@@ -418,6 +454,25 @@ func (m *manager) RemoveDhcpGuard(iface int) error {
 	}
 
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface))
+}
+
+func ipv6Words(addr net.IP) ([4]uint32, error) {
+	var words [4]uint32
+
+	if addr.To4() != nil {
+		return words, errors.New("not an ipv6 address")
+	}
+
+	addr16 := addr.To16()
+	if addr16 == nil {
+		return words, errors.New("not a 16 byte address")
+	}
+
+	for i := range words {
+		words[i] = binary.NativeEndian.Uint32(addr16[i*4 : i*4+4])
+	}
+
+	return words, nil
 }
 
 func linkLocalFromMac(mac net.HardwareAddr) net.IP {

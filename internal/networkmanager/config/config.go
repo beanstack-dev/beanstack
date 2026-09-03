@@ -19,6 +19,7 @@ type Config struct {
 	MetadataDestinationAddressBase net.IP
 	MetadataMacAddress             HardwareAddr
 	MetadataIpv4Address            net.IP
+	MetadataIpv6Address            net.IP
 	DhcpServiceIpv4Address         net.IP
 	DhcpRelayIpv4Address           net.IP
 	DhcpClientExecutablePath       string
@@ -88,6 +89,10 @@ func setDefaults() error {
 
 	if C.MetadataIpv4Address == nil {
 		return fmt.Errorf("MetadataIpv4Address must be set")
+	}
+
+	if C.MetadataIpv6Address == nil {
+		return fmt.Errorf("MetadataIpv6Address must be set")
 	}
 
 	return nil

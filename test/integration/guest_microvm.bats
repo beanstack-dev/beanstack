@@ -924,17 +924,13 @@ microvm:
           routes:
             - to: default
               via: ${GUEST_SUBNET_PREFIX}.1
-        guarded:
-          match:
-            name: "eth1"
-          addresses:
-            - ${guard_address}/64
 SPEC
 )" --start
   assert_success
   TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
 
   wait_for_guest_root_ssh "$GUEST_ADDRESS"
+  wait_for_guest_address6 "$GUEST_ADDRESS" "$guard_address"
 
   guard_iface=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show | awk '\$4 ~ /^${guard_address}\\//{print \$2}'")
   [ -n "$guard_iface" ]
@@ -1001,8 +997,8 @@ wait_for_guest_address6() {
   done
 }
 
-@test "a guest configures ipv6 from the advertisement and dhcpv6" {
-  local vlan prefix name pubkey allocated globals
+@test "a guest configures ipv6 from the advertisement and dhcpv6 and reaches metadata over it" {
+  local vlan prefix name pubkey allocated globals serial
   vlan=$(unique_vlan_id)
   prefix=$(printf 'fd00:babe:%x' "$vlan")
   pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
@@ -1072,4 +1068,22 @@ SPEC
 
   globals=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth0 scope global | wc -l")
   assert_equal "$globals" "0"
+
+  guest_root_ssh "$GUEST_ADDRESS" "ping -c 1 -W 3 ${METADATA_V6_ADDRESS}" >/dev/null 2>&1 || true
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 3 ${METADATA_V6_ADDRESS}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "tr ' ' '\n' < /proc/cmdline | sed -n 's/^beanstack.serial=//p'"
+  assert_success
+  serial="$output"
+  [ -n "$serial" ]
+
+  run guest_root_ssh "$GUEST_ADDRESS" "wget -q -O- 'http://[${METADATA_V6_ADDRESS}]/cloud-init/no-cloud/${serial}/meta-data'"
+  assert_success
+  assert_output --partial "instance-id: ${name}"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "nslookup ${name} ${METADATA_V6_ADDRESS}"
+  assert_success
+  assert_output --partial "$allocated"
 }

@@ -259,4 +259,40 @@ static int __always_inline parse_ndisc_nd_msg(struct cursor *c, struct ndisc_nd_
     return 1;
 }
 
+static __always_inline __wsum stamp_ipv6_daddr(struct __sk_buff *skb, struct ethhdr *eth, struct ipv6hdr *ip6, __u8 base[16], __u8 mac[6]) {
+    __u8 old_daddr[16];
+    __builtin_memcpy(old_daddr, &ip6->daddr, 16);
+
+    __u8 new_daddr[16];
+    __builtin_memcpy(new_daddr, base, 16);
+    __builtin_memcpy(new_daddr + 6, eth->h_source, 6);
+
+    __u32 ifindex = bpf_htonl(skb->ifindex);
+    __builtin_memcpy(new_daddr + 12, &ifindex, 4);
+
+    __builtin_memcpy(&ip6->daddr, new_daddr, 16);
+    __builtin_memcpy(eth->h_dest, mac, 6);
+    __builtin_memcpy(eth->h_source, mac, 6);
+
+    return bpf_csum_diff((__be32 *)old_daddr, 16, (__be32 *)new_daddr, 16, 0);
+}
+
+static __always_inline __u32 stamped_ifindex(struct ipv6hdr *ip6) {
+    __u32 stamped;
+    __builtin_memcpy(&stamped, ip6->saddr.in6_u.u6_addr8 + 12, 4);
+
+    return bpf_ntohl(stamped);
+}
+
+static __always_inline __wsum unstamp_ipv6_saddr(struct ethhdr *eth, struct ipv6hdr *ip6, __u8 saddr[16], __u8 mac[6]) {
+    __u8 old_saddr[16];
+    __builtin_memcpy(old_saddr, &ip6->saddr, 16);
+
+    __builtin_memcpy(&ip6->saddr, saddr, 16);
+    __builtin_memcpy(eth->h_dest, old_saddr + 6, 6);
+    __builtin_memcpy(eth->h_source, mac, 6);
+
+    return bpf_csum_diff((__be32 *)old_saddr, 16, (__be32 *)saddr, 16, 0);
+}
+
 #undef PARSE_HDR

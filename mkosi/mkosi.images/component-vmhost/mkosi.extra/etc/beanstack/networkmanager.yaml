@@ -6,6 +6,7 @@ metadataSourceAddressBase: 'fd00:6672:6f67::'
 metadataDestinationAddressBase: 'fd00:6265:616e::'
 metadataMacAddress: '00:00:5e:00:53:00'
 metadataIpv4Address: 169.254.169.254
+metadataIpv6Address: 'fd00:6d65:7461::254'
 dhcpServiceIpv4Address: 169.254.169.253
 dhcpRelayIpv4Address: 169.254.169.252
 dhcpClientExecutablePath: /usr/local/bin/beanstack-dhcpclient

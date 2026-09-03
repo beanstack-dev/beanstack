@@ -136,18 +136,26 @@ func (n *NetworkServiceServer) setInstanceRoutes(
 		return nil
 	}
 
-	if n.opts.MetadataIpv4Address != nil {
-		err := handle.RouteReplace(&netlink.Route{
-			LinkIndex: link.Attrs().Index,
-			Dst:       &net.IPNet{IP: n.opts.MetadataIpv4Address, Mask: net.CIDRMask(32, 32)},
-			Scope:     netlink.SCOPE_LINK,
-		})
-		if err != nil {
-			return fmt.Errorf("routing %s on-link on %s: %w", n.opts.MetadataIpv4Address, adapter.GetInterfaceName(), err)
-		}
-
-		logger.Infof("routed %s on-link on %s", n.opts.MetadataIpv4Address, adapter.GetInterfaceName())
+	err := handle.RouteReplace(&netlink.Route{
+		LinkIndex: link.Attrs().Index,
+		Dst:       &net.IPNet{IP: n.opts.MetadataIpv4Address, Mask: net.CIDRMask(32, 32)},
+		Scope:     netlink.SCOPE_LINK,
+	})
+	if err != nil {
+		return fmt.Errorf("routing %s on-link on %s: %w", n.opts.MetadataIpv4Address, adapter.GetInterfaceName(), err)
 	}
+
+	logger.Infof("routed %s on-link on %s", n.opts.MetadataIpv4Address, adapter.GetInterfaceName())
+
+	err = handle.RouteReplace(&netlink.Route{
+		LinkIndex: link.Attrs().Index,
+		Dst:       &net.IPNet{IP: n.opts.MetadataIpv6Address, Mask: net.CIDRMask(128, 128)},
+	})
+	if err != nil {
+		return fmt.Errorf("routing %s on-link on %s: %w", n.opts.MetadataIpv6Address, adapter.GetInterfaceName(), err)
+	}
+
+	logger.Infof("routed %s on-link on %s", n.opts.MetadataIpv6Address, adapter.GetInterfaceName())
 
 	if !adapter.GetNatEnabled() {
 		return nil

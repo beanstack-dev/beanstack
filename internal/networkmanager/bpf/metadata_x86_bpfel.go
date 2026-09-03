@@ -90,6 +90,7 @@ type metadataMapSpecs struct {
 // It can be passed ebpf.CollectionSpec.Assign.
 type metadataVariableSpecs struct {
 	MetadataAddrIpv4 *ebpf.VariableSpec `ebpf:"metadata_addr_ipv4"`
+	MetadataAddrIpv6 *ebpf.VariableSpec `ebpf:"metadata_addr_ipv6"`
 }
 
 // metadataObjects contains all objects after they have been loaded into the kernel.
@@ -128,6 +129,7 @@ func (m *metadataMaps) Close() error {
 // It can be passed to loadMetadataObjects or ebpf.CollectionSpec.LoadAndAssign.
 type metadataVariables struct {
 	MetadataAddrIpv4 *ebpf.Variable `ebpf:"metadata_addr_ipv4"`
+	MetadataAddrIpv6 *ebpf.Variable `ebpf:"metadata_addr_ipv6"`
 }
 
 // metadataPrograms contains all programs after they have been loaded into the kernel.

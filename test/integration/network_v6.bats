@@ -130,6 +130,51 @@ SPEC
   assert_equal "$(gateway_neighbour_state "$V6_GATEWAY_DEVICE" "$GUEST_ADDRESS")" ""
 }
 
+@test "a container is routed on-link to the metadata address over v6 and fetches its metadata" {
+  run create_v6_test_network
+  assert_success
+  remember_network_from_output "$output"
+
+  GUEST_MARKER=$(( (RANDOM % 9000) + 100000 ))
+
+  run create_instance_from_spec "$(cat <<SPEC
+kind: container
+name: $(unique_name it-v6-meta)
+arch: x86_64
+image: ${FIXTURE_IMAGE_NAME}
+resources:
+  cpu: 1
+  memory: 256M
+  disk: 1G
+networks:
+  - id: ${NETWORK_ID}
+container:
+  process:
+    args:
+      - /bin/sh
+      - -c
+      - "wget -q -O- \"http://[${METADATA_V6_ADDRESS}]/cloud-init/no-cloud/\${BEANSTACK_INSTANCE_SERIAL_NUMBER}/meta-data\" && sleep ${GUEST_MARKER}"
+    cwd: /
+    terminal: false
+    noNewPrivileges: true
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  wait_for_current_state "$TEST_INSTANCE_ID" "Running" 90
+
+  GUEST_PID=$(pgrep -f "sleep ${GUEST_MARKER}" | head -1)
+  [ -n "$GUEST_PID" ]
+
+  assert_equal "$(guest_ipv6_route_device "$GUEST_PID" "$METADATA_V6_ADDRESS" 80)" "eth0"
+
+  sleep 5
+  run beanstack instance status "$TEST_INSTANCE_ID" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.currentState')" "Running"
+}
+
 @test "a v6 nat network gets a router advertiser and loses it with the network" {
   run create_v6_test_network
   assert_success

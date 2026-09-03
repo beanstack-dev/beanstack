@@ -96,21 +96,7 @@ static __always_inline int relay_dhcp6(struct __sk_buff *skb) {
         return TCX_NEXT;
     }
 
-    __u8 old_daddr[16];
-    __builtin_memcpy(old_daddr, &ip6->daddr, 16);
-
-    __u8 new_daddr[16];
-    __builtin_memcpy(new_daddr, cfg->daddr_base, 16);
-    __builtin_memcpy(new_daddr + 6, eth->h_source, 6);
-
-    __u32 ifindex = bpf_htonl(skb->ifindex);
-    __builtin_memcpy(new_daddr + 12, &ifindex, 4);
-
-    __builtin_memcpy(&ip6->daddr, new_daddr, 16);
-    __builtin_memcpy(eth->h_dest, cfg->mac_addr, 6);
-    __builtin_memcpy(eth->h_source, cfg->mac_addr, 6);
-
-    __wsum delta = bpf_csum_diff((__be32 *)old_daddr, 16, (__be32 *)new_daddr, 16, 0);
+    __wsum delta = stamp_ipv6_daddr(skb, eth, ip6, cfg->daddr_base, cfg->mac_addr);
     bpf_l4_csum_replace(skb, UDP6_CSUM_OFF, 0, delta, BPF_F_PSEUDO_HDR);
 
     return bpf_redirect(cfg->iface, 0);
@@ -134,32 +120,16 @@ static __always_inline int deliver_dhcp6(struct __sk_buff *skb) {
         return TCX_NEXT;
     }
 
-    __u8 old_saddr[16];
-    __builtin_memcpy(old_saddr, &ip6->saddr, 16);
-
-    if (__builtin_memcmp(old_saddr, cfg->daddr_base, 6) != 0) {
+    if (__builtin_memcmp(ip6->saddr.in6_u.u6_addr8, cfg->daddr_base, 6) != 0) {
         return TCX_NEXT;
     }
 
-    __u8 mac[6];
-    __builtin_memcpy(mac, old_saddr + 6, 6);
-
-    __u32 stamped;
-    __builtin_memcpy(&stamped, old_saddr + 12, 4);
-
-    __u32 ifindex = bpf_ntohl(stamped);
+    __u32 ifindex = stamped_ifindex(ip6);
     if (ifindex == 0) {
         return TCX_NEXT;
     }
 
-    __u8 new_saddr[16];
-    __builtin_memcpy(new_saddr, cfg->server_addr6, 16);
-
-    __builtin_memcpy(&ip6->saddr, new_saddr, 16);
-    __builtin_memcpy(eth->h_dest, mac, 6);
-    __builtin_memcpy(eth->h_source, cfg->mac_addr, 6);
-
-    __wsum delta = bpf_csum_diff((__be32 *)old_saddr, 16, (__be32 *)new_saddr, 16, 0);
+    __wsum delta = unstamp_ipv6_saddr(eth, ip6, cfg->server_addr6, cfg->mac_addr);
     bpf_l4_csum_replace(skb, UDP6_CSUM_OFF, 0, delta, BPF_F_PSEUDO_HDR);
 
     return bpf_redirect(ifindex, BPF_F_INGRESS);

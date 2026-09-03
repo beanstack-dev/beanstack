@@ -19,10 +19,11 @@ import (
 )
 
 type NetworkServiceOptions struct {
-	Parent                   string
+	Parent                         string
 	DhcpClientExecutablePath       string
 	RouterAdvertiserExecutablePath string
-	MetadataIpv4Address      net.IP
+	MetadataIpv4Address            net.IP
+	MetadataIpv6Address            net.IP
 }
 
 type NetworkServiceServer struct {
@@ -628,6 +629,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 			return fmt.Errorf("setting metadata arp response for %s: %w", name, err)
 		}
 
+		err = n.ebpf.SetMetadataNdpResponse(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("setting metadata ndp response for %s: %w", name, err)
+		}
+
 		err = n.ebpf.AttachMetadataRedirect(nicIndex)
 		if err != nil {
 			return fmt.Errorf("attaching metadata redirect on %s: %w", name, err)
@@ -722,6 +728,11 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 		err = n.ebpf.RemoveMetadataArpResponse(ingressIndex)
 		if err != nil {
 			return fmt.Errorf("removing metadata arp response from interface %d: %w", ingressIndex, err)
+		}
+
+		err = n.ebpf.RemoveMetadataNdpResponse(ingressIndex)
+		if err != nil {
+			return fmt.Errorf("removing metadata ndp response from interface %d: %w", ingressIndex, err)
 		}
 
 		err = n.ebpf.RemoveArpResponder(ingressIndex)

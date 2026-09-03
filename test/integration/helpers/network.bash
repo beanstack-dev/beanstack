@@ -56,6 +56,17 @@ device_has_xdp_program() {
   ip -o link show "$1" | grep -q 'prog/xdp'
 }
 
+METADATA_V6_ADDRESS="fd00:6d65:7461::254"
+
+ipv6_route_hex() {
+  python3 -c 'import ipaddress, sys; print(ipaddress.IPv6Address(sys.argv[1]).exploded.replace(":", ""))' "$1"
+}
+
+guest_ipv6_route_device() {
+  local pid="$1" address="$2" prefix_length_hex="$3"
+  awk -v a="$(ipv6_route_hex "$address")" -v p="$prefix_length_hex" '($1 "") == a && ($2 "") == p { print $NF }' "/proc/${pid}/net/ipv6_route" 2>/dev/null
+}
+
 choose_v6_network() {
   V6_VLAN_ID=$(unique_vlan_id)
   V6_SUBNET=$(printf 'fd00:beef:%x::/64' "$V6_VLAN_ID")

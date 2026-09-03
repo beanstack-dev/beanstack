@@ -55,7 +55,7 @@ The image service is responsible for caching images locally on the node.
 ## Metadata service
 
 The beanstack metadata service provides a cloud native metadata service for instances.
-It is available to each instance under a link local address and returns cloud-init-based data, as well as custom data and identitiy information.
+It is available to each instance at `169.254.169.254` over IPv4 and `fd00:6d65:7461::254` over IPv6 and returns cloud-init-based data, as well as custom data and identitiy information.
 
 ## Qemu manager
 
