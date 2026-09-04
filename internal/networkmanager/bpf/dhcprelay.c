@@ -19,6 +19,9 @@
 #define IP6_OFF ETH_HLEN
 #define UDP6_OFF (IP6_OFF + (int)sizeof(struct ipv6hdr))
 #define UDP6_CSUM_OFF (UDP6_OFF + (int)offsetof(struct udphdr, check))
+#define ICMP6_OFF (IP6_OFF + (int)sizeof(struct ipv6hdr))
+#define ICMP6_CSUM_OFF (ICMP6_OFF + (int)offsetof(struct icmp6hdr, icmp6_cksum))
+
 
 #define IP_HDR_LEN 20
 
@@ -53,6 +56,96 @@ struct {
 static __always_inline struct dhcp_config *load_config(void) {
     __u32 idx = 0;
     return bpf_map_lookup_elem(&dhcp_relay_config, &idx);
+}
+
+struct ra_source {
+    __u8 addr[16];
+};
+
+struct {
+    __uint(type, BPF_MAP_TYPE_HASH);
+    __type(key, __u32);
+    __type(value, struct ra_source);
+    __uint(max_entries, 4096);
+    __uint(pinning, LIBBPF_PIN_BY_NAME);
+} ra_sources SEC(".maps");
+
+static __always_inline int parse_ndp_icmp6(struct __sk_buff *skb, struct ethhdr **eth, struct ipv6hdr **ip6, struct icmp6hdr **icmp6) {
+    struct cursor c;
+    cursor_from_skb(&c, skb);
+
+    if (!parse_ndp(&c, eth, ip6)) {
+        return 0;
+    }
+
+    return parse_icmp6(&c, icmp6);
+}
+
+static __always_inline int relay_rs(struct __sk_buff *skb) {
+    struct ethhdr *eth;
+    struct ipv6hdr *ip6;
+    struct icmp6hdr *icmp6;
+
+    if (!parse_ndp_icmp6(skb, &eth, &ip6, &icmp6)) {
+        return TCX_NEXT;
+    }
+
+    if (icmp6->icmp6_type != NDISC_ROUTER_SOLICITATION) {
+        return TCX_NEXT;
+    }
+
+    __u32 ifindex = skb->ifindex;
+    if (bpf_map_lookup_elem(&ra_sources, &ifindex) == NULL) {
+        return TCX_NEXT;
+    }
+
+    struct dhcp_config *cfg = load_config();
+    if (cfg == NULL) {
+        return TCX_NEXT;
+    }
+
+    __wsum delta = stamp_ipv6_daddr(skb, eth, ip6, cfg->daddr_base, cfg->mac_addr);
+    bpf_l4_csum_replace(skb, ICMP6_CSUM_OFF, 0, delta, BPF_F_PSEUDO_HDR);
+
+    return bpf_redirect(cfg->iface, 0);
+}
+
+static __always_inline int deliver_ra(struct __sk_buff *skb) {
+    struct ethhdr *eth;
+    struct ipv6hdr *ip6;
+    struct icmp6hdr *icmp6;
+
+    if (!parse_ndp_icmp6(skb, &eth, &ip6, &icmp6)) {
+        return TCX_NEXT;
+    }
+
+    if (icmp6->icmp6_type != NDISC_ROUTER_ADVERTISEMENT) {
+        return TCX_NEXT;
+    }
+
+    struct dhcp_config *cfg = load_config();
+    if (cfg == NULL) {
+        return TCX_NEXT;
+    }
+
+    if (__builtin_memcmp(ip6->saddr.in6_u.u6_addr8, cfg->daddr_base, 6) != 0) {
+        return TCX_NEXT;
+    }
+
+    __u32 ifindex = stamped_ifindex(ip6);
+    if (ifindex == 0) {
+        return TCX_NEXT;
+    }
+
+    struct ra_source *source = bpf_map_lookup_elem(&ra_sources, &ifindex);
+    if (source == NULL) {
+        return TCX_NEXT;
+    }
+
+    __wsum delta = unstamp_ipv6_saddr(eth, ip6, source->addr, cfg->mac_addr);
+    bpf_l4_csum_replace(skb, ICMP6_CSUM_OFF, 0, delta, BPF_F_PSEUDO_HDR);
+
+    return bpf_redirect(ifindex, BPF_F_INGRESS);
 }
 
 static __always_inline int parse_dhcp6_udp(struct __sk_buff *skb, struct ethhdr **eth, struct ipv6hdr **ip6, struct udphdr **udp) {
@@ -186,7 +279,12 @@ int relay_dhcp_to_service(struct __sk_buff *skb) {
     struct iphdr *ip;
     struct udphdr *udp;
 
-    int relayed = relay_dhcp6(skb);
+    int relayed = relay_rs(skb);
+    if (relayed != TCX_NEXT) {
+        return relayed;
+    }
+
+    relayed = relay_dhcp6(skb);
     if (relayed != TCX_NEXT) {
         return relayed;
     }
@@ -251,7 +349,12 @@ int deliver_dhcp_to_instance(struct __sk_buff *skb) {
     struct iphdr *ip;
     struct udphdr *udp;
 
-    int delivered = deliver_dhcp6(skb);
+    int delivered = deliver_ra(skb);
+    if (delivered != TCX_NEXT) {
+        return delivered;
+    }
+
+    delivered = deliver_dhcp6(skb);
     if (delivered != TCX_NEXT) {
         return delivered;
     }

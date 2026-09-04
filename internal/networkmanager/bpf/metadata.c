@@ -253,6 +253,10 @@ static __always_inline int deliver_ipv6_response_to_vm(struct __sk_buff *skb, st
         }
     }
 
+    if (nexthdr == IPPROTO_ICMPV6 && ipv6->hop_limit == NDP_HOP_LIMIT) {
+        return TCX_NEXT;
+    }
+
     __u32 ifindex = stamped_ifindex(ipv6);
     if (ifindex == 0) {
         return TCX_NEXT;

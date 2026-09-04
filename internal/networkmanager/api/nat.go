@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/netdev"
 	"bytes"
 	"context"
 	"errors"
@@ -25,19 +26,6 @@ func gatewayAdapterName(vlanId int) string {
 	return fmt.Sprintf("bsgw%d", vlanId)
 }
 
-func gatewayMacAddress(vlanId int) net.HardwareAddr {
-	return net.HardwareAddr{0x02, 0xbe, 0xef, 0x00, byte(vlanId >> 8), byte(vlanId)}
-}
-
-func gatewayLinkLocalAddress(vlanId int) net.IP {
-	mac := gatewayMacAddress(vlanId)
-
-	return net.IP{
-		0xfe, 0x80, 0, 0, 0, 0, 0, 0,
-		mac[0] ^ 0x02, mac[1], mac[2], 0xff, 0xfe, mac[3], mac[4], mac[5],
-	}
-}
-
 func parseGatewaySubnet(subnet string) (netip.Prefix, netip.Addr, error) {
 	prefix, err := netip.ParsePrefix(subnet)
 	if err != nil {
@@ -58,7 +46,7 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 
 	logger.Infof("configuring nat gateway adapter for vlan %d with address %s/%d", vlanId, gatewayAddr, prefix.Bits())
 
-	gateway, err := n.configureMacvlan(gatewayAdapterName(vlanId), gatewayMacAddress(vlanId), vlanIndex)
+	gateway, err := n.configureMacvlan(gatewayAdapterName(vlanId), netdev.GatewayMacAddress(vlanId), vlanIndex)
 	if err != nil {
 		return fmt.Errorf("configuring gateway adapter: %w", err)
 	}
@@ -84,7 +72,7 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 
 	if gatewayAddr.Is6() {
 		linkLocal := &netlink.Addr{IPNet: &net.IPNet{
-			IP:   gatewayLinkLocalAddress(vlanId),
+			IP:   netdev.GatewayLinkLocalAddress(vlanId),
 			Mask: net.CIDRMask(64, 128),
 		}}
 
@@ -94,13 +82,6 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 		}
 
 		logger.Infof("gateway for vlan %d holds link local %s", vlanId, linkLocal.IP)
-	}
-
-	if gatewayAddr.Is6() {
-		err = n.ensureAdvertiser(vlanId, prefix)
-		if err != nil {
-			return fmt.Errorf("ensuring router advertiser: %w", err)
-		}
 	}
 
 	err = enableForwarding(prefix.Addr())
@@ -212,7 +193,7 @@ func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressInd
 	}
 
 	addr := net.IP(gatewayAddr.AsSlice())
-	mac := gatewayMacAddress(vlanId)
+	mac := netdev.GatewayMacAddress(vlanId)
 
 	err = n.ebpf.SetGatewayConfig(nicIndex, addr, gateway.Attrs().Index, mac)
 	if err != nil {
@@ -233,7 +214,7 @@ func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressInd
 		return fmt.Errorf("setting gateway ndp response: %w", err)
 	}
 
-	err = n.ebpf.SetNdpResponse(ingressIndex, gatewayLinkLocalAddress(vlanId), mac, true)
+	err = n.ebpf.SetNdpResponse(ingressIndex, netdev.GatewayLinkLocalAddress(vlanId), mac, true)
 	if err != nil {
 		return fmt.Errorf("setting gateway link local ndp response: %w", err)
 	}
@@ -242,11 +223,6 @@ func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressInd
 }
 
 func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
-	err := n.stopAdvertiser(vlanId)
-	if err != nil {
-		return fmt.Errorf("stopping router advertiser: %w", err)
-	}
-
 	for _, family := range []nftables.TableFamily{nftables.TableFamilyIPv4, nftables.TableFamilyIPv6} {
 		err := n.removeMasqueradeRule(vlanId, family)
 		if err != nil {
@@ -254,7 +230,7 @@ func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
 		}
 	}
 
-	err = n.removeLink(gatewayAdapterName(vlanId))
+	err := n.removeLink(gatewayAdapterName(vlanId))
 	if err != nil {
 		return fmt.Errorf("removing gateway adapter: %w", err)
 	}
@@ -372,7 +348,7 @@ func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex 
 		return fmt.Errorf("removing gateway ndp response: %w", err)
 	}
 
-	err = n.ebpf.RemoveNdpResponse(ingressIndex, gatewayLinkLocalAddress(vlanId))
+	err = n.ebpf.RemoveNdpResponse(ingressIndex, netdev.GatewayLinkLocalAddress(vlanId))
 	if err != nil {
 		return fmt.Errorf("removing gateway link local ndp response: %w", err)
 	}

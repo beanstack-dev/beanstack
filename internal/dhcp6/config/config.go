@@ -12,6 +12,8 @@ import (
 type Config struct {
 	AgentDhcpSocket     string
 	MetadataBaseAddress net.IP
+	MetadataIpv6Address net.IP
+	Interface           string
 	ServerMacAddress    HardwareAddr
 	HealthSocketPath    string
 }
@@ -49,6 +51,14 @@ func setDefaults() error {
 
 	if C.MetadataBaseAddress == nil {
 		return fmt.Errorf("MetadataBaseAddress must be set")
+	}
+
+	if C.MetadataIpv6Address == nil {
+		return fmt.Errorf("MetadataIpv6Address must be set")
+	}
+
+	if C.Interface == "" {
+		return fmt.Errorf("Interface must be set")
 	}
 
 	if len(C.ServerMacAddress) != 6 {

@@ -3,13 +3,16 @@ package dhcp
 import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"net/netip"
 	"strings"
 
+	"github.com/google/uuid"
 	"github.com/vishvananda/netlink"
 )
 
@@ -152,26 +155,17 @@ func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uin
 		return nil, err
 	}
 
-	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
-		return nil, nil
+	prefix, advertised, err := advertisedPrefix(network)
+	if err != nil {
+		return nil, err
 	}
 
-	if network.GetSubnet() == "" {
+	if !advertised {
 		return nil, nil
 	}
 
 	addresses := adapter.GetFixedAddresses()
 	if len(addresses) == 0 {
-		return nil, nil
-	}
-
-	prefix, err := netip.ParsePrefix(network.GetSubnet())
-	if err != nil {
-		return nil, fmt.Errorf("parsing subnet %q: %w", network.GetSubnet(), err)
-	}
-
-	prefix = prefix.Masked()
-	if !prefix.Addr().Is6() {
 		return nil, nil
 	}
 
@@ -188,4 +182,129 @@ func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uin
 		address:      address.String(),
 		prefixLength: uint32(prefix.Bits()),
 	}, nil
+}
+
+type router6 struct {
+	interfaceIndex   uint32
+	macAddress       string
+	prefix           string
+	natEnabled       bool
+	routerMacAddress string
+}
+
+func advertisedPrefix(network *repositories.Network) (netip.Prefix, bool, error) {
+	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
+		return netip.Prefix{}, false, nil
+	}
+
+	if network.GetSubnet() == "" {
+		return netip.Prefix{}, false, nil
+	}
+
+	prefix, err := netip.ParsePrefix(network.GetSubnet())
+	if err != nil {
+		return netip.Prefix{}, false, fmt.Errorf("parsing subnet %q: %w", network.GetSubnet(), err)
+	}
+
+	prefix = prefix.Masked()
+	if !prefix.Addr().Is6() {
+		return netip.Prefix{}, false, nil
+	}
+
+	return prefix, true, nil
+}
+
+func advertisesTo(adapter *repositories.NetworkAdapter, network *repositories.Network) (netip.Prefix, bool, error) {
+	if adapter.GetContainerId() != nil {
+		return netip.Prefix{}, false, nil
+	}
+
+	return advertisedPrefix(network)
+}
+
+func buildRouter(interfaceIndex uint32, adapter *repositories.NetworkAdapter, network *repositories.Network, prefix netip.Prefix) (*router6, error) {
+	segmentId, err := network.GetSegmentId()
+	if err != nil {
+		return nil, err
+	}
+
+	return &router6{
+		interfaceIndex:   interfaceIndex,
+		macAddress:       adapter.GetMacAddress(),
+		prefix:           prefix.String(),
+		natEnabled:       network.GetNatEnabled(),
+		routerMacAddress: netdev.GatewayMacAddress(int(segmentId)).String(),
+	}, nil
+}
+
+func resolveRouter6(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*router6, error) {
+	adapter, network, err := resolveAdapter(ctx, dbContext, interfaceIndex, macAddress)
+	if err != nil {
+		return nil, err
+	}
+
+	prefix, advertised, err := advertisesTo(adapter, network)
+	if err != nil {
+		return nil, err
+	}
+
+	if !advertised {
+		return nil, nil
+	}
+
+	return buildRouter(interfaceIndex, adapter, network, prefix)
+}
+
+func listRouters6(ctx context.Context, dbContext db.Context) ([]*router6, error) {
+	logger := logging.FromContext(ctx)
+
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter())
+	if err != nil {
+		return nil, fmt.Errorf("listing network adapters: %w", err)
+	}
+
+	networks := map[uuid.UUID]*repositories.Network{}
+	routers := []*router6{}
+
+	for _, adapter := range adapters {
+		network, loaded := networks[adapter.GetNetworkId()]
+		if !loaded {
+			network, err = dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+			if err != nil {
+				return nil, fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+			}
+
+			networks[adapter.GetNetworkId()] = network
+		}
+
+		prefix, advertised, err := advertisesTo(adapter, network)
+		if err != nil {
+			logger.Warnf("skipping adapter %s in router list: %s", adapter.GetAdapterKey(), err)
+			continue
+		}
+
+		if !advertised {
+			continue
+		}
+
+		iface, err := netlink.LinkByName(netdev.NicName(adapter.GetAdapterKey()))
+		if err != nil {
+			var notFound netlink.LinkNotFoundError
+			if errors.As(err, &notFound) {
+				continue
+			}
+
+			return nil, fmt.Errorf("querying interface of adapter %s: %w", adapter.GetAdapterKey(), err)
+		}
+
+		router, err := buildRouter(uint32(iface.Attrs().Index), adapter, network, prefix)
+		if err != nil {
+			logger.Warnf("skipping adapter %s in router list: %s", adapter.GetAdapterKey(), err)
+			continue
+		}
+
+		routers = append(routers, router)
+	}
+
+	return routers, nil
 }

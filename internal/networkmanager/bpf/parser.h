@@ -37,6 +37,8 @@ struct ipv6ext {
 
 #define NEXTHDR_ICMP6 58
 
+#define NDP_HOP_LIMIT 255
+
 #define NDISC_ROUTER_SOLICITATION	    133
 #define NDISC_ROUTER_ADVERTISEMENT	    134
 #define NDISC_NEIGHBOUR_SOLICITATION	135
@@ -214,6 +216,30 @@ static int __always_inline parse_ipv6(struct cursor *c, struct ipv6hdr **hdr, in
 
 static int __always_inline parse_icmp6(struct cursor *c, struct icmp6hdr **hdr) {
     PARSE_HDR(c, *hdr);
+    return 1;
+}
+
+static int __always_inline parse_ndp(struct cursor *c, struct ethhdr **eth, struct ipv6hdr **ip6) {
+    if (!parse_eth(c, eth)) {
+        return 0;
+    }
+
+    if ((*eth)->h_proto != bpf_htons(ETH_P_IPV6)) {
+        return 0;
+    }
+
+    if (!parse_ipv6(c, ip6, 0, NULL, NULL)) {
+        return 0;
+    }
+
+    if ((*ip6)->nexthdr != NEXTHDR_ICMP6) {
+        return 0;
+    }
+
+    if ((*ip6)->hop_limit != NDP_HOP_LIMIT) {
+        return 0;
+    }
+
     return 1;
 }
 

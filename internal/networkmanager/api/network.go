@@ -19,11 +19,10 @@ import (
 )
 
 type NetworkServiceOptions struct {
-	Parent                         string
-	DhcpClientExecutablePath       string
-	RouterAdvertiserExecutablePath string
-	MetadataIpv4Address            net.IP
-	MetadataIpv6Address            net.IP
+	Parent                   string
+	DhcpClientExecutablePath string
+	MetadataIpv4Address      net.IP
+	MetadataIpv6Address      net.IP
 }
 
 type NetworkServiceServer struct {
@@ -138,9 +137,9 @@ func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport n
 		return err
 	}
 
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	err = disableHostIpv6Autoconf(name)
 	if err != nil {
-		return fmt.Errorf("configuring address generation mode: %w", err)
+		return err
 	}
 
 	err = netlink.LinkSetUp(segment)
@@ -354,12 +353,26 @@ func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.Hardwar
 		tap = tapLink
 	}
 
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	err = disableHostIpv6Autoconf(name)
 	if err != nil {
-		return nil, fmt.Errorf("configuring address generation mode: %w", err)
+		return nil, err
 	}
 
 	return tap, nil
+}
+
+func disableHostIpv6Autoconf(name string) error {
+	err := os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	if err != nil {
+		return fmt.Errorf("configuring address generation mode on %s: %w", name, err)
+	}
+
+	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/accept_ra", name), []byte("0"), 0o644)
+	if err != nil {
+		return fmt.Errorf("disabling router advertisement acceptance on %s: %w", name, err)
+	}
+
+	return nil
 }
 
 func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.HardwareAddr, parentIndex int) (netlink.Link, error) {
@@ -406,9 +419,9 @@ func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.Hardwar
 		link = macvlanLink
 	}
 
-	err = os.WriteFile(fmt.Sprintf("/proc/sys/net/ipv6/conf/%s/addr_gen_mode", name), []byte("1"), 0o644)
+	err = disableHostIpv6Autoconf(name)
 	if err != nil {
-		return nil, fmt.Errorf("configuring address generation mode: %w", err)
+		return nil, err
 	}
 
 	return link, nil
@@ -624,6 +637,11 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 			return fmt.Errorf("attaching dhcp relay on %s: %w", name, err)
 		}
 
+		err = n.configureRaSource(nicIndex, vlanId, subnet, adapterType)
+		if err != nil {
+			return fmt.Errorf("configuring router advertisement source on %s: %w", name, err)
+		}
+
 		err = n.ebpf.SetMetadataArpResponse(ingressIndex)
 		if err != nil {
 			return fmt.Errorf("setting metadata arp response for %s: %w", name, err)
@@ -653,6 +671,25 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	}
 
 	return nil
+}
+
+func (n *NetworkServiceServer) configureRaSource(nicIndex int, vlanId int, subnet string, adapterType networkmanager.AdapterType) error {
+	advertised := false
+
+	if adapterType != networkmanager.AdapterType_MACVLAN && subnet != "" {
+		prefix, err := netip.ParsePrefix(subnet)
+		if err != nil {
+			return fmt.Errorf("parsing subnet %q: %w", subnet, err)
+		}
+
+		advertised = prefix.Addr().Is6()
+	}
+
+	if !advertised {
+		return n.ebpf.RemoveRaSource(nicIndex)
+	}
+
+	return n.ebpf.SetRaSource(nicIndex, netdev.GatewayLinkLocalAddress(vlanId))
 }
 
 func linkIndex(name string) (int, error) {
@@ -760,6 +797,11 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 		err = n.ebpf.RemoveDhcpRelay(nicIndex)
 		if err != nil {
 			return fmt.Errorf("removing dhcp relay from %s: %w", nicName, err)
+		}
+
+		err = n.ebpf.RemoveRaSource(nicIndex)
+		if err != nil {
+			return fmt.Errorf("removing router advertisement source from %s: %w", nicName, err)
 		}
 
 		err = n.ebpf.RemoveMetadataRedirect(nicIndex)

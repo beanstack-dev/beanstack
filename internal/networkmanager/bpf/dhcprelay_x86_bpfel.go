@@ -24,6 +24,11 @@ type dhcprelayDhcpConfig struct {
 	_           [2]byte
 }
 
+type dhcprelayRaSource struct {
+	_    structs.HostLayout
+	Addr [16]uint8
+}
+
 // loadDhcprelay returns the embedded CollectionSpec for dhcprelay.
 func loadDhcprelay() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_DhcprelayBytes)
@@ -75,6 +80,7 @@ type dhcprelayProgramSpecs struct {
 // It can be passed ebpf.CollectionSpec.Assign.
 type dhcprelayMapSpecs struct {
 	DhcpRelayConfig *ebpf.MapSpec `ebpf:"dhcp_relay_config"`
+	RaSources       *ebpf.MapSpec `ebpf:"ra_sources"`
 }
 
 // dhcprelayVariableSpecs contains global variables before they are loaded into the kernel.
@@ -104,11 +110,13 @@ func (o *dhcprelayObjects) Close() error {
 // It can be passed to loadDhcprelayObjects or ebpf.CollectionSpec.LoadAndAssign.
 type dhcprelayMaps struct {
 	DhcpRelayConfig *ebpf.Map `ebpf:"dhcp_relay_config"`
+	RaSources       *ebpf.Map `ebpf:"ra_sources"`
 }
 
 func (m *dhcprelayMaps) Close() error {
 	return _DhcprelayClose(
 		m.DhcpRelayConfig,
+		m.RaSources,
 	)
 }
 

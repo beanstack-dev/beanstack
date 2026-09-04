@@ -40,6 +40,14 @@ func (f *fakeAgent) ResolveLease6(_ context.Context, _ *agentdhcp.ResolveLease6R
 	return nil, fmt.Errorf("the v4 responder never resolves a v6 lease")
 }
 
+func (f *fakeAgent) ResolveRouter6(_ context.Context, _ *agentdhcp.ResolveRouter6Request, _ ...grpc.CallOption) (*agentdhcp.ResolveRouter6Response, error) {
+	return nil, fmt.Errorf("the v4 responder never resolves a v6 router")
+}
+
+func (f *fakeAgent) ListRouters6(_ context.Context, _ *agentdhcp.ListRouters6Request, _ ...grpc.CallOption) (*agentdhcp.ListRouters6Response, error) {
+	return nil, fmt.Errorf("the v4 responder never lists v6 routers")
+}
+
 func lease() *agentdhcp.ResolveLeaseResponse {
 	return &agentdhcp.ResolveLeaseResponse{
 		Address:       "10.88.0.5",

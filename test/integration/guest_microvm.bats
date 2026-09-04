@@ -1063,6 +1063,10 @@ SPEC
 
   wait_for_guest_address6 "$GUEST_ADDRESS" "$allocated"
 
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global"
+  assert_success
+  assert_output --partial "${allocated}/64 "
+
   globals=$(guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global | wc -l")
   assert_equal "$globals" "1"
 
@@ -1086,4 +1090,97 @@ SPEC
   run guest_root_ssh "$GUEST_ADDRESS" "nslookup ${name} ${METADATA_V6_ADDRESS}"
   assert_success
   assert_output --partial "$allocated"
+}
+
+@test "a guest on a v6 network without nat gets its address and reaches metadata with no default route" {
+  local vlan prefix name pubkey allocated serial
+  vlan=$(unique_vlan_id)
+  prefix=$(printf 'fd00:6e6e:%x' "$vlan")
+  pubkey=$(cat "$BATS_FILE_TMPDIR/guest_key.pub")
+
+  run beanstack network create --name "$(unique_name it-nonat6)" --transport vlan --vlan-id "$vlan" \
+    --subnet "${prefix}::/64" -o json
+  assert_success
+  GUARD_NETWORK_ID=$(echo "$output" | jq -r '.id')
+
+  name=$(unique_name it-nonat6-mvm)
+  run create_instance_from_spec "$(cat <<SPEC
+kind: microvm
+name: ${name}
+arch: x86_64
+image: ${FIXTURE_ROOTFS}
+resources:
+  cpu: 1
+  memory: 512M
+  disk: 4G
+networks:
+  - id: ${TEST_NETWORK_ID}
+    addresses:
+      - ${GUEST_ADDRESS}
+  - id: ${GUARD_NETWORK_ID}
+microvm:
+  kernel: ${FIXTURE_KERNEL}
+  cloudInit:
+    metadata: |
+      instance-id: ${name}
+    user: |
+      #cloud-config
+      users:
+        - name: root
+          ssh_authorized_keys:
+            - ${pubkey}
+    network: |
+      version: 2
+      ethernets:
+        primary:
+          match:
+            name: "eth0"
+          addresses:
+            - ${GUEST_ADDRESS}/24
+          routes:
+            - to: default
+              via: ${GUEST_SUBNET_PREFIX}.1
+SPEC
+)" --start
+  assert_success
+  TEST_INSTANCE_ID=$(echo "$output" | jq -r '.id')
+
+  allocated=$(beanstack instance inspect "$TEST_INSTANCE_ID" -o json | jq -r '.networks[] | select(.id == "'"$GUARD_NETWORK_ID"'") | .addresses[0]')
+  [ -n "$allocated" ]
+  [ "$allocated" != "null" ]
+
+  wait_for_guest_root_ssh "$GUEST_ADDRESS"
+  wait_for_guest_address6 "$GUEST_ADDRESS" "$allocated"
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -o -6 addr show dev eth1 scope global"
+  assert_success
+  assert_output --partial "${allocated}/64 "
+
+  for device in $(nic_device_names); do
+    if ip -d -o link show "$device" | grep -q "macvtap"; then
+      assert_equal "$(cat /proc/sys/net/ipv6/conf/${device}/accept_ra)" "0"
+    fi
+  done
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -6 route show default"
+  assert_success
+  assert_output ""
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ip -6 route show ${METADATA_V6_ADDRESS}"
+  assert_success
+  assert_output --partial "dev eth1"
+
+  guest_root_ssh "$GUEST_ADDRESS" "ping -c 1 -W 3 ${METADATA_V6_ADDRESS}" >/dev/null 2>&1 || true
+
+  run guest_root_ssh "$GUEST_ADDRESS" "ping -c 2 -W 3 ${METADATA_V6_ADDRESS}"
+  assert_success
+
+  run guest_root_ssh "$GUEST_ADDRESS" "tr ' ' '\n' < /proc/cmdline | sed -n 's/^beanstack.serial=//p'"
+  assert_success
+  serial="$output"
+  [ -n "$serial" ]
+
+  run guest_root_ssh "$GUEST_ADDRESS" "wget -q -O- 'http://[${METADATA_V6_ADDRESS}]/cloud-init/no-cloud/${serial}/meta-data'"
+  assert_success
+  assert_output --partial "instance-id: ${name}"
 }

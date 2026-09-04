@@ -266,6 +266,258 @@ func (x *ResolveLease6Response) GetLeaseSeconds() uint32 {
 	return 0
 }
 
+type Router6 struct {
+	state            protoimpl.MessageState `protogen:"open.v1"`
+	InterfaceIndex   uint32                 `protobuf:"varint,1,opt,name=interface_index,json=interfaceIndex,proto3" json:"interface_index,omitempty"`
+	MacAddress       string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	Prefix           string                 `protobuf:"bytes,3,opt,name=prefix,proto3" json:"prefix,omitempty"`
+	NatEnabled       bool                   `protobuf:"varint,4,opt,name=nat_enabled,json=natEnabled,proto3" json:"nat_enabled,omitempty"`
+	RouterMacAddress string                 `protobuf:"bytes,5,opt,name=router_mac_address,json=routerMacAddress,proto3" json:"router_mac_address,omitempty"`
+	unknownFields    protoimpl.UnknownFields
+	sizeCache        protoimpl.SizeCache
+}
+
+func (x *Router6) Reset() {
+	*x = Router6{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[4]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *Router6) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*Router6) ProtoMessage() {}
+
+func (x *Router6) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[4]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use Router6.ProtoReflect.Descriptor instead.
+func (*Router6) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{4}
+}
+
+func (x *Router6) GetInterfaceIndex() uint32 {
+	if x != nil {
+		return x.InterfaceIndex
+	}
+	return 0
+}
+
+func (x *Router6) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
+	}
+	return ""
+}
+
+func (x *Router6) GetPrefix() string {
+	if x != nil {
+		return x.Prefix
+	}
+	return ""
+}
+
+func (x *Router6) GetNatEnabled() bool {
+	if x != nil {
+		return x.NatEnabled
+	}
+	return false
+}
+
+func (x *Router6) GetRouterMacAddress() string {
+	if x != nil {
+		return x.RouterMacAddress
+	}
+	return ""
+}
+
+type ResolveRouter6Request struct {
+	state          protoimpl.MessageState `protogen:"open.v1"`
+	InterfaceIndex uint32                 `protobuf:"varint,1,opt,name=interface_index,json=interfaceIndex,proto3" json:"interface_index,omitempty"`
+	MacAddress     string                 `protobuf:"bytes,2,opt,name=mac_address,json=macAddress,proto3" json:"mac_address,omitempty"`
+	unknownFields  protoimpl.UnknownFields
+	sizeCache      protoimpl.SizeCache
+}
+
+func (x *ResolveRouter6Request) Reset() {
+	*x = ResolveRouter6Request{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[5]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveRouter6Request) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveRouter6Request) ProtoMessage() {}
+
+func (x *ResolveRouter6Request) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[5]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveRouter6Request.ProtoReflect.Descriptor instead.
+func (*ResolveRouter6Request) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{5}
+}
+
+func (x *ResolveRouter6Request) GetInterfaceIndex() uint32 {
+	if x != nil {
+		return x.InterfaceIndex
+	}
+	return 0
+}
+
+func (x *ResolveRouter6Request) GetMacAddress() string {
+	if x != nil {
+		return x.MacAddress
+	}
+	return ""
+}
+
+type ResolveRouter6Response struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Router        *Router6               `protobuf:"bytes,1,opt,name=router,proto3" json:"router,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ResolveRouter6Response) Reset() {
+	*x = ResolveRouter6Response{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[6]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ResolveRouter6Response) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ResolveRouter6Response) ProtoMessage() {}
+
+func (x *ResolveRouter6Response) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[6]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ResolveRouter6Response.ProtoReflect.Descriptor instead.
+func (*ResolveRouter6Response) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{6}
+}
+
+func (x *ResolveRouter6Response) GetRouter() *Router6 {
+	if x != nil {
+		return x.Router
+	}
+	return nil
+}
+
+type ListRouters6Request struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRouters6Request) Reset() {
+	*x = ListRouters6Request{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[7]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRouters6Request) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRouters6Request) ProtoMessage() {}
+
+func (x *ListRouters6Request) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[7]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRouters6Request.ProtoReflect.Descriptor instead.
+func (*ListRouters6Request) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{7}
+}
+
+type ListRouters6Response struct {
+	state         protoimpl.MessageState `protogen:"open.v1"`
+	Routers       []*Router6             `protobuf:"bytes,1,rep,name=routers,proto3" json:"routers,omitempty"`
+	unknownFields protoimpl.UnknownFields
+	sizeCache     protoimpl.SizeCache
+}
+
+func (x *ListRouters6Response) Reset() {
+	*x = ListRouters6Response{}
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[8]
+	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+	ms.StoreMessageInfo(mi)
+}
+
+func (x *ListRouters6Response) String() string {
+	return protoimpl.X.MessageStringOf(x)
+}
+
+func (*ListRouters6Response) ProtoMessage() {}
+
+func (x *ListRouters6Response) ProtoReflect() protoreflect.Message {
+	mi := &file_agent_dhcp_dhcp_proto_msgTypes[8]
+	if x != nil {
+		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
+		if ms.LoadMessageInfo() == nil {
+			ms.StoreMessageInfo(mi)
+		}
+		return ms
+	}
+	return mi.MessageOf(x)
+}
+
+// Deprecated: Use ListRouters6Response.ProtoReflect.Descriptor instead.
+func (*ListRouters6Response) Descriptor() ([]byte, []int) {
+	return file_agent_dhcp_dhcp_proto_rawDescGZIP(), []int{8}
+}
+
+func (x *ListRouters6Response) GetRouters() []*Router6 {
+	if x != nil {
+		return x.Routers
+	}
+	return nil
+}
+
 var File_agent_dhcp_dhcp_proto protoreflect.FileDescriptor
 
 const file_agent_dhcp_dhcp_proto_rawDesc = "" +
@@ -289,10 +541,29 @@ const file_agent_dhcp_dhcp_proto_rawDesc = "" +
 	"\x15ResolveLease6Response\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12#\n" +
 	"\rprefix_length\x18\x02 \x01(\rR\fprefixLength\x12#\n" +
-	"\rlease_seconds\x18\x03 \x01(\rR\fleaseSeconds2\x9e\x01\n" +
+	"\rlease_seconds\x18\x03 \x01(\rR\fleaseSeconds\"\xba\x01\n" +
+	"\aRouter6\x12'\n" +
+	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\x12\x1f\n" +
+	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"macAddress\x12\x16\n" +
+	"\x06prefix\x18\x03 \x01(\tR\x06prefix\x12\x1f\n" +
+	"\vnat_enabled\x18\x04 \x01(\bR\n" +
+	"natEnabled\x12,\n" +
+	"\x12router_mac_address\x18\x05 \x01(\tR\x10routerMacAddress\"a\n" +
+	"\x15ResolveRouter6Request\x12'\n" +
+	"\x0finterface_index\x18\x01 \x01(\rR\x0einterfaceIndex\x12\x1f\n" +
+	"\vmac_address\x18\x02 \x01(\tR\n" +
+	"macAddress\"?\n" +
+	"\x16ResolveRouter6Response\x12%\n" +
+	"\x06router\x18\x01 \x01(\v2\r.dhcp.Router6R\x06router\"\x15\n" +
+	"\x13ListRouters6Request\"?\n" +
+	"\x14ListRouters6Response\x12'\n" +
+	"\arouters\x18\x01 \x03(\v2\r.dhcp.Router6R\arouters2\xb2\x02\n" +
 	"\vDhcpService\x12E\n" +
 	"\fResolveLease\x12\x19.dhcp.ResolveLeaseRequest\x1a\x1a.dhcp.ResolveLeaseResponse\x12H\n" +
-	"\rResolveLease6\x12\x1a.dhcp.ResolveLease6Request\x1a\x1b.dhcp.ResolveLease6ResponseB\x1aZ\x18beanstack/api/agent/dhcpb\x06proto3"
+	"\rResolveLease6\x12\x1a.dhcp.ResolveLease6Request\x1a\x1b.dhcp.ResolveLease6Response\x12K\n" +
+	"\x0eResolveRouter6\x12\x1b.dhcp.ResolveRouter6Request\x1a\x1c.dhcp.ResolveRouter6Response\x12E\n" +
+	"\fListRouters6\x12\x19.dhcp.ListRouters6Request\x1a\x1a.dhcp.ListRouters6ResponseB\x1aZ\x18beanstack/api/agent/dhcpb\x06proto3"
 
 var (
 	file_agent_dhcp_dhcp_proto_rawDescOnce sync.Once
@@ -306,23 +577,34 @@ func file_agent_dhcp_dhcp_proto_rawDescGZIP() []byte {
 	return file_agent_dhcp_dhcp_proto_rawDescData
 }
 
-var file_agent_dhcp_dhcp_proto_msgTypes = make([]protoimpl.MessageInfo, 4)
+var file_agent_dhcp_dhcp_proto_msgTypes = make([]protoimpl.MessageInfo, 9)
 var file_agent_dhcp_dhcp_proto_goTypes = []any{
-	(*ResolveLeaseRequest)(nil),   // 0: dhcp.ResolveLeaseRequest
-	(*ResolveLeaseResponse)(nil),  // 1: dhcp.ResolveLeaseResponse
-	(*ResolveLease6Request)(nil),  // 2: dhcp.ResolveLease6Request
-	(*ResolveLease6Response)(nil), // 3: dhcp.ResolveLease6Response
+	(*ResolveLeaseRequest)(nil),    // 0: dhcp.ResolveLeaseRequest
+	(*ResolveLeaseResponse)(nil),   // 1: dhcp.ResolveLeaseResponse
+	(*ResolveLease6Request)(nil),   // 2: dhcp.ResolveLease6Request
+	(*ResolveLease6Response)(nil),  // 3: dhcp.ResolveLease6Response
+	(*Router6)(nil),                // 4: dhcp.Router6
+	(*ResolveRouter6Request)(nil),  // 5: dhcp.ResolveRouter6Request
+	(*ResolveRouter6Response)(nil), // 6: dhcp.ResolveRouter6Response
+	(*ListRouters6Request)(nil),    // 7: dhcp.ListRouters6Request
+	(*ListRouters6Response)(nil),   // 8: dhcp.ListRouters6Response
 }
 var file_agent_dhcp_dhcp_proto_depIdxs = []int32{
-	0, // 0: dhcp.DhcpService.ResolveLease:input_type -> dhcp.ResolveLeaseRequest
-	2, // 1: dhcp.DhcpService.ResolveLease6:input_type -> dhcp.ResolveLease6Request
-	1, // 2: dhcp.DhcpService.ResolveLease:output_type -> dhcp.ResolveLeaseResponse
-	3, // 3: dhcp.DhcpService.ResolveLease6:output_type -> dhcp.ResolveLease6Response
-	2, // [2:4] is the sub-list for method output_type
-	0, // [0:2] is the sub-list for method input_type
-	0, // [0:0] is the sub-list for extension type_name
-	0, // [0:0] is the sub-list for extension extendee
-	0, // [0:0] is the sub-list for field type_name
+	4, // 0: dhcp.ResolveRouter6Response.router:type_name -> dhcp.Router6
+	4, // 1: dhcp.ListRouters6Response.routers:type_name -> dhcp.Router6
+	0, // 2: dhcp.DhcpService.ResolveLease:input_type -> dhcp.ResolveLeaseRequest
+	2, // 3: dhcp.DhcpService.ResolveLease6:input_type -> dhcp.ResolveLease6Request
+	5, // 4: dhcp.DhcpService.ResolveRouter6:input_type -> dhcp.ResolveRouter6Request
+	7, // 5: dhcp.DhcpService.ListRouters6:input_type -> dhcp.ListRouters6Request
+	1, // 6: dhcp.DhcpService.ResolveLease:output_type -> dhcp.ResolveLeaseResponse
+	3, // 7: dhcp.DhcpService.ResolveLease6:output_type -> dhcp.ResolveLease6Response
+	6, // 8: dhcp.DhcpService.ResolveRouter6:output_type -> dhcp.ResolveRouter6Response
+	8, // 9: dhcp.DhcpService.ListRouters6:output_type -> dhcp.ListRouters6Response
+	6, // [6:10] is the sub-list for method output_type
+	2, // [2:6] is the sub-list for method input_type
+	2, // [2:2] is the sub-list for extension type_name
+	2, // [2:2] is the sub-list for extension extendee
+	0, // [0:2] is the sub-list for field type_name
 }
 
 func init() { file_agent_dhcp_dhcp_proto_init() }
@@ -336,7 +618,7 @@ func file_agent_dhcp_dhcp_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_agent_dhcp_dhcp_proto_rawDesc), len(file_agent_dhcp_dhcp_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   4,
+			NumMessages:   9,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

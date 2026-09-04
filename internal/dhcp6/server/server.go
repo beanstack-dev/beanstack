@@ -3,9 +3,8 @@ package server
 import (
 	agentdhcp "beanstack/api/agent/dhcp"
 	"beanstack/internal/shared/logging"
-	"bytes"
+	"beanstack/internal/shared/stamp"
 	"context"
-	"encoding/binary"
 	"fmt"
 	"net"
 
@@ -13,8 +12,6 @@ import (
 	"github.com/insomniacslk/dhcp/iana"
 	"golang.org/x/net/ipv6"
 	"golang.org/x/sys/unix"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 const serverPort = 547
@@ -23,22 +20,14 @@ const maxPacketSize = 1500
 
 type Server struct {
 	agent       agentdhcp.DhcpServiceClient
-	agentConn   *grpc.ClientConn
 	conn        *ipv6.PacketConn
 	baseAddress net.IP
 	serverID    dhcpv6.DUID
 }
 
-func Start(ctx context.Context, agentSocket string, metadataBaseAddress net.IP, serverMac net.HardwareAddr) error {
-	conn, err := grpc.NewClient(agentSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating agent grpc client: %w", err)
-	}
-
+func Start(ctx context.Context, agent agentdhcp.DhcpServiceClient, metadataBaseAddress net.IP, serverMac net.HardwareAddr) error {
 	listener, err := net.ListenUDP("udp6", &net.UDPAddr{IP: net.IPv6unspecified, Port: serverPort})
 	if err != nil {
-		//goland:noinspection GoUnhandledErrorResult
-		conn.Close()
 		return fmt.Errorf("listening on [::]:%d: %w", serverPort, err)
 	}
 
@@ -65,8 +54,7 @@ func Start(ctx context.Context, agentSocket string, metadataBaseAddress net.IP, 
 	}
 
 	s := &Server{
-		agent:       agentdhcp.NewDhcpServiceClient(conn),
-		agentConn:   conn,
+		agent:       agent,
 		conn:        packetConn,
 		baseAddress: metadataBaseAddress.To16(),
 		serverID: &dhcpv6.DUIDLL{
@@ -90,8 +78,6 @@ func (s *Server) serve(ctx context.Context) {
 		<-ctx.Done()
 		//goland:noinspection GoUnhandledErrorResult
 		s.conn.Close()
-		//goland:noinspection GoUnhandledErrorResult
-		s.agentConn.Close()
 	}()
 
 	for {
@@ -110,21 +96,18 @@ func (s *Server) serve(ctx context.Context) {
 			continue
 		}
 
-		dst := cm.Dst.To16()
-		if !bytes.Equal(dst[:6], s.baseAddress[:6]) {
+		mac, interfaceIndex, stamped := stamp.Decode(s.baseAddress, cm.Dst)
+		if !stamped {
 			logger.Debugf("dropping packet from %s to unstamped address %s", from, cm.Dst)
 			continue
 		}
-
-		mac := net.HardwareAddr(dst[6:12])
-		interfaceIndex := binary.BigEndian.Uint32(dst[12:])
 
 		reply := s.buildReply(ctx, buf[:n], interfaceIndex, mac)
 		if reply == nil {
 			continue
 		}
 
-		_, err = s.conn.WriteTo(reply, &ipv6.ControlMessage{Src: dst}, from)
+		_, err = s.conn.WriteTo(reply, &ipv6.ControlMessage{Src: cm.Dst}, from)
 		if err != nil {
 			logger.Errorf("sending reply to %s: %v", from, err)
 		}

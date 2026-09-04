@@ -7,7 +7,6 @@
 
 #include "parser.h"
 
-#define NDP_HOP_LIMIT 255
 #define NDP_MSG_LEN 32
 #define NDP_BARE_MSG_LEN 24
 
@@ -70,30 +69,6 @@ static __always_inline int address_is_unspecified(struct in6_addr *addr) {
         addr->in6_u.u6_addr32[1] == 0 &&
         addr->in6_u.u6_addr32[2] == 0 &&
         addr->in6_u.u6_addr32[3] == 0;
-}
-
-static __always_inline int parse_ndp_request(struct cursor *c, struct ethhdr **eth, struct ipv6hdr **ip6) {
-    if (!parse_eth(c, eth)) {
-        return 0;
-    }
-
-    if ((*eth)->h_proto != bpf_htons(ETH_P_IPV6)) {
-        return 0;
-    }
-
-    if (!parse_ipv6(c, ip6, 0, NULL, NULL)) {
-        return 0;
-    }
-
-    if ((*ip6)->nexthdr != NEXTHDR_ICMP6) {
-        return 0;
-    }
-
-    if ((*ip6)->hop_limit != NDP_HOP_LIMIT) {
-        return 0;
-    }
-
-    return 1;
 }
 
 static __always_inline void write_neighbour_advertisement(
@@ -182,7 +157,7 @@ int ndp_responder(struct __sk_buff *skb) {
     struct ethhdr *eth;
     struct ipv6hdr *ip6;
 
-    if (!parse_ndp_request(&c, &eth, &ip6)) {
+    if (!parse_ndp(&c, &eth, &ip6)) {
         return TCX_NEXT;
     }
 
@@ -201,7 +176,7 @@ int ndp_responder_egress(struct __sk_buff *skb) {
     struct ethhdr *eth;
     struct ipv6hdr *ip6;
 
-    if (!parse_ndp_request(&c, &eth, &ip6)) {
+    if (!parse_ndp(&c, &eth, &ip6)) {
         return TCX_NEXT;
     }
 

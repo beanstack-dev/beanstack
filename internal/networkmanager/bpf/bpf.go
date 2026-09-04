@@ -1,6 +1,7 @@
 package bpf
 
 import (
+	"beanstack/internal/shared/netdev"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -23,6 +24,8 @@ type Manager interface {
 	RemoveMetadataArpResponse(iface int) error
 	SetMetadataNdpResponse(iface int) error
 	RemoveMetadataNdpResponse(iface int) error
+	SetRaSource(iface int, addr net.IP) error
+	RemoveRaSource(iface int) error
 	AttachXdpPass(iface int) error
 	AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) error
 	RemoveDhcpGuard(iface int) error
@@ -123,6 +126,11 @@ type Options struct {
 func (m *manager) Configure(opts Options) error {
 	if m.objs != nil {
 		return errors.New("already configured")
+	}
+
+	err := ensureBeanstackBpfDir()
+	if err != nil {
+		return err
 	}
 
 	spec, err := loadMetadata()
@@ -244,7 +252,9 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var dhcpRelayObjs dhcprelayObjects
-	err = dhcpRelaySpec.LoadAndAssign(&dhcpRelayObjs, nil)
+	err = dhcpRelaySpec.LoadAndAssign(&dhcpRelayObjs, &ebpf.CollectionOptions{
+		Maps: ebpf.MapOptions{PinPath: "/sys/fs/bpf/beanstack"},
+	})
 	if err != nil {
 		return fmt.Errorf("loading dhcp relay ebpf objects: %w", err)
 	}
@@ -304,7 +314,7 @@ func (m *manager) Configure(opts Options) error {
 		RelayAddr:   binary.NativeEndian.Uint32(dhcpRelay),
 		MacAddr:     [6]uint8(opts.MacAddress),
 		DaddrBase:   [16]uint8(opts.DestinationAddressBase),
-		ServerAddr6: [16]uint8(linkLocalFromMac(opts.MacAddress)),
+		ServerAddr6: [16]uint8(netdev.LinkLocalFromMac(opts.MacAddress)),
 	}
 
 	err = m.relayDhcp.DhcpRelayConfig.Update(uint32(0), dhcpCfg, 0)
@@ -475,13 +485,6 @@ func ipv6Words(addr net.IP) ([4]uint32, error) {
 	return words, nil
 }
 
-func linkLocalFromMac(mac net.HardwareAddr) net.IP {
-	return net.IP{
-		0xfe, 0x80, 0, 0, 0, 0, 0, 0,
-		mac[0] ^ 0x02, mac[1], mac[2], 0xff, 0xfe, mac[3], mac[4], mac[5],
-	}
-}
-
 func sourceAddressKey(iface int, addr netip.Addr) srcguardSrcAddrKey {
 	return srcguardSrcAddrKey{
 		Ifindex: uint32(iface),
@@ -586,6 +589,31 @@ func (m *manager) AttachDhcpRelay(iface int) error {
 
 func (m *manager) RemoveDhcpRelay(iface int) error {
 	return m.unpin(fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp-relay", iface))
+}
+
+func (m *manager) SetRaSource(iface int, addr net.IP) error {
+	addr16 := addr.To16()
+	if addr16 == nil || addr.To4() != nil {
+		return fmt.Errorf("ra source %s is not an ipv6 address", addr)
+	}
+
+	value := dhcprelayRaSource{Addr: [16]uint8(addr16)}
+
+	err := m.relayDhcp.RaSources.Update(uint32(iface), value, 0)
+	if err != nil {
+		return fmt.Errorf("updating ra sources map: %w", err)
+	}
+
+	return nil
+}
+
+func (m *manager) RemoveRaSource(iface int) error {
+	err := m.relayDhcp.RaSources.Delete(uint32(iface))
+	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
+		return fmt.Errorf("deleting ra sources map entry: %w", err)
+	}
+
+	return nil
 }
 
 func (m *manager) AttachXdpPass(iface int) error {

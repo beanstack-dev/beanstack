@@ -6,6 +6,8 @@ package dhcp;
 service DhcpService {
   rpc ResolveLease(ResolveLeaseRequest) returns (ResolveLeaseResponse);
   rpc ResolveLease6(ResolveLease6Request) returns (ResolveLease6Response);
+  rpc ResolveRouter6(ResolveRouter6Request) returns (ResolveRouter6Response);
+  rpc ListRouters6(ListRouters6Request) returns (ListRouters6Response);
 }
 
 message ResolveLeaseRequest {
@@ -31,4 +33,27 @@ message ResolveLease6Response {
   string address = 1;
   uint32 prefix_length = 2;
   uint32 lease_seconds = 3;
+}
+
+message Router6 {
+  uint32 interface_index = 1;
+  string mac_address = 2;
+  string prefix = 3;
+  bool nat_enabled = 4;
+  string router_mac_address = 5;
+}
+
+message ResolveRouter6Request {
+  uint32 interface_index = 1;
+  string mac_address = 2;
+}
+
+message ResolveRouter6Response {
+  Router6 router = 1;
+}
+
+message ListRouters6Request {}
+
+message ListRouters6Response {
+  repeated Router6 routers = 1;
 }

@@ -32,18 +32,29 @@ func (c *client6) run(ctx context.Context) error {
 	c.link = link
 
 	for {
-		prefixLength, ok := c.waitForAdvertisedPrefix(ctx)
+		prefixes, ok := c.waitForAdvertisedPrefixes(ctx)
 		if !ok {
 			return nil
 		}
 
-		address, lifetime, err := c.acquire(ctx, prefixLength)
+		leased, lifetime, err := c.acquire(ctx)
 		if err != nil {
 			if ctx.Err() != nil {
 				return nil
 			}
 
 			c.logger.Warnf("acquiring an ipv6 lease on %s: %s", c.interfaceName, err)
+
+			if !sleep(ctx, retryInterval) {
+				return nil
+			}
+
+			continue
+		}
+
+		address, ok := addressInAdvertisedPrefix(leased, prefixes)
+		if !ok {
+			c.logger.Warnf("leased %s on %s lies in no advertised prefix", leased, c.interfaceName)
 
 			if !sleep(ctx, retryInterval) {
 				return nil
@@ -63,34 +74,64 @@ func (c *client6) run(ctx context.Context) error {
 	}
 }
 
-// dhcpv6 only runs where a router said it should, and the router's
-// advertisement is what puts an on-link prefix on the interface, so its
-// presence is the signal that asking is worthwhile at all. Its length is also
-// the length the lease has to be configured with: dhcpv6 itself says nothing
-// about the prefix, and a bare host address would collide with the same
-// address configured on-link by cloud-init.
-func (c *client6) waitForAdvertisedPrefix(ctx context.Context) (int, bool) {
+func (c *client6) waitForAdvertisedPrefixes(ctx context.Context) ([]*net.IPNet, bool) {
 	for {
 		routes, err := netlink.RouteList(c.link, netlink.FAMILY_V6)
 		if err == nil {
+			prefixes := []*net.IPNet{}
+
 			for _, route := range routes {
 				if route.Dst == nil || route.Dst.IP.IsLinkLocalUnicast() {
 					continue
 				}
 
 				ones, _ := route.Dst.Mask.Size()
+				if ones == 0 {
+					continue
+				}
 
-				return ones, true
+				prefixes = append(prefixes, route.Dst)
+			}
+
+			if len(prefixes) > 0 {
+				return prefixes, true
 			}
 		}
 
 		if !sleep(ctx, retryInterval) {
-			return 0, false
+			return nil, false
 		}
 	}
 }
 
-func (c *client6) acquire(ctx context.Context, prefixLength int) (*net.IPNet, time.Duration, error) {
+func addressInAdvertisedPrefix(address net.IP, prefixes []*net.IPNet) (*net.IPNet, bool) {
+	var longest *net.IPNet
+	longestOnes := 0
+
+	for _, prefix := range prefixes {
+		ones, bits := prefix.Mask.Size()
+		if ones == 0 || ones == bits {
+			continue
+		}
+
+		if !prefix.Contains(address) {
+			continue
+		}
+
+		if ones > longestOnes {
+			longest = prefix
+			longestOnes = ones
+		}
+	}
+
+	if longest == nil {
+		return nil, false
+	}
+
+	return &net.IPNet{IP: address, Mask: longest.Mask}, true
+}
+
+func (c *client6) acquire(ctx context.Context) (net.IP, time.Duration, error) {
 	client, err := nclient6.New(c.interfaceName, nclient6.WithTimeout(c.requestTimeout))
 	if err != nil {
 		return nil, 0, fmt.Errorf("creating dhcpv6 client: %w", err)
@@ -108,10 +149,10 @@ func (c *client6) acquire(ctx context.Context, prefixLength int) (*net.IPNet, ti
 		return nil, 0, fmt.Errorf("requesting: %w", err)
 	}
 
-	return leasedAddress(reply, prefixLength)
+	return leasedAddress(reply)
 }
 
-func leasedAddress(reply *dhcpv6.Message, prefixLength int) (*net.IPNet, time.Duration, error) {
+func leasedAddress(reply *dhcpv6.Message) (net.IP, time.Duration, error) {
 	assignment := reply.Options.OneIANA()
 	if assignment == nil {
 		return nil, 0, fmt.Errorf("reply carries no ia_na")
@@ -127,12 +168,7 @@ func leasedAddress(reply *dhcpv6.Message, prefixLength int) (*net.IPNet, time.Du
 		lifetime = defaultLease6Time
 	}
 
-	address := &net.IPNet{
-		IP:   addresses[0].IPv6Addr,
-		Mask: net.CIDRMask(prefixLength, 128),
-	}
-
-	return address, lifetime, nil
+	return addresses[0].IPv6Addr, lifetime, nil
 }
 
 func (c *client6) setAddress(address *net.IPNet) error {

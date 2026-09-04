@@ -3,9 +3,8 @@ package server
 import (
 	agentdns "beanstack/api/agent/dns"
 	"beanstack/internal/shared/logging"
-	"bytes"
+	"beanstack/internal/shared/stamp"
 	"context"
-	"encoding/binary"
 	"fmt"
 	"net"
 
@@ -97,20 +96,18 @@ func (s *Server) serve(ctx context.Context) {
 			continue
 		}
 
-		dst := cm.Dst.To16()
-		if !bytes.Equal(dst[:6], s.baseAddress[:6]) {
+		_, interfaceIndex, stamped := stamp.Decode(s.baseAddress, cm.Dst)
+		if !stamped {
 			logger.Debugf("dropping packet from %s to unstamped address %s", from, cm.Dst)
 			continue
 		}
-
-		interfaceIndex := binary.BigEndian.Uint32(dst[12:])
 
 		reply := s.buildReply(ctx, buf[:n], interfaceIndex)
 		if reply == nil {
 			continue
 		}
 
-		_, err = s.conn.WriteTo(reply, &ipv6.ControlMessage{Src: dst}, from)
+		_, err = s.conn.WriteTo(reply, &ipv6.ControlMessage{Src: cm.Dst}, from)
 		if err != nil {
 			logger.Errorf("sending reply to %s: %v", from, err)
 		}

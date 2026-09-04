@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
+	"fmt"
 	"reflect"
 	"slices"
 
@@ -153,6 +154,22 @@ func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ip
 
 func (n *Network) GetKind() NetworkKind {
 	return n.kind
+}
+
+func (n *Network) GetSegmentId() (uint32, error) {
+	switch details := n.details.(type) {
+	case *VlanDetails:
+		return details.VlanId, nil
+
+	case *LocalDetails:
+		return details.SegmentId, nil
+
+	case *VxlanDetails:
+		return 0, fmt.Errorf("vxlan transport is not yet implemented (network vni %d)", details.Vni)
+
+	default:
+		return 0, fmt.Errorf("unknown network kind %q", n.kind)
+	}
 }
 
 func (n *Network) GetDetails() NetworkDetails {

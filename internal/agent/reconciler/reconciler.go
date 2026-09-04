@@ -147,15 +147,17 @@ func networkDnsNameservers(network *repositories.Network) ([]string, error) {
 }
 
 func networkSegment(network *repositories.Network) (uint32, networkmanager.SegmentTransport, error) {
-	switch details := network.GetDetails().(type) {
-	case *repositories.VlanDetails:
-		return details.VlanId, networkmanager.SegmentTransport_SegmentVlan, nil
+	segmentId, err := network.GetSegmentId()
+	if err != nil {
+		return 0, 0, err
+	}
 
-	case *repositories.LocalDetails:
-		return details.SegmentId, networkmanager.SegmentTransport_SegmentLocal, nil
+	switch network.GetKind() {
+	case repositories.NetworkKindVlan:
+		return segmentId, networkmanager.SegmentTransport_SegmentVlan, nil
 
-	case *repositories.VxlanDetails:
-		return 0, 0, fmt.Errorf("vxlan transport is not yet implemented (network vni %d)", details.Vni)
+	case repositories.NetworkKindLocal:
+		return segmentId, networkmanager.SegmentTransport_SegmentLocal, nil
 
 	default:
 		return 0, 0, fmt.Errorf("unknown network kind %q", network.GetKind())
