@@ -76,6 +76,8 @@ func TestAccNetworkVxlanDefaults(t *testing.T) {
 					resource.TestCheckNoResourceAttr("beanstack_network.test", "vlan.vlan_id"),
 					resource.TestCheckNoResourceAttr("beanstack_network.test", "subnet"),
 					resource.TestCheckNoResourceAttr("beanstack_network.test", "node_id"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "status", "ready"),
+					resource.TestCheckNoResourceAttr("beanstack_network.test", "status_error"),
 				),
 			},
 			{
@@ -220,6 +222,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 					resource.TestCheckResourceAttr("beanstack_network.test", "dns_mode", "custom"),
 					resource.TestCheckResourceAttr("beanstack_network.test", "dns_nameservers.#", "2"),
 					resource.TestCheckResourceAttr("beanstack_network.test", "dns_nameservers.0", "1.1.1.1"),
+					resource.TestCheckResourceAttrSet("beanstack_network.test", "status"),
 				),
 			},
 			{

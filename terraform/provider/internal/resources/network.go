@@ -57,7 +57,14 @@ type NetworkResourceModel struct {
 	DnsNameservers types.List   `tfsdk:"dns_nameservers"`
 	Node           types.String `tfsdk:"node"`
 	NodeId         types.String `tfsdk:"node_id"`
+	Status         types.String `tfsdk:"status"`
+	StatusError    types.String `tfsdk:"status_error"`
 }
+
+const (
+	networkStatusReady   = "ready"
+	networkStatusPending = "pending"
+)
 
 type NetworkVxlanModel struct {
 	Fdb types.String `tfsdk:"fdb"`
@@ -89,7 +96,7 @@ func (r *NetworkResource) Metadata(_ context.Context, req resource.MetadataReque
 
 func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A beanstack network. name (while nothing is attached) and dns settings update in place; every other change forces a replacement. A network with attached instances cannot be deleted, so apply replacements while nothing is attached.",
+		Description: "A beanstack network. name (while nothing is attached) and dns settings update in place; every other change forces a replacement. A network with attached instances cannot be deleted, so apply replacements while nothing is attached. A dns change is accepted immediately and pushed to the nodes afterwards: status reads pending until every node has it, and nothing waits for that.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -203,6 +210,14 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
 				},
+			},
+			"status": schema.StringAttribute{
+				Computed:    true,
+				Description: "ready once every node realizing the network has applied its current configuration, pending while a change is still being pushed out. Refresh to observe convergence.",
+			},
+			"status_error": schema.StringAttribute{
+				Computed:    true,
+				Description: "The last error pushing the configuration to a node, retried until it succeeds. Null while nothing has failed.",
 			},
 		},
 	}
@@ -340,6 +355,17 @@ func dnsModeFromProto(mode beanstackTypes.DnsMode) (string, error) {
 		return "custom", nil
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)
+	}
+}
+
+func networkStatusFromProto(status beanstackTypes.NetworkStatus) (string, error) {
+	switch status {
+	case beanstackTypes.NetworkStatus_NetworkStatusReady:
+		return networkStatusReady, nil
+	case beanstackTypes.NetworkStatus_NetworkStatusPending:
+		return networkStatusPending, nil
+	default:
+		return "", fmt.Errorf("unknown network status: %s", status)
 	}
 }
 
@@ -517,6 +543,19 @@ func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResou
 		model.NodeId = types.StringValue(item.GetNodeId())
 	}
 
+	networkStatus, err := networkStatusFromProto(item.GetStatus())
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		model.Status = types.StringValue(networkStatus)
+	}
+
+	if item.GetStatusError() == "" {
+		model.StatusError = types.StringNull()
+	} else {
+		model.StatusError = types.StringValue(item.GetStatusError())
+	}
+
 	return errs
 }
 
@@ -597,6 +636,8 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	plan.IpamMode = ipamMode
 	plan.DnsMode = dnsMode
 	plan.NodeId = types.StringNull()
+	plan.Status = types.StringValue(networkStatusReady)
+	plan.StatusError = types.StringNull()
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
