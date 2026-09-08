@@ -45,8 +45,13 @@ type NetworkResource struct {
 }
 
 type NetworkResourceModel struct {
-	Id             types.String `tfsdk:"id"`
-	Name           types.String `tfsdk:"name"`
+	Id   types.String `tfsdk:"id"`
+	Name types.String `tfsdk:"name"`
+	Node types.String `tfsdk:"node"`
+	NetworkAttributesModel
+}
+
+type NetworkAttributesModel struct {
 	Vxlan          types.Object `tfsdk:"vxlan"`
 	Vlan           types.Object `tfsdk:"vlan"`
 	Local          types.Object `tfsdk:"local"`
@@ -55,7 +60,6 @@ type NetworkResourceModel struct {
 	IpamMode       types.String `tfsdk:"ipam_mode"`
 	DnsMode        types.String `tfsdk:"dns_mode"`
 	DnsNameservers types.List   `tfsdk:"dns_nameservers"`
-	Node           types.String `tfsdk:"node"`
 	NodeId         types.String `tfsdk:"node_id"`
 	Status         types.String `tfsdk:"status"`
 	StatusError    types.String `tfsdk:"status_error"`
@@ -441,9 +445,9 @@ func getTransport(plan *NetworkResourceModel) (transport, error) {
 	}
 }
 
-func (r *NetworkResource) findNetwork(ctx context.Context, id string) (*northbound.InspectNetworkResponse, error) {
-	item, err := r.client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
-		Identifier: id,
+func findNetwork(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectNetworkResponse, error) {
+	item, err := client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
+		Identifier: identifier,
 	})
 	if status.Code(err) == codes.NotFound {
 		return nil, nil
@@ -456,10 +460,15 @@ func (r *NetworkResource) findNetwork(ctx context.Context, id string) (*northbou
 }
 
 func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResourceModel, item *northbound.InspectNetworkResponse) []error {
-	var errs []error
-
 	model.Id = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
+
+	return model.NetworkAttributesModel.apply(ctx, item)
+}
+
+func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound.InspectNetworkResponse) []error {
+	var errs []error
+
 	model.NatEnabled = types.BoolValue(item.GetNatEnabled())
 
 	model.Vxlan = types.ObjectNull(NetworkVxlanModel{}.AttributeTypes())
@@ -645,7 +654,7 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	item, err := r.findNetwork(ctx, createResponse.GetId())
+	item, err := findNetwork(ctx, r.client, createResponse.GetId())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back created network", err.Error())
 		return
@@ -675,7 +684,7 @@ func (r *NetworkResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	item, err := r.findNetwork(ctx, state.Id.ValueString())
+	item, err := findNetwork(ctx, r.client, state.Id.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read network", err.Error())
 		return
@@ -754,7 +763,7 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	item, err := r.findNetwork(ctx, state.Id.ValueString())
+	item, err := findNetwork(ctx, r.client, state.Id.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back modified network", err.Error())
 		return
