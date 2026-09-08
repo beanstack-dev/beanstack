@@ -115,6 +115,42 @@ func TestAccNetworkVlanNat(t *testing.T) {
 	})
 }
 
+func TestAccNetworkVlanNatIpv6(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		CheckDestroy:             testAccCheckNetworkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: testAccProviderConfig() + `
+					resource "beanstack_network" "test" {
+						name        = "tf-acc-net-vlan6"
+						vlan        = { vlan_id = 1236 }
+						nat_enabled = true
+						subnet      = "fd00:beef:4d4::/64"
+					}
+				`,
+				ConfigPlanChecks: resource.ConfigPlanChecks{
+					PreApply: []plancheck.PlanCheck{
+						plancheck.ExpectKnownValue("beanstack_network.test", tfjsonpath.New("ipam_mode"), knownvalue.StringExact("auto")),
+					},
+				},
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttr("beanstack_network.test", "vlan.vlan_id", "1236"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "nat_enabled", "true"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "subnet", "fd00:beef:4d4::/64"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "ipam_mode", "auto"),
+					resource.TestCheckResourceAttr("beanstack_network.test", "status", "ready"),
+				),
+			},
+			{
+				ResourceName:      "beanstack_network.test",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 func TestAccNetworkLocalCustomDns(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,

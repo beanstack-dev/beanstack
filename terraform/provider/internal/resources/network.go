@@ -162,7 +162,7 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			},
 			"subnet": schema.StringAttribute{
 				Optional:    true,
-				Description: "CIDR subnet for this network, e.g. 10.66.0.0/24. The pool ipam auto allocates from, and the source of the NAT gateway's address. Required when ipam_mode is auto or nat_enabled is true.",
+				Description: "CIDR subnet for this network, IPv4 (10.66.0.0/24) or IPv6 (fd00:66::/64), one family per network. The pool ipam auto allocates from, and the source of the NAT gateway's address. Required when ipam_mode is auto or nat_enabled is true.",
 				Validators: []validator.String{
 					stringvalidator.LengthAtLeast(1),
 				},
