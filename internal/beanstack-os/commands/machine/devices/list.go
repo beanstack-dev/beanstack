@@ -12,8 +12,6 @@ import (
 	"github.com/jaypipes/pcidb"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 	"gopkg.in/yaml.v3"
 )
 
@@ -173,9 +171,9 @@ func ListCommand() *cli.Command {
 }
 
 func listCmd(ctx context.Context, _ *cli.Command) error {
-	conn, err := grpc.NewClient(commands.GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := commands.Dial()
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return err
 	}
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()

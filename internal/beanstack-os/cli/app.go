@@ -60,8 +60,24 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 				},
 			},
 			&cli.StringFlag{
+				Name:        "transport",
+				Usage:       "specify how to reach the node: tcp, vsock",
+				Destination: &commands.GlobalFlags.Transport,
+				Value:       "tcp",
+				Config: cli.StringConfig{
+					TrimSpace: true,
+				},
+				OnlyOnce: true,
+				Validator: func(s string) error {
+					if s != "tcp" && s != "vsock" {
+						return fmt.Errorf("invalid transport: %s", s)
+					}
+					return nil
+				},
+			},
+			&cli.StringFlag{
 				Name:        "host",
-				Usage:       "host to connect to",
+				Usage:       "host to connect to, or the context id of the node when the transport is vsock",
 				Destination: &commands.GlobalFlags.NodeAddress,
 				Required:    true,
 			},

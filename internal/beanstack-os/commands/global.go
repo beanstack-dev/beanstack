@@ -12,6 +12,7 @@ var GlobalFlags globalFlags
 type globalFlags struct {
 	OutputFormat string
 	PlainStyle   string
+	Transport    string
 	NodeAddress  string
 	NodePort     int
 }
