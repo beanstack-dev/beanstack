@@ -23,7 +23,7 @@ var k = koanf.New(".")
 func Init() error {
 	return confighelper.InitHelper(
 		k,
-		"BEANSTACK_AGENT_",
+		"BEANSTACK_METADATA_",
 		args.ConfigFilePath(),
 		&C,
 		setDefaults,
