@@ -15,8 +15,8 @@ import (
 )
 
 type CommandOutput struct {
-	MachineId               string `json:"machine_id" yaml:"machine_id"`
-	NodeRootCertFingerprint string `json:"node_root_cert_fingerprint" yaml:"node_root_cert_fingerprint"`
+	MachineId               string `json:"machineId" yaml:"machineId"`
+	NodeRootCertFingerprint string `json:"nodeRootCertFingerprint" yaml:"nodeRootCertFingerprint"`
 }
 
 func (b CommandOutput) FormatPlain(writer io.Writer) error {

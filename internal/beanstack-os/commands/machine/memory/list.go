@@ -18,9 +18,9 @@ import (
 )
 
 type ListCommandOutput struct {
-	TotalMemory uint64
-	TotalSwap   uint64
-	NumaNodes   []NumaNode
+	TotalMemory uint64     `json:"totalMemory" yaml:"totalMemory"`
+	TotalSwap   uint64     `json:"totalSwap" yaml:"totalSwap"`
+	NumaNodes   []NumaNode `json:"numaNodes" yaml:"numaNodes"`
 }
 
 type NumaNode struct {

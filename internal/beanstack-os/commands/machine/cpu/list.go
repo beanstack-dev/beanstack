@@ -15,14 +15,14 @@ import (
 )
 
 type ListCommandOutput struct {
-	Cpus []ListCommandOutputItem
+	Cpus []ListCommandOutputItem `json:"cpus" yaml:"cpus"`
 }
 
 type ListCommandOutputItem struct {
-	SocketId     uint32
-	Model        string
-	TotalCores   uint32
-	TotalThreads uint32
+	SocketId     uint32 `json:"socketId" yaml:"socketId"`
+	Model        string `json:"model" yaml:"model"`
+	TotalCores   uint32 `json:"totalCores" yaml:"totalCores"`
+	TotalThreads uint32 `json:"totalThreads" yaml:"totalThreads"`
 }
 
 func (o ListCommandOutput) FormatPlain(writer io.Writer) error {

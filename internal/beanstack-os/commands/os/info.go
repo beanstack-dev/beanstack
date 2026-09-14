@@ -15,7 +15,7 @@ import (
 )
 
 type InfoCommandOutput struct {
-	OsVersion string `json:"os_version" yaml:"os_version"`
+	OsVersion string `json:"osVersion" yaml:"osVersion"`
 }
 
 func (i InfoCommandOutput) FormatPlain(writer io.Writer) error {
