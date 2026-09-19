@@ -25,6 +25,10 @@ func (v byteSizeValidator) MarkdownDescription(ctx context.Context) string {
 }
 
 func (v byteSizeValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+	if request.ConfigValue.IsUnknown() || request.ConfigValue.IsNull() {
+		return
+	}
+
 	_, err := humanize.ParseBytes(request.ConfigValue.ValueString())
 	if err != nil {
 		response.Diagnostics.AddAttributeError(request.Path, "invalid size", fmt.Sprintf("failed to parse size %q: %s", request.ConfigValue.ValueString(), err))

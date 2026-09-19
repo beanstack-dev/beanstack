@@ -95,3 +95,33 @@ func CheckPoolDestroy(s *terraform.State) error {
 
 	return nil
 }
+
+func CheckVolumeDestroy(s *terraform.State) error {
+	client, err := beanstack.NewBeanstackClient(Endpoint())
+	if err != nil {
+		return fmt.Errorf("creating beanstack client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer client.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	for name, rs := range s.RootModule().Resources {
+		if rs.Type != "beanstack_volume" {
+			continue
+		}
+
+		_, err := client.VolumeService().InspectVolume(ctx, &northbound.InspectVolumeRequest{
+			Identifier: rs.Primary.ID,
+		})
+		if err == nil {
+			return fmt.Errorf("volume %s (%s) still exists after destroy", name, rs.Primary.ID)
+		}
+		if status.Code(err) != codes.NotFound {
+			return fmt.Errorf("inspecting volume %s (%s): %w", name, rs.Primary.ID, err)
+		}
+	}
+
+	return nil
+}
