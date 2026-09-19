@@ -26,6 +26,17 @@ func testAccInstanceErrorStep(attributes string, expected string) resource.TestS
 	}
 }
 
+const testAccContainerImage = "it-fixture-alpine-container"
+
+func testAccContainerFixture(t *testing.T) func() {
+	return func() {
+		name := acctest.Fixture(t, "ensure_fixture_container_image")
+		if name != testAccContainerImage {
+			t.Fatalf("container fixture is %q, the tests expect %q", name, testAccContainerImage)
+		}
+	}
+}
+
 const testAccInstanceBase = `
 	image     = "it-fixture-alpine-container"
 	arch      = "x86_64"
@@ -136,7 +147,7 @@ func testAccInstanceConfig(networkName string, vlanId int, subnet string, instan
 
 			%s
 		}
-	`, acctest.ContainerImageName, instance)
+	`, testAccContainerImage, instance)
 }
 
 func testAccCaptureInstanceId(id *string) resource.TestCheckFunc {
@@ -165,7 +176,7 @@ func testAccCheckInstanceId(id *string, same bool) resource.TestCheckFunc {
 
 func TestAccInstanceContainer(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.EnsureContainerImage(t) },
+		PreCheck:                 testAccContainerFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
@@ -176,7 +187,7 @@ func TestAccInstanceContainer(t *testing.T) {
 				`),
 				Check: resource.ComposeAggregateTestCheckFunc(
 					resource.TestCheckResourceAttrSet("beanstack_instance.test", "id"),
-					resource.TestCheckResourceAttr("beanstack_instance.test", "image", acctest.ContainerImageName),
+					resource.TestCheckResourceAttr("beanstack_instance.test", "image", testAccContainerImage),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "memory", "512Mi"),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "running", "true"),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "running"),
@@ -207,7 +218,7 @@ func TestAccInstanceStop(t *testing.T) {
 	var id string
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.EnsureContainerImage(t) },
+		PreCheck:                 testAccContainerFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
@@ -241,7 +252,7 @@ func TestAccInstanceStop(t *testing.T) {
 
 func TestAccInstanceCreateStopped(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.EnsureContainerImage(t) },
+		PreCheck:                 testAccContainerFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
@@ -265,7 +276,7 @@ func TestAccInstanceReplaceAndRespell(t *testing.T) {
 	var id string
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.EnsureContainerImage(t) },
+		PreCheck:                 testAccContainerFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
@@ -312,7 +323,7 @@ func TestAccInstanceReplaceAndRespell(t *testing.T) {
 
 func TestAccInstanceOutOfBand(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.EnsureContainerImage(t) },
+		PreCheck:                 testAccContainerFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
@@ -358,7 +369,7 @@ func TestAccInstanceOutOfBand(t *testing.T) {
 
 func TestAccInstanceServerRejections(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 func() { acctest.EnsureContainerImage(t) },
+		PreCheck:                 testAccContainerFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
@@ -390,7 +401,7 @@ func TestAccInstanceServerRejections(t *testing.T) {
 							network_id = "d6f1c4a2-0000-4000-8000-000000000000"
 						}
 					}
-				`, acctest.ContainerImageName),
+				`, testAccContainerImage),
 				ExpectError: regexp.MustCompile(`network\s+not\s+found`),
 			},
 		},

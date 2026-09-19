@@ -16,6 +16,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -68,6 +69,7 @@ type InstanceAttributesModel struct {
 	Running           types.Bool   `tfsdk:"running"`
 	Scheduling        types.Object `tfsdk:"scheduling"`
 	Container         types.Object `tfsdk:"container"`
+	MicroVm           types.Object `tfsdk:"microvm"`
 	Networks          types.List   `tfsdk:"network"`
 	Status            types.String `tfsdk:"status"`
 	ReservationStatus types.String `tfsdk:"reservation_status"`
@@ -93,6 +95,34 @@ type InstanceContainerModel struct {
 func (InstanceContainerModel) AttributeTypes() map[string]attr.Type {
 	return map[string]attr.Type{
 		"process": types.ObjectType{AttrTypes: InstanceProcessModel{}.AttributeTypes()},
+	}
+}
+
+type InstanceMicroVmModel struct {
+	Kernel    types.String `tfsdk:"kernel"`
+	CloudInit types.Object `tfsdk:"cloud_init"`
+}
+
+func (InstanceMicroVmModel) AttributeTypes() map[string]attr.Type {
+	return map[string]attr.Type{
+		"kernel":     types.StringType,
+		"cloud_init": types.ObjectType{AttrTypes: InstanceCloudInitModel{}.AttributeTypes()},
+	}
+}
+
+type InstanceCloudInitModel struct {
+	User    types.String `tfsdk:"user"`
+	Meta    types.String `tfsdk:"meta"`
+	Vendor  types.String `tfsdk:"vendor"`
+	Network types.String `tfsdk:"network"`
+}
+
+func (InstanceCloudInitModel) AttributeTypes() map[string]attr.Type {
+	return map[string]attr.Type{
+		"user":    types.StringType,
+		"meta":    types.StringType,
+		"vendor":  types.StringType,
+		"network": types.StringType,
 	}
 }
 
@@ -267,7 +297,7 @@ func (r *InstanceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 				},
 			},
 			"container": schema.SingleNestedBlock{
-				Description: "Run the instance as a container. Exactly one kind must be set; container is the only one the provider supports so far.",
+				Description: "Run the instance as a container. Exactly one of container or microvm must be set. A stopped container cannot be started again (a known beanstack bug), so running = false is one-way for containers.",
 				Blocks: map[string]schema.Block{
 					"process": schema.SingleNestedBlock{
 						Description: "The process to run. Anything left out falls back to the image's own configuration.",
@@ -299,6 +329,47 @@ func (r *InstanceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 							},
 						},
 					},
+				},
+				PlanModifiers: []planmodifier.Object{
+					objectplanmodifier.RequiresReplace(),
+				},
+			},
+			"microvm": schema.SingleNestedBlock{
+				Description: "Run the instance as a cloud-hypervisor microvm, booting the kernel directly. Exactly one of container or microvm must be set.",
+				Attributes: map[string]schema.Attribute{
+					"kernel": schema.StringAttribute{
+						Optional:    true,
+						Description: "The kernel image, by name or sha256. Required.",
+						Validators: []validator.String{
+							stringvalidator.LengthAtLeast(1),
+						},
+					},
+				},
+				Blocks: map[string]schema.Block{
+					"cloud_init": schema.SingleNestedBlock{
+						Description: "The cloud-init seed the guest is provisioned from. Beanstack implements a subset of cloud-init; unsupported keys are warned about in the guest, never silently dropped.",
+						Attributes: map[string]schema.Attribute{
+							"user": schema.StringAttribute{
+								Optional:    true,
+								Description: "user-data.",
+							},
+							"meta": schema.StringAttribute{
+								Optional:    true,
+								Description: "meta-data, a YAML mapping.",
+							},
+							"vendor": schema.StringAttribute{
+								Optional:    true,
+								Description: "vendor-data.",
+							},
+							"network": schema.StringAttribute{
+								Optional:    true,
+								Description: "network-config (netplan v2).",
+							},
+						},
+					},
+				},
+				Validators: []validator.Object{
+					objectvalidator.AlsoRequires(path.MatchRelative().AtName("kernel")),
 				},
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.RequiresReplace(),
@@ -365,6 +436,7 @@ func (r *InstanceResource) ConfigValidators(_ context.Context) []resource.Config
 	return []resource.ConfigValidator{
 		resourcevalidator.ExactlyOneOf(
 			path.MatchRoot("container"),
+			path.MatchRoot("microvm"),
 		),
 	}
 }
@@ -457,6 +529,41 @@ func (k containerKind) request(ctx context.Context) (*northbound.CreateInstanceR
 	}, nil
 }
 
+type microVmKind struct {
+	object types.Object
+}
+
+func (k microVmKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
+	var microVm InstanceMicroVmModel
+	diags := k.object.As(ctx, &microVm, basetypes.ObjectAsOptions{})
+	if diags.HasError() {
+		return nil, fmt.Errorf("reading microvm configuration: %v", diags.Errors())
+	}
+
+	details := &northbound.MicroVmDetails{
+		Kernel: microVm.Kernel.ValueString(),
+	}
+
+	if !microVm.CloudInit.IsNull() {
+		var cloudInit InstanceCloudInitModel
+		diags = microVm.CloudInit.As(ctx, &cloudInit, basetypes.ObjectAsOptions{})
+		if diags.HasError() {
+			return nil, fmt.Errorf("reading cloud-init configuration: %v", diags.Errors())
+		}
+
+		details.CloudInit = &beanstackTypes.CloudInitData{
+			User:    cloudInit.User.ValueString(),
+			Meta:    cloudInit.Meta.ValueString(),
+			Vendor:  cloudInit.Vendor.ValueString(),
+			Network: cloudInit.Network.ValueString(),
+		}
+	}
+
+	return &northbound.CreateInstanceRequest{
+		Details: &northbound.CreateInstanceRequest_MicroVmDetails{MicroVmDetails: details},
+	}, nil
+}
+
 func containerProcessRequest(ctx context.Context, object types.Object) (*beanstackTypes.ContainerProcess, error) {
 	var process InstanceProcessModel
 	diags := object.As(ctx, &process, basetypes.ObjectAsOptions{})
@@ -497,6 +604,8 @@ func getInstanceKind(plan *InstanceResourceModel) (instanceKind, error) {
 	switch {
 	case !plan.Container.IsNull():
 		return containerKind{object: plan.Container}, nil
+	case !plan.MicroVm.IsNull():
+		return microVmKind{object: plan.MicroVm}, nil
 	default:
 		return nil, errors.New("exactly one instance kind must be set")
 	}
@@ -596,6 +705,7 @@ func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceRes
 	model.Name = types.StringValue(item.GetName())
 
 	priorImage := model.Image
+	priorMicroVm := model.MicroVm
 	priorMemory := model.Memory
 	priorDisk := model.Disk
 	priorScheduling := model.Scheduling
@@ -609,25 +719,81 @@ func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceRes
 		model.Scheduling = types.ObjectNull(InstanceSchedulingModel{}.AttributeTypes())
 	}
 
-	if !priorImage.IsNull() && !priorImage.IsUnknown() && priorImage.ValueString() != item.GetImage() {
-		priorSha, err := imageSha256(ctx, r.client, priorImage.ValueString())
-		if err != nil {
-			errs = append(errs, err)
-			return errs
-		}
+	image, err := keepImageSpelling(ctx, r.client, priorImage, model.Image)
+	if err != nil {
+		errs = append(errs, err)
+		return errs
+	}
+	model.Image = image
 
-		reportedSha, err := imageSha256(ctx, r.client, item.GetImage())
-		if err != nil {
-			errs = append(errs, err)
-			return errs
-		}
-
-		if priorSha != "" && priorSha == reportedSha {
-			model.Image = priorImage
-		}
+	if !priorMicroVm.IsNull() && !priorMicroVm.IsUnknown() && !model.MicroVm.IsNull() {
+		microVm, microVmErrs := r.keepMicroVmSpelling(ctx, priorMicroVm, model.MicroVm)
+		errs = append(errs, microVmErrs...)
+		model.MicroVm = microVm
 	}
 
 	return errs
+}
+
+func keepImageSpelling(ctx context.Context, client *beanstack.Client, prior types.String, reported types.String) (types.String, error) {
+	if prior.IsNull() || prior.IsUnknown() || prior.Equal(reported) {
+		return reported, nil
+	}
+
+	priorSha, err := imageSha256(ctx, client, prior.ValueString())
+	if err != nil {
+		return reported, err
+	}
+
+	reportedSha, err := imageSha256(ctx, client, reported.ValueString())
+	if err != nil {
+		return reported, err
+	}
+
+	if priorSha != "" && priorSha == reportedSha {
+		return prior, nil
+	}
+
+	return reported, nil
+}
+
+func (r *InstanceResource) keepMicroVmSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
+	var prior InstanceMicroVmModel
+	diags := priorObject.As(ctx, &prior, basetypes.ObjectAsOptions{})
+	if diags.HasError() {
+		return reportedObject, diagErrors(diags.Errors())
+	}
+
+	var reported InstanceMicroVmModel
+	diags = reportedObject.As(ctx, &reported, basetypes.ObjectAsOptions{})
+	if diags.HasError() {
+		return reportedObject, diagErrors(diags.Errors())
+	}
+
+	kernel, err := keepImageSpelling(ctx, r.client, prior.Kernel, reported.Kernel)
+	if err != nil {
+		return reportedObject, []error{err}
+	}
+
+	cloudInit := reported.CloudInit
+	if cloudInit.IsNull() && !prior.CloudInit.IsNull() {
+		emptyCloudInit, diags := types.ObjectValue(InstanceCloudInitModel{}.AttributeTypes(), map[string]attr.Value{
+			"user":    types.StringNull(),
+			"meta":    types.StringNull(),
+			"vendor":  types.StringNull(),
+			"network": types.StringNull(),
+		})
+		if diags.HasError() {
+			return reportedObject, diagErrors(diags.Errors())
+		}
+		cloudInit = emptyCloudInit
+	}
+
+	object, diags := types.ObjectValue(InstanceMicroVmModel{}.AttributeTypes(), map[string]attr.Value{
+		"kernel":     kernel,
+		"cloud_init": cloudInit,
+	})
+	return object, diagErrors(diags.Errors())
 }
 
 func keepSizeSpelling(target *types.String, prior types.String, sizeBytes uint64) {
@@ -702,6 +868,32 @@ func containerObject(ctx context.Context, details *northbound.ContainerDetails) 
 	return object, errs
 }
 
+func microVmObject(details *northbound.MicroVmDetails) (types.Object, []error) {
+	var errs []error
+
+	cloudInitObject := types.ObjectNull(InstanceCloudInitModel{}.AttributeTypes())
+
+	cloudInit := details.GetCloudInit()
+	if cloudInit.GetUser() != "" || cloudInit.GetMeta() != "" || cloudInit.GetVendor() != "" || cloudInit.GetNetwork() != "" {
+		object, diags := types.ObjectValue(InstanceCloudInitModel{}.AttributeTypes(), map[string]attr.Value{
+			"user":    optionalString(cloudInit.GetUser()),
+			"meta":    optionalString(cloudInit.GetMeta()),
+			"vendor":  optionalString(cloudInit.GetVendor()),
+			"network": optionalString(cloudInit.GetNetwork()),
+		})
+		errs = append(errs, diagErrors(diags.Errors())...)
+		cloudInitObject = object
+	}
+
+	object, diags := types.ObjectValue(InstanceMicroVmModel{}.AttributeTypes(), map[string]attr.Value{
+		"kernel":     types.StringValue(details.GetKernel()),
+		"cloud_init": cloudInitObject,
+	})
+	errs = append(errs, diagErrors(diags.Errors())...)
+
+	return object, errs
+}
+
 func networksList(ctx context.Context, networks []*northbound.NetworkInfo) (types.List, []error) {
 	var errs []error
 	var values []attr.Value
@@ -754,6 +946,7 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 	model.Scheduling = scheduling
 
 	model.Container = types.ObjectNull(InstanceContainerModel{}.AttributeTypes())
+	model.MicroVm = types.ObjectNull(InstanceMicroVmModel{}.AttributeTypes())
 
 	switch details := item.GetDetails().(type) {
 	case *northbound.InspectInstanceResponse_ContainerDetails:
@@ -765,7 +958,9 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 		errs = append(errs, fmt.Errorf("instance %s is a vm, which the provider does not support", item.GetId()))
 
 	case *northbound.InspectInstanceResponse_MicroVmDetails:
-		errs = append(errs, fmt.Errorf("instance %s is a microvm, which the provider does not support", item.GetId()))
+		microVm, microVmErrs := microVmObject(details.MicroVmDetails)
+		errs = append(errs, microVmErrs...)
+		model.MicroVm = microVm
 
 	default:
 		errs = append(errs, fmt.Errorf("unknown instance kind: %T", item.GetDetails()))

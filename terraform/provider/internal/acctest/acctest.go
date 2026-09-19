@@ -2,14 +2,15 @@ package acctest
 
 import (
 	"beanstack/api/controlplane/northbound"
-	"beanstack/api/types"
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"os"
+	"os/exec"
+	"path/filepath"
 	beanstack "provider/internal/client"
 	"provider/internal/provider"
+	"runtime"
+	"strings"
 	"testing"
 	"time"
 
@@ -160,56 +161,30 @@ func CheckVipDestroy(s *terraform.State) error {
 	return nil
 }
 
-const (
-	ContainerImageName   = "it-fixture-alpine-container"
-	containerImageSource = "oci://docker.io/library/alpine:latest"
-)
+func fixturesScript() string {
+	_, file, _, _ := runtime.Caller(0)
+	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "test", "integration", "helpers", "fixtures.bash")
+}
 
-func EnsureContainerImage(t *testing.T) {
-	client, err := beanstack.NewBeanstackClient(Endpoint())
+func Fixture(t *testing.T, function string) string {
+	if os.Getenv("TF_ACC") == "" {
+		t.Skip("fixtures need TF_ACC and a running cluster")
+	}
+
+	command := exec.Command("bash", "-c", fmt.Sprintf("source %q && %s", fixturesScript(), function))
+	command.Stderr = os.Stderr
+
+	output, err := command.Output()
 	if err != nil {
-		t.Fatalf("creating beanstack client: %v", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Minute)
-	defer cancel()
-
-	images, err := client.ImagesService().ListImages(ctx, &northbound.ListImagesRequest{})
-	if err != nil {
-		t.Fatalf("listing images: %v", err)
+		t.Fatalf("ensuring fixture with %s: %v", function, err)
 	}
 
-	for _, image := range images.GetImages() {
-		if image.GetName() == ContainerImageName {
-			return
-		}
+	name := strings.TrimSpace(string(output))
+	if name == "" {
+		t.Fatalf("%s printed no fixture name", function)
 	}
 
-	name := ContainerImageName
-	stream, err := client.ImagesService().CreateImageFromUrl(ctx, &northbound.CreateImageFromUrlRequest{
-		Metadata: &northbound.ImageMetadata{
-			Type:     northbound.ImageType_ContainerImage,
-			Arch:     "x86_64",
-			Name:     &name,
-			InitMode: types.InitMode_InitImage,
-		},
-		Source: containerImageSource,
-	})
-	if err != nil {
-		t.Fatalf("importing %s: %v", containerImageSource, err)
-	}
-
-	for {
-		_, err := stream.Recv()
-		if errors.Is(err, io.EOF) {
-			return
-		}
-		if err != nil {
-			t.Fatalf("importing %s: %v", containerImageSource, err)
-		}
-	}
+	return name
 }
 
 func CheckInstanceDestroy(s *terraform.State) error {
