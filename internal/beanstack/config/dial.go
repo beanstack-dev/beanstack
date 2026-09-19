@@ -1,6 +1,7 @@
 package config
 
 import (
+	"beanstack/api/clientretry"
 	"fmt"
 
 	"google.golang.org/grpc"
@@ -13,7 +14,11 @@ func Dial() (*grpc.ClientConn, error) {
 		return nil, err
 	}
 
-	conn, err := grpc.NewClient(profile.Endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(
+		profile.Endpoint,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(clientretry.AbortedInterceptor()),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}

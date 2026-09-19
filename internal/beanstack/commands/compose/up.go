@@ -15,12 +15,9 @@ import (
 	"sort"
 	"time"
 
-	"github.com/avast/retry-go"
 	"github.com/dustin/go-humanize"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 const (
@@ -419,18 +416,7 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 		}
 	}
 
-	err = retry.Do(
-		func() error {
-			_, err := client.StartInstance(ctx, &northbound.StartInstanceRequest{Identifier: instanceName})
-			return err
-		},
-		retry.Attempts(5),
-		retry.Delay(500*time.Millisecond),
-		retry.LastErrorOnly(true),
-		retry.RetryIf(func(err error) bool {
-			return status.Code(err) == codes.Aborted
-		}),
-	)
+	_, err = client.StartInstance(ctx, &northbound.StartInstanceRequest{Identifier: instanceName})
 	if err != nil {
 		return fmt.Errorf("starting instance %s: %w", instanceName, err)
 	}

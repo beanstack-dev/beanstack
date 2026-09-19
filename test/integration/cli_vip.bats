@@ -123,6 +123,31 @@ microvm:
   assert_output --partial "already a vip"
 }
 
+@test "parallel vip creates on one network all get distinct addresses" {
+  create_vip_network 10.200.0.0/24
+
+  local i
+  for i in $(seq 1 8); do
+    beanstack vip create --name "$(unique_name it-vip-race)" --network "$NETWORK_ID" -o json \
+      >"$BATS_TEST_TMPDIR/race-$i.out" 2>&1 &
+  done
+  wait
+
+  local ids=() addresses=()
+  for i in $(seq 1 8); do
+    run jq -r '.id' "$BATS_TEST_TMPDIR/race-$i.out"
+    assert_success
+    ids+=("$output")
+    CREATED_VIP_IDS+=("$output")
+  done
+
+  for id in "${ids[@]}"; do
+    addresses+=("$(beanstack vip inspect "$id" -o json | jq -r '.address')")
+  done
+
+  assert_equal "$(printf '%s\n' "${addresses[@]}" | sort -u | grep -c '^10\.200\.0\.')" "8"
+}
+
 @test "vips on unmanaged networks are refused" {
   run beanstack network create --name "$(unique_name it-vip-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
     --ipam unmanaged -o json
