@@ -94,6 +94,7 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 
 func (p *BeanstackProvider) DataSources(_ context.Context) []func() datasource.DataSource {
 	return []func() datasource.DataSource{
+		resources.NewInstanceDataSource,
 		resources.NewNetworkDataSource,
 		resources.NewPoolDataSource,
 		resources.NewVipDataSource,
