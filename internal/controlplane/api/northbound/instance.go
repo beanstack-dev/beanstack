@@ -883,6 +883,11 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		return nil, err
 	}
 
+	desiredStatus, err := mapDesiredState(instance.GetDesiredState())
+	if err != nil {
+		return nil, err
+	}
+
 	response := &northbound.InspectInstanceResponse{
 		Id:    instance.GetId().String(),
 		Arch:  instance.GetArch(),
@@ -902,6 +907,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		Status:            instanceStatus,
 		ReservationStatus: reservationStatus,
 		ReservationError:  instance.GetReservationError(),
+		DesiredStatus:     desiredStatus,
 	}
 
 	switch d := instance.GetDetails().(type) {
@@ -997,6 +1003,17 @@ func mapInstanceState(state repositories.InstanceState) (types.InstanceStatus, e
 		return types.InstanceStatus_Stopped, nil
 	default:
 		return 0, fmt.Errorf("unknown instance state: %s", state)
+	}
+}
+
+func mapDesiredState(state repositories.InstanceState) (types.InstanceStatus, error) {
+	switch state {
+	case repositories.InstanceStateRunning:
+		return types.InstanceStatus_Running, nil
+	case repositories.InstanceStateStopped:
+		return types.InstanceStatus_Stopped, nil
+	default:
+		return 0, fmt.Errorf("unknown desired instance state: %s", state)
 	}
 }
 

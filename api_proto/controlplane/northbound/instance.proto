@@ -106,6 +106,7 @@ message InspectInstanceResponse {
   ReservationStatus reservation_status = 13;
   optional string reservation_error = 14;
   string image = 15;
+  InstanceStatus desired_status = 16;
 }
 
 enum ReservationStatus {

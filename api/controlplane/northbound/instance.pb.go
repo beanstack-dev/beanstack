@@ -765,6 +765,7 @@ type InspectInstanceResponse struct {
 	ReservationStatus ReservationStatus                 `protobuf:"varint,13,opt,name=reservation_status,json=reservationStatus,proto3,enum=northbound.ReservationStatus" json:"reservation_status,omitempty"`
 	ReservationError  *string                           `protobuf:"bytes,14,opt,name=reservation_error,json=reservationError,proto3,oneof" json:"reservation_error,omitempty"`
 	Image             string                            `protobuf:"bytes,15,opt,name=image,proto3" json:"image,omitempty"`
+	DesiredStatus     types.InstanceStatus              `protobuf:"varint,16,opt,name=desired_status,json=desiredStatus,proto3,enum=InstanceStatus" json:"desired_status,omitempty"`
 	unknownFields     protoimpl.UnknownFields
 	sizeCache         protoimpl.SizeCache
 }
@@ -908,6 +909,13 @@ func (x *InspectInstanceResponse) GetImage() string {
 		return x.Image
 	}
 	return ""
+}
+
+func (x *InspectInstanceResponse) GetDesiredStatus() types.InstanceStatus {
+	if x != nil {
+		return x.DesiredStatus
+	}
+	return types.InstanceStatus(0)
 }
 
 type isInspectInstanceResponse_Details interface {
@@ -1602,7 +1610,7 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\x16InspectInstanceRequest\x12\x1e\n" +
 	"\n" +
 	"identifier\x18\x01 \x01(\tR\n" +
-	"identifier\"\xc3\x05\n" +
+	"identifier\"\xfb\x05\n" +
 	"\x17InspectInstanceResponse\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12/\n" +
 	"\fmachine_spec\x18\x03 \x01(\v2\f.MachineSpecR\vmachineSpec\x12#\n" +
@@ -1619,7 +1627,8 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"\x04arch\x18\f \x01(\tR\x04arch\x12L\n" +
 	"\x12reservation_status\x18\r \x01(\x0e2\x1d.northbound.ReservationStatusR\x11reservationStatus\x120\n" +
 	"\x11reservation_error\x18\x0e \x01(\tH\x01R\x10reservationError\x88\x01\x01\x12\x14\n" +
-	"\x05image\x18\x0f \x01(\tR\x05imageB\t\n" +
+	"\x05image\x18\x0f \x01(\tR\x05image\x126\n" +
+	"\x0edesired_status\x18\x10 \x01(\x0e2\x0f.InstanceStatusR\rdesiredStatusB\t\n" +
 	"\adetailsB\x14\n" +
 	"\x12_reservation_error\"2\n" +
 	"\x10GetStatusRequest\x12\x1e\n" +
@@ -1752,32 +1761,33 @@ var file_controlplane_northbound_instance_proto_depIdxs = []int32{
 	3,  // 22: northbound.InspectInstanceResponse.micro_vm_details:type_name -> northbound.MicroVmDetails
 	29, // 23: northbound.InspectInstanceResponse.status:type_name -> InstanceStatus
 	0,  // 24: northbound.InspectInstanceResponse.reservation_status:type_name -> northbound.ReservationStatus
-	29, // 25: northbound.GetStatusResponse.status:type_name -> InstanceStatus
-	1,  // 26: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
-	7,  // 27: northbound.InstanceService.ModifyInstance:input_type -> northbound.ModifyInstanceRequest
-	9,  // 28: northbound.InstanceService.InspectInstance:input_type -> northbound.InspectInstanceRequest
-	11, // 29: northbound.InstanceService.GetStatus:input_type -> northbound.GetStatusRequest
-	13, // 30: northbound.InstanceService.StartInstance:input_type -> northbound.StartInstanceRequest
-	15, // 31: northbound.InstanceService.RestartInstance:input_type -> northbound.RestartInstanceRequest
-	17, // 32: northbound.InstanceService.StopInstance:input_type -> northbound.StopInstanceRequest
-	19, // 33: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
-	21, // 34: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
-	23, // 35: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
-	6,  // 36: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
-	8,  // 37: northbound.InstanceService.ModifyInstance:output_type -> northbound.ModifyInstanceResponse
-	10, // 38: northbound.InstanceService.InspectInstance:output_type -> northbound.InspectInstanceResponse
-	12, // 39: northbound.InstanceService.GetStatus:output_type -> northbound.GetStatusResponse
-	14, // 40: northbound.InstanceService.StartInstance:output_type -> northbound.StartInstanceResponse
-	16, // 41: northbound.InstanceService.RestartInstance:output_type -> northbound.RestartInstanceResponse
-	18, // 42: northbound.InstanceService.StopInstance:output_type -> northbound.StopInstanceResponse
-	20, // 43: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
-	22, // 44: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
-	24, // 45: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
-	36, // [36:46] is the sub-list for method output_type
-	26, // [26:36] is the sub-list for method input_type
-	26, // [26:26] is the sub-list for extension type_name
-	26, // [26:26] is the sub-list for extension extendee
-	0,  // [0:26] is the sub-list for field type_name
+	29, // 25: northbound.InspectInstanceResponse.desired_status:type_name -> InstanceStatus
+	29, // 26: northbound.GetStatusResponse.status:type_name -> InstanceStatus
+	1,  // 27: northbound.InstanceService.CreateInstance:input_type -> northbound.CreateInstanceRequest
+	7,  // 28: northbound.InstanceService.ModifyInstance:input_type -> northbound.ModifyInstanceRequest
+	9,  // 29: northbound.InstanceService.InspectInstance:input_type -> northbound.InspectInstanceRequest
+	11, // 30: northbound.InstanceService.GetStatus:input_type -> northbound.GetStatusRequest
+	13, // 31: northbound.InstanceService.StartInstance:input_type -> northbound.StartInstanceRequest
+	15, // 32: northbound.InstanceService.RestartInstance:input_type -> northbound.RestartInstanceRequest
+	17, // 33: northbound.InstanceService.StopInstance:input_type -> northbound.StopInstanceRequest
+	19, // 34: northbound.InstanceService.ListInstances:input_type -> northbound.ListInstanceRequest
+	21, // 35: northbound.InstanceService.DeleteInstance:input_type -> northbound.DeleteInstanceRequest
+	23, // 36: northbound.InstanceService.OpenSerialConsole:input_type -> northbound.OpenSerialConsoleRequest
+	6,  // 37: northbound.InstanceService.CreateInstance:output_type -> northbound.CreateInstanceResponse
+	8,  // 38: northbound.InstanceService.ModifyInstance:output_type -> northbound.ModifyInstanceResponse
+	10, // 39: northbound.InstanceService.InspectInstance:output_type -> northbound.InspectInstanceResponse
+	12, // 40: northbound.InstanceService.GetStatus:output_type -> northbound.GetStatusResponse
+	14, // 41: northbound.InstanceService.StartInstance:output_type -> northbound.StartInstanceResponse
+	16, // 42: northbound.InstanceService.RestartInstance:output_type -> northbound.RestartInstanceResponse
+	18, // 43: northbound.InstanceService.StopInstance:output_type -> northbound.StopInstanceResponse
+	20, // 44: northbound.InstanceService.ListInstances:output_type -> northbound.ListInstanceResponse
+	22, // 45: northbound.InstanceService.DeleteInstance:output_type -> northbound.DeleteInstanceResponse
+	24, // 46: northbound.InstanceService.OpenSerialConsole:output_type -> northbound.OpenSerialConsoleResponse
+	37, // [37:47] is the sub-list for method output_type
+	27, // [27:37] is the sub-list for method input_type
+	27, // [27:27] is the sub-list for extension type_name
+	27, // [27:27] is the sub-list for extension extendee
+	0,  // [0:27] is the sub-list for field type_name
 }
 
 func init() { file_controlplane_northbound_instance_proto_init() }
