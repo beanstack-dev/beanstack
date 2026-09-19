@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"fmt"
+	"strings"
 )
 
 type SaveChangesError struct {
@@ -13,6 +14,17 @@ type SaveChangesError struct {
 
 func (e SaveChangesError) Error() string {
 	return fmt.Sprintf("%s in %q", e.Msg, e.Sql)
+}
+
+const uniqueConstraintPrefix = "UNIQUE constraint failed: "
+
+func (e SaveChangesError) UniqueConstraint() (string, bool) {
+	index := strings.Index(e.Msg, uniqueConstraintPrefix)
+	if index < 0 {
+		return "", false
+	}
+
+	return strings.TrimSpace(e.Msg[index+len(uniqueConstraintPrefix):]), true
 }
 
 type Context interface {

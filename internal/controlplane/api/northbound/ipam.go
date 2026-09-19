@@ -5,6 +5,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"context"
+	"errors"
 	"fmt"
 	"net/netip"
 
@@ -167,11 +168,11 @@ func (a *ipAllocator) next(kind repositories.IpAddressKind, name string, request
 		}
 
 		if occupant.GetKind() == repositories.IpAddressKindFloating {
-			return nil, fmt.Errorf("address %s is already a vip on network %s", requested, a.network.GetName())
+			return nil, fmt.Errorf("%w: address %s is already a vip on network %s", ErrAddressTaken, requested, a.network.GetName())
 		}
 
 		if occupant.GetNetworkAdapterId() != nil {
-			return nil, fmt.Errorf("address %s is already in use on network %s", requested, a.network.GetName())
+			return nil, fmt.Errorf("%w: address %s is already in use on network %s", ErrAddressTaken, requested, a.network.GetName())
 		}
 
 		return a.adopt(kind, name, occupant)
@@ -196,6 +197,26 @@ func (a *ipAllocator) next(kind repositories.IpAddressKind, name string, request
 	}
 
 	return a.insert(kind, name, address)
+}
+
+var ErrAddressTaken = errors.New("address taken")
+
+var ErrAddressContended = errors.New("address contended")
+
+const addressUniqueConstraint = "ip_addresses.network_id, ip_addresses.address"
+
+func classifyReserveError(network *repositories.Network, err error) error {
+	var saveChangesError db.SaveChangesError
+	if !errors.As(err, &saveChangesError) {
+		return err
+	}
+
+	constraint, ok := saveChangesError.UniqueConstraint()
+	if !ok || constraint != addressUniqueConstraint {
+		return err
+	}
+
+	return fmt.Errorf("%w: another request took the address picked on network %s at the same moment, nothing was saved", ErrAddressContended, network.GetName())
 }
 
 func reserveVipAddress(
@@ -232,6 +253,9 @@ func reserveVipAddress(
 	}
 
 	err = dbContext.SaveChanges(ctx)
+	if err != nil && network != nil {
+		return nil, classifyReserveError(network, fmt.Errorf("saving changes: %w", err))
+	}
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
@@ -297,7 +321,7 @@ func reserveIpAddresses(
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
+		return nil, classifyReserveError(network, fmt.Errorf("saving changes: %w", err))
 	}
 
 	return addresses, nil

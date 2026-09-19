@@ -67,6 +67,12 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrVolumeNotFound):
 		return status.Errorf(codes.NotFound, "volume not found")
 
+	case errors.Is(err, ErrAddressContended):
+		return status.Errorf(codes.Aborted, "%s", err.Error())
+
+	case errors.Is(err, ErrAddressTaken):
+		return status.Errorf(codes.AlreadyExists, "%s", err.Error())
+
 	case errors.As(err, &saveChangesError):
 		if strings.Contains(saveChangesError.Msg, "UNIQUE constraint failed") {
 			return status.Errorf(codes.AlreadyExists, "unique constraint violation: %s", err.Error())
