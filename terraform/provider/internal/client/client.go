@@ -39,6 +39,10 @@ func (b *Client) NetworkService() northbound.NetworkServiceClient {
 	return northbound.NewNetworkServiceClient(b.Conn)
 }
 
+func (b *Client) PoolService() northbound.PoolServiceClient {
+	return northbound.NewPoolServiceClient(b.Conn)
+}
+
 func (b *Client) VolumeService() northbound.VolumeServiceClient {
 	return northbound.NewVolumeServiceClient(b.Conn)
 }

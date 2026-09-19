@@ -65,3 +65,33 @@ func CheckNetworkDestroy(s *terraform.State) error {
 
 	return nil
 }
+
+func CheckPoolDestroy(s *terraform.State) error {
+	client, err := beanstack.NewBeanstackClient(Endpoint())
+	if err != nil {
+		return fmt.Errorf("creating beanstack client: %w", err)
+	}
+	//goland:noinspection GoUnhandledErrorResult
+	defer client.Close()
+
+	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
+	defer cancel()
+
+	for name, rs := range s.RootModule().Resources {
+		if rs.Type != "beanstack_pool" {
+			continue
+		}
+
+		_, err := client.PoolService().InspectPool(ctx, &northbound.InspectPoolRequest{
+			Identifier: rs.Primary.ID,
+		})
+		if err == nil {
+			return fmt.Errorf("pool %s (%s) still exists after destroy", name, rs.Primary.ID)
+		}
+		if status.Code(err) != codes.NotFound {
+			return fmt.Errorf("inspecting pool %s (%s): %w", name, rs.Primary.ID, err)
+		}
+	}
+
+	return nil
+}

@@ -1,8 +1,13 @@
 package resources
 
 import (
+	"beanstack/api/controlplane/northbound"
+	beanstackTypes "beanstack/api/types"
 	"context"
+	"errors"
+	"fmt"
 	beanstack "provider/internal/client"
+	"time"
 
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
@@ -14,11 +19,14 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 var _ resource.Resource = &PoolResource{}
 var _ resource.ResourceWithConfigure = &PoolResource{}
 var _ resource.ResourceWithConfigValidators = &PoolResource{}
+var _ resource.ResourceWithImportState = &PoolResource{}
 
 func NewPoolResource() resource.Resource {
 	return &PoolResource{}
@@ -43,6 +51,8 @@ const (
 	poolStatusReady    = "ready"
 	poolStatusDeleting = "deleting"
 )
+
+const poolDefaultTimeout = 5 * time.Minute
 
 const (
 	poolScopeDistributed = "distributed"
@@ -132,18 +142,353 @@ func (r *PoolResource) Configure(_ context.Context, req resource.ConfigureReques
 	r.client = client
 }
 
-func (r *PoolResource) Create(_ context.Context, _ resource.CreateRequest, resp *resource.CreateResponse) {
-	resp.Diagnostics.AddError("Not implemented", "Create is not implemented")
+func poolScopeFromProto(scope beanstackTypes.PoolScope) (string, error) {
+	switch scope {
+	case beanstackTypes.PoolScope_PoolScopeDistributed:
+		return poolScopeDistributed, nil
+	case beanstackTypes.PoolScope_PoolScopeNodeLocal:
+		return poolScopeNodeLocal, nil
+	default:
+		return "", fmt.Errorf("unknown pool scope: %s", scope)
+	}
 }
 
-func (r *PoolResource) Read(_ context.Context, _ resource.ReadRequest, resp *resource.ReadResponse) {
-	resp.Diagnostics.AddError("Not implemented", "Read is not implemented")
+func poolStatusFromProto(status beanstackTypes.PoolStatus) (string, error) {
+	switch status {
+	case beanstackTypes.PoolStatus_PoolStatusPending:
+		return poolStatusPending, nil
+	case beanstackTypes.PoolStatus_PoolStatusReady:
+		return poolStatusReady, nil
+	case beanstackTypes.PoolStatus_PoolStatusDeleting:
+		return poolStatusDeleting, nil
+	default:
+		return "", fmt.Errorf("unknown pool status: %s", status)
+	}
 }
 
-func (r *PoolResource) Update(_ context.Context, _ resource.UpdateRequest, resp *resource.UpdateResponse) {
-	resp.Diagnostics.AddError("Not implemented", "Update is not implemented")
+type poolDriver interface {
+	request(ctx context.Context) (*northbound.CreatePoolRequest, error)
 }
 
-func (r *PoolResource) Delete(_ context.Context, _ resource.DeleteRequest, resp *resource.DeleteResponse) {
-	resp.Diagnostics.AddError("Not implemented", "Delete is not implemented")
+type localPoolDriver struct{}
+
+func (localPoolDriver) request(_ context.Context) (*northbound.CreatePoolRequest, error) {
+	return &northbound.CreatePoolRequest{
+		Driver: &northbound.CreatePoolRequest_Local{
+			Local: &northbound.LocalDriver{},
+		},
+	}, nil
+}
+
+func getPoolDriver(plan *PoolResourceModel) (poolDriver, error) {
+	switch {
+	case !plan.Local.IsNull():
+		return localPoolDriver{}, nil
+	default:
+		return nil, errors.New("exactly one driver must be set")
+	}
+}
+
+func findPool(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectPoolResponse, error) {
+	item, err := client.PoolService().InspectPool(ctx, &northbound.InspectPoolRequest{
+		Identifier: identifier,
+	})
+	if status.Code(err) == codes.NotFound {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, fmt.Errorf("inspecting pool: %w", err)
+	}
+
+	return item, nil
+}
+
+func (r *PoolResource) applyResponse(model *PoolResourceModel, item *northbound.InspectPoolResponse) []error {
+	var errs []error
+
+	model.Id = types.StringValue(item.GetId())
+	model.Name = types.StringValue(item.GetName())
+
+	model.Local = types.ObjectNull(poolLocalAttributeTypes())
+
+	switch item.GetDetails().(type) {
+	case *northbound.InspectPoolResponse_Local:
+		object, diags := types.ObjectValue(poolLocalAttributeTypes(), map[string]attr.Value{})
+		for _, diagnostic := range diags.Errors() {
+			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
+		}
+		model.Local = object
+
+	case *northbound.InspectPoolResponse_Ceph:
+		errs = append(errs, fmt.Errorf("pool %s uses the ceph driver, which the provider does not support", item.GetId()))
+
+	default:
+		errs = append(errs, fmt.Errorf("unknown pool driver: %T", item.GetDetails()))
+	}
+
+	scope, err := poolScopeFromProto(item.GetScope())
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		model.Scope = types.StringValue(scope)
+	}
+
+	poolStatus, err := poolStatusFromProto(item.GetStatus())
+	if err != nil {
+		errs = append(errs, err)
+	} else {
+		model.Status = types.StringValue(poolStatus)
+	}
+
+	if item.GetStatusError() == "" {
+		model.StatusError = types.StringNull()
+	} else {
+		model.StatusError = types.StringValue(item.GetStatusError())
+	}
+
+	return errs
+}
+
+func poolWaitError(ctx context.Context, id string, goal string, last *northbound.InspectPoolResponse, err error) error {
+	if ctx.Err() == nil {
+		return fmt.Errorf("waiting for pool %s to %s: %w", id, goal, err)
+	}
+
+	if last == nil {
+		return fmt.Errorf("timed out waiting for pool %s to %s", id, goal)
+	}
+
+	lastStatus, statusErr := poolStatusFromProto(last.GetStatus())
+	if statusErr != nil {
+		return fmt.Errorf("timed out waiting for pool %s to %s: %w", id, goal, statusErr)
+	}
+
+	lastError := last.GetStatusError()
+	if lastError == "" {
+		lastError = "none"
+	}
+
+	return fmt.Errorf("timed out waiting for pool %s to %s (status: %s, last error: %s)", id, goal, lastStatus, lastError)
+}
+
+func (r *PoolResource) waitForReady(ctx context.Context, id string) (*northbound.InspectPoolResponse, error) {
+	var last *northbound.InspectPoolResponse
+
+	err := poll(ctx, func(ctx context.Context) (bool, error) {
+		item, err := findPool(ctx, r.client, id)
+		if err != nil {
+			return false, err
+		}
+		if item == nil {
+			return false, errors.New("the pool no longer exists")
+		}
+		last = item
+
+		switch item.GetStatus() {
+		case beanstackTypes.PoolStatus_PoolStatusReady:
+			return true, nil
+		case beanstackTypes.PoolStatus_PoolStatusPending:
+			return false, nil
+		case beanstackTypes.PoolStatus_PoolStatusDeleting:
+			return false, errors.New("the pool is being deleted")
+		default:
+			return false, fmt.Errorf("unknown pool status: %s", item.GetStatus())
+		}
+	})
+	if err != nil {
+		return last, poolWaitError(ctx, id, "become ready", last, err)
+	}
+
+	return last, nil
+}
+
+func (r *PoolResource) waitForGone(ctx context.Context, id string) error {
+	var last *northbound.InspectPoolResponse
+
+	err := poll(ctx, func(ctx context.Context) (bool, error) {
+		item, err := findPool(ctx, r.client, id)
+		if err != nil {
+			return false, err
+		}
+		if item == nil {
+			return true, nil
+		}
+		last = item
+
+		return false, nil
+	})
+	if err != nil {
+		return poolWaitError(ctx, id, "be deleted", last, err)
+	}
+
+	return nil
+}
+
+func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
+	var plan PoolResourceModel
+	diags := req.Plan.Get(ctx, &plan)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	createTimeout, diags := plan.Timeouts.Create(ctx, poolDefaultTimeout)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, createTimeout)
+	defer cancel()
+
+	driver, err := getPoolDriver(&plan)
+	if err != nil {
+		resp.Diagnostics.AddError("invalid driver configuration", err.Error())
+		return
+	}
+
+	createRequest, err := driver.request(ctx)
+	if err != nil {
+		resp.Diagnostics.AddError("invalid driver configuration", err.Error())
+		return
+	}
+
+	createRequest.Name = plan.Name.ValueString()
+
+	createResponse, err := r.client.PoolService().CreatePool(ctx, createRequest)
+	if err != nil {
+		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to create pool", err)
+		return
+	}
+
+	plan.Id = types.StringValue(createResponse.GetId())
+	plan.Scope = types.StringNull()
+	plan.Status = types.StringValue(poolStatusPending)
+	plan.StatusError = types.StringNull()
+
+	diags = resp.State.Set(ctx, plan)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	item, waitErr := r.waitForReady(ctx, createResponse.GetId())
+	if item != nil {
+		applyErrs := r.applyResponse(&plan, item)
+		for _, applyErr := range applyErrs {
+			resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
+		}
+		if resp.Diagnostics.HasError() {
+			return
+		}
+
+		diags = resp.State.Set(ctx, plan)
+		resp.Diagnostics.Append(diags...)
+		if resp.Diagnostics.HasError() {
+			return
+		}
+	}
+
+	if waitErr != nil {
+		resp.Diagnostics.AddError("pool did not become ready", waitErr.Error())
+	}
+}
+
+func (r *PoolResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
+	var state PoolResourceModel
+	diags := req.State.Get(ctx, &state)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	item, err := findPool(ctx, r.client, state.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read pool", err.Error())
+		return
+	}
+
+	if item == nil {
+		resp.State.RemoveResource(ctx)
+		return
+	}
+
+	applyErrs := r.applyResponse(&state, item)
+	for _, applyErr := range applyErrs {
+		resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
+	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	diags = resp.State.Set(ctx, state)
+	resp.Diagnostics.Append(diags...)
+}
+
+func (r *PoolResource) ImportState(ctx context.Context, req resource.ImportStateRequest, resp *resource.ImportStateResponse) {
+	resource.ImportStatePassthroughID(ctx, path.Root("id"), req, resp)
+}
+
+func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
+	var plan PoolResourceModel
+	diags := req.Plan.Get(ctx, &plan)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	item, err := findPool(ctx, r.client, plan.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("failed to read pool", err.Error())
+		return
+	}
+	if item == nil {
+		resp.Diagnostics.AddError("failed to read pool", fmt.Sprintf("pool %s no longer exists", plan.Id.ValueString()))
+		return
+	}
+
+	applyErrs := r.applyResponse(&plan, item)
+	for _, applyErr := range applyErrs {
+		resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
+	}
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	diags = resp.State.Set(ctx, plan)
+	resp.Diagnostics.Append(diags...)
+}
+
+func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
+	var state PoolResourceModel
+	diags := req.State.Get(ctx, &state)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	deleteTimeout, diags := state.Timeouts.Delete(ctx, poolDefaultTimeout)
+	resp.Diagnostics.Append(diags...)
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	ctx, cancel := context.WithTimeout(ctx, deleteTimeout)
+	defer cancel()
+
+	_, err := r.client.PoolService().DeletePool(ctx, &northbound.DeletePoolRequest{
+		Identifier: state.Id.ValueString(),
+	})
+	if status.Code(err) == codes.NotFound {
+		return
+	}
+	if err != nil {
+		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete pool", err)
+		return
+	}
+
+	err = r.waitForGone(ctx, state.Id.ValueString())
+	if err != nil {
+		resp.Diagnostics.AddError("pool was not deleted", err.Error())
+	}
 }
