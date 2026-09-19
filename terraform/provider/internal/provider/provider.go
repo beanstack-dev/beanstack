@@ -108,6 +108,7 @@ func (p *BeanstackProvider) Resources(_ context.Context) []func() resource.Resou
 		resources.NewNetworkResource,
 		resources.NewPoolResource,
 		resources.NewVipResource,
+		resources.NewVipAttachmentResource,
 		resources.NewVolumeResource,
 	}
 }

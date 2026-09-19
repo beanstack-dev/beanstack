@@ -1,6 +1,7 @@
 package client
 
 import (
+	"beanstack/api/clientretry"
 	"beanstack/api/controlplane/northbound"
 	"fmt"
 
@@ -13,7 +14,11 @@ type Client struct {
 }
 
 func NewBeanstackClient(endpoint string) (*Client, error) {
-	conn, err := grpc.NewClient(endpoint, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(
+		endpoint,
+		grpc.WithTransportCredentials(insecure.NewCredentials()),
+		grpc.WithUnaryInterceptor(clientretry.AbortedInterceptor()),
+	)
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
