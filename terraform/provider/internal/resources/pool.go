@@ -37,13 +37,17 @@ type PoolResource struct {
 }
 
 type PoolResourceModel struct {
-	Id          types.String   `tfsdk:"id"`
-	Name        types.String   `tfsdk:"name"`
-	Local       types.Object   `tfsdk:"local"`
-	Scope       types.String   `tfsdk:"scope"`
-	Status      types.String   `tfsdk:"status"`
-	StatusError types.String   `tfsdk:"status_error"`
-	Timeouts    timeouts.Value `tfsdk:"timeouts"`
+	Id       types.String   `tfsdk:"id"`
+	Name     types.String   `tfsdk:"name"`
+	Timeouts timeouts.Value `tfsdk:"timeouts"`
+	PoolAttributesModel
+}
+
+type PoolAttributesModel struct {
+	Local       types.Object `tfsdk:"local"`
+	Scope       types.String `tfsdk:"scope"`
+	Status      types.String `tfsdk:"status"`
+	StatusError types.String `tfsdk:"status_error"`
 }
 
 const (
@@ -204,10 +208,14 @@ func findPool(ctx context.Context, client *beanstack.Client, identifier string) 
 }
 
 func (r *PoolResource) applyResponse(model *PoolResourceModel, item *northbound.InspectPoolResponse) []error {
-	var errs []error
-
 	model.Id = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
+
+	return model.PoolAttributesModel.apply(item)
+}
+
+func (model *PoolAttributesModel) apply(item *northbound.InspectPoolResponse) []error {
+	var errs []error
 
 	model.Local = types.ObjectNull(poolLocalAttributeTypes())
 
