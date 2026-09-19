@@ -10,6 +10,7 @@ import (
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -204,12 +205,15 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Description: "vlan transport: the network maps to an existing, operator-trunked vlan. Exactly one of vxlan, vlan or local must be set.",
 				Attributes: map[string]schema.Attribute{
 					"vlan_id": schema.Int32Attribute{
-						Required:    true,
-						Description: "The existing, operator-trunked vlan id this network maps to.",
+						Optional:    true,
+						Description: "The existing, operator-trunked vlan id this network maps to. Required.",
 						Validators: []validator.Int32{
 							int32validator.Between(1, 4094),
 						},
 					},
+				},
+				Validators: []validator.Object{
+					objectvalidator.AlsoRequires(path.MatchRelative().AtName("vlan_id")),
 				},
 				PlanModifiers: []planmodifier.Object{
 					objectplanmodifier.RequiresReplace(),

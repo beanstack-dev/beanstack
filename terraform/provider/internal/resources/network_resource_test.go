@@ -320,7 +320,7 @@ func TestAccNetworkInvalidConfigs(t *testing.T) {
 			testAccNetworkErrorStep(`vxlan { fbd = "evpn" }`,
 				`An\s+argument\s+named\s+"fbd"\s+is\s+not\s+expected\s+here`),
 			testAccNetworkErrorStep(`vlan {}`,
-				`The\s+argument\s+"vlan_id"\s+is\s+required`),
+				`Attribute\s+"vlan.vlan_id"\s+must\s+be\s+specified\s+when\s+"vlan"\s+is\s+specified`),
 			testAccNetworkErrorStep(`vlan { vlan_id = 0 }`,
 				`value\s+must\s+be\s+between\s+1\s+and\s+4094`),
 			testAccNetworkErrorStep(`vlan { vlan_id = 4095 }`,
