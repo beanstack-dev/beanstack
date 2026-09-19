@@ -2,6 +2,7 @@ load 'helpers/setup'
 load 'helpers/beanstack'
 load 'helpers/fixtures'
 load 'helpers/guest'
+load 'helpers/volume'
 
 setup_file() {
   ensure_fixture_vm_image > "$BATS_FILE_TMPDIR/fixture_vm_image"
@@ -31,7 +32,7 @@ teardown() {
     beanstack instance delete "$TEST_INSTANCE_ID" --force >/dev/null 2>&1 || true
   fi
   if [[ -n "$TEST_VOLUME_ID" ]]; then
-    beanstack volume delete "$TEST_VOLUME_ID" >/dev/null 2>&1 || true
+    delete_volume_and_wait "$TEST_VOLUME_ID"
   fi
   if [[ -n "$TEST_POOL_ID" ]]; then
     beanstack pool delete "$TEST_POOL_ID" >/dev/null 2>&1 || true
