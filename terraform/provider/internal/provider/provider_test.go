@@ -1,52 +1,29 @@
-package main
+package provider_test
 
 import (
-	"fmt"
-	"os"
+	"provider/internal/acctest"
 	"regexp"
 	"testing"
 
-	"github.com/hashicorp/terraform-plugin-framework/providerserver"
-	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 )
 
-var testAccProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
-	"beanstack": providerserver.NewProtocol6WithError(New()),
-}
-
-func testAccEndpoint() string {
-	endpoint := os.Getenv("BEANSTACK_ENDPOINT")
-	if endpoint == "" {
-		endpoint = "localhost:4546"
-	}
-	return endpoint
-}
-
-func testAccProviderConfig() string {
-	return fmt.Sprintf(`
-		provider "beanstack" {
-			endpoint = %q
-		}
-	`, testAccEndpoint())
-}
-
 func TestAccProviderConfigure(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig(),
+				Config: acctest.ProviderConfig(),
 			},
 		},
 	})
 }
 
 func TestAccProviderEnvEndpoint(t *testing.T) {
-	t.Setenv("BEANSTACK_ENDPOINT", testAccEndpoint())
+	t.Setenv("BEANSTACK_ENDPOINT", acctest.Endpoint())
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
 				Config: `
@@ -66,7 +43,7 @@ func TestAccProviderEnvEndpoint(t *testing.T) {
 func TestAccProviderMissingEndpoint(t *testing.T) {
 	t.Setenv("BEANSTACK_ENDPOINT", "")
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
 				Config: `

@@ -1,9 +1,10 @@
-package main
+package resources_test
 
 import (
 	"beanstack/api/controlplane/northbound"
 	"context"
 	"fmt"
+	"provider/internal/acctest"
 	beanstack "provider/internal/client"
 	"regexp"
 	"testing"
@@ -12,49 +13,16 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
-	"github.com/hashicorp/terraform-plugin-testing/terraform"
 	"github.com/hashicorp/terraform-plugin-testing/tfjsonpath"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
-
-func testAccCheckNetworkDestroy(s *terraform.State) error {
-	client, err := beanstack.NewBeanstackClient(testAccEndpoint())
-	if err != nil {
-		return fmt.Errorf("creating beanstack client: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
-
-	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-
-	for name, rs := range s.RootModule().Resources {
-		if rs.Type != "beanstack_network" {
-			continue
-		}
-
-		_, err := client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
-			Identifier: rs.Primary.ID,
-		})
-		if err == nil {
-			return fmt.Errorf("network %s (%s) still exists after destroy", name, rs.Primary.ID)
-		}
-		if status.Code(err) != codes.NotFound {
-			return fmt.Errorf("inspecting network %s (%s): %w", name, rs.Primary.ID, err)
-		}
-	}
-
-	return nil
-}
 
 func TestAccNetworkVxlanDefaults(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-defaults"
 						vxlan = {}
@@ -91,11 +59,11 @@ func TestAccNetworkVxlanDefaults(t *testing.T) {
 
 func TestAccNetworkVlanNat(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name        = "tf-acc-net-vlan"
 						vlan        = { vlan_id = 1234 }
@@ -117,11 +85,11 @@ func TestAccNetworkVlanNat(t *testing.T) {
 
 func TestAccNetworkVlanNatIpv6(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name        = "tf-acc-net-vlan6"
 						vlan        = { vlan_id = 1236 }
@@ -153,11 +121,11 @@ func TestAccNetworkVlanNatIpv6(t *testing.T) {
 
 func TestAccNetworkLocalCustomDns(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-local"
 						local           = {}
@@ -191,11 +159,11 @@ func TestAccNetworkLocalCustomDns(t *testing.T) {
 
 func TestAccNetworkRename(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-rename"
 						vxlan = {}
@@ -204,7 +172,7 @@ func TestAccNetworkRename(t *testing.T) {
 				Check: resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
 			},
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-rename-after"
 						vxlan = {}
@@ -223,11 +191,11 @@ func TestAccNetworkRename(t *testing.T) {
 
 func TestAccNetworkModifyDns(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-dns"
 						vxlan           = {}
@@ -241,7 +209,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 				),
 			},
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-dns"
 						vxlan           = {}
@@ -262,7 +230,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 				),
 			},
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name   = "tf-acc-net-dns"
 						vxlan  = {}
@@ -286,7 +254,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 
 func testAccDeleteNetworkOutOfBand(t *testing.T, identifier string) func() {
 	return func() {
-		client, err := beanstack.NewBeanstackClient(testAccEndpoint())
+		client, err := beanstack.NewBeanstackClient(acctest.Endpoint())
 		if err != nil {
 			t.Fatalf("creating beanstack client: %v", err)
 		}
@@ -307,11 +275,11 @@ func testAccDeleteNetworkOutOfBand(t *testing.T, identifier string) func() {
 
 func TestAccNetworkOutOfBandDelete(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-oob"
 						vxlan = {}
@@ -330,7 +298,7 @@ func TestAccNetworkOutOfBandDelete(t *testing.T) {
 
 func testAccNetworkErrorStep(attributes string, expected string) resource.TestStep {
 	return resource.TestStep{
-		Config: testAccProviderConfig() + fmt.Sprintf(`
+		Config: acctest.ProviderConfig() + fmt.Sprintf(`
 			resource "beanstack_network" "test" {
 				name = "tf-acc-net-invalid"
 				%s
@@ -342,7 +310,7 @@ func testAccNetworkErrorStep(attributes string, expected string) resource.TestSt
 
 func TestAccNetworkInvalidConfigs(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			testAccNetworkErrorStep(``,
 				`Exactly\s+one\s+of\s+these\s+attributes\s+must\s+be\s+configured`),
@@ -381,7 +349,7 @@ func TestAccNetworkInvalidConfigs(t *testing.T) {
 
 func TestAccNetworkServerRejections(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			testAccNetworkErrorStep(`vxlan = {}
 				ipam_mode = "unmanaged"

@@ -1,6 +1,7 @@
-package main
+package resources_test
 
 import (
+	"provider/internal/acctest"
 	"regexp"
 	"testing"
 
@@ -9,11 +10,11 @@ import (
 
 func TestAccNetworkDataSource(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
-		CheckDestroy:             testAccCheckNetworkDestroy,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-ds"
 						vlan            = { vlan_id = 1237 }
@@ -51,16 +52,16 @@ func TestAccNetworkDataSource(t *testing.T) {
 
 func TestAccNetworkDataSourceErrors(t *testing.T) {
 	resource.Test(t, resource.TestCase{
-		ProtoV6ProviderFactories: testAccProtoV6ProviderFactories,
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					data "beanstack_network" "test" {}
 				`,
 				ExpectError: regexp.MustCompile(`Exactly\s+one\s+of\s+these\s+attributes\s+must\s+be\s+configured`),
 			},
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					data "beanstack_network" "test" {
 						id   = "d6f1c4a2-0000-4000-8000-000000000000"
 						name = "tf-acc-net-both"
@@ -69,7 +70,7 @@ func TestAccNetworkDataSourceErrors(t *testing.T) {
 				ExpectError: regexp.MustCompile(`Invalid\s+Attribute\s+Combination`),
 			},
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					data "beanstack_network" "test" {
 						id = ""
 					}
@@ -77,7 +78,7 @@ func TestAccNetworkDataSourceErrors(t *testing.T) {
 				ExpectError: regexp.MustCompile(`at\s+least\s+1`),
 			},
 			{
-				Config: testAccProviderConfig() + `
+				Config: acctest.ProviderConfig() + `
 					data "beanstack_network" "test" {
 						name = "tf-acc-net-does-not-exist"
 					}
