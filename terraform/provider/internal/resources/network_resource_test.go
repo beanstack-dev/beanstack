@@ -157,6 +157,38 @@ func TestAccNetworkLocalCustomDns(t *testing.T) {
 	})
 }
 
+func TestAccNetworkLocalPinnedNode(t *testing.T) {
+	resource.Test(t, resource.TestCase{
+		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
+		CheckDestroy:             acctest.CheckNetworkDestroy,
+		Steps: []resource.TestStep{
+			{
+				Config: acctest.ProviderConfig() + `
+					resource "beanstack_network" "first" {
+						name = "tf-acc-net-local-first"
+						local {}
+					}
+
+					resource "beanstack_network" "pinned" {
+						name    = "tf-acc-net-local-pinned"
+						node_id = beanstack_network.first.node_id
+						local {}
+					}
+				`,
+				Check: resource.ComposeAggregateTestCheckFunc(
+					resource.TestCheckResourceAttrSet("beanstack_network.first", "node_id"),
+					resource.TestCheckResourceAttrPair("beanstack_network.pinned", "node_id", "beanstack_network.first", "node_id"),
+				),
+			},
+			{
+				ResourceName:      "beanstack_network.pinned",
+				ImportState:       true,
+				ImportStateVerify: true,
+			},
+		},
+	})
+}
+
 func TestAccNetworkRename(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
@@ -330,9 +362,12 @@ func TestAccNetworkInvalidConfigs(t *testing.T) {
 			testAccNetworkErrorStep(`vxlan {}
 				nat_enabled = true`,
 				`subnet\s+is\s+required\s+when\s+nat_enabled\s+is\s+true`),
+			testAccNetworkErrorStep(`local {}
+				node_id = "somenode"`,
+				`invalid\s+uuid`),
 			testAccNetworkErrorStep(`vxlan {}
-				node = "somenode"`,
-				`node\s+only\s+applies\s+to\s+local\s+transport\s+networks`),
+				node_id = "d6f1c4a2-0000-4000-8000-000000000000"`,
+				`node_id\s+only\s+applies\s+to\s+local\s+transport\s+networks`),
 			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "bogus"`,
 				`value\s+must\s+be\s+one\s+of`),
@@ -397,7 +432,7 @@ func TestAccNetworkServerRejections(t *testing.T) {
 				subnet = "10.215.0.0/24"`,
 				`dns_nameservers\[1\]:\s+duplicate\s+nameserver`),
 			testAccNetworkErrorStep(`local {}
-				node = "does-not-exist"`,
+				node_id = "d6f1c4a2-0000-4000-8000-000000000000"`,
 				`node\s+not\s+found`),
 		},
 	})

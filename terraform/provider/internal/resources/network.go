@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	beanstack "provider/internal/client"
+	"provider/validators"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
@@ -48,7 +49,6 @@ type NetworkResource struct {
 type NetworkResourceModel struct {
 	Id   types.String `tfsdk:"id"`
 	Name types.String `tfsdk:"name"`
-	Node types.String `tfsdk:"node"`
 	NetworkAttributesModel
 }
 
@@ -160,18 +160,16 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 					listvalidator.SizeAtLeast(1),
 				},
 			},
-			"node": schema.StringAttribute{
-				Optional:    true,
-				Description: "local transport only: the node this network lives on, by id or machine id (default: the only node, when the cluster has exactly one). Config-only, never read back: setting it on an imported network forces a replacement. Compare node_id instead.",
-				PlanModifiers: []planmodifier.String{
-					stringplanmodifier.RequiresReplace(),
-				},
-			},
 			"node_id": schema.StringAttribute{
+				Optional:    true,
 				Computed:    true,
-				Description: "The ID of the node a local transport network lives on.",
+				Description: "local transport only: the ID of the node this network lives on. Defaults to the only node, when the cluster has exactly one.",
+				Validators: []validator.String{
+					validators.Uuid(),
+				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
+					stringplanmodifier.RequiresReplace(),
 				},
 			},
 			"status": schema.StringAttribute{
@@ -307,9 +305,9 @@ func (r *NetworkResource) ValidateConfig(ctx context.Context, req resource.Valid
 		resp.Diagnostics.AddAttributeError(path.Root("subnet"), "Missing subnet", "subnet is required when nat_enabled is true")
 	}
 
-	nodeSet := !config.Node.IsNull() && !config.Node.IsUnknown()
+	nodeSet := !config.NodeId.IsNull() && !config.NodeId.IsUnknown()
 	if nodeSet && config.Local.IsNull() && !config.Local.IsUnknown() {
-		resp.Diagnostics.AddAttributeError(path.Root("node"), "Invalid node", "node only applies to local transport networks")
+		resp.Diagnostics.AddAttributeError(path.Root("node_id"), "Invalid node_id", "node_id only applies to local transport networks")
 	}
 }
 
@@ -636,7 +634,9 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	createRequest.IpamMode = ipamModeProto
 	createRequest.DnsMode = dnsModeProto
 	createRequest.DnsNameservers = nameservers
-	createRequest.Node = plan.Node.ValueString()
+	if !plan.NodeId.IsUnknown() {
+		createRequest.Node = plan.NodeId.ValueString()
+	}
 
 	createResponse, err := r.client.NetworkService().CreateNetwork(ctx, createRequest)
 	if err != nil {
@@ -647,7 +647,9 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	plan.Id = types.StringValue(createResponse.GetId())
 	plan.IpamMode = ipamMode
 	plan.DnsMode = dnsMode
-	plan.NodeId = types.StringNull()
+	if plan.NodeId.IsUnknown() {
+		plan.NodeId = types.StringNull()
+	}
 	plan.Status = types.StringValue(networkStatusReady)
 	plan.StatusError = types.StringNull()
 

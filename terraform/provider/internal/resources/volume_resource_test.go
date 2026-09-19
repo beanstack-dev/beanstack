@@ -297,6 +297,15 @@ func TestAccVolumeServerRejections(t *testing.T) {
 			},
 			{
 				Config: testAccVolumeConfig("tf-acc-vol-reject-pool", `
+					name    = "tf-acc-vol-nonode"
+					content = "block"
+					size    = "1Gi"
+					node_id = "d6f1c4a2-0000-4000-8000-000000000003"
+				`),
+				ExpectError: regexp.MustCompile(`node\s+not\s+found`),
+			},
+			{
+				Config: testAccVolumeConfig("tf-acc-vol-reject-pool", `
 					name    = "tf-acc-vol-dup"
 					content = "block"
 					size    = "1Gi"
