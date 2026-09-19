@@ -201,24 +201,6 @@ func (a *ipAllocator) next(kind repositories.IpAddressKind, name string, request
 
 var ErrAddressTaken = errors.New("address taken")
 
-var ErrAddressContended = errors.New("address contended")
-
-const addressUniqueConstraint = "uq_ip_addresses_network_id_address"
-
-func classifyReserveError(network *repositories.Network, err error) error {
-	var saveChangesError db.SaveChangesError
-	if !errors.As(err, &saveChangesError) {
-		return err
-	}
-
-	violation := saveChangesError.Violation
-	if violation.Kind != db.ConstraintUnique || violation.Name != addressUniqueConstraint {
-		return err
-	}
-
-	return fmt.Errorf("%w: another request took the address picked on network %s at the same moment, nothing was saved", ErrAddressContended, network.GetName())
-}
-
 func reserveVipAddress(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
@@ -253,9 +235,6 @@ func reserveVipAddress(
 	}
 
 	err = dbContext.SaveChanges(ctx)
-	if err != nil && network != nil {
-		return nil, classifyReserveError(network, fmt.Errorf("saving changes: %w", err))
-	}
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
@@ -321,7 +300,7 @@ func reserveIpAddresses(
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
-		return nil, classifyReserveError(network, fmt.Errorf("saving changes: %w", err))
+		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	return addresses, nil

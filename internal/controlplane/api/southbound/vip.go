@@ -63,7 +63,7 @@ func claimError(ctx context.Context, err error) error {
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
 		return status.Error(codes.NotFound, "vip not found")
 
-	case errors.As(err, &saveChangesError):
+	case errors.As(err, &saveChangesError) && saveChangesError.Violation.Kind == db.ConstraintOptimisticLock:
 		logging.FromContext(ctx).Infof("claim lost a concurrent update: %s", err)
 		return status.Error(codes.Aborted, "the vip changed while claiming it, retry")
 

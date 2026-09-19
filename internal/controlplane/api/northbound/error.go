@@ -69,9 +69,6 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrIpAddressContended):
 		return status.Errorf(codes.Aborted, "%s", err.Error())
 
-	case errors.Is(err, ErrAddressContended):
-		return status.Errorf(codes.Aborted, "%s", err.Error())
-
 	case errors.Is(err, ErrAddressTaken):
 		return status.Errorf(codes.AlreadyExists, "%s", err.Error())
 

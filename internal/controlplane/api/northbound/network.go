@@ -172,12 +172,7 @@ func resolveNetworkNode(
 			return nil, fmt.Errorf("getting node id: %w", err)
 		}
 
-		node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(nodeId))
-		if err != nil {
-			return nil, fmt.Errorf("getting node: %w", err)
-		}
-
-		return pointer.To(node.GetId()), nil
+		return pointer.To(nodeId), nil
 	}
 
 	nodes, err := dbContext.Nodes().List(ctx, repositories.NewNodeFilter())
