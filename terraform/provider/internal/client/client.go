@@ -31,6 +31,10 @@ func (b *Client) Close() error {
 	return nil
 }
 
+func (b *Client) ImagesService() northbound.ImagesServiceClient {
+	return northbound.NewImagesServiceClient(b.Conn)
+}
+
 func (b *Client) InstanceService() northbound.InstanceServiceClient {
 	return northbound.NewInstanceServiceClient(b.Conn)
 }

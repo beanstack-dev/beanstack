@@ -103,6 +103,7 @@ func (p *BeanstackProvider) DataSources(_ context.Context) []func() datasource.D
 
 func (p *BeanstackProvider) Resources(_ context.Context) []func() resource.Resource {
 	return []func() resource.Resource{
+		resources.NewInstanceResource,
 		resources.NewNetworkResource,
 		resources.NewPoolResource,
 		resources.NewVipResource,
