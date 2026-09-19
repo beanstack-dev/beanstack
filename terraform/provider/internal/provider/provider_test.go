@@ -31,7 +31,7 @@ func TestAccProviderEnvEndpoint(t *testing.T) {
 
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-provider-env"
-						vxlan = {}
+						vxlan {}
 					}
 				`,
 				Check: resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
@@ -51,7 +51,7 @@ func TestAccProviderMissingEndpoint(t *testing.T) {
 
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-provider-noendpoint"
-						vxlan = {}
+						vxlan {}
 					}
 				`,
 				ExpectError: regexp.MustCompile(`Missing\s+Beanstack\s+Endpoint`),

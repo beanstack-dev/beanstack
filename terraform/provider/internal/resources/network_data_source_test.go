@@ -17,7 +17,7 @@ func TestAccNetworkDataSource(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-ds"
-						vlan            = { vlan_id = 1237 }
+						vlan { vlan_id = 1237 }
 						subnet          = "10.217.0.0/24"
 						dns_nameservers = ["9.9.9.9"]
 					}

@@ -113,48 +113,6 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Required:    true,
 				Description: "The name of the network. Renaming is only allowed while the network has no attached instances.",
 			},
-			"vxlan": schema.SingleNestedAttribute{
-				Optional:    true,
-				Description: "vxlan transport: segments reach each other across nodes over a vxlan fabric. Exactly one of vxlan, vlan or local must be set.",
-				Attributes: map[string]schema.Attribute{
-					"fdb": schema.StringAttribute{
-						Optional:    true,
-						Computed:    true,
-						Default:     stringdefault.StaticString("vtep"),
-						Description: "Who owns the forwarding-database entries: vtep (default, beanstack-managed) or evpn (fabric-managed via frr).",
-						Validators: []validator.String{
-							stringvalidator.OneOf("vtep", "evpn"),
-						},
-					},
-				},
-				PlanModifiers: []planmodifier.Object{
-					objectplanmodifier.RequiresReplace(),
-				},
-			},
-			"vlan": schema.SingleNestedAttribute{
-				Optional:    true,
-				Description: "vlan transport: the network maps to an existing, operator-trunked vlan. Exactly one of vxlan, vlan or local must be set.",
-				Attributes: map[string]schema.Attribute{
-					"vlan_id": schema.Int32Attribute{
-						Required:    true,
-						Description: "The existing, operator-trunked vlan id this network maps to.",
-						Validators: []validator.Int32{
-							int32validator.Between(1, 4094),
-						},
-					},
-				},
-				PlanModifiers: []planmodifier.Object{
-					objectplanmodifier.RequiresReplace(),
-				},
-			},
-			"local": schema.SingleNestedAttribute{
-				Optional:    true,
-				Description: "local transport: a single-node network with no fabric. Exactly one of vxlan, vlan or local must be set.",
-				Attributes:  map[string]schema.Attribute{},
-				PlanModifiers: []planmodifier.Object{
-					objectplanmodifier.RequiresReplace(),
-				},
-			},
 			"nat_enabled": schema.BoolAttribute{
 				Optional:    true,
 				Computed:    true,
@@ -222,6 +180,47 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 			"status_error": schema.StringAttribute{
 				Computed:    true,
 				Description: "The last error pushing the configuration to a node, retried until it succeeds. Null while nothing has failed.",
+			},
+		},
+		Blocks: map[string]schema.Block{
+			"vxlan": schema.SingleNestedBlock{
+				Description: "vxlan transport: segments reach each other across nodes over a vxlan fabric. Exactly one of vxlan, vlan or local must be set.",
+				Attributes: map[string]schema.Attribute{
+					"fdb": schema.StringAttribute{
+						Optional:    true,
+						Computed:    true,
+						Default:     stringdefault.StaticString("vtep"),
+						Description: "Who owns the forwarding-database entries: vtep (default, beanstack-managed) or evpn (fabric-managed via frr).",
+						Validators: []validator.String{
+							stringvalidator.OneOf("vtep", "evpn"),
+						},
+					},
+				},
+				PlanModifiers: []planmodifier.Object{
+					objectplanmodifier.RequiresReplace(),
+				},
+			},
+			"vlan": schema.SingleNestedBlock{
+				Description: "vlan transport: the network maps to an existing, operator-trunked vlan. Exactly one of vxlan, vlan or local must be set.",
+				Attributes: map[string]schema.Attribute{
+					"vlan_id": schema.Int32Attribute{
+						Required:    true,
+						Description: "The existing, operator-trunked vlan id this network maps to.",
+						Validators: []validator.Int32{
+							int32validator.Between(1, 4094),
+						},
+					},
+				},
+				PlanModifiers: []planmodifier.Object{
+					objectplanmodifier.RequiresReplace(),
+				},
+			},
+			"local": schema.SingleNestedBlock{
+				Description: "local transport: a single-node network with no fabric. Exactly one of vxlan, vlan or local must be set.",
+				Attributes:  map[string]schema.Attribute{},
+				PlanModifiers: []planmodifier.Object{
+					objectplanmodifier.RequiresReplace(),
+				},
 			},
 		},
 	}

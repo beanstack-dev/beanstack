@@ -25,7 +25,7 @@ func TestAccNetworkVxlanDefaults(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-defaults"
-						vxlan = {}
+						vxlan {}
 					}
 				`,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -66,7 +66,7 @@ func TestAccNetworkVlanNat(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name        = "tf-acc-net-vlan"
-						vlan        = { vlan_id = 1234 }
+						vlan { vlan_id = 1234 }
 						nat_enabled = true
 						subnet      = "10.213.0.0/24"
 					}
@@ -92,7 +92,7 @@ func TestAccNetworkVlanNatIpv6(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name        = "tf-acc-net-vlan6"
-						vlan        = { vlan_id = 1236 }
+						vlan { vlan_id = 1236 }
 						nat_enabled = true
 						subnet      = "fd00:beef:4d4::/64"
 					}
@@ -128,7 +128,7 @@ func TestAccNetworkLocalCustomDns(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-local"
-						local           = {}
+						local {}
 						subnet          = "10.214.0.0/24"
 						dns_nameservers = ["9.9.9.9", "149.112.112.112"]
 					}
@@ -166,7 +166,7 @@ func TestAccNetworkRename(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-rename"
-						vxlan = {}
+						vxlan {}
 					}
 				`,
 				Check: resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
@@ -175,7 +175,7 @@ func TestAccNetworkRename(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-rename-after"
-						vxlan = {}
+						vxlan {}
 					}
 				`,
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -198,7 +198,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-dns"
-						vxlan           = {}
+						vxlan {}
 						subnet          = "10.216.0.0/24"
 						dns_nameservers = ["9.9.9.9"]
 					}
@@ -212,7 +212,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name            = "tf-acc-net-dns"
-						vxlan           = {}
+						vxlan {}
 						subnet          = "10.216.0.0/24"
 						dns_nameservers = ["1.1.1.1", "8.8.8.8"]
 					}
@@ -233,7 +233,7 @@ func TestAccNetworkModifyDns(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name   = "tf-acc-net-dns"
-						vxlan  = {}
+						vxlan {}
 						subnet = "10.216.0.0/24"
 					}
 				`,
@@ -282,7 +282,7 @@ func TestAccNetworkOutOfBandDelete(t *testing.T) {
 				Config: acctest.ProviderConfig() + `
 					resource "beanstack_network" "test" {
 						name  = "tf-acc-net-oob"
-						vxlan = {}
+						vxlan {}
 					}
 				`,
 				Check: resource.TestCheckResourceAttrSet("beanstack_network.test", "id"),
@@ -314,33 +314,35 @@ func TestAccNetworkInvalidConfigs(t *testing.T) {
 		Steps: []resource.TestStep{
 			testAccNetworkErrorStep(``,
 				`Exactly\s+one\s+of\s+these\s+attributes\s+must\s+be\s+configured`),
-			testAccNetworkErrorStep(`vxlan = {}
-				local = {}`,
+			testAccNetworkErrorStep(`vxlan {}
+				local {}`,
 				`Invalid\s+Attribute\s+Combination`),
-			testAccNetworkErrorStep(`vlan = {}`,
-				`attribute\s+"vlan_id"\s+is\s+required`),
-			testAccNetworkErrorStep(`vlan = { vlan_id = 0 }`,
+			testAccNetworkErrorStep(`vxlan { fbd = "evpn" }`,
+				`An\s+argument\s+named\s+"fbd"\s+is\s+not\s+expected\s+here`),
+			testAccNetworkErrorStep(`vlan {}`,
+				`The\s+argument\s+"vlan_id"\s+is\s+required`),
+			testAccNetworkErrorStep(`vlan { vlan_id = 0 }`,
 				`value\s+must\s+be\s+between\s+1\s+and\s+4094`),
-			testAccNetworkErrorStep(`vlan = { vlan_id = 4095 }`,
+			testAccNetworkErrorStep(`vlan { vlan_id = 4095 }`,
 				`value\s+must\s+be\s+between\s+1\s+and\s+4094`),
-			testAccNetworkErrorStep(`vxlan = { fdb = "bogus" }`,
+			testAccNetworkErrorStep(`vxlan { fdb = "bogus" }`,
 				`value\s+must\s+be\s+one\s+of`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				nat_enabled = true`,
 				`subnet\s+is\s+required\s+when\s+nat_enabled\s+is\s+true`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				node = "somenode"`,
 				`node\s+only\s+applies\s+to\s+local\s+transport\s+networks`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "bogus"`,
 				`value\s+must\s+be\s+one\s+of`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_mode = "bogus"`,
 				`value\s+must\s+be\s+one\s+of`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = []`,
 				`at\s+least\s+1`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				subnet = ""`,
 				`at\s+least\s+1`),
 		},
@@ -351,50 +353,50 @@ func TestAccNetworkServerRejections(t *testing.T) {
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		Steps: []resource.TestStep{
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "unmanaged"
 				subnet = "10.215.0.0/24"`,
 				`subnet:\s+must\s+be\s+empty\s+when\s+ipam_mode\s+is\s+IpamUnmanaged`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode   = "unmanaged"
 				nat_enabled = true
 				subnet      = "10.215.0.0/24"`,
 				`nat_enabled:\s+must\s+be\s+false\s+when\s+ipam_mode\s+is\s+IpamUnmanaged`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "unmanaged"
 				dns_mode = "none"`,
 				`dns_mode:\s+must\s+be\s+DnsDefault\s+when\s+ipam_mode\s+is\s+IpamUnmanaged`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "auto"`,
 				`subnet:\s+must\s+not\s+be\s+empty\s+when\s+ipam_mode\s+is\s+IpamAuto`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				subnet = "not-a-cidr"`,
 				`subnet:\s+must\s+be\s+a\s+valid\s+CIDR`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_mode = "custom"
 				subnet = "10.215.0.0/24"`,
 				`dns_nameservers:\s+must\s+not\s+be\s+empty\s+when\s+dns_mode\s+is\s+DnsCustom`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_mode = "default"
 				dns_nameservers = ["9.9.9.9"]
 				subnet = "10.215.0.0/24"`,
 				`dns_nameservers:\s+must\s+be\s+empty\s+unless\s+dns_mode\s+is\s+DnsCustom`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = ["9.9.9.9"]`,
 				`dns_mode:\s+must\s+not\s+be\s+DnsCustom\s+when\s+subnet\s+is\s+empty`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = ["not-an-ip"]
 				subnet = "10.215.0.0/24"`,
 				`dns_nameservers\[0\]:\s+must\s+be\s+a\s+valid\s+IPv4\s+address`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = ["fd00::1"]
 				subnet = "10.215.0.0/24"`,
 				`dns_nameservers\[0\]:\s+must\s+be\s+a\s+valid\s+IPv4\s+address`),
-			testAccNetworkErrorStep(`vxlan = {}
+			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = ["9.9.9.9", "9.9.9.9"]
 				subnet = "10.215.0.0/24"`,
 				`dns_nameservers\[1\]:\s+duplicate\s+nameserver`),
-			testAccNetworkErrorStep(`local = {}
+			testAccNetworkErrorStep(`local {}
 				node = "does-not-exist"`,
 				`node\s+not\s+found`),
 		},
