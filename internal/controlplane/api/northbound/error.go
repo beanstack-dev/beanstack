@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"errors"
-	"strings"
 
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
@@ -74,15 +73,25 @@ func mapErr(err error) error {
 		return status.Errorf(codes.AlreadyExists, "%s", err.Error())
 
 	case errors.As(err, &saveChangesError):
-		if strings.Contains(saveChangesError.Msg, "UNIQUE constraint failed") {
-			return status.Errorf(codes.AlreadyExists, "unique constraint violation: %s", err.Error())
-		}
-		if strings.Contains(saveChangesError.Msg, "optimistic lock failed") {
-			return status.Errorf(codes.Aborted, "%s", saveChangesError.Msg)
-		}
-		return status.Errorf(codes.Internal, "saving changes: %s", err.Error())
+		return mapSaveChangesError(err, saveChangesError)
 
 	default:
 		return err
+	}
+}
+
+func mapSaveChangesError(err error, saveChangesError db.SaveChangesError) error {
+	switch saveChangesError.Violation.Kind {
+	case db.ConstraintUnique:
+		return status.Errorf(codes.AlreadyExists, "unique constraint violation: %s", err.Error())
+
+	case db.ConstraintOptimisticLock:
+		return status.Errorf(codes.Aborted, "%s", saveChangesError.Msg)
+
+	case db.ConstraintForeignKey, db.ConstraintReferenced, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
+		return status.Errorf(codes.Internal, "saving changes: %s", err.Error())
+
+	default:
+		return status.Errorf(codes.Internal, "saving changes: unknown constraint kind %q: %s", saveChangesError.Violation.Kind, err.Error())
 	}
 }

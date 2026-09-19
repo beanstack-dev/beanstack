@@ -203,7 +203,7 @@ var ErrAddressTaken = errors.New("address taken")
 
 var ErrAddressContended = errors.New("address contended")
 
-const addressUniqueConstraint = "ip_addresses.network_id, ip_addresses.address"
+const addressUniqueConstraint = "uq_ip_addresses_network_id_address"
 
 func classifyReserveError(network *repositories.Network, err error) error {
 	var saveChangesError db.SaveChangesError
@@ -211,8 +211,8 @@ func classifyReserveError(network *repositories.Network, err error) error {
 		return err
 	}
 
-	constraint, ok := saveChangesError.UniqueConstraint()
-	if !ok || constraint != addressUniqueConstraint {
+	violation := saveChangesError.Violation
+	if violation.Kind != db.ConstraintUnique || violation.Name != addressUniqueConstraint {
 		return err
 	}
 

@@ -142,6 +142,7 @@ func (t *Context) JoinedNodes() repositories.JoinedNodeRepository {
 
 func (t *Context) SaveChanges(ctx context.Context) error {
 	var statements []*rqlitehttp.SQLStatement
+	var tables []string
 
 	changes := t.changeTracker.GetChanges()
 	if len(changes) == 0 {
@@ -158,7 +159,13 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 			continue
 		}
 
+		table, err := tableOf(c.GetItemType())
+		if err != nil {
+			return err
+		}
+
 		statements = append(statements, statement)
+		tables = append(tables, table)
 	}
 
 	if len(statements) == 0 {
@@ -173,14 +180,51 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 	}
 
 	hasError, errorIndex, message := response.HasError()
+	if hasError && errorIndex < 0 {
+		return db.SaveChangesError{
+			Msg:       message,
+			Violation: db.ParseConstraintViolation(message),
+		}
+	}
 	if hasError {
 		return db.SaveChangesError{
-			Sql: statements[errorIndex].SQL,
-			Msg: message,
+			Sql:       statements[errorIndex].SQL,
+			Table:     tables[errorIndex],
+			Msg:       message,
+			Violation: db.ParseConstraintViolation(message),
 		}
 	}
 
 	return nil
+}
+
+func tableOf(itemType int) (string, error) {
+	switch itemType {
+	case nodesType:
+		return "nodes", nil
+	case instancesType:
+		return "instances", nil
+	case volumesType:
+		return "volumes", nil
+	case networksType:
+		return "networks", nil
+	case vnisType:
+		return "vnis", nil
+	case networkAdaptersType:
+		return "network_adapters", nil
+	case instanceReconciliationStatesType:
+		return "instance_reconciliation_states", nil
+	case joinedNodesType:
+		return "joined_nodes", nil
+	case imagesType:
+		return "images", nil
+	case ipAddressesType:
+		return "ip_addresses", nil
+	case poolsType:
+		return "pools", nil
+	default:
+		return "", fmt.Errorf("unknown change type: %d", itemType)
+	}
 }
 
 func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
