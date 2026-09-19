@@ -23,12 +23,30 @@ create table networks
 
     node_id              text,
 
-    foreign key (node_id) references nodes (id),
+    constraint fk_networks_node_id foreign key (node_id) references nodes (id),
 
-    unique (name)
+    constraint uq_networks_name unique (name)
 );
 
-create trigger network_version_check
+create trigger networks_references_insert
+    before insert
+    on networks
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_networks_node_id')
+    where new.node_id is not null and not exists (select 1 from nodes where id = new.node_id);
+end;
+
+create trigger networks_references_update
+    before update of node_id
+    on networks
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_networks_node_id')
+    where new.node_id is not null and not exists (select 1 from nodes where id = new.node_id);
+end;
+
+create trigger networks_version_check
     before update
     on networks
     for each row

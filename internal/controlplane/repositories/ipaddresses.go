@@ -281,6 +281,8 @@ func (f *IpAddressFilter) GetName() string {
 
 var ErrIpAddressNotFound = errors.New("ip address not found")
 
+var ErrIpAddressContended = errors.New("address contended")
+
 type IpAddressRepository interface {
 	Any(ctx context.Context, filter *IpAddressFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *IpAddressFilter) (*IpAddress, error)

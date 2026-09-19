@@ -4,9 +4,9 @@ create table nodes (
     id text primary key,
     version int not null,
 
-    machine_id text not null unique,
+    machine_id text not null,
     certificate_fingerprint text not null,
-    address text not null unique,
+    address text not null,
     mgmt_port int not null,
     health_port int not null,
 
@@ -19,7 +19,10 @@ create table nodes (
 
     cpu_count_reserved int not null default 0,
     ram_bytes_reserved bigint not null default 0,
-    disk_bytes_reserved bigint not null default 0
+    disk_bytes_reserved bigint not null default 0,
+
+    constraint uq_nodes_machine_id unique (machine_id),
+    constraint uq_nodes_address unique (address)
 );
 
 create trigger nodes_version_check

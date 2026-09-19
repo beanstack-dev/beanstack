@@ -14,7 +14,7 @@ create table images
     metadata    text null,
     init_mode   text not null,
     
-    unique (type, name)
+    constraint uq_images_type_name unique (type, name)
 );
 
 create trigger images_version_check

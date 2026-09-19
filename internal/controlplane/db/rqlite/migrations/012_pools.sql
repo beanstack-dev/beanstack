@@ -14,10 +14,10 @@ create table pools
     status       text not null,
     status_error text null,
 
-    unique (name)
+    constraint uq_pools_name unique (name)
 );
 
-create trigger pool_version_check
+create trigger pools_version_check
     before update
     on pools
     for each row

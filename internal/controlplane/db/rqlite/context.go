@@ -180,22 +180,25 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 	}
 
 	hasError, errorIndex, message := response.HasError()
-	if hasError && errorIndex < 0 {
-		return db.SaveChangesError{
-			Msg:       message,
-			Violation: db.ParseConstraintViolation(message),
-		}
-	}
-	if hasError {
-		return db.SaveChangesError{
-			Sql:       statements[errorIndex].SQL,
-			Table:     tables[errorIndex],
-			Msg:       message,
-			Violation: db.ParseConstraintViolation(message),
-		}
+	if !hasError {
+		return nil
 	}
 
-	return nil
+	saveErr := db.SaveChangesError{
+		Msg:       message,
+		Violation: db.ParseConstraintViolation(message),
+	}
+	if errorIndex >= 0 {
+		saveErr.Sql = statements[errorIndex].SQL
+		saveErr.Table = tables[errorIndex]
+	}
+
+	domainErr := constraintError(saveErr.Violation)
+	if domainErr != nil {
+		return fmt.Errorf("%w: %w", domainErr, saveErr)
+	}
+
+	return saveErr
 }
 
 func tableOf(itemType int) (string, error) {

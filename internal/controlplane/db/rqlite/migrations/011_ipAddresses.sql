@@ -16,14 +16,40 @@ create table ip_addresses
 
     status_error       text,
 
-    unique (network_id, address),
-    unique (name),
-    foreign key (network_id) references networks (id),
-    foreign key (network_adapter_id) references network_adapters (id),
-    foreign key (desired_network_adapter_id) references network_adapters (id)
+    constraint uq_ip_addresses_network_id_address unique (network_id, address),
+    constraint uq_ip_addresses_name unique (name),
+    constraint fk_ip_addresses_network_id foreign key (network_id) references networks (id),
+    constraint fk_ip_addresses_network_adapter_id foreign key (network_adapter_id) references network_adapters (id),
+    constraint fk_ip_addresses_desired_network_adapter_id foreign key (desired_network_adapter_id) references network_adapters (id)
 );
 
-create unique index ip_addresses_external_unique
+create trigger ip_addresses_references_insert
+    before insert
+    on ip_addresses
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_ip_addresses_network_id')
+    where new.network_id is not null and not exists (select 1 from networks where id = new.network_id);
+    select raise(abort, 'missing reference: fk_ip_addresses_network_adapter_id')
+    where new.network_adapter_id is not null and not exists (select 1 from network_adapters where id = new.network_adapter_id);
+    select raise(abort, 'missing reference: fk_ip_addresses_desired_network_adapter_id')
+    where new.desired_network_adapter_id is not null and not exists (select 1 from network_adapters where id = new.desired_network_adapter_id);
+end;
+
+create trigger ip_addresses_references_update
+    before update of network_id, network_adapter_id, desired_network_adapter_id
+    on ip_addresses
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_ip_addresses_network_id')
+    where new.network_id is not null and not exists (select 1 from networks where id = new.network_id);
+    select raise(abort, 'missing reference: fk_ip_addresses_network_adapter_id')
+    where new.network_adapter_id is not null and not exists (select 1 from network_adapters where id = new.network_adapter_id);
+    select raise(abort, 'missing reference: fk_ip_addresses_desired_network_adapter_id')
+    where new.desired_network_adapter_id is not null and not exists (select 1 from network_adapters where id = new.desired_network_adapter_id);
+end;
+
+create unique index uq_ip_addresses_address
     on ip_addresses (address)
     where network_id is null;
 

@@ -8,9 +8,27 @@ create table vnis
     vni        int  not null,
     network_id text,
 
-    unique (vni),
-    foreign key (network_id) references networks (id)
+    constraint uq_vnis_vni unique (vni),
+    constraint fk_vnis_network_id foreign key (network_id) references networks (id)
 );
+
+create trigger vnis_references_insert
+    before insert
+    on vnis
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_vnis_network_id')
+    where new.network_id is not null and not exists (select 1 from networks where id = new.network_id);
+end;
+
+create trigger vnis_references_update
+    before update of network_id
+    on vnis
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_vnis_network_id')
+    where new.network_id is not null and not exists (select 1 from networks where id = new.network_id);
+end;
 
 create trigger vnis_version_check
     before update

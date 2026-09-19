@@ -66,6 +66,9 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrVolumeNotFound):
 		return status.Errorf(codes.NotFound, "volume not found")
 
+	case errors.Is(err, repositories.ErrIpAddressContended):
+		return status.Errorf(codes.Aborted, "%s", err.Error())
+
 	case errors.Is(err, ErrAddressContended):
 		return status.Errorf(codes.Aborted, "%s", err.Error())
 
@@ -88,7 +91,10 @@ func mapSaveChangesError(err error, saveChangesError db.SaveChangesError) error 
 	case db.ConstraintOptimisticLock:
 		return status.Errorf(codes.Aborted, "%s", saveChangesError.Msg)
 
-	case db.ConstraintForeignKey, db.ConstraintReferenced, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
+	case db.ConstraintReferenced:
+		return status.Errorf(codes.FailedPrecondition, "%s is still referenced by other entities: %s", saveChangesError.Table, err.Error())
+
+	case db.ConstraintForeignKey, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
 		return status.Errorf(codes.Internal, "saving changes: %s", err.Error())
 
 	default:

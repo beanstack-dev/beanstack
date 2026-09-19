@@ -33,10 +33,32 @@ create table instances(
 
     serial_number text not null,
 
-    foreign key (node_id) references nodes (id),
-    foreign key (image_id) references images (id) on delete set null,
-    unique (name)
+    constraint fk_instances_node_id foreign key (node_id) references nodes (id),
+    constraint fk_instances_image_id foreign key (image_id) references images (id) on delete set null,
+    constraint uq_instances_name unique (name)
 );
+
+create trigger instances_references_insert
+    before insert
+    on instances
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_instances_node_id')
+    where new.node_id is not null and not exists (select 1 from nodes where id = new.node_id);
+    select raise(abort, 'missing reference: fk_instances_image_id')
+    where new.image_id is not null and not exists (select 1 from images where id = new.image_id);
+end;
+
+create trigger instances_references_update
+    before update of node_id, image_id
+    on instances
+    for each row
+begin
+    select raise(abort, 'missing reference: fk_instances_node_id')
+    where new.node_id is not null and not exists (select 1 from nodes where id = new.node_id);
+    select raise(abort, 'missing reference: fk_instances_image_id')
+    where new.image_id is not null and not exists (select 1 from images where id = new.image_id);
+end;
 
 create trigger instances_version_check
     before update on instances
