@@ -2,7 +2,6 @@ package profile
 
 import (
 	"beanstack/internal/beanstack/config"
-	cpConfig "beanstack/internal/controlplane/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
@@ -96,7 +95,11 @@ func discoverCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("beanstack installation not found")
 	}
 
-	var c cpConfig.Config
+	var c struct {
+		Server struct {
+			Northbound string
+		}
+	}
 	yamlFile, err := os.ReadFile(configFilePath)
 	if err != nil {
 		return fmt.Errorf("reading config file: %w", err)

@@ -64,7 +64,6 @@ dependenciesRules:
         - '^beanstack/internal/utils.**'
         - '^beanstack/specs.**'
         - '^beanstack/oci.**'
-        - '^beanstack/internal/controlplane/config$'
 
   - package: '^beanstack/internal/beanstack-os.**'
     shouldOnlyDependsOn:
