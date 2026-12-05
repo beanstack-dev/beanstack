@@ -145,9 +145,12 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 		}
 	}
 
-	f.Close()
-
+	err = f.Close()
 	closed = true
+
+	if err != nil {
+		return fmt.Errorf("closing temp file: %w", err)
+	}
 
 	if metadata == nil {
 		return fmt.Errorf("no messages received")
@@ -401,9 +404,12 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		return err
 	}
 
-	f.Close()
-
+	err = f.Close()
 	closed = true
+
+	if err != nil {
+		return fmt.Errorf("closing temp file: %w", err)
+	}
 
 	if size != nil {
 		if *size != currentBytes {
@@ -765,8 +771,7 @@ func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath str
 	if err != nil {
 		return fmt.Errorf("opening layer file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer layerFile.Close()
+	defer logging.CloseAndLog(context.Background(), layerFile, "image layer file")
 
 	err = archive.Untar(path.Join(tempDirPath, "tmp"), layerFile)
 	if err != nil {
@@ -789,12 +794,16 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	if err != nil {
 		return fmt.Errorf("creating layer file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer layerFile.Close()
+	defer logging.CloseAndLog(context.Background(), layerFile, "image layer file")
 
 	_, err = io.Copy(layerFile, layerReadCloser)
 	if err != nil {
 		return fmt.Errorf("copying layer: %w", err)
+	}
+
+	err = layerFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing layer file: %w", err)
 	}
 
 	return nil

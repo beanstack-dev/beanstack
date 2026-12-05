@@ -4,6 +4,7 @@ import (
 	"beanstack/api/supervisor"
 	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/supervisor/config"
@@ -98,12 +99,16 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	if err != nil {
 		return nil, fmt.Errorf("failed to create node config file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer configFile.Close()
+	defer logging.CloseAndLog(ctx, configFile, "node config file")
 
 	err = yaml.NewEncoder(configFile).Encode(nodeConfig)
 	if err != nil {
 		return nil, fmt.Errorf("failed to write node config file: %w", err)
+	}
+
+	err = configFile.Close()
+	if err != nil {
+		return nil, fmt.Errorf("closing node config file: %w", err)
 	}
 
 	// respond

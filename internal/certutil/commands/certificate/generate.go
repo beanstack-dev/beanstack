@@ -1,6 +1,7 @@
 package certificate
 
 import (
+	"beanstack/internal/shared/logging"
 	"context"
 	"crypto/ed25519"
 	"crypto/rand"
@@ -137,7 +138,7 @@ func GenerateCommand() *cli.Command {
 	}
 }
 
-func generateCmd(_ context.Context, _ *cli.Command) error {
+func generateCmd(ctx context.Context, _ *cli.Command) error {
 	if GenerateCommandOptions.KeyOutputPath == "" {
 		GenerateCommandOptions.KeyOutputPath = GenerateCommandOptions.OutputPath + ".key"
 	}
@@ -232,8 +233,7 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	if err != nil {
 		return fmt.Errorf("creating cert file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer certFile.Close()
+	defer logging.CloseAndLog(ctx, certFile, "certificate file")
 
 	err = pem.Encode(certFile, &pem.Block{Type: "CERTIFICATE", Bytes: certDER})
 	if err != nil {
@@ -247,13 +247,17 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 		}
 	}
 
+	err = certFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing certificate file: %w", err)
+	}
+
 	// Write private key
 	keyFile, err := createFile(GenerateCommandOptions.KeyOutputPath, GenerateCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("creating key file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer keyFile.Close()
+	defer logging.CloseAndLog(ctx, keyFile, "private key file")
 
 	b, err := x509.MarshalPKCS8PrivateKey(privateKey)
 	if err != nil {
@@ -263,6 +267,11 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	err = pem.Encode(keyFile, &pem.Block{Type: "PRIVATE KEY", Bytes: b})
 	if err != nil {
 		return fmt.Errorf("writing private key: %w", err)
+	}
+
+	err = keyFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing private key file: %w", err)
 	}
 
 	fmt.Printf("Certificate written to %s\nPrivate key written to %s\n",

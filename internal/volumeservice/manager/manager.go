@@ -1,6 +1,8 @@
 package manager
 
 import (
+	"beanstack/internal/shared/logging"
+	"context"
 	"errors"
 	"fmt"
 	"os"
@@ -86,12 +88,16 @@ func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
 	if err != nil {
 		return fmt.Errorf("creating volume file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer file.Close()
+	defer logging.CloseAndLog(context.Background(), file, "volume file")
 
 	err = file.Truncate(int64(sizeBytes))
 	if err != nil {
 		return fmt.Errorf("sizing volume file: %w", err)
+	}
+
+	err = file.Close()
+	if err != nil {
+		return fmt.Errorf("closing volume file: %w", err)
 	}
 
 	return nil

@@ -4,6 +4,7 @@ import (
 	rpcTypes "beanstack/api/types"
 	"beanstack/internal/shared/logging"
 	"beanstack/oci/runtime"
+	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
@@ -449,12 +450,16 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	if err != nil {
 		return fmt.Errorf("creating container config file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer bundleFile.Close()
+	defer logging.CloseAndLog(context.Background(), bundleFile, "container config file")
 
 	err = json.NewEncoder(bundleFile).Encode(spec)
 	if err != nil {
 		return fmt.Errorf("encoding container spec: %w", err)
+	}
+
+	err = bundleFile.Close()
+	if err != nil {
+		return fmt.Errorf("closing container config file: %w", err)
 	}
 
 	var (
