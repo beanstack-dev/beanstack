@@ -47,6 +47,7 @@ func stopCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
+
 	_, err = client.StopInstance(ctx, &northbound.StopInstanceRequest{
 		Identifier: StopCommandOptions.Identifier,
 	})

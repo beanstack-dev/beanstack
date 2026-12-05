@@ -56,6 +56,7 @@ func handleInstancePlacementFailed(ctx context.Context, event InstancePlacementF
 func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repositories.ReservationStatus, placementError *string) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -76,6 +77,7 @@ func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repo
 	}
 
 	instance.SetReservationStatus(status)
+
 	if placementError != nil {
 		instance.SetReservationError(placementError)
 	}
@@ -86,6 +88,7 @@ func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repo
 func updateInstanceState(ctx context.Context, instanceId uuid.UUID, state repositories.InstanceState) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -97,5 +100,6 @@ func updateInstanceState(ctx context.Context, instanceId uuid.UUID, state reposi
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
 	return r.UpdateCurrentState(ctx, instance, state)
 }

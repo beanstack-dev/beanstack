@@ -28,6 +28,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "MACHINE ID", "ADDRESS", "NODE POOL", "ARCH", "CPU", "RAM", "DISK"})
+
 	for _, node := range l.Nodes {
 		tw.AppendRow(table.Row{
 			node.Id,
@@ -42,6 +43,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -50,6 +52,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -58,6 +61,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -150,5 +154,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

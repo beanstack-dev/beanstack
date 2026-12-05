@@ -53,6 +53,7 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 		if err != nil {
 			logging.Logger.Errorf("creating agent grpc client: %s", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
+
 			return
 		}
 		//goland:noinspection GoUnhandledErrorResult
@@ -65,6 +66,7 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 		if err != nil {
 			logging.Logger.Errorf("resolving instance: %s", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
+
 			return
 		}
 

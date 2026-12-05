@@ -29,6 +29,7 @@ func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context,
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService.NotifyTerminalReady(instanceId, int(req.Port))

@@ -42,6 +42,7 @@ type warner func(format string, args ...any)
 
 func Parse(warn warner, raw []byte) (*File, error) {
 	var top map[string]yaml.Node
+
 	err := yaml.Unmarshal(raw, &top)
 	if err != nil {
 		return nil, fmt.Errorf("parsing compose file: %w", err)
@@ -98,6 +99,7 @@ func Parse(warn warner, raw []byte) (*File, error) {
 
 func parseServices(warn warner, node *yaml.Node, file *File) error {
 	var services map[string]map[string]yaml.Node
+
 	err := node.Decode(&services)
 	if err != nil {
 		return fmt.Errorf("parsing services: %w", err)
@@ -167,6 +169,7 @@ func parseService(warn warner, name string, keys map[string]yaml.Node) (Service,
 func stringOrList(node *yaml.Node) ([]string, error) {
 	if node.Kind == yaml.ScalarNode {
 		var value string
+
 		err := node.Decode(&value)
 		if err != nil {
 			return nil, err
@@ -180,6 +183,7 @@ func stringOrList(node *yaml.Node) ([]string, error) {
 	}
 
 	var values []string
+
 	err := node.Decode(&values)
 	if err != nil {
 		return nil, err
@@ -191,6 +195,7 @@ func stringOrList(node *yaml.Node) ([]string, error) {
 func mapOrKeyValueList(node *yaml.Node) (map[string]string, error) {
 	if node.Kind == yaml.MappingNode {
 		var values map[string]string
+
 		err := node.Decode(&values)
 		if err != nil {
 			return nil, err
@@ -200,6 +205,7 @@ func mapOrKeyValueList(node *yaml.Node) (map[string]string, error) {
 	}
 
 	var entries []string
+
 	err := node.Decode(&entries)
 	if err != nil {
 		return nil, err
@@ -211,6 +217,7 @@ func mapOrKeyValueList(node *yaml.Node) (map[string]string, error) {
 		if !found {
 			return nil, fmt.Errorf("entry %q must have the form KEY=VALUE", entry)
 		}
+
 		values[key] = value
 	}
 
@@ -220,6 +227,7 @@ func mapOrKeyValueList(node *yaml.Node) (map[string]string, error) {
 func networkList(warn warner, service string, node *yaml.Node) ([]string, error) {
 	if node.Kind == yaml.MappingNode {
 		var entries map[string]yaml.Node
+
 		err := node.Decode(&entries)
 		if err != nil {
 			return nil, err
@@ -231,10 +239,12 @@ func networkList(warn warner, service string, node *yaml.Node) ([]string, error)
 		for name := range entries {
 			names = append(names, name)
 		}
+
 		return names, nil
 	}
 
 	var names []string
+
 	err := node.Decode(&names)
 	if err != nil {
 		return nil, err
@@ -245,6 +255,7 @@ func networkList(warn warner, service string, node *yaml.Node) ([]string, error)
 
 func serviceVolumes(warn warner, service string, node *yaml.Node) ([]ServiceVolume, error) {
 	var entries []string
+
 	err := node.Decode(&entries)
 	if err != nil {
 		return nil, fmt.Errorf("only the short volume syntax (volume:path) is supported: %w", err)
@@ -256,6 +267,7 @@ func serviceVolumes(warn warner, service string, node *yaml.Node) ([]ServiceVolu
 		if len(parts) < 2 {
 			return nil, fmt.Errorf("entry %q must have the form volume:path", entry)
 		}
+
 		if len(parts) > 2 {
 			warn("services.%s.volumes: mount options on %q are not supported and were ignored", service, entry)
 		}
@@ -275,6 +287,7 @@ func dependsOn(warn warner, service string, node *yaml.Node) ([]string, error) {
 		var entries map[string]struct {
 			Condition string `yaml:"condition"`
 		}
+
 		err := node.Decode(&entries)
 		if err != nil {
 			return nil, err
@@ -285,12 +298,15 @@ func dependsOn(warn warner, service string, node *yaml.Node) ([]string, error) {
 			if entry.Condition != "" && entry.Condition != "service_started" {
 				warn("services.%s.depends_on.%s: condition %q is not supported, only start order is honoured", service, name, entry.Condition)
 			}
+
 			names = append(names, name)
 		}
+
 		return names, nil
 	}
 
 	var names []string
+
 	err := node.Decode(&names)
 	if err != nil {
 		return nil, err
@@ -301,13 +317,16 @@ func dependsOn(warn warner, service string, node *yaml.Node) ([]string, error) {
 
 func deployResources(warn warner, service string, node *yaml.Node) (uint32, string, error) {
 	var deploy map[string]yaml.Node
+
 	err := node.Decode(&deploy)
 	if err != nil {
 		return 0, "", err
 	}
 
-	var cpus uint32
-	var memory string
+	var (
+		cpus   uint32
+		memory string
+	)
 
 	for key, value := range deploy {
 		if key != "resources" {
@@ -316,6 +335,7 @@ func deployResources(warn warner, service string, node *yaml.Node) (uint32, stri
 		}
 
 		var resources map[string]yaml.Node
+
 		err = value.Decode(&resources)
 		if err != nil {
 			return 0, "", err
@@ -331,6 +351,7 @@ func deployResources(warn warner, service string, node *yaml.Node) (uint32, stri
 				Cpus   string `yaml:"cpus"`
 				Memory string `yaml:"memory"`
 			}
+
 			err = resourceValue.Decode(&limits)
 			if err != nil {
 				return 0, "", err
@@ -341,6 +362,7 @@ func deployResources(warn warner, service string, node *yaml.Node) (uint32, stri
 				if err != nil {
 					return 0, "", fmt.Errorf("parsing cpus %q: %w", limits.Cpus, err)
 				}
+
 				cpus = uint32(math.Ceil(parsed))
 			}
 
@@ -353,6 +375,7 @@ func deployResources(warn warner, service string, node *yaml.Node) (uint32, stri
 
 func parseTopLevelResources(warn warner, node *yaml.Node, what string) (map[string]TopLevelResource, error) {
 	var entries map[string]map[string]yaml.Node
+
 	err := node.Decode(&entries)
 	if err != nil {
 		return nil, fmt.Errorf("parsing %s: %w", what, err)

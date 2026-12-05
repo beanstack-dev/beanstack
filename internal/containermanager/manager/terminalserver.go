@@ -54,6 +54,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 		defer unixgram.Close()
 
 		buf := make([]byte, unix.SOMAXCONN)
+
 		n, _, _, addr, err := unixgram.ReadMsgUnix(buf, nil)
 		if err != nil {
 			errCh <- fmt.Errorf("reading unixgram: %w", err)
@@ -89,6 +90,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	}
 
 	resultCh := make(chan string)
+
 	var dbusErr dbus.Error
 
 	_, err = conn.ReloadUnitContext(ctx, unitName, "replace", resultCh)
@@ -210,6 +212,7 @@ func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {
 	}
 
 	resultCh := make(chan string)
+
 	var dbusErr dbus.Error
 
 	_, err = conn.StopUnitContext(ctx, unitName, "replace", resultCh)
@@ -246,6 +249,7 @@ func recvFD(conn *net.UnixConn) (*os.File, error) {
 	if err != nil {
 		return nil, err
 	}
+
 	if n == 0 || oobn == 0 {
 		return nil, fmt.Errorf("no FD received")
 	}
@@ -260,10 +264,12 @@ func recvFD(conn *net.UnixConn) (*os.File, error) {
 		if err != nil {
 			continue
 		}
+
 		if len(fds) > 0 {
 			return os.NewFile(uintptr(fds[0]), "pty-master"), nil
 		}
 	}
+
 	return nil, fmt.Errorf("no FD found in control messages")
 }
 

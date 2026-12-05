@@ -36,6 +36,7 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *northbound.Crea
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("pool_id", id))
 
 	details, err := buildPoolDetails(name, req)
@@ -63,10 +64,12 @@ func buildPoolDetails(name string, req *northbound.CreatePoolRequest) (repositor
 	switch driver := req.GetDriver().(type) {
 	case *northbound.CreatePoolRequest_Ceph:
 		cephPool := driver.Ceph.GetPool()
+
 		owned := cephPool == ""
 		if owned {
 			cephPool = name
 		}
+
 		return repositories.NewCephPoolDetails(cephPool, owned), nil
 
 	case *northbound.CreatePoolRequest_Local:
@@ -87,10 +90,12 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *northbound.Dele
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.PoolId(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting pool id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("pool_id", id))
 
 	pool, err := dbContext.Pools().Find(ctx, id)
@@ -221,6 +226,7 @@ func (s *PoolServiceServer) InspectPool(ctx context.Context, req *northbound.Ins
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.PoolId(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting pool id: %w", err)

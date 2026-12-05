@@ -26,11 +26,13 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "NAME", "KIND"})
+
 	for _, instance := range l.Instances {
 		tw.AppendRow(table.Row{instance.Id, instance.Name, instance.Kind})
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -39,6 +41,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -47,6 +50,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -78,6 +82,7 @@ func ListCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},
@@ -96,6 +101,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
+
 	stream, err := client.ListInstances(ctx, &northbound.ListInstanceRequest{})
 	if err != nil {
 		return fmt.Errorf("calling northbound list instances endpoint: %w", err)
@@ -125,5 +131,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

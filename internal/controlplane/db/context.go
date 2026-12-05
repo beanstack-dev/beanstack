@@ -89,10 +89,12 @@ func uniqueConstraintName(columns string) string {
 	}
 
 	table := ""
+
 	var names []string
 
 	for _, column := range strings.Split(columns, ",") {
 		qualified := strings.TrimSpace(column)
+
 		dot := strings.Index(qualified, ".")
 		if dot < 0 {
 			names = append(names, qualified)

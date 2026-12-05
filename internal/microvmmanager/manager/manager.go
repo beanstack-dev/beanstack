@@ -226,12 +226,15 @@ func (m *manager) bootPayload(initMode InitMode, serialNumber string) (string, s
 
 func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
 	m.mu.Lock()
+
 	cfg, ok := m.vms[id]
 	if ok {
 		cfg.volumes = startVolumes
 		m.vms[id] = cfg
 	}
+
 	m.mu.Unlock()
+
 	if !ok {
 		return fmt.Errorf("unknown VM %s", id)
 	}
@@ -305,6 +308,7 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 	m.mu.RLock()
 	cfg, ok := m.vms[id]
 	m.mu.RUnlock()
+
 	if !ok {
 		return fmt.Errorf("unknown VM %s", id)
 	}
@@ -363,10 +367,12 @@ func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
 
 func (m *manager) ListVmStates(ctx context.Context) []VmStateInfo {
 	m.mu.RLock()
+
 	ids := make([]uuid.UUID, 0, len(m.vms))
 	for id := range m.vms {
 		ids = append(ids, id)
 	}
+
 	m.mu.RUnlock()
 
 	states := make([]VmStateInfo, 0, len(ids))
@@ -388,6 +394,7 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 	m.mu.RLock()
 	d, ok := m.drivers[instanceId]
 	m.mu.RUnlock()
+
 	if ok {
 		return d, nil
 	}
@@ -416,6 +423,7 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 	}
 
 	m.drivers[instanceId] = d
+
 	return d, nil
 }
 
@@ -435,6 +443,7 @@ func toDriverVolumes(volumes []VolumeOptions) []driver.VolumeOptions {
 			Path:   volume.Path,
 		})
 	}
+
 	return result
 }
 
@@ -443,6 +452,7 @@ func toDriverNetworkAdapters(networks []NetworkOptions) []driver.NetworkAdapter 
 	for _, network := range networks {
 		adapters = append(adapters, driver.NewTapNetworkAdapter(network.AdapterName, network.MacAddress))
 	}
+
 	return adapters
 }
 

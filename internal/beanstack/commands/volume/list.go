@@ -27,6 +27,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "Name", "Pool", "Size", "Content", "Status", "Attached To"})
+
 	for _, volume := range l.Volumes {
 		tw.AppendRow(table.Row{
 			volume.Id,
@@ -40,6 +41,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -48,6 +50,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -56,6 +59,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -101,6 +105,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVolumeServiceClient(conn)
+
 	stream, err := client.ListVolumes(ctx, &northbound.ListVolumesRequest{})
 	if err != nil {
 		return fmt.Errorf("calling northbound list volumes endpoint: %w", err)
@@ -127,5 +132,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

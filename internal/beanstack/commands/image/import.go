@@ -214,6 +214,7 @@ func (i ImportCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -222,6 +223,7 @@ func (i ImportCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -276,6 +278,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return err
 		}
@@ -357,6 +360,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 				if err == io.EOF {
 					break
 				}
+
 				if err != nil {
 					return err
 				}
@@ -382,6 +386,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 				if errors.Is(err, io.EOF) {
 					break
 				}
+
 				if err != nil {
 					return err
 				}
@@ -393,8 +398,10 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 		}()
 	}()
 
-	var errs []error
-	var sha256 string
+	var (
+		errs   []error
+		sha256 string
+	)
 
 	bar := newProgressReporter("uploading image", int64(*metadata.Size))
 

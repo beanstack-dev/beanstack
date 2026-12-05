@@ -46,9 +46,11 @@ func readOsRelease() (map[string]string, error) {
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("opening %s: %w", path, err)
 		}
+
 		//goland:noinspection GoUnhandledErrorResult
 		defer file.Close()
 
@@ -114,6 +116,7 @@ func unquoteOsReleaseValue(raw string) (string, error) {
 	}
 
 	var unescaped strings.Builder
+
 	for i := 0; i < len(inner); i++ {
 		if inner[i] == '\\' && i+1 < len(inner) && strings.IndexByte("$\"\\`", inner[i+1]) >= 0 {
 			i++

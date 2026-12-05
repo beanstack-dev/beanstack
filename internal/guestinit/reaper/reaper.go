@@ -33,6 +33,7 @@ func (r *Reaper) Run() {
 		if errors.Is(err, syscall.EINTR) {
 			continue
 		}
+
 		if err != nil {
 			time.Sleep(time.Second)
 			continue
@@ -56,6 +57,7 @@ func (r *Reaper) deliver(pid int, status syscall.WaitStatus) {
 	}
 
 	delete(r.waiters, pid)
+
 	waiter <- status
 }
 
@@ -90,6 +92,7 @@ func (r *Reaper) Supervise(name string, argv []string) {
 		if err != nil {
 			log.Errorf("%v", err)
 			time.Sleep(superviseBackoff)
+
 			continue
 		}
 

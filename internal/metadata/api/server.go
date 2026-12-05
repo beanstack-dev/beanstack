@@ -40,6 +40,7 @@ func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string
 		if err != nil {
 			logging.Logger.Panicf("failed to build extension proxy handler: %s", err)
 		}
+
 		mux.Handle("/", extensionHandler)
 	}
 
@@ -51,8 +52,10 @@ func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string
 			if !ok {
 				writer.WriteHeader(http.StatusInternalServerError)
 				logging.Logger.Errorf("accepted connection local address is not tcp")
+
 				return
 			}
+
 			addr16 := addr.IP.To16()
 			if bytes.Equal(addr16[:6], metadataBaseAddress[:6]) {
 				interfaceIdx := binary.BigEndian.Uint32(addr16[12:])

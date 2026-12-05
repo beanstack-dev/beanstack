@@ -75,6 +75,7 @@ func (c *simpleConsole) Run() error {
 		if err != nil {
 			return err
 		}
+
 		c.conn = conn
 
 		err = c.runSession()
@@ -116,6 +117,7 @@ func (c *simpleConsole) inputLoop() {
 	err := func() error {
 		for {
 			data := make([]byte, 1)
+
 			_, err := os.Stdin.Read(data)
 			if err != nil {
 				return err
@@ -126,6 +128,7 @@ func (c *simpleConsole) inputLoop() {
 				if exit {
 					return err
 				}
+
 				if err != nil {
 					return err
 				}
@@ -139,6 +142,7 @@ func (c *simpleConsole) inputLoop() {
 	}()
 
 	c.doneCh <- err
+
 	c.ctrlCh <- ctrlStop
 }
 
@@ -158,6 +162,7 @@ func (c *simpleConsole) handleControl() (bool, error) {
 	fmt.Println("Ctrl+E: exit this menu and resume")
 
 	data := make([]byte, 1)
+
 	for {
 		err := c.makeRaw()
 		if err != nil {
@@ -186,12 +191,15 @@ func (c *simpleConsole) handleControl() (bool, error) {
 		case escapeChars["R"]:
 			fmt.Println("Restarting instance...")
 			c.restarting.Store(true)
+
 			err := c.restartFn()
 			if err != nil {
 				c.restarting.Store(false)
 				fmt.Printf("Failed to restart instance: %v\n", err)
+
 				continue
 			}
+
 			return true, errRestartRequested
 		case escapeChars["E"]:
 			fmt.Println("Resuming")
@@ -209,6 +217,7 @@ func (c *simpleConsole) handleControl() (bool, error) {
 	if err != nil {
 		return false, err
 	}
+
 	return false, nil
 }
 
@@ -218,11 +227,13 @@ func (c *simpleConsole) outputLoop() {
 	go func() {
 		for {
 			data := make([]byte, 1024)
+
 			_, err := c.conn.Read(data)
 			if err != nil {
 				if !c.restarting.Load() {
 					c.doneCh <- err
 				}
+
 				return
 			}
 
@@ -266,7 +277,9 @@ func (c *simpleConsole) outputLoop() {
 
 func (c *simpleConsole) makeRaw() error {
 	var err error
+
 	c.oldState, err = term.MakeRaw(int(os.Stdin.Fd()))
+
 	return err
 }
 

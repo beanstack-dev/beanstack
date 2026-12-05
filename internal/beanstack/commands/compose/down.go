@@ -49,6 +49,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	if err != nil {
 		return err
 	}
+
 	slices.Reverse(order)
 
 	conn, err := config.Dial()
@@ -68,6 +69,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 			if isNotFound(err) {
 				continue
 			}
+
 			return fmt.Errorf("deleting instance %s: %w", instanceName, err)
 		}
 
@@ -82,6 +84,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 			if err != nil {
 				return err
 			}
+
 			if external {
 				continue
 			}
@@ -91,6 +94,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 				if isNotFound(err) {
 					continue
 				}
+
 				return fmt.Errorf("deleting volume %s: %w", name, err)
 			}
 
@@ -105,6 +109,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 		if err != nil {
 			return err
 		}
+
 		if external {
 			continue
 		}
@@ -116,6 +121,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	say("project %s is down", project.Name)
+
 	return nil
 }
 

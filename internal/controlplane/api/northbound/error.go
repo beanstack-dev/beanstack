@@ -15,6 +15,7 @@ func UnaryErrorInterceptor() grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req interface{}, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp interface{}, err error) {
 		resp, err = handler(ctx, req)
 		err = mapErr(err)
+
 		return
 	}
 }
@@ -23,6 +24,7 @@ func StreamErrorInterceptor() grpc.StreamServerInterceptor {
 	return func(srv interface{}, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) (err error) {
 		err = handler(srv, stream)
 		err = mapErr(err)
+
 		return
 	}
 }

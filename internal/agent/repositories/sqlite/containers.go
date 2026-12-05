@@ -76,6 +76,7 @@ func mapContainer(c *repositories.Container) *container {
 	networkOrder := strings.Join(networkOrderIds, ",")
 
 	var processJson *string
+
 	if c.GetProcess() != nil {
 		processJsonBytes, _ := json.Marshal(c.GetProcess())
 		processJson = pointer.To(string(processJsonBytes))
@@ -201,6 +202,7 @@ func (r *ContainerRepository) First(ctx context.Context, filter *repositories.Co
 	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	c := &container{}
+
 	err := c.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -229,12 +231,15 @@ func (r *ContainerRepository) List(ctx context.Context, filter *repositories.Con
 	defer rows.Close()
 
 	containers := make([]*repositories.Container, 0)
+
 	for rows.Next() {
 		c := &container{}
+
 		err := c.scan(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
 		}
+
 		containers = append(containers, c.Map())
 	}
 
@@ -293,6 +298,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 
 	c.SetVersion(1)
 	c.ClearChanges()
+
 	return nil
 }
 
@@ -346,6 +352,7 @@ func (r *ContainerRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Containe
 
 	c.SetVersion(newVersion)
 	c.ClearChanges()
+
 	return nil
 }
 

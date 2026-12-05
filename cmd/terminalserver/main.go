@@ -27,7 +27,9 @@ func main() {
 	defer cancel()
 
 	err := args.Parse()
+
 	logging.Init(args.IsProduction())
+
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize config: %s", err)
 	}
@@ -62,9 +64,11 @@ func main() {
 	} else {
 		terminalConn, err = net.DialUnix("unix", nil, &net.UnixAddr{Net: "unix", Name: args.GetTerminalSocketPath()})
 	}
+
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create terminal listener: %s", err)
 	}
+
 	//goland:noinspection GoUnhandledErrorResult
 	defer terminalConn.Close()
 
@@ -82,6 +86,7 @@ loop:
 		case syscall.SIGHUP:
 			notifyReloadingSd(sdNotifier)
 			notifyAgent(ctx, port)
+
 			err = sdNotifier.Notify(sdnotify.Ready)
 			if err != nil {
 				logging.FromContext(ctx).Panicf("failed to notify systemd")
@@ -139,11 +144,13 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 	}
 
 	var receivedFds []int
+
 	for _, cm := range cms {
 		fds, err := unix.ParseUnixRights(&cm)
 		if err != nil {
 			continue
 		}
+
 		if len(fds) > 0 {
 			receivedFds = append(receivedFds, fds...)
 		}
@@ -154,6 +161,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 	}
 
 	conn := os.NewFile(uintptr(receivedFds[0]), "terminal-socket")
+
 	return conn, nil
 }
 
@@ -183,6 +191,7 @@ func notifyAgent(ctx context.Context, port int) {
 
 func notifyReloadingSd(sdNotifier *sdnotify.Notifier) {
 	var ts syscall.Timespec
+
 	_, _, err := syscall.Syscall(syscall.SYS_CLOCK_GETTIME, unix.CLOCK_MONOTONIC, uintptr(unsafe.Pointer(&ts)), 0)
 	if err != 0 {
 		logging.Logger.Panicf("failed to get monotonic time: %v", err)

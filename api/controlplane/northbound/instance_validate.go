@@ -35,15 +35,19 @@ func (req *CreateInstanceRequest) Validate() error {
 	if req.GetArch() == "" {
 		v.Add("arch", "must not be empty")
 	}
+
 	if req.GetImage() == "" {
 		v.Add("image", "must not be empty")
 	}
+
 	if req.GetMachineSpec().GetCpuCores() == 0 {
 		v.Add("machine_spec.cpu_cores", "must be greater than 0")
 	}
+
 	if req.GetMachineSpec().GetRamBytes() == 0 {
 		v.Add("machine_spec.ram_bytes", "must be greater than 0")
 	}
+
 	if req.GetMachineSpec().GetDiskBytes() == 0 {
 		v.Add("machine_spec.disk_bytes", "must be greater than 0")
 	}
@@ -109,6 +113,7 @@ func (req *CreateInstanceRequest) Validate() error {
 			if seenAddresses[address] {
 				v.Add(field, fmt.Sprintf("duplicate address %q", address))
 			}
+
 			seenAddresses[address] = true
 		}
 
@@ -123,6 +128,7 @@ func (req *CreateInstanceRequest) Validate() error {
 			if seenAliases[alias] {
 				v.Add(field, fmt.Sprintf("duplicate alias %q", alias))
 			}
+
 			seenAliases[alias] = true
 		}
 	}

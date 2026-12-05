@@ -38,6 +38,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 	}
 
 	dbFactory := ioc.GetDependency[db.Factory](d.dp)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -51,6 +52,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](d.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -73,6 +75,7 @@ func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, p
 	defer conn.Close()
 
 	client := agent.NewVolumeServiceClient(conn)
+
 	_, err = client.CreateVolume(ctx, &agent.CreateVolumeRequest{
 		Id:        volume.GetId().String(),
 		PoolId:    pool.GetId().String(),
@@ -95,6 +98,7 @@ func (d *localDriver) Delete(ctx context.Context, volume *repositories.Volume, p
 	defer conn.Close()
 
 	client := agent.NewVolumeServiceClient(conn)
+
 	_, err = client.DeleteVolume(ctx, &agent.DeleteVolumeRequest{
 		Id:     volume.GetId().String(),
 		PoolId: pool.GetId().String(),

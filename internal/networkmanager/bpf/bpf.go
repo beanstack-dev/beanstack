@@ -144,6 +144,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	metadataAddrIpv4Constant := spec.Variables["metadata_addr_ipv4"]
+
 	err = metadataAddrIpv4Constant.Set(binary.NativeEndian.Uint32(metaAddrV4))
 	if err != nil {
 		return fmt.Errorf("setting metadata ipv4 address: %w", err)
@@ -155,12 +156,14 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	metadataAddrIpv6Constant := spec.Variables["metadata_addr_ipv6"]
+
 	err = metadataAddrIpv6Constant.Set(metaAddrV6)
 	if err != nil {
 		return fmt.Errorf("setting metadata ipv6 address: %w", err)
 	}
 
 	var objs metadataObjects
+
 	err = spec.LoadAndAssign(&objs, nil)
 	if err != nil {
 		return fmt.Errorf("loading ebpf objects: %w", err)
@@ -174,6 +177,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var relayObjs relayObjects
+
 	err = relaySpec.LoadAndAssign(&relayObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading peer ebpf objects: %w", err)
@@ -187,6 +191,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var arpObjs arpObjects
+
 	err = arpSpec.LoadAndAssign(&arpObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading arp ebpf objects: %w", err)
@@ -200,6 +205,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var passObjs passObjects
+
 	err = passSpec.LoadAndAssign(&passObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading pass ebpf objects: %w", err)
@@ -213,6 +219,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var dhcpObjs dhcpguardObjects
+
 	err = dhcpSpec.LoadAndAssign(&dhcpObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading dhcp guard ebpf objects: %w", err)
@@ -226,6 +233,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var srcObjs srcguardObjects
+
 	err = srcSpec.LoadAndAssign(&srcObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading source guard ebpf objects: %w", err)
@@ -239,6 +247,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var ndpObjs ndpObjects
+
 	err = ndpSpec.LoadAndAssign(&ndpObjs, nil)
 	if err != nil {
 		return fmt.Errorf("loading ndp responder ebpf objects: %w", err)
@@ -252,6 +261,7 @@ func (m *manager) Configure(opts Options) error {
 	}
 
 	var dhcpRelayObjs dhcprelayObjects
+
 	err = dhcpRelaySpec.LoadAndAssign(&dhcpRelayObjs, &ebpf.CollectionOptions{
 		Maps: ebpf.MapOptions{PinPath: "/sys/fs/bpf/beanstack"},
 	})
@@ -343,6 +353,7 @@ func (m *manager) unpin(path string) error {
 	if errors.Is(err, syscall.ENOENT) {
 		return nil
 	}
+
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", path, err)
 	}
@@ -360,6 +371,7 @@ func (m *manager) unpin(path string) error {
 
 func (m *manager) AttachMetadataRedirect(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-tcx", iface)
+
 	err := attachTcx(iface, m.objs.RedirectToMetadataService, ebpf.AttachTCXEgress, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching metadata redirect program to interface %d: %w", iface, err)
@@ -442,12 +454,14 @@ func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) 
 
 	prog := m.dhcpObjs.DropIllegalDhcp
 	attach := ebpf.AttachTCXIngress
+
 	if egress {
 		prog = m.dhcpObjs.DropIllegalDhcpEgress
 		attach = ebpf.AttachTCXEgress
 	}
 
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp", iface)
+
 	err = attachTcxFirst(iface, prog, attach, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching dhcp guard to interface %d: %w", iface, err)
@@ -501,10 +515,13 @@ func (m *manager) SetAllowedSourceAddresses(iface int, addrs []netip.Addr) error
 		wanted[sourceAddressKey(iface, addr.Unmap())] = struct{}{}
 	}
 
-	var key srcguardSrcAddrKey
-	var value srcguardSrcAddr
+	var (
+		key   srcguardSrcAddrKey
+		value srcguardSrcAddr
+	)
 
 	stale := make([]srcguardSrcAddrKey, 0)
+
 	iter := m.srcObjs.AllowedSourceAddresses.Iterate()
 	for iter.Next(&key, &value) {
 		if key.Ifindex != uint32(iface) {
@@ -548,12 +565,14 @@ func (m *manager) AttachSourceGuard(iface int, egress bool) error {
 
 	prog := m.srcObjs.DropSpoofedSource
 	attach := ebpf.AttachTCXIngress
+
 	if egress {
 		prog = m.srcObjs.DropSpoofedSourceEgress
 		attach = ebpf.AttachTCXEgress
 	}
 
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-srcguard", iface)
+
 	err = attachTcxFirst(iface, prog, attach, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching source guard to interface %d: %w", iface, err)
@@ -578,6 +597,7 @@ func (m *manager) RemoveSourceGuard(iface int) error {
 
 func (m *manager) AttachDhcpRelay(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-dhcp-relay", iface)
+
 	err := attachTcx(iface, m.relayDhcp.RelayDhcpToService, ebpf.AttachTCXEgress, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching dhcp relay to interface %d: %w", iface, err)
@@ -779,6 +799,7 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 
 func (m *manager) AttachRelay(iface int) error {
 	pinName := fmt.Sprintf("/sys/fs/bpf/beanstack/%d-relay", iface)
+
 	err := attachTcx(iface, m.relayObjs.RelayToPeer, ebpf.AttachTCXIngress, pinName)
 	if err != nil {
 		return fmt.Errorf("attaching relay program to interface %d: %w", iface, err)
@@ -830,6 +851,7 @@ func (m *manager) RemoveGatewayConfig(iface int) error {
 
 func attachWithPin(prog *ebpf.Program, pin string, attachFn func() (link.Link, error)) error {
 	pinnedLink, err := link.LoadPinnedLink(pin, nil)
+
 	var newLink link.Link
 
 	defer func() {

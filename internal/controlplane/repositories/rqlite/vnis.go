@@ -39,6 +39,7 @@ func scanVni(values []any) (*vni, error) {
 	}
 
 	networkValue := values[idx.Next()]
+
 	var networkId *string
 	if networkValue != nil {
 		networkId = pointer.To(networkValue.(string))
@@ -265,6 +266,7 @@ func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp
 
 	vni.SetVersion(1)
 	vni.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -284,6 +286,7 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 
 	s := sqlbuilder.Update("vnis")
 	s.Where(s.Equal("id", mapped.id))
+
 	for _, field := range vni.GetChanges() {
 		switch field {
 		case repositories.VniNetworkIdChange:
@@ -300,6 +303,7 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 
 	vni.SetVersion(vni.NextVersion())
 	vni.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

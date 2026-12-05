@@ -118,6 +118,7 @@ func setImagesDefaults() error {
 		if args.IsProduction() {
 			return fmt.Errorf("Images.StoragePath must be set")
 		}
+
 		C.Images.StoragePath = "/var/lib/beanstack/images"
 	}
 

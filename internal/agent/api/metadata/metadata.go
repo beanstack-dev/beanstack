@@ -42,6 +42,7 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 	if instance.cloudInit == nil {
 		return nil, fmt.Errorf("instance %s has no cloud-init data", instance.id)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", instance.id))
 
 	return &proto.GetMetadataResponse{

@@ -42,9 +42,11 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	if i.StatusError != nil {
 		statusError = *i.StatusError
 	}
+
 	tw.AppendRow(table.Row{"Status Error", statusError})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -53,6 +55,7 @@ func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -61,6 +64,7 @@ func (i InspectCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -147,6 +151,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewNetworkServiceClient(conn)
+
 	resp, err := client.InspectNetwork(ctx, &northbound.InspectNetworkRequest{Identifier: identifier})
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect network endpoint: %w", err)
@@ -158,5 +163,6 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(InspectCommandOutput{ListCommandOutputItem: item}, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

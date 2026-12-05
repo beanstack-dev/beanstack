@@ -95,6 +95,7 @@ func alreadyRan(instanceId string) (bool, error) {
 	if os.IsNotExist(err) {
 		return false, nil
 	}
+
 	if err != nil {
 		return false, fmt.Errorf("reading %s: %w", runCmdMarkerPath, err)
 	}

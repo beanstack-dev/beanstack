@@ -60,12 +60,14 @@ func Start(ctx context.Context, agent agentdhcp.DhcpServiceClient, interfaceName
 	}
 
 	var sockoptErr error
+
 	err = rawConn.Control(func(fd uintptr) {
 		sockoptErr = unix.SetsockoptInt(int(fd), unix.SOL_IPV6, unix.IPV6_FREEBIND, 1)
 	})
 	if err == nil {
 		err = sockoptErr
 	}
+
 	if err != nil {
 		return fmt.Errorf("enabling freebind: %w", err)
 	}
@@ -75,6 +77,7 @@ func Start(ctx context.Context, agent agentdhcp.DhcpServiceClient, interfaceName
 	filter := &ipv6.ICMPFilter{}
 	filter.SetAll(true)
 	filter.Accept(ipv6.ICMPTypeRouterSolicitation)
+
 	err = packetConn.SetICMPFilter(filter)
 	if err != nil {
 		return fmt.Errorf("setting icmpv6 filter: %w", err)
@@ -120,6 +123,7 @@ func (a *Advertiser) answerSolicitations(ctx context.Context) {
 			}
 
 			logger.Errorf("reading solicitation: %v", err)
+
 			continue
 		}
 
@@ -145,6 +149,7 @@ func (a *Advertiser) answerSolicitations(ctx context.Context) {
 			}
 
 			logger.Errorf("resolving router for interface %d: %v", interfaceIndex, err)
+
 			continue
 		}
 

@@ -36,11 +36,13 @@ func (p PsOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"Service", "Instance", "State"})
+
 	for _, item := range p.Services {
 		tw.AppendRow(table.Row{item.Service, item.Instance, item.State})
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -49,6 +51,7 @@ func (p PsOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -57,6 +60,7 @@ func (p PsOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -116,5 +120,6 @@ func psCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(psOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

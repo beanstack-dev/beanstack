@@ -145,6 +145,7 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 	if other.Image != nil {
 		i.Image = other.Image
 	}
+
 	i.Scheduling = i.Scheduling.Merge(other.Scheduling)
 
 	i.Resources = i.Resources.Merge(other.Resources)

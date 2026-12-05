@@ -21,6 +21,7 @@ func (e VipNotAttachableError) Error() string {
 
 func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.IpAddress, error) {
 	identifierCache := ioc.GetDependency[IdentifierLookup](dp)
+
 	id, err := identifierCache.VipId(ctx, identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting vip id: %w", err)
@@ -55,6 +56,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
 		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q has no adapter on the vip's network", instance.GetName())}
 	}
+
 	if err != nil {
 		return false, fmt.Errorf("getting instance adapter: %w", err)
 	}
@@ -89,6 +91,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 	}
 
 	rec := ioc.GetDependency[reconciler.Reconciler](dp)
+
 	err = rec.ConvergeVip(ctx, vip.GetId())
 	if err != nil {
 		return false, fmt.Errorf("vip %q attach is recorded but not yet realized, convergence will be retried: %w", *vip.GetName(), err)
@@ -104,6 +107,7 @@ func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCo
 	if holderId == nil {
 		holderId = vip.GetNetworkAdapterId()
 	}
+
 	if holderId == nil {
 		return nil
 	}
@@ -130,6 +134,7 @@ func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCo
 	}
 
 	rec := ioc.GetDependency[reconciler.Reconciler](dp)
+
 	err = rec.ConvergeVip(ctx, vip.GetId())
 	if err != nil {
 		return fmt.Errorf("vip %q detach is recorded but not yet realized, convergence will be retried: %w", *vip.GetName(), err)

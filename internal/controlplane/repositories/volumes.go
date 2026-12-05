@@ -200,12 +200,14 @@ func (f *VolumeFilter) Clone() *VolumeFilter {
 func (f *VolumeFilter) WithId(id uuid.UUID) *VolumeFilter {
 	result := f.Clone()
 	result.ids = &[]uuid.UUID{id}
+
 	return result
 }
 
 func (f *VolumeFilter) WithIds(ids []uuid.UUID) *VolumeFilter {
 	result := f.Clone()
 	result.ids = &ids
+
 	return result
 }
 
@@ -220,6 +222,7 @@ func (f *VolumeFilter) GetIds() []uuid.UUID {
 func (f *VolumeFilter) WithName(name string) *VolumeFilter {
 	result := f.Clone()
 	result.name = &name
+
 	return result
 }
 
@@ -234,6 +237,7 @@ func (f *VolumeFilter) GetName() string {
 func (f *VolumeFilter) WithPoolId(poolId uuid.UUID) *VolumeFilter {
 	result := f.Clone()
 	result.poolId = &poolId
+
 	return result
 }
 
@@ -248,6 +252,7 @@ func (f *VolumeFilter) GetPoolId() uuid.UUID {
 func (f *VolumeFilter) WithAttachedInstanceId(attachedInstanceId uuid.UUID) *VolumeFilter {
 	result := f.Clone()
 	result.attachedInstanceId = &attachedInstanceId
+
 	return result
 }
 
@@ -262,6 +267,7 @@ func (f *VolumeFilter) GetAttachedInstanceId() uuid.UUID {
 func (f *VolumeFilter) WithStatuses(statuses []VolumeStatus) *VolumeFilter {
 	result := f.Clone()
 	result.statuses = &statuses
+
 	return result
 }
 

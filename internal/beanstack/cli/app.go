@@ -54,6 +54,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},
@@ -72,6 +73,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},

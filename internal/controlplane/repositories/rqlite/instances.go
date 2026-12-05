@@ -168,6 +168,7 @@ func mapInstance(i *repositories.Instance) *instance {
 
 func (i *instance) Map() *repositories.Instance {
 	splitNetworkOrder := strings.Split(i.networkOrder, ",")
+
 	networkOrder := make([]uuid.UUID, 0, len(splitNetworkOrder))
 	for _, part := range splitNetworkOrder {
 		if part == "" {
@@ -178,29 +179,36 @@ func (i *instance) Map() *repositories.Instance {
 	}
 
 	var details repositories.InstanceDetails
+
 	switch repositories.InstanceKind(i.kind) {
 	case repositories.InstanceKindVm:
 		var vmDetails repositories.VmDetails
+
 		err := json.Unmarshal([]byte(i.details), &vmDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal vm details: %s", err)
 		}
+
 		details = &vmDetails
 
 	case repositories.InstanceKindMicroVM:
 		var micoVmDetails repositories.MicoVmDetails
+
 		err := json.Unmarshal([]byte(i.details), &micoVmDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal microvm details: %s", err)
 		}
+
 		details = &micoVmDetails
 
 	case repositories.InstanceKindContainer:
 		var containerDetails repositories.ContainerDetails
+
 		err := json.Unmarshal([]byte(i.details), &containerDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal container details: %s", err)
 		}
+
 		details = &containerDetails
 
 	default:
@@ -438,6 +446,7 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 
 	instance.SetVersion(1)
 	instance.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: parms,
@@ -483,6 +492,7 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 
 	instance.SetVersion(instance.NextVersion())
 	instance.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

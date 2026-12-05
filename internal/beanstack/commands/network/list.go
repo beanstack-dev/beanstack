@@ -28,6 +28,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM", "DNS", "Status"})
+
 	for _, network := range l.Networks {
 		dns := network.DnsMode
 		if len(network.DnsNameservers) > 0 {
@@ -38,6 +39,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -46,6 +48,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -54,6 +57,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -149,6 +153,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewNetworkServiceClient(conn)
+
 	stream, err := client.ListNetworks(ctx, &northbound.ListNetworksRequest{})
 	if err != nil {
 		return fmt.Errorf("calling northbound list networks endpoint: %w", err)
@@ -202,5 +207,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

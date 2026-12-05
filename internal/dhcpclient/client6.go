@@ -29,6 +29,7 @@ func (c *client6) run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("getting interface %s: %w", c.interfaceName, err)
 	}
+
 	c.link = link
 
 	for {
@@ -106,6 +107,7 @@ func (c *client6) waitForAdvertisedPrefixes(ctx context.Context) ([]*net.IPNet, 
 
 func addressInAdvertisedPrefix(address net.IP, prefixes []*net.IPNet) (*net.IPNet, bool) {
 	var longest *net.IPNet
+
 	longestOnes := 0
 
 	for _, prefix := range prefixes {

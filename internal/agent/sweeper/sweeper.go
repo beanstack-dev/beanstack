@@ -322,6 +322,7 @@ func (s *sweeper) save(ctx context.Context, dbContext db.Context) error {
 		logging.FromContext(ctx).Infof("state sweep lost to a concurrent update, next tick repairs")
 		return nil
 	}
+
 	if err != nil {
 		return fmt.Errorf("saving changes: %w", err)
 	}

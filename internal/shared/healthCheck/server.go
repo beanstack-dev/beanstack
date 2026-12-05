@@ -28,6 +28,7 @@ func RunHealthServer(path string) error {
 
 	go func() {
 		logging.Logger.Infof("Starting health check server on %q", path)
+
 		for {
 			conn, err := listener.Accept()
 			if err != nil {
@@ -55,6 +56,7 @@ func handleConnection(conn net.Conn) error {
 	defer conn.Close()
 
 	msg := fmt.Sprintf("%s Health Check OK", StatusOK)
+
 	_, err := conn.Write([]byte(msg))
 	if err != nil {
 		return fmt.Errorf("failed to write to connection: %s", err)

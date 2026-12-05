@@ -28,6 +28,7 @@ func (b CommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow([]interface{}{b.MachineId, b.NodeRootCertFingerprint})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -36,6 +37,7 @@ func (b CommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -44,6 +46,7 @@ func (b CommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -95,5 +98,6 @@ func bootstrapCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

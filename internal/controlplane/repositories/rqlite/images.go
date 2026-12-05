@@ -223,12 +223,14 @@ func (r *ImageRepository) List(ctx context.Context, filter *repositories.ImageFi
 	}
 
 	result := results[0]
+
 	images := make([]*repositories.Image, 0, len(result.Values))
 	for _, row := range result.Values {
 		v, err := scanImage(row)
 		if err != nil {
 			return nil, fmt.Errorf("scaning image: %w", err)
 		}
+
 		images = append(images, v.Map())
 	}
 
@@ -272,6 +274,7 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 
 	image.SetVersion(1)
 	image.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -311,6 +314,7 @@ func (r *ImageRepository) CreateUpdateStatement(image *repositories.Image) (*rql
 
 	image.SetVersion(image.NextVersion())
 	image.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

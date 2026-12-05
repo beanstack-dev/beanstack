@@ -17,6 +17,7 @@ func GrpcServe(ctx context.Context, server *grpc.Server, name string, listener n
 
 	go func() {
 		logging.FromContext(ctx).Infof("%s server started on %s://%s", name, listener.Addr().Network(), listener.Addr().String())
+
 		err := server.Serve(listener)
 		if err != nil {
 			logging.FromContext(ctx).Panicf("management server failed: %s", err)

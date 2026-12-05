@@ -29,6 +29,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId))
 
 	requesterAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(requestingId))
@@ -42,6 +43,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 	}
 
 	var restrictTo *uuid.UUID
+
 	if req.GetNetworkName() != "" {
 		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithName(req.GetNetworkName()))
 		if err != nil {

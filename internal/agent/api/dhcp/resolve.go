@@ -40,6 +40,7 @@ func leaseNameservers(network *repositories.Network) ([]string, error) {
 				return nil, fmt.Errorf("nameserver %q is not an IPv4 address", nameserver)
 			}
 		}
+
 		return network.GetDnsNameservers(), nil
 
 	default:

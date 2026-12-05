@@ -47,6 +47,7 @@ func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVolumeServiceClient(conn)
+
 	_, err = client.DetachVolume(ctx, &northbound.DetachVolumeRequest{
 		Volume: DetachCommandOptions.Volume,
 	})

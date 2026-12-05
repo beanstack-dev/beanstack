@@ -35,6 +35,7 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 		if status.Code(err) == codes.NotFound {
 			logger.Debugf("ignoring %s from %s on interface %d: no lease here",
 				request.MessageType(), request.ClientHWAddr, interfaceIndex)
+
 			return nil, nil
 		}
 
@@ -61,15 +62,18 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 		if wanted != nil && !wanted.Equal(address) {
 			logger.Infof("nak for %s on interface %d: asked for %s, holds %s",
 				request.ClientHWAddr, interfaceIndex, wanted, address)
+
 			return s.nak(request, serverAddress)
 		}
 
 		logger.Infof("acknowledging %s to %s on interface %d", address, request.ClientHWAddr, interfaceIndex)
+
 		return s.reply(request, dhcpv4.MessageTypeAck, address, serverAddress, lease)
 
 	default:
 		logger.Debugf("ignoring %s from %s on interface %d",
 			request.MessageType(), request.ClientHWAddr, interfaceIndex)
+
 		return nil, nil
 	}
 }
@@ -114,8 +118,10 @@ func (s *Server) reply(
 		if ip == nil {
 			return nil, fmt.Errorf("agent returned an unparsable nameserver %q", nameserver)
 		}
+
 		nameservers = append(nameservers, ip)
 	}
+
 	if len(nameservers) > 0 {
 		modifiers = append(modifiers, dhcpv4.WithOption(dhcpv4.OptDNS(nameservers...)))
 	}

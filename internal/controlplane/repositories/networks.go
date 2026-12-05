@@ -294,12 +294,14 @@ func (f *NetworkFilter) Clone() *NetworkFilter {
 func (f *NetworkFilter) WithId(id uuid.UUID) *NetworkFilter {
 	result := f.Clone()
 	result.ids = &[]uuid.UUID{id}
+
 	return result
 }
 
 func (f *NetworkFilter) WithIds(ids []uuid.UUID) *NetworkFilter {
 	result := f.Clone()
 	result.ids = &ids
+
 	return result
 }
 
@@ -314,6 +316,7 @@ func (f *NetworkFilter) GetIds() []uuid.UUID {
 func (f *NetworkFilter) WithName(name string) *NetworkFilter {
 	result := f.Clone()
 	result.name = &name
+
 	return result
 }
 
@@ -328,6 +331,7 @@ func (f *NetworkFilter) GetName() string {
 func (f *NetworkFilter) WithStatuses(statuses []NetworkStatus) *NetworkFilter {
 	result := f.Clone()
 	result.statuses = &statuses
+
 	return result
 }
 

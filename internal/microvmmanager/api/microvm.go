@@ -48,6 +48,7 @@ func (s *MicroVmServiceServer) CreateVm(ctx context.Context, req *microvmmanager
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	initMode, err := initModeOf(req.GetInitMode())
@@ -91,6 +92,7 @@ func (s *MicroVmServiceServer) ModifyVm(ctx context.Context, req *microvmmanager
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
@@ -113,6 +115,7 @@ func (s *MicroVmServiceServer) StartVm(ctx context.Context, req *microvmmanager.
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
@@ -136,6 +139,7 @@ func (s *MicroVmServiceServer) StopVm(ctx context.Context, req *microvmmanager.S
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.StopVm(ctx, vmId)
@@ -151,6 +155,7 @@ func (s *MicroVmServiceServer) RestartVm(ctx context.Context, req *microvmmanage
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.RestartVm(ctx, vmId)
@@ -166,6 +171,7 @@ func (s *MicroVmServiceServer) DeleteVm(ctx context.Context, req *microvmmanager
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.DeleteVm(ctx, vmId)
@@ -202,11 +208,13 @@ func toNetworkOptions(networks []*microvmmanager.NetworkAdapterInfo) ([]manager.
 		if err != nil {
 			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
 		}
+
 		options = append(options, manager.NetworkOptions{
 			AdapterName: network.AdapterName,
 			MacAddress:  macAddr,
 		})
 	}
+
 	return options, nil
 }
 

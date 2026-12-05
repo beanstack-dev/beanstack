@@ -77,6 +77,7 @@ func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
 
 		return nil
 	}
+
 	if !os.IsNotExist(err) {
 		return fmt.Errorf("checking volume path: %w", err)
 	}
@@ -105,6 +106,7 @@ func (m *manager) createFilesystemVolume(path string) error {
 
 		return nil
 	}
+
 	if !os.IsNotExist(err) {
 		return fmt.Errorf("checking volume path: %w", err)
 	}
@@ -124,6 +126,7 @@ func (m *manager) GetVolume(poolId uuid.UUID, volumeId uuid.UUID) (string, error
 	if os.IsNotExist(err) {
 		return "", fmt.Errorf("%w: %s", ErrVolumeNotFound, volumeId)
 	}
+
 	if err != nil {
 		return "", fmt.Errorf("checking volume path: %w", err)
 	}

@@ -27,6 +27,7 @@ func (i InfoCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow([]interface{}{i.OsVersion})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -35,6 +36,7 @@ func (i InfoCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -43,6 +45,7 @@ func (i InfoCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -75,5 +78,6 @@ func infoCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

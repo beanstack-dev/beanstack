@@ -193,6 +193,7 @@ func (r *VmRepository) First(ctx context.Context, filter *repositories.VmFilter)
 	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	i := &vm{}
+
 	err := i.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -221,12 +222,15 @@ func (r *VmRepository) List(ctx context.Context, filter *repositories.VmFilter) 
 	defer rows.Close()
 
 	vms := make([]*repositories.Vm, 0)
+
 	for rows.Next() {
 		i := &vm{}
+
 		err := i.scan(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
 		}
+
 		vms = append(vms, i.Map())
 	}
 
@@ -287,6 +291,7 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 
 	i.SetVersion(1)
 	i.ClearChanges()
+
 	return nil
 }
 
@@ -340,6 +345,7 @@ func (r *VmRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.Vm) error {
 
 	vm.SetVersion(newVersion)
 	vm.ClearChanges()
+
 	return nil
 }
 

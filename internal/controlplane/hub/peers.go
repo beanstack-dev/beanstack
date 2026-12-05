@@ -71,6 +71,7 @@ func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
 	if err != nil {
 		_ = createSub.Unsubscribe()
 		_ = modifySub.Unsubscribe()
+
 		return fmt.Errorf("subscribing to %s: %w", subjectForwardReconcilePool, err)
 	}
 
@@ -79,6 +80,7 @@ func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
 		_ = createSub.Unsubscribe()
 		_ = modifySub.Unsubscribe()
 		_ = reconcilePoolSub.Unsubscribe()
+
 		return fmt.Errorf("subscribing to %s: %w", subjectForwardReconcileVolume, err)
 	}
 
@@ -88,10 +90,12 @@ func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
 		_ = modifySub.Unsubscribe()
 		_ = reconcilePoolSub.Unsubscribe()
 		_ = reconcileVolumeSub.Unsubscribe()
+
 		return fmt.Errorf("subscribing to %s: %w", subjectForwardReconcileNetwork, err)
 	}
 
 	p.subs = []*nats.Subscription{createSub, modifySub, reconcilePoolSub, reconcileVolumeSub, reconcileNetworkSub}
+
 	return nil
 }
 
@@ -100,17 +104,20 @@ func (p *Peer) DisconnectLeader(ctx context.Context) error {
 	defer p.mu.Unlock()
 
 	var firstErr error
+
 	for _, sub := range p.subs {
 		err := sub.Unsubscribe()
 		if err != nil && firstErr == nil {
 			firstErr = err
 		}
 	}
+
 	p.subs = nil
 
 	if firstErr != nil {
 		return fmt.Errorf("unsubscribing: %w", firstErr)
 	}
+
 	return nil
 }
 
@@ -182,6 +189,7 @@ func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject stri
 
 	if _, ok := ctx.Deadline(); !ok {
 		var cancel context.CancelFunc
+
 		ctx, cancel = context.WithTimeout(ctx, defaultRequestTimeout)
 		defer cancel()
 	}
@@ -194,6 +202,7 @@ func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject stri
 		if errors.Is(err, nats.ErrNoResponders) {
 			return zero, ErrNoLeader
 		}
+
 		return zero, fmt.Errorf("nats request to %s: %w", subject, err)
 	}
 
@@ -202,6 +211,7 @@ func natsRequest[Req, Resp any](ctx context.Context, nc *nats.Conn, subject stri
 	}
 
 	var resp Resp
+
 	err = json.Unmarshal(reply.Data, &resp)
 	if err != nil {
 		return zero, fmt.Errorf("unmarshalling response: %w", err)
@@ -214,6 +224,7 @@ func natsSubscribe[Req, Resp any](nc *nats.Conn, subject string, handler func(co
 	return nc.Subscribe(subject, func(msg *nats.Msg) {
 		respondError := func(err error) {
 			reply := &nats.Msg{Header: nats.Header{"error": []string{err.Error()}}}
+
 			respErr := msg.RespondMsg(reply)
 			if respErr != nil {
 				logging.Logger.Errorf("responding error on %s: %s", subject, respErr)
@@ -221,6 +232,7 @@ func natsSubscribe[Req, Resp any](nc *nats.Conn, subject string, handler func(co
 		}
 
 		var req Req
+
 		err := json.Unmarshal(msg.Data, &req)
 		if err != nil {
 			respondError(fmt.Errorf("unmarshalling request: %w", err))

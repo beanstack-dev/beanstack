@@ -29,6 +29,7 @@ func (s StatusOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{s.CurrentState})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -37,6 +38,7 @@ func (s StatusOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("failed to encode status output to JSON: %w", err)
 	}
+
 	return nil
 }
 
@@ -45,6 +47,7 @@ func (s StatusOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("failed to encode status output to YAML: %w", err)
 	}
+
 	return nil
 }
 
@@ -85,6 +88,7 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
+
 	response, err := client.GetStatus(ctx, &northbound.GetStatusRequest{Identifier: StatusCommandOptions.Identifier})
 	if err != nil {
 		return fmt.Errorf("failed to get instance status: %w", err)
@@ -95,5 +99,6 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

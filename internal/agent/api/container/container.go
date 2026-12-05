@@ -54,6 +54,7 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -99,6 +100,7 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -144,6 +146,7 @@ func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, r
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
 	scope := interceptors.GetScope(ctx)

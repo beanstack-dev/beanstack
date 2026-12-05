@@ -32,15 +32,20 @@ func ListAllDevices() ([]Device, error) {
 	if err != nil {
 		return nil, fmt.Errorf("failed to execute lsblk: %w", err)
 	}
+
 	var devices []Device
+
 	rawOut := make(map[string][]Device)
+
 	err = json.Unmarshal(output, &rawOut)
 	if err != nil {
 		return nil, fmt.Errorf("failed to unmarshal lsblk output: %w\n%s", err, string(output))
 	}
+
 	devices, ok := rawOut["blockdevices"]
 	if !ok {
 		return nil, fmt.Errorf("lsblk output does not contain blockdevices key: %s", string(output))
 	}
+
 	return devices, nil
 }

@@ -61,6 +61,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 			ValidatePeerFingerprint: func(peerName string, fingerprint []byte) error {
 				peerFingerprint, err := fingerprintCache.Get(peerName, func() ([]byte, error) {
 					dbFactory := ioc.GetDependency[db.Factory](dp)
+
 					dbContext, err := dbFactory.NewContext(context.TODO())
 					if err != nil {
 						return nil, fmt.Errorf("making db context: %w", err)
@@ -95,6 +96,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 	if err != nil {
 		return fmt.Errorf("failed to setup database: %w", err)
 	}
+
 	a.dbConnection = dbConnection
 
 	setup.Reconciler(dc)
@@ -108,6 +110,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to connect to nats: %s", err)
 	}
+
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) *hub.Peer {
 		return peer
 	})

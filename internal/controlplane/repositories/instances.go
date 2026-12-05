@@ -179,6 +179,7 @@ func NewInstance(
 	serialNumber string,
 ) *Instance {
 	var kind InstanceKind
+
 	switch details.(type) {
 	case *VmDetails:
 		kind = InstanceKindVm
@@ -234,6 +235,7 @@ func NewInstanceFromDb(
 	base Base,
 ) *Instance {
 	var kind InstanceKind
+
 	switch details.(type) {
 	case *VmDetails:
 		kind = InstanceKindVm
@@ -392,6 +394,7 @@ func (f *InstanceFilter) Clone() *InstanceFilter {
 func (f *InstanceFilter) WithId(id uuid.UUID) *InstanceFilter {
 	result := f.Clone()
 	result.id = &id
+
 	return result
 }
 
@@ -406,6 +409,7 @@ func (f *InstanceFilter) GetId() uuid.UUID {
 func (f *InstanceFilter) WithName(name string) *InstanceFilter {
 	result := f.Clone()
 	result.name = &name
+
 	return result
 }
 
@@ -420,6 +424,7 @@ func (f *InstanceFilter) GetName() string {
 func (f *InstanceFilter) WithNodeId(nodeId uuid.UUID) *InstanceFilter {
 	result := f.Clone()
 	result.nodeId = &nodeId
+
 	return result
 }
 
@@ -434,6 +439,7 @@ func (f *InstanceFilter) GetNodeId() uuid.UUID {
 func (f *InstanceFilter) WithReservationStatus(reservationStatus ReservationStatus) *InstanceFilter {
 	result := f.Clone()
 	result.reservationStatus = &reservationStatus
+
 	return result
 }
 

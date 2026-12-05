@@ -11,5 +11,6 @@ func NewCounter() *Counter {
 func (c *Counter) Next() int {
 	currenCount := c.count
 	c.count++
+
 	return currenCount
 }

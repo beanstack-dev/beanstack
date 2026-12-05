@@ -57,6 +57,7 @@ func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *proto.Upd
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
+
 	err = r.EnsureAdapter(ctx, adapterId)
 	if err != nil {
 		return nil, fmt.Errorf("ensuring adapter %s: %w", adapterId, err)

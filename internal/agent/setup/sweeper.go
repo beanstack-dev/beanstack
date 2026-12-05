@@ -14,6 +14,7 @@ func Sweeper(dc *ioc.DependencyCollection, c config.Config) {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) sweeper.Sweeper {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 		eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](dp)
+
 		return sweeper.New(
 			dbFactory,
 			eventFanout,

@@ -36,11 +36,13 @@ func (ref OciImageRef) GetTag() string {
 func (ref OciImageRef) Hash() string {
 	hasher := sha256.New()
 	hasher.Write([]byte(ref.String()))
+
 	return fmt.Sprintf("%x", hasher.Sum(nil))
 }
 
 func ParseImageRef(ref string) (OciImageRef, error) {
 	var result OciImageRef
+
 	result.tag = "latest"
 	result.scheme = "https"
 

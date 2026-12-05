@@ -27,11 +27,13 @@ func (l ListProfilesOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"NAME", "ENDPOINT"})
+
 	for _, profile := range l.Profiles {
 		tw.AppendRow(table.Row{profile.Name, profile.Endpoint})
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -40,6 +42,7 @@ func (l ListProfilesOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -48,6 +51,7 @@ func (l ListProfilesOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -71,6 +75,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	logging.FromContext(ctx).Debugf("listing profiles")
 
 	profiles := configManager.ListProfiles()
+
 	listOutput := ListProfilesOutput{Profiles: make([]ListProfilesItem, 0)}
 	for name, profile := range profiles {
 		listOutput.Profiles = append(listOutput.Profiles, ListProfilesItem{
@@ -84,5 +89,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	})
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

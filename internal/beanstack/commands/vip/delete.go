@@ -47,6 +47,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVipServiceClient(conn)
+
 	_, err = client.DeleteVip(ctx, &northbound.DeleteVipRequest{
 		Identifier: DeleteCommandOptions.Identifier,
 	})

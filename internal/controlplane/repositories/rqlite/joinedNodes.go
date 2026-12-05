@@ -54,6 +54,7 @@ func (r *JoinedNodeRepository) selectQuery() *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 	).From("joined_nodes")
+
 	return s
 }
 
@@ -86,7 +87,9 @@ func (r *JoinedNodeRepository) List(ctx context.Context) ([]*repositories.Joined
 	}
 
 	result := results[0]
+
 	var joinedNodes []*repositories.JoinedNode
+
 	for _, values := range result.Values {
 		jn, err := scanJoinedNode(values)
 		if err != nil {

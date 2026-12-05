@@ -35,11 +35,13 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, req *proto.L
 	if err != nil {
 		return nil, fmt.Errorf("listing vms: %w", err)
 	}
+
 	for _, vm := range vms {
 		state, err := mapVmState(vm.GetState())
 		if err != nil {
 			return nil, err
 		}
+
 		response.States = append(response.States, &proto.InstanceStateEntry{
 			InstanceId: vm.GetId().String(),
 			State:      state,
@@ -50,11 +52,13 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, req *proto.L
 	if err != nil {
 		return nil, fmt.Errorf("listing microvms: %w", err)
 	}
+
 	for _, microVm := range microVms {
 		state, err := mapMicroVmState(microVm.GetState())
 		if err != nil {
 			return nil, err
 		}
+
 		response.States = append(response.States, &proto.InstanceStateEntry{
 			InstanceId: microVm.GetId().String(),
 			State:      state,
@@ -65,11 +69,13 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, req *proto.L
 	if err != nil {
 		return nil, fmt.Errorf("listing containers: %w", err)
 	}
+
 	for _, container := range containers {
 		state, err := mapContainerState(container.GetState())
 		if err != nil {
 			return nil, err
 		}
+
 		response.States = append(response.States, &proto.InstanceStateEntry{
 			InstanceId: container.GetId().String(),
 			State:      state,
@@ -101,6 +107,7 @@ func (s *NodeServiceServer) ExecSql(ctx context.Context, req *proto.ExecSqlReque
 
 	for rows.Next() {
 		values := make([]interface{}, len(columns))
+
 		scanArgs := make([]interface{}, len(values))
 		for i := range values {
 			scanArgs[i] = &values[i]

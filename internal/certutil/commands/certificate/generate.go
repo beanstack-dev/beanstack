@@ -176,8 +176,11 @@ func generateCmd(_ context.Context, _ *cli.Command) error {
 	}
 
 	// Determine parent (self-signed or signed by existing root)
-	var parentCert *x509.Certificate
-	var parentKey any
+	var (
+		parentCert *x509.Certificate
+		parentKey  any
+	)
+
 	if GenerateCommandOptions.RootCertPath != "" {
 		// Load parent cert
 		rootCertPEM, err := os.ReadFile(GenerateCommandOptions.RootCertPath)

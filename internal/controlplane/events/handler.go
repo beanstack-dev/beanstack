@@ -79,6 +79,7 @@ func (h *handler) Stop() {
 func (h *handler) run(ctx context.Context) {
 	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](h.dp)
 	events := make(chan *types.Event, 16)
+
 	eventFanout.Subscribe(events)
 	defer eventFanout.Unsubscribe(events)
 
@@ -101,6 +102,7 @@ func (h *handler) run(ctx context.Context) {
 
 func (h *handler) handle(ctx context.Context, e *types.Event) {
 	var err error
+
 	defer func() {
 		recovered := recover()
 		if recovered != nil {

@@ -6,5 +6,6 @@ func scanNullable[T any](v any) *T {
 	}
 
 	vAsT := v.(T)
+
 	return &vAsT
 }

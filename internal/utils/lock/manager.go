@@ -34,6 +34,7 @@ func (m *Manager) TryLock(id uuid.UUID) error {
 	}
 
 	m.m[id] = struct{}{}
+
 	return nil
 }
 

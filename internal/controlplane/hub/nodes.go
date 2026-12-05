@@ -75,6 +75,7 @@ func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
 	defer innerScope.Close()
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ac.ctx)
 	if err != nil {
 		logging.Logger.Errorf("creating db context: %s", err)
@@ -140,6 +141,7 @@ func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node
 	defer innerScope.Close()
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -159,6 +161,7 @@ func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeId uuid.UUID) (*re
 	defer innerScope.Close()
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -177,12 +180,14 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](ac.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
 
 	eventClient := agent.NewEventServiceClient(conn)
+
 	events, err := eventClient.Events(ctx)
 	if err != nil {
 		//goland:noinspection GoUnhandledErrorResult

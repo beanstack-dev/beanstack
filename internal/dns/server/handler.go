@@ -19,6 +19,7 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 	logger := logging.FromContext(ctx)
 
 	query := new(dns.Msg)
+
 	err := query.Unpack(raw)
 	if err != nil {
 		logger.Debugf("dropping unparsable query on interface %d: %v", interfaceIndex, err)
@@ -63,7 +64,9 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 		}
 
 		logger.Errorf("resolving %q on interface %d: %v", question.Name, interfaceIndex, err)
+
 		reply.Rcode = dns.RcodeServerFailure
+
 		return s.pack(logger, query, reply)
 	}
 
@@ -71,8 +74,10 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 		ip := net.ParseIP(address.GetAddress())
 		if ip == nil {
 			logger.Errorf("agent returned an unparsable address %q for %q", address.GetAddress(), question.Name)
+
 			reply.Rcode = dns.RcodeServerFailure
 			reply.Answer = nil
+
 			return s.pack(logger, query, reply)
 		}
 
@@ -122,6 +127,7 @@ func (s *Server) pack(logger *zap.SugaredLogger, query *dns.Msg, reply *dns.Msg)
 	if opt := query.IsEdns0(); opt != nil {
 		size = int(opt.UDPSize())
 	}
+
 	reply.Truncate(size)
 
 	raw, err := reply.Pack()

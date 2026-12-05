@@ -49,6 +49,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 		if ListCommandOptions.ResolvePcieDevices {
 			headers = table.Row{"ADDRESS", "DEVICE_ID", "DEVICE_NAME", "VENDOR_ID", "VENDOR_NAME", "CLASS_ID", "CLASS_NAME"}
 		}
+
 		pcieTw.AppendHeader(headers)
 
 		for _, device := range o.PcieDevices {
@@ -75,6 +76,7 @@ func (o ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -88,6 +90,7 @@ func (o ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -105,6 +108,7 @@ func (o ListCommandOutput) preFormat() error {
 			if !ok {
 				vendor = &pcidb.Vendor{Name: fmt.Sprintf("Unknown Vendor (0x%s)", device.VendorId)}
 			}
+
 			device.VendorName = vendor.Name
 
 			class, ok := pci.Classes[device.ClassId[0:2]]
@@ -114,6 +118,7 @@ func (o ListCommandOutput) preFormat() error {
 				device.ClassName = class.Name
 
 				var foundSubClass *pcidb.Subclass
+
 				for _, subClass := range class.Subclasses {
 					if subClass.ID == device.ClassId[2:4] {
 						foundSubClass = subClass
@@ -125,6 +130,7 @@ func (o ListCommandOutput) preFormat() error {
 					device.ClassName = fmt.Sprintf("%s.%s", class.Name, foundSubClass.Name)
 
 					var foundProgIf *pcidb.ProgrammingInterface
+
 					for _, progIf := range foundSubClass.ProgrammingInterfaces {
 						if progIf.ID == device.ClassId[4:6] {
 							foundProgIf = progIf
@@ -142,6 +148,7 @@ func (o ListCommandOutput) preFormat() error {
 			if !ok {
 				product = &pcidb.Product{Name: fmt.Sprintf("Unknown Device (0x%s)", device.DeviceId)}
 			}
+
 			device.DeviceName = product.Name
 		}
 	}
@@ -202,6 +209,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }
 
@@ -209,5 +217,6 @@ func strip0xPrefix(s string) string {
 	if len(s) > 2 && s[:2] == "0x" {
 		return s[2:]
 	}
+
 	return s
 }

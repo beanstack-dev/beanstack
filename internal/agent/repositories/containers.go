@@ -219,6 +219,7 @@ func (f *ContainerFilter) clone() *ContainerFilter {
 func (f *ContainerFilter) WithId(id uuid.UUID) *ContainerFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 

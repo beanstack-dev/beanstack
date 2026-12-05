@@ -170,6 +170,7 @@ func (f *ImageFilter) Clone() *ImageFilter {
 func (f *ImageFilter) WithId(id uuid.UUID) *ImageFilter {
 	result := f.Clone()
 	result.id = &id
+
 	return result
 }
 
@@ -184,6 +185,7 @@ func (f *ImageFilter) GetId() uuid.UUID {
 func (f *ImageFilter) WithIdentifier(identifier string) *ImageFilter {
 	result := f.Clone()
 	result.identifier = &identifier
+
 	return result
 }
 
@@ -198,6 +200,7 @@ func (f *ImageFilter) GetIdentifier() string {
 func (f *ImageFilter) WithSha256(sha256 string) *ImageFilter {
 	result := f.Clone()
 	result.sha256 = &sha256
+
 	return result
 }
 
@@ -208,6 +211,7 @@ func (f *ImageFilter) HasSha256() bool {
 func (f *ImageFilter) WithType(typ ImageType) *ImageFilter {
 	result := f.Clone()
 	result.typ = &typ
+
 	return result
 }
 

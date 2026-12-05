@@ -43,6 +43,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
 	details, afterInsert, err := s.buildNetworkDetails(ctx, scope, dbContext, id, req)
@@ -167,6 +168,7 @@ func resolveNetworkNode(
 
 	if nodeIdentifier != "" {
 		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 		nodeId, err := identifierCache.NodeId(ctx, nodeIdentifier)
 		if err != nil {
 			return nil, fmt.Errorf("getting node id: %w", err)
@@ -243,6 +245,7 @@ func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.Depend
 	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -281,10 +284,12 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.NetworkId(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
 	network, err := dbContext.Networks().Find(ctx, id)
@@ -297,6 +302,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 		if err != nil {
 			return nil, fmt.Errorf("listing network adapters: %w", err)
 		}
+
 		if hasAdapters {
 			return nil, fmt.Errorf("network %q has attached instances, renaming requires an empty network", network.GetName())
 		}
@@ -313,6 +319,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 		if network.GetIpamMode() == repositories.IpamModeUnmanaged && dnsMode != repositories.DnsModeDefault {
 			return nil, fmt.Errorf("dns_mode must be default on an unmanaged network, beanstack owns no addressing there")
 		}
+
 		if dnsMode == repositories.DnsModeCustom && network.GetSubnet() == "" {
 			return nil, fmt.Errorf("dns_mode cannot be custom on a network without a subnet, nameservers are delivered via dhcp which needs a subnet")
 		}
@@ -366,16 +373,19 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.NetworkId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
 	network, err := dbContext.Networks().Find(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("network not found: %w", err)
 	}
+
 	dbContext.Networks().Delete(network)
 
 	err = dbContext.SaveChanges(ctx)
@@ -483,10 +493,12 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.NetworkId(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
 	network, err := dbContext.Networks().Find(ctx, id)

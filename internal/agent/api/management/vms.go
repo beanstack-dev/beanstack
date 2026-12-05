@@ -50,6 +50,7 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
@@ -221,6 +222,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -236,6 +238,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		logging.FromContext(ctx).Warnf("vm %s has no agent record, delete is satisfied", req.VmId)
 		return &proto.DeleteVmResponse{}, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
@@ -270,6 +273,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	}
 
 	dbContext.Vms().Delete(vm)
+
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
@@ -302,6 +306,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -348,6 +353,7 @@ func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	vm, err := dbContext.Vms().Find(ctx, vmId)

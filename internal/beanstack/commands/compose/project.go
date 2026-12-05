@@ -25,6 +25,7 @@ func NewProject(name string, filePath string, file *File) (*Project, error) {
 		if err != nil {
 			return nil, fmt.Errorf("resolving compose file path: %w", err)
 		}
+
 		name = filepath.Base(filepath.Dir(absolute))
 	}
 
@@ -67,6 +68,7 @@ func (p *Project) NetworkName(key string) (string, bool, error) {
 		if resource, ok := p.File.Networks[key]; ok && resource.External {
 			return resource.Name, true, nil
 		}
+
 		return p.Name + "-default", false, nil
 	}
 
@@ -105,6 +107,7 @@ func (p *Project) ServiceNetworkKeys(service Service) []string {
 
 func (p *Project) NetworkKeysInUse() []string {
 	seen := map[string]bool{}
+
 	var keys []string
 
 	for _, service := range p.File.Services {
@@ -117,6 +120,7 @@ func (p *Project) NetworkKeysInUse() []string {
 	}
 
 	sort.Strings(keys)
+
 	return keys
 }
 
@@ -125,12 +129,15 @@ func (p *Project) ServiceOrder() ([]string, error) {
 	for name := range p.File.Services {
 		names = append(names, name)
 	}
+
 	sort.Strings(names)
 
 	var order []string
+
 	state := map[string]int{}
 
 	var visit func(name string) error
+
 	visit = func(name string) error {
 		switch state[name] {
 		case 2:
@@ -148,6 +155,7 @@ func (p *Project) ServiceOrder() ([]string, error) {
 
 		dependencies := append([]string{}, service.DependsOn...)
 		sort.Strings(dependencies)
+
 		for _, dependency := range dependencies {
 			err := visit(dependency)
 			if err != nil {
@@ -157,6 +165,7 @@ func (p *Project) ServiceOrder() ([]string, error) {
 
 		state[name] = 2
 		order = append(order, name)
+
 		return nil
 	}
 
@@ -185,6 +194,7 @@ func nextFreeSubnet(used []string) (string, error) {
 		if err != nil {
 			continue
 		}
+
 		usedPrefixes = append(usedPrefixes, prefix.Masked())
 	}
 
@@ -193,6 +203,7 @@ func nextFreeSubnet(used []string) (string, error) {
 		candidate := netip.PrefixFrom(netip.AddrFrom4([4]byte{base[0], base[1], byte(third), 0}), 24)
 
 		free := true
+
 		for _, prefix := range usedPrefixes {
 			if candidate.Overlaps(prefix) {
 				free = false

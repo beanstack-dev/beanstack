@@ -31,6 +31,7 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 		if err != nil {
 			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
 		}
+
 		networks = append(networks, manager.NetworkOptions{
 			AdapterName: network.AdapterName,
 			MacAddress:  macAddr,
@@ -41,6 +42,7 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.CreateVm(ctx, manager.CreateVmOptions{
@@ -73,6 +75,7 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 		if err != nil {
 			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
 		}
+
 		networks = append(networks, manager.NetworkOptions{
 			AdapterName: network.AdapterName,
 			MacAddress:  macAddr,
@@ -91,6 +94,7 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
@@ -120,6 +124,7 @@ func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartV
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
@@ -143,6 +148,7 @@ func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmR
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.StopVm(ctx, vmId)
@@ -158,6 +164,7 @@ func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.Rest
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.RestartVm(ctx, vmId)
@@ -173,6 +180,7 @@ func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.Delet
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
 	err = s.manager.DeleteVm(ctx, vmId)

@@ -64,6 +64,7 @@ func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTim
 			err := c.run(ctx)
 			if err != nil {
 				errs <- err
+
 				cancel()
 			}
 		}()
@@ -99,6 +100,7 @@ func (c *client) run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("getting interface %s: %w", c.interfaceName, err)
 	}
+
 	c.link = link
 
 	for {
@@ -152,6 +154,7 @@ func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
 			}
 
 			lease = renewed
+
 			continue
 		}
 
@@ -246,6 +249,7 @@ func (c *client) addressLabel() (string, error) {
 	if len(label) > 15 {
 		return "", fmt.Errorf("address label %q exceeds the kernel's 15 character limit", label)
 	}
+
 	return label, nil
 }
 

@@ -243,6 +243,7 @@ func (f *NetworkFilter) clone() *NetworkFilter {
 func (f *NetworkFilter) WithId(id uuid.UUID) *NetworkFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 

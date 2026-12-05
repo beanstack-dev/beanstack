@@ -11,8 +11,10 @@ import (
 )
 
 func ListenerForUrl(rawUrl string) (net.Listener, error) {
-	var err error
-	var listener net.Listener
+	var (
+		err      error
+		listener net.Listener
+	)
 
 	u, err := url.Parse(rawUrl)
 	if err != nil {

@@ -164,6 +164,7 @@ func (f *IpAddressFilter) clone() *IpAddressFilter {
 func (f *IpAddressFilter) WithId(id uuid.UUID) *IpAddressFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 
@@ -178,6 +179,7 @@ func (f *IpAddressFilter) GetId() uuid.UUID {
 func (f *IpAddressFilter) WithNetworkId(networkId uuid.UUID) *IpAddressFilter {
 	result := f.clone()
 	result.networkId = &networkId
+
 	return result
 }
 
@@ -192,6 +194,7 @@ func (f *IpAddressFilter) GetNetworkId() uuid.UUID {
 func (f *IpAddressFilter) WithNetworkAdapterId(networkAdapterId uuid.UUID) *IpAddressFilter {
 	result := f.clone()
 	result.networkAdapterId = &networkAdapterId
+
 	return result
 }
 
@@ -206,6 +209,7 @@ func (f *IpAddressFilter) GetNetworkAdapterId() uuid.UUID {
 func (f *IpAddressFilter) WithDesiredNetworkAdapterId(desiredNetworkAdapterId uuid.UUID) *IpAddressFilter {
 	result := f.clone()
 	result.desiredNetworkAdapterId = &desiredNetworkAdapterId
+
 	return result
 }
 
@@ -220,6 +224,7 @@ func (f *IpAddressFilter) GetDesiredNetworkAdapterId() uuid.UUID {
 func (f *IpAddressFilter) WithAddress(address string) *IpAddressFilter {
 	result := f.clone()
 	result.address = &address
+
 	return result
 }
 
@@ -234,6 +239,7 @@ func (f *IpAddressFilter) GetAddress() string {
 func (f *IpAddressFilter) WithFree() *IpAddressFilter {
 	result := f.clone()
 	result.free = true
+
 	return result
 }
 
@@ -244,6 +250,7 @@ func (f *IpAddressFilter) IsFree() bool {
 func (f *IpAddressFilter) WithKind(kind IpAddressKind) *IpAddressFilter {
 	result := f.clone()
 	result.kind = &kind
+
 	return result
 }
 
@@ -258,6 +265,7 @@ func (f *IpAddressFilter) GetKind() IpAddressKind {
 func (f *IpAddressFilter) WithDiverged() *IpAddressFilter {
 	result := f.clone()
 	result.diverged = true
+
 	return result
 }
 
@@ -268,6 +276,7 @@ func (f *IpAddressFilter) IsDiverged() bool {
 func (f *IpAddressFilter) WithName(name string) *IpAddressFilter {
 	result := f.clone()
 	result.name = &name
+
 	return result
 }
 

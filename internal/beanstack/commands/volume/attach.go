@@ -65,6 +65,7 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVolumeServiceClient(conn)
+
 	_, err = client.AttachVolume(ctx, &northbound.AttachVolumeRequest{
 		Volume:      AttachCommandOptions.Volume,
 		Instance:    AttachCommandOptions.Instance,

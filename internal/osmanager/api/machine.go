@@ -162,6 +162,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 		}
 
 		name := strings.TrimPrefix(entry.Name(), "node")
+
 		id, err := strconv.Atoi(name)
 		if err != nil {
 			return nil, fmt.Errorf("parsing numa node id: %w", err)
@@ -181,6 +182,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 				valueParts := strings.Split(valueRaw, " ")
 
 				valueString := valueParts[0]
+
 				value, err := strconv.ParseUint(valueString, 10, 64)
 				if err != nil {
 					return nil, fmt.Errorf("parsing numa node total memory: %w", err)
@@ -193,6 +195,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 
 				totalBytes := value * 1024
 				numaNode.TotalBytes = totalBytes
+
 				break
 			}
 		}
@@ -205,6 +208,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 		cpuList := strings.Split(strings.TrimSpace(string(cpuListBytes)), ",")
 		for _, cpus := range cpuList {
 			parts := strings.Split(cpus, "-")
+
 			start, err := strconv.ParseUint(parts[0], 10, 64)
 			if err != nil {
 				return nil, fmt.Errorf("parsing numa node cpulist start: %w", err)
@@ -285,6 +289,7 @@ func (s *MachineServiceServer) getPcieDevices() ([]*osmanager.Device, error) {
 	result := make([]*osmanager.Device, 0)
 
 	pciDeviceDirPath := "/sys/bus/pci/devices"
+
 	dirEntries, err := os.ReadDir(pciDeviceDirPath)
 	if err != nil {
 		return nil, fmt.Errorf("reading %s dir entries: %w", pciDeviceDirPath, err)

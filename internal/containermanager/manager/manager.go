@@ -149,5 +149,6 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier, eventHandler Even
 
 		eventHandler: eventHandler,
 	}
+
 	return nil
 }

@@ -56,6 +56,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
+
 	_, err = client.DeleteInstance(ctx, &northbound.DeleteInstanceRequest{
 		Identifier: DeleteCommandOptions.Identifier,
 		Force:      DeleteCommandOptions.Force,

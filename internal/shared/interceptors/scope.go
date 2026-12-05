@@ -17,6 +17,7 @@ func UnaryScopeInterceptor(dp *ioc.DependencyProvider) grpc.UnaryServerIntercept
 		defer utils.PanicOnError(scope.Close)
 
 		ctx = context.WithValue(ctx, scopeKey, scope)
+
 		return handler(ctx, req)
 	}
 }

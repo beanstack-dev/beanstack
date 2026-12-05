@@ -95,6 +95,7 @@ func (r *ContainerUidRangeRepository) FindFree(ctx context.Context) (*repositori
 	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	item := &containerUidRange{}
+
 	err := item.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -113,6 +114,7 @@ func (r *ContainerUidRangeRepository) GetNextBlock(ctx context.Context) (uint32,
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
 
 	var next uint32
+
 	err := r.dbFacade.QueryRowContext(ctx, query, args...).Scan(&next)
 	if err != nil {
 		return 0, fmt.Errorf("querying next block: %w", err)
@@ -151,6 +153,7 @@ func (r *ContainerUidRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *reposi
 
 	uidRange.SetVersion(1)
 	uidRange.ClearChanges()
+
 	return nil
 }
 
@@ -200,5 +203,6 @@ func (r *ContainerUidRangeRepository) ExecuteUpdate(tx *sql.Tx, uidRange *reposi
 
 	uidRange.SetVersion(newVersion)
 	uidRange.ClearChanges()
+
 	return nil
 }

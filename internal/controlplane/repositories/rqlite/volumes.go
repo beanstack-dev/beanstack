@@ -49,6 +49,7 @@ func scanVolume(values []any) (*volume, error) {
 	poolId := values[idx.Next()].(string)
 
 	var nodeId *string
+
 	value := values[idx.Next()]
 	if value != nil {
 		nodeId = pointer.To(value.(string))
@@ -64,18 +65,21 @@ func scanVolume(values []any) (*volume, error) {
 	status := values[idx.Next()].(string)
 
 	var statusError *string
+
 	value = values[idx.Next()]
 	if value != nil {
 		statusError = pointer.To(value.(string))
 	}
 
 	var attachedInstanceId *string
+
 	value = values[idx.Next()]
 	if value != nil {
 		attachedInstanceId = pointer.To(value.(string))
 	}
 
 	var destination *string
+
 	value = values[idx.Next()]
 	if value != nil {
 		destination = pointer.To(value.(string))
@@ -209,6 +213,7 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 
 	if filter.HasStatuses() {
 		statuses := filter.GetStatuses()
+
 		values := make([]any, 0, len(statuses))
 		for _, status := range statuses {
 			values = append(values, string(status))
@@ -297,6 +302,7 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 	}
 
 	result := results[0]
+
 	volumes := make([]*repositories.Volume, 0, len(result.Values))
 	for _, row := range result.Values {
 		v, err := scanVolume(row)
@@ -350,6 +356,7 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
 	volume.SetVersion(1)
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -369,6 +376,7 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 
 	s := sqlbuilder.Update("volumes")
 	s.Where(s.Equal("id", mapped.id))
+
 	for _, field := range volume.GetChanges() {
 		switch field {
 		case repositories.VolumeStatusChange:
@@ -394,6 +402,7 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 
 	volume.SetVersion(volume.NextVersion())
 	volume.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

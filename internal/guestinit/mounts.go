@@ -57,6 +57,7 @@ func mountAt(log *logging.Logger, source string, target string, fstype string) e
 	}
 
 	log.Infof("mounted %s on %s", source, target)
+
 	return nil
 }
 

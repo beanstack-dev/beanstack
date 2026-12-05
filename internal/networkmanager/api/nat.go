@@ -33,6 +33,7 @@ func parseGatewaySubnet(subnet string) (netip.Prefix, netip.Addr, error) {
 	}
 
 	prefix = prefix.Masked()
+
 	return prefix, prefix.Addr().Next(), nil
 }
 
@@ -65,6 +66,7 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 		IP:   gatewayAddr.AsSlice(),
 		Mask: net.CIDRMask(prefix.Bits(), gatewayAddr.BitLen()),
 	}}
+
 	err = netlink.AddrAdd(gateway, addr)
 	if err != nil && !errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("assigning gateway address: %w", err)
@@ -123,6 +125,7 @@ func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Pre
 	table := &nftables.Table{Name: natTableName, Family: natFamily(subnet.Addr())}
 
 	chainName := natChainName(vlanId)
+
 	_, err = conn.ListChain(table, chainName)
 	if err == nil {
 		return nil
@@ -142,6 +145,7 @@ func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Pre
 
 	addrLen := uint32(4)
 	offset := uint32(12)
+
 	if subnet.Addr().Is6() {
 		addrLen = 16
 		offset = 8
@@ -361,6 +365,7 @@ func (n *NetworkServiceServer) removeGatewayNeighbours(vlanId int, addresses []n
 	if errIsLinkNotFound(err) {
 		return nil
 	}
+
 	if err != nil {
 		return fmt.Errorf("getting gateway adapter: %w", err)
 	}

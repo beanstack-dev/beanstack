@@ -78,6 +78,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	id := uuid.New()
 	tempPath := s.makeTempPath(id)
+
 	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
@@ -102,7 +103,9 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	hasher := sha256.New()
 	writer := io.MultiWriter(hasher, f)
+
 	var currentBytes uint64 = 0
+
 	size := pointer.To[uint64](0)
 
 	for {
@@ -143,6 +146,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	}
 
 	f.Close()
+
 	closed = true
 
 	if metadata == nil {
@@ -174,6 +178,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	imageType := mapImageTypeFromProto(metadata.Type)
 
 	destPath := s.makeStoragePath(hexHash, imageType)
+
 	err = os.MkdirAll(path.Dir(destPath), 0o600)
 	if err != nil {
 		return err
@@ -202,6 +207,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 		initMode,
 		*size,
 	))
+
 	err = dbContext.SaveChanges(bidi.Context())
 	if err != nil {
 		return err
@@ -293,6 +299,7 @@ func imageStorageFormatDir(imageType repositories.ImageType) string {
 func (s *ImagesServiceServer) makeStoragePath(sha256 string, imageType repositories.ImageType) string {
 	first := sha256[0:2]
 	second := sha256[2:4]
+
 	return path.Join(s.storagePath, imageStorageFormatDir(imageType), first, second, sha256)
 }
 
@@ -331,6 +338,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	id := uuid.New()
 	tempPath := s.makeTempPath(id)
+
 	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
@@ -354,6 +362,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	}()
 
 	size := req.Metadata.Size
+
 	var currentBytes uint64 = 0
 
 	res, err := http.Get(req.Source)
@@ -377,6 +386,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	reporter := NewHashAndProgressReporter(res.Body, func(progress int64) error {
 		currentBytes = uint64(progress)
+
 		return resp.Send(&northbound.CreateImageFromUrlResponse{
 			Progress: &northbound.Progress{
 				Name:    "downloading",
@@ -392,6 +402,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	}
 
 	f.Close()
+
 	closed = true
 
 	if size != nil {
@@ -419,6 +430,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	imageType := mapImageTypeFromProto(req.Metadata.Type)
 
 	destPath := s.makeStoragePath(hexHash, imageType)
+
 	err = os.MkdirAll(path.Dir(destPath), 0o600)
 	if err != nil {
 		return err
@@ -447,6 +459,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		initMode,
 		*size,
 	))
+
 	err = dbContext.SaveChanges(resp.Context())
 	if err != nil {
 		return err
@@ -480,6 +493,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 	id := uuid.New()
 	tempDirPath := s.makeTempPath(id)
+
 	err = os.MkdirAll(tempDirPath, 0o600)
 	if err != nil {
 		return err
@@ -522,6 +536,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 	// create untar dir
 	combinedFsPath := path.Join(tempDirPath, "tmp")
+
 	err = os.Mkdir(combinedFsPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating tmp untar directory: %w", err)
@@ -542,6 +557,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	}
 
 	var imagePath string
+
 	switch req.GetMetadata().GetType() {
 	case northbound.ImageType_ContainerImage:
 		imagePath = path.Join(tempDirPath, "erofs.img")
@@ -561,6 +577,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 		// mount and copy
 		mntPath := path.Join(tempDirPath, "mnt")
+
 		err = os.Mkdir(mntPath, 0o755)
 		if err != nil {
 			return fmt.Errorf("creating mount directory: %w", err)
@@ -597,6 +614,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	// move image to storage path
 	imageType := mapImageTypeFromProto(req.Metadata.Type)
 	destPath := s.makeStoragePath(hexHash, imageType)
+
 	err = os.MkdirAll(path.Dir(destPath), 0o600)
 	if err != nil {
 		return err
@@ -637,6 +655,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		initMode,
 		uint64(fsSize),
 	))
+
 	err = dbContext.SaveChanges(resp.Context())
 	if err != nil {
 		return err
@@ -713,7 +732,8 @@ func (s *ImagesServiceServer) calculateImageSize(path string) (int64, error) {
 
 	imageSize = imageSize * 13 / 10 // add 30% overhead
 
-	const round = int64(256 * 1024 * 1024)              // 256MiB
+	const round = int64(256 * 1024 * 1024) // 256MiB
+
 	imageSize = (imageSize + round - 1) / round * round // round up to the nearest 256MiB
 
 	imageSize = max(imageSize, 2*1024*1024*1024) // use at least 2GiB
@@ -723,20 +743,25 @@ func (s *ImagesServiceServer) calculateImageSize(path string) (int64, error) {
 
 func dirSize(path string) (int64, error) {
 	var size int64
+
 	err := filepath.Walk(path, func(_ string, info os.FileInfo, err error) error {
 		if err != nil {
 			return err
 		}
+
 		if !info.IsDir() {
 			size += info.Size()
 		}
+
 		return err
 	})
+
 	return size, err
 }
 
 func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath string) error {
 	layerFilePath := path.Join(tempDirPath, layer.Digest.Hex())
+
 	layerFile, err := os.Open(layerFilePath)
 	if err != nil {
 		return fmt.Errorf("opening layer file: %w", err)
@@ -761,6 +786,7 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	defer layerReadCloser.Close()
 
 	layerPath := path.Join(tempDirPath, layer.Digest.Hex())
+
 	layerFile, err := os.Create(layerPath)
 	if err != nil {
 		return fmt.Errorf("creating layer file: %w", err)
@@ -864,9 +890,11 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 	if err != nil {
 		return nil, err
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("image_sha256", image.GetSha256()))
 
 	dbContext.Images().Delete(image)
+
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, err

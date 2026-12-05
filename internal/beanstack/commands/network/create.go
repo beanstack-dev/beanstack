@@ -30,6 +30,7 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{c.Id})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -38,6 +39,7 @@ func (c CreateOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -46,6 +48,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -91,6 +94,7 @@ func CreateCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},
@@ -150,6 +154,7 @@ func CreateCommand() *cli.Command {
 							return fmt.Errorf("%q must be a valid IPv4 address", value)
 						}
 					}
+
 					return nil
 				},
 			},
@@ -169,6 +174,7 @@ func (vlanTransport) request() (*northbound.CreateNetworkRequest, error) {
 	if CreateCommandOptions.VlanId == 0 {
 		return nil, fmt.Errorf("--vlan-id is required when --transport=vlan")
 	}
+
 	return &northbound.CreateNetworkRequest{
 		Transport: &northbound.CreateNetworkRequest_Vlan{
 			Vlan: &northbound.VlanTransport{VlanId: CreateCommandOptions.VlanId},
@@ -182,6 +188,7 @@ func (localTransport) request() (*northbound.CreateNetworkRequest, error) {
 	if CreateCommandOptions.VlanId != 0 {
 		return nil, fmt.Errorf("--vlan-id only applies to --transport vlan")
 	}
+
 	return &northbound.CreateNetworkRequest{
 		Transport: &northbound.CreateNetworkRequest_Local{
 			Local: &northbound.LocalTransport{},
@@ -193,6 +200,7 @@ type vxlanTransport struct{}
 
 func (vxlanTransport) request() (*northbound.CreateNetworkRequest, error) {
 	vxlan := &northbound.VxlanTransport{}
+
 	switch CreateCommandOptions.Fdb {
 	case "vtep":
 		vxlan.Fdb = &northbound.VxlanTransport_Vtep{Vtep: &northbound.VtepFdb{}}
@@ -201,6 +209,7 @@ func (vxlanTransport) request() (*northbound.CreateNetworkRequest, error) {
 	default:
 		return nil, fmt.Errorf("unknown --fdb %q, expected vtep or evpn", CreateCommandOptions.Fdb)
 	}
+
 	return &northbound.CreateNetworkRequest{
 		Transport: &northbound.CreateNetworkRequest_Vxlan{Vxlan: vxlan},
 	}, nil
@@ -231,6 +240,7 @@ func buildDnsMode() (types.DnsMode, error) {
 		if len(CreateCommandOptions.DnsNameservers) > 0 {
 			return types.DnsMode_DnsCustom, nil
 		}
+
 		return types.DnsMode_DnsDefault, nil
 	default:
 		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", CreateCommandOptions.DnsMode)
@@ -249,6 +259,7 @@ func buildIpamMode() (types.IpamMode, error) {
 		if CreateCommandOptions.Subnet == "" {
 			return types.IpamMode_IpamManual, nil
 		}
+
 		return types.IpamMode_IpamAuto, nil
 	default:
 		return 0, fmt.Errorf("unknown --ipam %q, expected auto, manual or unmanaged", CreateCommandOptions.Ipam)

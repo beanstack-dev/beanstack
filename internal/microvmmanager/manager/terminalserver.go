@@ -38,6 +38,7 @@ func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	defer conn.Close()
 
 	resultCh := make(chan string)
+
 	var dbusErr dbus.Error
 
 	_, err = conn.ReloadUnitContext(ctx, unitName, "replace", resultCh)

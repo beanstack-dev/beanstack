@@ -37,6 +37,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -45,6 +46,7 @@ func (o ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -53,6 +55,7 @@ func (o ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -93,5 +96,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

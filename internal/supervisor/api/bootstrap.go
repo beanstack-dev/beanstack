@@ -45,6 +45,7 @@ func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *supervis
 	}
 
 	close(s.bootstrapDone)
+
 	return &supervisor.ConfirmBootstrapResponse{}, nil
 }
 
@@ -57,13 +58,16 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	machineId := strings.TrimSpace(string(machineIdBytes))
 
 	mi := &syscall.Sysinfo_t{}
+
 	err = syscall.Sysinfo(mi)
 	if err != nil {
 		return nil, fmt.Errorf("getting ram: %w", err)
 	}
+
 	ramBytes := mi.Totalram * uint64(mi.Unit)
 
 	var st syscall.Statfs_t
+
 	err = syscall.Statfs("/var/lib/beanstack", &st)
 	if err != nil {
 		return nil, fmt.Errorf("getting disk: %w", err)
@@ -72,6 +76,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	diskBytes := st.Blocks * uint64(st.Bsize)
 
 	var utsname unix.Utsname
+
 	err = unix.Uname(&utsname)
 	if err != nil {
 		return nil, fmt.Errorf("getting arch: %w", err)

@@ -244,6 +244,7 @@ func (f *NodeFilter) clone() *NodeFilter {
 func (f *NodeFilter) WithId(id uuid.UUID) *NodeFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 
@@ -258,6 +259,7 @@ func (f *NodeFilter) GetId() uuid.UUID {
 func (f *NodeFilter) WithMachineId(machineId string) *NodeFilter {
 	result := f.clone()
 	result.machineId = &machineId
+
 	return result
 }
 
@@ -272,6 +274,7 @@ func (f *NodeFilter) GetMachineId() string {
 func (f *NodeFilter) WithArch(arch string) *NodeFilter {
 	result := f.clone()
 	result.arch = &arch
+
 	return result
 }
 
@@ -286,6 +289,7 @@ func (f *NodeFilter) GetArch() string {
 func (f *NodeFilter) WithNodePool(nodePool string) *NodeFilter {
 	result := f.clone()
 	result.nodePool = &nodePool
+
 	return result
 }
 

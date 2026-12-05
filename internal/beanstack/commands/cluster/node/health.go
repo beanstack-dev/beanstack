@@ -36,16 +36,20 @@ func (o HealthCommandOutput) FormatPlain(writer io.Writer) error {
 	for name := range o.Services {
 		names = append(names, name)
 	}
+
 	slices.Sort(names)
 
 	tw.AppendHeader(table.Row{"Service", "Status"})
+
 	for _, name := range names {
 		service := o.Services[name]
 		tw.AppendRow(table.Row{service.Name, service.Status})
 	}
+
 	tw.AppendFooter(table.Row{"SUMMARY", o.HealthStatus})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -54,6 +58,7 @@ func (o HealthCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -62,6 +67,7 @@ func (o HealthCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -123,5 +129,6 @@ func healthCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(healthOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

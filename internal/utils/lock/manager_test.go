@@ -21,6 +21,7 @@ func TestLockBlocksUntilUnlock(t *testing.T) {
 
 	// act
 	var acquired atomic.Bool
+
 	go func() {
 		manager.Lock(id)
 		acquired.Store(true)
@@ -47,6 +48,7 @@ func TestLockDoesNotBlockOtherKeys(t *testing.T) {
 
 	// act
 	var acquired atomic.Bool
+
 	go func() {
 		manager.Lock(uuid.New())
 		acquired.Store(true)
@@ -64,8 +66,11 @@ func TestLockSerializesContendingGoroutines(t *testing.T) {
 	manager := NewManager()
 	id := uuid.New()
 
-	var wg sync.WaitGroup
-	var mu sync.Mutex
+	var (
+		wg sync.WaitGroup
+		mu sync.Mutex
+	)
+
 	inside := 0
 	maxInside := 0
 

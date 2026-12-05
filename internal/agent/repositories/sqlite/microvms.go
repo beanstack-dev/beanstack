@@ -214,6 +214,7 @@ func (r *MicroVmRepository) First(ctx context.Context, filter *repositories.Micr
 	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	m := &microVm{}
+
 	err := m.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -242,12 +243,15 @@ func (r *MicroVmRepository) List(ctx context.Context, filter *repositories.Micro
 	defer rows.Close()
 
 	vms := make([]*repositories.MicroVm, 0)
+
 	for rows.Next() {
 		m := &microVm{}
+
 		err := m.scan(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
 		}
+
 		vms = append(vms, m.Map())
 	}
 
@@ -314,6 +318,7 @@ func (r *MicroVmRepository) ExecuteInsert(tx *sql.Tx, microVm *repositories.Micr
 
 	microVm.SetVersion(1)
 	microVm.ClearChanges()
+
 	return nil
 }
 
@@ -367,6 +372,7 @@ func (r *MicroVmRepository) ExecuteUpdate(tx *sql.Tx, microVm *repositories.Micr
 
 	microVm.SetVersion(newVersion)
 	microVm.ClearChanges()
+
 	return nil
 }
 

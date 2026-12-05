@@ -51,6 +51,7 @@ func (req *ModifyNetworkRequest) Validate() error {
 			if seenNameservers[nameserver] {
 				v.Add(field, fmt.Sprintf("duplicate nameserver %q", nameserver))
 			}
+
 			seenNameservers[nameserver] = true
 		}
 	}
@@ -91,6 +92,7 @@ func (req *CreateNetworkRequest) Validate() error {
 		if len(req.GetDnsNameservers()) == 0 {
 			v.Add("dns_nameservers", "must not be empty when dns_mode is DnsCustom")
 		}
+
 		if req.GetSubnet() == "" {
 			v.Add("dns_mode", "must not be DnsCustom when subnet is empty, nameservers are delivered via dhcp which needs a subnet")
 		}
@@ -111,6 +113,7 @@ func (req *CreateNetworkRequest) Validate() error {
 		if seenNameservers[nameserver] {
 			v.Add(field, fmt.Sprintf("duplicate nameserver %q", nameserver))
 		}
+
 		seenNameservers[nameserver] = true
 	}
 
@@ -118,6 +121,7 @@ func (req *CreateNetworkRequest) Validate() error {
 		if req.GetNatEnabled() {
 			v.Add("subnet", "must not be empty when nat_enabled is true")
 		}
+
 		if req.GetIpamMode() == types.IpamMode_IpamAuto {
 			v.Add("subnet", "must not be empty when ipam_mode is IpamAuto")
 		}
@@ -129,9 +133,11 @@ func (req *CreateNetworkRequest) Validate() error {
 		if req.GetSubnet() != "" {
 			v.Add("subnet", "must be empty when ipam_mode is IpamUnmanaged")
 		}
+
 		if req.GetNatEnabled() {
 			v.Add("nat_enabled", "must be false when ipam_mode is IpamUnmanaged")
 		}
+
 		if req.GetDnsMode() != types.DnsMode_DnsDefault {
 			v.Add("dns_mode", "must be DnsDefault when ipam_mode is IpamUnmanaged, beanstack owns no addressing on an unmanaged network")
 		}

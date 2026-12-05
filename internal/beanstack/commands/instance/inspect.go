@@ -44,6 +44,7 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -52,6 +53,7 @@ func (o InspectCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("formatting json: %w", err)
 	}
+
 	return nil
 }
 
@@ -60,6 +62,7 @@ func (o InspectCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("formatting yaml: %w", err)
 	}
+
 	return nil
 }
 
@@ -100,6 +103,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
+
 	response, err := client.InspectInstance(ctx, &northbound.InspectInstanceRequest{
 		Identifier: InspectCommandOptions.Identifier,
 	})
@@ -162,6 +166,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }
 

@@ -28,6 +28,7 @@ func NewTerminalService() TerminalService {
 
 func (t *terminalService) NotifyTerminalReady(instanceId uuid.UUID, port int) {
 	t.mu.Lock()
+
 	channels, ok := t.channels[instanceId]
 	if !ok {
 		t.mu.Unlock()
@@ -41,6 +42,7 @@ func (t *terminalService) NotifyTerminalReady(instanceId uuid.UUID, port int) {
 		ch <- WaitForTerminalReadyResponse{
 			Port: port,
 		}
+
 		close(ch)
 	}
 }

@@ -15,10 +15,13 @@ func TestSubmitSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	const keys = 64
-	const perKey = 50
+	const (
+		keys   = 64
+		perKey = 50
+	)
 
 	q := New(Options{Lots: 128, MinWorkers: 2, MaxWorkers: 32})
+
 	q.Start()
 	defer q.Stop()
 
@@ -30,13 +33,16 @@ func TestSubmitSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 
 	states := make([]*keyState, keys)
 	ids := make([]uuid.UUID, keys)
+
 	for i := range states {
 		states[i] = &keyState{}
 		ids[i] = uuid.New()
 	}
 
-	var overlaps atomic.Int64
-	var done sync.WaitGroup
+	var (
+		overlaps atomic.Int64
+		done     sync.WaitGroup
+	)
 	done.Add(keys * perKey)
 
 	// act
@@ -45,6 +51,7 @@ func TestSubmitSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 		submitters.Add(1)
 		go func() {
 			defer submitters.Done()
+
 			for i := range perKey {
 				q.Submit(ids[k], func() {
 					s := states[k]
@@ -53,6 +60,7 @@ func TestSubmitSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 					if s.running {
 						overlaps.Add(1)
 					}
+
 					s.running = true
 					s.mu.Unlock()
 
@@ -77,6 +85,7 @@ func TestSubmitSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 
 	for k, s := range states {
 		require.Len(t, s.seen, perKey, "key %d", k)
+
 		for i, v := range s.seen {
 			require.Equal(t, i, v, "key %d: item %d ran at position %d, order not preserved", k, v, i)
 		}
@@ -88,6 +97,7 @@ func TestPoolGrowsUnderBacklogButNotPastMaxWorkers(t *testing.T) {
 
 	// arrange
 	q := New(Options{Lots: 256, MinWorkers: 2, MaxWorkers: 16})
+
 	q.Start()
 	defer q.Stop()
 
@@ -103,11 +113,13 @@ func TestPoolGrowsUnderBacklogButNotPastMaxWorkers(t *testing.T) {
 	}
 
 	peak := 0
+
 	for range 40 {
 		q.mu.Lock()
 		if q.workers > peak {
 			peak = q.workers
 		}
+
 		q.mu.Unlock()
 		time.Sleep(10 * time.Millisecond)
 	}
@@ -130,6 +142,7 @@ func TestSubmitDoesNotBlock(t *testing.T) {
 
 	// act
 	done := make(chan struct{})
+
 	go func() {
 		q.Submit(uuid.New(), func() {})
 		close(done)

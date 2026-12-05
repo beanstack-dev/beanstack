@@ -28,6 +28,7 @@ func WriteOutput(output Formattable, format string) {
 	}
 
 	stdout := io.Writer(os.Stdout)
+
 	var err error
 
 	switch format {

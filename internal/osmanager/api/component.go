@@ -50,9 +50,11 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ 
 		}
 
 		var size int64
+
 		fileInfo, err := entry.Info()
 		if err != nil {
 			logging.FromContext(ctx).Warnf("failed to stat component %q", entry.Name())
+
 			size = -1
 		} else {
 			size = fileInfo.Size()
@@ -94,6 +96,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 	}
 
 	portableConn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
+
 	err = portableConn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.AttachImage", 0,
 		s.imagePath(req.Name),
 		metadata.PortablePrefixes,
@@ -152,6 +155,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 
 	for _, name := range services {
 		ch := make(chan string)
+
 		_, err := sdConn.StartUnitContext(ctx, name, "replace", ch)
 		if err != nil {
 			return nil, fmt.Errorf("starting systemd unit %s: %w", name, err)
@@ -200,6 +204,7 @@ func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osma
 
 	for _, name := range services {
 		ch := make(chan string)
+
 		_, err := sdConn.StopUnitContext(ctx, name, "replace", ch)
 		if err != nil {
 			return nil, fmt.Errorf("stopping systemd unit %s: %w", name, err)
@@ -228,8 +233,10 @@ func (s *ComponentServiceServer) imagePath(name string) string {
 func (s *ComponentServiceServer) getComponentServices(ctx context.Context, bus *dbus.Conn, imagePath string, prefixes []string) ([]string, error) {
 	var services map[string][]byte
 
-	var _name string
-	var _osRelease []byte
+	var (
+		_name      string
+		_osRelease []byte
+	)
 
 	portableConn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
 

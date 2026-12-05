@@ -58,12 +58,15 @@ func New(opts Options) *Queue {
 	if opts.Lots <= 0 {
 		opts.Lots = DefaultLots
 	}
+
 	if opts.MinWorkers <= 0 {
 		opts.MinWorkers = DefaultMinWorkers
 	}
+
 	if opts.MaxWorkers < opts.MinWorkers {
 		opts.MaxWorkers = DefaultMaxWorkers
 	}
+
 	if opts.MaxWorkers > opts.Lots {
 		opts.MaxWorkers = opts.Lots
 	}
@@ -95,6 +98,7 @@ func (q *Queue) Start() {
 	q.wg.Add(1)
 	go func() {
 		defer q.wg.Done()
+
 		q.supervise(ctx)
 	}()
 }
@@ -119,10 +123,12 @@ func (q *Queue) Submit(key uuid.UUID, fn func()) {
 
 	l.mu.Lock()
 	l.items = append(l.items, fn)
+
 	pending := l.state == lotIdle
 	if pending {
 		l.state = lotPending
 	}
+
 	l.mu.Unlock()
 
 	if pending {
@@ -134,14 +140,17 @@ func (q *Queue) lotFor(key uuid.UUID) int {
 	h := fnv.New32a()
 	b := key
 	_, _ = h.Write(b[:])
+
 	return int(h.Sum32() % uint32(len(q.lots)))
 }
 
 func (q *Queue) startWorker(ctx context.Context) {
 	q.workers++
+
 	q.wg.Add(1)
 	go func() {
 		defer q.wg.Done()
+
 		q.work(ctx)
 	}()
 }
@@ -181,6 +190,7 @@ func (q *Queue) drain(idx int) {
 		if len(l.items) == 0 {
 			l.state = lotIdle
 			l.mu.Unlock()
+
 			return
 		}
 
@@ -223,7 +233,9 @@ func (q *Queue) supervise(ctx context.Context) {
 				if q.cancel != nil && q.workers < q.maxWorkers {
 					q.startWorker(ctx)
 				}
+
 				q.mu.Unlock()
+
 				backlogged = 0
 			}
 
@@ -232,6 +244,7 @@ func (q *Queue) supervise(ctx context.Context) {
 				case q.retire <- struct{}{}:
 				default:
 				}
+
 				idle = 0
 			}
 		}

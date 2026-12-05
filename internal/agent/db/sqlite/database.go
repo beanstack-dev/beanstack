@@ -47,6 +47,7 @@ func (d database) Migrate(ctx context.Context) error {
 	}
 
 	logging.FromContext(ctx).Infof("applied %d migrations", n)
+
 	return nil
 }
 

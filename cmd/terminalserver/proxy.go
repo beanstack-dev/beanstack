@@ -26,6 +26,7 @@ type proxy struct {
 
 func newProxy(tcpListener net.Listener, timeout time.Duration, terminalConn io.ReadWriteCloser) *proxy {
 	now := time.Now()
+
 	return &proxy{
 		lastClose:    &now,
 		tcpListener:  tcpListener,
@@ -52,6 +53,7 @@ func (p *proxy) run() {
 		conn, err := p.tcpListener.Accept()
 		if err != nil {
 			logging.Logger.Errorf("waiting for connection: %v", err)
+
 			if errors.Is(err, net.ErrClosed) {
 				os.Exit(1)
 			}
@@ -61,11 +63,13 @@ func (p *proxy) run() {
 		}
 
 		hadExistingConn := false
+
 		p.mu.Lock()
 		if p.currentConn != nil {
 			_ = p.currentConn.Close()
 			hadExistingConn = true
 		}
+
 		p.currentConn = conn
 		p.mu.Unlock()
 
@@ -98,6 +102,7 @@ func (p *proxy) timeoutWatcher() {
 			logging.Logger.Infof("no connection within timeout, shutting down")
 			os.Exit(0)
 		}
+
 		p.mu.Unlock()
 	}
 }
@@ -108,6 +113,7 @@ func (p *proxy) handleConnection(c net.Conn) {
 
 	// Bidirectional copy
 	result := make(chan error)
+
 	go func() {
 		_, err := io.Copy(p.terminalConn, c)
 		if err != nil {
@@ -115,18 +121,22 @@ func (p *proxy) handleConnection(c net.Conn) {
 		} else {
 			logging.Logger.Infof("Copy(p.terminalConn, c) stopped without error")
 		}
+
 		result <- err
 	}()
 	go func() {
 		_, err := io.Copy(c, p.terminalConn)
 		if err != nil {
 			logging.Logger.Infof("failed to copy from terminal to client: %s", err)
+
 			result <- err
 		} else {
 			logging.Logger.Infof("Copy(c, p.terminalConn) stopped without error")
+
 			result <- io.EOF
 		}
 	}()
+
 	err := <-result
 
 	logging.Logger.With("error", err).Infof("client %s disconnected", c.RemoteAddr())
@@ -139,6 +149,7 @@ func (p *proxy) handleConnection(c net.Conn) {
 	_ = c.Close()
 
 	now := time.Now()
+
 	p.mu.Lock()
 	p.lastClose = &now
 	close(p.connectionShutdownComplete)

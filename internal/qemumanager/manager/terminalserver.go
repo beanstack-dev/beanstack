@@ -38,6 +38,7 @@ func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	defer conn.Close()
 
 	resultCh := make(chan string)
+
 	var dbusErr dbus.Error
 
 	_, err = conn.ReloadUnitContext(ctx, unitName, "replace", resultCh)
@@ -160,6 +161,7 @@ func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {
 	defer conn.Close()
 
 	resultCh := make(chan string)
+
 	var dbusErr dbus.Error
 
 	_, err = conn.StopUnitContext(ctx, unitName, "replace", resultCh)

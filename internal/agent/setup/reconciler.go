@@ -14,6 +14,7 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) reconciler.Reconciler {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 		eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](dp)
+
 		return reconciler.New(
 			dbFactory,
 			eventFanout,

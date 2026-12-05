@@ -30,6 +30,7 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId, "vip", req.GetIdentifier()))
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(requestingId))
@@ -48,6 +49,7 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 	}
 
 	logging.FromContext(ctx).Infof("instance %s claimed vip %s (taken: %t)", instance.GetName(), *vip.GetName(), taken)
+
 	return &southbound.ClaimVipResponse{
 		Taken:   taken,
 		Address: vip.GetAddress(),
@@ -55,8 +57,10 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 }
 
 func claimError(ctx context.Context, err error) error {
-	var saveChangesError db.SaveChangesError
-	var notAttachable services.VipNotAttachableError
+	var (
+		saveChangesError db.SaveChangesError
+		notAttachable    services.VipNotAttachableError
+	)
 
 	switch {
 	case errors.Is(err, repositories.ErrIpAddressNotFound), errors.As(err, &notAttachable):

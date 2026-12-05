@@ -98,6 +98,7 @@ func (f *NetworkAdapterFilter) clone() *NetworkAdapterFilter {
 func (f *NetworkAdapterFilter) WithId(id uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
 	result.Id = &id
+
 	return result
 }
 
@@ -112,6 +113,7 @@ func (f *NetworkAdapterFilter) GetId() uuid.UUID {
 func (f *NetworkAdapterFilter) WithInstanceId(instanceId uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
 	result.InstanceId = &instanceId
+
 	return result
 }
 
@@ -126,6 +128,7 @@ func (f *NetworkAdapterFilter) GetInstanceId() uuid.UUID {
 func (f *NetworkAdapterFilter) WithNetworkId(networkId uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
 	result.NetworkId = &networkId
+
 	return result
 }
 
@@ -140,6 +143,7 @@ func (f *NetworkAdapterFilter) GetNetworkId() uuid.UUID {
 func (f *NetworkAdapterFilter) WithNetworkIds(networkIds []uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
 	result.NetworkIds = &networkIds
+
 	return result
 }
 

@@ -33,6 +33,7 @@ type fakeAgent struct {
 func (f *fakeAgent) ResolveLease(_ context.Context, in *agentdhcp.ResolveLeaseRequest, _ ...grpc.CallOption) (*agentdhcp.ResolveLeaseResponse, error) {
 	f.gotInterfaceIndex = in.GetInterfaceIndex()
 	f.gotMacAddress = in.GetMacAddress()
+
 	return f.response, f.err
 }
 

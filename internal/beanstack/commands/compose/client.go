@@ -54,6 +54,7 @@ func listNetworksByName(ctx context.Context, conn *grpc.ClientConn) (map[string]
 	}
 
 	names := map[string]bool{}
+
 	var subnets []string
 
 	for {
@@ -61,6 +62,7 @@ func listNetworksByName(ctx context.Context, conn *grpc.ClientConn) (map[string]
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return nil, nil, fmt.Errorf("receiving networks: %w", err)
 		}
@@ -81,11 +83,13 @@ func listVolumesByName(ctx context.Context, conn *grpc.ClientConn) (map[string]b
 	}
 
 	names := map[string]bool{}
+
 	for {
 		resp, err := stream.Recv()
 		if errors.Is(err, io.EOF) {
 			break
 		}
+
 		if err != nil {
 			return nil, fmt.Errorf("receiving volumes: %w", err)
 		}
@@ -105,6 +109,7 @@ func listImageNames(ctx context.Context, conn *grpc.ClientConn) (map[string]bool
 	}
 
 	names := map[string]bool{}
+
 	for _, image := range resp.GetImages() {
 		if image.GetType() == northbound.ImageType_ContainerImage && image.GetName() != "" {
 			names[image.GetName()] = true

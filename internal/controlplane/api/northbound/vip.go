@@ -36,8 +36,10 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *northbound.Create
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vip_name", req.GetName()))
 
 	var network *repositories.Network
+
 	if req.GetNetwork() != "" {
 		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 		networkId, err := identifierCache.NetworkId(ctx, req.GetNetwork())
 		if err != nil {
 			return nil, fmt.Errorf("getting network id: %w", err)
@@ -80,6 +82,7 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.Attach
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.GetInstance())
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
@@ -113,6 +116,7 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.Detach
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.GetInstance())
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)

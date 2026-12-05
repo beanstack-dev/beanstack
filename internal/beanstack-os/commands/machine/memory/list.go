@@ -46,6 +46,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendFooter(table.Row{"SWAP", humanize.Bytes(o.TotalSwap), ""})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -62,6 +63,7 @@ func findSegments(cpus []uint32) []cpuSegment {
 	slices.Sort(cpus)
 
 	var segments []cpuSegment
+
 	currentSegment := cpuSegment{
 		Start: cpus[0],
 		End:   cpus[0],
@@ -77,11 +79,13 @@ func findSegments(cpus []uint32) []cpuSegment {
 	}
 
 	segments = append(segments, currentSegment)
+
 	return segments
 }
 
 func formatSegments(segments []cpuSegment) string {
 	var formattedSegments []string
+
 	for _, segment := range segments {
 		if segment.Start == segment.End {
 			formattedSegments = append(formattedSegments, fmt.Sprintf("%d", segment.Start))
@@ -89,6 +93,7 @@ func formatSegments(segments []cpuSegment) string {
 			formattedSegments = append(formattedSegments, fmt.Sprintf("%d-%d", segment.Start, segment.End))
 		}
 	}
+
 	return fmt.Sprintf("[%s]", strings.Join(formattedSegments, ", "))
 }
 
@@ -97,15 +102,18 @@ func (o ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
 func (o ListCommandOutput) FormatYaml(writer io.Writer) error {
 	encoder := yaml.NewEncoder(writer)
+
 	err := encoder.Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -148,5 +156,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

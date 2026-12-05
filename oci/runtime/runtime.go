@@ -25,6 +25,7 @@ func (p *pipeIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string
 	cmd.Stdin = p.Stdin
 	cmd.Stdout = p.Stdout
 	cmd.Stderr = p.Stderr
+
 	return nil, nil
 }
 

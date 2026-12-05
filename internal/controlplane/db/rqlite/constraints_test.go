@@ -30,9 +30,11 @@ func migratedSchema(t *testing.T) (*sql.DB, string) {
 	for _, entry := range entries {
 		names = append(names, entry.Name())
 	}
+
 	sort.Strings(names)
 
 	var all strings.Builder
+
 	for _, name := range names {
 		content, err := fs.ReadFile(migrations, "migrations/"+name)
 		require.NoError(t, err, "reading %s", name)
@@ -51,14 +53,17 @@ func queryStrings(t *testing.T, database *sql.DB, query string, args ...any) [][
 
 	rows, err := database.Query(query, args...)
 	require.NoError(t, err, query)
+
 	defer func() { _ = rows.Close() }()
 
 	columns, err := rows.Columns()
 	require.NoError(t, err, query)
 
 	var result [][]string
+
 	for rows.Next() {
 		values := make([]sql.NullString, len(columns))
+
 		pointers := make([]any, len(columns))
 		for i := range values {
 			pointers[i] = &values[i]
@@ -71,6 +76,7 @@ func queryStrings(t *testing.T, database *sql.DB, query string, args ...any) [][
 		for i, value := range values {
 			row[i] = value.String
 		}
+
 		result = append(result, row)
 	}
 

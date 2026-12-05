@@ -39,9 +39,11 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", id))
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	poolId, err := identifierCache.PoolId(ctx, req.GetPool())
 	if err != nil {
 		return nil, fmt.Errorf("getting pool id: %w", err)
@@ -229,6 +231,7 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId).With("instance_id", instanceId))
 
 	volume, err := dbContext.Volumes().Find(ctx, volumeId)
@@ -259,9 +262,11 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 	}
 
 	volume.SetAttachedInstanceId(pointer.To(instanceId))
+
 	if req.GetDestination() != "" {
 		volume.SetDestination(pointer.To(req.GetDestination()))
 	}
+
 	dbContext.Volumes().Update(volume)
 
 	err = dbContext.SaveChanges(ctx)
@@ -284,6 +289,7 @@ func checkAttachCompatibility(
 		if instance.GetKind() == repositories.InstanceKindContainer {
 			return fmt.Errorf("a block volume cannot be attached to a container, use a filesystem volume")
 		}
+
 		if destination != "" {
 			return fmt.Errorf("a destination is only valid for filesystem volumes attached to containers")
 		}
@@ -292,6 +298,7 @@ func checkAttachCompatibility(
 		if instance.GetKind() != repositories.InstanceKindContainer {
 			return fmt.Errorf("a filesystem volume can only be attached to a container, use a block volume")
 		}
+
 		if destination == "" {
 			return fmt.Errorf("a destination is required when attaching a filesystem volume to a container")
 		}
@@ -335,10 +342,12 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	volumeId, err := identifierCache.VolumeId(ctx, req.GetVolume())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
 	volume, err := dbContext.Volumes().Find(ctx, volumeId)
@@ -381,10 +390,12 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *northbound.
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.VolumeId(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", id))
 
 	volume, err := dbContext.Volumes().Find(ctx, id)
@@ -515,6 +526,7 @@ func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *northbound
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	id, err := identifierCache.VolumeId(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)

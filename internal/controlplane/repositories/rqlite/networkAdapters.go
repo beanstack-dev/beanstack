@@ -62,6 +62,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 	if aliases == nil {
 		aliases = []string{}
 	}
+
 	aliasesJson, err := json.Marshal(aliases)
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network adapter aliases: %s", err)
@@ -79,6 +80,7 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 
 func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 	var aliases []string
+
 	err := json.Unmarshal([]byte(a.aliases), &aliases)
 	if err != nil {
 		logging.Logger.Panicf("failed to unmarshal network adapter aliases: %s", err)
@@ -225,7 +227,9 @@ func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositorie
 	}
 
 	result := results[0]
+
 	var adapters []*repositories.NetworkAdapter
+
 	for _, values := range result.Values {
 		n, err := scanNetworkAdapter(values)
 		if err != nil {
@@ -269,6 +273,7 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 
 	networkAdapter.SetVersion(1)
 	networkAdapter.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -288,6 +293,7 @@ func (r *NetworkAdapterRepository) CreateUpdateStatement(networkAdapter *reposit
 
 	s := sqlbuilder.Update("network_adapters")
 	s.Where(s.Equal("id", mapped.id))
+
 	for _, field := range networkAdapter.GetChanges() {
 		switch field {
 		case repositories.NetworkAdapterConfigVersionChange:
@@ -304,6 +310,7 @@ func (r *NetworkAdapterRepository) CreateUpdateStatement(networkAdapter *reposit
 
 	networkAdapter.SetVersion(networkAdapter.NextVersion())
 	networkAdapter.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

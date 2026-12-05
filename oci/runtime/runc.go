@@ -15,12 +15,14 @@ import (
 
 func environWithoutNotifySocket() []string {
 	env := os.Environ()
+
 	filtered := env[:0]
 	for _, kv := range env {
 		if !strings.HasPrefix(kv, "NOTIFY_SOCKET=") {
 			filtered = append(filtered, kv)
 		}
 	}
+
 	return filtered
 }
 
@@ -37,8 +39,10 @@ func NewRuncRuntime(executablePath string) Runtime {
 func (c *RuncRuntime) State(id string) (oci.State, error) {
 	var result oci.State
 
-	var stdout bytes.Buffer
-	var stderr bytes.Buffer
+	var (
+		stdout bytes.Buffer
+		stderr bytes.Buffer
+	)
 
 	cmd := exec.Command(c.executablePath, "state", id)
 	cmd.Env = environWithoutNotifySocket()
@@ -111,6 +115,7 @@ func (c *RuncRuntime) Start(id string) error {
 	cmd.Stdout = nil
 
 	var stderr bytes.Buffer
+
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()
@@ -126,6 +131,7 @@ func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
 	cmd.Env = environWithoutNotifySocket()
 
 	var stderr bytes.Buffer
+
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()
@@ -141,12 +147,14 @@ func (c *RuncRuntime) Delete(id string, force bool) error {
 	if force {
 		args = append(args, "--force")
 	}
+
 	args = append(args, id)
 
 	cmd := exec.Command(c.executablePath, args...)
 	cmd.Env = environWithoutNotifySocket()
 
 	var stderr bytes.Buffer
+
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()

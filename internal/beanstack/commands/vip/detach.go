@@ -47,6 +47,7 @@ func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	if DetachCommandOptions.Identifier == "" {
 		return cliError.NewUsageError(cmd, "identifier is required")
 	}
+
 	if DetachCommandOptions.Instance == "" {
 		return cliError.NewUsageError(cmd, "instance is required")
 	}
@@ -59,6 +60,7 @@ func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVipServiceClient(conn)
+
 	_, err = client.DetachVip(ctx, &northbound.DetachVipRequest{
 		Identifier: DetachCommandOptions.Identifier,
 		Instance:   DetachCommandOptions.Instance,

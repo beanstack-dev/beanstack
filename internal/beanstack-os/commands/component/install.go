@@ -19,6 +19,5 @@ func InstallCommand() *cli.Command {
 
 func installCmd(_ context.Context, _ *cli.Command) error {
 	// TODO: install component
-
 	return nil
 }

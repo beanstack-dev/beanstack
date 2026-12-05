@@ -61,12 +61,14 @@ func scanNetwork(values []any) (*network, error) {
 	status := values[idx.Next()].(string)
 
 	var statusError *string
+
 	if raw := values[idx.Next()]; raw != nil {
 		value := raw.(string)
 		statusError = &value
 	}
 
 	var nodeId *string
+
 	if raw := values[idx.Next()]; raw != nil {
 		value := raw.(string)
 		nodeId = &value
@@ -101,12 +103,14 @@ func mapNetwork(n *repositories.Network) *network {
 	if nameservers == nil {
 		nameservers = []string{}
 	}
+
 	nameserversJson, err := json.Marshal(nameservers)
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
 	}
 
 	var nodeId *string
+
 	if n.GetNodeId() != nil {
 		value := n.GetNodeId().String()
 		nodeId = &value
@@ -130,37 +134,46 @@ func mapNetwork(n *repositories.Network) *network {
 
 func (n *network) Map() *repositories.Network {
 	var details repositories.NetworkDetails
+
 	switch repositories.NetworkKind(n.kind) {
 	case repositories.NetworkKindVlan:
 		var vlanDetails repositories.VlanDetails
+
 		err := json.Unmarshal([]byte(n.details), &vlanDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal vlan details: %s", err)
 		}
+
 		details = &vlanDetails
 
 	case repositories.NetworkKindVxlanVtep:
 		var vxlanVtepDetails repositories.VxlanVtepDetails
+
 		err := json.Unmarshal([]byte(n.details), &vxlanVtepDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal vxlan vtep details: %s", err)
 		}
+
 		details = &vxlanVtepDetails
 
 	case repositories.NetworkKindVxlanEvpn:
 		var vxlanEvpnDetails repositories.VxlanEvpnDetails
+
 		err := json.Unmarshal([]byte(n.details), &vxlanEvpnDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal vxlan evpn details: %s", err)
 		}
+
 		details = &vxlanEvpnDetails
 
 	case repositories.NetworkKindLocal:
 		var localDetails repositories.LocalDetails
+
 		err := json.Unmarshal([]byte(n.details), &localDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal local details: %s", err)
 		}
+
 		details = &localDetails
 
 	default:
@@ -168,6 +181,7 @@ func (n *network) Map() *repositories.Network {
 	}
 
 	var dnsNameservers []string
+
 	err := json.Unmarshal([]byte(n.dnsNameservers), &dnsNameservers)
 	if err != nil {
 		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
@@ -245,6 +259,7 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 
 	if filter.HasStatuses() {
 		statuses := filter.GetStatuses()
+
 		values := make([]any, 0, len(statuses))
 		for _, status := range statuses {
 			values = append(values, string(status))
@@ -333,6 +348,7 @@ func (r *NetworkRepository) List(ctx context.Context, filter *repositories.Netwo
 	}
 
 	result := results[0]
+
 	networks := make([]*repositories.Network, 0, len(result.Values))
 	for _, row := range result.Values {
 		n, err := scanNetwork(row)
@@ -388,6 +404,7 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
 	network.SetVersion(1)
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -407,6 +424,7 @@ func (r *NetworkRepository) CreateUpdateStatement(network *repositories.Network)
 
 	s := sqlbuilder.Update("networks")
 	s.Where(s.Equal("id", mapped.id))
+
 	for _, field := range network.GetChanges() {
 		switch field {
 		case repositories.NetworkNameChange:
@@ -435,6 +453,7 @@ func (r *NetworkRepository) CreateUpdateStatement(network *repositories.Network)
 
 	network.SetVersion(network.NextVersion())
 	network.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

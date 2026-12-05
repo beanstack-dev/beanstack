@@ -16,13 +16,16 @@ func PreformatSql(columns []string, rows [][]string) []map[string]any {
 	out := make([]map[string]any, len(rows))
 	for i, r := range rows {
 		out[i] = make(map[string]any)
+
 		for j, c := range columns {
 			if j >= len(r) {
 				break
 			}
+
 			out[i][c] = r[j]
 		}
 	}
+
 	return out
 }
 
@@ -40,6 +43,7 @@ func (s SqlOutput) FormatPlain(writer io.Writer) error {
 	for _, c := range s.Columns {
 		header = append(header, c)
 	}
+
 	tw.AppendHeader(header)
 
 	for _, r := range s.Rows {
@@ -47,28 +51,34 @@ func (s SqlOutput) FormatPlain(writer io.Writer) error {
 		for _, c := range r {
 			row = append(row, c)
 		}
+
 		tw.AppendRow(row)
 	}
 
 	tw.Render()
+
 	return nil
 }
 
 func (s SqlOutput) FormatJson(writer io.Writer) error {
 	preformatted := PreformatSql(s.Columns, s.Rows)
+
 	err := json.NewEncoder(writer).Encode(preformatted)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
 func (s SqlOutput) FormatYaml(writer io.Writer) error {
 	preformatted := PreformatSql(s.Columns, s.Rows)
+
 	err := yaml.NewEncoder(writer).Encode(preformatted)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -87,6 +97,7 @@ func WriteSqlResult(result *types.SqlResult) error {
 		}
 
 		output.WriteOutput(s, commands.GlobalFlags.OutputFormat)
+
 		return nil
 
 	case nil:

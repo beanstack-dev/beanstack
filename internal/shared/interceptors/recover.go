@@ -14,6 +14,7 @@ func UnaryRecoverInterceptor() grpc.UnaryServerInterceptor {
 			r := recover()
 			if r != nil {
 				logging.FromContext(ctx).Errorf("panic recovered in %s: %v", info.FullMethod, r)
+
 				castErr, ok := r.(error)
 				if ok {
 					err = castErr
@@ -24,6 +25,7 @@ func UnaryRecoverInterceptor() grpc.UnaryServerInterceptor {
 		}()
 
 		resp, err = handler(ctx, req)
+
 		return
 	}
 }
@@ -34,6 +36,7 @@ func StreamRecoverInterceptor() grpc.StreamServerInterceptor {
 			r := recover()
 			if r != nil {
 				logging.Logger.Errorf("panic recovered in %s: %v", info.FullMethod, r)
+
 				castErr, ok := r.(error)
 				if ok {
 					err = castErr
@@ -44,6 +47,7 @@ func StreamRecoverInterceptor() grpc.StreamServerInterceptor {
 		}()
 
 		err = handler(srv, stream)
+
 		return
 	}
 }

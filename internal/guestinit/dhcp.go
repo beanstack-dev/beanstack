@@ -63,6 +63,7 @@ func (w *resolvConfWriter) write() {
 	lines := readOtherLines(w.log, resolvConfPath)
 
 	seen := make(map[string]bool)
+
 	for _, interfaceName := range slices.Sorted(maps.Keys(w.byInterface)) {
 		for _, address := range w.byInterface[interfaceName] {
 			if seen[address.String()] {
@@ -95,15 +96,18 @@ func readOtherLines(log *logging.Logger, path string) []string {
 		if !errors.Is(err, os.ErrNotExist) {
 			log.Warnf("reading %s: %v", path, err)
 		}
+
 		return nil
 	}
 
 	var kept []string
+
 	for _, line := range strings.Split(string(content), "\n") {
 		fields := strings.Fields(line)
 		if len(fields) > 0 && fields[0] == "nameserver" {
 			continue
 		}
+
 		if strings.TrimSpace(line) == "" {
 			continue
 		}

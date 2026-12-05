@@ -28,6 +28,7 @@ func Init(production bool, options ...Option) {
 	if err != nil {
 		panic(fmt.Errorf("failed to initialize production logger: %w", err))
 	}
+
 	Logger = logger.Sugar()
 }
 
@@ -38,6 +39,7 @@ func FromContext(ctx context.Context) *zap.SugaredLogger {
 	if value == nil {
 		return Logger
 	}
+
 	return value.(*zap.SugaredLogger)
 }
 

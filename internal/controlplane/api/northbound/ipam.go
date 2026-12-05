@@ -135,6 +135,7 @@ func (a *ipAllocator) insert(kind repositories.IpAddressKind, name string, addre
 
 	a.dbContext.IpAddresses().Insert(created)
 	a.taken[address] = created
+
 	return created, nil
 }
 
@@ -212,6 +213,7 @@ func reserveVipAddress(
 	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -269,6 +271,7 @@ func reserveIpAddresses(
 	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)

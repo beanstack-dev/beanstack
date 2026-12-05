@@ -47,6 +47,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewNetworkServiceClient(conn)
+
 	_, err = client.DeleteNetwork(ctx, &northbound.DeleteNetworkRequest{
 		Identifier: DeleteCommandOptions.Identifier,
 	})

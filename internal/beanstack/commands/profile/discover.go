@@ -69,6 +69,7 @@ func discoverCmd(ctx context.Context, cmd *cli.Command) error {
 	configFilePath := ""
 
 	discoverPaths := defaultDiscoverPaths
+
 	if DiscoverCommandOptions.Path != "" {
 		logging.FromContext(ctx).Debugf("using custom path for beanstack installation discovery: %q", DiscoverCommandOptions.Path)
 		discoverPaths = []string{
@@ -78,6 +79,7 @@ func discoverCmd(ctx context.Context, cmd *cli.Command) error {
 
 	for _, discoverPath := range discoverPaths {
 		logging.FromContext(ctx).Debugf("discovering beanstack installation at %q", discoverPath)
+
 		filePath := discoverPath
 		if !strings.HasSuffix(filePath, ".yaml") {
 			filePath = path.Join(filePath, "controlplane.yaml")
@@ -87,6 +89,7 @@ func discoverCmd(ctx context.Context, cmd *cli.Command) error {
 		if err == nil && !stat.IsDir() {
 			logging.FromContext(ctx).Debugf("beanstack installation found at %q", filePath)
 			configFilePath = filePath
+
 			break
 		}
 	}
@@ -100,6 +103,7 @@ func discoverCmd(ctx context.Context, cmd *cli.Command) error {
 			Northbound string
 		}
 	}
+
 	yamlFile, err := os.ReadFile(configFilePath)
 	if err != nil {
 		return fmt.Errorf("reading config file: %w", err)
@@ -118,11 +122,13 @@ func discoverCmd(ctx context.Context, cmd *cli.Command) error {
 	endpoint = strings.Replace(endpoint, "0.0.0.0", "localhost", 1)
 
 	configManager := config.NewManager()
+
 	err = configManager.AddProfile(DiscoverCommandOptions.Name, config.NewProfile(endpoint), DiscoverCommandOptions.Force)
 	if err != nil {
 		return fmt.Errorf("adding profile: %w", err)
 	}
 
 	fmt.Printf("adding profile %q with endpoint %q, found at %q\n", DiscoverCommandOptions.Name, endpoint, configFilePath)
+
 	return nil
 }

@@ -43,6 +43,7 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -51,6 +52,7 @@ func (c CreateOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -59,6 +61,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -95,6 +98,7 @@ func CreateCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},
@@ -251,6 +255,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }
 
@@ -270,11 +275,13 @@ func loadSpecFile(path string) (specs.InstanceSpec, error) {
 		}
 		//goland:noinspection GoUnhandledErrorResult
 		defer specFile.Close()
+
 		source = specFile
 	}
 
 	decoder := yaml.NewDecoder(source)
 	decoder.KnownFields(true)
+
 	err := decoder.Decode(&spec)
 	if err != nil {
 		return spec, fmt.Errorf("decoding spec file: %w", err)
@@ -289,33 +296,43 @@ func flagOverrides(cmd *cli.Command) specs.InstanceSpec {
 	if cmd.IsSet("kind") {
 		overrides.Kind = specs.InstanceKind(CreateCommandOptions.kind)
 	}
+
 	if cmd.IsSet("id") {
 		overrides.Id = pointer.To(CreateCommandOptions.id)
 	}
+
 	if cmd.IsSet("name") {
 		overrides.Name = pointer.To(CreateCommandOptions.name)
 	}
+
 	if cmd.IsSet("arch") {
 		overrides.Arch = pointer.To(CreateCommandOptions.arch)
 	}
+
 	if cmd.IsSet("image") {
 		overrides.Image = pointer.To(CreateCommandOptions.image)
 	}
+
 	if cmd.IsSet("cpu") {
 		overrides.Resources.Cpu = pointer.To(CreateCommandOptions.cpu)
 	}
+
 	if cmd.IsSet("memory") {
 		overrides.Resources.Memory = pointer.To(CreateCommandOptions.memory)
 	}
+
 	if cmd.IsSet("disk") {
 		overrides.Resources.Disk = pointer.To(CreateCommandOptions.disk)
 	}
+
 	if cmd.IsSet("readonly") {
 		overrides.RootFs.Readonly = pointer.To(CreateCommandOptions.readonly)
 	}
+
 	if cmd.IsSet("node-pool") {
 		overrides.Scheduling.NodePool = pointer.To(CreateCommandOptions.nodePool)
 	}
+
 	if cmd.IsSet("scheduling-group") {
 		overrides.Scheduling.SchedulingGroup = pointer.To(CreateCommandOptions.schedulingGroup)
 	}
@@ -431,6 +448,7 @@ func buildMicroVmDetails(spec *specs.MicroVmSpec) *northbound.CreateInstanceRequ
 
 func buildContainerDetails(spec *specs.ContainerSpec) *northbound.CreateInstanceRequest_ContainerDetails {
 	var process *types.ContainerProcess
+
 	if spec.Process != nil {
 		var terminal *types.NullableBool
 		if spec.Process.Terminal != nil {

@@ -70,6 +70,7 @@ func buildModifyDnsMode() (types.DnsMode, error) {
 		if len(ModifyCommandOptions.DnsNameservers) > 0 {
 			return types.DnsMode_DnsCustom, nil
 		}
+
 		return types.DnsMode_DnsDefault, nil
 	default:
 		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", ModifyCommandOptions.DnsMode)
@@ -113,6 +114,7 @@ func modifyCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewNetworkServiceClient(conn)
+
 	_, err = client.ModifyNetwork(ctx, req)
 	if err != nil {
 		return fmt.Errorf("calling northbound modify network endpoint: %w", err)

@@ -10,6 +10,7 @@ import (
 func Reconciler(dc *ioc.DependencyCollection) {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) reconciler.Reconciler {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
+
 		return reconciler.New(
 			dbFactory,
 			dp,

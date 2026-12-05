@@ -88,6 +88,7 @@ func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClie
 
 func watchForPlacement(ctx context.Context, conn *grpc.ClientConn, identifier string, wakeCh chan<- struct{}) {
 	eventsClient := northbound.NewEventServiceClient(conn)
+
 	stream, err := eventsClient.Events(ctx)
 	if err != nil {
 		return

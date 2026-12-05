@@ -139,9 +139,11 @@ func TestValidationInterceptorValidatesEveryStreamedMessage(t *testing.T) {
 
 	// arrange
 	var errs []error
+
 	next := func(_ context.Context, conn connect.StreamingHandlerConn) error {
 		for range 2 {
 			var message testRequest
+
 			errs = append(errs, conn.Receive(&message))
 		}
 

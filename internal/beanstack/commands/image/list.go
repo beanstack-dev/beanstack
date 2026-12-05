@@ -63,11 +63,13 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"TYPE", "NAME", "DESCRIPTION", "SHA256", "SIZE", "INIT MODE"})
+
 	for _, image := range l.Images {
 		tw.AppendRow(table.Row{image.Type, pointer.DerefOrZero(image.Name), pointer.DerefOrZero(image.Description), image.Sha256, humanize.IBytes(image.Size), image.InitMode})
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -76,6 +78,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -84,6 +87,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -105,6 +109,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewImagesServiceClient(conn)
+
 	response, err := client.ListImages(ctx, &northbound.ListImagesRequest{})
 	if err != nil {
 		return fmt.Errorf("calling northbound list images endpoint: %w", err)
@@ -136,5 +141,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

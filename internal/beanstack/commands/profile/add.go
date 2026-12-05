@@ -69,5 +69,6 @@ func addCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	logging.FromContext(ctx).Debugf("added profile %q", AddCommandOptions.Name)
+
 	return nil
 }

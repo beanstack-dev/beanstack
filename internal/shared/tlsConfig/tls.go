@@ -127,6 +127,7 @@ func (t *provider) getCertificate() *gotls.Certificate {
 
 func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *string, fingerprintOverride []byte) error {
 	var certs []*x509.Certificate
+
 	for _, certBytes := range rawCerts {
 		cert, err := x509.ParseCertificate(certBytes)
 		if err != nil {
@@ -187,11 +188,14 @@ func (t *provider) loadCert() error {
 		return fmt.Errorf("reading certificate file: %w", err)
 	}
 
-	var rawCerts [][]byte
-	var leaf *x509.Certificate
+	var (
+		rawCerts [][]byte
+		leaf     *x509.Certificate
+	)
 
 	for {
 		var block *pem.Block
+
 		block, certBytes = pem.Decode(certBytes)
 		if block == nil {
 			if len(certBytes) > 0 {
@@ -255,5 +259,6 @@ func (t *provider) GetRootCertificateFingerprint() []byte {
 	defer t.mu.RUnlock()
 
 	fingerprint := sha256.Sum256(t.cert.Certificate[len(t.cert.Certificate)-1])
+
 	return fingerprint[:]
 }

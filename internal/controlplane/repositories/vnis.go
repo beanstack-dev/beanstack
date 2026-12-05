@@ -74,6 +74,7 @@ func (f *VniFilter) clone() *VniFilter {
 func (f *VniFilter) WithId(id uuid.UUID) *VniFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 

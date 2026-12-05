@@ -81,6 +81,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
 	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
@@ -91,6 +92,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 	defer conn.Close()
 
 	client := volumeservice.NewVolumeServiceClient(conn)
+
 	_, err = client.CreateVolume(ctx, &volumeservice.CreateVolumeRequest{
 		Id:        req.GetId(),
 		PoolId:    req.GetPoolId(),
@@ -109,6 +111,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.Delet
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
 	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
@@ -119,6 +122,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.Delet
 	defer conn.Close()
 
 	client := volumeservice.NewVolumeServiceClient(conn)
+
 	_, err = client.DeleteVolume(ctx, &volumeservice.DeleteVolumeRequest{
 		Id:     req.GetId(),
 		PoolId: req.GetPoolId(),

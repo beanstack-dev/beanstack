@@ -29,6 +29,7 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{c.Id, c.Address})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -37,6 +38,7 @@ func (c CreateOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -45,6 +47,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -92,6 +95,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVipServiceClient(conn)
+
 	resp, err := client.CreateVip(ctx, &northbound.CreateVipRequest{
 		Name:    CreateCommandOptions.Name,
 		Network: CreateCommandOptions.Network,
@@ -102,5 +106,6 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(CreateOutput{Id: resp.GetId(), Address: resp.GetAddress()}, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

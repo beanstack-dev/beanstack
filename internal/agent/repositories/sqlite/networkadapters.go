@@ -101,6 +101,7 @@ func marshalAddresses(addresses []string, kind string) string {
 
 func unmarshalAddresses(addresses string, kind string) []string {
 	var unmarshalled []string
+
 	err := json.Unmarshal([]byte(addresses), &unmarshalled)
 	if err != nil {
 		logging.Logger.Panicf("failed to unmarshal %s network adapter addresses: %s", kind, err)
@@ -225,6 +226,7 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 	row := r.dbFacade.QueryRowContext(ctx, query, params...)
 
 	a := &networkAdapter{}
+
 	err := a.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -254,12 +256,15 @@ func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositorie
 	defer rows.Close()
 
 	adapters := make([]*repositories.NetworkAdapter, 0)
+
 	for rows.Next() {
 		a := &networkAdapter{}
+
 		err := a.scan(rows)
 		if err != nil {
 			return nil, fmt.Errorf("scanning row: %w", err)
 		}
+
 		adapters = append(adapters, a.Map())
 	}
 
@@ -322,6 +327,7 @@ func (r *NetworkAdapterRepository) ExecuteUpdate(tx *sql.Tx, a *repositories.Net
 
 	a.SetVersion(newVersion)
 	a.ClearChanges()
+
 	return nil
 }
 
@@ -383,5 +389,6 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 
 	a.SetVersion(1)
 	a.ClearChanges()
+
 	return nil
 }

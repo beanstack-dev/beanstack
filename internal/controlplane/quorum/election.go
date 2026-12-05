@@ -15,6 +15,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 	if singleNode {
 		logging.FromContext(ctx).Warn("Running in single node mode. This is not recommended for production.")
 		callback(true)
+
 		return
 	}
 
@@ -29,6 +30,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 
 	go func() {
 		instanceId := uuid.New().String()
+
 		time.Sleep(time.Second * 1) // waiting a second before starting leader-election makes the process more stable
 
 		ticker := time.NewTicker(time.Second * 20)
@@ -48,6 +50,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 					logging.FromContext(ctx).Debugf("lost leader lock")
 
 					go callback(false)
+
 					isLeader = false
 				}
 			} else {
@@ -62,6 +65,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 					logging.FromContext(ctx).Debugf("acquired leader lock")
 
 					go callback(true)
+
 					isLeader = true
 				}
 			}

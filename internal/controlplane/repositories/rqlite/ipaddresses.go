@@ -53,12 +53,14 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 	}
 
 	adapterValue := values[idx.Next()]
+
 	var networkAdapterId *string
 	if adapterValue != nil {
 		networkAdapterId = pointer.To(adapterValue.(string))
 	}
 
 	desiredAdapterValue := values[idx.Next()]
+
 	var desiredNetworkAdapterId *string
 	if desiredAdapterValue != nil {
 		desiredNetworkAdapterId = pointer.To(desiredAdapterValue.(string))
@@ -285,6 +287,7 @@ func (r *IpAddressRepository) List(ctx context.Context, filter *repositories.IpA
 	}
 
 	result := results[0]
+
 	addresses := make([]*repositories.IpAddress, 0, len(result.Values))
 	for _, row := range result.Values {
 		a, err := scanIpAddress(row)
@@ -333,6 +336,7 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 
 	address.SetVersion(1)
 	address.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -352,6 +356,7 @@ func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddr
 
 	s := sqlbuilder.Update("ip_addresses")
 	s.Where(s.Equal("id", mapped.id))
+
 	for _, field := range address.GetChanges() {
 		switch field {
 		case repositories.IpAddressNetworkAdapterIdChange:
@@ -380,6 +385,7 @@ func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddr
 
 	address.SetVersion(address.NextVersion())
 	address.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

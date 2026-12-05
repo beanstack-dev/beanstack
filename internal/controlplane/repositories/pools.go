@@ -109,6 +109,7 @@ func driverOf(details PoolDetails) PoolDriver {
 
 func NewPool(id uuid.UUID, name string, details PoolDetails) *Pool {
 	driver := driverOf(details)
+
 	return &Pool{
 		Base:    NewBaseWithId(id),
 		List:    change.NewChanges[PoolChange](),
@@ -194,12 +195,14 @@ func (f *PoolFilter) Clone() *PoolFilter {
 func (f *PoolFilter) WithId(id uuid.UUID) *PoolFilter {
 	result := f.Clone()
 	result.ids = &[]uuid.UUID{id}
+
 	return result
 }
 
 func (f *PoolFilter) WithIds(ids []uuid.UUID) *PoolFilter {
 	result := f.Clone()
 	result.ids = &ids
+
 	return result
 }
 
@@ -214,6 +217,7 @@ func (f *PoolFilter) GetIds() []uuid.UUID {
 func (f *PoolFilter) WithName(name string) *PoolFilter {
 	result := f.Clone()
 	result.name = &name
+
 	return result
 }
 
@@ -228,6 +232,7 @@ func (f *PoolFilter) GetName() string {
 func (f *PoolFilter) WithScope(scope PoolScope) *PoolFilter {
 	result := f.Clone()
 	result.scope = &scope
+
 	return result
 }
 
@@ -242,6 +247,7 @@ func (f *PoolFilter) GetScope() PoolScope {
 func (f *PoolFilter) WithStatuses(statuses []PoolStatus) *PoolFilter {
 	result := f.Clone()
 	result.statuses = &statuses
+
 	return result
 }
 

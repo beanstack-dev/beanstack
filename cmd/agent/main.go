@@ -219,6 +219,7 @@ func (a *AgentApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.D
 	go ioc.GetDependency[sweeper.Sweeper](dp).Run(ctx)
 
 	shutdown.Wait(ctx, cancel)
+
 	return nil
 }
 

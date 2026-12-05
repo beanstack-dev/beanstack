@@ -40,6 +40,7 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVi
 		logging.FromContext(ctx).Infof("refusing claim by instance %s: %s", instance.id, err)
 		return nil, status.Error(codes.PermissionDenied, "instance identity verification failed")
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instance.id, "vip", req.GetIdentifier()))
 
 	nodeConfig := ioc.GetDependency[node.Config](scope)

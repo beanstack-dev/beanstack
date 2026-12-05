@@ -156,6 +156,7 @@ func upCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	say("project %s is up", project.Name)
+
 	return nil
 }
 
@@ -176,6 +177,7 @@ func ensureImages(ctx context.Context, conn *grpc.ClientConn, project *Project) 
 	for ref := range refs {
 		sortedRefs = append(sortedRefs, ref)
 	}
+
 	sort.Strings(sortedRefs)
 
 	for _, ref := range sortedRefs {
@@ -203,6 +205,7 @@ func ensureImages(ctx context.Context, conn *grpc.ClientConn, project *Project) 
 			if errors.Is(err, io.EOF) {
 				break
 			}
+
 			if err != nil {
 				return fmt.Errorf("importing image %s: %w", ref, err)
 			}
@@ -226,12 +229,14 @@ func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project
 		if err != nil {
 			return nil, err
 		}
+
 		networkNames[key] = name
 
 		if external {
 			if !existing[name] {
 				return nil, fmt.Errorf("external network %q does not exist", name)
 			}
+
 			continue
 		}
 
@@ -246,6 +251,7 @@ func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project
 				return nil, err
 			}
 		}
+
 		subnets = append(subnets, subnet)
 
 		say("creating network %s with subnet %s", name, subnet)
@@ -283,6 +289,7 @@ func ensureVolumes(ctx context.Context, conn *grpc.ClientConn, project *Project)
 	for key := range project.File.Volumes {
 		keys = append(keys, key)
 	}
+
 	sort.Strings(keys)
 
 	for _, key := range keys {
@@ -295,6 +302,7 @@ func ensureVolumes(ctx context.Context, conn *grpc.ClientConn, project *Project)
 			if !existing[name] {
 				return fmt.Errorf("external volume %q does not exist", name)
 			}
+
 			continue
 		}
 
@@ -368,6 +376,7 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 		say("service %s: instance %s already exists, left untouched", serviceName, instanceName)
 		return nil
 	}
+
 	if !isNotFound(err) {
 		return fmt.Errorf("checking instance %s: %w", instanceName, err)
 	}
@@ -395,11 +404,13 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 	if err != nil {
 		return err
 	}
+
 	if reservationStatus == northbound.ReservationStatus_ReservationFailed {
 		return fmt.Errorf("instance %s failed to place: %s", instanceName, reservationError)
 	}
 
 	volumes := northbound.NewVolumeServiceClient(conn)
+
 	for _, serviceVolume := range service.Volumes {
 		volumeName, _, err := project.VolumeName(serviceVolume.Volume)
 		if err != nil {
@@ -444,6 +455,7 @@ func buildServiceSpec(project *Project, serviceName string, service Service, net
 	}
 
 	var args []string
+
 	args = append(args, service.Entrypoint...)
 	args = append(args, service.Command...)
 

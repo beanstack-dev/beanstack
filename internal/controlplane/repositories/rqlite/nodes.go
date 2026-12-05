@@ -144,6 +144,7 @@ func (n *node) Map() (*repositories.Node, error) {
 	var certificateFingerprint []byte
 	if n.certificateFingerprint != "" {
 		var err error
+
 		certificateFingerprint, err = hex.DecodeString(n.certificateFingerprint)
 		if err != nil {
 			return nil, fmt.Errorf("decoding certificate fingerprint from db: %w", err)
@@ -457,6 +458,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 
 	node.SetVersion(1)
 	node.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -511,6 +513,7 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 
 	n.SetVersion(n.NextVersion())
 	n.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

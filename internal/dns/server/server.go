@@ -42,17 +42,20 @@ func Start(ctx context.Context, agentSocket string, metadataBaseAddress net.IP) 
 	}
 
 	var sockoptErr error
+
 	err = rawConn.Control(func(fd uintptr) {
 		sockoptErr = unix.SetsockoptInt(int(fd), unix.SOL_IPV6, unix.IPV6_FREEBIND, 1)
 	})
 	if err == nil {
 		err = sockoptErr
 	}
+
 	if err != nil {
 		return fmt.Errorf("enabling freebind: %w", err)
 	}
 
 	packetConn := ipv6.NewPacketConn(listener)
+
 	err = packetConn.SetControlMessage(ipv6.FlagDst, true)
 	if err != nil {
 		return fmt.Errorf("requesting destination addresses: %w", err)
@@ -89,6 +92,7 @@ func (s *Server) serve(ctx context.Context) {
 			}
 
 			logger.Errorf("reading packet: %v", err)
+
 			continue
 		}
 

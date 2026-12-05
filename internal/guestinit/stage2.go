@@ -72,6 +72,7 @@ func mountSeed(base *logging.Logger) *seed.Seed {
 	}
 
 	log.Infof("mounted cloud-init seed from %s", s.Device)
+
 	return s
 }
 

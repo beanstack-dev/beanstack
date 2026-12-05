@@ -54,6 +54,7 @@ func TestSpawnDeliversEveryStatusUnderChurn(t *testing.T) {
 	}
 
 	var wg sync.WaitGroup
+
 	outcomes := make(chan outcome, children)
 
 	// act

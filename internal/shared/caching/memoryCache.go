@@ -41,5 +41,6 @@ func (k *memoryCache[TKey, TValue]) Get(key TKey, getter func() (TValue, error))
 	}
 
 	k.values[key] = value
+
 	return value, nil
 }

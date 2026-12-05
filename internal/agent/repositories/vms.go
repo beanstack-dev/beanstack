@@ -210,6 +210,7 @@ func (f *VmFilter) clone() *VmFilter {
 func (f *VmFilter) WithId(id uuid.UUID) *VmFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 

@@ -58,6 +58,7 @@ func Exec(app App) {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		logging.FromContext(ctx).Panicf("failed to create systemd notifier: %v", err)
 	}
+
 	//goland:noinspection GoUnhandledErrorResult
 	defer sdNotifier.Close()
 
@@ -80,6 +81,7 @@ func Exec(app App) {
 
 	// run application
 	logging.FromContext(ctx).Info("ready")
+
 	err = sdNotifier.Notify(sdnotify.Ready)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to notify systemd")

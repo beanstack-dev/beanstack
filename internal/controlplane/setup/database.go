@@ -23,6 +23,7 @@ func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, err
 
 	ioc.RegisterScoped(dc, func(dp *ioc.DependencyProvider) db.Context {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
+
 		dbContext, err := dbFactory.NewContext(context.TODO())
 		if err != nil {
 			logging.Logger.Panicf("failed to create db context: %s", err)
@@ -43,8 +44,10 @@ func Database(dc *ioc.DependencyCollection, c config.DbConfig) (db.Database, err
 }
 
 func connectToDatabase(c config.DbConfig) (db.Database, error) {
-	var dbConnection db.Database
-	var err error
+	var (
+		dbConnection db.Database
+		err          error
+	)
 
 	switch c.Mode {
 	case config.DbModeRqlite:

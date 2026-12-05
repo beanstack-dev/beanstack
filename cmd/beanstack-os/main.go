@@ -18,6 +18,7 @@ func main() {
 	ctx := context.Background()
 
 	productionLogging := os.Getenv("BEANSTACK_CLI_DEBUG") != "true"
+
 	var logOptions []logging.Option
 
 	if productionLogging {

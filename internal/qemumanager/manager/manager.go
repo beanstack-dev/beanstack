@@ -176,6 +176,7 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
+
 	m.vms[opts.Id] = vmConfig{
 		cpuCores:     opts.CpuCores,
 		ramBytes:     opts.RamBytes,
@@ -192,12 +193,15 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 
 func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
 	m.mu.Lock()
+
 	cfg, ok := m.vms[id]
 	if ok {
 		cfg.volumes = startVolumes
 		m.vms[id] = cfg
 	}
+
 	m.mu.Unlock()
+
 	if !ok {
 		return fmt.Errorf("unknown VM %s", id)
 	}
@@ -272,6 +276,7 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 	m.mu.RLock()
 	cfg, ok := m.vms[id]
 	m.mu.RUnlock()
+
 	if !ok {
 		return fmt.Errorf("unknown VM %s", id)
 	}
@@ -365,10 +370,12 @@ func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
 
 func (m *manager) ListVmStates(ctx context.Context) []VmStateInfo {
 	m.mu.RLock()
+
 	ids := make([]uuid.UUID, 0, len(m.vms))
 	for id := range m.vms {
 		ids = append(ids, id)
 	}
+
 	m.mu.RUnlock()
 
 	states := make([]VmStateInfo, 0, len(ids))
@@ -404,6 +411,7 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 	}
 
 	driverEvents := make(chan driver.Event)
+
 	go func() {
 		for {
 			event := <-driverEvents
@@ -447,6 +455,7 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 	}
 
 	m.drivers[instanceId] = d
+
 	return d, nil
 }
 

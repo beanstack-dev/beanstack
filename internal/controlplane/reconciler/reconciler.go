@@ -104,7 +104,6 @@ func (r *reconciler) SetMode(mode reconcilerMode) {
 		r.pickUpCancel = cancel
 
 		go r.runPickupMissedReconciliationLoop(ctx)
-
 	} else {
 		if r.pickUpCancel == nil {
 			return
@@ -312,40 +311,48 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	//goland:noinspection GoUnhandledErrorResult
 	defer conn.Close()
 
-	var placementStatus agent.VmPlacementStatus
-	var placementError *string
+	var (
+		placementStatus agent.VmPlacementStatus
+		placementError  *string
+	)
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
 		vmClient := agent.NewVmServiceClient(conn)
+
 		resp, err := vmClient.GetVm(ctx, &agent.GetVmRequest{
 			VmId: instance.GetId().String(),
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to get vm: %w", err)
 		}
+
 		placementStatus = resp.GetPlacementStatus()
 		placementError = resp.PlacementError
 
 	case repositories.InstanceKindMicroVM:
 		microVmClient := agent.NewMicroVmServiceClient(conn)
+
 		resp, err := microVmClient.GetMicroVm(ctx, &agent.GetMicroVmRequest{
 			MicroVmId: instance.GetId().String(),
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to get microvm: %w", err)
 		}
+
 		placementStatus = resp.GetPlacementStatus()
 		placementError = resp.PlacementError
 
 	case repositories.InstanceKindContainer:
 		containerClient := agent.NewContainerServiceClient(conn)
+
 		resp, err := containerClient.GetContainer(ctx, &agent.GetContainerRequest{
 			ContainerId: instance.GetId().String(),
 		})
 		if err != nil {
 			return fmt.Errorf("calling agent to get container: %w", err)
 		}
+
 		placementStatus = resp.GetPlacementStatus()
 		placementError = resp.PlacementError
 
@@ -460,6 +467,7 @@ func callerAbandoned(err error) bool {
 	}
 
 	code := status.Code(err)
+
 	return code == codes.Canceled || code == codes.DeadlineExceeded
 }
 
@@ -487,6 +495,7 @@ func (r *reconciler) dialNode(node *repositories.Node) (*grpc.ClientConn, error)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, err
@@ -527,6 +536,7 @@ func (r *reconciler) updateAdapterOnNode(ctx context.Context, dbContext db.Conte
 	defer cancel()
 
 	networkClient := agent.NewNetworkServiceClient(conn)
+
 	_, err = networkClient.UpdateAdapter(nodeCtx, &agent.UpdateAdapterRequest{
 		AdapterId:         adapter.GetId().String(),
 		FixedAddresses:    addresses.Fixed,
@@ -552,6 +562,7 @@ func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
 	}
 
 	instancesByNode := make(map[uuid.UUID][]*repositories.Instance)
+
 	for _, instance := range placed {
 		nodeId := instance.GetNodeId()
 		instancesByNode[nodeId] = append(instancesByNode[nodeId], instance)
@@ -564,7 +575,9 @@ func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
 
 		nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 		err = r.pollNodePowerStates(nodeCtx, dbContext, nodeId, instances)
+
 		cancel()
+
 		if err != nil {
 			logging.FromContext(ctx).Errorf("polling power states on node %s failed: %v", nodeId, err)
 		}
@@ -587,6 +600,7 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 	defer conn.Close()
 
 	nodeClient := agent.NewNodeServiceClient(conn)
+
 	resp, err := nodeClient.ListInstanceStates(ctx, &agent.ListInstanceStatesRequest{})
 	if err != nil {
 		return fmt.Errorf("listing instance states on node: %w", err)
@@ -599,6 +613,7 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 			logging.FromContext(ctx).Errorf("parsing instance id %q reported by node %s failed: %v", entry.GetInstanceId(), nodeId, err)
 			continue
 		}
+
 		statesById[instanceId] = entry.GetState()
 	}
 
@@ -973,6 +988,7 @@ func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, n
 	}
 
 	seen := make(map[uuid.UUID]bool, len(adapters))
+
 	var nodeIds []uuid.UUID
 
 	for _, adapter := range adapters {
@@ -984,6 +1000,7 @@ func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, n
 		if seen[instance.GetNodeId()] {
 			continue
 		}
+
 		seen[instance.GetNodeId()] = true
 		nodeIds = append(nodeIds, instance.GetNodeId())
 	}
@@ -1008,6 +1025,7 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 	defer cancel()
 
 	networkClient := agent.NewNetworkServiceClient(conn)
+
 	_, err = networkClient.UpdateNetwork(nodeCtx, &agent.UpdateNetworkRequest{
 		NetworkId:      network.GetId().String(),
 		DnsMode:        dnsMode,
@@ -1107,6 +1125,7 @@ func withLocalHostname(meta string, hostname string) (string, error) {
 		if err != nil {
 			return "", fmt.Errorf("parsing cloud-init meta-data: %w", err)
 		}
+
 		if parsed == nil {
 			parsed = map[string]any{}
 		}
@@ -1256,6 +1275,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 	defer r.instanceLocks.Unlock(id)
 
 	logging.FromContext(ctx).Infof("reconciling instance %s", id)
+
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("creating db context: %v", err)
@@ -1408,6 +1428,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 
 		var process *types.ContainerProcess
+
 		if containerDetails.Process != nil {
 			var terminal *types.NullableBool
 			if containerDetails.Process.Terminal != nil {
@@ -1473,6 +1494,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	defer r.instanceLocks.Unlock(id)
 
 	logging.FromContext(ctx).Infof("reconciling instance %s", id)
+
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("creating db context: %v", err)
@@ -1591,6 +1613,7 @@ func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *re
 	}
 
 	instanceReconciliationStateFilter := repositories.NewInstanceReconciliationStateFilter().WithInstanceId(instance.GetId())
+
 	instanceReconciliationState, err := dbContext.InstanceReconciliationStates().FirstOrNil(ctx, instanceReconciliationStateFilter)
 	if err != nil {
 		return fmt.Errorf("getting instance reconciliation state: %w", err)
@@ -1612,6 +1635,7 @@ func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *re
 	if err != nil {
 		return fmt.Errorf("saving changes: %w", err)
 	}
+
 	return nil
 }
 

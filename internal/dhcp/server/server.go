@@ -69,6 +69,7 @@ func (s *Server) serve(ctx context.Context) {
 			}
 
 			logger.Errorf("reading dhcp packet: %s", err)
+
 			continue
 		}
 

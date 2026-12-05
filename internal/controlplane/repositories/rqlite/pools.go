@@ -47,6 +47,7 @@ func scanPool(values []any) (*pool, error) {
 	status := values[idx.Next()].(string)
 
 	var statusError *string
+
 	value := values[idx.Next()]
 	if value != nil {
 		statusError = pointer.To(value.(string))
@@ -85,21 +86,26 @@ func mapPool(p *repositories.Pool) *pool {
 
 func (p *pool) Map() *repositories.Pool {
 	var details repositories.PoolDetails
+
 	switch repositories.PoolDriver(p.driver) {
 	case repositories.PoolDriverCeph:
 		var cephDetails repositories.CephPoolDetails
+
 		err := json.Unmarshal([]byte(p.details), &cephDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal ceph pool details: %s", err)
 		}
+
 		details = &cephDetails
 
 	case repositories.PoolDriverLocal:
 		var localDetails repositories.LocalPoolDetails
+
 		err := json.Unmarshal([]byte(p.details), &localDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal local pool details: %s", err)
 		}
+
 		details = &localDetails
 
 	default:
@@ -166,6 +172,7 @@ func (r *PoolRepository) selectQuery(filter *repositories.PoolFilter) *sqlbuilde
 
 	if filter.HasStatuses() {
 		statuses := filter.GetStatuses()
+
 		values := make([]any, 0, len(statuses))
 		for _, status := range statuses {
 			values = append(values, string(status))
@@ -254,6 +261,7 @@ func (r *PoolRepository) List(ctx context.Context, filter *repositories.PoolFilt
 	}
 
 	result := results[0]
+
 	pools := make([]*repositories.Pool, 0, len(result.Values))
 	for _, row := range result.Values {
 		p, err := scanPool(row)
@@ -299,6 +307,7 @@ func (r *PoolRepository) CreateInsertStatement(pool *repositories.Pool) *rqliteh
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
 	pool.SetVersion(1)
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,
@@ -318,6 +327,7 @@ func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlite
 
 	s := sqlbuilder.Update("pools")
 	s.Where(s.Equal("id", mapped.id))
+
 	for _, field := range pool.GetChanges() {
 		switch field {
 		case repositories.PoolStatusChange:
@@ -337,6 +347,7 @@ func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlite
 
 	pool.SetVersion(pool.NextVersion())
 	pool.ClearChanges()
+
 	return &rqlitehttp.SQLStatement{
 		SQL:              query,
 		PositionalParams: params,

@@ -36,6 +36,7 @@ func (f *fakeAgent) ResolveName(_ context.Context, in *agentdns.ResolveNameReque
 	f.gotInterfaceIndex = in.GetInterfaceIndex()
 	f.gotInstanceName = in.GetInstanceName()
 	f.gotNetworkName = in.GetNetworkName()
+
 	return f.response, f.err
 }
 

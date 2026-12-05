@@ -21,6 +21,7 @@ func DialTargetForUrl(rawUrl string) (string, error) {
 		if u.Host == "" {
 			return "", fmt.Errorf("url %q has no host", rawUrl)
 		}
+
 		return u.Host, nil
 
 	case "unix":

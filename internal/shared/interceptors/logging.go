@@ -14,10 +14,12 @@ func UnaryLoggingInterceptor() grpc.UnaryServerInterceptor {
 		ctx = logging.WithLogger(ctx, logger)
 
 		logger.Debugf("GRPC CALL %s: %+v", info.FullMethod, req)
+
 		resp, err = handler(ctx, req)
 		if err != nil {
 			logger.Errorf("GRPC CALL %s FAILED: %s", info.FullMethod, err)
 		}
+
 		return resp, err
 	}
 }
@@ -29,10 +31,12 @@ func StreamLoggingInterceptor() grpc.StreamServerInterceptor {
 		wrapped := &scopedServerStream{ServerStream: stream, ctx: ctx}
 
 		logger.Debugf("GRPC STREAM CALL %s", info.FullMethod)
+
 		err = handler(srv, wrapped)
 		if err != nil {
 			logger.Errorf("GRPC STREAM CALL %s FAILED: %s", info.FullMethod, err)
 		}
+
 		return err
 	}
 }

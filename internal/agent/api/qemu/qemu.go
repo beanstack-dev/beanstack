@@ -43,6 +43,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
 	knownMap := make(map[uuid.UUID]struct{})
+
 	for _, raw := range req.KnownVmIds {
 		id, err := uuid.Parse(raw)
 		if err != nil {
@@ -59,6 +60,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 		} else {
 			r.CreateVm(id, false)
 		}
+
 		delete(knownMap, id)
 	}
 
@@ -75,6 +77,7 @@ func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.Noti
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -120,6 +123,7 @@ func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.Noti
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
 	scope := interceptors.GetScope(ctx)
@@ -167,6 +171,7 @@ func (s *QemuServiceServer) NotifyVmRestarted(ctx context.Context, req *proto.No
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
 	scope := interceptors.GetScope(ctx)

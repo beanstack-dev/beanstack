@@ -42,6 +42,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{"Destination", i.DestinationCell()})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -50,6 +51,7 @@ func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -58,6 +60,7 @@ func (i InspectCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -114,6 +117,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVolumeServiceClient(conn)
+
 	resp, err := client.InspectVolume(ctx, &northbound.InspectVolumeRequest{Identifier: identifier})
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect volume endpoint: %w", err)
@@ -125,5 +129,6 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(InspectCommandOutput{Item: item}, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

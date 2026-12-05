@@ -15,7 +15,9 @@ func main() {
 	defer cancel()
 
 	err := args.Parse()
+
 	logging.Init(args.IsProduction())
+
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize config: %s", err)
 	}

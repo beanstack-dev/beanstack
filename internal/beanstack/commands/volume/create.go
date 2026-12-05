@@ -30,6 +30,7 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{c.Id})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -38,6 +39,7 @@ func (c CreateOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -46,6 +48,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -94,6 +97,7 @@ func CreateCommand() *cli.Command {
 					if err != nil {
 						return fmt.Errorf("invalid size %q, specify like 512Mi or 10Gi", s)
 					}
+
 					return nil
 				},
 			},
@@ -108,6 +112,7 @@ func CreateCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},
@@ -128,6 +133,7 @@ func CreateCommand() *cli.Command {
 					if len(s) > 20 {
 						return fmt.Errorf("serial %q is longer than 20 bytes, the virtio-blk limit", s)
 					}
+
 					return nil
 				},
 			},

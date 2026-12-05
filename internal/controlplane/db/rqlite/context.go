@@ -141,8 +141,10 @@ func (t *Context) JoinedNodes() repositories.JoinedNodeRepository {
 }
 
 func (t *Context) SaveChanges(ctx context.Context) error {
-	var statements []*rqlitehttp.SQLStatement
-	var tables []string
+	var (
+		statements []*rqlitehttp.SQLStatement
+		tables     []string
+	)
 
 	changes := t.changeTracker.GetChanges()
 	if len(changes) == 0 {

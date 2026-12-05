@@ -29,14 +29,17 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{"ID", i.Id})
 	tw.AppendRow(table.Row{"Name", i.Name})
 	tw.AppendRow(table.Row{"Driver", i.DriverCell()})
+
 	if i.Ceph != nil {
 		tw.AppendRow(table.Row{"Ceph Owned", i.Ceph.Owned})
 	}
+
 	tw.AppendRow(table.Row{"Scope", i.Scope})
 	tw.AppendRow(table.Row{"Status", i.Status})
 	tw.AppendRow(table.Row{"Status Error", i.StatusErrorCell()})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -45,6 +48,7 @@ func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -53,6 +57,7 @@ func (i InspectCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -80,6 +85,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewPoolServiceClient(conn)
+
 	resp, err := client.InspectPool(ctx, &northbound.InspectPoolRequest{Identifier: identifier})
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect pool endpoint: %w", err)
@@ -91,5 +97,6 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(InspectCommandOutput{Item: item}, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

@@ -27,11 +27,13 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "Name", "Address", "Network", "Holder", "Status"})
+
 	for _, vip := range l.Vips {
 		tw.AppendRow(table.Row{vip.Id, vip.Name, vip.Address, vip.NetworkId, vip.HolderInstanceId, vip.Status})
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -40,6 +42,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -48,6 +51,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -90,6 +94,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVipServiceClient(conn)
+
 	stream, err := client.ListVips(ctx, &northbound.ListVipsRequest{})
 	if err != nil {
 		return fmt.Errorf("calling northbound list vips endpoint: %w", err)
@@ -124,5 +129,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

@@ -24,6 +24,7 @@ func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uu
 	defer conn.Close()
 
 	client := volumeservice.NewVolumeServiceClient(conn)
+
 	response, err := client.GetVolume(ctx, &volumeservice.GetVolumeRequest{
 		Id:     volumeId.String(),
 		PoolId: poolId.String(),

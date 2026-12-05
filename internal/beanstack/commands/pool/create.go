@@ -28,6 +28,7 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendRow(table.Row{c.Id})
 
 	tw.Render()
+
 	return nil
 }
 
@@ -36,6 +37,7 @@ func (c CreateOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -44,6 +46,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -82,6 +85,7 @@ func CreateCommand() *cli.Command {
 					if err != nil {
 						return err
 					}
+
 					return nil
 				},
 			},
@@ -120,6 +124,7 @@ func (localDriver) request() (*northbound.CreatePoolRequest, error) {
 	if CreateCommandOptions.CephPool != "" {
 		return nil, fmt.Errorf("--ceph-pool is only valid with --driver=ceph")
 	}
+
 	return &northbound.CreatePoolRequest{
 		Id:   CreateCommandOptions.Id,
 		Name: CreateCommandOptions.Name,

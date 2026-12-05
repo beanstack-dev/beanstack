@@ -52,6 +52,7 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 		return fmt.Errorf("failed to read node config: %w", err)
 	} else {
 		a.isBootstrapped = true
+
 		err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
 		if err != nil {
 			return fmt.Errorf("failed to unmarshal node config: %w", err)
@@ -98,6 +99,7 @@ func (a *OsManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) er
 
 	if !a.isBootstrapped {
 		logging.FromContext(ctx).Info("starting bootstrap")
+
 		a.bootstrapDone = make(chan struct{})
 	} else {
 		logging.FromContext(ctx).Info("starting as node")
@@ -121,6 +123,7 @@ func (a *OsManagerApp) Run(ctx context.Context, cancel context.CancelFunc, _ *io
 	}
 
 	shutdown.Wait(ctx, cancel)
+
 	return nil
 }
 

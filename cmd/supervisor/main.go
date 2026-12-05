@@ -55,6 +55,7 @@ func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection)
 		return fmt.Errorf("failed to read node config: %w", err)
 	} else {
 		a.isBootstrapped = true
+
 		err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
 		if err != nil {
 			return fmt.Errorf("failed to unmarshal node config: %w", err)
@@ -96,12 +97,14 @@ func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection)
 func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	if !a.isBootstrapped {
 		logging.FromContext(ctx).Info("starting bootstrap")
+
 		a.bootstrapDone = make(chan struct{})
 
 		apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
 		if err != nil {
 			logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 		}
+
 		a.apiListener = apiListener
 
 		err = api.StartGrpc(ctx, apiListener, dp, a.bootstrapDone)
@@ -131,6 +134,7 @@ func (a *SupervisorApp) Run(ctx context.Context, cancel context.CancelFunc, _ *i
 	}
 
 	shutdown.Wait(ctx, cancel)
+
 	return nil
 }
 

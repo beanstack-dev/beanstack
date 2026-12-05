@@ -47,6 +47,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVolumeServiceClient(conn)
+
 	_, err = client.DeleteVolume(ctx, &northbound.DeleteVolumeRequest{
 		Identifier: DeleteCommandOptions.Identifier,
 	})

@@ -76,6 +76,7 @@ func (s *Seed) ReadFile(name string) (string, error) {
 	if os.IsNotExist(err) {
 		return "", nil
 	}
+
 	if err != nil {
 		return "", fmt.Errorf("reading %s from seed: %w", name, err)
 	}

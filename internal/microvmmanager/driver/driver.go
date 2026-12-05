@@ -111,6 +111,7 @@ func (d *driver) Create(opts CreateOptions) error {
 	if err != nil {
 		return fmt.Errorf("checking if cloud-hypervisor is running: %w", err)
 	}
+
 	if isRunning {
 		return fmt.Errorf("cloud-hypervisor process is running")
 	}
@@ -140,6 +141,7 @@ func (d *driver) createRootDisk(sourcePath string, sourceFormat string) error {
 	if sourceFormat != "" {
 		args = append(args, "-f", sourceFormat)
 	}
+
 	args = append(args, "-O", "raw", sourcePath, rootDiskPath)
 
 	err = runCmd("qemu-img", args...)
@@ -193,6 +195,7 @@ func checkRootDiskFilesystem(rootDiskPath string) error {
 	}
 
 	var exitErr *exec.ExitError
+
 	isExitError := errors.As(err, &exitErr)
 	if isExitError && exitErr.ExitCode() == e2fsckErrorsFixed {
 		return nil
@@ -237,10 +240,12 @@ func (d *driver) Start(opts StartOptions) error {
 	cmd := []string{d.cloudHypervisorPath, "--api-socket", "fd=3"}
 
 	_, err = d.executionStrategy.Start(cmd, []*os.File{apiSocketFile})
+
 	closeErr := apiSocketFile.Close()
 	if closeErr != nil {
 		d.logger.Logf("closing parent's copy of the api socket fd: %v", closeErr)
 	}
+
 	if err != nil {
 		return fmt.Errorf("starting cloud-hypervisor: %w", err)
 	}
@@ -330,6 +335,7 @@ func (d *driver) Start(opts StartOptions) error {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("creating vm via api: %w", err)
 	}
+
 	err = checkResponseStatus(createResp.StatusCode(), createResp.Body)
 	if err != nil {
 		_ = d.executionStrategy.Kill()
@@ -351,10 +357,12 @@ func (d *driver) Start(opts StartOptions) error {
 
 		err = d.addNetDevice(adapter.macAddress.String(), tapFd)
 		closeErr := tapFd.Close()
+
 		if err != nil {
 			_ = d.executionStrategy.Kill()
 			return fmt.Errorf("adding network adapter %q: %w", adapter.name, err)
 		}
+
 		if closeErr != nil {
 			d.logger.Logf("closing parent's copy of the tap fd for %q: %v", adapter.name, closeErr)
 		}
@@ -365,6 +373,7 @@ func (d *driver) Start(opts StartOptions) error {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("booting vm via api: %w", err)
 	}
+
 	err = checkResponseStatus(bootResp.StatusCode(), bootResp.Body)
 	if err != nil {
 		_ = d.executionStrategy.Kill()
@@ -405,6 +414,7 @@ func (d *driver) Stop() error {
 	if status == Stopped || status == Uninitialized {
 		return nil
 	}
+
 	if status != Running && status != Paused {
 		return fmt.Errorf("cannot stop vm in state %s", status)
 	}
@@ -448,6 +458,7 @@ func (d *driver) waitForShutdown(timeout time.Duration) {
 	for time.Now().Before(deadline) {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		resp, err := client.GetVmInfoWithResponse(ctx)
+
 		cancel()
 
 		if err == nil && resp.JSON200 != nil && mapVmState(string(resp.JSON200.State)) == Stopped {
@@ -499,11 +510,13 @@ func (d *driver) getStatus() Status {
 		d.logger.Logf("querying vm info failed: %v", err)
 		return Unknown
 	}
+
 	err = checkResponseStatus(resp.StatusCode(), resp.Body)
 	if err != nil {
 		d.logger.Logf("querying vm info failed: %v", err)
 		return Unknown
 	}
+
 	if resp.JSON200 == nil {
 		return Unknown
 	}
@@ -522,5 +535,6 @@ func runCmd(name string, args ...string) error {
 	cmd := exec.Command(name, args...)
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
+
 	return cmd.Run()
 }

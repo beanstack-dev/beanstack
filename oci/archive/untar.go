@@ -59,6 +59,7 @@ func Untar(dst string, r io.Reader) error {
 			if err := os.RemoveAll(remove); err != nil && !os.IsNotExist(err) {
 				return fmt.Errorf("removing entry: %w", err)
 			}
+
 			continue
 		}
 
@@ -134,5 +135,6 @@ func removeExisting(path string) error {
 	if err != nil && !os.IsNotExist(err) {
 		return err
 	}
+
 	return nil
 }

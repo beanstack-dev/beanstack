@@ -9,5 +9,6 @@ func AlphaNumeric(length int) string {
 	for i := range b {
 		b[i] = alphaNum[rand.Intn(len(alphaNum))]
 	}
+
 	return string(b)
 }

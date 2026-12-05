@@ -38,6 +38,7 @@ type Manager struct {
 
 func NewManager() *Manager {
 	c := readConfig()
+
 	return &Manager{
 		config: c,
 	}
@@ -117,6 +118,7 @@ func (m *Manager) SetCurrentProfile(name string) error {
 	}
 
 	m.config.Profiles.Current = name
+
 	err := m.Save()
 	if err != nil {
 		return fmt.Errorf("saving config: %w", err)
@@ -184,6 +186,7 @@ func readConfig() config {
 	}
 
 	cPath := configPath()
+
 	configBytes, err := os.ReadFile(cPath)
 	if os.IsNotExist(err) {
 		return c

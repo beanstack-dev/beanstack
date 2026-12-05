@@ -27,6 +27,7 @@ func TestRetryRepeatsAnAbortedCallUntilItSucceeds(t *testing.T) {
 		if calls < 3 {
 			return aborted()
 		}
+
 		return nil
 	}
 
@@ -83,7 +84,9 @@ func TestRetryStopsWhenTheContextEnds(t *testing.T) {
 	calls := 0
 	call := func() error {
 		calls++
+
 		cancel()
+
 		return aborted()
 	}
 
@@ -106,6 +109,7 @@ func TestAbortedConnectInterceptorReturnsTheResponseOfTheSuccessfulAttempt(t *te
 		if calls == 1 {
 			return nil, aborted()
 		}
+
 		return want, nil
 	}
 	unary := abortedConnectInterceptor{backoff: quick}.WrapUnary(next)

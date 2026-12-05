@@ -68,6 +68,7 @@ func mergeLowercased(src, dest map[string]any) error {
 	}
 
 	maps.Merge(lowered, dest)
+
 	return nil
 }
 

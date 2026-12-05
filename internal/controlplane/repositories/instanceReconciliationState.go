@@ -55,6 +55,7 @@ func (f *InstanceReconciliationStateFilter) clone() *InstanceReconciliationState
 func (f *InstanceReconciliationStateFilter) WithInstanceId(instanceId uuid.UUID) *InstanceReconciliationStateFilter {
 	result := f.clone()
 	result.instanceId = &instanceId
+
 	return result
 }
 

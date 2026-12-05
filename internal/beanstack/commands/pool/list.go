@@ -26,11 +26,13 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "Name", "Driver", "Scope", "Status", "Status Error"})
+
 	for _, pool := range l.Pools {
 		tw.AppendRow(table.Row{pool.Id, pool.Name, pool.DriverCell(), pool.Scope, pool.Status, pool.StatusErrorCell()})
 	}
 
 	tw.Render()
+
 	return nil
 }
 
@@ -39,6 +41,7 @@ func (l ListCommandOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -47,6 +50,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -68,6 +72,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewPoolServiceClient(conn)
+
 	stream, err := client.ListPools(ctx, &northbound.ListPoolsRequest{})
 	if err != nil {
 		return fmt.Errorf("calling northbound list pools endpoint: %w", err)
@@ -94,5 +99,6 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

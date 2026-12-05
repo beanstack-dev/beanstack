@@ -27,6 +27,7 @@ func (h *HardwareAddr) UnmarshalText(text []byte) error {
 	}
 
 	*h = HardwareAddr(addr)
+
 	return nil
 }
 

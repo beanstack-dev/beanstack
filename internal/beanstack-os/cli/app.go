@@ -39,6 +39,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 					if s != "plain" && s != "json" && s != "yaml" {
 						return fmt.Errorf("invalid output format: %s", s)
 					}
+
 					return nil
 				},
 			},
@@ -56,6 +57,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 					if s != "ascii" && s != "block" && s != "rounded" {
 						return fmt.Errorf("invalid plain style: %s", s)
 					}
+
 					return nil
 				},
 			},
@@ -72,6 +74,7 @@ To enable debug logging set the environment variable BEANSTACK_CLI_DEBUG to "tru
 					if s != "tcp" && s != "vsock" {
 						return fmt.Errorf("invalid transport: %s", s)
 					}
+
 					return nil
 				},
 			},

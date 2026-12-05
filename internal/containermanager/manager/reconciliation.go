@@ -26,6 +26,7 @@ func (m *manager) getContainerConfig(id uuid.UUID) (ContainerConfig, bool) {
 	defer m.mu.RUnlock()
 
 	cfg, ok := m.containers[id]
+
 	return cfg, ok
 }
 
@@ -77,6 +78,7 @@ func (m *manager) ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) er
 
 	cfg.ContainerSpec = spec
 	m.setContainerConfig(id, cfg)
+
 	return nil
 }
 
@@ -86,6 +88,7 @@ func (m *manager) volumeMountPath(name string, index int) string {
 
 func (m *manager) unmountVolumeMounts(name string) {
 	volumesDir := path.Join(m.ociRuntimeStorageDirectory, name, "volumes")
+
 	entries, err := os.ReadDir(volumesDir)
 	if err != nil {
 		return
@@ -110,6 +113,7 @@ func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 	m.setContainerConfig(id, cfg)
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+
 	err := m.ensureExists(ociRuntime, id, cfg)
 	if err != nil {
 		return fmt.Errorf("creating container: %w", err)
@@ -199,15 +203,18 @@ func (m *manager) DeleteContainer(id uuid.UUID) error {
 	}
 
 	m.deleteContainerConfig(id)
+
 	return nil
 }
 
 func (m *manager) ListContainerStates() []ContainerStateInfo {
 	m.mu.RLock()
+
 	ids := make([]uuid.UUID, 0, len(m.containers))
 	for id := range m.containers {
 		ids = append(ids, id)
 	}
+
 	m.mu.RUnlock()
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
@@ -285,6 +292,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	}
 
 	lowerPath := path.Join(m.ociContainerStorageDirectory, name, "lower")
+
 	err = os.MkdirAll(lowerPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating container lower directory: %w", err)
@@ -296,8 +304,10 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	}
 
 	rootPath := lowerPath
+
 	if !cfg.ReadonlyRootFs {
 		idMappedLowerPath := path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped")
+
 		err = idmapMountClone(lowerPath, idMappedLowerPath, cfg.UidGidMapBase, cfg.UidGidMapBase)
 		if err != nil {
 			return fmt.Errorf("id-mapping container image: %w", err)
@@ -307,10 +317,12 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		if err != nil {
 			return fmt.Errorf("creating container work directory: %w", err)
 		}
+
 		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"), 0o755)
 		if err != nil {
 			return fmt.Errorf("creating container upper directory: %w", err)
 		}
+
 		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0o755)
 		if err != nil {
 			return fmt.Errorf("creating container merged directory: %w", err)
@@ -356,6 +368,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	}
 
 	var args []string
+
 	args = append(args, imageConfig.Config.Entrypoint...)
 	args = append(args, imageConfig.Config.Cmd...)
 
@@ -412,6 +425,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 
 	for index, mount := range cfg.Mounts {
 		idmappedPath := m.volumeMountPath(name, index)
+
 		err = idmapMountClone(mount.SourcePath, idmappedPath, cfg.UidGidMapBase, cfg.UidGidMapBase)
 		if err != nil {
 			return fmt.Errorf("id-mapping volume mount %q: %w", mount.SourcePath, err)
@@ -443,9 +457,11 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		return fmt.Errorf("encoding container spec: %w", err)
 	}
 
-	var ioOptions runtime.IoOption
-	var recCh runtime.PtyReceiver
-	var errCh chan error
+	var (
+		ioOptions runtime.IoOption
+		recCh     runtime.PtyReceiver
+		errCh     chan error
+	)
 	if spec.Process.Terminal {
 		ioOptions, recCh, errCh = runtime.PtyIo()
 	} else {
@@ -472,6 +488,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	}
 
 	var ptmx *os.File
+
 	if spec.Process.Terminal {
 		select {
 		case err = <-errCh:
@@ -504,6 +521,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 
 func writeResolvConf(rootPath string, nameservers []string, uidGidMapBase uint32) error {
 	etcPath := path.Join(rootPath, "etc")
+
 	err := os.MkdirAll(etcPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", etcPath, err)
@@ -578,6 +596,7 @@ func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
 
 func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) error {
 	containerId := id.String()
+
 	state, err := runtime.State(containerId)
 	if err != nil {
 		return fmt.Errorf("getting container state: %w", err)
@@ -602,6 +621,7 @@ func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) 
 
 func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) error {
 	containerId := id.String()
+
 	state, err := runtime.State(containerId)
 	if err != nil {
 		return fmt.Errorf("getting container state: %w", err)
@@ -616,6 +636,7 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) 
 		if err != nil {
 			return fmt.Errorf("stopping container: %w", err)
 		}
+
 		return nil
 
 	default:

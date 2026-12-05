@@ -129,6 +129,7 @@ func connect() (*rados.Conn, error) {
 	} else {
 		err = conn.ReadDefaultConfigFile()
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("reading ceph config: %w", err)
 	}
@@ -204,6 +205,7 @@ func getOwnershipMarker(conn *rados.Conn, name string) (string, error) {
 	}
 
 	var applications map[string]map[string]string
+
 	err = json.Unmarshal(buffer, &applications)
 	if err != nil {
 		return "", fmt.Errorf("unmarshaling application metadata of pool %q: %w", name, err)

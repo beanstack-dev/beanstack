@@ -192,6 +192,7 @@ func (n *NetworkServiceServer) stopDhcpClient(id uuid.UUID) error {
 	defer conn.Close()
 
 	resultCh := make(chan string)
+
 	var dbusErr dbus.Error
 
 	_, err = conn.StopUnitContext(ctx, unitName, "replace", resultCh)

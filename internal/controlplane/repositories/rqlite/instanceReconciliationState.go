@@ -152,7 +152,9 @@ func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx c
 	}
 
 	result := results[0]
+
 	var states []*repositories.InstanceReconciliationState
+
 	for _, values := range result.Values {
 		state, err := scanInstanceReconciliationState(values)
 		if err != nil {

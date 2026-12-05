@@ -65,6 +65,7 @@ func stageBinaries(log *logging.Logger) error {
 	}
 
 	log.Infof("staged init in %s", target)
+
 	return nil
 }
 
@@ -128,6 +129,7 @@ func switchRoot(log *logging.Logger) error {
 func reapForever() {
 	for {
 		var status unix.WaitStatus
+
 		_, err := unix.Wait4(-1, &status, 0, nil)
 		if err != nil {
 			time.Sleep(time.Second)

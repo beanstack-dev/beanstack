@@ -47,6 +47,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewPoolServiceClient(conn)
+
 	_, err = client.DeletePool(ctx, &northbound.DeletePoolRequest{
 		Identifier: DeleteCommandOptions.Identifier,
 	})

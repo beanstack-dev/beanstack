@@ -49,9 +49,11 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetContainerId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
 
 	var process *repositories.ContainerProcess
+
 	if req.GetProcess() != nil {
 		var terminal *bool
 		if req.GetProcess().GetTerminal() != nil {
@@ -257,6 +259,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -272,6 +275,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 		logging.FromContext(ctx).Warnf("container %s has no agent record, delete is satisfied", req.ContainerId)
 		return &proto.DeleteContainerResponse{}, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("getting container: %w", err)
 	}
@@ -299,6 +303,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	}
 
 	dbContext.Containers().Delete(container)
+
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
@@ -331,6 +336,7 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -377,6 +383,7 @@ func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *proto.Ge
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetContainerId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
 
 	container, err := dbContext.Containers().Find(ctx, containerId)

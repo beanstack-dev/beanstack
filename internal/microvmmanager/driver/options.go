@@ -96,6 +96,7 @@ func WithSystemdStrategy(opts SystemdStrategyOptions, sdWaiter systemd.Waiter) O
 			}
 
 			d.executionStrategy = executionStrategy
+
 			return nil
 		},
 		prio: 1,

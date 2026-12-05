@@ -12,6 +12,7 @@ func parseOk(t *testing.T, raw string) (*File, []string) {
 	t.Helper()
 
 	var warnings []string
+
 	file, err := Parse(func(format string, args ...any) {
 		warnings = append(warnings, fmt.Sprintf(format, args...))
 	}, []byte(raw))

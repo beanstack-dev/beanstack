@@ -27,9 +27,11 @@ func (h AuthenticateHeader) TokenUrl() (string, error) {
 	if q.Get("service") == "" {
 		q.Set("service", h.service)
 	}
+
 	if q.Get("scope") == "" {
 		q.Set("scope", h.scope)
 	}
+
 	u.RawQuery = q.Encode()
 
 	return u.String(), nil

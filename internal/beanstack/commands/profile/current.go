@@ -24,6 +24,7 @@ func (c CurrentProfileOutput) FormatPlain(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("writing output: %w", err)
 	}
+
 	return nil
 }
 
@@ -32,6 +33,7 @@ func (c CurrentProfileOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -40,6 +42,7 @@ func (c CurrentProfileOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 

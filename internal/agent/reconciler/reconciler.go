@@ -81,6 +81,7 @@ func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositorie
 	set := adapterAddressSet{}
 
 	fixed := adapter.GetFixedAddresses()
+
 	floating := adapter.GetFloatingAddresses()
 	if len(fixed) == 0 && len(floating) == 0 {
 		return set, nil
@@ -183,6 +184,7 @@ func (r *reconciler) configureNetworkAdapter(
 	defer r.networkLocks.Unlock(network.GetId())
 
 	logger.Infof("Calling network manager to configure network (%s segment %d)", transport, segmentId)
+
 	_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
 		VlanId:     segmentId,
 		Transport:  transport,
@@ -204,6 +206,7 @@ func (r *reconciler) configureNetworkAdapter(
 	}
 
 	logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
+
 	_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
 		VlanId:            segmentId,
 		Transport:         transport,
@@ -322,6 +325,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Creating microvm: %v", id)
+
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -341,6 +345,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		errMsg := err.Error()
 		microVm.SetPlacementStatus(repositories.MicroVmPlacementStatusFailed, &errMsg)
 		dbContext.MicroVms().Update(microVm)
+
 		saveErr := dbContext.SaveChanges(ctx)
 		if saveErr != nil {
 			logger.Errorf("failed to persist placement failure for microvm %s: %v", id, saveErr)
@@ -411,6 +416,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 	}
 
 	logger.Infof("Calling microvm manager to create vm")
+
 	_, err = microVmManager.CreateVm(ctx, &microvmmanager.CreateVmRequest{
 		Id: microVm.GetId().String(),
 		Spec: &types.MachineSpec{
@@ -438,9 +444,11 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 
 	microVm.SetPlacementStatus(repositories.MicroVmPlacementStatusPlaced, nil)
 	dbContext.MicroVms().Update(microVm)
+
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return fmt.Errorf("persisting placement status: %w", err)
 	}
+
 	placed = true
 
 	r.eventFanout.Publish(&types.Event{
@@ -481,6 +489,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Modifying microvm: %v", id)
+
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -534,6 +543,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 	microVmManager := microvmmanager.NewMicroVmServiceClient(microVmManagerConn)
 
 	logger.Infof("Calling microvm manager to modify vm")
+
 	_, err = microVmManager.ModifyVm(ctx, &microvmmanager.ModifyVmRequest{
 		Id: microVm.GetId().String(),
 		Spec: &types.MachineSpec{
@@ -566,6 +576,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Creating container: %v", id)
+
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -590,6 +601,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		errMsg := err.Error()
 		container.SetPlacementStatus(repositories.ContainerPlacementStatusFailed, &errMsg)
 		dbContext.Containers().Update(container)
+
 		saveErr := dbContext.SaveChanges(ctx)
 		if saveErr != nil {
 			logger.Errorf("failed to persist placement failure for container %s: %v", id, saveErr)
@@ -622,6 +634,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
 
 	var process *types.ContainerProcess
+
 	if container.GetProcess() != nil {
 		var terminal *types.NullableBool
 		if container.GetProcess().Terminal != nil {
@@ -643,6 +656,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	}
 
 	instanceAdapters := make([]*networkmanager.InstanceAdapter, 0, len(container.GetNetworkOrder()))
+
 	var dnsNameservers []string
 
 	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
@@ -679,6 +693,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		if err != nil {
 			return fmt.Errorf("resolving dns nameservers of network %s: %w", network.GetId(), err)
 		}
+
 		for _, nameserver := range networkNameservers {
 			if !slices.Contains(dnsNameservers, nameserver) {
 				dnsNameservers = append(dnsNameservers, nameserver)
@@ -732,9 +747,11 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 	container.SetPlacementStatus(repositories.ContainerPlacementStatusPlaced, nil)
 	dbContext.Containers().Update(container)
+
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return fmt.Errorf("persisting placement status: %w", err)
 	}
+
 	placed = true
 
 	r.eventFanout.Publish(&types.Event{
@@ -843,6 +860,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Creating VM: %v", id)
+
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -862,6 +880,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		errMsg := err.Error()
 		vm.SetPlacementStatus(repositories.VmPlacementStatusFailed, &errMsg)
 		dbContext.Vms().Update(vm)
+
 		saveErr := dbContext.SaveChanges(ctx)
 		if saveErr != nil {
 			logger.Errorf("failed to persist placement failure for vm %s: %v", id, saveErr)
@@ -927,6 +946,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
 	logger.Infof("Calling qemu manager to reconcile vm")
+
 	_, err = qemuManager.CreateVm(ctx, &qemu.CreateVmRequest{
 		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
@@ -951,9 +971,11 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 
 	vm.SetPlacementStatus(repositories.VmPlacementStatusPlaced, nil)
 	dbContext.Vms().Update(vm)
+
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return fmt.Errorf("persisting placement status: %w", err)
 	}
+
 	placed = true
 
 	r.eventFanout.Publish(&types.Event{
@@ -995,6 +1017,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 func (r *reconciler) imagePath(formatDir string, sha256 string) string {
 	first := sha256[0:2]
 	second := sha256[2:4]
+
 	return path.Join(r.imageDirectory, formatDir, first, second, sha256)
 }
 
@@ -1002,6 +1025,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	logger := logging.FromContext(ctx)
 
 	logger.Infof("Modifying VM: %v", id)
+
 	dbContext, err := r.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -1013,6 +1037,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	}
 
 	logger.Infof("Downloading image")
+
 	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
 	if err != nil {
 		return fmt.Errorf("creating image manager grpc client: %w", err)
@@ -1063,6 +1088,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
 
 	logger.Infof("Calling qemu manager to reconcile vm")
+
 	_, err = qemuManager.ModifyVm(ctx, &qemu.ModifyVmRequest{
 		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
@@ -1111,6 +1137,7 @@ func RemoveNetworkAdapter(
 	}
 
 	logger.Infof("Calling network manager to remove adapter %s", adapter.GetAdapterKey())
+
 	_, err = networkManager.RemoveAdapter(ctx, &networkmanager.RemoveAdapterRequest{
 		VlanId:            segmentId,
 		Transport:         transport,
@@ -1193,6 +1220,7 @@ func (r *reconciler) removeNetworkIfUnused(
 		}
 
 		logger.Infof("Calling network manager to remove network (%s segment %d)", transport, segmentId)
+
 		_, err = networkManager.RemoveNetwork(ctx, &networkmanager.RemoveNetworkRequest{
 			VlanId:    segmentId,
 			Transport: transport,

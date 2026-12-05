@@ -143,6 +143,7 @@ func writeFile(file File) error {
 	}
 
 	mode := os.FileMode(defaultFileMode)
+
 	if file.Permissions != "" {
 		parsed, err := strconv.ParseUint(file.Permissions, 8, 32)
 		if err != nil {
@@ -196,6 +197,7 @@ func ensureUser(log *logging.Logger, user User) error {
 	}
 
 	log.Infof("installed %d key(s) for %s", len(user.SshAuthorizedKeys), user.Name)
+
 	return nil
 }
 

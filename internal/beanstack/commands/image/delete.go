@@ -47,6 +47,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewImagesServiceClient(conn)
+
 	_, err = client.DeleteImage(ctx, &northbound.DeleteImageRequest{
 		Identifier: DeleteCommandOptions.Identifier,
 	})

@@ -126,13 +126,16 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 
 	if resp.StatusCode != http.StatusOK {
 		var msg string
+
 		if resp.ContentLength > 0 {
 			body, err := io.ReadAll(resp.Body)
 			if err != nil {
 				return nil, fmt.Errorf("reading response body: %w", err)
 			}
+
 			msg = string(body)
 		}
+
 		//goland:noinspection GoUnhandledErrorResult
 		resp.Body.Close()
 
@@ -144,6 +147,7 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 
 func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadCloser, error) {
 	layerUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
+
 	req, err := http.NewRequest("GET", layerUrl, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating layer request: %w", err)
@@ -167,6 +171,7 @@ func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadClo
 
 func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
 	configUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
+
 	req, err := http.NewRequest("GET", configUrl, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating config request: %w", err)

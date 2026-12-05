@@ -67,6 +67,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	defer conn.Close()
 
 	bootstrapClient := supervisor.NewBootstrapServiceClient(conn)
+
 	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, &supervisor.BootstrapBeanstackRequest{
 		ControlPlaneAddress:             config.C.Cluster.SouthboundAddress,
 		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
@@ -80,6 +81,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	}
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -87,6 +89,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 
 	nodeFilter := repositories.NewNodeFilter().
 		WithMachineId(bootstrapBeanstackResponse.MachineId)
+
 	node, err := dbContext.Nodes().FirstOrNil(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("checking if node exists: %w", err)
@@ -119,6 +122,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 			return nil, fmt.Errorf("saving changes: %w", err)
 		}
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
 
 	_, err = bootstrapClient.ConfirmBootstrap(ctx, &supervisor.ConfirmBootstrapRequest{})
@@ -195,6 +199,7 @@ func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRe
 			MachineId: node.GetMachineId(),
 		})
 		node.GetMachineId()
+
 		if err != nil {
 			return fmt.Errorf("sending node: %w", err)
 		}
@@ -213,6 +218,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	}
 
 	nodeFilter := repositories.NewNodeFilter()
+
 	nodeId, err := uuid.Parse(req.NodeId)
 	if err != nil {
 		nodeFilter.WithMachineId(req.NodeId)
@@ -224,6 +230,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
 
 	response, err := http.Get(fmt.Sprintf("http://%s:%d/health", node.GetAddress(), node.GetHealthPort()))
@@ -234,6 +241,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	defer response.Body.Close()
 
 	var healthResponse healthCheck.Response
+
 	err = json.NewDecoder(response.Body).Decode(&healthResponse)
 	if err != nil {
 		return nil, fmt.Errorf("decoding health check response: %w", err)
@@ -278,6 +286,7 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 	}
 
 	nodeFilter := repositories.NewNodeFilter()
+
 	nodeId, err := uuid.Parse(req.NodeId)
 	if err != nil {
 		nodeFilter.WithMachineId(req.NodeId)
@@ -289,6 +298,7 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
@@ -303,6 +313,7 @@ func (s *ClusterServiceServer) NodeSql(ctx context.Context, req *northbound.Node
 	defer conn.Close()
 
 	agentClient := agent.NewNodeServiceClient(conn)
+
 	response, err := agentClient.ExecSql(ctx, &agent.ExecSqlRequest{
 		Query: req.Query,
 	})

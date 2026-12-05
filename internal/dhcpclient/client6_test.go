@@ -55,6 +55,7 @@ func TestAddressInAdvertisedPrefixTakesTheContainingPrefixLength(t *testing.T) {
 
 	// assert
 	require.True(t, ok, "expected the address to lie in the advertised /64")
+
 	ones, bits := address.Mask.Size()
 	assert.Equal(t, 64, ones)
 	assert.Equal(t, 128, bits)
@@ -72,6 +73,7 @@ func TestAddressInAdvertisedPrefixTakesTheLongestContainingPrefix(t *testing.T) 
 
 	// assert
 	require.True(t, ok, "expected the address to lie in the advertised /64")
+
 	ones, _ := address.Mask.Size()
 	assert.Equal(t, 64, ones)
 }

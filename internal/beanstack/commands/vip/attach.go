@@ -28,6 +28,7 @@ func (a AttachOutput) FormatPlain(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("writing output: %w", err)
 	}
+
 	return nil
 }
 
@@ -36,6 +37,7 @@ func (a AttachOutput) FormatJson(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -44,6 +46,7 @@ func (a AttachOutput) FormatYaml(writer io.Writer) error {
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
 	}
+
 	return nil
 }
 
@@ -100,6 +103,7 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 	if AttachCommandOptions.Identifier == "" {
 		return cliError.NewUsageError(cmd, "identifier is required")
 	}
+
 	if AttachCommandOptions.Instance == "" {
 		return cliError.NewUsageError(cmd, "instance is required")
 	}
@@ -112,6 +116,7 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewVipServiceClient(conn)
+
 	resp, err := client.AttachVip(ctx, &northbound.AttachVipRequest{
 		Identifier: AttachCommandOptions.Identifier,
 		Instance:   AttachCommandOptions.Instance,
@@ -123,5 +128,6 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	output.WriteOutput(AttachOutput{Taken: resp.GetTaken()}, commands.GlobalFlags.OutputFormat)
+
 	return nil
 }

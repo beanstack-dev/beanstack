@@ -253,6 +253,7 @@ func (f *MicroVmFilter) clone() *MicroVmFilter {
 func (f *MicroVmFilter) WithId(id uuid.UUID) *MicroVmFilter {
 	result := f.clone()
 	result.id = &id
+
 	return result
 }
 

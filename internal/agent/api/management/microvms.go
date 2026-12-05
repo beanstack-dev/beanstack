@@ -49,6 +49,7 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetMicroVmId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", microVmId))
 
 	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
@@ -240,6 +241,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
+
 	dbContext, err := dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -255,6 +257,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		logging.FromContext(ctx).Warnf("microvm %s has no agent record, delete is satisfied", req.MicroVmId)
 		return &proto.DeleteMicroVmResponse{}, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("getting microvm: %w", err)
 	}
@@ -289,6 +292,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	}
 
 	dbContext.MicroVms().Delete(microVm)
+
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
@@ -321,6 +325,7 @@ func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
@@ -367,6 +372,7 @@ func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMic
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetMicroVmId(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", microVmId))
 
 	microVm, err := dbContext.MicroVms().Find(ctx, microVmId)

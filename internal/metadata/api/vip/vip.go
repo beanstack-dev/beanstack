@@ -47,6 +47,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		http.Error(w, "claiming a vip requires POST", http.StatusMethodNotAllowed)
+
 		return
 	}
 
@@ -54,6 +55,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logging.Logger.Errorf("failed to create grpc client: %s", err)
 		http.Error(w, "claiming the vip failed", http.StatusInternalServerError)
+
 		return
 	}
 	//goland:noinspection GoUnhandledErrorResult
@@ -70,6 +72,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 		logging.Logger.Errorf("failed to claim vip: %s", err)
 		claimStatus, message := claimFailure(err)
 		http.Error(w, message, claimStatus)
+
 		return
 	}
 
@@ -80,6 +83,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		logging.Logger.Errorf("failed to marshal response: %s", err)
 		http.Error(w, "claiming the vip failed", http.StatusInternalServerError)
+
 		return
 	}
 

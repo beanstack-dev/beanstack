@@ -112,6 +112,7 @@ func (c *Context) SaveChanges(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("committing transaction: %w", err)
 	}
+
 	// TODO: clear changes?
 	return nil
 }

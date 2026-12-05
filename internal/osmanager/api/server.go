@@ -15,7 +15,6 @@ import (
 
 func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, bootstrapDone chan struct{}) error {
 	//tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
-
 	grpcServer := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 		grpc.ChainUnaryInterceptor(

@@ -131,6 +131,7 @@ func requestCurrentMicroVmStates(ctx context.Context) error {
 	defer conn.Close()
 
 	agentClient := microvm.NewMicroVmServiceClient(conn)
+
 	_, err = agentClient.NotifyAboutMicroVmManagerRestart(ctx, &microvm.MicroVmManagerRestartedRequest{})
 	if err != nil {
 		return fmt.Errorf("notifying agent about restart: %w", err)

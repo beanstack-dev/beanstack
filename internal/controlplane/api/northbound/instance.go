@@ -42,19 +42,23 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
@@ -63,6 +67,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -136,6 +141,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("listing network adapters: %w", err)
 	}
+
 	for _, networkAdapter := range networkAdapters {
 		dbContext.NetworkAdapters().Delete(networkAdapter)
 	}
@@ -182,6 +188,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
 		NodeId:          pinnedNode,
 	}
+
 	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
 	if errors.Is(err, repositories.ErrNodeNotFound) {
 		return nil, repositories.ErrInsufficientCapacity
@@ -193,6 +200,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	if err != nil {
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", id))
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
@@ -202,6 +210,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 	instance.SetReservationStatus(repositories.ReservationStatusConfirmed)
 	dbContext.Instances().Update(instance)
+
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
@@ -282,6 +291,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	defer utils.IgnoreError(innerScope.Close)
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
+
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return uuid.UUID{}, fmt.Errorf("creating db context: %w", err)
@@ -330,6 +340,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	}
 
 	var details repositories.InstanceDetails
+
 	switch d := req.GetDetails().(type) {
 	case *northbound.CreateInstanceRequest_VmDetails:
 		details = repositories.NewVmDetails(
@@ -489,19 +500,23 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
@@ -510,6 +525,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -518,6 +534,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	defer conn.Close()
 
 	var port int32
+
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
 		vmClient := agent.NewVmServiceClient(conn)
@@ -575,13 +592,16 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
@@ -589,11 +609,13 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 
 	instance.SetDesiredState(repositories.InstanceStateStopped)
 	dbContext.Instances().Update(instance)
+
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
@@ -602,6 +624,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -631,6 +654,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("calling agent to stop instance: %w", err)
 	}
@@ -648,13 +672,16 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
@@ -667,11 +694,13 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 
 	instance.SetDesiredState(repositories.InstanceStateRunning)
 	dbContext.Instances().Update(instance)
+
 	if err = dbContext.SaveChanges(ctx); err != nil {
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
@@ -680,6 +709,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -712,6 +742,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("calling agent to start instance: %w", err)
 	}
@@ -729,19 +760,23 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
@@ -750,6 +785,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
+
 	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
@@ -779,6 +815,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("calling agent to restart instance: %w", err)
 	}
@@ -813,13 +850,16 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
@@ -839,6 +879,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 
 	for _, instanceNetwork := range instanceNetworks {
 		var networkAdapter *repositories.NetworkAdapter
+
 		for _, adapter := range networkAdapters {
 			if adapter.GetNetworkId().String() == instanceNetwork.GetId().String() {
 				networkAdapter = adapter
@@ -944,6 +985,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 
 	case *repositories.ContainerDetails:
 		var process *types.ContainerProcess
+
 		if d.Process != nil {
 			var terminal *types.NullableBool
 			if d.Process.Terminal != nil {
@@ -1028,13 +1070,16 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
 	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)

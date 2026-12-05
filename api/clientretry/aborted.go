@@ -74,7 +74,9 @@ func (i abortedConnectInterceptor) WrapUnary(next connect.UnaryFunc) connect.Una
 
 		err := i.backoff.retry(ctx, connectAborted, func() error {
 			var callErr error
+
 			response, callErr = next(ctx, request)
+
 			return callErr
 		})
 

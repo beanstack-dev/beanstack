@@ -47,6 +47,7 @@ func restartCmd(ctx context.Context, cmd *cli.Command) error {
 	defer conn.Close()
 
 	client := northbound.NewInstanceServiceClient(conn)
+
 	_, err = client.RestartInstance(ctx, &northbound.RestartInstanceRequest{
 		Identifier: RestartCommandOptions.Identifier,
 	})

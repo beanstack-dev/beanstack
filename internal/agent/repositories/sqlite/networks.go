@@ -61,6 +61,7 @@ func mapNetwork(n *repositories.Network) *network {
 	if nameservers == nil {
 		nameservers = []string{}
 	}
+
 	nameserversJson, err := json.Marshal(nameservers)
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
@@ -81,29 +82,36 @@ func mapNetwork(n *repositories.Network) *network {
 
 func (n *network) Map() *repositories.Network {
 	var details repositories.NetworkDetails
+
 	switch repositories.NetworkKind(n.kind) {
 	case repositories.NetworkKindVlan:
 		var vlanDetails repositories.VlanDetails
+
 		err := json.Unmarshal([]byte(n.details), &vlanDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal vlan details: %s", err)
 		}
+
 		details = &vlanDetails
 
 	case repositories.NetworkKindVxlan:
 		var vxlanDetails repositories.VxlanDetails
+
 		err := json.Unmarshal([]byte(n.details), &vxlanDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal vxlan details: %s", err)
 		}
+
 		details = &vxlanDetails
 
 	case repositories.NetworkKindLocal:
 		var localDetails repositories.LocalDetails
+
 		err := json.Unmarshal([]byte(n.details), &localDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal local details: %s", err)
 		}
+
 		details = &localDetails
 
 	default:
@@ -111,6 +119,7 @@ func (n *network) Map() *repositories.Network {
 	}
 
 	var dnsNameservers []string
+
 	err := json.Unmarshal([]byte(n.dnsNameservers), &dnsNameservers)
 	if err != nil {
 		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
@@ -190,6 +199,7 @@ func (r *NetworkRepository) First(ctx context.Context, filter *repositories.Netw
 	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
 	n := &network{}
+
 	err := n.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
@@ -262,6 +272,7 @@ func (r *NetworkRepository) ExecuteUpdate(tx *sql.Tx, n *repositories.Network) e
 
 	n.SetVersion(newVersion)
 	n.ClearChanges()
+
 	return nil
 }
 
@@ -320,5 +331,6 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 	}
 
 	n.SetVersion(1)
+
 	return nil
 }

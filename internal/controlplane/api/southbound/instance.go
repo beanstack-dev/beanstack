@@ -34,9 +34,11 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.InstanceId, err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+
 	instance, err := dbContext.Instances().FirstOrNil(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
@@ -47,6 +49,7 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)

@@ -7,8 +7,10 @@ import (
 )
 
 func ParseIdAndName(id string, name string) (uuid.UUID, string, error) {
-	var resultId uuid.UUID
-	var err error
+	var (
+		resultId uuid.UUID
+		err      error
+	)
 
 	if id == "" {
 		resultId = uuid.New()
@@ -20,6 +22,7 @@ func ParseIdAndName(id string, name string) (uuid.UUID, string, error) {
 	}
 
 	resultName := name
+
 	_, err = uuid.Parse(name)
 	if err == nil { // it's a valid uuid
 		if id != name { // it's not the resources own id

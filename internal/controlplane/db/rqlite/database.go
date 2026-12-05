@@ -47,6 +47,7 @@ func (d *database) Migrate(ctx context.Context) error {
 		    name text not null primary key
 		);
 	`
+
 	_, err := d.client.ExecuteSingle(ctx, createMigrationsTableSql)
 	if err != nil {
 		return fmt.Errorf("failed to create migrations table: %w", err)
@@ -107,6 +108,7 @@ func (d *database) Migrate(ctx context.Context) error {
 		}
 
 		var statements []*rqlitehttp.SQLStatement
+
 		statements = append(statements, &rqlitehttp.SQLStatement{SQL: fmt.Sprintf("insert into migrations values ('%s')", migration.path)})
 		statements = append(statements, &rqlitehttp.SQLStatement{SQL: migration.sql})
 
@@ -121,6 +123,7 @@ func (d *database) Migrate(ctx context.Context) error {
 	}
 
 	logging.FromContext(ctx).Infof("applied %d migrations", n)
+
 	return nil
 }
 
@@ -276,6 +279,7 @@ func (d *database) RawSql(ctx context.Context, query string, args ...interface{}
 			},
 		},
 	}
+
 	return result, nil
 }
 

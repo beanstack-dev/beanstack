@@ -41,10 +41,12 @@ func HandleMetaData(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	responseContent := instanceMetadata.GetCloudInit().GetMeta()
+
 	_, err = w.Write([]byte(responseContent))
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+
 		return
 	}
 }
@@ -60,10 +62,12 @@ func HandleVendorData(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	responseContent := instanceMetadata.GetCloudInit().GetVendor()
+
 	_, err = w.Write([]byte(responseContent))
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+
 		return
 	}
 }
@@ -79,10 +83,12 @@ func HandleUserData(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	responseContent := instanceMetadata.GetCloudInit().GetUser()
+
 	_, err = w.Write([]byte(responseContent))
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+
 		return
 	}
 }
@@ -98,10 +104,12 @@ func HandleNetworkConfig(w http.ResponseWriter, r *http.Request) {
 	w.WriteHeader(http.StatusOK)
 
 	responseContent := instanceMetadata.GetCloudInit().GetNetwork()
+
 	_, err = w.Write([]byte(responseContent))
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
+
 		return
 	}
 }

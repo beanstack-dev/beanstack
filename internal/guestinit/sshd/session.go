@@ -51,6 +51,7 @@ func (s *session) serve(requests <-chan *ssh.Request) {
 			if !ok {
 				s.log.Warnf("exec request with a malformed payload from %s", s.user)
 				request.Reply(false, nil)
+
 				continue
 			}
 
@@ -79,6 +80,7 @@ func (s *session) attachPty(payload []byte) bool {
 	s.term = ptyTerm(payload)
 
 	setWindowSize(s.log, s.ptmx, payload)
+
 	return true
 }
 
@@ -107,6 +109,7 @@ func (s *session) handleStart(request *ssh.Request, arguments []string) {
 	}
 
 	s.started = true
+
 	request.Reply(true, nil)
 
 	go func() {
@@ -147,8 +150,10 @@ func (s *session) run(arguments []string) {
 		Credential: &syscall.Credential{Uid: uint32(account.Uid), Gid: uint32(account.Gid)},
 	}
 
-	var status int
-	var runErr error
+	var (
+		status int
+		runErr error
+	)
 
 	if s.slave != nil {
 		status, runErr = s.runOnPty(command)
@@ -179,6 +184,7 @@ func (s *session) runOnPty(command *exec.Cmd) (int, error) {
 	s.slave.Close()
 
 	go io.Copy(s.ptmx, s.channel)
+
 	io.Copy(s.channel, s.ptmx)
 
 	err = command.Wait()
@@ -217,11 +223,13 @@ func (s *session) runOnPipes(command *exec.Cmd) (int, error) {
 
 	go func() {
 		defer copies.Done()
+
 		io.Copy(s.channel, stdout)
 	}()
 
 	go func() {
 		defer copies.Done()
+
 		io.Copy(s.channel.Stderr(), stderr)
 	}()
 
@@ -339,5 +347,6 @@ func exitStatusOf(err error) int {
 func exitStatusPayload(status int) []byte {
 	payload := make([]byte, 4)
 	binary.BigEndian.PutUint32(payload, uint32(status))
+
 	return payload
 }

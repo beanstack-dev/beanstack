@@ -82,10 +82,12 @@ func (n *NetworkServiceServer) RemoveNetwork(
 func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *networkmanager.ConfigureAdapterRequest) (*networkmanager.ConfigureAdapterResponse, error) {
 	vlanId := int(request.GetVlanId())
 	adapterKey := request.GetAdapterKey()
+
 	macAddr, err := net.ParseMAC(request.GetMacAddr())
 	if err != nil {
 		return nil, fmt.Errorf("invalid MAC address %q: %w", request.GetMacAddr(), err)
 	}
+
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_key", adapterKey))
 
 	n.mu.Lock()
@@ -127,6 +129,7 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 
 func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentId int, natEnabled bool, subnet string) error {
 	logging.FromContext(ctx).Infof("configuring %s segment %d", transport, segmentId)
+
 	segment, err := n.configureSegment(transport, segmentId)
 	if err != nil {
 		return err
@@ -202,6 +205,7 @@ func (n *NetworkServiceServer) configureLocalSegment(segmentId int) (netlink.Lin
 	linkAttrs.Name = name
 
 	dummy := &netlink.Dummy{LinkAttrs: linkAttrs}
+
 	err = netlink.LinkAdd(dummy)
 	if err != nil {
 		return nil, fmt.Errorf("creating local segment %q: %w", name, err)
@@ -221,6 +225,7 @@ func ensureParentInterface(name string) error {
 		linkAttrs.Name = name
 
 		dummy := &netlink.Dummy{LinkAttrs: linkAttrs}
+
 		err = netlink.LinkAdd(dummy)
 		if err != nil {
 			return fmt.Errorf("creating parent interface %q: %w", name, err)
@@ -291,6 +296,7 @@ func (n *NetworkServiceServer) removeLink(name string) error {
 	if errIsLinkNotFound(err) {
 		return nil
 	}
+
 	if err != nil {
 		return fmt.Errorf("getting link %s: %w", name, err)
 	}
@@ -321,6 +327,7 @@ func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.Hardwar
 	}
 
 	tap, err := netlink.LinkByName(name)
+
 	var notFound netlink.LinkNotFoundError
 	if errors.As(err, &notFound) {
 		err := netlink.LinkAdd(tapLink)
@@ -345,6 +352,7 @@ func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.Hardwar
 		tap = tapLink
 	} else if !bytes.Equal(tap.Attrs().HardwareAddr, macAddr) {
 		tapLink.Index = tap.Attrs().Index
+
 		err := netlink.LinkModify(tapLink)
 		if err != nil {
 			return nil, fmt.Errorf("updating macvtap %q: %w", name, err)
@@ -387,6 +395,7 @@ func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.Hardwar
 	}
 
 	link, err := netlink.LinkByName(name)
+
 	var notFound netlink.LinkNotFoundError
 	if errors.As(err, &notFound) {
 		err := netlink.LinkAdd(macvlanLink)
@@ -411,6 +420,7 @@ func (n *NetworkServiceServer) configureMacvlan(name string, macAddr net.Hardwar
 		link = macvlanLink
 	} else if !bytes.Equal(link.Attrs().HardwareAddr, macAddr) {
 		macvlanLink.Index = link.Attrs().Index
+
 		err := netlink.LinkModify(macvlanLink)
 		if err != nil {
 			return nil, fmt.Errorf("updating macvlan %q: %w", name, err)
@@ -434,6 +444,7 @@ func (n *NetworkServiceServer) configureVethPair(adapterKey string, macAddr net.
 	if err == nil {
 		return host, nil
 	}
+
 	if !errIsLinkNotFound(err) {
 		return nil, fmt.Errorf("getting veth host end %q: %w", hostName, err)
 	}
@@ -467,6 +478,7 @@ func (s addressSet) all() []netip.Addr {
 	all := make([]netip.Addr, 0, len(s.fixed)+len(s.floating))
 	all = append(all, s.fixed...)
 	all = append(all, s.floating...)
+
 	return all
 }
 
@@ -485,6 +497,7 @@ func parseAddressSet(fixed []string, floating []string) (addressSet, error) {
 
 	set.fixed = parsedFixed
 	set.floating = parsedFloating
+
 	return set, nil
 }
 
@@ -518,6 +531,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	name := netdev.NicName(adapterKey)
 
 	var nic netlink.Link
+
 	switch adapterType {
 	case networkmanager.AdapterType_MACVLAN:
 		nic, err = n.configureMacvlan(name, macAddr, vlan.Attrs().Index)
@@ -526,6 +540,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	default:
 		return fmt.Errorf("unknown adapter type: %s", adapterType)
 	}
+
 	if err != nil {
 		return fmt.Errorf("configuring adapter: %w", err)
 	}
@@ -552,10 +567,12 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 		ingressIndex = host.Attrs().Index
 
 		instanceName := netdev.VethInstanceName(adapterKey)
+
 		instance, err := netlink.LinkByName(instanceName)
 		if err != nil && !errIsLinkNotFound(err) {
 			return fmt.Errorf("getting %s: %w", instanceName, err)
 		}
+
 		if err == nil {
 			err = n.ebpf.AttachXdpPass(instance.Attrs().Index)
 			if err != nil {
@@ -617,6 +634,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 		} else {
 			err = n.ebpf.AttachArpResponderEgress(nicIndex)
 		}
+
 		if err != nil {
 			return fmt.Errorf("attaching arp responder for %s: %w", name, err)
 		}
@@ -626,6 +644,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 		} else {
 			err = n.ebpf.AttachNdpResponderEgress(nicIndex)
 		}
+
 		if err != nil {
 			return fmt.Errorf("attaching ndp responder for %s: %w", name, err)
 		}
@@ -697,6 +716,7 @@ func linkIndex(name string) (int, error) {
 	if errIsLinkNotFound(err) {
 		return 0, nil
 	}
+
 	if err != nil {
 		return 0, fmt.Errorf("getting link %s: %w", name, err)
 	}
