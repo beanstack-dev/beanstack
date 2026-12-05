@@ -1,0 +1,224 @@
+version: 1
+threshold:
+  compliance: 100
+  coverage: 100
+dependenciesRules:
+  - package: '^beanstack/api.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared/violations$'
+
+  - package: '^beanstack/internal/shared.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/utils.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/oci.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/oci.**'
+
+  - package: '^beanstack/specs.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/specs.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/cmd.**'
+    shouldNotDependsOn:
+      internal:
+        - '^beanstack/cmd.**'
+
+  - package: '^beanstack/internal/agent/repositories.**'
+    shouldNotDependsOn:
+      internal:
+        - '^beanstack/api.**'
+
+  - package: '^beanstack/internal/controlplane/repositories.**'
+    shouldNotDependsOn:
+      internal:
+        - '^beanstack/api.**'
+
+  - package: '^beanstack/internal/agent.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/agent.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/beanstack.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/beanstack.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+        - '^beanstack/specs.**'
+        - '^beanstack/oci.**'
+        - '^beanstack/internal/controlplane/config$'
+
+  - package: '^beanstack/internal/beanstack-os.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/beanstack-os.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/certutil.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/certutil.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/containermanager.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/containermanager.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+        - '^beanstack/oci.**'
+
+  - package: '^beanstack/internal/controlplane.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/controlplane.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+        - '^beanstack/specs.**'
+        - '^beanstack/oci.**'
+        - '^beanstack/internal/supervisor/health$'
+
+  - package: '^beanstack/internal/dhcp.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/dhcp.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/dhcp6.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/dhcp6.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/dhcpclient.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/dhcpclient.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/dns.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/dns.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/guestinit.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/guestinit.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+        - '^beanstack/internal/dhcpclient.**'
+
+  - package: '^beanstack/internal/metadata.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/metadata.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/metadatarelay.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/metadatarelay.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/microvmmanager.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/microvmmanager.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/networkmanager.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/networkmanager.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/osmanager.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/osmanager.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/qemumanager.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/qemumanager.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/storagemanager.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/storagemanager.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/supervisor.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/supervisor.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/terminalserver.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/terminalserver.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/volumeservice.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/volumeservice.**'
+        - '^beanstack/api.**'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'

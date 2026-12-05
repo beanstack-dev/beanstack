@@ -22,6 +22,10 @@ integration-test:
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
 e2e-test: e2e::test
 
+# Check which packages may import which, as arch-go.yml says.
+arch:
+    go tool arch-go
+
 # Check that every file has a license and a copyright notice, as REUSE.toml says.
 reuse:
     reuse lint
