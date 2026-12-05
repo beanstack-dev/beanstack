@@ -3,6 +3,7 @@ package compose
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"slices"
@@ -56,8 +57,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	instances := northbound.NewInstanceServiceClient(conn)
 

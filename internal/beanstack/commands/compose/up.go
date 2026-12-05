@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"beanstack/specs"
 	"context"
@@ -130,8 +131,7 @@ func upCmd(ctx context.Context, _ *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	err = ensureImages(ctx, conn, project)
 	if err != nil {

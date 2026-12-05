@@ -57,8 +57,7 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 
 			return
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer client.Close()
+		defer logging.CloseAndLog(r.Context(), client, "agent connection")
 
 		resolved, err := client.ResolveInstance(r.Context(), &agentmetadata.ResolveInstanceRequest{
 			InterfaceIndex: ifi,

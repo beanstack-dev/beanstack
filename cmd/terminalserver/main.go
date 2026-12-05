@@ -69,8 +69,7 @@ func main() {
 		logging.FromContext(ctx).Panicf("failed to create terminal listener: %s", err)
 	}
 
-	//goland:noinspection GoUnhandledErrorResult
-	defer terminalConn.Close()
+	defer logging.CloseAndLog(ctx, terminalConn, "terminal listener")
 
 	p := newProxy(tcpListener, args.GetIdleTimeout(), terminalConn)
 
@@ -112,8 +111,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 	if err != nil {
 		return nil, fmt.Errorf("dialing socket: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer requestConn.Close()
+	defer logging.CloseAndLog(context.Background(), requestConn, "terminal request socket")
 
 	err = requestConn.SetReadDeadline(time.Now().Add(5 * time.Second))
 	if err != nil {
@@ -170,8 +168,7 @@ func notifyAgent(ctx context.Context, port int) {
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create agent terminal client: %s", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent terminal connection")
 
 	terminalServiceClient := terminal.NewTerminalServiceClient(conn)
 

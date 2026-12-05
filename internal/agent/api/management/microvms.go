@@ -168,8 +168,7 @@ func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.Star
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer microVmManagerConn.Close()
+	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
 	_, err = microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
 		Id:      req.MicroVmId,
@@ -189,8 +188,7 @@ func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopM
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer microVmManagerConn.Close()
+	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
 	_, err = microVmManager.StopVm(ctx, &microvmmanager.StopVmRequest{
 		Id: req.MicroVmId,
@@ -209,8 +207,7 @@ func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.Re
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer microVmManagerConn.Close()
+	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
 	_, err = microVmManager.RestartVm(ctx, &microvmmanager.RestartVmRequest{
 		Id: req.MicroVmId,
@@ -229,8 +226,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer microVmManagerConn.Close()
+	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
 	_, err = microVmManager.DeleteVm(ctx, &microvmmanager.DeleteVmRequest{
 		Id: req.MicroVmId,
@@ -271,8 +267,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer networkManagerConn.Close()
+	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
 	networkIds := make([]uuid.UUID, 0, len(adapters))
 
@@ -335,8 +330,7 @@ func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer microVmManagerConn.Close()
+	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
 	_, err = microVmManager.StartTerminalServer(ctx, &microvmmanager.StartTerminalServerRequest{
 		VmId: req.GetInstanceId(),

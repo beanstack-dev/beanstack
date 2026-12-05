@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/console"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
@@ -55,8 +56,7 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	client := northbound.NewInstanceServiceClient(conn)
 

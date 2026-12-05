@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"context"
 	"fmt"
@@ -71,8 +72,7 @@ func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, p
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	client := agent.NewVolumeServiceClient(conn)
 
@@ -94,8 +94,7 @@ func (d *localDriver) Delete(ctx context.Context, volume *repositories.Volume, p
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	client := agent.NewVolumeServiceClient(conn)
 

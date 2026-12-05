@@ -5,6 +5,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/utils"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
@@ -58,8 +59,7 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	client := northbound.NewClusterServiceClient(conn)
 

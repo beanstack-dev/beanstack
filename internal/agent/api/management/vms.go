@@ -149,8 +149,7 @@ func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer qemuManagerConn.Close()
+	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
 	_, err = qemuManager.StartVm(ctx, &qemumanager.StartVmRequest{
 		Id:      req.VmId,
@@ -170,8 +169,7 @@ func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) 
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer qemuManagerConn.Close()
+	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
 	_, err = qemuManager.StopVm(ctx, &qemumanager.StopVmRequest{
 		Id: req.VmId,
@@ -190,8 +188,7 @@ func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmReq
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer qemuManagerConn.Close()
+	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
 	_, err = qemuManager.RestartVm(ctx, &qemumanager.RestartVmRequest{
 		Id: req.VmId,
@@ -210,8 +207,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer qemuManagerConn.Close()
+	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
 	_, err = qemuManager.DeleteVm(ctx, &qemumanager.DeleteVmRequest{
 		Id: req.VmId,
@@ -252,8 +248,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer networkManagerConn.Close()
+	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
 	networkIds := make([]uuid.UUID, 0, len(adapters))
 
@@ -316,8 +311,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer qemuManagerConn.Close()
+	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
 	_, err = qemuManager.StartTerminalServer(ctx, &qemumanager.StartTerminalServerRequest{
 		VmId: req.GetInstanceId(),

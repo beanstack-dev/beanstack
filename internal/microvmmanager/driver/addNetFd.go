@@ -1,7 +1,9 @@
 package driver
 
 import (
+	"beanstack/internal/shared/logging"
 	"bufio"
+	"context"
 	"encoding/json"
 	"fmt"
 	"io"
@@ -46,8 +48,7 @@ func (d *driver) addNetDevice(mac string, tapFd *os.File) error {
 	if err != nil {
 		return fmt.Errorf("dialing api socket: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(context.Background(), conn, "cloud-hypervisor api socket")
 
 	requestLine := []byte("PUT /api/v1/vm.add-net HTTP/1.1\r\nHost: localhost\r\nAccept: */*\r\n")
 	oob := syscall.UnixRights(int(tapFd.Fd()))

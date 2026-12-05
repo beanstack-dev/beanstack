@@ -93,7 +93,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "qemu manager connection")
 
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
@@ -159,7 +159,7 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "microvm manager connection")
 
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
@@ -225,7 +225,7 @@ func (s *sweeper) sweepContainers(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("creating container manager grpc client: %w", err)
 	}
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "container manager connection")
 
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()

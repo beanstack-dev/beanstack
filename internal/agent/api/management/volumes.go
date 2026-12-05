@@ -32,8 +32,7 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 	if err != nil {
 		return nil, fmt.Errorf("creating storage manager grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "storage manager connection")
 
 	client := storagemanager.NewStorageServiceClient(conn)
 
@@ -88,8 +87,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "volume service connection")
 
 	client := volumeservice.NewVolumeServiceClient(conn)
 
@@ -118,8 +116,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.Delet
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "volume service connection")
 
 	client := volumeservice.NewVolumeServiceClient(conn)
 

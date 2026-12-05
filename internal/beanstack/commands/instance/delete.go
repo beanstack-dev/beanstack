@@ -3,6 +3,7 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
@@ -52,8 +53,7 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	client := northbound.NewInstanceServiceClient(conn)
 

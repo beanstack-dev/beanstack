@@ -308,8 +308,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	var (
 		placementStatus agent.VmPlacementStatus
@@ -529,8 +528,7 @@ func (r *reconciler) updateAdapterOnNode(ctx context.Context, dbContext db.Conte
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -596,8 +594,7 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	nodeClient := agent.NewNodeServiceClient(conn)
 
@@ -1018,8 +1015,7 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
@@ -1320,8 +1316,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
@@ -1537,8 +1532,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:

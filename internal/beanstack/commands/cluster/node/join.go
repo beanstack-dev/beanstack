@@ -3,6 +3,7 @@ package node
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/internal/beanstack/config"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
@@ -73,8 +74,7 @@ func joinCmd(ctx context.Context, cmd *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	client := northbound.NewClusterServiceClient(conn)
 

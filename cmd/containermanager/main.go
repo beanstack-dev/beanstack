@@ -96,8 +96,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer conn.Close()
+		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
 
 		agentClient := container.NewContainerServiceClient(conn)
 
@@ -135,8 +134,7 @@ func requestCurrentContainerStates(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	agentClient := container.NewContainerServiceClient(conn)
 

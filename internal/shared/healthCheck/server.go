@@ -3,6 +3,7 @@ package healthCheck
 import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/files"
+	"context"
 	"fmt"
 	"net"
 	"os"
@@ -52,8 +53,7 @@ func RunHealthServer(path string) error {
 }
 
 func handleConnection(conn net.Conn) error {
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(context.Background(), conn, "health check connection")
 
 	msg := fmt.Sprintf("%s Health Check OK", StatusOK)
 

@@ -59,8 +59,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 
 		return
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer logging.CloseAndLog(r.Context(), client, "agent connection")
 
 	ifi := identity.InterfaceIndex(r.Context())
 

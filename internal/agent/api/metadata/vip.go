@@ -55,8 +55,7 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVi
 	if err != nil {
 		return nil, fmt.Errorf("creating control plane grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	client := southbound.NewInstanceServiceClient(conn)
 

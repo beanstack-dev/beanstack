@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/supervisor/config"
+	"context"
 	"encoding/json"
 	"errors"
 	"io"
@@ -129,8 +130,7 @@ func callHealthEndpoint(endpoint string) healthCheck.CheckResult {
 			Reason: err.Error(),
 		}
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(context.Background(), conn, "health check connection")
 
 	err = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 	if err != nil {

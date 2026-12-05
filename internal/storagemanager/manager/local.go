@@ -2,6 +2,7 @@ package manager
 
 import (
 	"beanstack/api/volumeservice"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -20,8 +21,7 @@ func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uu
 	if err != nil {
 		return "", fmt.Errorf("creating volume service grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "volume service connection")
 
 	client := volumeservice.NewVolumeServiceClient(conn)
 

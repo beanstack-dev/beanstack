@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/southbound"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
@@ -52,8 +53,7 @@ func (s *DnsServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 	if err != nil {
 		return nil, fmt.Errorf("creating control plane grpc client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
 	client := southbound.NewInstanceServiceClient(conn)
 

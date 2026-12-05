@@ -172,8 +172,7 @@ func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *proto.
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer containerManagerConn.Close()
+	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
 	_, err = containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
 		Id:     req.ContainerId,
@@ -193,8 +192,7 @@ func (s *ContainerServiceServer) StopContainer(ctx context.Context, req *proto.S
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer containerManagerConn.Close()
+	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
 	_, err = containerManager.StopContainer(ctx, &containermanager.StopContainerRequest{
 		Id: req.ContainerId,
@@ -213,8 +211,7 @@ func (s *ContainerServiceServer) RestartContainer(ctx context.Context, req *prot
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer containerManagerConn.Close()
+	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
 	_, err = containerManager.RestartContainer(ctx, &containermanager.RestartContainerRequest{
 		Id: req.ContainerId,
@@ -233,15 +230,13 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer containerManagerConn.Close()
+	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
 	networkManager, networkManagerConn, err := s.networkManager()
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer networkManagerConn.Close()
+	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
 	_, err = networkManager.DetachInstanceAdapters(ctx, &networkmanager.DetachInstanceAdaptersRequest{
 		InstanceId: req.ContainerId,
@@ -346,8 +341,7 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 	if err != nil {
 		return nil, err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer containerManagerConn.Close()
+	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
 	_, err = containerManager.StartTerminalServer(ctx, &containermanager.StartTerminalServerRequest{
 		ContainerId: req.GetInstanceId(),

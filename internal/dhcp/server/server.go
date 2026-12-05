@@ -31,8 +31,7 @@ func Start(ctx context.Context, agentSocket string, listenAddress net.IP) error 
 
 	listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: listenAddress, Port: serverPort})
 	if err != nil {
-		//goland:noinspection GoUnhandledErrorResult
-		conn.Close()
+		logging.CloseAndLog(ctx, conn, "agent connection")
 		return fmt.Errorf("listening on %s:%d: %w", listenAddress, serverPort, err)
 	}
 
@@ -55,10 +54,8 @@ func (s *Server) serve(ctx context.Context) {
 
 	go func() {
 		<-ctx.Done()
-		//goland:noinspection GoUnhandledErrorResult
-		s.conn.Close()
-		//goland:noinspection GoUnhandledErrorResult
-		s.agentConn.Close()
+		logging.CloseAndLog(ctx, s.conn, "dhcp socket")
+		logging.CloseAndLog(ctx, s.agentConn, "agent connection")
 	}()
 
 	for {

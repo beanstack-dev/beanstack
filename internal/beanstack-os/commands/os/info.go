@@ -3,6 +3,7 @@ package os
 import (
 	"beanstack/api/osmanager"
 	"beanstack/internal/beanstack-os/commands"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
@@ -63,8 +64,7 @@ func infoCmd(ctx context.Context, _ *cli.Command) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
 	client := osmanager.NewOsServiceClient(conn)
 

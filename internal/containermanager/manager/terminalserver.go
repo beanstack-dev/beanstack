@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
 	"fmt"
@@ -256,8 +257,7 @@ func StoreFdInSystemd(name string, fd int) error {
 	if err != nil {
 		return err
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
+	defer logging.CloseAndLog(context.Background(), conn, "notify socket")
 
 	if _, _, err = conn.WriteMsgUnix([]byte(fmt.Sprintf("FDSTORE=1\nFDNAME=%s", name)), unix.UnixRights(fd), nil); err != nil {
 		return err

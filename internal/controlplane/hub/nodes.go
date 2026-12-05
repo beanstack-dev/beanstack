@@ -190,14 +190,12 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 
 	events, err := eventClient.Events(ctx)
 	if err != nil {
-		//goland:noinspection GoUnhandledErrorResult
-		conn.Close()
+		logging.CloseAndLog(ctx, conn, "agent connection")
 		return fmt.Errorf("subscribing to events: %w", err)
 	}
 
 	go func() {
-		//goland:noinspection GoUnhandledErrorResult
-		defer conn.Close()
+		defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 		for {
 			event, err := events.Recv()

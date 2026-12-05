@@ -55,8 +55,7 @@ func (a *Dhcp6App) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 
 	go func() {
 		<-ctx.Done()
-		//goland:noinspection GoUnhandledErrorResult
-		conn.Close()
+		logging.CloseAndLog(ctx, conn, "agent connection")
 	}()
 
 	agent := agentdhcp.NewDhcpServiceClient(conn)

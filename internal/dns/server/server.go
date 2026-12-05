@@ -80,8 +80,7 @@ func (s *Server) serve(ctx context.Context) {
 
 	go func() {
 		<-ctx.Done()
-		//goland:noinspection GoUnhandledErrorResult
-		s.conn.Close()
+		logging.CloseAndLog(ctx, s.conn, "dns socket")
 	}()
 
 	for {
