@@ -163,7 +163,7 @@ func CheckVipDestroy(s *terraform.State) error {
 
 func fixturesScript() string {
 	_, file, _, _ := runtime.Caller(0)
-	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "test", "integration", "helpers", "fixtures.bash")
+	return filepath.Join(filepath.Dir(file), "..", "..", "..", "..", "test", "e2e", "helpers", "fixtures.bash")
 }
 
 func Fixture(t *testing.T, function string) string {

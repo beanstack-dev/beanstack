@@ -93,11 +93,11 @@ terraform-vet:
 terraform-test:
     cd terraform/provider && just test-acc
 
-integration-test:
-    bats --filter-tags '!ceph' test/integration/*.bats
+e2e-test:
+    bats --filter-tags '!ceph' test/e2e/*.bats
 
-integration-test-ceph:
-    bats --filter-tags 'ceph' test/integration/*.bats
+e2e-test-ceph:
+    bats --filter-tags 'ceph' test/e2e/*.bats
 
 grpc-generate:
     find ./api -name '*.pb.go' -delete
