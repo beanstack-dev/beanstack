@@ -24,7 +24,7 @@ func openMacvtapFd(name string) (*os.File, error) {
 
 	tapPath := fmt.Sprintf("/dev/tap%s", strings.TrimSpace(string(ifIndexBytes)))
 
-	fd, err := os.OpenFile(tapPath, os.O_RDWR, 0)
+	fd, err := os.OpenFile(tapPath, os.O_RDWR, 0) //nolint:gosec // The path is the macvtap device node of a beanstack-made link.
 	if err != nil {
 		return nil, fmt.Errorf("opening %q: %w", tapPath, err)
 	}

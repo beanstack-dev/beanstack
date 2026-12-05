@@ -137,7 +137,7 @@ func nextFreeUid() (int, error) {
 }
 
 func appendLine(filePath string, line string) error {
-	file, err := os.OpenFile(filePath, os.O_RDWR|os.O_CREATE, 0o644)
+	file, err := os.OpenFile(filePath, os.O_RDWR|os.O_CREATE, 0o644) //nolint:gosec // Callers pass the fixed account database paths.
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filePath, err)
 	}

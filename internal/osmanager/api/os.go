@@ -43,7 +43,7 @@ func (s *OsServiceServer) GetOsInfo(context.Context, *osmanager.GetOsInfoRequest
 
 func readOsRelease() (map[string]string, error) {
 	for _, path := range osReleasePaths {
-		file, err := os.Open(path)
+		file, err := os.Open(path) //nolint:gosec // Callers pass the fixed os-release paths.
 		if errors.Is(err, os.ErrNotExist) {
 			continue
 		}

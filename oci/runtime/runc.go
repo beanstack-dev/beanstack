@@ -46,7 +46,7 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 		stderr bytes.Buffer
 	)
 
-	cmd := exec.Command(c.executablePath, "state", id)
+	cmd := exec.Command(c.executablePath, "state", id) //nolint:gosec // The runtime binary is configured, and exec runs no shell.
 	cmd.Env = environWithoutNotifySocket()
 
 	cmd.Stdout = &stdout
@@ -66,7 +66,7 @@ func (c *RuncRuntime) State(id string) (oci.State, error) {
 }
 
 func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) error {
-	cmd := exec.Command(c.executablePath)
+	cmd := exec.Command(c.executablePath) //nolint:gosec // The runtime binary is configured, and exec runs no shell.
 	cmd.Env = environWithoutNotifySocket()
 	args := []string{c.executablePath, "create"}
 
@@ -90,7 +90,7 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 	} else {
 		stderrPath = path.Join(bundlePath, "create-stderr.log")
 
-		stderrFile, err := os.Create(stderrPath)
+		stderrFile, err := os.Create(stderrPath) //nolint:gosec // The path is inside the container's bundle.
 		if err != nil {
 			return fmt.Errorf("creating stderr capture file for container %s: %w", id, err)
 		}
@@ -106,7 +106,7 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 
 	err := cmd.Run()
 	if err != nil {
-		stderrBytes, _ := os.ReadFile(stderrPath)
+		stderrBytes, _ := os.ReadFile(stderrPath) //nolint:gosec // The path is inside the container's bundle.
 		return fmt.Errorf("creating container %s: %s: %w", id, stderrBytes, err)
 	}
 
@@ -114,7 +114,7 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 }
 
 func (c *RuncRuntime) Start(id string) error {
-	cmd := exec.Command(c.executablePath, "start", id)
+	cmd := exec.Command(c.executablePath, "start", id) //nolint:gosec // The runtime binary is configured, and exec runs no shell.
 	cmd.Env = environWithoutNotifySocket()
 
 	cmd.Stdin = nil
@@ -133,7 +133,7 @@ func (c *RuncRuntime) Start(id string) error {
 }
 
 func (c *RuncRuntime) Kill(id string, signal syscall.Signal) error {
-	cmd := exec.Command(c.executablePath, "kill", id, fmt.Sprintf("%d", signal))
+	cmd := exec.Command(c.executablePath, "kill", id, fmt.Sprintf("%d", signal)) //nolint:gosec // The runtime binary is configured, and exec runs no shell.
 	cmd.Env = environWithoutNotifySocket()
 
 	var stderr bytes.Buffer
@@ -156,7 +156,7 @@ func (c *RuncRuntime) Delete(id string, force bool) error {
 
 	args = append(args, id)
 
-	cmd := exec.Command(c.executablePath, args...)
+	cmd := exec.Command(c.executablePath, args...) //nolint:gosec // The runtime binary is configured, and exec runs no shell.
 	cmd.Env = environWithoutNotifySocket()
 
 	var stderr bytes.Buffer

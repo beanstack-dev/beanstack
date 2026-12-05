@@ -187,7 +187,7 @@ func readConfig() config {
 
 	cPath := configPath()
 
-	configBytes, err := os.ReadFile(cPath)
+	configBytes, err := os.ReadFile(cPath) //nolint:gosec // The path is the user's own configuration file.
 	if os.IsNotExist(err) {
 		return c
 	} else if err != nil {

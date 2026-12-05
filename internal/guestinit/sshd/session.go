@@ -137,7 +137,7 @@ func (s *session) run(arguments []string) {
 		term = defaultTerm
 	}
 
-	command := exec.Command(shell, arguments...)
+	command := exec.Command(shell, arguments...) //nolint:gosec // The shell is the authenticated user's login shell.
 	command.Dir = account.Home
 	command.Env = []string{
 		"HOME=" + account.Home,

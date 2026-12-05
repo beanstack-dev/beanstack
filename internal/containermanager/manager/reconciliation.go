@@ -259,7 +259,7 @@ func (m *manager) ensureExists(ociRuntime runtime.Runtime, id uuid.UUID, cfg Con
 }
 
 func mountLoop(fsType string, source string, target string) error {
-	cmd := exec.Command("mount", "-o", "loop,ro", "-t", fsType, source, target)
+	cmd := exec.Command("mount", "-o", "loop,ro", "-t", fsType, source, target) //nolint:gosec // Arguments are beanstack-built paths, and exec runs no shell.
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -446,7 +446,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		return fmt.Errorf("no entrypoint or cmd specified in container image or process spec")
 	}
 
-	bundleFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "config.json"))
+	bundleFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "config.json")) //nolint:gosec // The path is the storage directory and a container uuid.
 	if err != nil {
 		return fmt.Errorf("creating container config file: %w", err)
 	}
@@ -470,7 +470,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	if spec.Process.Terminal {
 		ioOptions, recCh, errCh = runtime.PtyIo(logging.Logger)
 	} else {
-		logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
+		logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt")) //nolint:gosec // The path is the storage directory and a container uuid.
 		if err != nil {
 			return fmt.Errorf("creating container log file: %w", err)
 		}

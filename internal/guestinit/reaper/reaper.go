@@ -73,7 +73,7 @@ func (r *Reaper) SpawnWith(argv []string, attr *syscall.ProcAttr) (int, chan sys
 	r.mu.Lock()
 	defer r.mu.Unlock()
 
-	pid, err := syscall.ForkExec(argv[0], argv, attr)
+	pid, err := syscall.ForkExec(argv[0], argv, attr) //nolint:gosec // Init spawns its own binary and the workload the image declares.
 	if err != nil {
 		return 0, nil, fmt.Errorf("forking %s: %w", argv[0], err)
 	}

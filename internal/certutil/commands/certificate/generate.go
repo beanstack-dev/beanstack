@@ -286,5 +286,5 @@ func createFile(path string, force bool) (*os.File, error) {
 		flags |= os.O_EXCL
 	}
 
-	return os.OpenFile(path, flags, 0o666)
+	return os.OpenFile(path, flags, 0o666) //nolint:gosec // The path is the output file the operator names.
 }

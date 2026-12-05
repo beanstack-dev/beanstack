@@ -156,7 +156,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 		numaNodeMemInfoPath := fmt.Sprintf("/sys/devices/system/node/%s/meminfo", entry.Name())
 		numaCpuListPath := fmt.Sprintf("/sys/devices/system/node/%s/cpulist", entry.Name())
 
-		numaMemInfo, err := os.ReadFile(numaNodeMemInfoPath)
+		numaMemInfo, err := os.ReadFile(numaNodeMemInfoPath) //nolint:gosec // The path is a sysfs file of an enumerated numa node.
 		if err != nil {
 			return nil, fmt.Errorf("reading numa node %s meminfo: %w", entry.Name(), err)
 		}
@@ -200,7 +200,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 			}
 		}
 
-		cpuListBytes, err := os.ReadFile(numaCpuListPath)
+		cpuListBytes, err := os.ReadFile(numaCpuListPath) //nolint:gosec // The path is a sysfs file of an enumerated numa node.
 		if err != nil {
 			return nil, fmt.Errorf("reading numa node %s cpulist: %w", entry.Name(), err)
 		}

@@ -84,7 +84,7 @@ func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
 		return fmt.Errorf("checking volume path: %w", err)
 	}
 
-	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640)
+	file, err := os.OpenFile(path, os.O_CREATE|os.O_EXCL|os.O_WRONLY, 0o640) //nolint:gosec // The path is the pool directory and two parsed uuids.
 	if err != nil {
 		return fmt.Errorf("creating volume file: %w", err)
 	}

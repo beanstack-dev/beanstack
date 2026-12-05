@@ -8,7 +8,7 @@ import (
 )
 
 func WriteFile(filePath string, content []byte, mode os.FileMode) error {
-	file, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode)
+	file, err := os.OpenFile(filePath, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, mode) //nolint:gosec // Callers pass fixed provisioning paths.
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filePath, err)
 	}
@@ -37,7 +37,7 @@ func WriteFile(filePath string, content []byte, mode os.FileMode) error {
 }
 
 func SyncDirectory(directory string) error {
-	handle, err := os.Open(directory)
+	handle, err := os.Open(directory) //nolint:gosec // Callers pass fixed provisioning paths.
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", directory, err)
 	}

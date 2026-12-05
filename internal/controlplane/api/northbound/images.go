@@ -79,7 +79,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	id := uuid.New()
 	tempPath := s.makeTempPath(id)
 
-	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // The path is the temp directory and an image uuid.
 	if err != nil {
 		return err
 	}
@@ -342,7 +342,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	id := uuid.New()
 	tempPath := s.makeTempPath(id)
 
-	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
+	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // The path is the temp directory and an image uuid.
 	if err != nil {
 		return err
 	}
@@ -691,7 +691,7 @@ func (s *ImagesServiceServer) createErofsImage(imagePath string, rootDir string)
 }
 
 func (s *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64) error {
-	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644)
+	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644) //nolint:gosec // The path is a constant name in a beanstack-made temp directory.
 	if err != nil {
 		return fmt.Errorf("opening ext4 image file: %w", err)
 	}
@@ -716,7 +716,7 @@ func (s *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64)
 }
 
 func run(name string, args ...string) error {
-	cmd := exec.Command(name, args...)
+	cmd := exec.Command(name, args...) //nolint:gosec // Callers pass constant tools and beanstack-built paths, and exec runs no shell.
 
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
@@ -767,7 +767,7 @@ func dirSize(path string) (int64, error) {
 func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath string) error {
 	layerFilePath := path.Join(tempDirPath, layer.Digest.Hex())
 
-	layerFile, err := os.Open(layerFilePath)
+	layerFile, err := os.Open(layerFilePath) //nolint:gosec // The digest was validated where the manifest was parsed.
 	if err != nil {
 		return fmt.Errorf("opening layer file: %w", err)
 	}
@@ -790,7 +790,7 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 
 	layerPath := path.Join(tempDirPath, layer.Digest.Hex())
 
-	layerFile, err := os.Create(layerPath)
+	layerFile, err := os.Create(layerPath) //nolint:gosec // The digest was validated where the manifest was parsed.
 	if err != nil {
 		return fmt.Errorf("creating layer file: %w", err)
 	}

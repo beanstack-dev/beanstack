@@ -269,7 +269,7 @@ func loadSpecFile(path string) (specs.InstanceSpec, error) {
 	if path == "-" {
 		source = os.Stdin
 	} else {
-		specFile, err := os.Open(path)
+		specFile, err := os.Open(path) //nolint:gosec // The path is the spec file the user names.
 		if err != nil {
 			return spec, fmt.Errorf("opening spec file: %w", err)
 		}

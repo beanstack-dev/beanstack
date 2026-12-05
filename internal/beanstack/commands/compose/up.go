@@ -95,7 +95,7 @@ func projectFlag(destination *string) *cli.StringFlag {
 }
 
 func loadProject(filePath string, projectName string) (*Project, error) {
-	raw, err := os.ReadFile(filePath)
+	raw, err := os.ReadFile(filePath) //nolint:gosec // The path is the compose file the user names.
 	if err != nil {
 		return nil, fmt.Errorf("reading compose file: %w", err)
 	}

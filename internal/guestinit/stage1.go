@@ -71,7 +71,7 @@ func stageBinaries(log *logging.Logger) error {
 }
 
 func copyFile(log *logging.Logger, source string, target string) error {
-	in, err := os.Open(source)
+	in, err := os.Open(source) //nolint:gosec // The source is /proc/self/exe.
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", source, err)
 	}

@@ -75,7 +75,7 @@ func findCandidates() ([]string, error) {
 }
 
 func (s *Seed) ReadFile(name string) (string, error) {
-	raw, err := os.ReadFile(path.Join(mountPoint, name))
+	raw, err := os.ReadFile(path.Join(mountPoint, name)) //nolint:gosec // Callers pass the fixed seed file names.
 	if os.IsNotExist(err) {
 		return "", nil
 	}

@@ -91,7 +91,7 @@ func (w *resolvConfWriter) write() {
 }
 
 func readOtherLines(log *logging.Logger, path string) []string {
-	content, err := os.ReadFile(path)
+	content, err := os.ReadFile(path) //nolint:gosec // The path is the fixed resolv.conf path.
 	if err != nil {
 		if !errors.Is(err, os.ErrNotExist) {
 			log.Warnf("reading %s: %v", path, err)

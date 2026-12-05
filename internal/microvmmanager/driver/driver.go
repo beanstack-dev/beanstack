@@ -186,7 +186,7 @@ func (d *driver) resizeRootDisk(size uint64) error {
 }
 
 func checkRootDiskFilesystem(rootDiskPath string) error {
-	cmd := exec.Command("e2fsck", "-p", "-f", rootDiskPath)
+	cmd := exec.Command("e2fsck", "-p", "-f", rootDiskPath) //nolint:gosec // The path is the instance's root disk, and exec runs no shell.
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
@@ -532,7 +532,7 @@ func (d *driver) GetStatus() Status {
 }
 
 func runCmd(name string, args ...string) error {
-	cmd := exec.Command(name, args...)
+	cmd := exec.Command(name, args...) //nolint:gosec // Callers pass constant tools and beanstack-built paths, and exec runs no shell.
 	cmd.Stdout = os.Stdout
 	cmd.Stderr = os.Stderr
 
