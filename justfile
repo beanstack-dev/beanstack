@@ -9,9 +9,15 @@ mod terraform 'terraform/provider'
 default:
     @{{just_executable()}} --list --list-submodules
 
-# Run the unit tests with the race detector.
+# Run the unit tests with the race detector, and write their coverage to coverage/unit.out.
 test:
-    go test -race ./...
+    mkdir -p coverage
+    go test -race -coverprofile=coverage/unit.out ./...
+
+# Run the unit and integration tests with the race detector, and write their coverage to coverage/integration.out.
+integration-test:
+    mkdir -p coverage
+    go test -race -tags integration -coverprofile=coverage/integration.out ./...
 
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
 e2e-test: e2e::test
