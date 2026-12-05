@@ -99,7 +99,6 @@ dependenciesRules:
         - '^beanstack/internal/utils.**'
         - '^beanstack/specs.**'
         - '^beanstack/oci.**'
-        - '^beanstack/internal/supervisor/health$'
 
   - package: '^beanstack/internal/dhcp.**'
     shouldOnlyDependsOn:

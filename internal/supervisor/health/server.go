@@ -38,25 +38,15 @@ type Check struct {
 	Endpoint    string
 }
 
-type CheckResult struct {
-	Status healthCheck.Status `json:"status"`
-	Reason string             `json:"reason,omitempty"`
-}
-
-type Response struct {
-	Status   healthCheck.Status     `json:"status"`
-	Services map[string]CheckResult `json:"services"`
-}
-
 func Handler(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
 	}
 
-	result := Response{
+	result := healthCheck.Response{
 		Status:   healthCheck.StatusOK,
-		Services: make(map[string]CheckResult),
+		Services: make(map[string]healthCheck.CheckResult),
 	}
 
 	healthEndpoints := []Check{
@@ -112,10 +102,10 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(result)
 }
 
-func callHealthEndpoint(endpoint string) CheckResult {
+func callHealthEndpoint(endpoint string) healthCheck.CheckResult {
 	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: endpoint, Net: "unix"})
 	if err != nil {
-		return CheckResult{
+		return healthCheck.CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
@@ -125,7 +115,7 @@ func callHealthEndpoint(endpoint string) CheckResult {
 
 	err = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
 	if err != nil {
-		return CheckResult{
+		return healthCheck.CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
@@ -133,7 +123,7 @@ func callHealthEndpoint(endpoint string) CheckResult {
 
 	msg, err := io.ReadAll(conn)
 	if err != nil {
-		return CheckResult{
+		return healthCheck.CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
@@ -141,13 +131,13 @@ func callHealthEndpoint(endpoint string) CheckResult {
 
 	parts := strings.SplitN(string(msg), " ", 2)
 	if len(parts) != 2 {
-		return CheckResult{
+		return healthCheck.CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: "invalid health check response",
 		}
 	}
 
-	return CheckResult{
+	return healthCheck.CheckResult{
 		Status: healthCheck.Status(parts[0]),
 		Reason: parts[1],
 	}

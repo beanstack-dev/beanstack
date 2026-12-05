@@ -8,10 +8,10 @@ import (
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
-	"beanstack/internal/supervisor/health"
 	"context"
 	"crypto/tls"
 	"encoding/hex"
@@ -234,7 +234,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 	//goland:noinspection GoUnhandledErrorResult
 	defer response.Body.Close()
 
-	var healthResponse health.Response
+	var healthResponse healthCheck.Response
 	err = json.NewDecoder(response.Body).Decode(&healthResponse)
 	if err != nil {
 		return nil, fmt.Errorf("decoding health check response: %w", err)
