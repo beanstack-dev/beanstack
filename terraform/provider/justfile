@@ -1,13 +1,14 @@
-#!/usr/bin/env just --justfile
-
 PROVIDER_NAME := "terraform-provider-beanstack"
 
-build-tf:
+# Build the provider into build/.
+build:
     go build -o build/{{PROVIDER_NAME}}
 
+# Build and vet the provider.
 vet:
     go build ./...
     go vet ./...
 
+# Run the acceptance tests with OpenTofu against the running dev cluster.
 test-acc:
     TF_ACC=1 TF_ACC_TERRAFORM_PATH=$(which tofu) TF_ACC_PROVIDER_HOST=registry.opentofu.org go test ./... -timeout 30m

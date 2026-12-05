@@ -1,0 +1,3 @@
+# Regenerate the eBPF objects and their Go bindings with the host's clang.
+generate:
+    BPF2GO_CC=/usr/bin/clang BPF2GO_CFLAGS="-I/usr/include -D__x86_64__ -D__TARGET_ARCH_x86" go generate .

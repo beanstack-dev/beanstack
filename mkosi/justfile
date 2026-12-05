@@ -1,0 +1,3 @@
+# Build the beanstack-os image into build/, with /usr/sbin on the PATH mkosi hands into the image.
+build:
+    PATH="$PATH:/usr/sbin" mkosi build --force

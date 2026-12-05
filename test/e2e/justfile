@@ -1,0 +1,7 @@
+# Run the bats suite against the running dev cluster, except the tests tagged ceph.
+test:
+    bats --filter-tags '!ceph' *.bats
+
+# Run only the bats tests tagged ceph; needs a reachable ceph cluster.
+ceph:
+    bats --filter-tags 'ceph' *.bats
