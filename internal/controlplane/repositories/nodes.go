@@ -297,8 +297,10 @@ func (f *NodeFilter) GetNodePool() string {
 	return pointer.DerefOrZero(f.nodePool)
 }
 
-var ErrNodeNotFound = errors.New("node not found")
-var ErrInsufficientCapacity = errors.New("no node with sufficient capacity")
+var (
+	ErrNodeNotFound         = errors.New("node not found")
+	ErrInsufficientCapacity = errors.New("no node with sufficient capacity")
+)
 
 type SchedulingFilter struct {
 	NodePool        string

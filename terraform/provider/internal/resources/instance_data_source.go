@@ -14,9 +14,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ datasource.DataSource = &InstanceDataSource{}
-var _ datasource.DataSourceWithConfigure = &InstanceDataSource{}
-var _ datasource.DataSourceWithConfigValidators = &InstanceDataSource{}
+var (
+	_ datasource.DataSource                     = &InstanceDataSource{}
+	_ datasource.DataSourceWithConfigure        = &InstanceDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &InstanceDataSource{}
+)
 
 func NewInstanceDataSource() datasource.DataSource {
 	return &InstanceDataSource{}

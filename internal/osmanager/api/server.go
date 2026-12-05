@@ -30,7 +30,7 @@ func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyPro
 			interceptors.StreamScopeInterceptor(dp),
 			interceptors.StreamValidationInterceptor(),
 		),
-		//grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
+		// grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
 	)
 	reflection.Register(grpcServer)
 

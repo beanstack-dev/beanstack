@@ -44,7 +44,6 @@ func (n *network) scan(row scan.Row) error {
 		&n.dnsNameservers,
 		&n.configVersion,
 	)
-
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
 	}

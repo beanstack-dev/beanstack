@@ -285,7 +285,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	}
 
 	lowerPath := path.Join(m.ociContainerStorageDirectory, name, "lower")
-	err = os.MkdirAll(lowerPath, 0755)
+	err = os.MkdirAll(lowerPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating container lower directory: %w", err)
 	}
@@ -303,15 +303,15 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 			return fmt.Errorf("id-mapping container image: %w", err)
 		}
 
-		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"), 0755)
+		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "work"), 0o755)
 		if err != nil {
 			return fmt.Errorf("creating container work directory: %w", err)
 		}
-		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"), 0755)
+		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "upper"), 0o755)
 		if err != nil {
 			return fmt.Errorf("creating container upper directory: %w", err)
 		}
-		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0755)
+		err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0o755)
 		if err != nil {
 			return fmt.Errorf("creating container merged directory: %w", err)
 		}
@@ -342,7 +342,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		}
 	}
 
-	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), 0755)
+	err = os.MkdirAll(path.Join(m.ociRuntimeStorageDirectory, name, "bundle"), 0o755)
 	if err != nil {
 		return fmt.Errorf("creating container bundle directory: %w", err)
 	}
@@ -504,7 +504,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 
 func writeResolvConf(rootPath string, nameservers []string, uidGidMapBase uint32) error {
 	etcPath := path.Join(rootPath, "etc")
-	err := os.MkdirAll(etcPath, 0755)
+	err := os.MkdirAll(etcPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", etcPath, err)
 	}
@@ -521,7 +521,7 @@ func writeResolvConf(rootPath string, nameservers []string, uidGidMapBase uint32
 		return fmt.Errorf("removing %s: %w", resolvConfPath, err)
 	}
 
-	err = os.WriteFile(resolvConfPath, []byte(content.String()), 0644)
+	err = os.WriteFile(resolvConfPath, []byte(content.String()), 0o644)
 	if err != nil {
 		return fmt.Errorf("writing %s: %w", resolvConfPath, err)
 	}

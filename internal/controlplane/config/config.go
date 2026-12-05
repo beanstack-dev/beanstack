@@ -106,7 +106,6 @@ func setDefaults() error {
 }
 
 func setImagesDefaults() error {
-
 	if C.Images.TempPath == "" {
 		if args.IsProduction() {
 			return fmt.Errorf("Images.TempPath must be set")

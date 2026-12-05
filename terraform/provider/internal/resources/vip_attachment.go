@@ -19,9 +19,11 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var _ resource.Resource = &VipAttachmentResource{}
-var _ resource.ResourceWithConfigure = &VipAttachmentResource{}
-var _ resource.ResourceWithImportState = &VipAttachmentResource{}
+var (
+	_ resource.Resource                = &VipAttachmentResource{}
+	_ resource.ResourceWithConfigure   = &VipAttachmentResource{}
+	_ resource.ResourceWithImportState = &VipAttachmentResource{}
+)
 
 func NewVipAttachmentResource() resource.Resource {
 	return &VipAttachmentResource{}

@@ -41,7 +41,7 @@ type migrationScript struct {
 func (d *database) Migrate(ctx context.Context) error {
 	logging.FromContext(ctx).Infof("applying migrations...")
 
-	var n = 0
+	n := 0
 	createMigrationsTableSql := `
 		create table if not exists migrations (
 		    name text not null primary key

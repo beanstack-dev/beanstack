@@ -97,8 +97,10 @@ loop:
 	os.Exit(0)
 }
 
-const SocketPassingClientReady = "requesting-fd"
-const SocketPassingServerSend = "sending-fd"
+const (
+	SocketPassingClientReady = "requesting-fd"
+	SocketPassingServerSend  = "sending-fd"
+)
 
 func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 	requestConn, err := net.DialUnix("unixgram", nil, &net.UnixAddr{Net: "unixgram", Name: socketPath})
@@ -177,7 +179,6 @@ func notifyAgent(ctx context.Context, port int) {
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to close agent terminal client: %s", err)
 	}
-
 }
 
 func notifyReloadingSd(sdNotifier *sdnotify.Notifier) {

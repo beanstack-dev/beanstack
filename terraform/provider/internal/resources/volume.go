@@ -24,10 +24,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var _ resource.Resource = &VolumeResource{}
-var _ resource.ResourceWithConfigure = &VolumeResource{}
-var _ resource.ResourceWithValidateConfig = &VolumeResource{}
-var _ resource.ResourceWithImportState = &VolumeResource{}
+var (
+	_ resource.Resource                   = &VolumeResource{}
+	_ resource.ResourceWithConfigure      = &VolumeResource{}
+	_ resource.ResourceWithValidateConfig = &VolumeResource{}
+	_ resource.ResourceWithImportState    = &VolumeResource{}
+)
 
 func NewVolumeResource() resource.Resource {
 	return &VolumeResource{}

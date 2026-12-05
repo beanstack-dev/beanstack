@@ -20,10 +20,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var _ resource.Resource = &VipResource{}
-var _ resource.ResourceWithConfigure = &VipResource{}
-var _ resource.ResourceWithValidateConfig = &VipResource{}
-var _ resource.ResourceWithImportState = &VipResource{}
+var (
+	_ resource.Resource                   = &VipResource{}
+	_ resource.ResourceWithConfigure      = &VipResource{}
+	_ resource.ResourceWithValidateConfig = &VipResource{}
+	_ resource.ResourceWithImportState    = &VipResource{}
+)
 
 func NewVipResource() resource.Resource {
 	return &VipResource{}

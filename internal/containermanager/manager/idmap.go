@@ -33,7 +33,7 @@ func idmapMountClone(sourcePath string, targetPath string, uidBase uint32, gidBa
 		return fmt.Errorf("id-mapping mount for %s: %w", sourcePath, err)
 	}
 
-	err = os.MkdirAll(targetPath, 0755)
+	err = os.MkdirAll(targetPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating mount target %s: %w", targetPath, err)
 	}

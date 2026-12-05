@@ -14,9 +14,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ datasource.DataSource = &PoolDataSource{}
-var _ datasource.DataSourceWithConfigure = &PoolDataSource{}
-var _ datasource.DataSourceWithConfigValidators = &PoolDataSource{}
+var (
+	_ datasource.DataSource                     = &PoolDataSource{}
+	_ datasource.DataSourceWithConfigure        = &PoolDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &PoolDataSource{}
+)
 
 func NewPoolDataSource() datasource.DataSource {
 	return &PoolDataSource{}

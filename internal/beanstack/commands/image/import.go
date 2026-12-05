@@ -377,7 +377,6 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 
 	go func() {
 		errCh <- func() error {
-
 			for {
 				res, err := bidi.Recv()
 				if errors.Is(err, io.EOF) {

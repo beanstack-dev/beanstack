@@ -13,8 +13,7 @@ import (
 
 const ownershipMarkerKey = "beanstack-pool-id"
 
-type cephDriver struct {
-}
+type cephDriver struct{}
 
 func (d *cephDriver) Create(ctx context.Context, pool *repositories.Pool) error {
 	details, err := cephDetailsOf(pool)

@@ -50,7 +50,6 @@ func (p *proxy) run() {
 
 	for {
 		conn, err := p.tcpListener.Accept()
-
 		if err != nil {
 			logging.Logger.Errorf("waiting for connection: %v", err)
 			if errors.Is(err, net.ErrClosed) {

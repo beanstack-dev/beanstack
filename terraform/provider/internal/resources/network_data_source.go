@@ -14,9 +14,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ datasource.DataSource = &NetworkDataSource{}
-var _ datasource.DataSourceWithConfigure = &NetworkDataSource{}
-var _ datasource.DataSourceWithConfigValidators = &NetworkDataSource{}
+var (
+	_ datasource.DataSource                     = &NetworkDataSource{}
+	_ datasource.DataSourceWithConfigure        = &NetworkDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &NetworkDataSource{}
+)
 
 func NewNetworkDataSource() datasource.DataSource {
 	return &NetworkDataSource{}

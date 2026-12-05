@@ -11,8 +11,7 @@ type VolumeDriverOptions interface {
 	isVolumeDriverOptions()
 }
 
-type LocalVolumeDriverOptions struct {
-}
+type LocalVolumeDriverOptions struct{}
 
 func (LocalVolumeDriverOptions) isVolumeDriverOptions() {}
 

@@ -274,5 +274,5 @@ func createFile(path string, force bool) (*os.File, error) {
 		flags |= os.O_EXCL
 	}
 
-	return os.OpenFile(path, flags, 0666)
+	return os.OpenFile(path, flags, 0o666)
 }

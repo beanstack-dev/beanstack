@@ -39,10 +39,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var _ resource.Resource = &InstanceResource{}
-var _ resource.ResourceWithConfigure = &InstanceResource{}
-var _ resource.ResourceWithConfigValidators = &InstanceResource{}
-var _ resource.ResourceWithImportState = &InstanceResource{}
+var (
+	_ resource.Resource                     = &InstanceResource{}
+	_ resource.ResourceWithConfigure        = &InstanceResource{}
+	_ resource.ResourceWithConfigValidators = &InstanceResource{}
+	_ resource.ResourceWithImportState      = &InstanceResource{}
+)
 
 func NewInstanceResource() resource.Resource {
 	return &InstanceResource{}

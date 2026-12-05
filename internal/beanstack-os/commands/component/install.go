@@ -6,8 +6,7 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-type InstallCommandOutput struct {
-}
+type InstallCommandOutput struct{}
 
 func InstallCommand() *cli.Command {
 	return &cli.Command{

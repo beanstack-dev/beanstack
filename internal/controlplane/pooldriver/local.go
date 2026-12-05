@@ -5,8 +5,7 @@ import (
 	"context"
 )
 
-type localDriver struct {
-}
+type localDriver struct{}
 
 func (d *localDriver) Create(ctx context.Context, pool *repositories.Pool) error {
 	return nil

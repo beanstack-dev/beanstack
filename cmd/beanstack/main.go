@@ -40,7 +40,6 @@ func main() {
 	app := cli.NewApp()
 
 	err := app.Run(ctx, os.Args)
-
 	if err != nil {
 		violations := clienterror.FieldViolations(err)
 		if len(violations) == 0 {

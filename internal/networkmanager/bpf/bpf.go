@@ -356,7 +356,6 @@ func (m *manager) unpin(path string) error {
 	}
 
 	return nil
-
 }
 
 func (m *manager) AttachMetadataRedirect(iface int) error {
@@ -925,7 +924,7 @@ func attachXdp(iface int, prog *ebpf.Program, pin string) error {
 }
 
 func ensureBeanstackBpfDir() error {
-	err := os.Mkdir("/sys/fs/bpf/beanstack", 0755)
+	err := os.Mkdir("/sys/fs/bpf/beanstack", 0o755)
 	if err != nil && !errors.Is(err, os.ErrExist) {
 		return fmt.Errorf("creating /sys/fs/bpf/beanstack: %w", err)
 	}

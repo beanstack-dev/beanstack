@@ -51,10 +51,8 @@ func (a *SupervisorApp) Setup(ctx context.Context, dc *ioc.DependencyCollection)
 	nodeConfigBytes, err := os.ReadFile(config.C.NodeConfigPath)
 	if errors.Is(err, os.ErrNotExist) {
 		a.isBootstrapped = false
-
 	} else if err != nil {
 		return fmt.Errorf("failed to read node config: %w", err)
-
 	} else {
 		a.isBootstrapped = true
 		err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)

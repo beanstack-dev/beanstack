@@ -106,17 +106,17 @@ func setDefaults() error {
 	}
 
 	if args.IsDevelopment() {
-		err := os.MkdirAll(C.KernelStorageDirectory, 0755)
+		err := os.MkdirAll(C.KernelStorageDirectory, 0o755)
 		if err != nil {
 			return fmt.Errorf("failed to create kernel storage directory: %w", err)
 		}
 
-		err = os.MkdirAll(C.ImageStorageDirectory, 0755)
+		err = os.MkdirAll(C.ImageStorageDirectory, 0o755)
 		if err != nil {
 			return fmt.Errorf("failed to create image storage directory: %w", err)
 		}
 
-		err = os.MkdirAll(C.OciStorageDirectory, 0755)
+		err = os.MkdirAll(C.OciStorageDirectory, 0o755)
 		if err != nil {
 			return fmt.Errorf("failed to create oci storage directory: %w", err)
 		}

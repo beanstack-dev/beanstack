@@ -5,13 +5,12 @@ import (
 	"beanstack/internal/guestinit/logging"
 	"beanstack/internal/guestinit/seed"
 	"fmt"
+	"net"
 	"os"
 	"os/exec"
 	"path"
 	"strings"
 	"time"
-
-	"net"
 
 	"github.com/vishvananda/netlink"
 	"gopkg.in/yaml.v3"

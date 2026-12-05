@@ -73,7 +73,6 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 
 					return node.GetCertificateFingerprint(), nil
 				})
-
 				if err != nil {
 					return err
 				}

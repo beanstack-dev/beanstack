@@ -115,7 +115,6 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		dbContext.JoinedNodes().Upsert(repositories.NewJoinedNode(node.GetId()))
 
 		err = dbContext.SaveChanges(ctx)
-
 		if err != nil {
 			return nil, fmt.Errorf("saving changes: %w", err)
 		}

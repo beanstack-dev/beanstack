@@ -1,10 +1,9 @@
 package specs
 
 import (
+	"beanstack/internal/utils/pointer"
 	"fmt"
 	"strings"
-
-	"beanstack/internal/utils/pointer"
 
 	"github.com/dustin/go-humanize"
 	"gopkg.in/yaml.v3"

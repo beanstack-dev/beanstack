@@ -62,7 +62,7 @@ func Untar(dst string, r io.Reader) error {
 			continue
 		}
 
-		if err := os.MkdirAll(filepath.Dir(target), 0755); err != nil {
+		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
 			return fmt.Errorf("creating directory: %w", err)
 		}
 

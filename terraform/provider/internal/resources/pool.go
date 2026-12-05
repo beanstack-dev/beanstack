@@ -23,10 +23,12 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var _ resource.Resource = &PoolResource{}
-var _ resource.ResourceWithConfigure = &PoolResource{}
-var _ resource.ResourceWithConfigValidators = &PoolResource{}
-var _ resource.ResourceWithImportState = &PoolResource{}
+var (
+	_ resource.Resource                     = &PoolResource{}
+	_ resource.ResourceWithConfigure        = &PoolResource{}
+	_ resource.ResourceWithConfigValidators = &PoolResource{}
+	_ resource.ResourceWithImportState      = &PoolResource{}
+)
 
 func NewPoolResource() resource.Resource {
 	return &PoolResource{}

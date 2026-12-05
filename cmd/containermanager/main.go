@@ -88,8 +88,7 @@ func main() {
 	app.Exec(&ContainerManagerApp{})
 }
 
-type eventHandler struct {
-}
+type eventHandler struct{}
 
 func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 	go func() {

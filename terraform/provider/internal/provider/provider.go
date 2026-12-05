@@ -13,9 +13,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var (
-	_ provider.Provider = &BeanstackProvider{}
-)
+var _ provider.Provider = &BeanstackProvider{}
 
 func New() provider.Provider {
 	return &BeanstackProvider{}

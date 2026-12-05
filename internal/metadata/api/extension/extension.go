@@ -12,8 +12,10 @@ import (
 	"net/url"
 )
 
-const InstanceIdHeader = "X-Beanstack-Instance-Id"
-const SerialNumberHeader = "X-Beanstack-Serial-Number"
+const (
+	InstanceIdHeader   = "X-Beanstack-Instance-Id"
+	SerialNumberHeader = "X-Beanstack-Serial-Number"
+)
 
 func NewHandler(relaySocketUrl string) (http.Handler, error) {
 	u, err := url.Parse(relaySocketUrl)

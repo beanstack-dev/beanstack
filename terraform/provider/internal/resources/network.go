@@ -31,12 +31,14 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-var _ resource.Resource = &NetworkResource{}
-var _ resource.ResourceWithConfigure = &NetworkResource{}
-var _ resource.ResourceWithConfigValidators = &NetworkResource{}
-var _ resource.ResourceWithValidateConfig = &NetworkResource{}
-var _ resource.ResourceWithImportState = &NetworkResource{}
-var _ resource.ResourceWithModifyPlan = &NetworkResource{}
+var (
+	_ resource.Resource                     = &NetworkResource{}
+	_ resource.ResourceWithConfigure        = &NetworkResource{}
+	_ resource.ResourceWithConfigValidators = &NetworkResource{}
+	_ resource.ResourceWithValidateConfig   = &NetworkResource{}
+	_ resource.ResourceWithImportState      = &NetworkResource{}
+	_ resource.ResourceWithModifyPlan       = &NetworkResource{}
+)
 
 func NewNetworkResource() resource.Resource {
 	return &NetworkResource{}

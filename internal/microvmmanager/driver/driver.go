@@ -1,6 +1,8 @@
 package driver
 
 import (
+	"beanstack/internal/utils/files"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
 	"fmt"
@@ -12,9 +14,6 @@ import (
 	"sort"
 	"sync"
 	"time"
-
-	"beanstack/internal/utils/files"
-	"beanstack/internal/utils/pointer"
 
 	chclient "github.com/the127/go-cloud-hypervisor-client"
 
@@ -32,8 +31,10 @@ type Driver interface {
 	io.Closer
 }
 
-type StorageFilename string
-type RuntimeFilename string
+type (
+	StorageFilename string
+	RuntimeFilename string
+)
 
 const (
 	rootDiskFileName      StorageFilename = "rootfs.raw"

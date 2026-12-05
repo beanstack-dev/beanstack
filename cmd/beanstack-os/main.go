@@ -38,7 +38,6 @@ func main() {
 	app := cli.NewApp()
 
 	err := app.Run(ctx, os.Args)
-
 	if err != nil {
 		logging.FromContext(ctx).Error(err)
 	}

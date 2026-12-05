@@ -47,12 +47,12 @@ func NewImagesServiceServer(storagePath string, tempPath string) *ImagesServiceS
 }
 
 func (s *ImagesServiceServer) ensureReady() error {
-	err := os.MkdirAll(s.tempPath, 0600)
+	err := os.MkdirAll(s.tempPath, 0o600)
 	if err != nil {
 		return fmt.Errorf("ensuring temp directory: %w", err)
 	}
 
-	err = os.MkdirAll(s.storagePath, 0600)
+	err = os.MkdirAll(s.storagePath, 0o600)
 	if err != nil {
 		return fmt.Errorf("ensuring storage directory: %w", err)
 	}
@@ -78,7 +78,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	id := uuid.New()
 	tempPath := s.makeTempPath(id)
-	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
+	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
@@ -174,7 +174,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	imageType := mapImageTypeFromProto(metadata.Type)
 
 	destPath := s.makeStoragePath(hexHash, imageType)
-	err = os.MkdirAll(path.Dir(destPath), 0600)
+	err = os.MkdirAll(path.Dir(destPath), 0o600)
 	if err != nil {
 		return err
 	}
@@ -331,7 +331,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	id := uuid.New()
 	tempPath := s.makeTempPath(id)
-	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0600)
+	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
@@ -419,7 +419,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	imageType := mapImageTypeFromProto(req.Metadata.Type)
 
 	destPath := s.makeStoragePath(hexHash, imageType)
-	err = os.MkdirAll(path.Dir(destPath), 0600)
+	err = os.MkdirAll(path.Dir(destPath), 0o600)
 	if err != nil {
 		return err
 	}
@@ -460,7 +460,6 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	}
 
 	return nil
-
 }
 
 func (s *ImagesServiceServer) createImageFromOciUrl(
@@ -481,7 +480,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 	id := uuid.New()
 	tempDirPath := s.makeTempPath(id)
-	err = os.MkdirAll(tempDirPath, 0600)
+	err = os.MkdirAll(tempDirPath, 0o600)
 	if err != nil {
 		return err
 	}
@@ -523,7 +522,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 	// create untar dir
 	combinedFsPath := path.Join(tempDirPath, "tmp")
-	err = os.Mkdir(combinedFsPath, 0755)
+	err = os.Mkdir(combinedFsPath, 0o755)
 	if err != nil {
 		return fmt.Errorf("creating tmp untar directory: %w", err)
 	}
@@ -562,7 +561,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 
 		// mount and copy
 		mntPath := path.Join(tempDirPath, "mnt")
-		err = os.Mkdir(mntPath, 0755)
+		err = os.Mkdir(mntPath, 0o755)
 		if err != nil {
 			return fmt.Errorf("creating mount directory: %w", err)
 		}
@@ -598,7 +597,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	// move image to storage path
 	imageType := mapImageTypeFromProto(req.Metadata.Type)
 	destPath := s.makeStoragePath(hexHash, imageType)
-	err = os.MkdirAll(path.Dir(destPath), 0600)
+	err = os.MkdirAll(path.Dir(destPath), 0o600)
 	if err != nil {
 		return err
 	}
@@ -667,7 +666,7 @@ func (s *ImagesServiceServer) createErofsImage(imagePath string, rootDir string)
 }
 
 func (s *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64) error {
-	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0644)
+	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644)
 	if err != nil {
 		return fmt.Errorf("opening ext4 image file: %w", err)
 	}

@@ -77,8 +77,7 @@ func main() {
 	app.Exec(&QemuManagerApp{})
 }
 
-type eventHandler struct {
-}
+type eventHandler struct{}
 
 func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 	go func() {
@@ -119,7 +118,6 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		}
-
 	}()
 }
 

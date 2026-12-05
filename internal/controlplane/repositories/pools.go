@@ -72,8 +72,7 @@ func (d *CephPoolDetails) IsDirty() bool {
 	return false
 }
 
-type LocalPoolDetails struct {
-}
+type LocalPoolDetails struct{}
 
 func NewLocalPoolDetails() *LocalPoolDetails {
 	return &LocalPoolDetails{}

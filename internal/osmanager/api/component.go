@@ -15,8 +15,10 @@ import (
 	"github.com/godbus/dbus/v5"
 )
 
-const componentDir = "/var/components"
-const componentConfigDir = "/etc/components"
+const (
+	componentDir       = "/var/components"
+	componentConfigDir = "/etc/components"
+)
 
 type ComponentServiceServer struct {
 	osmanager.UnimplementedComponentServiceServer

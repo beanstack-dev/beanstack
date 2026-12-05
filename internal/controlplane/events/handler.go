@@ -97,7 +97,6 @@ func (h *handler) run(ctx context.Context) {
 			return
 		}
 	}
-
 }
 
 func (h *handler) handle(ctx context.Context, e *types.Event) {

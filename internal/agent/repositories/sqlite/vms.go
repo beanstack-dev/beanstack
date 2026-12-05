@@ -60,7 +60,6 @@ func (i *vm) scan(row scan.Row) error {
 		&i.placementError,
 		&i.serialNumber,
 	)
-
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
 	}

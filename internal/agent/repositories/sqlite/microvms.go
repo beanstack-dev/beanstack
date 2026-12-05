@@ -69,7 +69,6 @@ func (m *microVm) scan(row scan.Row) error {
 		&m.placementError,
 		&m.serialNumber,
 	)
-
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
 	}

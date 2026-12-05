@@ -414,7 +414,6 @@ func (r *NodeRepository) ListNodePools(ctx context.Context) ([]string, error) {
 	}
 
 	return nodePools, nil
-
 }
 
 func (r *NodeRepository) Insert(node *repositories.Node) {

@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"beanstack/internal/qemumanager/config"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -9,8 +10,6 @@ import (
 	"path"
 	"sync"
 	"time"
-
-	"beanstack/internal/qemumanager/config"
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"

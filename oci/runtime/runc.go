@@ -114,7 +114,6 @@ func (c *RuncRuntime) Start(id string) error {
 	cmd.Stderr = &stderr
 
 	err := cmd.Run()
-
 	if err != nil {
 		return fmt.Errorf("starting container %s: %s: %w", id, stderr.String(), err)
 	}

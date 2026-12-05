@@ -14,9 +14,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ datasource.DataSource = &VipDataSource{}
-var _ datasource.DataSourceWithConfigure = &VipDataSource{}
-var _ datasource.DataSourceWithConfigValidators = &VipDataSource{}
+var (
+	_ datasource.DataSource                     = &VipDataSource{}
+	_ datasource.DataSourceWithConfigure        = &VipDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &VipDataSource{}
+)
 
 func NewVipDataSource() datasource.DataSource {
 	return &VipDataSource{}

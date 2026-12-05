@@ -384,7 +384,6 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 	}
 
 	return &northbound.DeleteNetworkResponse{}, nil
-
 }
 
 func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, stream northbound.NetworkService_ListNetworksServer) error {

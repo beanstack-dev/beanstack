@@ -177,7 +177,7 @@ func (s *MicroVmServiceServer) DeleteVm(ctx context.Context, req *microvmmanager
 }
 
 func (s *MicroVmServiceServer) GetVms(_ context.Context, _ *microvmmanager.GetVmsRequest) (*microvmmanager.GetVmsResponse, error) {
-	//TODO implement me
+	// TODO implement me
 	panic("implement me")
 }
 

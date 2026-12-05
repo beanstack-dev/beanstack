@@ -26,7 +26,7 @@ func ListenerForUrl(rawUrl string) (net.Listener, error) {
 			return nil, fmt.Errorf("creating unix socket listener: %w", err)
 		}
 
-		err := os.Chmod(u.Path, 0777)
+		err := os.Chmod(u.Path, 0o777)
 		if err != nil {
 			_ = listener.Close()
 			return nil, fmt.Errorf("changing permissions on unix socket path: %w", err)

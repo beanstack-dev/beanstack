@@ -14,9 +14,11 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/types"
 )
 
-var _ datasource.DataSource = &VolumeDataSource{}
-var _ datasource.DataSourceWithConfigure = &VolumeDataSource{}
-var _ datasource.DataSourceWithConfigValidators = &VolumeDataSource{}
+var (
+	_ datasource.DataSource                     = &VolumeDataSource{}
+	_ datasource.DataSourceWithConfigure        = &VolumeDataSource{}
+	_ datasource.DataSourceWithConfigValidators = &VolumeDataSource{}
+)
 
 func NewVolumeDataSource() datasource.DataSource {
 	return &VolumeDataSource{}
