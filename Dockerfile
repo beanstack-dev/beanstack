@@ -1,4 +1,4 @@
-FROM golang:1.25.5-trixie AS builder
+FROM golang:1.27.4-trixie AS builder
 
 RUN --mount=type=cache,target=/var/cache/apt \
     apt-get update && \
