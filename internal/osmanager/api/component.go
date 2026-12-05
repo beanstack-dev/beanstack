@@ -113,7 +113,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 		return nil, fmt.Errorf("removing component config dir: %w", err)
 	}
 
-	err = os.MkdirAll(configDir, os.ModePerm)
+	err = os.MkdirAll(configDir, 0o755)
 	if err != nil {
 		return nil, fmt.Errorf("creating component config dir: %w", err)
 	}
@@ -125,7 +125,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 			continue
 		}
 
-		err := os.WriteFile(filepath.Join(configDir, file.Name), file.Content, os.ModePerm)
+		err := os.WriteFile(filepath.Join(configDir, file.Name), file.Content, 0o644)
 		if err != nil {
 			return nil, fmt.Errorf("writing config file: %w", err)
 		}

@@ -47,12 +47,12 @@ func NewImagesServiceServer(storagePath string, tempPath string) *ImagesServiceS
 }
 
 func (s *ImagesServiceServer) ensureReady() error {
-	err := os.MkdirAll(s.tempPath, 0o600)
+	err := os.MkdirAll(s.tempPath, 0o700)
 	if err != nil {
 		return fmt.Errorf("ensuring temp directory: %w", err)
 	}
 
-	err = os.MkdirAll(s.storagePath, 0o600)
+	err = os.MkdirAll(s.storagePath, 0o700)
 	if err != nil {
 		return fmt.Errorf("ensuring storage directory: %w", err)
 	}
@@ -182,7 +182,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 
 	destPath := s.makeStoragePath(hexHash, imageType)
 
-	err = os.MkdirAll(path.Dir(destPath), 0o600)
+	err = os.MkdirAll(path.Dir(destPath), 0o700)
 	if err != nil {
 		return err
 	}
@@ -437,7 +437,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	destPath := s.makeStoragePath(hexHash, imageType)
 
-	err = os.MkdirAll(path.Dir(destPath), 0o600)
+	err = os.MkdirAll(path.Dir(destPath), 0o700)
 	if err != nil {
 		return err
 	}
@@ -500,7 +500,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	id := uuid.New()
 	tempDirPath := s.makeTempPath(id)
 
-	err = os.MkdirAll(tempDirPath, 0o600)
+	err = os.MkdirAll(tempDirPath, 0o700)
 	if err != nil {
 		return err
 	}
@@ -621,7 +621,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	imageType := mapImageTypeFromProto(req.Metadata.Type)
 	destPath := s.makeStoragePath(hexHash, imageType)
 
-	err = os.MkdirAll(path.Dir(destPath), 0o600)
+	err = os.MkdirAll(path.Dir(destPath), 0o700)
 	if err != nil {
 		return err
 	}

@@ -120,7 +120,7 @@ func runScript(log *logging.Logger, commands []string) error {
 
 	script := "#!" + runCmdShell + "\n" + strings.Join(commands, "\n") + "\n"
 
-	err = os.WriteFile(runCmdScriptPath, []byte(script), 0o700)
+	err = os.WriteFile(runCmdScriptPath, []byte(script), 0o700) //nolint:gosec // The script is executed, and 0700 is owner-only.
 	if err != nil {
 		return fmt.Errorf("writing %s: %w", runCmdScriptPath, err)
 	}

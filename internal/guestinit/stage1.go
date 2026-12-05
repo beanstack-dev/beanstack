@@ -77,7 +77,7 @@ func copyFile(log *logging.Logger, source string, target string) error {
 	}
 	defer log.CloseAndLog(in, source)
 
-	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
+	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755) //nolint:gosec // The copy is the init binary the pivot executes.
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", target, err)
 	}

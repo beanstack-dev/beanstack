@@ -28,7 +28,7 @@ func ListenerForUrl(rawUrl string) (net.Listener, error) {
 			return nil, fmt.Errorf("creating unix socket listener: %w", err)
 		}
 
-		err := os.Chmod(u.Path, 0o777)
+		err := os.Chmod(u.Path, 0o777) //nolint:gosec // The terminal server runs as a DynamicUser and reaches the agent's terminal socket.
 		if err != nil {
 			_ = listener.Close()
 			return nil, fmt.Errorf("changing permissions on unix socket path: %w", err)

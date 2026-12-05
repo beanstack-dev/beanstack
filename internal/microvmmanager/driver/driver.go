@@ -343,7 +343,7 @@ func (d *driver) Start(opts StartOptions) error {
 		return err
 	}
 
-	err = os.Chmod(consoleSocketPath, 0o777)
+	err = os.Chmod(consoleSocketPath, 0o777) //nolint:gosec // The terminal server runs as a DynamicUser and attaches to the console.
 	if err != nil {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("changing permissions on console socket: %w", err)
@@ -393,7 +393,7 @@ func (d *driver) makeUnixListener(socketPath string) (*os.File, error) {
 
 	listener.SetUnlinkOnClose(false)
 
-	err = os.Chmod(socketPath, 0o777)
+	err = os.Chmod(socketPath, 0o777) //nolint:gosec // The terminal server runs as a DynamicUser and attaches to the console.
 	if err != nil {
 		return nil, fmt.Errorf("changing permissions on socket path: %w", err)
 	}

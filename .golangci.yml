@@ -13,6 +13,11 @@ linters:
     - revive
     - wsl_v5
   settings:
+    gosec:
+      config:
+        G301: "0755"
+        G302: "0644"
+        G306: "0644"
     forbidigo:
       analyze-types: true
       forbid:

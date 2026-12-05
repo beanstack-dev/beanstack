@@ -134,7 +134,7 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 		return fmt.Errorf("vm is already created")
 	}
 
-	err = os.MkdirAll(m.getStorageDirectory(opts.Id), 0o777)
+	err = os.MkdirAll(m.getStorageDirectory(opts.Id), 0o755)
 	if err != nil {
 		return fmt.Errorf("creating instance storage directory")
 	}
@@ -211,7 +211,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		return fmt.Errorf("vm is not stopped")
 	}
 
-	err = os.MkdirAll(m.getRuntimeDirectory(id), 0o777)
+	err = os.MkdirAll(m.getRuntimeDirectory(id), 0o755)
 	if err != nil {
 		return fmt.Errorf("creating instance runtime directory")
 	}
