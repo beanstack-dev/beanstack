@@ -19,6 +19,7 @@ import (
 
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials"
 )
@@ -62,7 +63,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -509,7 +510,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -601,7 +602,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -679,7 +680,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -749,7 +750,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}

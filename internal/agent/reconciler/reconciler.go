@@ -20,6 +20,7 @@ import (
 
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -259,7 +260,7 @@ func (r *reconciler) EnsureAdapter(ctx context.Context, adapterId uuid.UUID) err
 		return err
 	}
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -364,7 +365,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 
 	networkAdapters := make([]*microvmmanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -395,7 +396,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 		}
 	}
 
-	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
@@ -492,7 +493,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 
 	networkAdapters := make([]*microvmmanager.NetworkAdapterInfo, 0, len(microVm.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -523,7 +524,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	microVmManagerConn, err := grpc.NewClient(r.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
@@ -611,7 +612,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		})
 	}()
 
-	containerManagerConn, err := grpc.NewClient(r.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	containerManagerConn, err := grpc.NewClient(r.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating container manager grpc client: %w", err)
 	}
@@ -644,7 +645,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	instanceAdapters := make([]*networkmanager.InstanceAdapter, 0, len(container.GetNetworkOrder()))
 	var dnsNameservers []string
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -885,7 +886,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -916,7 +917,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 		}
 	}
 
-	qemuManagerConn, err := grpc.NewClient(r.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	qemuManagerConn, err := grpc.NewClient(r.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
@@ -1021,7 +1022,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager grpc client: %w", err)
 	}
@@ -1052,7 +1053,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	qemuManagerConn, err := grpc.NewClient(r.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	qemuManagerConn, err := grpc.NewClient(r.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
@@ -1138,7 +1139,7 @@ func (r *reconciler) RemoveUnusedNetworks(networkIds []uuid.UUID) {
 }
 
 func (r *reconciler) removeUnusedNetworks(ctx context.Context, networkIds []uuid.UUID) error {
-	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating network manager client: %w", err)
 	}

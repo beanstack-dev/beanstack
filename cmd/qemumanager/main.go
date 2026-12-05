@@ -15,6 +15,7 @@ import (
 	"fmt"
 
 	"github.com/The127/ioc"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -81,7 +82,7 @@ type eventHandler struct {
 
 func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 	go func() {
-		conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+		conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 		}
@@ -123,7 +124,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 }
 
 func requestCurrentInstanceStates(ctx context.Context) error {
-	conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

@@ -21,6 +21,7 @@ Restart=on-failure
 RuntimeDirectory=beanstack/metadata
 StateDirectory=beanstack
 NetworkNamespacePath=/run/netns/beanstack-metadata
+Environment=OTEL_SDK_DISABLED=true
 
 [Install]
 WantedBy=multi-user.target

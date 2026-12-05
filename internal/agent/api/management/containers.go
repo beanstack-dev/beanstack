@@ -23,6 +23,7 @@ import (
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -124,7 +125,7 @@ func (s *ContainerServiceServer) ModifyContainer(ctx context.Context, req *proto
 }
 
 func (s *ContainerServiceServer) containerManager() (containermanager.ContainerServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -133,7 +134,7 @@ func (s *ContainerServiceServer) containerManager() (containermanager.ContainerS
 }
 
 func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}

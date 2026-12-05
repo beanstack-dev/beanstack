@@ -59,7 +59,7 @@ If you don't use Nix, install these tools yourself:
 
 The Nix shell doesn't provide these; install them from the distribution:
 
-- [Podman](https://podman.io/docs/installation), which builds the binaries and runs rqlite and NATS for the development cluster
+- [Podman](https://podman.io/docs/installation), which builds the binaries and runs rqlite, NATS and an OpenTelemetry collector with Grafana (`grafana/otel-lgtm`, on port 3000) for the development cluster
 - clang from the distribution, to regenerate the eBPF programs with `just bpf::generate`
 - QEMU, [cloud-hypervisor](https://www.cloudhypervisor.org/) and [crun](https://github.com/containers/crun), which the node runs instances with. cloud-hypervisor has to be a regular file with an SELinux label, not a link into a Nix profile
 - apt and dpkg, to build the beanstack-os image with `just os::build`

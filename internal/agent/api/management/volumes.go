@@ -11,6 +11,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -27,7 +28,7 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 		return nil, nil
 	}
 
-	conn, err := grpc.NewClient(config.C.StorageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.StorageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating storage manager grpc client: %w", err)
 	}
@@ -82,7 +83,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
-	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
 	}
@@ -110,7 +111,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.Delet
 	}
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
 
-	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
 	}

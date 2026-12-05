@@ -17,7 +17,6 @@ import (
 	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
@@ -211,10 +210,6 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 	err = microvm.StartGrpc(ctx, dp, microVmListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start micro vm grpc server: %s", err)
-	}
-
-	if config.C.Monitoring.Metrics != "" {
-		metrics.StartMetricsServer(config.C.Monitoring.Metrics)
 	}
 
 	return nil

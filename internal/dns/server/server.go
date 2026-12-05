@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"net"
 
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"golang.org/x/net/ipv6"
 	"golang.org/x/sys/unix"
 	"google.golang.org/grpc"
@@ -25,7 +26,7 @@ type Server struct {
 }
 
 func Start(ctx context.Context, agentSocket string, metadataBaseAddress net.IP) error {
-	conn, err := grpc.NewClient(agentSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(agentSocket, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating agent grpc client: %w", err)
 	}

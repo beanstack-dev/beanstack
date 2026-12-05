@@ -24,3 +24,4 @@ Restart=on-failure
 RuntimeDirectory=beanstack/dhcp
 StateDirectory=beanstack
 NetworkNamespacePath=/run/netns/beanstack-metadata
+Environment=OTEL_SDK_DISABLED=true

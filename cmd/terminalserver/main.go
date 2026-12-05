@@ -16,6 +16,7 @@ import (
 	"unsafe"
 
 	"github.com/mdlayher/sdnotify"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"golang.org/x/sys/unix"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
@@ -155,7 +156,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 }
 
 func notifyAgent(ctx context.Context, port int) {
-	conn, err := grpc.NewClient(args.GetAgentTerminalApi(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(args.GetAgentTerminalApi(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create agent terminal client: %s", err)
 	}

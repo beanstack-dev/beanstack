@@ -11,6 +11,3 @@ db:
 
 nats:
   address: "nats://localhost:4222"
-
-metrics:
-  address: "0.0.0.0:9092"

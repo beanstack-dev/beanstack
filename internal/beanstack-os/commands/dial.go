@@ -8,6 +8,7 @@ import (
 	"strconv"
 
 	"github.com/mdlayher/vsock"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -15,7 +16,7 @@ import (
 func Dial() (*grpc.ClientConn, error) {
 	switch GlobalFlags.Transport {
 	case "tcp":
-		conn, err := grpc.NewClient(GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()))
+		conn, err := grpc.NewClient(GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 		if err != nil {
 			return nil, fmt.Errorf("creating grpc client: %w", err)
 		}
@@ -45,6 +46,7 @@ func Dial() (*grpc.ClientConn, error) {
 
 				return vsockConn, nil
 			}),
+			grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
 		)
 		if err != nil {
 			return nil, fmt.Errorf("creating grpc client: %w", err)

@@ -13,32 +13,29 @@ import (
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/reflection"
 
-	grpcprometheus "github.com/grpc-ecosystem/go-grpc-prometheus"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 )
 
 func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 
 	grpcServer := grpc.NewServer(
+		grpc.StatsHandler(otelgrpc.NewServerHandler()),
 		grpc.ChainUnaryInterceptor(
 			interceptors.UnaryRecoverInterceptor(),
 			interceptors.UnaryLoggingInterceptor(),
 			interceptors.UnaryScopeInterceptor(dp),
 			interceptors.UnaryValidationInterceptor(),
-			grpcprometheus.UnaryServerInterceptor,
 		),
 		grpc.ChainStreamInterceptor(
 			interceptors.StreamRecoverInterceptor(),
 			interceptors.StreamLoggingInterceptor(),
 			interceptors.StreamScopeInterceptor(dp),
 			interceptors.StreamValidationInterceptor(),
-			grpcprometheus.StreamServerInterceptor,
 		),
 		grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
 	)
 	reflection.Register(grpcServer)
-	grpcprometheus.Register(grpcServer)
-	grpcprometheus.EnableHandlingTimeHistogram()
 
 	southbound.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
 

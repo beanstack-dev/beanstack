@@ -9,8 +9,7 @@ import (
 )
 
 type Config struct {
-	OsApi      string
-	MetricsApi string
+	OsApi string
 
 	RootCertificatePath string
 	PrivateKeyPath      string

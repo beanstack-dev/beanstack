@@ -6,7 +6,6 @@ import (
 	"beanstack/internal/osmanager/config"
 	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
@@ -94,10 +93,6 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 }
 
 func (a *OsManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	if config.C.MetricsApi != "" {
-		metrics.StartMetricsServer(config.C.MetricsApi)
-	}
-
 	apiListener, err := network.ListenerForUrl(config.C.OsApi)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)

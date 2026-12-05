@@ -6,6 +6,7 @@ import (
 	"fmt"
 
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -15,7 +16,7 @@ type localDriver struct {
 }
 
 func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) (string, error) {
-	conn, err := grpc.NewClient(d.volumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(d.volumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return "", fmt.Errorf("creating volume service grpc client: %w", err)
 	}

@@ -1,5 +1,4 @@
 osApi: "tcp://0.0.0.0:4549"
-metricsApi: "0.0.0.0:5455"
 
 rootCertificatePath: "/etc/beanstack/agent-root.crt"
 leafCertificatePath: "/etc/beanstack/agent.crt"

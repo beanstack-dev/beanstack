@@ -30,7 +30,6 @@ type Config struct {
 
 	Db         DbConfig
 	Monitoring struct {
-		Metrics          string
 		HealthSocketPath string
 	}
 }

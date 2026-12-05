@@ -15,6 +15,7 @@ import (
 	"net"
 
 	"github.com/The127/ioc"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -47,7 +48,7 @@ func (a *Dhcp6App) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	conn, err := grpc.NewClient(config.C.AgentDhcpSocket, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.AgentDhcpSocket, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating agent grpc client: %w", err)
 	}

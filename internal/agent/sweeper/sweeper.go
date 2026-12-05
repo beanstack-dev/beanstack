@@ -16,6 +16,7 @@ import (
 
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -88,7 +89,7 @@ func (s *sweeper) sweep(ctx context.Context) {
 }
 
 func (s *sweeper) sweepVms(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(s.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
@@ -154,7 +155,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 }
 
 func (s *sweeper) sweepMicroVms(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(s.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
@@ -220,7 +221,7 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 }
 
 func (s *sweeper) sweepContainers(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(s.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating container manager grpc client: %w", err)
 	}

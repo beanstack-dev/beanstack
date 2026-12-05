@@ -24,6 +24,7 @@ import (
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/credentials/insecure"
 )
@@ -106,7 +107,7 @@ func (s *VmServiceServer) ModifyVm(ctx context.Context, req *proto.ModifyVmReque
 }
 
 func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -115,7 +116,7 @@ func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.Cl
 }
 
 func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
+	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}

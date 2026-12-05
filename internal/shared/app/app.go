@@ -2,9 +2,12 @@ package app
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/telemetry"
 	"context"
 	"errors"
 	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
@@ -43,6 +46,12 @@ func Exec(app App) {
 	}
 
 	logging.FromContext(ctx).Infof("starting %s", app.Name())
+
+	shutdownTelemetry, err := telemetry.Setup(ctx, filepath.Base(os.Args[0]))
+	if err != nil {
+		logging.FromContext(ctx).Panicf("failed to set up telemetry: %v", err)
+	}
+	defer flushTelemetry(ctx, shutdownTelemetry)
 
 	// create systemd notifier
 	sdNotifier, err := sdnotify.New()
@@ -92,4 +101,14 @@ func registerCommonServices(dc *ioc.DependencyCollection, sdNotifier *sdnotify.N
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) *sdnotify.Notifier {
 		return sdNotifier
 	})
+}
+
+func flushTelemetry(ctx context.Context, shutdown telemetry.Shutdown) {
+	flushCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+
+	err := shutdown(flushCtx)
+	if err != nil {
+		logging.FromContext(ctx).Warnf("flushing telemetry: %v", err)
+	}
 }

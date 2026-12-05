@@ -16,9 +16,6 @@ type Config struct {
 	Db             DbConfig
 	Images         ImagesConfig
 	CephConfigPath string
-	Metrics        struct {
-		Address string
-	}
 }
 
 type SouthboundTlsConfig struct {

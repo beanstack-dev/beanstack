@@ -17,7 +17,6 @@ import (
 	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/caching"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/metrics"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
@@ -192,10 +191,6 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 	err = southbound.StartGrpc(ctx, dp, southboundListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start southbound grpc server: %s", err)
-	}
-
-	if config.C.Metrics.Address != "" {
-		metrics.StartMetricsServer(config.C.Metrics.Address)
 	}
 
 	return nil

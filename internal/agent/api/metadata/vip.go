@@ -13,6 +13,7 @@ import (
 	"fmt"
 
 	"github.com/The127/ioc"
+	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
@@ -49,7 +50,7 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVi
 		return nil, fmt.Errorf("parsing control plane address: %w", err)
 	}
 
-	conn, err := grpc.NewClient(target, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(""))))
+	conn, err := grpc.NewClient(target, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(""))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating control plane grpc client: %w", err)
 	}
