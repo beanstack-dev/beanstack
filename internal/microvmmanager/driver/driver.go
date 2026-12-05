@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/files"
 	"beanstack/internal/utils/pointer"
 	"context"
@@ -388,8 +389,7 @@ func (d *driver) makeUnixListener(socketPath string) (*os.File, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating listener: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer listener.Close()
+	defer logging.CloseAndLog(context.Background(), listener, "console listener")
 
 	listener.SetUnlinkOnClose(false)
 

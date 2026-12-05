@@ -370,7 +370,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		return err
 	}
 
-	defer res.Body.Close()
+	defer logging.CloseAndLog(resp.Context(), res.Body, "image download response body")
 
 	if res.StatusCode != 200 {
 		return fmt.Errorf("unexpected status code %d", res.StatusCode)
@@ -689,8 +689,7 @@ func (s *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64)
 	if err != nil {
 		return fmt.Errorf("opening ext4 image file: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer f.Close()
+	defer logging.CloseAndLog(context.Background(), f, "ext4 image file")
 
 	err = f.Truncate(imageSize)
 	if err != nil {
@@ -782,8 +781,7 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	if err != nil {
 		return fmt.Errorf("fetching layer %q: %w", layer.Digest.Hex(), err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer layerReadCloser.Close()
+	defer logging.CloseAndLog(context.Background(), layerReadCloser, "image layer reader")
 
 	layerPath := path.Join(tempDirPath, layer.Digest.Hex())
 

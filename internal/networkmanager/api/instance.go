@@ -38,8 +38,7 @@ func (n *NetworkServiceServer) AttachInstanceAdapters(
 	if err != nil {
 		return nil, fmt.Errorf("getting network namespace of pid %d: %w", pid, err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer instanceNs.Close()
+	defer logging.CloseAndLog(ctx, &instanceNs, "instance network namespace handle")
 
 	handle, err := netlink.NewHandleAt(instanceNs)
 	if err != nil {

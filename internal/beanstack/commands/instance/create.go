@@ -273,8 +273,7 @@ func loadSpecFile(path string) (specs.InstanceSpec, error) {
 		if err != nil {
 			return spec, fmt.Errorf("opening spec file: %w", err)
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer specFile.Close()
+		defer logging.CloseAndLog(context.Background(), specFile, "instance spec file")
 
 		source = specFile
 	}

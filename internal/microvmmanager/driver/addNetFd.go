@@ -69,8 +69,7 @@ func (d *driver) addNetDevice(mac string, tapFd *os.File) error {
 	if err != nil {
 		return fmt.Errorf("reading response: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer resp.Body.Close()
+	defer logging.CloseAndLog(context.Background(), resp.Body, "cloud-hypervisor api response body")
 
 	respBody := make([]byte, resp.ContentLength)
 	if resp.ContentLength > 0 {

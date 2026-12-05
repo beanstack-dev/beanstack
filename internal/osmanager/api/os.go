@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/internal/shared/logging"
 	"bufio"
 	"context"
 	"errors"
@@ -51,8 +52,7 @@ func readOsRelease() (map[string]string, error) {
 			return nil, fmt.Errorf("opening %s: %w", path, err)
 		}
 
-		//goland:noinspection GoUnhandledErrorResult
-		defer file.Close()
+		defer logging.CloseAndLog(context.Background(), file, "os-release file")
 
 		values, err := parseOsRelease(file)
 		if err != nil {

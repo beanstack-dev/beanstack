@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/repositories"
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
@@ -227,8 +228,7 @@ func (r *ContainerRepository) List(ctx context.Context, filter *repositories.Con
 	if err != nil {
 		return nil, fmt.Errorf("querying database: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer rows.Close()
+	defer logging.CloseAndLog(ctx, rows, "query rows")
 
 	containers := make([]*repositories.Container, 0)
 

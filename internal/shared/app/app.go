@@ -59,8 +59,7 @@ func Exec(app App) {
 		logging.FromContext(ctx).Panicf("failed to create systemd notifier: %v", err)
 	}
 
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
+	defer logging.CloseAndLog(ctx, sdNotifier, "systemd notify socket")
 
 	// setup application services
 	dc := ioc.NewDependencyCollection()

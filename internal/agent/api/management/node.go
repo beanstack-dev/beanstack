@@ -6,6 +6,7 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -93,8 +94,7 @@ func (s *NodeServiceServer) ExecSql(ctx context.Context, req *proto.ExecSqlReque
 	if err != nil {
 		return makeErrorResponse(err), nil
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer rows.Close()
+	defer logging.CloseAndLog(ctx, rows, "query rows")
 
 	response := &types.SqlResultSuccess{}
 

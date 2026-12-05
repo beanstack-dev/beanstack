@@ -1,6 +1,8 @@
 package console
 
 import (
+	"beanstack/internal/shared/logging"
+	"context"
 	"errors"
 	"fmt"
 	"io"
@@ -81,8 +83,7 @@ func (c *simpleConsole) Run() error {
 		err = c.runSession()
 
 		if closer, ok := conn.(io.Closer); ok {
-			//goland:noinspection GoUnhandledErrorResult
-			closer.Close()
+			logging.CloseAndLog(context.Background(), closer, "console connection")
 		}
 
 		if errors.Is(err, errRestartRequested) {

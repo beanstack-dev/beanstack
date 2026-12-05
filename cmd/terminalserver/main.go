@@ -39,8 +39,7 @@ func main() {
 		logging.FromContext(ctx).Panicf("failed to create systemd notifier: %v", err)
 	}
 
-	//goland:noinspection GoUnhandledErrorResult
-	defer sdNotifier.Close()
+	defer logging.CloseAndLog(ctx, sdNotifier, "systemd notify socket")
 
 	tcpListener, err := net.Listen("tcp", "0.0.0.0:0")
 	if err != nil {

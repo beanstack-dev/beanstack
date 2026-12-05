@@ -252,8 +252,7 @@ func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositorie
 	if err != nil {
 		return nil, fmt.Errorf("querying sqlite: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer rows.Close()
+	defer logging.CloseAndLog(ctx, rows, "query rows")
 
 	adapters := make([]*repositories.NetworkAdapter, 0)
 

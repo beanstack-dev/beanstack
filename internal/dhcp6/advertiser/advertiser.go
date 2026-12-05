@@ -111,8 +111,7 @@ func (a *Advertiser) answerSolicitations(ctx context.Context) {
 
 	go func() {
 		<-ctx.Done()
-		//goland:noinspection GoUnhandledErrorResult
-		a.conn.Close()
+		logging.CloseAndLog(ctx, a.conn, "router advertisement socket")
 	}()
 
 	for {

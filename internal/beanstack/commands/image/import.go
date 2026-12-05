@@ -309,7 +309,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 		return fmt.Errorf("failed to open %q: %w", ImportCommandOptions.Source, err)
 	}
 
-	defer f.Close()
+	defer logging.CloseAndLog(ctx, f, "image source file")
 
 	stat, err := f.Stat()
 	if err != nil {

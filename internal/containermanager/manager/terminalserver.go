@@ -40,8 +40,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating terminal server socket: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer file.Close()
+	defer logging.CloseAndLog(context.Background(), file, "terminal server socket file")
 
 	errCh := make(chan error, 1)
 
@@ -51,8 +50,7 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 			errCh <- fmt.Errorf("creating unixgram listener: %w", err)
 			return
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer unixgram.Close()
+		defer logging.CloseAndLog(context.Background(), unixgram, "terminal server socket")
 
 		buf := make([]byte, unix.SOMAXCONN)
 

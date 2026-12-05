@@ -1,7 +1,9 @@
 package bpf
 
 import (
+	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
+	"context"
 	"encoding/binary"
 	"errors"
 	"fmt"
@@ -358,8 +360,7 @@ func (m *manager) unpin(path string) error {
 		return fmt.Errorf("opening %s: %w", path, err)
 	}
 
-	//goland:noinspection GoUnhandledErrorResult
-	defer xdpLink.Close()
+	defer logging.CloseAndLog(context.Background(), xdpLink, "xdp link")
 
 	err = xdpLink.Unpin()
 	if err != nil {
@@ -856,14 +857,12 @@ func attachWithPin(prog *ebpf.Program, pin string, attachFn func() (link.Link, e
 
 	defer func() {
 		if newLink != nil {
-			//goland:noinspection GoUnhandledErrorResult
-			newLink.Close()
+			logging.CloseAndLog(context.Background(), newLink, "tcx link")
 		}
 	}()
 
 	if err == nil {
-		//goland:noinspection GoUnhandledErrorResult
-		defer pinnedLink.Close()
+		defer logging.CloseAndLog(context.Background(), pinnedLink, "pinned tcx link")
 
 		err := pinnedLink.Update(prog)
 		if err != nil {
