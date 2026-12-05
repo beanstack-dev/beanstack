@@ -98,12 +98,13 @@
         default = pkgs.mkShell {
           packages = tools pkgs ++ [
             pkgs.bats
+            pkgs.buf
             pkgs.bpftools
             pkgs.gitleaks
             (grant pkgs)
             pkgs.jq
             pkgs.opentofu
-            pkgs.protobuf
+            pkgs.protoc-gen-connect-go
             pkgs.protoc-gen-go
             pkgs.protoc-gen-go-grpc
             pkgs.reuse

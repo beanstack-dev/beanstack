@@ -1,9 +1,10 @@
 module beanstack
 
-go 1.25.4
+go 1.26.0
 
 require (
 	codeberg.org/gwenya/go-fanout v0.1.0
+	connectrpc.com/connect v1.21.1
 	github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
@@ -52,7 +53,7 @@ require (
 	golang.org/x/term v0.45.0
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20251022142026-3a174f9686a8
 	google.golang.org/grpc v1.77.0
-	google.golang.org/protobuf v1.36.10
+	google.golang.org/protobuf v1.36.11
 	gopkg.in/yaml.v3 v3.0.1
 )
 

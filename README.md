@@ -43,6 +43,7 @@ If you don't use Nix, install these tools yourself:
 
 - [Bats](https://bats-core.readthedocs.io/en/stable/installation.html) 1.14 or newer
 - [bpftool](https://github.com/libbpf/bpftool) 7.8 or newer
+- [buf](https://buf.build/docs/cli/installation/) 1.75 or newer
 - the Ceph client headers and library (librados), which the control plane links against
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
 - [Go](https://go.dev/dl/) 1.27.4 or newer
@@ -50,7 +51,7 @@ If you don't use Nix, install these tools yourself:
 - [jq](https://jqlang.org/download/) 1.8 or newer
 - [just](https://just.systems/)
 - [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or newer, for the Terraform provider's acceptance tests
-- [protoc](https://protobuf.dev/installation/) 36 or newer
+- [protoc-gen-connect-go](https://connectrpc.com/docs/go/getting-started/) 1.21 or a newer 1.x release
 - [protoc-gen-go](https://pkg.go.dev/google.golang.org/protobuf/cmd/protoc-gen-go) 1.36 or newer
 - [protoc-gen-go-grpc](https://pkg.go.dev/google.golang.org/grpc/cmd/protoc-gen-go-grpc) 1.6 or newer
 - [REUSE](https://reuse.software/) 6.2 or newer
