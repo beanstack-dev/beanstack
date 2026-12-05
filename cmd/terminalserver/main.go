@@ -140,7 +140,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 
 	cms, err := unix.ParseSocketControlMessage(oob[:oobn])
 	if err != nil {
-		return nil, fmt.Errorf("failed to parse socket control messages: %v", err)
+		return nil, fmt.Errorf("failed to parse socket control messages: %w", err)
 	}
 
 	var receivedFds []int

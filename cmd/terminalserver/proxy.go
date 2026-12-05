@@ -137,7 +137,7 @@ func (p *proxy) handleConnection(c net.Conn) {
 
 	logging.Logger.With("error", err).Infof("client %s disconnected", c.RemoteAddr())
 
-	if err == io.EOF {
+	if errors.Is(err, io.EOF) {
 		logging.Logger.Errorf("terminal connection is broken")
 		os.Exit(2)
 	}

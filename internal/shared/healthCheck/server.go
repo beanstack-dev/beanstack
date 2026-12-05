@@ -59,7 +59,7 @@ func handleConnection(conn net.Conn) error {
 
 	_, err := conn.Write([]byte(msg))
 	if err != nil {
-		return fmt.Errorf("failed to write to connection: %s", err)
+		return fmt.Errorf("failed to write to connection: %w", err)
 	}
 
 	return nil

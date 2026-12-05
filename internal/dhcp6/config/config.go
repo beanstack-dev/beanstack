@@ -59,7 +59,7 @@ func setDefaults() error {
 	}
 
 	if C.Interface == "" {
-		return fmt.Errorf("Interface must be set")
+		return fmt.Errorf("interface must be set")
 	}
 
 	if len(C.ServerMacAddress) != 6 {

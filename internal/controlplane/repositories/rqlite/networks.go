@@ -204,7 +204,7 @@ func (n *network) Map() *repositories.Network {
 		repositories.NetworkStatus(n.status),
 		n.statusError,
 		nodeId,
-		n.base.MapBase(),
+		n.MapBase(),
 	)
 }
 

@@ -118,7 +118,7 @@ func (p *pool) Map() *repositories.Pool {
 		repositories.PoolScope(p.scope),
 		repositories.PoolStatus(p.status),
 		p.statusError,
-		p.base.MapBase(),
+		p.MapBase(),
 	)
 }
 

@@ -57,7 +57,7 @@ func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string
 			}
 
 			addr16 := addr.IP.To16()
-			if bytes.Equal(addr16[:6], metadataBaseAddress[:6]) {
+			if bytes.HasPrefix(addr16, metadataBaseAddress[:6]) {
 				interfaceIdx := binary.BigEndian.Uint32(addr16[12:])
 
 				ctx, cancel := context.WithTimeout(request.Context(), requestTimeout)

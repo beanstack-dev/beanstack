@@ -87,7 +87,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 	}
 
 	return repositories.NewNetworkAdapterFromDB(
-		a.base.MapBase(),
+		a.MapBase(),
 		uuid.MustParse(a.instanceId),
 		uuid.MustParse(a.networkId),
 		a.macAddress,

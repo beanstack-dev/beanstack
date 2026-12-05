@@ -7,7 +7,7 @@ import (
 	"github.com/google/uuid"
 )
 
-var LockedError = errors.New("key already locked")
+var ErrLocked = errors.New("key already locked")
 
 type Manager struct {
 	mu   sync.Mutex
@@ -30,7 +30,7 @@ func (m *Manager) TryLock(id uuid.UUID) error {
 
 	_, ok := m.m[id]
 	if ok {
-		return LockedError
+		return ErrLocked
 	}
 
 	m.m[id] = struct{}{}

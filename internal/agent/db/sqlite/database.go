@@ -43,7 +43,7 @@ func (d database) Migrate(ctx context.Context) error {
 
 	n, err := migrate.ExecContext(ctx, d.db, "sqlite3", migrationSource, migrate.Up)
 	if err != nil {
-		return fmt.Errorf("failed to apply migrations: %v", err)
+		return fmt.Errorf("failed to apply migrations: %w", err)
 	}
 
 	logging.FromContext(ctx).Infof("applied %d migrations", n)

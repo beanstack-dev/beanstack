@@ -357,7 +357,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 			buf := make([]byte, 256*1024)
 			for {
 				n, err := f.Read(buf)
-				if err == io.EOF {
+				if errors.Is(err, io.EOF) {
 					break
 				}
 

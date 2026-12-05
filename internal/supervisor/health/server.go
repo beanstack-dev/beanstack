@@ -84,9 +84,8 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 		healthCheckResult := callHealthEndpoint(hc.Endpoint)
 		result.Services[hc.ServiceName] = healthCheckResult
 
-		if healthCheckResult.Status == healthCheck.StatusFailed {
-			result.Status = healthCheck.StatusDegraded
-		} else if healthCheckResult.Status == healthCheck.StatusUnknown {
+		switch healthCheckResult.Status {
+		case healthCheck.StatusFailed, healthCheck.StatusUnknown:
 			result.Status = healthCheck.StatusDegraded
 		}
 	}

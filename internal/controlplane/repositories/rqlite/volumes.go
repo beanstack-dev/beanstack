@@ -151,7 +151,7 @@ func (v *volume) Map() *repositories.Volume {
 		v.statusError,
 		attachedInstanceId,
 		v.destination,
-		v.base.MapBase(),
+		v.MapBase(),
 	)
 }
 

@@ -115,7 +115,7 @@ func TestTryLockStillReportsContention(t *testing.T) {
 	err := manager.TryLock(id)
 
 	// assert
-	assert.ErrorIs(t, err, LockedError)
+	assert.ErrorIs(t, err, ErrLocked)
 
 	// act
 	manager.Unlock(id)

@@ -27,7 +27,7 @@ func Decode(base net.IP, address net.IP) (net.HardwareAddr, uint32, bool) {
 		return nil, 0, false
 	}
 
-	if !bytes.Equal(address16[:prefixLength], base.To16()[:prefixLength]) {
+	if !bytes.HasPrefix(address16, base.To16()[:prefixLength]) {
 		return nil, 0, false
 	}
 

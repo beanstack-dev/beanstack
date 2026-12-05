@@ -275,11 +275,12 @@ func (s *ComponentServiceServer) readComponentMetadata(ctx context.Context, bus 
 	}
 
 	for key, value := range result {
-		if key == "NAME" {
+		switch key {
+		case "NAME":
 			metadata.Description = value
-		} else if key == "VERSION" {
+		case "VERSION":
 			metadata.Version = value
-		} else if key == "PORTABLE_PREFIXES" {
+		case "PORTABLE_PREFIXES":
 			metadata.PortablePrefixes = strings.Split(value, " ")
 			for i := range metadata.PortablePrefixes {
 				metadata.PortablePrefixes[i] = strings.TrimSpace(metadata.PortablePrefixes[i])
