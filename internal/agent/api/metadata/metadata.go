@@ -4,7 +4,6 @@ import (
 	proto "beanstack/api/agent/metadata"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -42,8 +41,6 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 	if instance.cloudInit == nil {
 		return nil, fmt.Errorf("instance %s has no cloud-init data", instance.id)
 	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", instance.id))
 
 	return &proto.GetMetadataResponse{
 		CloudInit: instance.cloudInit,

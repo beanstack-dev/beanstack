@@ -73,7 +73,7 @@ func Untar(dst string, r io.Reader) error {
 				return fmt.Errorf("creating directory: %w", err)
 			}
 
-		case tar.TypeReg, tar.TypeRegA:
+		case tar.TypeReg:
 			if err := removeExisting(target); err != nil {
 				return fmt.Errorf("removing existing file: %w", err)
 			}

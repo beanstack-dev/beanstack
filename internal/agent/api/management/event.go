@@ -13,8 +13,6 @@ import (
 
 type EventServiceServer struct {
 	management.UnimplementedEventServiceServer
-
-	events fanout.Fanout[*types.Event]
 }
 
 func NewEventServiceServer() *EventServiceServer {

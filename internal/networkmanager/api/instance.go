@@ -281,8 +281,6 @@ func (n *NetworkServiceServer) DetachInstanceAdapters(
 		return nil, fmt.Errorf("invalid instance id %q: %w", request.GetInstanceId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
-
 	n.mu.Lock()
 	defer n.mu.Unlock()
 

@@ -10,7 +10,7 @@ import (
 
 func Wait(ctx context.Context, cancel context.CancelFunc) {
 	sigs := make(chan os.Signal, 1)
-	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGKILL)
+	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM)
 
 	select {
 	case <-ctx.Done():

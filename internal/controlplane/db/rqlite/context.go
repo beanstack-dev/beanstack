@@ -29,7 +29,6 @@ type Context struct {
 	client        *rqlitehttp.Client
 	dbFacade      rqlite.DbFacade
 	changeTracker *change.Tracker
-	commitErr     error
 
 	nodes                        *rqlite.NodeRepository
 	instances                    *rqlite.InstanceRepository

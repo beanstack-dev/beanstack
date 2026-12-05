@@ -165,13 +165,9 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 }
 
 func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
-	d, err := m.getDriver(ctx, opts.Id)
+	_, err := m.getDriver(ctx, opts.Id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
-	}
-
-	if d.GetStatus() == driver.Running {
-		// TODO: hotplug
 	}
 
 	m.mu.Lock()

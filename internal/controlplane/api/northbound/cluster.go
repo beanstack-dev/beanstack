@@ -231,8 +231,6 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
-
 	response, err := http.Get(fmt.Sprintf("http://%s:%d/health", node.GetAddress(), node.GetHealthPort()))
 	if err != nil {
 		return nil, fmt.Errorf("making health check request: %w", err)

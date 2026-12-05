@@ -241,38 +241,6 @@ func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {
 	return nil
 }
 
-func recvFD(conn *net.UnixConn) (*os.File, error) {
-	buf := make([]byte, 1)                 // normal data
-	oob := make([]byte, unix.CmsgSpace(4)) // space for 1 FD
-
-	n, oobn, _, _, err := conn.ReadMsgUnix(buf, oob)
-	if err != nil {
-		return nil, err
-	}
-
-	if n == 0 || oobn == 0 {
-		return nil, fmt.Errorf("no FD received")
-	}
-
-	cms, err := unix.ParseSocketControlMessage(oob[:oobn])
-	if err != nil {
-		return nil, err
-	}
-
-	for _, cm := range cms {
-		fds, err := unix.ParseUnixRights(&cm)
-		if err != nil {
-			continue
-		}
-
-		if len(fds) > 0 {
-			return os.NewFile(uintptr(fds[0]), "pty-master"), nil
-		}
-	}
-
-	return nil, fmt.Errorf("no FD found in control messages")
-}
-
 func StoreFdInSystemd(name string, fd int) error {
 	if len(name) > 255 {
 		return fmt.Errorf("fd name too long")

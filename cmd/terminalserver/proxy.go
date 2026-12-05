@@ -42,10 +42,6 @@ func (p *proxy) start() {
 	go p.timeoutWatcher()
 }
 
-func (p *proxy) wait() {
-	p.wg.Wait()
-}
-
 func (p *proxy) run() {
 	defer p.wg.Done()
 

@@ -1036,15 +1036,6 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting vm %s from db: %w", id, err)
 	}
 
-	logger.Infof("Downloading image")
-
-	conn, err := grpc.Dial(r.imageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()))
-	if err != nil {
-		return fmt.Errorf("creating image manager grpc client: %w", err)
-	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer conn.Close()
-
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
 	networkManagerConn, err := grpc.NewClient(r.networkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))

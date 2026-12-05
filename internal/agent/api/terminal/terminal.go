@@ -4,7 +4,6 @@ import (
 	proto "beanstack/api/agent/terminal"
 	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
@@ -29,8 +28,6 @@ func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context,
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
 
 	terminalService.NotifyTerminalReady(instanceId, int(req.Port))
 

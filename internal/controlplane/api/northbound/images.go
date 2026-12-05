@@ -802,46 +802,6 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	return nil
 }
 
-type ociRef struct {
-	registry   string
-	repository string
-	version    string
-}
-
-var ociRepositoryOverrides = map[string]string{
-	"docker.io": "registry-1.docker.io",
-}
-
-func parseOciRef(url string) (ociRef, error) {
-	url, ok := strings.CutPrefix(url, "oci://")
-	if !ok {
-		return ociRef{}, fmt.Errorf("not an oci url: %q", url)
-	}
-
-	parts := strings.SplitN(url, "/", 2)
-	if len(parts) < 2 {
-		return ociRef{}, fmt.Errorf("invalid oci url")
-	}
-
-	var ref ociRef
-
-	ref.registry = parts[0]
-	if override, ok := ociRepositoryOverrides[ref.registry]; ok {
-		ref.registry = override
-	}
-
-	parts = strings.SplitN(parts[1], ":", 2)
-	ref.repository = parts[0]
-
-	if len(parts) < 2 {
-		ref.version = "latest"
-	} else {
-		ref.version = parts[1]
-	}
-
-	return ref, nil
-}
-
 func (s *ImagesServiceServer) ListImages(ctx context.Context, req *northbound.ListImagesRequest) (*northbound.ListImagesResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)

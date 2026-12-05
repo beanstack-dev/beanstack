@@ -3,7 +3,6 @@ package manager
 import (
 	rpcTypes "beanstack/api/types"
 	"beanstack/internal/containermanager/config"
-	"io"
 	"os"
 	"sync"
 
@@ -61,8 +60,6 @@ type knownContainer struct {
 
 type drainer struct {
 	f *os.File
-	w io.Writer
-	r io.Reader
 }
 
 func newDrainer(f *os.File) *drainer {
@@ -70,38 +67,11 @@ func newDrainer(f *os.File) *drainer {
 		f: f,
 	}
 
-	/*go func() {
-		buf := make([]byte, 1024)
-		for {
-			n, err := d.f.Read(buf)
-			if err != nil {
-				continue
-			}
-
-			if n > 0 {
-				_, err = d.w.Write(buf[:n])
-				if err != nil {
-					continue
-				}
-			}
-		}
-	}()*/
-
 	return d
 }
 
 func (p *drainer) Close() error {
 	return p.f.Close()
-}
-
-func (p *drainer) attach(readWriter io.ReadWriter) {
-	p.w = readWriter
-	p.r = readWriter
-}
-
-func (p *drainer) detach() {
-	p.w = io.Discard
-	p.r = nil
 }
 
 type manager struct {
