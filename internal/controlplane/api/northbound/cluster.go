@@ -35,7 +35,7 @@ func NewClusterServiceServer() *ClusterServiceServer {
 }
 
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbound.JoinWorkerNodeRequest) (*northbound.JoinWorkerNodeResponse, error) {
-	scope := ctx.Value("scope").(*ioc.DependencyProvider)
+	scope := interceptors.GetScope(ctx)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	controlPlaneFingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())

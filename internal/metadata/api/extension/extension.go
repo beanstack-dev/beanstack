@@ -3,6 +3,7 @@ package extension
 import (
 	agentmetadata "beanstack/api/agent/metadata"
 	"beanstack/internal/metadata/api/agentclient"
+	"beanstack/internal/metadata/api/identity"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -47,7 +48,7 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 	}
 
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		ifi := r.Context().Value("ifi").(uint32)
+		ifi := identity.InterfaceIndex(r.Context())
 
 		client, err := agentclient.Dial()
 		if err != nil {

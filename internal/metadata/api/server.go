@@ -3,6 +3,7 @@ package api
 import (
 	"beanstack/internal/metadata/api/cloudinit/nocloud"
 	"beanstack/internal/metadata/api/extension"
+	"beanstack/internal/metadata/api/identity"
 	"beanstack/internal/metadata/api/vip"
 	"beanstack/internal/shared/logging"
 	"bytes"
@@ -63,7 +64,7 @@ func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string
 				ctx, cancel := context.WithTimeout(request.Context(), requestTimeout)
 				defer cancel()
 
-				r := request.WithContext(context.WithValue(ctx, "ifi", interfaceIdx))
+				r := request.WithContext(identity.WithInterfaceIndex(ctx, interfaceIdx))
 				mux.ServeHTTP(writer, r)
 			} else {
 				writer.WriteHeader(http.StatusBadRequest)

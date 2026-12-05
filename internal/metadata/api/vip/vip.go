@@ -3,6 +3,7 @@ package vip
 import (
 	"beanstack/api/agent/metadata"
 	"beanstack/internal/metadata/api/agentclient"
+	"beanstack/internal/metadata/api/identity"
 	"beanstack/internal/shared/logging"
 	"encoding/json"
 	"net/http"
@@ -61,7 +62,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 	//goland:noinspection GoUnhandledErrorResult
 	defer client.Close()
 
-	ifi := r.Context().Value("ifi").(uint32)
+	ifi := identity.InterfaceIndex(r.Context())
 
 	claimed, err := client.ClaimVip(r.Context(), &metadata.ClaimVipRequest{
 		InterfaceIndex: ifi,

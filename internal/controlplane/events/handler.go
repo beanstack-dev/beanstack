@@ -2,6 +2,7 @@ package events
 
 import (
 	"beanstack/api/types"
+	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/serialqueue"
 	"context"
@@ -118,7 +119,7 @@ func (h *handler) handle(ctx context.Context, e *types.Event) {
 		}
 	}()
 
-	ctx = context.WithValue(ctx, "scope", h.dp.NewScope())
+	ctx = interceptors.WithScope(ctx, h.dp.NewScope())
 
 	mappedEvent := mapEvent(e)
 	if mappedEvent == nil {

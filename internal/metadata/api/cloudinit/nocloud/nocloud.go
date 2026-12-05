@@ -3,6 +3,7 @@ package nocloud
 import (
 	"beanstack/api/agent/metadata"
 	"beanstack/internal/metadata/api/agentclient"
+	"beanstack/internal/metadata/api/identity"
 	"beanstack/internal/shared/logging"
 	"net/http"
 )
@@ -16,7 +17,7 @@ func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 	//goland:noinspection GoUnhandledErrorResult
 	defer client.Close()
 
-	ifi := r.Context().Value("ifi").(uint32)
+	ifi := identity.InterfaceIndex(r.Context())
 
 	instanceMetadata, err := client.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
 		InterfaceIndex: ifi,

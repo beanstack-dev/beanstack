@@ -9,14 +9,18 @@ import (
 	"google.golang.org/grpc"
 )
 
-const scopeKey = "scope"
+type scopeKey struct{}
+
+func WithScope(ctx context.Context, scope *ioc.DependencyProvider) context.Context {
+	return context.WithValue(ctx, scopeKey{}, scope)
+}
 
 func UnaryScopeInterceptor(dp *ioc.DependencyProvider) grpc.UnaryServerInterceptor {
 	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 		scope := dp.NewScope()
 		defer utils.PanicOnError(scope.Close)
 
-		ctx = context.WithValue(ctx, scopeKey, scope)
+		ctx = WithScope(ctx, scope)
 
 		return handler(ctx, req)
 	}
@@ -36,7 +40,7 @@ func StreamScopeInterceptor(dp *ioc.DependencyProvider) grpc.StreamServerInterce
 		scope := dp.NewScope()
 		defer utils.PanicOnError(scope.Close)
 
-		ctx := context.WithValue(stream.Context(), scopeKey, scope)
+		ctx := WithScope(stream.Context(), scope)
 		wrapped := &scopedServerStream{
 			ServerStream: stream,
 			ctx:          ctx,
@@ -47,7 +51,7 @@ func StreamScopeInterceptor(dp *ioc.DependencyProvider) grpc.StreamServerInterce
 }
 
 func GetScope(ctx context.Context) *ioc.DependencyProvider {
-	providerRaw := ctx.Value(scopeKey)
+	providerRaw := ctx.Value(scopeKey{})
 	if providerRaw == nil {
 		logging.FromContext(ctx).Panic("scope not found")
 	}
