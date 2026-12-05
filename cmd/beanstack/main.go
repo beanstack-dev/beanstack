@@ -1,6 +1,7 @@
 package main
 
 import (
+	"beanstack/api/clienterror"
 	"beanstack/internal/beanstack/cli"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
@@ -41,7 +42,7 @@ func main() {
 	err := app.Run(ctx, os.Args)
 
 	if err != nil {
-		violations := cliError.FieldViolations(err)
+		violations := clienterror.FieldViolations(err)
 		if len(violations) == 0 {
 			logging.FromContext(ctx).Error(err)
 		} else {
