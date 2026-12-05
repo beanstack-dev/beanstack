@@ -52,7 +52,7 @@ func (m *manager) CreateContainer(id uuid.UUID, cfg ContainerConfig) (int, error
 
 	m.setContainerConfig(id, cfg)
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
 	err := m.ensureExists(ociRuntime, id, cfg)
 	if err != nil {
@@ -113,7 +113,7 @@ func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 	cfg.Mounts = mounts
 	m.setContainerConfig(id, cfg)
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
 	err := m.ensureExists(ociRuntime, id, cfg)
 	if err != nil {
@@ -138,7 +138,7 @@ func (m *manager) StopContainer(id uuid.UUID) error {
 	lock.Lock()
 	defer lock.Unlock()
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
 	_, ok := m.getContainerConfig(id)
 	if !ok {
@@ -171,7 +171,7 @@ func (m *manager) RestartContainer(id uuid.UUID) error {
 		return fmt.Errorf("unknown container %s", id)
 	}
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
 	err := m.ensureContainerStopped(ociRuntime, id)
 	if err != nil {
@@ -196,7 +196,7 @@ func (m *manager) DeleteContainer(id uuid.UUID) error {
 	lock.Lock()
 	defer lock.Unlock()
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
 	err := m.ensureContainerDeleted(ociRuntime, id)
 	if err != nil {
@@ -218,7 +218,7 @@ func (m *manager) ListContainerStates() []ContainerStateInfo {
 
 	m.mu.RUnlock()
 
-	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable)
+	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
 	states := make([]ContainerStateInfo, 0, len(ids))
 
@@ -468,7 +468,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		errCh     chan error
 	)
 	if spec.Process.Terminal {
-		ioOptions, recCh, errCh = runtime.PtyIo()
+		ioOptions, recCh, errCh = runtime.PtyIo(logging.Logger)
 	} else {
 		logFile, err := os.Create(path.Join(m.ociRuntimeStorageDirectory, name, "bundle", "log.txt"))
 		if err != nil {

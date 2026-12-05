@@ -11,6 +11,10 @@ import (
 	oci "github.com/opencontainers/runtime-spec/specs-go"
 )
 
+type Logger interface {
+	Debugf(format string, args ...any)
+}
+
 type IoOption interface {
 	getExtraArgs(containerId string, cmd *exec.Cmd) ([]string, error)
 }
@@ -40,6 +44,7 @@ func PipeIo(stdin io.Reader, stdout io.Writer, stderr io.Writer) IoOption {
 type PtyReceiver chan *os.File
 
 type ptyIoOption struct {
+	logger       Logger
 	ptyReceiver  PtyReceiver
 	errorChannel chan error
 }
@@ -59,16 +64,24 @@ func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string,
 		defer close(p.ptyReceiver)
 		defer close(p.errorChannel)
 
-		//goland:noinspection GoUnhandledErrorResult
-		defer unixConn.Close()
+		defer func() {
+			err := unixConn.Close()
+			if err != nil {
+				p.logger.Debugf("closing pty socket listener %s: %s", socketPath, err)
+			}
+		}()
 
 		conn, err := unixConn.AcceptUnix()
 		if err != nil {
 			p.errorChannel <- fmt.Errorf("failed accepting connection: %w", err)
 			return
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer conn.Close()
+		defer func() {
+			err := conn.Close()
+			if err != nil {
+				p.logger.Debugf("closing pty socket connection %s: %s", socketPath, err)
+			}
+		}()
 
 		buf := make([]byte, 1)
 		oob := make([]byte, syscall.CmsgSpace(4))
@@ -98,11 +111,12 @@ func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string,
 	return []string{"--console-socket", socketPath}, nil
 }
 
-func PtyIo() (IoOption, PtyReceiver, chan error) {
+func PtyIo(logger Logger) (IoOption, PtyReceiver, chan error) {
 	ptyReceiver := make(chan *os.File, 1)
 	errorChannel := make(chan error, 1)
 
 	return &ptyIoOption{
+		logger:       logger,
 		ptyReceiver:  ptyReceiver,
 		errorChannel: errorChannel,
 	}, ptyReceiver, errorChannel

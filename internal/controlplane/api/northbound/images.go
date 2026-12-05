@@ -514,7 +514,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 	}()
 
 	// start download session
-	downloadSession, err := download.NewSession(ref)
+	downloadSession, err := download.NewSession(ref, logging.FromContext(resp.Context()))
 	if err != nil {
 		return fmt.Errorf("creating download session: %w", err)
 	}

@@ -2,6 +2,7 @@ package archive
 
 import (
 	"archive/tar"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -88,8 +89,7 @@ func Untar(dst string, r io.Reader) error {
 			}
 
 			if _, err := io.Copy(f, tr); err != nil {
-				f.Close()
-				return fmt.Errorf("copying file: %w", err)
+				return errors.Join(fmt.Errorf("copying file: %w", err), f.Close())
 			}
 
 			if err := f.Close(); err != nil {

@@ -28,11 +28,13 @@ func environWithoutNotifySocket() []string {
 
 type RuncRuntime struct {
 	executablePath string
+	logger         Logger
 }
 
-func NewRuncRuntime(executablePath string) Runtime {
+func NewRuncRuntime(executablePath string, logger Logger) Runtime {
 	return &RuncRuntime{
 		executablePath: executablePath,
+		logger:         logger,
 	}
 }
 
@@ -92,8 +94,12 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 		if err != nil {
 			return fmt.Errorf("creating stderr capture file for container %s: %w", id, err)
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer stderrFile.Close()
+		defer func() {
+			err := stderrFile.Close()
+			if err != nil {
+				c.logger.Debugf("closing %s: %s", stderrPath, err)
+			}
+		}()
 
 		cmd.Stderr = stderrFile
 	}
