@@ -20,25 +20,37 @@ func parseOk(t *testing.T, raw string) (*File, []string) {
 	return file, warnings
 }
 
-func TestMinimalService(t *testing.T) {
+func TestParseReadsAMinimalService(t *testing.T) {
+	t.Parallel()
+
+	// act
 	file, warnings := parseOk(t, `
 services:
   web:
     image: nginx
 `)
 
+	// assert
 	assert.Empty(t, warnings)
 	require.Contains(t, file.Services, "web")
 	assert.Equal(t, "nginx", file.Services["web"].Image)
 }
 
 func TestServiceWithoutImageIsAnError(t *testing.T) {
+	t.Parallel()
+
+	// act
 	_, err := Parse(func(string, ...any) {}, []byte("services:\n  web: {}\n"))
+
+	// assert
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "image is required")
 }
 
-func TestCommandFormsAndEnvironmentForms(t *testing.T) {
+func TestParseAcceptsTheStringAndListFormsOfCommandAndEnvironment(t *testing.T) {
+	t.Parallel()
+
+	// act
 	file, _ := parseOk(t, `
 services:
   a:
@@ -53,6 +65,7 @@ services:
       - FOO=bar
 `)
 
+	// assert
 	assert.Equal(t, []string{"sleep", "3600"}, file.Services["a"].Command)
 	assert.Equal(t, []string{"sleep", "3600"}, file.Services["b"].Command)
 	assert.Equal(t, map[string]string{"FOO": "bar"}, file.Services["a"].Environment)
@@ -60,17 +73,25 @@ services:
 }
 
 func TestQuotedCommandStringIsRejected(t *testing.T) {
+	t.Parallel()
+
+	// act
 	_, err := Parse(func(string, ...any) {}, []byte(`
 services:
   a:
     image: x
     command: sh -c "sleep 3600"
 `))
+
+	// assert
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "list form")
 }
 
 func TestUnknownKeysWarnAndExtensionsAreSilent(t *testing.T) {
+	t.Parallel()
+
+	// act
 	_, warnings := parseOk(t, `
 x-anchor: whatever
 services:
@@ -81,11 +102,15 @@ services:
     x-custom: 1
 `)
 
+	// assert
 	require.Len(t, warnings, 1)
 	assert.Contains(t, warnings[0], "services.web.ports")
 }
 
 func TestBindMountsAreRejected(t *testing.T) {
+	t.Parallel()
+
+	// act
 	_, err := Parse(func(string, ...any) {}, []byte(`
 services:
   web:
@@ -93,11 +118,16 @@ services:
     volumes:
       - ./data:/data
 `))
+
+	// assert
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "bind mount")
 }
 
-func TestDeployResourceLimits(t *testing.T) {
+func TestParseRoundsTheCpuLimitUpAndKeepsTheMemoryLimit(t *testing.T) {
+	t.Parallel()
+
+	// act
 	file, _ := parseOk(t, `
 services:
   web:
@@ -109,11 +139,15 @@ services:
           memory: 256M
 `)
 
+	// assert
 	assert.EqualValues(t, 2, file.Services["web"].Cpus)
 	assert.Equal(t, "256M", file.Services["web"].Memory)
 }
 
-func TestDependsOnForms(t *testing.T) {
+func TestParseAcceptsBothDependsOnFormsAndWarnsAboutConditions(t *testing.T) {
+	t.Parallel()
+
+	// act
 	file, warnings := parseOk(t, `
 services:
   a:
@@ -129,6 +163,7 @@ services:
     image: x
 `)
 
+	// assert
 	assert.Equal(t, []string{"b"}, file.Services["a"].DependsOn)
 	assert.Equal(t, []string{"c"}, file.Services["b"].DependsOn)
 	require.Len(t, warnings, 1)
@@ -136,6 +171,9 @@ services:
 }
 
 func TestServiceOrderFollowsDependencies(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	file, _ := parseOk(t, `
 services:
   web:
@@ -147,16 +185,21 @@ services:
     image: x
     depends_on: [db]
 `)
-
 	project, err := NewProject("p", "compose.yml", file)
 	require.NoError(t, err)
 
+	// act
 	order, err := project.ServiceOrder()
+
+	// assert
 	require.NoError(t, err)
 	assert.Equal(t, []string{"db", "cache", "web"}, order)
 }
 
 func TestDependencyCycleIsAnError(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	file, _ := parseOk(t, `
 services:
   a:
@@ -166,16 +209,21 @@ services:
     image: x
     depends_on: [a]
 `)
-
 	project, err := NewProject("p", "compose.yml", file)
 	require.NoError(t, err)
 
+	// act
 	_, err = project.ServiceOrder()
+
+	// assert
 	require.Error(t, err)
 	assert.Contains(t, err.Error(), "cycle")
 }
 
 func TestExternalResourcesKeepTheirNames(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	file, _ := parseOk(t, `
 services:
   web:
@@ -186,28 +234,56 @@ networks:
     external: true
     name: corp-net
 `)
-
 	project, err := NewProject("p", "compose.yml", file)
 	require.NoError(t, err)
 
+	// act
 	name, external, err := project.NetworkName("shared")
+
+	// assert
 	require.NoError(t, err)
 	assert.True(t, external)
 	assert.Equal(t, "corp-net", name)
 }
 
-func TestImageRefNormalization(t *testing.T) {
-	assert.Equal(t, "docker.io/library/nginx:latest", normalizeImageRef("nginx"))
-	assert.Equal(t, "docker.io/library/nginx:1.25", normalizeImageRef("nginx:1.25"))
-	assert.Equal(t, "docker.io/gwenya/tool:latest", normalizeImageRef("gwenya/tool"))
-	assert.Equal(t, "ghcr.io/org/app:v1", normalizeImageRef("ghcr.io/org/app:v1"))
+func TestNormalizeImageRefFillsInTheRegistryNamespaceAndTag(t *testing.T) {
+	t.Parallel()
+
+	for ref, want := range map[string]string{
+		"nginx":              "docker.io/library/nginx:latest",
+		"nginx:1.25":         "docker.io/library/nginx:1.25",
+		"gwenya/tool":        "docker.io/gwenya/tool:latest",
+		"ghcr.io/org/app:v1": "ghcr.io/org/app:v1",
+	} {
+		t.Run(ref, func(t *testing.T) {
+			t.Parallel()
+
+			// act
+			got := normalizeImageRef(ref)
+
+			// assert
+			assert.Equal(t, want, got)
+		})
+	}
 }
 
 func TestNextFreeSubnetSkipsUsedOnes(t *testing.T) {
+	t.Parallel()
+
+	// act
 	subnet, err := nextFreeSubnet([]string{"10.128.0.0/24", "10.128.1.0/24", "10.66.0.0/24"})
+
+	// assert
 	require.NoError(t, err)
 	assert.Equal(t, "10.128.2.0/24", subnet)
+}
 
-	subnet, err = nextFreeSubnet([]string{"10.128.0.0/16"})
+func TestNextFreeSubnetFailsWhenTheWholeRangeIsTaken(t *testing.T) {
+	t.Parallel()
+
+	// act
+	_, err := nextFreeSubnet([]string{"10.128.0.0/16"})
+
+	// assert
 	require.Error(t, err)
 }

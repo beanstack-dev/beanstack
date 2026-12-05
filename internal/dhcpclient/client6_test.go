@@ -6,6 +6,8 @@ import (
 	"time"
 
 	"github.com/insomniacslk/dhcp/dhcpv6"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func replyWith(options ...dhcpv6.Option) *dhcpv6.Message {
@@ -29,90 +31,104 @@ func assignment(address string, lifetime time.Duration) *dhcpv6.OptIANA {
 }
 
 func TestLeasedAddressTakesTheAssignedAddress(t *testing.T) {
+	t.Parallel()
+
+	// act
 	address, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", time.Hour)))
-	if err != nil {
-		t.Fatalf("unexpected error: %s", err)
-	}
 
-	if !address.Equal(net.ParseIP("fd00:beef::5")) {
-		t.Errorf("got address %s, want fd00:beef::5", address)
-	}
-
-	if lifetime != time.Hour {
-		t.Errorf("got lifetime %s, want %s", lifetime, time.Hour)
-	}
+	// assert
+	require.NoError(t, err)
+	assert.True(t, address.Equal(net.ParseIP("fd00:beef::5")), "got address %s, want fd00:beef::5", address)
+	assert.Equal(t, time.Hour, lifetime)
 }
 
 func TestAddressInAdvertisedPrefixTakesTheContainingPrefixLength(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	_, metadata, _ := net.ParseCIDR("fd00:6d65:7461::254/128")
 	_, other, _ := net.ParseCIDR("fd00:cafe::/64")
 	_, prefix, _ := net.ParseCIDR("fd00:beef::/64")
 
+	// act
 	address, ok := addressInAdvertisedPrefix(net.ParseIP("fd00:beef::5"), []*net.IPNet{metadata, other, prefix})
-	if !ok {
-		t.Fatal("expected the address to lie in the advertised /64")
-	}
 
+	// assert
+	require.True(t, ok, "expected the address to lie in the advertised /64")
 	ones, bits := address.Mask.Size()
-	if ones != 64 || bits != 128 {
-		t.Errorf("got mask /%d of %d bits, want /64 of 128", ones, bits)
-	}
+	assert.Equal(t, 64, ones)
+	assert.Equal(t, 128, bits)
 }
 
 func TestAddressInAdvertisedPrefixTakesTheLongestContainingPrefix(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	_, wide, _ := net.ParseCIDR("fd00::/16")
 	_, prefix, _ := net.ParseCIDR("fd00:beef::/64")
 
+	// act
 	address, ok := addressInAdvertisedPrefix(net.ParseIP("fd00:beef::5"), []*net.IPNet{wide, prefix})
-	if !ok {
-		t.Fatal("expected the address to lie in the advertised /64")
-	}
 
+	// assert
+	require.True(t, ok, "expected the address to lie in the advertised /64")
 	ones, _ := address.Mask.Size()
-	if ones != 64 {
-		t.Errorf("got mask /%d, want /64", ones)
-	}
+	assert.Equal(t, 64, ones)
 }
 
 func TestAddressInAdvertisedPrefixIgnoresTheDefaultRoute(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	_, unspecified, _ := net.ParseCIDR("::/0")
 
+	// act
 	_, ok := addressInAdvertisedPrefix(net.ParseIP("fd00:beef::5"), []*net.IPNet{unspecified})
-	if ok {
-		t.Fatal("the default route must never be taken as the lease prefix")
-	}
+
+	// assert
+	assert.False(t, ok, "the default route must never be taken as the lease prefix")
 }
 
 func TestAddressInAdvertisedPrefixIgnoresHostRoutes(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	_, host, _ := net.ParseCIDR("fd00:beef::5/128")
 
+	// act
 	_, ok := addressInAdvertisedPrefix(net.ParseIP("fd00:beef::5"), []*net.IPNet{host})
-	if ok {
-		t.Fatal("a /128 must never be taken as the lease prefix")
-	}
+
+	// assert
+	assert.False(t, ok, "a /128 must never be taken as the lease prefix")
 }
 
 func TestLeasedAddressFallsBackWhenTheLifetimeIsZero(t *testing.T) {
-	_, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", 0)))
-	if err != nil {
-		t.Fatalf("unexpected error: %s", err)
-	}
+	t.Parallel()
 
-	if lifetime != defaultLease6Time {
-		t.Errorf("got lifetime %s, want %s", lifetime, defaultLease6Time)
-	}
+	// act
+	_, lifetime, err := leasedAddress(replyWith(assignment("fd00:beef::5", 0)))
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, defaultLease6Time, lifetime)
 }
 
 func TestLeasedAddressRejectsAReplyWithoutAnAssignment(t *testing.T) {
+	t.Parallel()
+
+	// act
 	_, _, err := leasedAddress(replyWith())
-	if err == nil {
-		t.Fatal("expected an error for a reply carrying no ia_na")
-	}
+
+	// assert
+	assert.Error(t, err, "expected an error for a reply carrying no ia_na")
 }
 
 func TestLeasedAddressRejectsAnEmptyAssignment(t *testing.T) {
+	t.Parallel()
+
+	// act
 	_, _, err := leasedAddress(replyWith(&dhcpv6.OptIANA{IaId: [4]byte{1, 2, 3, 4}}))
-	if err == nil {
-		t.Fatal("expected an error for an ia_na carrying no address")
-	}
+
+	// assert
+	assert.Error(t, err, "expected an error for an ia_na carrying no address")
 }

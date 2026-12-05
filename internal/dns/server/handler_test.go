@@ -66,13 +66,18 @@ func unpack(t *testing.T, raw []byte) *dns.Msg {
 }
 
 func TestBareNameResolvesToAnARecord(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{response: &agentdns.ResolveNameResponse{
 		Addresses: []*agentdns.ResolvedName{{Address: "10.88.0.5", NetworkName: "net1"}},
 	}}
 	s := serverFor(agent)
 
+	// act
 	reply := unpack(t, s.buildReply(context.Background(), query(t, "web1.", dns.TypeA), 173))
 
+	// assert
 	assert.EqualValues(t, 173, agent.gotInterfaceIndex)
 	assert.Equal(t, "web1", agent.gotInstanceName)
 	assert.Equal(t, "", agent.gotNetworkName)
@@ -89,13 +94,18 @@ func TestBareNameResolvesToAnARecord(t *testing.T) {
 }
 
 func TestInternalSuffixAndCaseAreNormalized(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{response: &agentdns.ResolveNameResponse{
 		Addresses: []*agentdns.ResolvedName{{Address: "10.88.0.5"}},
 	}}
 	s := serverFor(agent)
 
+	// act
 	reply := unpack(t, s.buildReply(context.Background(), query(t, "WEB1.Internal.", dns.TypeA), 173))
 
+	// assert
 	assert.Equal(t, "web1", agent.gotInstanceName)
 	assert.Equal(t, "", agent.gotNetworkName)
 	assert.Equal(t, dns.RcodeSuccess, reply.Rcode)
@@ -103,54 +113,79 @@ func TestInternalSuffixAndCaseAreNormalized(t *testing.T) {
 }
 
 func TestNetworkQualifiedNameCarriesTheNetwork(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{response: &agentdns.ResolveNameResponse{
 		Addresses: []*agentdns.ResolvedName{{Address: "10.88.0.5", NetworkName: "net1"}},
 	}}
 	s := serverFor(agent)
 
+	// act
 	unpack(t, s.buildReply(context.Background(), query(t, "web1.net1.internal.", dns.TypeA), 173))
 
+	// assert
 	assert.Equal(t, "web1", agent.gotInstanceName)
 	assert.Equal(t, "net1", agent.gotNetworkName)
 }
 
 func TestUnknownNameIsNxdomain(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{err: status.Error(codes.NotFound, "no instance with this name")}
 	s := serverFor(agent)
 
+	// act
 	reply := unpack(t, s.buildReply(context.Background(), query(t, "ghost.internal.", dns.TypeA), 173))
 
+	// assert
 	assert.Equal(t, dns.RcodeNameError, reply.Rcode)
 	assert.Empty(t, reply.Answer)
 }
 
 func TestForeignZoneIsRefusedWithoutResolving(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{}
 	s := serverFor(agent)
 
+	// act
 	reply := unpack(t, s.buildReply(context.Background(), query(t, "google.com.", dns.TypeA), 173))
 
+	// assert
 	assert.Equal(t, dns.RcodeRefused, reply.Rcode)
 	assert.False(t, agent.called)
 }
 
 func TestAaaaForAnIpv4OnlyNameIsEmptyNoerror(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{response: &agentdns.ResolveNameResponse{
 		Addresses: []*agentdns.ResolvedName{{Address: "10.88.0.5"}},
 	}}
 	s := serverFor(agent)
 
+	// act
 	reply := unpack(t, s.buildReply(context.Background(), query(t, "web1.internal.", dns.TypeAAAA), 173))
 
+	// assert
 	assert.Equal(t, dns.RcodeSuccess, reply.Rcode)
 	assert.Empty(t, reply.Answer)
 }
 
 func TestAgentFailureIsServfail(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{err: status.Error(codes.Unavailable, "control plane unreachable")}
 	s := serverFor(agent)
 
+	// act
 	reply := unpack(t, s.buildReply(context.Background(), query(t, "web1.internal.", dns.TypeA), 173))
 
+	// assert
 	assert.Equal(t, dns.RcodeServerFailure, reply.Rcode)
 }

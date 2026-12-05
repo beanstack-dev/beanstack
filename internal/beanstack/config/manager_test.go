@@ -6,43 +6,27 @@ import (
 	"github.com/stretchr/testify/assert"
 )
 
-func TestNormalizeEndpoint(t *testing.T) {
-	testCases := []struct {
-		name     string
-		endpoint string
-		expected string
-	}{
-		{
-			name:     "strips tcp scheme",
-			endpoint: "tcp://localhost:4546",
-			expected: "localhost:4546",
-		},
-		{
-			name:     "leaves bare endpoint untouched",
-			endpoint: "localhost:4546",
-			expected: "localhost:4546",
-		},
-		{
-			name:     "leaves empty endpoint untouched",
-			endpoint: "",
-			expected: "",
-		},
-		{
-			name:     "strips only the prefix",
-			endpoint: "tcp://tcp.example.com:4546",
-			expected: "tcp.example.com:4546",
-		},
-		{
-			name:     "ignores tcp scheme not at the start",
-			endpoint: "host-with-tcp://inside:4546",
-			expected: "host-with-tcp://inside:4546",
-		},
-	}
+func TestNormalizeEndpointStripsOnlyALeadingTcpScheme(t *testing.T) {
+	t.Parallel()
 
-	for _, testCase := range testCases {
-		t.Run(testCase.name, func(t *testing.T) {
-			actual := NormalizeEndpoint(testCase.endpoint)
-			assert.Equal(t, testCase.expected, actual)
+	for description, test := range map[string]struct {
+		endpoint string
+		want     string
+	}{
+		"strips tcp scheme":                   {"tcp://localhost:4546", "localhost:4546"},
+		"leaves bare endpoint untouched":      {"localhost:4546", "localhost:4546"},
+		"leaves empty endpoint untouched":     {"", ""},
+		"strips only the prefix":              {"tcp://tcp.example.com:4546", "tcp.example.com:4546"},
+		"ignores tcp scheme not at the start": {"host-with-tcp://inside:4546", "host-with-tcp://inside:4546"},
+	} {
+		t.Run(description, func(t *testing.T) {
+			t.Parallel()
+
+			// act
+			got := NormalizeEndpoint(test.endpoint)
+
+			// assert
+			assert.Equal(t, test.want, got)
 		})
 	}
 }

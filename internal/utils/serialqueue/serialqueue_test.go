@@ -7,9 +7,14 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
-func TestSerialisesPerKeyAndPreservesOrder(t *testing.T) {
+func TestSubmitSerialisesPerKeyAndPreservesOrder(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	const keys = 64
 	const perKey = 50
 
@@ -34,6 +39,7 @@ func TestSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 	var done sync.WaitGroup
 	done.Add(keys * perKey)
 
+	// act
 	var submitters sync.WaitGroup
 	for k := range keys {
 		submitters.Add(1)
@@ -66,29 +72,29 @@ func TestSerialisesPerKeyAndPreservesOrder(t *testing.T) {
 	submitters.Wait()
 	done.Wait()
 
-	if got := overlaps.Load(); got != 0 {
-		t.Fatalf("two items for the same key ran concurrently %d times", got)
-	}
+	// assert
+	require.Zero(t, overlaps.Load(), "two items for the same key ran concurrently")
 
 	for k, s := range states {
-		if len(s.seen) != perKey {
-			t.Fatalf("key %d: got %d items, want %d", k, len(s.seen), perKey)
-		}
+		require.Len(t, s.seen, perKey, "key %d", k)
 		for i, v := range s.seen {
-			if v != i {
-				t.Fatalf("key %d: item %d ran at position %d, order not preserved", k, v, i)
-			}
+			require.Equal(t, i, v, "key %d: item %d ran at position %d, order not preserved", k, v, i)
 		}
 	}
 }
 
-func TestScalesUpUnderBacklogAndBackDown(t *testing.T) {
+func TestPoolGrowsUnderBacklogButNotPastMaxWorkers(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	q := New(Options{Lots: 256, MinWorkers: 2, MaxWorkers: 16})
 	q.Start()
 	defer q.Stop()
 
 	var done sync.WaitGroup
 	done.Add(200)
+
+	// act
 	for range 200 {
 		q.Submit(uuid.New(), func() {
 			time.Sleep(5 * time.Millisecond)
@@ -108,30 +114,31 @@ func TestScalesUpUnderBacklogAndBackDown(t *testing.T) {
 
 	done.Wait()
 
-	if peak <= 2 {
-		t.Fatalf("pool never grew past the minimum under backlog (peak %d)", peak)
-	}
-	if peak > 16 {
-		t.Fatalf("pool grew past max workers (peak %d)", peak)
-	}
+	// assert
+	assert.Greater(t, peak, 2, "pool never grew past the minimum under backlog")
+	assert.LessOrEqual(t, peak, 16, "pool grew past max workers")
 }
 
 func TestSubmitDoesNotBlock(t *testing.T) {
-	q := New(Options{Lots: 32, MinWorkers: 1, MaxWorkers: 1})
+	t.Parallel()
 
+	// arrange
+	q := New(Options{Lots: 32, MinWorkers: 1, MaxWorkers: 1})
 	for range 32 {
 		q.Submit(uuid.New(), func() {})
 	}
 
+	// act
 	done := make(chan struct{})
 	go func() {
 		q.Submit(uuid.New(), func() {})
 		close(done)
 	}()
 
+	// assert
 	select {
 	case <-done:
 	case <-time.After(time.Second):
-		t.Fatal("Submit blocked with no workers running")
+		assert.Fail(t, "Submit blocked with no workers running")
 	}
 }

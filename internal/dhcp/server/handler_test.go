@@ -85,9 +85,15 @@ func serverFor(agent *fakeAgent) *Server {
 }
 
 func TestDiscoverIsOfferedTheResolvedLease(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	s := serverFor(&fakeAgent{response: lease()})
 
+	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply, "expected an offer, got silence")
 
@@ -100,129 +106,181 @@ func TestDiscoverIsOfferedTheResolvedLease(t *testing.T) {
 }
 
 func TestLeaseNameserversRideOptionSix(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	withDns := lease()
 	withDns.DnsNameservers = []string{"1.1.1.1", "9.9.9.9"}
 	s := serverFor(&fakeAgent{response: withDns})
 
+	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply)
-
 	assert.Equal(t, []net.IP{net.ParseIP("1.1.1.1").To4(), net.ParseIP("9.9.9.9").To4()}, reply.DNS())
 }
 
 func TestLeaseWithoutNameserversCarriesNoOptionSix(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	s := serverFor(&fakeAgent{response: lease()})
 
+	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply)
-
 	assert.Empty(t, reply.DNS())
 }
 
 func TestUnparsableNameserverIsAnError(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	withDns := lease()
 	withDns.DnsNameservers = []string{"not-an-ip"}
 	s := serverFor(&fakeAgent{response: withDns})
 
+	// act
 	_, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+
+	// assert
 	require.Error(t, err)
 }
 
 func TestIdentityComesFromGiaddrAndChaddr(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	agent := &fakeAgent{response: lease()}
 	s := serverFor(agent)
 
+	// act
 	_, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(4242)))
-	require.NoError(t, err)
 
+	// assert
+	require.NoError(t, err)
 	assert.EqualValues(t, 4242, agent.gotInterfaceIndex)
 	assert.Equal(t, "02:aa:bb:cc:dd:ee", agent.gotMacAddress)
 }
 
-// The delivery program reads the originating ifindex back out of giaddr, so a
-// reply that drops it is undeliverable.
-func TestReplyPreservesGiaddr(t *testing.T) {
-	s := serverFor(&fakeAgent{response: lease()})
+func TestReplyKeepsGiaddrSoTheRelayCanDeliverIt(t *testing.T) {
+	t.Parallel()
 
 	for _, messageType := range []dhcpv4.MessageType{dhcpv4.MessageTypeDiscover, dhcpv4.MessageTypeRequest} {
 		t.Run(messageType.String(), func(t *testing.T) {
+			t.Parallel()
+
+			// arrange
+			s := serverFor(&fakeAgent{response: lease()})
+
+			// act
 			reply, err := s.buildReply(context.Background(), request(t, messageType, ifindexIP(173)))
+
+			// assert
 			require.NoError(t, err)
 			require.NotNil(t, reply)
-
 			assert.Equal(t, "0.0.0.173", reply.GatewayIPAddr.String())
 		})
 	}
 }
 
 func TestRequestForTheHeldAddressIsAcked(t *testing.T) {
-	s := serverFor(&fakeAgent{response: lease()})
+	t.Parallel()
 
+	// arrange
+	s := serverFor(&fakeAgent{response: lease()})
 	req := request(t, dhcpv4.MessageTypeRequest, ifindexIP(173),
 		dhcpv4.WithOption(dhcpv4.OptRequestedIPAddress(net.ParseIP("10.88.0.5"))))
 
+	// act
 	reply, err := s.buildReply(context.Background(), req)
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply)
-
 	assert.Equal(t, dhcpv4.MessageTypeAck, reply.MessageType())
 }
 
 func TestRequestForAnotherAddressIsNaked(t *testing.T) {
-	s := serverFor(&fakeAgent{response: lease()})
+	t.Parallel()
 
+	// arrange
+	s := serverFor(&fakeAgent{response: lease()})
 	req := request(t, dhcpv4.MessageTypeRequest, ifindexIP(173),
 		dhcpv4.WithOption(dhcpv4.OptRequestedIPAddress(net.ParseIP("10.88.0.99"))))
 
+	// act
 	reply, err := s.buildReply(context.Background(), req)
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply)
-
 	assert.Equal(t, dhcpv4.MessageTypeNak, reply.MessageType())
 }
 
 func TestRenewalCarriesTheAddressInCiaddr(t *testing.T) {
-	s := serverFor(&fakeAgent{response: lease()})
+	t.Parallel()
 
+	// arrange
+	s := serverFor(&fakeAgent{response: lease()})
 	req := request(t, dhcpv4.MessageTypeRequest, ifindexIP(173),
 		dhcpv4.WithClientIP(net.ParseIP("10.88.0.5")))
 
+	// act
 	reply, err := s.buildReply(context.Background(), req)
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply)
-
 	assert.Equal(t, dhcpv4.MessageTypeAck, reply.MessageType())
 }
 
 func TestUnknownAdapterIsAnsweredWithSilence(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	s := serverFor(&fakeAgent{err: status.Error(codes.NotFound, "no lease for this adapter")})
 
+	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
-	require.NoError(t, err)
 
+	// assert
+	require.NoError(t, err)
 	assert.Nil(t, reply)
 }
 
 func TestUnrelayedPacketIsIgnored(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	s := serverFor(&fakeAgent{response: lease()})
 
+	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, net.IPv4zero))
-	require.NoError(t, err)
 
+	// assert
+	require.NoError(t, err)
 	assert.Nil(t, reply)
 }
 
 func TestNetworkWithoutGatewayOffersNoRouter(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	response := lease()
 	response.Router = ""
-
 	s := serverFor(&fakeAgent{response: response})
 
+	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
+
+	// assert
 	require.NoError(t, err)
 	require.NotNil(t, reply)
-
 	assert.Empty(t, reply.Router())
 }

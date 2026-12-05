@@ -2,12 +2,14 @@ package reaper
 
 import (
 	"beanstack/internal/guestinit/logging"
-	"fmt"
 	"io"
 	"sync"
 	"syscall"
 	"testing"
 	"time"
+
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 var (
@@ -32,19 +34,29 @@ func waitStatus(t *testing.T, done chan syscall.WaitStatus) syscall.WaitStatus {
 		return status
 
 	case <-time.After(10 * time.Second):
-		t.Fatal("timed out waiting for an exit status")
+		require.FailNow(t, "timed out waiting for an exit status")
 		return 0
 	}
 }
 
 func TestSpawnDeliversEveryStatusUnderChurn(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	r := sharedReaper()
 
 	const children = 64
 
-	var wg sync.WaitGroup
-	failures := make(chan string, children)
+	type outcome struct {
+		status   syscall.WaitStatus
+		err      error
+		timedOut bool
+	}
 
+	var wg sync.WaitGroup
+	outcomes := make(chan outcome, children)
+
+	// act
 	for i := 0; i < children; i++ {
 		wg.Add(1)
 
@@ -53,63 +65,60 @@ func TestSpawnDeliversEveryStatusUnderChurn(t *testing.T) {
 
 			_, done, err := r.Spawn([]string{"/bin/true"})
 			if err != nil {
-				failures <- err.Error()
+				outcomes <- outcome{err: err}
 				return
 			}
 
 			select {
 			case status := <-done:
-				if status.ExitStatus() != 0 {
-					failures <- fmt.Sprintf("want exit status 0, got %d", status.ExitStatus())
-				}
+				outcomes <- outcome{status: status}
 
 			case <-time.After(10 * time.Second):
-				failures <- "timed out waiting for an exit status"
+				outcomes <- outcome{timedOut: true}
 			}
 		}()
 	}
 
 	wg.Wait()
-	close(failures)
+	close(outcomes)
 
-	for failure := range failures {
-		t.Error(failure)
+	// assert
+	for o := range outcomes {
+		if assert.NoError(t, o.err) && assert.False(t, o.timedOut, "timed out waiting for an exit status") {
+			assert.Equal(t, 0, o.status.ExitStatus())
+		}
 	}
 }
 
 func TestSpawnDeliversTheExitCode(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	r := sharedReaper()
 
+	// act
 	_, done, err := r.Spawn([]string{"/bin/false"})
-	if err != nil {
-		t.Fatal(err)
-	}
-
+	require.NoError(t, err)
 	status := waitStatus(t, done)
-	if status.ExitStatus() != 1 {
-		t.Fatalf("want exit status 1, got %d", status.ExitStatus())
-	}
+
+	// assert
+	assert.Equal(t, 1, status.ExitStatus())
 }
 
 func TestSpawnDeliversTheSignal(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	r := sharedReaper()
-
 	pid, done, err := r.Spawn([]string{"/bin/sleep", "60"})
-	if err != nil {
-		t.Fatal(err)
-	}
+	require.NoError(t, err)
 
+	// act
 	err = syscall.Kill(pid, syscall.SIGKILL)
-	if err != nil {
-		t.Fatal(err)
-	}
-
+	require.NoError(t, err)
 	status := waitStatus(t, done)
-	if !status.Signaled() {
-		t.Fatalf("want a signaled status, got exit status %d", status.ExitStatus())
-	}
 
-	if status.Signal() != syscall.SIGKILL {
-		t.Fatalf("want SIGKILL, got %s", status.Signal())
-	}
+	// assert
+	require.True(t, status.Signaled(), "want a signaled status, got exit status %d", status.ExitStatus())
+	assert.Equal(t, syscall.SIGKILL, status.Signal())
 }

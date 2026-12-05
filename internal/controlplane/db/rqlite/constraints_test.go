@@ -11,20 +11,20 @@ import (
 	"testing"
 
 	_ "github.com/mattn/go-sqlite3"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
 )
 
 func migratedSchema(t *testing.T) (*sql.DB, string) {
+	t.Helper()
+
 	database, err := sql.Open("sqlite3", ":memory:?_foreign_keys=on")
-	if err != nil {
-		t.Fatalf("opening sqlite: %v", err)
-	}
+	require.NoError(t, err, "opening sqlite")
 	t.Cleanup(func() { _ = database.Close() })
 	database.SetMaxOpenConns(1)
 
 	entries, err := fs.ReadDir(migrations, "migrations")
-	if err != nil {
-		t.Fatalf("reading migrations: %v", err)
-	}
+	require.NoError(t, err, "reading migrations")
 
 	var names []string
 	for _, entry := range entries {
@@ -35,14 +35,10 @@ func migratedSchema(t *testing.T) (*sql.DB, string) {
 	var all strings.Builder
 	for _, name := range names {
 		content, err := fs.ReadFile(migrations, "migrations/"+name)
-		if err != nil {
-			t.Fatalf("reading %s: %v", name, err)
-		}
+		require.NoError(t, err, "reading %s", name)
 
 		_, err = database.Exec(string(content))
-		if err != nil {
-			t.Fatalf("applying %s: %v", name, err)
-		}
+		require.NoError(t, err, "applying %s", name)
 
 		all.Write(content)
 	}
@@ -51,16 +47,14 @@ func migratedSchema(t *testing.T) (*sql.DB, string) {
 }
 
 func queryStrings(t *testing.T, database *sql.DB, query string, args ...any) [][]string {
+	t.Helper()
+
 	rows, err := database.Query(query, args...)
-	if err != nil {
-		t.Fatalf("%s: %v", query, err)
-	}
+	require.NoError(t, err, query)
 	defer func() { _ = rows.Close() }()
 
 	columns, err := rows.Columns()
-	if err != nil {
-		t.Fatalf("%s: %v", query, err)
-	}
+	require.NoError(t, err, query)
 
 	var result [][]string
 	for rows.Next() {
@@ -71,9 +65,7 @@ func queryStrings(t *testing.T, database *sql.DB, query string, args ...any) [][
 		}
 
 		err = rows.Scan(pointers...)
-		if err != nil {
-			t.Fatalf("%s: %v", query, err)
-		}
+		require.NoError(t, err, query)
 
 		row := make([]string, len(columns))
 		for i, value := range values {
@@ -86,10 +78,15 @@ func queryStrings(t *testing.T, database *sql.DB, query string, args ...any) [][
 }
 
 func TestEveryForeignKeyIsNamedTriggeredAndMapped(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	database, migrationText := migratedSchema(t)
 
+	// act
 	tables := queryStrings(t, database, "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name")
 
+	// assert
 	for _, table := range tables {
 		tableName := table[0]
 
@@ -97,29 +94,31 @@ func TestEveryForeignKeyIsNamedTriggeredAndMapped(t *testing.T) {
 			name := fmt.Sprintf("fk_%s_%s", tableName, foreignKey[0])
 			message := fmt.Sprintf("'missing reference: %s'", name)
 
-			if !strings.Contains(migrationText, "constraint "+name+" foreign key") {
-				t.Errorf("%s: foreign key on %s is not declared as constraint %s", tableName, foreignKey[0], name)
-			}
+			assert.True(t, strings.Contains(migrationText, "constraint "+name+" foreign key"),
+				"%s: foreign key on %s is not declared as constraint %s", tableName, foreignKey[0], name)
 
 			for _, trigger := range []string{tableName + "_references_insert", tableName + "_references_update"} {
 				body := queryStrings(t, database, "select sql from sqlite_master where type = 'trigger' and name = ?", trigger)
-				if len(body) == 0 || !strings.Contains(body[0][0], message) {
-					t.Errorf("%s: trigger %s does not raise %s", tableName, trigger, message)
-				}
+				assert.True(t, len(body) > 0 && strings.Contains(body[0][0], message),
+					"%s: trigger %s does not raise %s", tableName, trigger, message)
 			}
 
-			if errors.Is(foreignKeyError(name), errUnmappedConstraint) {
-				t.Errorf("%s: constraint %s has no domain error in foreignKeyError", tableName, name)
-			}
+			assert.False(t, errors.Is(foreignKeyError(name), errUnmappedConstraint),
+				"%s: constraint %s has no domain error in foreignKeyError", tableName, name)
 		}
 	}
 }
 
 func TestEveryUniqueIsNamedAndMapped(t *testing.T) {
+	t.Parallel()
+
+	// arrange
 	database, migrationText := migratedSchema(t)
 
+	// act
 	tables := queryStrings(t, database, "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name")
 
+	// assert
 	for _, table := range tables {
 		tableName := table[0]
 
@@ -132,13 +131,10 @@ func TestEveryUniqueIsNamedAndMapped(t *testing.T) {
 			name := db.ParseConstraintViolation("UNIQUE constraint failed: " + strings.Join(qualified, ", ")).Name
 
 			declared := strings.Contains(migrationText, "constraint "+name+" unique") || strings.Contains(migrationText, "create unique index "+name)
-			if !declared {
-				t.Errorf("%s: unique on %v is not declared as %s", tableName, qualified, name)
-			}
+			assert.True(t, declared, "%s: unique on %v is not declared as %s", tableName, qualified, name)
 
-			if errors.Is(uniqueError(name), errUnmappedConstraint) {
-				t.Errorf("%s: constraint %s is not listed in uniqueError", tableName, name)
-			}
+			assert.False(t, errors.Is(uniqueError(name), errUnmappedConstraint),
+				"%s: constraint %s is not listed in uniqueError", tableName, name)
 		}
 	}
 }
