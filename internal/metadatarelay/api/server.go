@@ -20,18 +20,19 @@ func StartRelayServer(socketPath string, extensionServerAddress string, sharedSe
 		return fmt.Errorf("parsing extension server address: %w", err)
 	}
 
-	proxy := httputil.NewSingleHostReverseProxy(target)
-	if sharedSecret != "" {
-		director := proxy.Director
-		proxy.Director = func(r *http.Request) {
-			director(r)
-			r.Header.Set("Authorization", "Bearer "+sharedSecret)
-		}
-	}
+	proxy := &httputil.ReverseProxy{
+		Rewrite: func(r *httputil.ProxyRequest) {
+			r.SetURL(target)
+			r.Out.Host = r.In.Host
 
-	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
-		logging.Logger.Errorf("proxying request to extension server: %s", err)
-		w.WriteHeader(http.StatusBadGateway)
+			if sharedSecret != "" {
+				r.Out.Header.Set("Authorization", "Bearer "+sharedSecret)
+			}
+		},
+		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+			logging.Logger.Errorf("proxying request to extension server: %s", err)
+			w.WriteHeader(http.StatusBadGateway)
+		},
 	}
 
 	logging.Logger.Infof("starting metadata relay server on %s, proxying to %s", socketPath, extensionServerAddress)
