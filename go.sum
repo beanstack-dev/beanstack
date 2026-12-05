@@ -3,6 +3,8 @@ codeberg.org/gwenya/go-fanout v0.1.0 h1:BSjKvinrM2MSTwt5sZ+G7kASZW2kGTNGj6hUkGoi
 codeberg.org/gwenya/go-fanout v0.1.0/go.mod h1:e/Vkp1O5dHr7oLTVsqo8W/QtCtB+dbxhgL53yj5UGpc=
 connectrpc.com/connect v1.21.1 h1:h2kacdlzXpZU2OQFSv98xkjYXNUSr/ptxmGVbS/+CRM=
 connectrpc.com/connect v1.21.1/go.mod h1:fhMcVJ5w6r/yTYhnkEbW6+sIF7OZ5Ay7KYgmfebh2ek=
+connectrpc.com/grpcreflect v1.3.1 h1:iU8385WX2RYriTwOIN8mf2qKl0qTxgY9yRPXTVhr+ao=
+connectrpc.com/grpcreflect v1.3.1/go.mod h1:zUUo5SriuSMQRhF9vAOibHC9P6PZDSW+UlOz1W9w5PU=
 github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b h1:sM4z/HKmzNtT8Dg6qHrQ50k7XXLYPzH0OwzjBy8zQNI=
 github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b/go.mod h1:9Dsq0v3wOZuFQF7Z42J9FnZlAb6U/p7iSU3dpEwhemA=
 github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859 h1:UvTsDCiQYxiEhbBfk1RxYV9zB/oA/V3FDC7/f5MMmTw=

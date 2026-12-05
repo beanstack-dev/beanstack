@@ -5,6 +5,7 @@ go 1.26.0
 require (
 	codeberg.org/gwenya/go-fanout v0.1.0
 	connectrpc.com/connect v1.21.1
+	connectrpc.com/grpcreflect v1.3.1
 	github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
