@@ -1,6 +1,7 @@
 package durable
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path"
@@ -14,20 +15,17 @@ func WriteFile(filePath string, content []byte, mode os.FileMode) error {
 
 	_, err = file.Write(content)
 	if err != nil {
-		file.Close()
-		return fmt.Errorf("writing %s: %w", filePath, err)
+		return errors.Join(fmt.Errorf("writing %s: %w", filePath, err), file.Close())
 	}
 
 	err = file.Chmod(mode)
 	if err != nil {
-		file.Close()
-		return fmt.Errorf("setting mode on %s: %w", filePath, err)
+		return errors.Join(fmt.Errorf("setting mode on %s: %w", filePath, err), file.Close())
 	}
 
 	err = file.Sync()
 	if err != nil {
-		file.Close()
-		return fmt.Errorf("syncing %s: %w", filePath, err)
+		return errors.Join(fmt.Errorf("syncing %s: %w", filePath, err), file.Close())
 	}
 
 	err = file.Close()
@@ -43,11 +41,14 @@ func SyncDirectory(directory string) error {
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", directory, err)
 	}
-	defer handle.Close()
-
 	err = handle.Sync()
 	if err != nil {
-		return fmt.Errorf("syncing %s: %w", directory, err)
+		return errors.Join(fmt.Errorf("syncing %s: %w", directory, err), handle.Close())
+	}
+
+	err = handle.Close()
+	if err != nil {
+		return fmt.Errorf("closing %s: %w", directory, err)
 	}
 
 	return nil

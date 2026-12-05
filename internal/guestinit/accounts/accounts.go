@@ -2,6 +2,7 @@ package accounts
 
 import (
 	"beanstack/internal/guestinit/durable"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -140,8 +141,21 @@ func appendLine(filePath string, line string) error {
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", filePath, err)
 	}
-	defer file.Close()
 
+	err = appendLineToOpenFile(file, filePath, line)
+	if err != nil {
+		return errors.Join(err, file.Close())
+	}
+
+	err = file.Close()
+	if err != nil {
+		return fmt.Errorf("closing %s: %w", filePath, err)
+	}
+
+	return durable.SyncDirectory(path.Dir(filePath))
+}
+
+func appendLineToOpenFile(file *os.File, filePath string, line string) error {
 	needsNewline, err := endsMidLine(file)
 	if err != nil {
 		return fmt.Errorf("inspecting %s: %w", filePath, err)
@@ -167,7 +181,7 @@ func appendLine(filePath string, line string) error {
 		return fmt.Errorf("syncing %s: %w", filePath, err)
 	}
 
-	return durable.SyncDirectory(path.Dir(filePath))
+	return nil
 }
 
 func endsMidLine(file *os.File) (bool, error) {

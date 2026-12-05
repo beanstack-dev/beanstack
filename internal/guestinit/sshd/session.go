@@ -31,17 +31,17 @@ type session struct {
 }
 
 func (s *session) serve(requests <-chan *ssh.Request) {
-	defer s.channel.Close()
+	defer s.log.CloseAndLog(s.channel, "ssh channel")
 	defer s.closePty()
 
 	for request := range requests {
 		switch request.Type {
 		case "pty-req":
-			request.Reply(s.attachPty(request.Payload), nil)
+			s.reply(request, s.attachPty(request.Payload))
 
 		case "window-change":
 			s.resize(request.Payload)
-			request.Reply(true, nil)
+			s.reply(request, true)
 
 		case "shell":
 			s.handleStart(request, nil)
@@ -50,7 +50,7 @@ func (s *session) serve(requests <-chan *ssh.Request) {
 			arguments, ok := execArguments(request.Payload)
 			if !ok {
 				s.log.Warnf("exec request with a malformed payload from %s", s.user)
-				request.Reply(false, nil)
+				s.reply(request, false)
 
 				continue
 			}
@@ -58,7 +58,7 @@ func (s *session) serve(requests <-chan *ssh.Request) {
 			s.handleStart(request, arguments)
 
 		default:
-			request.Reply(false, nil)
+			s.reply(request, false)
 		}
 	}
 }
@@ -94,27 +94,27 @@ func (s *session) resize(payload []byte) {
 
 func (s *session) closePty() {
 	if s.ptmx != nil {
-		s.ptmx.Close()
+		s.log.CloseAndLog(s.ptmx, "pty master")
 	}
 
 	if s.slave != nil {
-		s.slave.Close()
+		s.log.CloseAndLog(s.slave, "pty slave")
 	}
 }
 
 func (s *session) handleStart(request *ssh.Request, arguments []string) {
 	if s.started {
-		request.Reply(false, nil)
+		s.reply(request, false)
 		return
 	}
 
 	s.started = true
 
-	request.Reply(true, nil)
+	s.reply(request, true)
 
 	go func() {
 		s.run(arguments)
-		s.channel.Close()
+		s.log.CloseAndLog(s.channel, "ssh channel")
 	}()
 }
 
@@ -165,7 +165,10 @@ func (s *session) run(arguments []string) {
 		s.log.Errorf("running %s for %s: %v", shell, s.user, runErr)
 	}
 
-	s.channel.SendRequest("exit-status", false, exitStatusPayload(status))
+	_, err = s.channel.SendRequest("exit-status", false, exitStatusPayload(status))
+	if err != nil {
+		s.log.Debugf("sending exit status to %s: %s", s.user, err)
+	}
 }
 
 func (s *session) runOnPty(command *exec.Cmd) (int, error) {
@@ -181,11 +184,11 @@ func (s *session) runOnPty(command *exec.Cmd) (int, error) {
 		return 0, fmt.Errorf("starting: %w", err)
 	}
 
-	s.slave.Close()
+	s.log.CloseAndLog(s.slave, "pty slave")
 
-	go io.Copy(s.ptmx, s.channel)
+	go s.copy(s.ptmx, s.channel, "pty input")
 
-	io.Copy(s.channel, s.ptmx)
+	s.copy(s.channel, s.ptmx, "pty output")
 
 	err = command.Wait()
 
@@ -214,8 +217,8 @@ func (s *session) runOnPipes(command *exec.Cmd) (int, error) {
 	}
 
 	go func() {
-		io.Copy(stdin, s.channel)
-		stdin.Close()
+		s.copy(stdin, s.channel, "stdin")
+		s.log.CloseAndLog(stdin, "stdin pipe")
 	}()
 
 	var copies sync.WaitGroup
@@ -224,13 +227,13 @@ func (s *session) runOnPipes(command *exec.Cmd) (int, error) {
 	go func() {
 		defer copies.Done()
 
-		io.Copy(s.channel, stdout)
+		s.copy(s.channel, stdout, "stdout")
 	}()
 
 	go func() {
 		defer copies.Done()
 
-		io.Copy(s.channel.Stderr(), stderr)
+		s.copy(s.channel.Stderr(), stderr, "stderr")
 	}()
 
 	copies.Wait()
@@ -238,6 +241,20 @@ func (s *session) runOnPipes(command *exec.Cmd) (int, error) {
 	err = command.Wait()
 
 	return exitStatusOf(err), nil
+}
+
+func (s *session) reply(request *ssh.Request, ok bool) {
+	err := request.Reply(ok, nil)
+	if err != nil {
+		s.log.Debugf("replying to %s request from %s: %s", request.Type, s.user, err)
+	}
+}
+
+func (s *session) copy(destination io.Writer, source io.Reader, what string) {
+	_, err := io.Copy(destination, source)
+	if err != nil {
+		s.log.Debugf("copying %s for %s: %s", what, s.user, err)
+	}
 }
 
 func execArguments(payload []byte) ([]string, bool) {
@@ -274,20 +291,17 @@ func newPty() (*os.File, *os.File, error) {
 
 	err = unix.IoctlSetPointerInt(int(ptmx.Fd()), unix.TIOCSPTLCK, 0)
 	if err != nil {
-		ptmx.Close()
-		return nil, nil, fmt.Errorf("unlocking pty: %w", err)
+		return nil, nil, errors.Join(fmt.Errorf("unlocking pty: %w", err), ptmx.Close())
 	}
 
 	number, err := unix.IoctlGetInt(int(ptmx.Fd()), unix.TIOCGPTN)
 	if err != nil {
-		ptmx.Close()
-		return nil, nil, fmt.Errorf("getting pty number: %w", err)
+		return nil, nil, errors.Join(fmt.Errorf("getting pty number: %w", err), ptmx.Close())
 	}
 
 	slave, err := os.OpenFile(fmt.Sprintf("/dev/pts/%d", number), os.O_RDWR|unix.O_NOCTTY, 0)
 	if err != nil {
-		ptmx.Close()
-		return nil, nil, fmt.Errorf("opening pty slave: %w", err)
+		return nil, nil, errors.Join(fmt.Errorf("opening pty slave: %w", err), ptmx.Close())
 	}
 
 	return ptmx, slave, nil

@@ -137,13 +137,17 @@ func serveConnection(log *logging.Logger, conn net.Conn, config *ssh.ServerConfi
 		log.Warnf("handshake: %v", err)
 		return
 	}
-	defer serverConn.Close()
+	defer log.CloseAndLog(serverConn, "ssh connection")
 
 	go ssh.DiscardRequests(requests)
 
 	for channel := range channels {
 		if channel.ChannelType() != "session" {
-			channel.Reject(ssh.UnknownChannelType, "only session channels are supported")
+			err = channel.Reject(ssh.UnknownChannelType, "only session channels are supported")
+			if err != nil {
+				log.Debugf("rejecting %s channel: %s", channel.ChannelType(), err)
+			}
+
 			continue
 		}
 

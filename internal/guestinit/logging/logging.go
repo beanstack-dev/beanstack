@@ -51,6 +51,13 @@ func (l *Logger) Errorf(format string, args ...any) {
 	l.write("error", format, args)
 }
 
+func (l *Logger) CloseAndLog(closer io.Closer, what string) {
+	err := closer.Close()
+	if err != nil {
+		l.Debugf("closing %s: %s", what, err)
+	}
+}
+
 func (l *Logger) write(level string, format string, args []any) {
 	message := fmt.Sprintf(format, args...)
 
@@ -58,9 +65,9 @@ func (l *Logger) write(level string, format string, args []any) {
 	defer l.mutex.Unlock()
 
 	if l.scope == "" {
-		fmt.Fprintf(l.writer, "%s: %-5s %s\n", prefix, level, message)
+		_, _ = fmt.Fprintf(l.writer, "%s: %-5s %s\n", prefix, level, message)
 		return
 	}
 
-	fmt.Fprintf(l.writer, "%s: %-5s %s: %s\n", prefix, level, l.scope, message)
+	_, _ = fmt.Fprintf(l.writer, "%s: %-5s %s: %s\n", prefix, level, l.scope, message)
 }

@@ -2,6 +2,7 @@ package guestinit
 
 import (
 	"beanstack/internal/guestinit/logging"
+	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -59,7 +60,7 @@ func stageBinaries(log *logging.Logger) error {
 		return fmt.Errorf("mounting tmpfs on %s: %w", target, err)
 	}
 
-	err = copyFile("/proc/self/exe", target+"/init")
+	err = copyFile(log, "/proc/self/exe", target+"/init")
 	if err != nil {
 		return err
 	}
@@ -69,12 +70,12 @@ func stageBinaries(log *logging.Logger) error {
 	return nil
 }
 
-func copyFile(source string, target string) error {
+func copyFile(log *logging.Logger, source string, target string) error {
 	in, err := os.Open(source)
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", source, err)
 	}
-	defer in.Close()
+	defer log.CloseAndLog(in, source)
 
 	out, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_TRUNC, 0o755)
 	if err != nil {
@@ -83,8 +84,7 @@ func copyFile(source string, target string) error {
 
 	_, err = io.Copy(out, in)
 	if err != nil {
-		out.Close()
-		return fmt.Errorf("copying %s to %s: %w", source, target, err)
+		return errors.Join(fmt.Errorf("copying %s to %s: %w", source, target, err), out.Close())
 	}
 
 	err = out.Close()

@@ -41,7 +41,10 @@ func Mount() (*Seed, error) {
 			return &Seed{Device: device}, nil
 		}
 
-		unix.Unmount(mountPoint, unix.MNT_DETACH)
+		err = unix.Unmount(mountPoint, unix.MNT_DETACH)
+		if err != nil {
+			return nil, fmt.Errorf("unmounting %s after probing %s: %w", mountPoint, device, err)
+		}
 	}
 
 	return nil, fmt.Errorf("no cloud-init seed found on %v", candidates)
