@@ -1,6 +1,7 @@
 package driver
 
 import (
+	"beanstack/internal/shared/logging"
 	"fmt"
 	"os"
 	"path"
@@ -43,7 +44,12 @@ func (c CloudInit) writeSeed(seedPath string, imageMetadata string) error {
 		return fmt.Errorf("creating %s: %w", stagingPath, err)
 	}
 
-	defer os.RemoveAll(stagingPath)
+	defer func() {
+		err := os.RemoveAll(stagingPath)
+		if err != nil {
+			logging.Logger.Warnf("removing %s: %s", stagingPath, err)
+		}
+	}()
 
 	files := []seedFile{
 		{name: "meta-data", content: c.Meta, always: true},

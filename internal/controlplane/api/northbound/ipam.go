@@ -3,7 +3,7 @@ package northbound
 import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/utils"
+	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
 	"fmt"
@@ -210,7 +210,7 @@ func reserveVipAddress(
 	requested string,
 ) (*repositories.IpAddress, error) {
 	innerScope := scope.NewScope()
-	defer utils.IgnoreError(innerScope.Close)
+	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 
@@ -268,7 +268,7 @@ func reserveIpAddresses(
 	}
 
 	innerScope := scope.NewScope()
-	defer utils.IgnoreError(innerScope.Close)
+	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 

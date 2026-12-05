@@ -11,7 +11,6 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
-	"beanstack/internal/utils"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -287,7 +286,7 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) (uuid.UUID, error) {
 	innerScope := scope.NewScope()
-	defer utils.IgnoreError(innerScope.Close)
+	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 

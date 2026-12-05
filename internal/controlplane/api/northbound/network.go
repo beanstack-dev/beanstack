@@ -9,7 +9,6 @@ import (
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/utils"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -242,7 +241,7 @@ func (s *NetworkServiceServer) buildNetworkDetails(
 
 func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositories.Vni, error) {
 	innerScope := scope.NewScope()
-	defer utils.IgnoreError(innerScope.Close)
+	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 

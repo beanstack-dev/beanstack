@@ -340,7 +340,12 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 		return err
 	}
 
-	defer bidi.CloseSend()
+	defer func() {
+		err := bidi.CloseSend()
+		if err != nil {
+			logging.FromContext(ctx).Debugf("closing upload stream: %s", err)
+		}
+	}()
 
 	err = bidi.Send(&northbound.CreateImageFromUploadRequest{
 		Metadata: metadata,

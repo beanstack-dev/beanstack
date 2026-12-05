@@ -71,8 +71,7 @@ func (ac *NodeConnectorImpl) joinedNodesPickerUpper() {
 
 func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
 	innerScope := ac.dp.NewScope()
-	//goland:noinspection GoUnhandledErrorResult
-	defer innerScope.Close()
+	defer logging.CloseAndLog(context.Background(), innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 
@@ -137,8 +136,7 @@ func (ac *NodeConnectorImpl) Stop(_ context.Context) error {
 
 func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node, error) {
 	innerScope := ac.dp.NewScope()
-	//goland:noinspection GoUnhandledErrorResult
-	defer innerScope.Close()
+	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 
@@ -157,8 +155,7 @@ func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node
 
 func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeId uuid.UUID) (*repositories.Node, error) {
 	innerScope := ac.dp.NewScope()
-	//goland:noinspection GoUnhandledErrorResult
-	defer innerScope.Close()
+	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 

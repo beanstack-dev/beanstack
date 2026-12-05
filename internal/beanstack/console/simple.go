@@ -105,8 +105,12 @@ func (c *simpleConsole) runSession() error {
 		return err
 	}
 
-	//goland:noinspection GoUnhandledErrorResult
-	defer c.restore()
+	defer func() {
+		err := c.restore()
+		if err != nil {
+			logging.Logger.Debugf("restoring terminal: %s", err)
+		}
+	}()
 
 	go c.inputLoop()
 	go c.outputLoop()

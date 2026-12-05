@@ -1,6 +1,7 @@
 package manager
 
 import (
+	"beanstack/internal/shared/logging"
 	"fmt"
 	"os"
 	"os/exec"
@@ -22,8 +23,12 @@ func idmapMountClone(sourcePath string, targetPath string, uidBase uint32, gidBa
 	if err != nil {
 		return fmt.Errorf("cloning mount tree for %s: %w", sourcePath, err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer unix.Close(treeFd)
+	defer func() {
+		err := unix.Close(treeFd)
+		if err != nil {
+			logging.Logger.Debugf("closing mount tree fd: %s", err)
+		}
+	}()
 
 	err = unix.MountSetattr(treeFd, "", unix.AT_EMPTY_PATH, &unix.MountAttr{
 		Attr_set:  unix.MOUNT_ATTR_IDMAP,
@@ -75,8 +80,11 @@ func createIdMappingNamespace(uidBase uint32, gidBase uint32) (int, func(), erro
 	}
 
 	return nsFd, func() {
-		//goland:noinspection GoUnhandledErrorResult
-		unix.Close(nsFd)
+		err := unix.Close(nsFd)
+		if err != nil {
+			logging.Logger.Debugf("closing id mapping namespace fd: %s", err)
+		}
+
 		reap()
 	}, nil
 }
