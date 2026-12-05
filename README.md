@@ -37,7 +37,7 @@ Development is supported on Linux only, because the per-node services need its k
 
 If you use Nix and direnv, run `direnv allow` in the repository. It gives you a shell with the tools in the versions the project uses. Without direnv, run `nix develop`.
 
-The Nix shell also installs a pre-commit hook that runs `just test` and checks the staged changes with gitleaks. A commit with a failing test or a secret like a private key is refused.
+The Nix shell also installs a pre-commit hook that runs `just test` and `reuse lint` and checks the staged changes with gitleaks. A commit with a failing test, a file without license information or a secret like a private key is refused.
 
 If you don't use Nix, install these tools yourself:
 
@@ -46,12 +46,15 @@ If you don't use Nix, install these tools yourself:
 - the Ceph client headers and library (librados), which the control plane links against
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
 - [Go](https://go.dev/dl/) 1.27.4 or newer
+- [grant](https://github.com/anchore/grant) 0.7 or newer
 - [jq](https://jqlang.org/download/) 1.8 or newer
 - [just](https://just.systems/)
 - [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or newer, for the Terraform provider's acceptance tests
 - [protoc](https://protobuf.dev/installation/) 36 or newer
 - [protoc-gen-go](https://pkg.go.dev/google.golang.org/protobuf/cmd/protoc-gen-go) 1.36 or newer
 - [protoc-gen-go-grpc](https://pkg.go.dev/google.golang.org/grpc/cmd/protoc-gen-go-grpc) 1.6 or newer
+- [REUSE](https://reuse.software/) 6.2 or newer
+- [syft](https://github.com/anchore/syft) 1.57 or newer
 
 The Nix shell doesn't provide these; install them from the distribution:
 
@@ -64,4 +67,4 @@ Then run `just` to see the recipes. A development cluster on the local machine r
 
 ## License
 
-beanstack is licensed under the GNU Affero General Public License v3.0 or later. The eBPF programs in `internal/networkmanager/bpf` are dual-licensed under MIT and GPL, because the kernel only gives programs with a GPL-compatible license access to some of its functions.
+beanstack is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). The eBPF programs in `internal/networkmanager/bpf` are dual-licensed under [MIT](LICENSES/MIT.txt) and [GPL-2.0](LICENSES/GPL-2.0-only.txt), because the kernel only gives programs with a GPL-compatible license access to some of its functions.

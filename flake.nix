@@ -29,6 +29,34 @@
         CGO_LDFLAGS = "-L${pkgs.ceph.lib}/lib";
       };
 
+      grant =
+        pkgs:
+        let
+          releases = {
+            x86_64-linux = {
+              platform = "linux_amd64";
+              hash = "sha256-4CEj6pKGYR0Bul/y1xujQieZFAKsWqZo3B0fQFc4Jfc=";
+            };
+            aarch64-linux = {
+              platform = "linux_arm64";
+              hash = "sha256-zAhggkGNN1y3gU5RChj+1f5ZIWQnMJlZXGZyvKiVff0=";
+            };
+          };
+          release = releases.${pkgs.stdenv.hostPlatform.system};
+        in
+        pkgs.stdenvNoCC.mkDerivation (finalAttrs: {
+          pname = "grant";
+          version = "0.7.1";
+          src = pkgs.fetchurl {
+            url = "https://github.com/anchore/grant/releases/download/v${finalAttrs.version}/grant_${finalAttrs.version}_${release.platform}.tar.gz";
+            inherit (release) hash;
+          };
+          sourceRoot = ".";
+          installPhase = ''
+            install -D -m 755 grant $out/bin/grant
+          '';
+        });
+
       hooks =
         pkgs:
         git-hooks.lib.${pkgs.stdenv.hostPlatform.system}.run {
@@ -50,6 +78,12 @@
               );
               pass_filenames = false;
             };
+            reuse = {
+              enable = true;
+              name = "reuse lint";
+              entry = "${pkgs.reuse}/bin/reuse lint";
+              pass_filenames = false;
+            };
             secrets = {
               enable = true;
               name = "gitleaks";
@@ -66,11 +100,14 @@
             pkgs.bats
             pkgs.bpftools
             pkgs.gitleaks
+            (grant pkgs)
             pkgs.jq
             pkgs.opentofu
             pkgs.protobuf
             pkgs.protoc-gen-go
             pkgs.protoc-gen-go-grpc
+            pkgs.reuse
+            pkgs.syft
           ];
           env = cgo pkgs;
           shellHook = (hooks pkgs).shellHook;

@@ -15,3 +15,30 @@ test:
 
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
 e2e-test: e2e::test
+
+# Check that every file has a license and a copyright notice, as REUSE.toml says.
+reuse:
+    reuse lint
+
+# Check that every Go module in beanstack's binaries and the Terraform provider uses a license .grant.yaml allows, and that every license file syft can't identify is in .licenses-reviewed.
+licenses:
+    #!/usr/bin/env sh
+    set -eu
+    work=$(mktemp -d)
+    trap 'rm -rf "$work"' EXIT
+    mkdir "$work/bin"
+    go build -o "$work/bin/" ./cmd/...
+    (cd terraform/provider && go build -o "$work/bin/terraform-provider-beanstack" .)
+    syft scan "dir:$work/bin" --config .syft.yaml -q -o "syft-json=$work/sbom.json"
+    if ! jq -e 'any(.artifacts[]; .type == "go-module")' "$work/sbom.json" > /dev/null; then
+        echo "syft found no Go modules in the binaries" >&2
+        exit 1
+    fi
+    unreviewed=$(jq -r '.artifacts[] | .name as $module | .licenses[]? | select(.value | startswith("sha256:")) | "\($module) \(.value) \(.urls[0] // "")"' "$work/sbom.json" \
+        | awk 'NR == FNR { if (NF) reviewed[$1 " " $2] = 1; next } !reviewed[$1 " " $2]' .licenses-reviewed - | sort -u)
+    if [ -n "$unreviewed" ]; then
+        echo "syft can't identify these license files. Read them and add them to .licenses-reviewed:" >&2
+        echo "$unreviewed" >&2
+        exit 1
+    fi
+    grant check --config .grant.yaml "$work/sbom.json"

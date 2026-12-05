@@ -1,0 +1,13 @@
+version = 1
+SPDX-PackageName = "beanstack"
+
+[[annotations]]
+path = "**"
+SPDX-FileCopyrightText = "Copyright beanstack contributors"
+SPDX-License-Identifier = "AGPL-3.0-or-later"
+
+[[annotations]]
+path = ["internal/networkmanager/bpf/*.c", "internal/networkmanager/bpf/*.h", "internal/networkmanager/bpf/*_bpfel.o"]
+precedence = "override"
+SPDX-FileCopyrightText = "Copyright beanstack contributors"
+SPDX-License-Identifier = "MIT OR GPL-2.0-only"
