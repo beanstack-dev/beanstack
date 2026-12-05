@@ -1,14 +1,14 @@
 package northbound
 
 import (
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 	"net/netip"
 
 	"github.com/google/uuid"
 )
 
 func (req *CreateVipRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetName() == "" {
 		v.Add("name", "must not be empty")
@@ -31,7 +31,7 @@ func (req *CreateVipRequest) Validate() error {
 }
 
 func (req *AttachVipRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetIdentifier() == "" {
 		v.Add("identifier", "must not be empty")
@@ -45,7 +45,7 @@ func (req *AttachVipRequest) Validate() error {
 }
 
 func (req *DetachVipRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetIdentifier() == "" {
 		v.Add("identifier", "must not be empty")

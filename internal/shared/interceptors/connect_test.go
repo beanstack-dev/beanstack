@@ -2,6 +2,7 @@ package interceptors
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/violations"
 	"context"
 	"errors"
 	"io"
@@ -12,8 +13,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func TestMain(m *testing.M) {
@@ -26,7 +25,7 @@ type testRequest struct {
 }
 
 func (r *testRequest) Validate() error {
-	var v Violations
+	var v violations.List
 
 	if r.name == "" {
 		v.Add("name", "must not be empty")
@@ -49,46 +48,11 @@ func badRequestOf(t *testing.T, err *connect.Error) *errdetails.BadRequest {
 	return badRequest
 }
 
-func TestViolationsErrIsNilWithoutViolations(t *testing.T) {
-	t.Parallel()
-
-	// arrange
-	var v Violations
-
-	// act
-	err := v.Err()
-
-	// assert
-	assert.NoError(t, err)
-}
-
-func TestViolationsErrGivesGrpcInvalidArgumentWithTheFieldViolations(t *testing.T) {
-	t.Parallel()
-
-	// arrange
-	var v Violations
-	v.Add("name", "must not be empty")
-
-	// act
-	st, ok := status.FromError(v.Err())
-
-	// assert
-	require.True(t, ok)
-	assert.Equal(t, codes.InvalidArgument, st.Code())
-	assert.Equal(t, "invalid request", st.Message())
-	require.Len(t, st.Details(), 1)
-	badRequest, isBadRequest := st.Details()[0].(*errdetails.BadRequest)
-	require.True(t, isBadRequest)
-	require.Len(t, badRequest.GetFieldViolations(), 1)
-	assert.Equal(t, "name", badRequest.GetFieldViolations()[0].GetField())
-	assert.Equal(t, "must not be empty", badRequest.GetFieldViolations()[0].GetDescription())
-}
-
 func TestConnectValidationErrorGivesInvalidArgumentWithTheFieldViolations(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	var v Violations
+	var v violations.List
 	v.Add("name", "must not be empty")
 	v.Add("size", "must be a multiple of 4096")
 

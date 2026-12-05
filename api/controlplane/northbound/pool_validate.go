@@ -1,11 +1,11 @@
 package northbound
 
 import (
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 )
 
 func (req *CreatePoolRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetDriver() == nil {
 		v.Add("driver", "must be set")

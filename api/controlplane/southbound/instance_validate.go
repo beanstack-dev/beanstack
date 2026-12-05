@@ -1,13 +1,13 @@
 package southbound
 
 import (
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 
 	"github.com/google/uuid"
 )
 
 func (req *ResolveInstanceNameRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if _, err := uuid.Parse(req.GetRequestingInstanceId()); err != nil {
 		v.Add("requesting_instance_id", "must be a valid uuid")

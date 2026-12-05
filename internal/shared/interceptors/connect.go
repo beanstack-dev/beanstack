@@ -2,6 +2,7 @@ package interceptors
 
 import (
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/violations"
 	"context"
 	"errors"
 	"fmt"
@@ -125,14 +126,14 @@ func validate(message any) error {
 }
 
 func connectValidationError(err error) *connect.Error {
-	var violations *ViolationsError
-	if !errors.As(err, &violations) {
+	var violationsErr *violations.Error
+	if !errors.As(err, &violationsErr) {
 		return connect.NewError(connect.CodeInvalidArgument, err)
 	}
 
 	connectErr := connect.NewError(connect.CodeInvalidArgument, errors.New("invalid request"))
 
-	detail, detailErr := connect.NewErrorDetail(violations.BadRequest())
+	detail, detailErr := connect.NewErrorDetail(violationsErr.BadRequest())
 	if detailErr != nil {
 		return connectErr
 	}

@@ -2,11 +2,11 @@ package northbound
 
 import (
 	"beanstack/api/types"
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 )
 
 func (req *CreateVolumeRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetPool() == "" {
 		v.Add("pool", "must be set")
@@ -34,7 +34,7 @@ func (req *CreateVolumeRequest) Validate() error {
 }
 
 func (req *AttachVolumeRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetVolume() == "" {
 		v.Add("volume", "must be set")

@@ -1,11 +1,11 @@
 package dns
 
 import (
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 )
 
 func (req *ResolveNameRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.GetInterfaceIndex() == 0 {
 		v.Add("interface_index", "must not be zero")

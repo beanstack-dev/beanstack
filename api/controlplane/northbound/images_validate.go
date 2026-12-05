@@ -2,11 +2,11 @@ package northbound
 
 import (
 	"beanstack/api/types"
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 )
 
-func validateImageMetadata(metadata *ImageMetadata, prefix string) interceptors.Violations {
-	var v interceptors.Violations
+func validateImageMetadata(metadata *ImageMetadata, prefix string) violations.List {
+	var v violations.List
 
 	if metadata.GetType() != ImageType_MicroVmRootFs && metadata.GetInitMode() == types.InitMode_InitBeanstack {
 		v.Add(prefix+"init_mode", "must not be beanstack for images other than microvm rootfs")

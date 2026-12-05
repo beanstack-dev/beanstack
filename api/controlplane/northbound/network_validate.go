@@ -2,7 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/types"
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 	"fmt"
 	"net"
 	"net/netip"
@@ -11,7 +11,7 @@ import (
 )
 
 func (req *ModifyNetworkRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if req.Name == nil && req.GetDns() == nil {
 		v.Add("name", "at least one of name or dns must be set")
@@ -59,7 +59,7 @@ func (req *ModifyNetworkRequest) Validate() error {
 }
 
 func (req *CreateNetworkRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if _, ok := types.IpamMode_name[int32(req.GetIpamMode())]; !ok {
 		v.Add("ipam_mode", "must be a known ipam mode")

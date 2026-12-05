@@ -1,7 +1,7 @@
 package northbound
 
 import (
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/violations"
 	"fmt"
 	"net"
 	"net/netip"
@@ -24,7 +24,7 @@ func cloudInitMetaIsMapping(meta string) bool {
 }
 
 func (req *CreateInstanceRequest) Validate() error {
-	var v interceptors.Violations
+	var v violations.List
 
 	if id := req.GetId(); id != "" {
 		if _, err := uuid.Parse(id); err != nil {
