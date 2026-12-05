@@ -2,6 +2,7 @@ package interceptors
 
 import (
 	"context"
+	"strings"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
 	"google.golang.org/grpc"
@@ -25,14 +26,35 @@ func (v *Violations) Err() error {
 		return nil
 	}
 
-	st := status.New(codes.InvalidArgument, "invalid request")
+	return &ViolationsError{items: v.items}
+}
 
-	withDetails, err := st.WithDetails(&errdetails.BadRequest{FieldViolations: v.items})
-	if err != nil {
-		return st.Err()
+type ViolationsError struct {
+	items []*errdetails.BadRequest_FieldViolation
+}
+
+func (e *ViolationsError) Error() string {
+	descriptions := make([]string, 0, len(e.items))
+	for _, item := range e.items {
+		descriptions = append(descriptions, item.GetField()+": "+item.GetDescription())
 	}
 
-	return withDetails.Err()
+	return "invalid request: " + strings.Join(descriptions, "; ")
+}
+
+func (e *ViolationsError) BadRequest() *errdetails.BadRequest {
+	return &errdetails.BadRequest{FieldViolations: e.items}
+}
+
+func (e *ViolationsError) GRPCStatus() *status.Status {
+	st := status.New(codes.InvalidArgument, "invalid request")
+
+	withDetails, err := st.WithDetails(e.BadRequest())
+	if err != nil {
+		return st
+	}
+
+	return withDetails
 }
 
 type validatable interface {
