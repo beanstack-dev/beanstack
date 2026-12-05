@@ -232,6 +232,11 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 			return nil, nil, fmt.Errorf("decoding manifest response: %w", err)
 		}
 
+		err = validateManifestDigests(&manifest)
+		if err != nil {
+			return nil, nil, err
+		}
+
 		return &manifest, computedHash, nil
 
 	case "application/vnd.oci.image.index.v1+json":
@@ -241,8 +246,18 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 		}
 
 		for _, manifest := range index.Manifests {
+			if manifest.Platform == nil {
+				continue
+			}
+
 			if manifest.Platform.OS == s.os && manifest.Platform.Architecture == s.arch {
+				err = manifest.Digest.Validate()
+				if err != nil {
+					return nil, nil, fmt.Errorf("invalid manifest digest %q in index: %w", manifest.Digest, err)
+				}
+
 				subManifestUrl := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), manifest.Digest.String())
+
 				return s.fetchManifestInternal(subManifestUrl)
 			}
 		}
@@ -252,6 +267,22 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 	default:
 		return nil, nil, fmt.Errorf("unsupported manifest content type: %s", contentType)
 	}
+}
+
+func validateManifestDigests(manifest *ociSpecs.Manifest) error {
+	err := manifest.Config.Digest.Validate()
+	if err != nil {
+		return fmt.Errorf("invalid config digest %q in manifest: %w", manifest.Config.Digest, err)
+	}
+
+	for _, layer := range manifest.Layers {
+		err = layer.Digest.Validate()
+		if err != nil {
+			return fmt.Errorf("invalid layer digest %q in manifest: %w", layer.Digest, err)
+		}
+	}
+
+	return nil
 }
 
 func (s *Session) closeBody(resp *http.Response) {

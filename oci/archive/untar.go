@@ -12,128 +12,184 @@ import (
 
 const opaqueWhiteout = ".wh..wh..opq"
 
-func Untar(dst string, r io.Reader) error {
-	tr := tar.NewReader(r)
+type Logger interface {
+	Warnf(format string, args ...any)
+}
 
+func Untar(dst string, r io.Reader, logger Logger) error {
+	err := os.MkdirAll(dst, 0o755)
+	if err != nil {
+		return fmt.Errorf("creating %s: %w", dst, err)
+	}
+
+	root, err := os.OpenRoot(dst)
+	if err != nil {
+		return fmt.Errorf("opening %s: %w", dst, err)
+	}
+
+	err = untarInto(root, tar.NewReader(r), logger)
+	if err != nil {
+		return errors.Join(err, root.Close())
+	}
+
+	err = root.Close()
+	if err != nil {
+		return fmt.Errorf("closing %s: %w", dst, err)
+	}
+
+	return nil
+}
+
+func untarInto(root *os.Root, tr *tar.Reader, logger Logger) error {
 	for {
 		hdr, err := tr.Next()
-		switch {
-		case err == io.EOF:
+		if errors.Is(err, io.EOF) {
 			return nil
-		case err != nil:
+		}
+
+		if err != nil {
 			return fmt.Errorf("reading tar header: %w", err)
-		case hdr == nil:
-			continue
 		}
 
-		name := filepath.Clean(hdr.Name)
-		target := filepath.Join(dst, name)
-
-		// OCI whiteout handling.
-		base := filepath.Base(name)
-
-		// .wh..wh..opq
-		if base == opaqueWhiteout {
-			dir := filepath.Dir(target)
-
-			entries, err := os.ReadDir(dir)
-			if err != nil && !os.IsNotExist(err) {
-				return fmt.Errorf("reading directory: %w", err)
-			}
-
-			for _, entry := range entries {
-				if strings.HasPrefix(entry.Name(), ".wh.") {
-					continue
-				}
-
-				if err := os.RemoveAll(filepath.Join(dir, entry.Name())); err != nil {
-					return fmt.Errorf("removing entry: %w", err)
-				}
-			}
-
-			continue
-		}
-
-		// .wh.foo
-		if strings.HasPrefix(base, ".wh.") {
-			remove := filepath.Join(filepath.Dir(target), strings.TrimPrefix(base, ".wh."))
-			if err := os.RemoveAll(remove); err != nil && !os.IsNotExist(err) {
-				return fmt.Errorf("removing entry: %w", err)
-			}
-
-			continue
-		}
-
-		if err := os.MkdirAll(filepath.Dir(target), 0o755); err != nil {
-			return fmt.Errorf("creating directory: %w", err)
-		}
-
-		switch hdr.Typeflag {
-		case tar.TypeDir:
-			if err := os.MkdirAll(target, os.FileMode(hdr.Mode)); err != nil {
-				return fmt.Errorf("creating directory: %w", err)
-			}
-
-		case tar.TypeReg:
-			if err := removeExisting(target); err != nil {
-				return fmt.Errorf("removing existing file: %w", err)
-			}
-
-			f, err := os.OpenFile(
-				target,
-				os.O_CREATE|os.O_WRONLY|os.O_TRUNC,
-				os.FileMode(hdr.Mode),
-			)
-			if err != nil {
-				return fmt.Errorf("opening file: %w", err)
-			}
-
-			if _, err := io.Copy(f, tr); err != nil {
-				return errors.Join(fmt.Errorf("copying file: %w", err), f.Close())
-			}
-
-			if err := f.Close(); err != nil {
-				return fmt.Errorf("closing file: %w", err)
-			}
-
-		case tar.TypeSymlink:
-			if err := removeExisting(target); err != nil {
-				return fmt.Errorf("removing existing file: %w", err)
-			}
-
-			if err := os.Symlink(hdr.Linkname, target); err != nil {
-				return fmt.Errorf("creating symlink: %w", err)
-			}
-
-		case tar.TypeLink:
-			if err := removeExisting(target); err != nil {
-				return fmt.Errorf("removing existing file: %w", err)
-			}
-
-			linkTarget := filepath.Join(dst, hdr.Linkname)
-
-			if err := os.Link(linkTarget, target); err != nil {
-				return fmt.Errorf("creating hard link: %w", err)
-			}
-
-		default:
-			// Ignore unsupported entry types.
-			fmt.Printf("ignoring unsupported tar entry %q (type %d)\n", hdr.Name, hdr.Typeflag)
-		}
-
-		// Apply permissions where possible.
-		if hdr.Typeflag != tar.TypeSymlink {
-			if err := os.Chmod(target, os.FileMode(hdr.Mode)); err != nil {
-				return fmt.Errorf("applying permissions: %w", err)
-			}
+		err = extractEntry(root, tr, hdr, logger)
+		if err != nil {
+			return fmt.Errorf("extracting %q: %w", hdr.Name, err)
 		}
 	}
 }
 
-func removeExisting(path string) error {
-	err := os.RemoveAll(path)
-	if err != nil && !os.IsNotExist(err) {
+func extractEntry(root *os.Root, tr *tar.Reader, hdr *tar.Header, logger Logger) error {
+	name := filepath.Clean(hdr.Name)
+	base := filepath.Base(name)
+
+	if base == opaqueWhiteout {
+		return removeDirectoryContents(root, filepath.Dir(name))
+	}
+
+	if strings.HasPrefix(base, ".wh.") {
+		return removeExisting(root, filepath.Join(filepath.Dir(name), strings.TrimPrefix(base, ".wh.")))
+	}
+
+	err := root.MkdirAll(filepath.Dir(name), 0o755)
+	if err != nil {
+		return fmt.Errorf("creating parent directory: %w", err)
+	}
+
+	mode := os.FileMode(hdr.Mode).Perm()
+
+	switch hdr.Typeflag {
+	case tar.TypeDir:
+		err = root.MkdirAll(name, mode)
+		if err != nil {
+			return fmt.Errorf("creating directory: %w", err)
+		}
+
+	case tar.TypeReg:
+		err = extractFile(root, tr, name, mode)
+		if err != nil {
+			return err
+		}
+
+	case tar.TypeSymlink:
+		err = removeExisting(root, name)
+		if err != nil {
+			return err
+		}
+
+		err = root.Symlink(hdr.Linkname, name)
+		if err != nil {
+			return fmt.Errorf("creating symlink: %w", err)
+		}
+
+		return nil
+
+	case tar.TypeLink:
+		err = removeExisting(root, name)
+		if err != nil {
+			return err
+		}
+
+		err = root.Link(filepath.Clean(hdr.Linkname), name)
+		if err != nil {
+			return fmt.Errorf("creating hard link: %w", err)
+		}
+
+	default:
+		logger.Warnf("skipping tar entry %q of unsupported type %d", hdr.Name, hdr.Typeflag)
+
+		return nil
+	}
+
+	err = root.Chmod(name, mode)
+	if err != nil {
+		return fmt.Errorf("applying permissions: %w", err)
+	}
+
+	return nil
+}
+
+func extractFile(root *os.Root, tr *tar.Reader, name string, mode os.FileMode) error {
+	err := removeExisting(root, name)
+	if err != nil {
 		return err
+	}
+
+	f, err := root.OpenFile(name, os.O_CREATE|os.O_WRONLY|os.O_TRUNC, mode)
+	if err != nil {
+		return fmt.Errorf("opening file: %w", err)
+	}
+
+	_, err = io.Copy(f, tr)
+	if err != nil {
+		return errors.Join(fmt.Errorf("copying file: %w", err), f.Close())
+	}
+
+	err = f.Close()
+	if err != nil {
+		return fmt.Errorf("closing file: %w", err)
+	}
+
+	return nil
+}
+
+func removeDirectoryContents(root *os.Root, dir string) error {
+	handle, err := root.Open(dir)
+	if errors.Is(err, os.ErrNotExist) {
+		return nil
+	}
+
+	if err != nil {
+		return fmt.Errorf("opening directory: %w", err)
+	}
+
+	entries, err := handle.ReadDir(-1)
+	if err != nil {
+		return errors.Join(fmt.Errorf("reading directory: %w", err), handle.Close())
+	}
+
+	err = handle.Close()
+	if err != nil {
+		return fmt.Errorf("closing directory: %w", err)
+	}
+
+	for _, entry := range entries {
+		if strings.HasPrefix(entry.Name(), ".wh.") {
+			continue
+		}
+
+		err = removeExisting(root, filepath.Join(dir, entry.Name()))
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func removeExisting(root *os.Root, name string) error {
+	err := root.RemoveAll(name)
+	if err != nil {
+		return fmt.Errorf("removing %s: %w", name, err)
 	}
 
 	return nil

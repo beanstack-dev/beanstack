@@ -773,7 +773,7 @@ func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath str
 	}
 	defer logging.CloseAndLog(context.Background(), layerFile, "image layer file")
 
-	err = archive.Untar(path.Join(tempDirPath, "tmp"), layerFile)
+	err = archive.Untar(path.Join(tempDirPath, "tmp"), layerFile, logging.Logger)
 	if err != nil {
 		return fmt.Errorf("untarring layer: %w", err)
 	}
