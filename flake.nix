@@ -20,6 +20,7 @@
 
       tools = pkgs: [
         pkgs.go_1_27
+        pkgs.golangci-lint
         pkgs.just
         pkgs.stdenv.cc
       ];

@@ -37,7 +37,7 @@ Development is supported on Linux only, because the per-node services need its k
 
 If you use Nix and direnv, run `direnv allow` in the repository. It gives you a shell with the tools in the versions the project uses. Without direnv, run `nix develop`.
 
-The Nix shell also installs a pre-commit hook that runs `just test` and `reuse lint` and checks the staged changes with gitleaks. A commit with a failing test, a file without license information or a secret like a private key is refused.
+The Nix shell also installs a pre-commit hook that runs `just test`, `just arch` and `reuse lint` and checks the staged changes with gitleaks. A commit with a failing test, an import that `arch-go.yml` doesn't allow, a file without license information or a secret like a private key is refused.
 
 If you don't use Nix, install these tools yourself:
 
@@ -47,6 +47,7 @@ If you don't use Nix, install these tools yourself:
 - the Ceph client headers and library (librados), which the control plane links against
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
 - [Go](https://go.dev/dl/) 1.27.4 or newer
+- [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.15 or newer
 - [grant](https://github.com/anchore/grant) 0.7 or newer
 - [jq](https://jqlang.org/download/) 1.8 or newer
 - [just](https://just.systems/)

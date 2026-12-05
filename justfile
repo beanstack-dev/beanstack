@@ -22,6 +22,14 @@ integration-test:
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
 e2e-test: e2e::test
 
+# Lint the Go code, as .golangci.yml says.
+lint:
+    golangci-lint run ./...
+
+# Format the Go code in place.
+fmt:
+    golangci-lint fmt ./...
+
 # Check which packages may import which, as arch-go.yml says.
 arch:
     go tool arch-go

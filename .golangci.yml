@@ -1,0 +1,59 @@
+version: "2"
+
+run:
+  build-tags:
+    - integration
+
+linters:
+  default: standard
+  enable:
+    - errorlint
+    - forbidigo
+    - gosec
+    - revive
+    - wsl_v5
+  settings:
+    forbidigo:
+      analyze-types: true
+      forbid:
+        - pattern: ^rand\.
+          pkg: ^crypto/rand$
+          msg: Take a random.Service from github.com/The127/go-random.
+        - pattern: ^time\.(Now|Since|Until)$
+          pkg: ^time$
+          msg: Take a clock.Service from github.com/The127/go-clock.
+        - pattern: ^random\.NewPseudoRandom
+          pkg: ^github\.com/The127/go-random$
+          msg: Use random.NewCryptoRandom. A pseudo-random source isn't safe for secrets, and beanstack uses none outside tests.
+        - pattern: ^randomtest\.
+          pkg: ^github\.com/The127/go-random/randomtest$
+          msg: The mock only works in tests. Use random.NewCryptoRandom.
+    revive:
+      enable-default-rules: true
+      rules:
+        - name: dot-imports
+          arguments:
+            - allowed-packages:
+                - github.com/onsi/ginkgo/v2
+                - github.com/onsi/gomega
+        - name: exported
+          disabled: true
+        - name: package-comments
+          disabled: true
+    staticcheck:
+      dot-import-whitelist:
+        - github.com/onsi/ginkgo/v2
+        - github.com/onsi/gomega
+    wsl_v5:
+      enable:
+        - after-block
+  exclusions:
+    rules:
+      - path: _test\.go$
+        linters:
+          - forbidigo
+
+formatters:
+  enable:
+    - gofumpt
+    - goimports
