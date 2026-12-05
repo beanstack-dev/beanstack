@@ -70,6 +70,10 @@ func joinCmd(ctx context.Context, cmd *cli.Command) error {
 		return cliError.NewUsageError(cmd, "host is required")
 	}
 
+	if AddCommandOptions.Port < 1 || AddCommandOptions.Port > 65535 {
+		return cliError.NewUsageError(cmd, "port must be between 1 and 65535")
+	}
+
 	conn, err := config.Dial()
 	if err != nil {
 		return err

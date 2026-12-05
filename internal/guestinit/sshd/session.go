@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"os/exec"
 	"sync"
@@ -147,7 +148,7 @@ func (s *session) run(arguments []string) {
 		"TERM=" + term,
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{
-		Credential: &syscall.Credential{Uid: uint32(account.Uid), Gid: uint32(account.Gid)},
+		Credential: &syscall.Credential{Uid: account.Uid, Gid: account.Gid},
 	}
 
 	var (
@@ -335,8 +336,8 @@ func resizeWindow(log *logging.Logger, ptmx *os.File, payload []byte) {
 
 func applyWinsize(log *logging.Logger, ptmx *os.File, payload []byte) {
 	winsize := &unix.Winsize{
-		Col: uint16(binary.BigEndian.Uint32(payload)),
-		Row: uint16(binary.BigEndian.Uint32(payload[4:])),
+		Col: clampToUint16(binary.BigEndian.Uint32(payload)),
+		Row: clampToUint16(binary.BigEndian.Uint32(payload[4:])),
 	}
 
 	err := unix.IoctlSetWinsize(int(ptmx.Fd()), unix.TIOCSWINSZ, winsize)
@@ -345,22 +346,35 @@ func applyWinsize(log *logging.Logger, ptmx *os.File, payload []byte) {
 	}
 }
 
+func clampToUint16(value uint32) uint16 {
+	if value > math.MaxUint16 {
+		return math.MaxUint16
+	}
+
+	return uint16(value)
+}
+
 func exitStatusOf(err error) int {
 	if err == nil {
 		return 0
 	}
 
 	var exitErr *exec.ExitError
-	if errors.As(err, &exitErr) {
-		return exitErr.ExitCode()
+	if !errors.As(err, &exitErr) {
+		return 1
 	}
 
-	return 1
+	status, ok := exitErr.Sys().(syscall.WaitStatus)
+	if ok && status.Signaled() {
+		return 128 + int(status.Signal())
+	}
+
+	return exitErr.ExitCode()
 }
 
 func exitStatusPayload(status int) []byte {
 	payload := make([]byte, 4)
-	binary.BigEndian.PutUint32(payload, uint32(status))
+	binary.BigEndian.PutUint32(payload, uint32(status)) //nolint:gosec // Statuses are 0 to 255, or 128 plus a signal number.
 
 	return payload
 }

@@ -201,7 +201,7 @@ func ensureUser(log *logging.Logger, user User) error {
 	return nil
 }
 
-func writeAuthorizedKeys(home string, uid int, keys []string) error {
+func writeAuthorizedKeys(home string, uid uint32, keys []string) error {
 	sshDirectory := path.Join(home, ".ssh")
 
 	err := os.MkdirAll(sshDirectory, sshDirectoryMode)
@@ -209,7 +209,7 @@ func writeAuthorizedKeys(home string, uid int, keys []string) error {
 		return fmt.Errorf("creating %s: %w", sshDirectory, err)
 	}
 
-	err = os.Chown(sshDirectory, uid, uid)
+	err = os.Chown(sshDirectory, int(uid), int(uid))
 	if err != nil {
 		return fmt.Errorf("chowning %s: %w", sshDirectory, err)
 	}
@@ -221,7 +221,7 @@ func writeAuthorizedKeys(home string, uid int, keys []string) error {
 		return err
 	}
 
-	err = os.Chown(keysPath, uid, uid)
+	err = os.Chown(keysPath, int(uid), int(uid))
 	if err != nil {
 		return fmt.Errorf("chowning %s: %w", keysPath, err)
 	}

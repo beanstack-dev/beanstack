@@ -7,7 +7,6 @@ import (
 	"beanstack/internal/guestinit/seed"
 	"encoding/json"
 	"fmt"
-	"strconv"
 	"strings"
 	"syscall"
 
@@ -106,17 +105,17 @@ func resolveWorkloadUser(user string) (*syscall.Credential, error) {
 	}
 
 	if hasGroup {
-		gid, err = strconv.Atoi(group)
+		gid, err = accounts.ParseId(group)
 		if err != nil {
 			return nil, fmt.Errorf("oci config group %q is not numeric", group)
 		}
 	}
 
-	return &syscall.Credential{Uid: uint32(uid), Gid: uint32(gid)}, nil
+	return &syscall.Credential{Uid: uid, Gid: gid}, nil
 }
 
-func resolveUser(name string) (int, int, error) {
-	numeric, err := strconv.Atoi(name)
+func resolveUser(name string) (uint32, uint32, error) {
+	numeric, err := accounts.ParseId(name)
 	if err == nil {
 		return numeric, numeric, nil
 	}

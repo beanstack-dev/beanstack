@@ -26,8 +26,8 @@ const (
 
 type User struct {
 	Name  string
-	Uid   int
-	Gid   int
+	Uid   uint32
+	Gid   uint32
 	Home  string
 	Shell string
 }
@@ -38,6 +38,15 @@ func (u *User) LoginShell() string {
 	}
 
 	return u.Shell
+}
+
+func ParseId(value string) (uint32, error) {
+	id, err := strconv.ParseUint(value, 10, 32)
+	if err != nil {
+		return 0, err
+	}
+
+	return uint32(id), nil
 }
 
 func Lookup(name string) (*User, error) {
@@ -52,12 +61,12 @@ func Lookup(name string) (*User, error) {
 			continue
 		}
 
-		uid, err := strconv.Atoi(fields[2])
+		uid, err := ParseId(fields[2])
 		if err != nil {
 			return nil, fmt.Errorf("parsing uid for %s: %w", name, err)
 		}
 
-		gid, err := strconv.Atoi(fields[3])
+		gid, err := ParseId(fields[3])
 		if err != nil {
 			return nil, fmt.Errorf("parsing gid for %s: %w", name, err)
 		}
@@ -96,7 +105,7 @@ func Create(name string, shell string) (*User, error) {
 		return nil, fmt.Errorf("creating %s: %w", home, err)
 	}
 
-	err = os.Chown(home, uid, uid)
+	err = os.Chown(home, int(uid), int(uid))
 	if err != nil {
 		return nil, fmt.Errorf("chowning %s: %w", home, err)
 	}
@@ -109,13 +118,13 @@ func Create(name string, shell string) (*User, error) {
 	return &User{Name: name, Uid: uid, Gid: uid, Home: home, Shell: shell}, nil
 }
 
-func nextFreeUid() (int, error) {
+func nextFreeUid() (uint32, error) {
 	raw, err := os.ReadFile(passwdPath)
 	if err != nil {
 		return 0, fmt.Errorf("reading %s: %w", passwdPath, err)
 	}
 
-	highest := firstUnreservedUid - 1
+	highest := uint32(firstUnreservedUid - 1)
 
 	for _, line := range strings.Split(string(raw), "\n") {
 		fields := strings.Split(line, ":")
@@ -123,7 +132,7 @@ func nextFreeUid() (int, error) {
 			continue
 		}
 
-		uid, err := strconv.Atoi(fields[2])
+		uid, err := ParseId(fields[2])
 		if err != nil {
 			continue
 		}

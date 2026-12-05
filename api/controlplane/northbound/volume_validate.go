@@ -3,6 +3,7 @@ package northbound
 import (
 	"beanstack/api/types"
 	"beanstack/internal/shared/violations"
+	"math"
 )
 
 func (req *CreateVolumeRequest) Validate() error {
@@ -14,6 +15,10 @@ func (req *CreateVolumeRequest) Validate() error {
 
 	if req.GetSizeBytes() == 0 {
 		v.Add("size_bytes", "must be greater than 0")
+	}
+
+	if req.GetSizeBytes() > math.MaxInt64 {
+		v.Add("size_bytes", "must be at most 8 EiB")
 	}
 
 	switch req.GetContent() {
