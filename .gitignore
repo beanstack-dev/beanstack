@@ -126,3 +126,4 @@ terraform/provider/build
 terraform/provider/test/terraform.tfstate
 
 /.direnv
+/.pre-commit-config.yaml

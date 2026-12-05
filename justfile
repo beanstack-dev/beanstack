@@ -87,6 +87,9 @@ down-dev: stop-dev
     sudo rm -rf /var/lib/beanstack/volumes 2> /dev/null || true
     sudo rm -rf /run/beanstack 2> /dev/null || true
 
+test:
+    go test -race ./...
+
 terraform-vet:
     cd terraform/provider && go build ./... && go vet ./...
 
