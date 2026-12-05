@@ -138,8 +138,12 @@ func (c *client6) acquire(ctx context.Context) (net.IP, time.Duration, error) {
 	if err != nil {
 		return nil, 0, fmt.Errorf("creating dhcpv6 client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer func() {
+		err := client.Close()
+		if err != nil {
+			c.logger.Debugf("closing dhcpv6 client on %s: %s", c.interfaceName, err)
+		}
+	}()
 
 	advertise, err := client.Solicit(ctx)
 	if err != nil {

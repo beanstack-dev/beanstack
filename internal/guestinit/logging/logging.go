@@ -35,6 +35,10 @@ func (l *Logger) Scoped(name string) *Logger {
 	}
 }
 
+func (l *Logger) Debugf(format string, args ...any) {
+	l.write("debug", format, args)
+}
+
 func (l *Logger) Infof(format string, args ...any) {
 	l.write("info", format, args)
 }

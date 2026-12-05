@@ -20,6 +20,7 @@ const (
 )
 
 type Logger interface {
+	Debugf(format string, args ...any)
 	Infof(format string, args ...any)
 	Warnf(format string, args ...any)
 	Errorf(format string, args ...any)
@@ -186,8 +187,12 @@ func (c *client) acquire(ctx context.Context) (*nclient4.Lease, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating dhcp client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer func() {
+		err := client.Close()
+		if err != nil {
+			c.logger.Debugf("closing dhcp client on %s: %s", c.interfaceName, err)
+		}
+	}()
 
 	return client.Request(ctx)
 }
@@ -197,8 +202,12 @@ func (c *client) renew(ctx context.Context, lease *nclient4.Lease) (*nclient4.Le
 	if err != nil {
 		return nil, fmt.Errorf("creating dhcp client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer func() {
+		err := client.Close()
+		if err != nil {
+			c.logger.Debugf("closing dhcp client on %s: %s", c.interfaceName, err)
+		}
+	}()
 
 	return client.Renew(ctx, lease)
 }
