@@ -51,7 +51,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 
 	healthEndpoints := []Check{
 		{
-			ServiceName: "ContainerManager",
+			ServiceName: "Agent",
 			Endpoint:    config.C.AgentHealth,
 		},
 		{
@@ -59,24 +59,44 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 			Endpoint:    config.C.ContainerManagerHealth,
 		},
 		{
-			ServiceName: "CloudHypervisorManager",
-			Endpoint:    config.C.CloudHypervisorManagerHealth,
+			ServiceName: "MicroVmManager",
+			Endpoint:    config.C.MicroVMManagerHealth,
 		},
 		{
 			ServiceName: "QemuManager",
 			Endpoint:    config.C.QemuManagerHealth,
 		},
 		{
-			ServiceName: "ImageManager",
-			Endpoint:    config.C.ImageManagerHealth,
-		},
-		{
 			ServiceName: "NetworkManager",
 			Endpoint:    config.C.NetworkManagerHealth,
 		},
 		{
+			ServiceName: "StorageManager",
+			Endpoint:    config.C.StorageManagerHealth,
+		},
+		{
+			ServiceName: "VolumeService",
+			Endpoint:    config.C.VolumeServiceHealth,
+		},
+		{
 			ServiceName: "MetadataService",
 			Endpoint:    config.C.MetadataServiceHealth,
+		},
+		{
+			ServiceName: "MetadataRelay",
+			Endpoint:    config.C.MetadataRelayHealth,
+		},
+		{
+			ServiceName: "Dhcp",
+			Endpoint:    config.C.DhcpHealth,
+		},
+		{
+			ServiceName: "Dhcp6",
+			Endpoint:    config.C.Dhcp6Health,
+		},
+		{
+			ServiceName: "Dns",
+			Endpoint:    config.C.DNSHealth,
 		},
 	}
 

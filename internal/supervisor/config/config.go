@@ -22,13 +22,18 @@ type Config struct {
 
 	NodeConfigPath string
 
-	AgentHealth                  string
-	ContainerManagerHealth       string
-	CloudHypervisorManagerHealth string
-	QemuManagerHealth            string
-	ImageManagerHealth           string
-	NetworkManagerHealth         string
-	MetadataServiceHealth        string
+	AgentHealth            string
+	ContainerManagerHealth string
+	MicroVMManagerHealth   string
+	QemuManagerHealth      string
+	NetworkManagerHealth   string
+	StorageManagerHealth   string
+	VolumeServiceHealth    string
+	MetadataServiceHealth  string
+	MetadataRelayHealth    string
+	DhcpHealth             string
+	Dhcp6Health            string
+	DNSHealth              string
 }
 
 var C Config
@@ -82,24 +87,44 @@ func setDefaults() error {
 		return fmt.Errorf("ContainerManagerHealth must be set")
 	}
 
-	if C.CloudHypervisorManagerHealth == "" {
-		return fmt.Errorf("CloudHypervisorManagerHealth must be set")
+	if C.MicroVMManagerHealth == "" {
+		return fmt.Errorf("MicroVMManagerHealth must be set")
 	}
 
 	if C.QemuManagerHealth == "" {
 		return fmt.Errorf("QemuManagerHealth must be set")
 	}
 
-	if C.ImageManagerHealth == "" {
-		return fmt.Errorf("ImageManagerHealth must be set")
-	}
-
 	if C.NetworkManagerHealth == "" {
 		return fmt.Errorf("NetworkManagerHealth must be set")
 	}
 
+	if C.StorageManagerHealth == "" {
+		return fmt.Errorf("StorageManagerHealth must be set")
+	}
+
+	if C.VolumeServiceHealth == "" {
+		return fmt.Errorf("VolumeServiceHealth must be set")
+	}
+
 	if C.MetadataServiceHealth == "" {
 		return fmt.Errorf("MetadataServiceHealth must be set")
+	}
+
+	if C.MetadataRelayHealth == "" {
+		return fmt.Errorf("MetadataRelayHealth must be set")
+	}
+
+	if C.DhcpHealth == "" {
+		return fmt.Errorf("DhcpHealth must be set")
+	}
+
+	if C.Dhcp6Health == "" {
+		return fmt.Errorf("Dhcp6Health must be set")
+	}
+
+	if C.DNSHealth == "" {
+		return fmt.Errorf("DNSHealth must be set")
 	}
 
 	return nil

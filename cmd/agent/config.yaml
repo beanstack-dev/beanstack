@@ -7,7 +7,6 @@ containerManagerApi: unix:///run/beanstack/containermanager/containermanager.soc
 qemuManagerApi: unix:///run/beanstack/qemumanager/qemumanager.sock
 microVmManagerApi: unix:///run/beanstack/microvmmanager/microvmmanager.sock
 networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
-imageManagerApi: unix:///run/beanstack/imagemanager/imagemanager.sock
 volumeServiceApi: unix:///run/beanstack/volumeservice/volumeservice.sock
 storageManagerApi: unix:///run/beanstack/storagemanager/storagemanager.sock
 

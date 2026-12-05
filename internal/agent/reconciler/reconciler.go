@@ -43,7 +43,6 @@ type reconciler struct {
 	microVmManagerApi   string
 	containerManagerApi string
 	networkManagerApi   string
-	imageManagerApi     string
 
 	networkLocks *lock.Manager
 }
@@ -56,7 +55,6 @@ func New(
 	microVmManagerApi string,
 	containerManagerApi string,
 	networkManagerApi string,
-	imageManagerApi string,
 ) Reconciler {
 	return &reconciler{
 		dbFactory:           dbFactory,
@@ -66,7 +64,6 @@ func New(
 		microVmManagerApi:   microVmManagerApi,
 		containerManagerApi: containerManagerApi,
 		networkManagerApi:   networkManagerApi,
-		imageManagerApi:     imageManagerApi,
 
 		networkLocks: lock.NewManager(),
 	}

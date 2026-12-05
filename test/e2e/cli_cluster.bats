@@ -19,6 +19,14 @@ setup() {
   assert_output --partial "SUMMARY"
 }
 
+@test "node health polls every per-node service and finds each healthy" {
+  run beanstack cluster node health "$NODE_ID" -o json
+  assert_success
+  assert_equal "$(echo "$output" | jq -r '.services | keys | join(" ")')" "Agent ContainerManager Dhcp Dhcp6 Dns MetadataRelay MetadataService MicroVmManager NetworkManager QemuManager StorageManager VolumeService"
+  assert_equal "$(echo "$output" | jq -r '[.services[] | select(.status != "ok") | .name] | join(" ")')" ""
+  assert_equal "$(echo "$output" | jq -r '.healthStatus')" "ok"
+}
+
 @test "node health without a node id is a usage error" {
   run beanstack cluster node health
   assert_failure

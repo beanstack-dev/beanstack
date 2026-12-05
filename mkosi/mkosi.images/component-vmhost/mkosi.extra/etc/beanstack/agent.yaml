@@ -8,7 +8,6 @@ containerManagerApi: unix:///run/beanstack/containermanager/containermanager.soc
 qemuManagerApi: unix:///run/beanstack/qemumanager/qemumanager.sock
 microVmManagerApi: unix:///run/beanstack/microvmmanager/microvmmanager.sock
 networkManagerApi: unix:///run/beanstack/networkmanager/networkmanager.sock
-imageManagerApi: unix:///run/beanstack/imagemanager/imagemanager.sock
 
 server:
   managementApi: tcp://0.0.0.0:4545
@@ -27,6 +26,5 @@ monitoring:
   health: "0.0.0.0:9091"
   containerManagerHealth: "/run/beanstack/containermanager/health.sock"
   qemuManagerHealth: "/run/beanstack/qemumanager/health.sock"
-  imageManagerHealth: "/run/beanstack/imagemanager/health.sock"
   networkManagerHealth: "/run/beanstack/networkmanager/health.sock"
   metadataServiceHealth: "/run/beanstack/metadata/health.sock"
