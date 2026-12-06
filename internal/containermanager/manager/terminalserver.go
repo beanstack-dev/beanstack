@@ -19,7 +19,7 @@ func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service" // TODO: prefix from config
 }
 
-func (m *manager) StartTerminalServer(containerID uuid.UUID) error {
+func (m *manager) StartTerminalServer(ctx context.Context, containerID uuid.UUID) error {
 	m.mu.RLock()
 	container, ok := m.knownContainers[containerID]
 	m.mu.RUnlock()
@@ -40,7 +40,7 @@ func (m *manager) StartTerminalServer(containerID uuid.UUID) error {
 	if err != nil {
 		return fmt.Errorf("creating terminal server socket: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), file, "terminal server socket file")
+	defer logging.CloseAndLog(ctx, file, "terminal server socket file")
 
 	errCh := make(chan error, 1)
 
@@ -50,7 +50,7 @@ func (m *manager) StartTerminalServer(containerID uuid.UUID) error {
 			errCh <- fmt.Errorf("creating unixgram listener: %w", err)
 			return
 		}
-		defer logging.CloseAndLog(context.Background(), unixgram, "terminal server socket")
+		defer logging.CloseAndLog(ctx, unixgram, "terminal server socket")
 
 		buf := make([]byte, unix.SOMAXCONN)
 
@@ -80,8 +80,6 @@ func (m *manager) StartTerminalServer(containerID uuid.UUID) error {
 			panic(fmt.Errorf("error in terminal server goroutine: %w", err))
 		}
 	}()
-
-	ctx := context.TODO()
 
 	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {

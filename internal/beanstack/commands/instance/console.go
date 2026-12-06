@@ -91,5 +91,5 @@ func consoleCmd(ctx context.Context, cmd *cli.Command) error {
 		return nil
 	}
 
-	return console.NewSimple(connectFn, restartFn, ConsoleCommandOptions.EscapeChar).Run()
+	return console.NewSimple(connectFn, restartFn, ConsoleCommandOptions.EscapeChar).Run(ctx)
 }

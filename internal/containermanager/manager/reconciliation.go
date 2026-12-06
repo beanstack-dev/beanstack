@@ -45,7 +45,7 @@ func (m *manager) deleteContainerConfig(id uuid.UUID) {
 	delete(m.containers, id)
 }
 
-func (m *manager) CreateContainer(id uuid.UUID, cfg ContainerConfig) (int, error) {
+func (m *manager) CreateContainer(ctx context.Context, id uuid.UUID, cfg ContainerConfig) (int, error) {
 	lock := m.containerLock(id)
 	lock.Lock()
 	defer lock.Unlock()
@@ -54,7 +54,7 @@ func (m *manager) CreateContainer(id uuid.UUID, cfg ContainerConfig) (int, error
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
-	err := m.ensureExists(ociRuntime, id, cfg)
+	err := m.ensureExists(ctx, ociRuntime, id, cfg)
 	if err != nil {
 		return 0, err
 	}
@@ -100,7 +100,7 @@ func (m *manager) unmountVolumeMounts(name string) {
 	}
 }
 
-func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
+func (m *manager) StartContainer(ctx context.Context, id uuid.UUID, mounts []VolumeMount) error {
 	lock := m.containerLock(id)
 	lock.Lock()
 	defer lock.Unlock()
@@ -115,7 +115,7 @@ func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 
 	ociRuntime := runtime.NewRuncRuntime(m.ociRuntimeExecutable, logging.Logger)
 
-	err := m.ensureExists(ociRuntime, id, cfg)
+	err := m.ensureExists(ctx, ociRuntime, id, cfg)
 	if err != nil {
 		return fmt.Errorf("creating container: %w", err)
 	}
@@ -248,14 +248,14 @@ func mapOciState(status specs.ContainerState) ContainerPowerState {
 	}
 }
 
-func (m *manager) ensureExists(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
+func (m *manager) ensureExists(ctx context.Context, ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
 	containerID := id.String()
 
 	if _, err := ociRuntime.State(containerID); err == nil {
 		return nil
 	}
 
-	return m.createContainer(ociRuntime, id, cfg)
+	return m.createContainer(ctx, ociRuntime, id, cfg)
 }
 
 func mountLoop(fsType string, source string, target string) error {
@@ -271,7 +271,7 @@ func mountLoop(fsType string, source string, target string) error {
 	return nil
 }
 
-func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
+func (m *manager) createContainer(ctx context.Context, crun runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
 	name := id.String()
 
 	var imageConfig v1.Image
@@ -450,7 +450,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	if err != nil {
 		return fmt.Errorf("creating container config file: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), bundleFile, "container config file")
+	defer logging.CloseAndLog(ctx, bundleFile, "container config file")
 
 	err = json.NewEncoder(bundleFile).Encode(spec)
 	if err != nil {

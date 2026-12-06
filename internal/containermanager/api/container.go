@@ -19,13 +19,13 @@ func NewContainerServiceServer() *ContainerServiceServer {
 	return &ContainerServiceServer{}
 }
 
-func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *connect.Request[containermanager.CreateContainerRequest]) (*connect.Response[containermanager.CreateContainerResponse], error) {
+func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *connect.Request[containermanager.CreateContainerRequest]) (*connect.Response[containermanager.CreateContainerResponse], error) {
 	id, err := uuid.Parse(req.Msg.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid container id %q: %w", req.Msg.GetId(), err)
 	}
 
-	pid, err := manager.Instance.CreateContainer(id, manager.ContainerConfig{
+	pid, err := manager.Instance.CreateContainer(ctx, id, manager.ContainerConfig{
 		Image:          req.Msg.GetImage(),
 		ImageMetadata:  req.Msg.GetImageMetadata(),
 		ReadonlyRootFs: req.Msg.GetReadonlyRootfs(),
@@ -57,7 +57,7 @@ func (s *ContainerServiceServer) ModifyContainer(_ context.Context, req *connect
 	return connect.NewResponse(&containermanager.ModifyContainerResponse{}), nil
 }
 
-func (s *ContainerServiceServer) StartContainer(_ context.Context, req *connect.Request[containermanager.StartContainerRequest]) (*connect.Response[containermanager.StartContainerResponse], error) {
+func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *connect.Request[containermanager.StartContainerRequest]) (*connect.Response[containermanager.StartContainerResponse], error) {
 	mounts := make([]manager.VolumeMount, 0, len(req.Msg.GetMounts()))
 	for _, mount := range req.Msg.GetMounts() {
 		mounts = append(mounts, manager.VolumeMount{
@@ -71,7 +71,7 @@ func (s *ContainerServiceServer) StartContainer(_ context.Context, req *connect.
 		return nil, fmt.Errorf("invalid container id %q: %w", req.Msg.GetId(), err)
 	}
 
-	err = manager.Instance.StartContainer(id, mounts)
+	err = manager.Instance.StartContainer(ctx, id, mounts)
 	if err != nil {
 		return nil, fmt.Errorf("starting container: %w", err)
 	}
@@ -121,13 +121,13 @@ func (s *ContainerServiceServer) DeleteContainer(_ context.Context, req *connect
 	return connect.NewResponse(&containermanager.DeleteContainerResponse{}), nil
 }
 
-func (s *ContainerServiceServer) StartTerminalServer(_ context.Context, req *connect.Request[containermanager.StartTerminalServerRequest]) (*connect.Response[containermanager.StartTerminalServerResponse], error) {
+func (s *ContainerServiceServer) StartTerminalServer(ctx context.Context, req *connect.Request[containermanager.StartTerminalServerRequest]) (*connect.Response[containermanager.StartTerminalServerResponse], error) {
 	containerID, err := uuid.Parse(req.Msg.ContainerId)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.ContainerId, err)
 	}
 
-	err = manager.Instance.StartTerminalServer(containerID)
+	err = manager.Instance.StartTerminalServer(ctx, containerID)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

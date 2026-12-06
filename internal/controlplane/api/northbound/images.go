@@ -519,27 +519,27 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	}()
 
 	// start download session
-	downloadSession, err := download.NewSession(ref, logging.FromContext(ctx))
+	downloadSession, err := download.NewSession(ctx, ref, logging.FromContext(ctx))
 	if err != nil {
 		return fmt.Errorf("creating download session: %w", err)
 	}
 
 	// download manifest and config
-	manifest, computedHash, err := downloadSession.FetchManifest()
+	manifest, computedHash, err := downloadSession.FetchManifest(ctx)
 	if err != nil {
 		return fmt.Errorf("fetching manifest: %w", err)
 	}
 
 	hexHash := hex.EncodeToString(computedHash)
 
-	ociConfig, err := downloadSession.FetchConfig(manifest.Config.Digest)
+	ociConfig, err := downloadSession.FetchConfig(ctx, manifest.Config.Digest)
 	if err != nil {
 		return fmt.Errorf("fetching config: %w", err)
 	}
 
 	// download layers
 	for _, layer := range manifest.Layers {
-		err = s.downloadOciLayer(downloadSession, layer, tempDirPath)
+		err = s.downloadOciLayer(ctx, downloadSession, layer, tempDirPath)
 		if err != nil {
 			return fmt.Errorf("materializing layer: %w", err)
 		}
@@ -555,7 +555,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 
 	// untar layers
 	for _, layer := range manifest.Layers {
-		err = s.untarOciLayer(layer, tempDirPath)
+		err = s.untarOciLayer(ctx, layer, tempDirPath)
 		if err != nil {
 			return fmt.Errorf("untaring layer: %w", err)
 		}
@@ -581,7 +581,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	case northbound.ImageType_MicroVmRootFs:
 		imagePath = path.Join(tempDirPath, "ext4.img")
 
-		err = s.createExt4Image(imagePath, fsSize)
+		err = s.createExt4Image(ctx, imagePath, fsSize)
 		if err != nil {
 			return fmt.Errorf("creating image: %w", err)
 		}
@@ -695,12 +695,12 @@ func (s *ImagesServiceServer) createErofsImage(imagePath string, rootDir string)
 	return nil
 }
 
-func (s *ImagesServiceServer) createExt4Image(imagePath string, imageSize int64) error {
+func (s *ImagesServiceServer) createExt4Image(ctx context.Context, imagePath string, imageSize int64) error {
 	f, err := os.OpenFile(imagePath, os.O_RDWR|os.O_CREATE|os.O_TRUNC, 0o644) //nolint:gosec // The path is a constant name in a beanstack-made temp directory.
 	if err != nil {
 		return fmt.Errorf("opening ext4 image file: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), f, "ext4 image file")
+	defer logging.CloseAndLog(ctx, f, "ext4 image file")
 
 	err = f.Truncate(imageSize)
 	if err != nil {
@@ -769,14 +769,14 @@ func dirSize(path string) (int64, error) {
 	return size, err
 }
 
-func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath string) error {
+func (s *ImagesServiceServer) untarOciLayer(ctx context.Context, layer v1.Descriptor, tempDirPath string) error {
 	layerFilePath := path.Join(tempDirPath, layer.Digest.Hex())
 
 	layerFile, err := os.Open(layerFilePath) //nolint:gosec // The digest was validated where the manifest was parsed.
 	if err != nil {
 		return fmt.Errorf("opening layer file: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), layerFile, "image layer file")
+	defer logging.CloseAndLog(ctx, layerFile, "image layer file")
 
 	err = archive.Untar(path.Join(tempDirPath, "tmp"), layerFile, logging.Logger)
 	if err != nil {
@@ -786,12 +786,12 @@ func (s *ImagesServiceServer) untarOciLayer(layer v1.Descriptor, tempDirPath str
 	return nil
 }
 
-func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session, layer v1.Descriptor, tempDirPath string) error {
-	layerReadCloser, err := downloadSession.FetchLayer(layer.Digest, layer.MediaType)
+func (s *ImagesServiceServer) downloadOciLayer(ctx context.Context, downloadSession *download.Session, layer v1.Descriptor, tempDirPath string) error {
+	layerReadCloser, err := downloadSession.FetchLayer(ctx, layer.Digest, layer.MediaType)
 	if err != nil {
 		return fmt.Errorf("fetching layer %q: %w", layer.Digest.Hex(), err)
 	}
-	defer logging.CloseAndLog(context.Background(), layerReadCloser, "image layer reader")
+	defer logging.CloseAndLog(ctx, layerReadCloser, "image layer reader")
 
 	layerPath := path.Join(tempDirPath, layer.Digest.Hex())
 
@@ -799,7 +799,7 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	if err != nil {
 		return fmt.Errorf("creating layer file: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), layerFile, "image layer file")
+	defer logging.CloseAndLog(ctx, layerFile, "image layer file")
 
 	_, err = io.Copy(layerFile, layerReadCloser)
 	if err != nil {

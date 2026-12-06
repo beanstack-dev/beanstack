@@ -37,7 +37,7 @@ func (a *DNSApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
 }
 
 func (a *DNSApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
-	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	err := healthCheck.RunHealthServer(ctx, config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}

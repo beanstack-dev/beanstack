@@ -111,7 +111,7 @@ func handle(clk clock.Service, w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, hc := range healthEndpoints {
-		healthCheckResult := callHealthEndpoint(clk, hc.Endpoint)
+		healthCheckResult := callHealthEndpoint(r.Context(), clk, hc.Endpoint)
 		result.Services[hc.ServiceName] = healthCheckResult
 
 		switch healthCheckResult.Status {
@@ -131,15 +131,17 @@ func handle(clk clock.Service, w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(result)
 }
 
-func callHealthEndpoint(clk clock.Service, endpoint string) healthCheck.CheckResult {
-	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: endpoint, Net: "unix"})
+func callHealthEndpoint(ctx context.Context, clk clock.Service, endpoint string) healthCheck.CheckResult {
+	var dialer net.Dialer
+
+	conn, err := dialer.DialContext(ctx, "unix", endpoint)
 	if err != nil {
 		return healthCheck.CheckResult{
 			Status: healthCheck.StatusUnknown,
 			Reason: err.Error(),
 		}
 	}
-	defer logging.CloseAndLog(context.Background(), conn, "health check connection")
+	defer logging.CloseAndLog(ctx, conn, "health check connection")
 
 	err = conn.SetReadDeadline(clk.Now().Add(100 * time.Millisecond))
 	if err != nil {

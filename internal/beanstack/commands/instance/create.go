@@ -202,7 +202,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 		return cliError.NewUsageError(cmd, "--timeout only applies with --wait")
 	}
 
-	spec, err := loadSpecFile(CreateCommandOptions.specFilePath)
+	spec, err := loadSpecFile(ctx, CreateCommandOptions.specFilePath)
 	if err != nil {
 		return fmt.Errorf("loading spec file: %w", err)
 	}
@@ -261,7 +261,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	return nil
 }
 
-func loadSpecFile(path string) (specs.InstanceSpec, error) {
+func loadSpecFile(ctx context.Context, path string) (specs.InstanceSpec, error) {
 	var spec specs.InstanceSpec
 	if path == "" {
 		return spec, nil
@@ -275,7 +275,7 @@ func loadSpecFile(path string) (specs.InstanceSpec, error) {
 		if err != nil {
 			return spec, fmt.Errorf("opening spec file: %w", err)
 		}
-		defer logging.CloseAndLog(context.Background(), specFile, "instance spec file")
+		defer logging.CloseAndLog(ctx, specFile, "instance spec file")
 
 		source = specFile
 	}

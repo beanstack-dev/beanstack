@@ -54,7 +54,7 @@ func (n *NetworkServiceServer) AttachInstanceAdapters(
 		}
 	}
 
-	err = n.ensureDhcpClient(instanceID, pid, dhcpInterfaceNames(request.Msg.GetAdapters()))
+	err = n.ensureDhcpClient(ctx, instanceID, pid, dhcpInterfaceNames(request.Msg.GetAdapters()))
 	if err != nil {
 		return nil, fmt.Errorf("ensuring dhcp client: %w", err)
 	}
@@ -273,7 +273,7 @@ func dhcpInterfaceNames(adapters []*networkmanager.InstanceAdapter) []string {
 }
 
 func (n *NetworkServiceServer) DetachInstanceAdapters(
-	_ context.Context,
+	ctx context.Context,
 	request *connect.Request[networkmanager.DetachInstanceAdaptersRequest],
 ) (*connect.Response[networkmanager.DetachInstanceAdaptersResponse], error) {
 	instanceID, err := uuid.Parse(request.Msg.GetInstanceId())
@@ -284,7 +284,7 @@ func (n *NetworkServiceServer) DetachInstanceAdapters(
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.stopDhcpClient(instanceID)
+	err = n.stopDhcpClient(ctx, instanceID)
 	if err != nil {
 		return nil, fmt.Errorf("stopping dhcp client: %w", err)
 	}

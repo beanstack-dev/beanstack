@@ -198,13 +198,13 @@ func (s *QemuServiceServer) GetVms(_ context.Context, _ *connect.Request[qemuman
 	panic("implement me")
 }
 
-func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error) {
+func (s *QemuServiceServer) StartTerminalServer(ctx context.Context, req *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error) {
 	vmID, err := uuid.Parse(req.Msg.GetVmId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetVmId(), err)
 	}
 
-	err = s.manager.StartTerminalServer(vmID)
+	err = s.manager.StartTerminalServer(ctx, vmID)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

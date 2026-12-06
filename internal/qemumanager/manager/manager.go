@@ -17,7 +17,7 @@ import (
 )
 
 type Manager interface {
-	StartTerminalServer(instanceID uuid.UUID) error
+	StartTerminalServer(ctx context.Context, instanceID uuid.UUID) error
 	CreateVM(ctx context.Context, opts CreateVMOptions) error
 	ModifyVM(ctx context.Context, opts ModifyVMOptions) error
 	StartVM(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error

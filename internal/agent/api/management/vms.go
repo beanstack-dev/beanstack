@@ -99,7 +99,7 @@ func (s *VMServiceServer) CreateVM(ctx context.Context, req *connect.Request[pro
 
 	// TODO: whatever we need
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateVM(vmID, req.Msg.StartImmediately)
+	r.CreateVM(ctx, vmID, req.Msg.StartImmediately)
 
 	return connect.NewResponse(&proto.CreateVMResponse{}), nil
 }
@@ -276,7 +276,7 @@ func (s *VMServiceServer) DeleteVM(ctx context.Context, req *connect.Request[pro
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.RemoveUnusedNetworks(networkIDs)
+	r.RemoveUnusedNetworks(ctx, networkIDs)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{

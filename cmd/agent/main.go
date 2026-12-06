@@ -129,7 +129,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 }
 
 func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	err := healthCheck.RunHealthServer(config.C.Monitoring.HealthSocketPath)
+	err := healthCheck.RunHealthServer(ctx, config.C.Monitoring.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}

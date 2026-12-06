@@ -224,7 +224,7 @@ func (r *NetworkRepository) Update(n *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, n))
 }
 
-func (r *NetworkRepository) ExecuteUpdate(tx *sql.Tx, n *repositories.Network) error {
+func (r *NetworkRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, n *repositories.Network) error {
 	if !n.HasChanges() {
 		return nil
 	}
@@ -256,7 +256,7 @@ func (r *NetworkRepository) ExecuteUpdate(tx *sql.Tx, n *repositories.Network) e
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	result, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -280,13 +280,13 @@ func (r *NetworkRepository) Delete(n *repositories.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, n))
 }
 
-func (r *NetworkRepository) ExecuteDelete(tx *sql.Tx, n *repositories.Network) error {
+func (r *NetworkRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, n *repositories.Network) error {
 	s := sqlbuilder.DeleteFrom("networks")
 	s.Where(s.Equal("id", n.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -294,7 +294,7 @@ func (r *NetworkRepository) ExecuteDelete(tx *sql.Tx, n *repositories.Network) e
 	return nil
 }
 
-func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) error {
+func (r *NetworkRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, n *repositories.Network) error {
 	mapped := mapNetwork(n)
 
 	s := sqlbuilder.InsertInto("networks")
@@ -325,7 +325,7 @@ func (r *NetworkRepository) ExecuteInsert(tx *sql.Tx, n *repositories.Network) e
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}

@@ -20,12 +20,12 @@ func (n *NetworkServiceServer) dhcpClientUnitName(id uuid.UUID) string {
 	return "beanstack-dhcpclient-" + id.String() + ".service" // TODO: prefix from config
 }
 
-func (n *NetworkServiceServer) ensureDhcpClient(id uuid.UUID, pid int, interfaceNames []string) error {
+func (n *NetworkServiceServer) ensureDhcpClient(ctx context.Context, id uuid.UUID, pid int, interfaceNames []string) error {
 	if len(interfaceNames) == 0 {
 		return nil
 	}
 
-	active, err := n.dhcpClientIsActive(id)
+	active, err := n.dhcpClientIsActive(ctx, id)
 	if err != nil {
 		return err
 	}
@@ -34,13 +34,11 @@ func (n *NetworkServiceServer) ensureDhcpClient(id uuid.UUID, pid int, interface
 		return nil
 	}
 
-	return n.startDhcpClient(id, pid, interfaceNames)
+	return n.startDhcpClient(ctx, id, pid, interfaceNames)
 }
 
-func (n *NetworkServiceServer) dhcpClientIsActive(id uuid.UUID) (bool, error) {
+func (n *NetworkServiceServer) dhcpClientIsActive(ctx context.Context, id uuid.UUID) (bool, error) {
 	unitName := n.dhcpClientUnitName(id)
-
-	ctx := context.TODO()
 
 	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {
@@ -65,10 +63,8 @@ func (n *NetworkServiceServer) dhcpClientIsActive(id uuid.UUID) (bool, error) {
 	return false, nil
 }
 
-func (n *NetworkServiceServer) startDhcpClient(id uuid.UUID, pid int, interfaceNames []string) error {
+func (n *NetworkServiceServer) startDhcpClient(ctx context.Context, id uuid.UUID, pid int, interfaceNames []string) error {
 	unitName := n.dhcpClientUnitName(id)
-
-	ctx := context.TODO()
 
 	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {
@@ -179,10 +175,8 @@ func (n *NetworkServiceServer) startDhcpClient(id uuid.UUID, pid int, interfaceN
 	return nil
 }
 
-func (n *NetworkServiceServer) stopDhcpClient(id uuid.UUID) error {
+func (n *NetworkServiceServer) stopDhcpClient(ctx context.Context, id uuid.UUID) error {
 	unitName := n.dhcpClientUnitName(id)
-
-	ctx := context.TODO()
 
 	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {

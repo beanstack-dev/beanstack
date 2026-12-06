@@ -278,7 +278,7 @@ func (r *NetworkAdapterRepository) Update(a *repositories.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, a))
 }
 
-func (r *NetworkAdapterRepository) ExecuteUpdate(tx *sql.Tx, a *repositories.NetworkAdapter) error {
+func (r *NetworkAdapterRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, a *repositories.NetworkAdapter) error {
 	if !a.HasChanges() {
 		return nil
 	}
@@ -310,7 +310,7 @@ func (r *NetworkAdapterRepository) ExecuteUpdate(tx *sql.Tx, a *repositories.Net
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	result, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -334,13 +334,13 @@ func (r *NetworkAdapterRepository) Delete(a *repositories.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, a))
 }
 
-func (r *NetworkAdapterRepository) ExecuteDelete(tx *sql.Tx, a *repositories.NetworkAdapter) error {
+func (r *NetworkAdapterRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, a *repositories.NetworkAdapter) error {
 	s := sqlbuilder.DeleteFrom("network_adapters")
 	s.Where(s.Equal("id", a.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -348,7 +348,7 @@ func (r *NetworkAdapterRepository) ExecuteDelete(tx *sql.Tx, a *repositories.Net
 	return nil
 }
 
-func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.NetworkAdapter) error {
+func (r *NetworkAdapterRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, a *repositories.NetworkAdapter) error {
 	mapped := mapNetworkAdapter(a)
 
 	s := sqlbuilder.InsertInto("network_adapters")
@@ -381,7 +381,7 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}

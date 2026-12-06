@@ -69,7 +69,7 @@ func (ac *NodeConnectorImpl) joinedNodesPickerUpper() {
 
 func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
 	innerScope := ac.dp.NewScope()
-	defer logging.CloseAndLog(context.Background(), innerScope, "dependency scope")
+	defer logging.CloseAndLog(ac.ctx, innerScope, "dependency scope")
 
 	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 

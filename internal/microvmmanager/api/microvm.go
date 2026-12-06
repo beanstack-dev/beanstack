@@ -189,13 +189,13 @@ func (s *MicroVMServiceServer) GetVms(_ context.Context, _ *connect.Request[micr
 	panic("implement me")
 }
 
-func (s *MicroVMServiceServer) StartTerminalServer(_ context.Context, req *connect.Request[microvmmanager.StartTerminalServerRequest]) (*connect.Response[microvmmanager.StartTerminalServerResponse], error) {
+func (s *MicroVMServiceServer) StartTerminalServer(ctx context.Context, req *connect.Request[microvmmanager.StartTerminalServerRequest]) (*connect.Response[microvmmanager.StartTerminalServerResponse], error) {
 	vmID, err := uuid.Parse(req.Msg.GetVmId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetVmId(), err)
 	}
 
-	err = s.manager.StartTerminalServer(vmID)
+	err = s.manager.StartTerminalServer(ctx, vmID)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

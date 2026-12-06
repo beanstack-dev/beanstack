@@ -61,7 +61,7 @@ func main() {
 
 	var terminalConn io.ReadWriteCloser
 	if args.IsSocketPassing() {
-		terminalConn, err = handleSocketPassing(clk, args.GetTerminalSocketPath())
+		terminalConn, err = handleSocketPassing(ctx, clk, args.GetTerminalSocketPath())
 	} else {
 		terminalConn, err = net.DialUnix("unix", nil, &net.UnixAddr{Net: "unix", Name: args.GetTerminalSocketPath()})
 	}
@@ -107,12 +107,12 @@ const (
 	SocketPassingServerSend  = "sending-fd"
 )
 
-func handleSocketPassing(clk clock.Service, socketPath string) (io.ReadWriteCloser, error) {
+func handleSocketPassing(ctx context.Context, clk clock.Service, socketPath string) (io.ReadWriteCloser, error) {
 	requestConn, err := net.DialUnix("unixgram", nil, &net.UnixAddr{Net: "unixgram", Name: socketPath})
 	if err != nil {
 		return nil, fmt.Errorf("dialing socket: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), requestConn, "terminal request socket")
+	defer logging.CloseAndLog(ctx, requestConn, "terminal request socket")
 
 	err = requestConn.SetReadDeadline(clk.Now().Add(5 * time.Second))
 	if err != nil {

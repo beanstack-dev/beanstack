@@ -16,7 +16,7 @@ func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service" // TODO: prefix from config
 }
 
-func (m *manager) StartTerminalServer(instanceID uuid.UUID) error {
+func (m *manager) StartTerminalServer(ctx context.Context, instanceID uuid.UUID) error {
 	m.mu.RLock()
 	d, ok := m.drivers[instanceID]
 	m.mu.RUnlock()
@@ -27,8 +27,6 @@ func (m *manager) StartTerminalServer(instanceID uuid.UUID) error {
 
 	unitName := m.terminalServerUnitName(instanceID)
 	instanceSocketPath := path.Join(m.instanceRuntimeDirectory, instanceID.String(), string(driver.ConsoleSocketFileName))
-
-	ctx := context.TODO()
 
 	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {

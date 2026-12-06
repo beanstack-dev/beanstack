@@ -37,7 +37,7 @@ func volumeContentOf(content types.VolumeContent) (volumemgr.VolumeContent, erro
 	}
 }
 
-func (s *VolumeServiceServer) CreateVolume(_ context.Context, req *connect.Request[volumeservice.CreateVolumeRequest]) (*connect.Response[volumeservice.CreateVolumeResponse], error) {
+func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Request[volumeservice.CreateVolumeRequest]) (*connect.Response[volumeservice.CreateVolumeResponse], error) {
 	volumeID, err := uuid.Parse(req.Msg.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
@@ -53,7 +53,7 @@ func (s *VolumeServiceServer) CreateVolume(_ context.Context, req *connect.Reque
 		return nil, err
 	}
 
-	path, err := s.manager.CreateVolume(poolID, volumeID, req.Msg.GetSizeBytes(), content)
+	path, err := s.manager.CreateVolume(ctx, poolID, volumeID, req.Msg.GetSizeBytes(), content)
 	if err != nil {
 		return nil, fmt.Errorf("creating volume: %w", err)
 	}

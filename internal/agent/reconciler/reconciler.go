@@ -29,12 +29,12 @@ import (
 )
 
 type Reconciler interface {
-	CreateVM(id uuid.UUID, startImmediately bool)
-	ModifyVM(id uuid.UUID)
-	CreateContainer(id uuid.UUID, startImmediately bool)
-	CreateMicroVM(id uuid.UUID, startImmediately bool)
-	ModifyMicroVM(id uuid.UUID)
-	RemoveUnusedNetworks(networkIDs []uuid.UUID)
+	CreateVM(ctx context.Context, id uuid.UUID, startImmediately bool)
+	ModifyVM(ctx context.Context, id uuid.UUID)
+	CreateContainer(ctx context.Context, id uuid.UUID, startImmediately bool)
+	CreateMicroVM(ctx context.Context, id uuid.UUID, startImmediately bool)
+	ModifyMicroVM(ctx context.Context, id uuid.UUID)
+	RemoveUnusedNetworks(ctx context.Context, networkIDs []uuid.UUID)
 	EnsureAdapter(ctx context.Context, adapterID uuid.UUID) error
 }
 
@@ -282,11 +282,11 @@ func (r *reconciler) EnsureAdapter(ctx context.Context, adapterID uuid.UUID) err
 	return nil
 }
 
-func (r *reconciler) CreateMicroVM(id uuid.UUID, startImmediately bool) {
+func (r *reconciler) CreateMicroVM(ctx context.Context, id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
 
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 		ctx = logging.WithLogger(ctx, logger)
 
 		err := r.createMicroVM(ctx, id, startImmediately)
@@ -296,11 +296,11 @@ func (r *reconciler) CreateMicroVM(id uuid.UUID, startImmediately bool) {
 	}()
 }
 
-func (r *reconciler) ModifyMicroVM(id uuid.UUID) {
+func (r *reconciler) ModifyMicroVM(ctx context.Context, id uuid.UUID) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
 
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 		ctx = logging.WithLogger(ctx, logger)
 
 		err := r.modifyMicroVM(ctx, id)
@@ -559,9 +559,9 @@ func (r *reconciler) modifyMicroVM(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) CreateContainer(id uuid.UUID, startImmediately bool) {
+func (r *reconciler) CreateContainer(ctx context.Context, id uuid.UUID, startImmediately bool) {
 	go func() {
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 
 		err := r.createContainer(ctx, id, startImmediately)
 		if err != nil {
@@ -822,11 +822,11 @@ func (r *reconciler) reserveContainerUIDRange(ctx context.Context, containerID u
 	return containerUIDRangeOffset + uidRange.GetBlock()*containerUIDRangeSize, nil
 }
 
-func (r *reconciler) CreateVM(id uuid.UUID, startImmediately bool) {
+func (r *reconciler) CreateVM(ctx context.Context, id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("vm", id)
 
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 		ctx = logging.WithLogger(ctx, logger)
 
 		err := r.createVM(ctx, id, startImmediately)
@@ -837,11 +837,11 @@ func (r *reconciler) CreateVM(id uuid.UUID, startImmediately bool) {
 	}()
 }
 
-func (r *reconciler) ModifyVM(id uuid.UUID) {
+func (r *reconciler) ModifyVM(ctx context.Context, id uuid.UUID) {
 	go func() {
 		logger := logging.Logger.With("vm", id)
 
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 		ctx = logging.WithLogger(ctx, logger)
 
 		err := r.modifyVM(ctx, id)
@@ -1137,9 +1137,9 @@ func RemoveNetworkAdapter(
 	return nil
 }
 
-func (r *reconciler) RemoveUnusedNetworks(networkIDs []uuid.UUID) {
+func (r *reconciler) RemoveUnusedNetworks(ctx context.Context, networkIDs []uuid.UUID) {
 	go func() {
-		ctx := logging.WithLogger(context.TODO(), logging.Logger)
+		ctx := logging.WithLogger(context.WithoutCancel(ctx), logging.Logger)
 
 		err := r.removeUnusedNetworks(ctx, networkIDs)
 		if err != nil {
