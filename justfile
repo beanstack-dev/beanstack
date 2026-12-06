@@ -12,15 +12,15 @@ default:
 # Run the unit tests with the race detector, and write their coverage to coverage/unit.out.
 test:
     mkdir -p coverage
-    go test -race -coverprofile=coverage/unit.out ./...
+    go test -race -coverpkg=beanstack/... -coverprofile=coverage/unit.out ./...
 
 # Run the unit and integration tests with the race detector, and write their coverage to coverage/integration.out.
-integration-test:
+test-integration:
     mkdir -p coverage
-    go test -race -tags integration -coverprofile=coverage/integration.out ./...
+    go test -race -tags integration -coverpkg=beanstack/... -coverprofile=coverage/integration.out ./...
 
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
-e2e-test: e2e::test
+test-e2e: e2e::test
 
 # Mutation-test the Go code committed since the branch split off from base, in a clean worktree, as .gremlins.yaml says.
 mutate $base="origin/main":
@@ -85,4 +85,4 @@ licenses:
     grant check --config .grant.yaml "$work/sbom.json"
 
 # Run every check CI runs, except mutate.
-ci: secrets vet lint arch test integration-test proto::check-generated reuse licenses terraform::vet terraform::lint
+ci: secrets vet lint arch test test-integration proto::check-generated reuse licenses terraform::vet terraform::lint
