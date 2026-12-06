@@ -65,7 +65,7 @@ The Nix shell doesn't provide these; install them from the distribution:
 - QEMU, [cloud-hypervisor](https://www.cloudhypervisor.org/) and [crun](https://github.com/containers/crun), which the node runs instances with. cloud-hypervisor has to be a regular file with an SELinux label, not a link into a Nix profile
 - apt and dpkg, to build the beanstack-os image with `just os::build`
 
-Then run `just` to see the recipes. A development cluster on the local machine runs through four of them, in this order: `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`. `just e2e-test` runs the end-to-end tests against it.
+Then run `just` to see the recipes. A development cluster on the local machine runs through four of them, in this order: `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`. `just test-e2e` runs the end-to-end tests against it.
 
 ## License
 
