@@ -7,6 +7,7 @@ import (
 	beanstack "provider/internal/client"
 	"provider/validators"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
@@ -15,8 +16,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (
@@ -118,11 +117,11 @@ func (r *VipAttachmentResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 
-	_, err := r.client.VipService().AttachVip(ctx, &northbound.AttachVipRequest{
+	_, err := r.client.VipService().AttachVip(ctx, connect.NewRequest(&northbound.AttachVipRequest{
 		Identifier: plan.VipID.ValueString(),
 		Instance:   plan.InstanceID.ValueString(),
 		Take:       plan.Take.ValueBool(),
-	})
+	}))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to attach vip", err)
 		return
@@ -240,11 +239,11 @@ func (r *VipAttachmentResource) Delete(ctx context.Context, req resource.DeleteR
 		return
 	}
 
-	_, err := r.client.VipService().DetachVip(ctx, &northbound.DetachVipRequest{
+	_, err := r.client.VipService().DetachVip(ctx, connect.NewRequest(&northbound.DetachVipRequest{
 		Identifier: state.VipID.ValueString(),
 		Instance:   state.InstanceID.ValueString(),
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return
 	}
 

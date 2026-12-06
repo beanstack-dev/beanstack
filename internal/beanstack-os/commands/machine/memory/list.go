@@ -2,6 +2,7 @@ package memory
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -12,6 +13,7 @@ import (
 	"slices"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -135,19 +137,19 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
-	client := osmanager.NewMachineServiceClient(conn)
+	client := osmanagerconnect.NewMachineServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	memoryResponse, err := client.GetMemory(ctx, &osmanager.GetMemoryRequest{})
+	memoryResponse, err := client.GetMemory(ctx, connect.NewRequest(&osmanager.GetMemoryRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing memory: %w", err)
 	}
 
 	o := ListCommandOutput{
-		TotalMemory: memoryResponse.TotalBytes,
-		TotalSwap:   memoryResponse.SwapBytes,
+		TotalMemory: memoryResponse.Msg.TotalBytes,
+		TotalSwap:   memoryResponse.Msg.SwapBytes,
 	}
 
-	for _, numaNode := range memoryResponse.NumaNodes {
+	for _, numaNode := range memoryResponse.Msg.NumaNodes {
 		o.NumaNodes = append(o.NumaNodes, NumaNode{
 			ID:   numaNode.Id,
 			Size: numaNode.TotalBytes,

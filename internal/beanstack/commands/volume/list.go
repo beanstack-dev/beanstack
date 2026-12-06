@@ -2,16 +2,17 @@ package volume
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -104,24 +105,20 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVolumeServiceClient(conn)
+	client := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	stream, err := client.ListVolumes(ctx, &northbound.ListVolumesRequest{})
+	stream, err := client.ListVolumes(ctx, connect.NewRequest(&northbound.ListVolumesRequest{}))
 	if err != nil {
 		return fmt.Errorf("calling northbound list volumes endpoint: %w", err)
 	}
+	defer logging.CloseAndLog(ctx, stream, "ListVolumes stream")
 
 	listOutput := ListCommandOutput{
 		Volumes: make([]Item, 0),
 	}
 
-	for {
-		resp, err := stream.Recv()
-		if errors.Is(err, io.EOF) {
-			break
-		} else if err != nil {
-			return fmt.Errorf("receiving northbound list volumes response: %w", err)
-		}
+	for stream.Receive() {
+		resp := stream.Msg()
 
 		item, err := volumeItemOfListResponse(resp)
 		if err != nil {
@@ -129,6 +126,11 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Volumes = append(listOutput.Volumes, item)
+	}
+
+	err = stream.Err()
+	if err != nil {
+		return fmt.Errorf("receiving northbound list volumes response: %w", err)
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)

@@ -2,12 +2,14 @@ package vip
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -59,12 +61,12 @@ func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVipServiceClient(conn)
+	client := northboundconnect.NewVipServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.DetachVip(ctx, &northbound.DetachVipRequest{
+	_, err = client.DetachVip(ctx, connect.NewRequest(&northbound.DetachVipRequest{
 		Identifier: DetachCommandOptions.Identifier,
 		Instance:   DetachCommandOptions.Instance,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound detach vip endpoint: %w", err)
 	}

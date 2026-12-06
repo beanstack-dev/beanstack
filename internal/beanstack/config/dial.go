@@ -2,27 +2,19 @@ package config
 
 import (
 	"beanstack/api/clientretry"
+	"beanstack/internal/utils/network"
 	"fmt"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
-func Dial() (*grpc.ClientConn, error) {
+func Dial() (*network.ConnectConn, error) {
 	_, profile, err := NewManager().GetCurrentProfile()
 	if err != nil {
 		return nil, err
 	}
 
-	conn, err := grpc.NewClient(
-		profile.Endpoint,
-		grpc.WithTransportCredentials(insecure.NewCredentials()),
-		grpc.WithUnaryInterceptor(clientretry.AbortedInterceptor()),
-		grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
-	)
+	conn, err := network.NewConnectConn(profile.Endpoint, nil, clientretry.AbortedConnectInterceptor())
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 
 	return conn, nil

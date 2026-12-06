@@ -9,6 +9,7 @@ import (
 	beanstack "provider/internal/client"
 	"provider/validators"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-framework-validators/int32validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/listvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/objectvalidator"
@@ -27,8 +28,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (
@@ -460,10 +459,10 @@ func getTransport(plan *NetworkResourceModel) (transport, error) {
 }
 
 func findNetwork(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectNetworkResponse, error) {
-	item, err := client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
+	item, err := client.NetworkService().InspectNetwork(ctx, connect.NewRequest(&northbound.InspectNetworkRequest{
 		Identifier: identifier,
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return nil, nil
 	}
 
@@ -471,7 +470,7 @@ func findNetwork(ctx context.Context, client *beanstack.Client, identifier strin
 		return nil, fmt.Errorf("inspecting network: %w", err)
 	}
 
-	return item, nil
+	return item.Msg, nil
 }
 
 func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResourceModel, item *northbound.InspectNetworkResponse) []error {
@@ -662,13 +661,13 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		createRequest.Node = plan.NodeID.ValueString()
 	}
 
-	createResponse, err := r.client.NetworkService().CreateNetwork(ctx, createRequest)
+	createResponse, err := r.client.NetworkService().CreateNetwork(ctx, connect.NewRequest(createRequest))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to create network", err)
 		return
 	}
 
-	plan.ID = types.StringValue(createResponse.GetId())
+	plan.ID = types.StringValue(createResponse.Msg.GetId())
 	plan.IpamMode = ipamMode
 
 	plan.DNSMode = dnsMode
@@ -686,14 +685,14 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	item, err := findNetwork(ctx, r.client, createResponse.GetId())
+	item, err := findNetwork(ctx, r.client, createResponse.Msg.GetId())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back created network", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read back created network", fmt.Sprintf("network %s was created but the inspect endpoint does not know it", createResponse.GetId()))
+		resp.Diagnostics.AddError("failed to read back created network", fmt.Sprintf("network %s was created but the inspect endpoint does not know it", createResponse.Msg.GetId()))
 		return
 	}
 
@@ -799,7 +798,7 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 		}
 	}
 
-	_, err := r.client.NetworkService().ModifyNetwork(ctx, modifyRequest)
+	_, err := r.client.NetworkService().ModifyNetwork(ctx, connect.NewRequest(modifyRequest))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to modify network", err)
 		return
@@ -839,10 +838,10 @@ func (r *NetworkResource) Delete(ctx context.Context, req resource.DeleteRequest
 		return
 	}
 
-	_, err := r.client.NetworkService().DeleteNetwork(ctx, &northbound.DeleteNetworkRequest{
+	_, err := r.client.NetworkService().DeleteNetwork(ctx, connect.NewRequest(&northbound.DeleteNetworkRequest{
 		Identifier: state.ID.ValueString(),
-	})
-	if err != nil && status.Code(err) != codes.NotFound {
+	}))
+	if err != nil && connect.CodeOf(err) != connect.CodeNotFound {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete network", err)
 	}
 }

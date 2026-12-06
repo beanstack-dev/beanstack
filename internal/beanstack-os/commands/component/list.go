@@ -2,6 +2,7 @@ package component
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -86,16 +88,16 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
-	client := osmanager.NewComponentServiceClient(conn)
+	client := osmanagerconnect.NewComponentServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	componentsResponse, err := client.ListInstalledComponents(ctx, &osmanager.ListInstalledComponentsRequest{})
+	componentsResponse, err := client.ListInstalledComponents(ctx, connect.NewRequest(&osmanager.ListInstalledComponentsRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing components: %w", err)
 	}
 
 	o := ListCommandOutput{}
 
-	for _, component := range componentsResponse.Components {
+	for _, component := range componentsResponse.Msg.Components {
 		o.Components = append(o.Components, ListCommandComponent{
 			Name:        component.Name,
 			Description: component.Description,

@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -13,6 +14,7 @@ import (
 	"io"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -150,14 +152,14 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewNetworkServiceClient(conn)
+	client := northboundconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := client.InspectNetwork(ctx, &northbound.InspectNetworkRequest{Identifier: identifier})
+	resp, err := client.InspectNetwork(ctx, connect.NewRequest(&northbound.InspectNetworkRequest{Identifier: identifier}))
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect network endpoint: %w", err)
 	}
 
-	item, err := networkItemOfInspectResponse(resp)
+	item, err := networkItemOfInspectResponse(resp.Msg)
 	if err != nil {
 		return err
 	}

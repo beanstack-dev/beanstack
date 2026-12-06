@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/knownvalue"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
@@ -295,9 +296,9 @@ func testAccDeleteNetworkOutOfBand(t *testing.T, identifier string) func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		_, err = client.NetworkService().DeleteNetwork(ctx, &northbound.DeleteNetworkRequest{
+		_, err = client.NetworkService().DeleteNetwork(ctx, connect.NewRequest(&northbound.DeleteNetworkRequest{
 			Identifier: identifier,
-		})
+		}))
 		if err != nil {
 			t.Fatalf("deleting network out of band: %v", err)
 		}

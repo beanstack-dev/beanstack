@@ -2,6 +2,7 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -19,6 +20,7 @@ import (
 	"os"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -226,19 +228,19 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewInstanceServiceClient(conn)
+	client := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	createResponse, err := client.CreateInstance(ctx, createInstanceRequest)
+	createResponse, err := client.CreateInstance(ctx, connect.NewRequest(createInstanceRequest))
 	if err != nil {
 		return fmt.Errorf("calling controlplane to create instance: %w", err)
 	}
 
 	createOutput := CreateOutput{
-		ID: createResponse.GetId(),
+		ID: createResponse.Msg.GetId(),
 	}
 
 	if CreateCommandOptions.wait {
-		reservationStatus, reservationError, err := WaitForPlacement(ctx, conn, client, createResponse.GetId(), CreateCommandOptions.timeout)
+		reservationStatus, reservationError, err := WaitForPlacement(ctx, conn, client, createResponse.Msg.GetId(), CreateCommandOptions.timeout)
 		if err != nil {
 			return err
 		}

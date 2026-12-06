@@ -2,6 +2,7 @@ package compose
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -95,7 +97,7 @@ func psCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewInstanceServiceClient(conn)
+	client := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	psOutput := PsOutput{Services: make([]PsOutputItem, 0, len(order))}
 
@@ -104,7 +106,7 @@ func psCmd(ctx context.Context, _ *cli.Command) error {
 
 		item := PsOutputItem{Service: serviceName, Instance: instanceName}
 
-		status, err := client.GetStatus(ctx, &northbound.GetStatusRequest{Identifier: instanceName})
+		status, err := client.GetStatus(ctx, connect.NewRequest(&northbound.GetStatusRequest{Identifier: instanceName}))
 		switch {
 		case isNotFound(err):
 			item.State = "absent"
@@ -113,7 +115,7 @@ func psCmd(ctx context.Context, _ *cli.Command) error {
 			return fmt.Errorf("getting status of %s: %w", instanceName, err)
 
 		default:
-			item.State = status.GetStatus().String()
+			item.State = status.Msg.GetStatus().String()
 		}
 
 		psOutput.Services = append(psOutput.Services, item)

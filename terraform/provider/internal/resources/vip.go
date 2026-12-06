@@ -8,6 +8,7 @@ import (
 	beanstack "provider/internal/client"
 	"provider/validators"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -16,8 +17,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (
@@ -165,10 +164,10 @@ func vipStatusFromProto(status beanstackTypes.VipStatus) (string, error) {
 }
 
 func findVip(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectVipResponse, error) {
-	item, err := client.VipService().InspectVip(ctx, &northbound.InspectVipRequest{
+	item, err := client.VipService().InspectVip(ctx, connect.NewRequest(&northbound.InspectVipRequest{
 		Identifier: identifier,
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return nil, nil
 	}
 
@@ -176,7 +175,7 @@ func findVip(ctx context.Context, client *beanstack.Client, identifier string) (
 		return nil, fmt.Errorf("inspecting vip: %w", err)
 	}
 
-	return item, nil
+	return item.Msg, nil
 }
 
 func (r *VipResource) applyResponse(model *VipResourceModel, item *northbound.InspectVipResponse) []error {
@@ -223,20 +222,20 @@ func (r *VipResource) Create(ctx context.Context, req resource.CreateRequest, re
 		createRequest.Address = plan.Address.ValueString()
 	}
 
-	createResponse, err := r.client.VipService().CreateVip(ctx, createRequest)
+	createResponse, err := r.client.VipService().CreateVip(ctx, connect.NewRequest(createRequest))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to create vip", err)
 		return
 	}
 
-	item, err := findVip(ctx, r.client, createResponse.GetId())
+	item, err := findVip(ctx, r.client, createResponse.Msg.GetId())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back created vip", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read back created vip", fmt.Sprintf("vip %s was created but the inspect endpoint does not know it", createResponse.GetId()))
+		resp.Diagnostics.AddError("failed to read back created vip", fmt.Sprintf("vip %s was created but the inspect endpoint does not know it", createResponse.Msg.GetId()))
 		return
 	}
 
@@ -305,10 +304,10 @@ func (r *VipResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 		return
 	}
 
-	_, err := r.client.VipService().DeleteVip(ctx, &northbound.DeleteVipRequest{
+	_, err := r.client.VipService().DeleteVip(ctx, connect.NewRequest(&northbound.DeleteVipRequest{
 		Identifier: state.ID.ValueString(),
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return
 	}
 

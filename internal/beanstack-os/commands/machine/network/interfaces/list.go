@@ -2,6 +2,7 @@ package interfaces
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -80,16 +82,16 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
-	client := osmanager.NewMachineServiceClient(conn)
+	client := osmanagerconnect.NewMachineServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	response, err := client.GetNetworkInterfaces(ctx, &osmanager.GetNetworkInterfacesRequest{})
+	response, err := client.GetNetworkInterfaces(ctx, connect.NewRequest(&osmanager.GetNetworkInterfacesRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing network interfaces: %w", err)
 	}
 
 	o := ListCommandOutput{}
 
-	for _, networkInterface := range response.Interfaces {
+	for _, networkInterface := range response.Msg.Interfaces {
 		o.Interfaces = append(o.Interfaces, ListCommandInterface{
 			Name:       networkInterface.Name,
 			Type:       networkInterface.Type,

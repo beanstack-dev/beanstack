@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	beanstack v0.0.0
+	connectrpc.com/connect v1.21.1
 	github.com/The127/go-random v1.0.0
 	github.com/dustin/go-humanize v1.0.1
 	github.com/hashicorp/go-uuid v1.0.3
@@ -12,13 +13,11 @@ require (
 	github.com/hashicorp/terraform-plugin-framework-validators v0.19.0
 	github.com/hashicorp/terraform-plugin-go v0.31.0
 	github.com/hashicorp/terraform-plugin-testing v1.16.0
-	google.golang.org/grpc v1.85.0
 )
 
 replace beanstack => ../../
 
 require (
-	connectrpc.com/connect v1.21.1 // indirect
 	github.com/ProtonMail/go-crypto v1.4.1 // indirect
 	github.com/agext/levenshtein v1.2.3 // indirect
 	github.com/apparentlymart/go-textseg/v15 v15.0.0 // indirect
@@ -68,6 +67,7 @@ require (
 	golang.org/x/tools v0.52.1-0.20261106145633-d407941a339a // indirect
 	google.golang.org/appengine v1.6.8 // indirect
 	google.golang.org/genproto/googleapis/rpc v0.0.0-20261202194610-22e8acf14972 // indirect
+	google.golang.org/grpc v1.85.0 // indirect
 	google.golang.org/protobuf v1.36.12 // indirect
 	gopkg.in/yaml.v3 v3.0.1 // indirect
 )

@@ -2,12 +2,14 @@ package vip
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -46,11 +48,11 @@ func deleteCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVipServiceClient(conn)
+	client := northboundconnect.NewVipServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.DeleteVip(ctx, &northbound.DeleteVipRequest{
+	_, err = client.DeleteVip(ctx, connect.NewRequest(&northbound.DeleteVipRequest{
 		Identifier: DeleteCommandOptions.Identifier,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound delete vip endpoint: %w", err)
 	}

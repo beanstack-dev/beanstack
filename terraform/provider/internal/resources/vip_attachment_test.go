@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
 )
@@ -66,13 +67,13 @@ func testAccCheckVipHolder(vipName string, instanceResource string) resource.Tes
 		}
 		defer acctest.CloseClient(client)
 
-		vip, err := client.VipService().InspectVip(context.Background(), &northbound.InspectVipRequest{Identifier: vipName})
+		vip, err := client.VipService().InspectVip(context.Background(), connect.NewRequest(&northbound.InspectVipRequest{Identifier: vipName}))
 		if err != nil {
 			return fmt.Errorf("inspecting vip %s: %w", vipName, err)
 		}
 
-		if vip.GetHolderInstanceId() != instanceID {
-			return fmt.Errorf("vip %s is held by %q, expected %s", vipName, vip.GetHolderInstanceId(), instanceID)
+		if vip.Msg.GetHolderInstanceId() != instanceID {
+			return fmt.Errorf("vip %s is held by %q, expected %s", vipName, vip.Msg.GetHolderInstanceId(), instanceID)
 		}
 
 		return nil
@@ -120,11 +121,11 @@ func TestAccVipAttachment(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.VipService().AttachVip(ctx, &northbound.AttachVipRequest{
+						_, err := client.VipService().AttachVip(ctx, connect.NewRequest(&northbound.AttachVipRequest{
 							Identifier: "tf-acc-vipatt",
 							Instance:   "tf-acc-vipatt-b",
 							Take:       true,
-						})
+						}))
 						if err != nil {
 							t.Fatalf("claiming vip out of band: %v", err)
 						}

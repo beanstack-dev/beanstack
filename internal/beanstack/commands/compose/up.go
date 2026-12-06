@@ -2,24 +2,24 @@ package compose
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/pointer"
 	"beanstack/specs"
 	"context"
-	"errors"
 	"fmt"
-	"io"
 	"os"
 	"sort"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/The127/go-clock"
 	"github.com/dustin/go-humanize"
 	"github.com/urfave/cli/v3"
-	"google.golang.org/grpc"
 )
 
 const (
@@ -161,13 +161,13 @@ func upCmd(ctx context.Context, _ *cli.Command) error {
 	return nil
 }
 
-func ensureImages(ctx context.Context, conn *grpc.ClientConn, project *Project) error {
+func ensureImages(ctx context.Context, conn *network.ConnectConn, project *Project) error {
 	existing, err := listImageNames(ctx, conn)
 	if err != nil {
 		return err
 	}
 
-	client := northbound.NewImagesServiceClient(conn)
+	client := northboundconnect.NewImagesServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	refs := map[string]bool{}
 	for _, service := range project.File.Services {
@@ -189,40 +189,40 @@ func ensureImages(ctx context.Context, conn *grpc.ClientConn, project *Project) 
 		source := "oci://" + normalizeImageRef(ref)
 		say("importing image %s from %s", ref, source)
 
-		stream, err := client.CreateImageFromURL(ctx, &northbound.CreateImageFromURLRequest{
+		stream, err := client.CreateImageFromURL(ctx, connect.NewRequest(&northbound.CreateImageFromURLRequest{
 			Metadata: &northbound.ImageMetadata{
 				Type: northbound.ImageType_ContainerImage,
 				Name: pointer.To(ref),
 				Arch: "x86_64",
 			},
 			Source: source,
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("importing image %s: %w", ref, err)
 		}
 
-		for {
-			_, err = stream.Recv()
-			if errors.Is(err, io.EOF) {
-				break
-			}
+		for stream.Receive() {
+			_ = stream.Msg()
+		}
 
-			if err != nil {
-				return fmt.Errorf("importing image %s: %w", ref, err)
-			}
+		err = stream.Err()
+		logging.CloseAndLog(ctx, stream, "image import stream")
+
+		if err != nil {
+			return fmt.Errorf("importing image %s: %w", ref, err)
 		}
 	}
 
 	return nil
 }
 
-func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project) (map[string]string, error) {
+func ensureNetworks(ctx context.Context, conn *network.ConnectConn, project *Project) (map[string]string, error) {
 	existing, subnets, err := listNetworksByName(ctx, conn)
 	if err != nil {
 		return nil, err
 	}
 
-	client := northbound.NewNetworkServiceClient(conn)
+	client := northboundconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 	networkNames := map[string]string{}
 
 	for _, key := range project.NetworkKeysInUse() {
@@ -257,7 +257,7 @@ func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project
 
 		say("creating network %s with subnet %s", name, subnet)
 
-		_, err = client.CreateNetwork(ctx, &northbound.CreateNetworkRequest{
+		_, err = client.CreateNetwork(ctx, connect.NewRequest(&northbound.CreateNetworkRequest{
 			Name: name,
 			Transport: &northbound.CreateNetworkRequest_Local{
 				Local: &northbound.LocalTransport{},
@@ -265,7 +265,7 @@ func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project
 			NatEnabled: true,
 			Subnet:     subnet,
 			IpamMode:   types.IpamMode_IpamAuto,
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("creating network %s: %w", name, err)
 		}
@@ -274,7 +274,7 @@ func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project
 	return networkNames, nil
 }
 
-func ensureVolumes(ctx context.Context, clk clock.Service, conn *grpc.ClientConn, project *Project) error {
+func ensureVolumes(ctx context.Context, clk clock.Service, conn *network.ConnectConn, project *Project) error {
 	if len(project.File.Volumes) == 0 {
 		return nil
 	}
@@ -284,7 +284,7 @@ func ensureVolumes(ctx context.Context, clk clock.Service, conn *grpc.ClientConn
 		return err
 	}
 
-	client := northbound.NewVolumeServiceClient(conn)
+	client := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	keys := make([]string, 0, len(project.File.Volumes))
 	for key := range project.File.Volumes {
@@ -322,12 +322,12 @@ func ensureVolumes(ctx context.Context, clk clock.Service, conn *grpc.ClientConn
 
 		say("creating volume %s (%s on pool %s)", name, defaultVolumeSize, UpCommandOptions.Pool)
 
-		_, err = client.CreateVolume(ctx, &northbound.CreateVolumeRequest{
+		_, err = client.CreateVolume(ctx, connect.NewRequest(&northbound.CreateVolumeRequest{
 			Name:      name,
 			Pool:      UpCommandOptions.Pool,
 			SizeBytes: size,
 			Content:   types.VolumeContent_VolumeContentFilesystem,
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("creating volume %s: %w", name, err)
 		}
@@ -341,21 +341,21 @@ func ensureVolumes(ctx context.Context, clk clock.Service, conn *grpc.ClientConn
 	return nil
 }
 
-func waitForVolumeReady(ctx context.Context, clk clock.Service, client northbound.VolumeServiceClient, name string) error {
+func waitForVolumeReady(ctx context.Context, clk clock.Service, client northboundconnect.VolumeServiceClient, name string) error {
 	deadline := clk.Now().Add(volumeReadyTimeout)
 
 	for {
-		resp, err := client.InspectVolume(ctx, &northbound.InspectVolumeRequest{Identifier: name})
+		resp, err := client.InspectVolume(ctx, connect.NewRequest(&northbound.InspectVolumeRequest{Identifier: name}))
 		if err != nil {
 			return fmt.Errorf("inspecting volume %s: %w", name, err)
 		}
 
-		if resp.GetStatus() == types.VolumeStatus_VolumeStatusReady {
+		if resp.Msg.GetStatus() == types.VolumeStatus_VolumeStatusReady {
 			return nil
 		}
 
-		if resp.GetStatusError() != "" {
-			return fmt.Errorf("volume %s failed: %s", name, resp.GetStatusError())
+		if resp.Msg.GetStatusError() != "" {
+			return fmt.Errorf("volume %s failed: %s", name, resp.Msg.GetStatusError())
 		}
 
 		if clk.Now().After(deadline) {
@@ -366,13 +366,13 @@ func waitForVolumeReady(ctx context.Context, clk clock.Service, client northboun
 	}
 }
 
-func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project, serviceName string, networkNames map[string]string) error {
-	client := northbound.NewInstanceServiceClient(conn)
+func ensureService(ctx context.Context, conn *network.ConnectConn, project *Project, serviceName string, networkNames map[string]string) error {
+	client := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	service := project.File.Services[serviceName]
 	instanceName := project.InstanceName(serviceName)
 
-	_, err := client.GetStatus(ctx, &northbound.GetStatusRequest{Identifier: instanceName})
+	_, err := client.GetStatus(ctx, connect.NewRequest(&northbound.GetStatusRequest{Identifier: instanceName}))
 	if err == nil {
 		say("service %s: instance %s already exists, left untouched", serviceName, instanceName)
 		return nil
@@ -396,12 +396,12 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 
 	say("creating instance %s for service %s", instanceName, serviceName)
 
-	created, err := client.CreateInstance(ctx, request)
+	created, err := client.CreateInstance(ctx, connect.NewRequest(request))
 	if err != nil {
 		return fmt.Errorf("creating instance %s: %w", instanceName, err)
 	}
 
-	reservationStatus, reservationError, err := instance.WaitForPlacement(ctx, conn, client, created.GetId(), UpCommandOptions.Timeout)
+	reservationStatus, reservationError, err := instance.WaitForPlacement(ctx, conn, client, created.Msg.GetId(), UpCommandOptions.Timeout)
 	if err != nil {
 		return err
 	}
@@ -410,7 +410,7 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 		return fmt.Errorf("instance %s failed to place: %s", instanceName, reservationError)
 	}
 
-	volumes := northbound.NewVolumeServiceClient(conn)
+	volumes := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	for _, serviceVolume := range service.Volumes {
 		volumeName, _, err := project.VolumeName(serviceVolume.Volume)
@@ -418,17 +418,17 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 			return fmt.Errorf("service %s: %w", serviceName, err)
 		}
 
-		_, err = volumes.AttachVolume(ctx, &northbound.AttachVolumeRequest{
+		_, err = volumes.AttachVolume(ctx, connect.NewRequest(&northbound.AttachVolumeRequest{
 			Volume:      volumeName,
 			Instance:    instanceName,
 			Destination: serviceVolume.Destination,
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("attaching volume %s to %s: %w", volumeName, instanceName, err)
 		}
 	}
 
-	_, err = client.StartInstance(ctx, &northbound.StartInstanceRequest{Identifier: instanceName})
+	_, err = client.StartInstance(ctx, connect.NewRequest(&northbound.StartInstanceRequest{Identifier: instanceName}))
 	if err != nil {
 		return fmt.Errorf("starting instance %s: %w", instanceName, err)
 	}

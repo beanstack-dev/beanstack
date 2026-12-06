@@ -137,7 +137,7 @@ create_ready_distributed_pool() {
 
   run beanstack volume create --pool "$POOL_ID" --size 1G --content block
   assert_failure
-  assert_output --partial "InvalidArgument"
+  assert_output --partial "invalid_argument"
 }
 
 @test "a node is rejected for volumes in distributed pools" {

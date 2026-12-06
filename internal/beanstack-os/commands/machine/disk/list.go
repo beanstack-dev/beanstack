@@ -2,6 +2,7 @@ package disk
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/list"
 	"github.com/urfave/cli/v3"
@@ -92,16 +94,16 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
-	client := osmanager.NewMachineServiceClient(conn)
+	client := osmanagerconnect.NewMachineServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	disksResponse, err := client.GetDisks(ctx, &osmanager.GetDisksRequest{})
+	disksResponse, err := client.GetDisks(ctx, connect.NewRequest(&osmanager.GetDisksRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing disks: %w", err)
 	}
 
 	o := ListCommandOutput{}
 
-	for _, disk := range disksResponse.Disks {
+	for _, disk := range disksResponse.Msg.Disks {
 		o.Disks = append(o.Disks, mapDisk(disk))
 	}
 

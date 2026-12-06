@@ -2,6 +2,7 @@ package volume
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -182,15 +184,15 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVolumeServiceClient(conn)
+	client := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	createResponse, err := client.CreateVolume(ctx, req)
+	createResponse, err := client.CreateVolume(ctx, connect.NewRequest(req))
 	if err != nil {
 		return fmt.Errorf("calling northbound create volume endpoint: %w", err)
 	}
 
 	createOutput := CreateOutput{
-		ID: createResponse.GetId(),
+		ID: createResponse.Msg.GetId(),
 	}
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 

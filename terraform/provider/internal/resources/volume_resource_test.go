@@ -11,11 +11,10 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func testAccCheckVolumeAndPoolDestroy(s *terraform.State) error {
@@ -84,10 +83,10 @@ func testAccWithClient(t *testing.T, do func(ctx context.Context, client *beanst
 
 func testAccWaitVolumeGone(ctx context.Context, t *testing.T, client *beanstack.Client, identifier string) {
 	for {
-		_, err := client.VolumeService().InspectVolume(ctx, &northbound.InspectVolumeRequest{
+		_, err := client.VolumeService().InspectVolume(ctx, connect.NewRequest(&northbound.InspectVolumeRequest{
 			Identifier: identifier,
-		})
-		if status.Code(err) == codes.NotFound {
+		}))
+		if connect.CodeOf(err) == connect.CodeNotFound {
 			return
 		}
 
@@ -114,14 +113,14 @@ func testAccCheckVolumeGone(id *string) resource.TestCheckFunc {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		_, err = client.VolumeService().InspectVolume(ctx, &northbound.InspectVolumeRequest{
+		_, err = client.VolumeService().InspectVolume(ctx, connect.NewRequest(&northbound.InspectVolumeRequest{
 			Identifier: *id,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("volume %s still exists", *id)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting volume %s: %w", *id, err)
 		}
 
@@ -260,9 +259,9 @@ func TestAccVolumeOutOfBandDelete(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.VolumeService().DeleteVolume(ctx, &northbound.DeleteVolumeRequest{
+						_, err := client.VolumeService().DeleteVolume(ctx, connect.NewRequest(&northbound.DeleteVolumeRequest{
 							Identifier: "tf-acc-vol-oob",
-						})
+						}))
 						if err != nil {
 							t.Fatalf("deleting volume out of band: %v", err)
 						}
@@ -340,12 +339,12 @@ func TestAccPoolDeleteRefusedWithVolume(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.VolumeService().CreateVolume(ctx, &northbound.CreateVolumeRequest{
+						_, err := client.VolumeService().CreateVolume(ctx, connect.NewRequest(&northbound.CreateVolumeRequest{
 							Name:      "tf-acc-pool-busy-vol",
 							Pool:      "tf-acc-pool-busy",
 							SizeBytes: 1 << 30,
 							Content:   beanstackTypes.VolumeContent_VolumeContentBlock,
-						})
+						}))
 						if err != nil {
 							t.Fatalf("creating volume out of band: %v", err)
 						}
@@ -357,9 +356,9 @@ func TestAccPoolDeleteRefusedWithVolume(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.VolumeService().DeleteVolume(ctx, &northbound.DeleteVolumeRequest{
+						_, err := client.VolumeService().DeleteVolume(ctx, connect.NewRequest(&northbound.DeleteVolumeRequest{
 							Identifier: "tf-acc-pool-busy-vol",
-						})
+						}))
 						if err != nil {
 							t.Fatalf("deleting volume out of band: %v", err)
 						}

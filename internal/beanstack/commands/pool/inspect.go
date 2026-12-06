@@ -2,6 +2,7 @@ package pool
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -84,14 +86,14 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewPoolServiceClient(conn)
+	client := northboundconnect.NewPoolServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := client.InspectPool(ctx, &northbound.InspectPoolRequest{Identifier: identifier})
+	resp, err := client.InspectPool(ctx, connect.NewRequest(&northbound.InspectPoolRequest{Identifier: identifier}))
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect pool endpoint: %w", err)
 	}
 
-	item, err := poolItemOfInspectResponse(resp)
+	item, err := poolItemOfInspectResponse(resp.Msg)
 	if err != nil {
 		return err
 	}

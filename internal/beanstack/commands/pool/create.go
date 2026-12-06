@@ -2,6 +2,7 @@ package pool
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -163,15 +165,15 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewPoolServiceClient(conn)
+	client := northboundconnect.NewPoolServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	createResponse, err := client.CreatePool(ctx, req)
+	createResponse, err := client.CreatePool(ctx, connect.NewRequest(req))
 	if err != nil {
 		return fmt.Errorf("calling northbound create pool endpoint: %w", err)
 	}
 
 	createOutput := CreateOutput{
-		ID: createResponse.GetId(),
+		ID: createResponse.Msg.GetId(),
 	}
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 

@@ -2,12 +2,14 @@ package node
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -80,14 +82,14 @@ func joinCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewClusterServiceClient(conn)
+	client := northboundconnect.NewClusterServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.JoinWorkerNode(ctx, &northbound.JoinWorkerNodeRequest{
+	_, err = client.JoinWorkerNode(ctx, connect.NewRequest(&northbound.JoinWorkerNodeRequest{
 		NodeHost:        AddCommandOptions.Host,
 		NodePort:        int32(AddCommandOptions.Port),
 		NodePool:        AddCommandOptions.NodePool,
 		NodeFingerprint: AddCommandOptions.NodeFingerprint,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound join worker node endpoint: %w", err)
 	}

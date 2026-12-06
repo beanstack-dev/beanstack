@@ -11,6 +11,7 @@ import (
 	"provider/validators"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/The127/go-random"
 
 	"github.com/dustin/go-humanize"
@@ -36,8 +37,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 	"github.com/hashicorp/terraform-plugin-framework/types/basetypes"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (
@@ -737,10 +736,10 @@ func instanceNetworkRequests(ctx context.Context, rnd random.Service, networks t
 }
 
 func findInstance(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectInstanceResponse, error) {
-	item, err := client.InstanceService().InspectInstance(ctx, &northbound.InspectInstanceRequest{
+	item, err := client.InstanceService().InspectInstance(ctx, connect.NewRequest(&northbound.InspectInstanceRequest{
 		Identifier: identifier,
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return nil, nil
 	}
 
@@ -748,16 +747,16 @@ func findInstance(ctx context.Context, client *beanstack.Client, identifier stri
 		return nil, fmt.Errorf("inspecting instance: %w", err)
 	}
 
-	return item, nil
+	return item.Msg, nil
 }
 
 func imageSha256(ctx context.Context, client *beanstack.Client, identifier string) (string, error) {
-	images, err := client.ImagesService().ListImages(ctx, &northbound.ListImagesRequest{})
+	images, err := client.ImagesService().ListImages(ctx, connect.NewRequest(&northbound.ListImagesRequest{}))
 	if err != nil {
 		return "", fmt.Errorf("listing images: %w", err)
 	}
 
-	for _, image := range images.GetImages() {
+	for _, image := range images.Msg.GetImages() {
 		if image.GetName() == identifier || image.GetSha256() == identifier {
 			return image.GetSha256(), nil
 		}
@@ -1329,20 +1328,20 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 	createRequest.Networks = networks
 	createRequest.StartImmediately = plan.Running.ValueBool()
 
-	createResponse, err := r.client.InstanceService().CreateInstance(ctx, createRequest)
+	createResponse, err := r.client.InstanceService().CreateInstance(ctx, connect.NewRequest(createRequest))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to create instance", err)
 		return
 	}
 
-	item, err := findInstance(ctx, r.client, createResponse.GetId())
+	item, err := findInstance(ctx, r.client, createResponse.Msg.GetId())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back created instance", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read back created instance", fmt.Sprintf("instance %s was created but the inspect endpoint does not know it", createResponse.GetId()))
+		resp.Diagnostics.AddError("failed to read back created instance", fmt.Sprintf("instance %s was created but the inspect endpoint does not know it", createResponse.Msg.GetId()))
 		return
 	}
 
@@ -1352,9 +1351,9 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	last, waitErr := r.waitForPlaced(ctx, createResponse.GetId())
+	last, waitErr := r.waitForPlaced(ctx, createResponse.Msg.GetId())
 	if waitErr == nil && plan.Running.ValueBool() {
-		last, waitErr = r.waitForStatus(ctx, createResponse.GetId(), beanstackTypes.InstanceStatus_Running)
+		last, waitErr = r.waitForStatus(ctx, createResponse.Msg.GetId(), beanstackTypes.InstanceStatus_Running)
 	}
 
 	if last != nil {
@@ -1436,7 +1435,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 
 	if !plan.Running.Equal(state.Running) {
 		if plan.Running.ValueBool() {
-			_, err := r.client.InstanceService().StartInstance(ctx, &northbound.StartInstanceRequest{Identifier: id})
+			_, err := r.client.InstanceService().StartInstance(ctx, connect.NewRequest(&northbound.StartInstanceRequest{Identifier: id}))
 			if err != nil {
 				beanstack.AppendGrpcError(&resp.Diagnostics, "failed to start instance", err)
 				return
@@ -1444,7 +1443,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 
 			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_Running)
 		} else {
-			_, err := r.client.InstanceService().StopInstance(ctx, &northbound.StopInstanceRequest{Identifier: id})
+			_, err := r.client.InstanceService().StopInstance(ctx, connect.NewRequest(&northbound.StopInstanceRequest{Identifier: id}))
 			if err != nil {
 				beanstack.AppendGrpcError(&resp.Diagnostics, "failed to stop instance", err)
 				return
@@ -1500,11 +1499,11 @@ func (r *InstanceResource) Delete(ctx context.Context, req resource.DeleteReques
 	ctx, cancel := context.WithTimeout(ctx, deleteTimeout)
 	defer cancel()
 
-	_, err := r.client.InstanceService().DeleteInstance(ctx, &northbound.DeleteInstanceRequest{
+	_, err := r.client.InstanceService().DeleteInstance(ctx, connect.NewRequest(&northbound.DeleteInstanceRequest{
 		Identifier: state.ID.ValueString(),
 		Force:      true,
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return
 	}
 

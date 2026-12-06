@@ -2,6 +2,7 @@ package compose
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -9,6 +10,7 @@ import (
 	"slices"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -59,12 +61,12 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	instances := northbound.NewInstanceServiceClient(conn)
+	instances := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	for _, serviceName := range order {
 		instanceName := project.InstanceName(serviceName)
 
-		_, err = instances.DeleteInstance(ctx, &northbound.DeleteInstanceRequest{Identifier: instanceName, Force: true})
+		_, err = instances.DeleteInstance(ctx, connect.NewRequest(&northbound.DeleteInstanceRequest{Identifier: instanceName, Force: true}))
 		if err != nil {
 			if isNotFound(err) {
 				continue
@@ -77,7 +79,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	if DownCommandOptions.Volumes {
-		volumes := northbound.NewVolumeServiceClient(conn)
+		volumes := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		for key := range project.File.Volumes {
 			name, external, err := project.VolumeName(key)
@@ -89,7 +91,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 				continue
 			}
 
-			_, err = volumes.DeleteVolume(ctx, &northbound.DeleteVolumeRequest{Identifier: name})
+			_, err = volumes.DeleteVolume(ctx, connect.NewRequest(&northbound.DeleteVolumeRequest{Identifier: name}))
 			if err != nil {
 				if isNotFound(err) {
 					continue
@@ -102,7 +104,7 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 		}
 	}
 
-	networks := northbound.NewNetworkServiceClient(conn)
+	networks := northboundconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	for _, key := range project.NetworkKeysInUse() {
 		name, external, err := project.NetworkName(key)
@@ -125,11 +127,11 @@ func downCmd(ctx context.Context, _ *cli.Command) error {
 	return nil
 }
 
-func deleteNetworkWithRetry(ctx context.Context, client northbound.NetworkServiceClient, name string) error {
+func deleteNetworkWithRetry(ctx context.Context, client northboundconnect.NetworkServiceClient, name string) error {
 	var err error
 
 	for attempt := 0; attempt < networkDeleteRetries; attempt++ {
-		_, err = client.DeleteNetwork(ctx, &northbound.DeleteNetworkRequest{Identifier: name})
+		_, err = client.DeleteNetwork(ctx, connect.NewRequest(&northbound.DeleteNetworkRequest{Identifier: name}))
 		if err == nil {
 			say("deleted network %s", name)
 			return nil

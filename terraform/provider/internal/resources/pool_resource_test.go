@@ -10,11 +10,10 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func testAccPoolConfig(name string, extra string) string {
@@ -66,14 +65,14 @@ func testAccCheckPoolGone(id *string) resource.TestCheckFunc {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		_, err = client.PoolService().InspectPool(ctx, &northbound.InspectPoolRequest{
+		_, err = client.PoolService().InspectPool(ctx, connect.NewRequest(&northbound.InspectPoolRequest{
 			Identifier: *id,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("pool %s still exists", *id)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting pool %s: %w", *id, err)
 		}
 
@@ -92,18 +91,18 @@ func testAccDeletePoolOutOfBand(t *testing.T, identifier string) func() {
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
 
-		_, err = client.PoolService().DeletePool(ctx, &northbound.DeletePoolRequest{
+		_, err = client.PoolService().DeletePool(ctx, connect.NewRequest(&northbound.DeletePoolRequest{
 			Identifier: identifier,
-		})
+		}))
 		if err != nil {
 			t.Fatalf("deleting pool out of band: %v", err)
 		}
 
 		for {
-			_, err = client.PoolService().InspectPool(ctx, &northbound.InspectPoolRequest{
+			_, err = client.PoolService().InspectPool(ctx, connect.NewRequest(&northbound.InspectPoolRequest{
 				Identifier: identifier,
-			})
-			if status.Code(err) == codes.NotFound {
+			}))
+			if connect.CodeOf(err) == connect.CodeNotFound {
 				return
 			}
 

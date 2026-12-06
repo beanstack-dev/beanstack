@@ -7,10 +7,12 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
+	"github.com/mdlayher/vsock"
 )
 
 type ConnectConn struct {
@@ -20,7 +22,7 @@ type ConnectConn struct {
 	transport  *http.Transport
 }
 
-func NewConnectConn(rawURL string, tlsConfig *tls.Config) (*ConnectConn, error) {
+func NewConnectConn(rawURL string, tlsConfig *tls.Config, interceptors ...connect.Interceptor) (*ConnectConn, error) {
 	if !strings.Contains(rawURL, "://") {
 		rawURL = "tcp://" + rawURL
 	}
@@ -42,6 +44,17 @@ func NewConnectConn(rawURL string, tlsConfig *tls.Config) (*ConnectConn, error) 
 			var dialer net.Dialer
 
 			return dialer.DialContext(ctx, "unix", path)
+		}
+		baseURL = "http://localhost"
+
+	case "vsock":
+		contextID, port, err := vsockAddress(u)
+		if err != nil {
+			return nil, err
+		}
+
+		transport.DialContext = func(_ context.Context, _ string, _ string) (net.Conn, error) {
+			return vsock.Dial(contextID, port, nil)
 		}
 		baseURL = "http://localhost"
 
@@ -80,7 +93,7 @@ func NewConnectConn(rawURL string, tlsConfig *tls.Config) (*ConnectConn, error) 
 	return &ConnectConn{
 		HTTPClient: &http.Client{Transport: transport},
 		BaseURL:    baseURL,
-		Options:    connect.WithInterceptors(telemetry),
+		Options:    connect.WithInterceptors(append([]connect.Interceptor{telemetry}, interceptors...)...),
 		transport:  transport,
 	}, nil
 }
@@ -89,4 +102,18 @@ func (c *ConnectConn) Close() error {
 	c.transport.CloseIdleConnections()
 
 	return nil
+}
+
+func vsockAddress(u *url.URL) (uint32, uint32, error) {
+	contextID, err := strconv.ParseUint(u.Hostname(), 10, 32)
+	if err != nil {
+		return 0, 0, fmt.Errorf("parsing vsock context id in %q: %w", u.String(), err)
+	}
+
+	port, err := strconv.ParseUint(u.Port(), 10, 32)
+	if err != nil {
+		return 0, 0, fmt.Errorf("parsing vsock port in %q: %w", u.String(), err)
+	}
+
+	return uint32(contextID), uint32(port), nil
 }

@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -13,6 +14,7 @@ import (
 	"io"
 	"net/netip"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -307,15 +309,15 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewNetworkServiceClient(conn)
+	client := northboundconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	createResponse, err := client.CreateNetwork(ctx, req)
+	createResponse, err := client.CreateNetwork(ctx, connect.NewRequest(req))
 	if err != nil {
 		return fmt.Errorf("calling northbound create network endpoint: %w", err)
 	}
 
 	createOutput := CreateOutput{
-		ID: createResponse.GetId(),
+		ID: createResponse.Msg.GetId(),
 	}
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 
