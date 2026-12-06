@@ -39,7 +39,7 @@ func Dial() (*grpc.ClientConn, error) {
 			fmt.Sprintf("passthrough:///vsock:%d:%d", contextId, port),
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 			grpc.WithContextDialer(func(_ context.Context, _ string) (net.Conn, error) {
-				vsockConn, err := vsock.Dial(uint32(contextId), port, nil)
+				vsockConn, err := vsock.Dial(uint32(contextId), port, nil) //nolint:gosec // The context id was parsed with bit size 32.
 				if err != nil {
 					return nil, fmt.Errorf("dialing vsock %d:%d: %w", contextId, port, err)
 				}

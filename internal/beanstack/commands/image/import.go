@@ -285,10 +285,10 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 
 		if resp.Progress != nil {
 			if resp.Progress.Total != nil {
-				bar.ChangeMax64(int64(*resp.Progress.Total))
+				bar.ChangeMax64(int64(*resp.Progress.Total)) //nolint:gosec // Byte counts stay below 2^63.
 			}
 
-			_ = bar.Set64(int64(resp.Progress.Current))
+			_ = bar.Set64(int64(resp.Progress.Current)) //nolint:gosec // Byte counts stay below 2^63.
 		}
 
 		if resp.Sha256 != nil {
@@ -318,7 +318,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 
 	metadata := &northbound.ImageMetadata{
 		Type:     imageType,
-		Size:     pointer.To(uint64(stat.Size())),
+		Size:     pointer.To(uint64(stat.Size())), //nolint:gosec // File sizes are never negative.
 		Arch:     ImportCommandOptions.Arch,
 		InitMode: initMode,
 	}
@@ -408,7 +408,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 		sha256 string
 	)
 
-	bar := newProgressReporter("uploading image", int64(*metadata.Size))
+	bar := newProgressReporter("uploading image", int64(*metadata.Size)) //nolint:gosec // Byte counts stay below 2^63.
 
 loop:
 	for {
@@ -419,10 +419,10 @@ loop:
 			}
 
 			if resp.TotalBytes != nil {
-				bar.ChangeMax64(int64(*resp.TotalBytes))
+				bar.ChangeMax64(int64(*resp.TotalBytes)) //nolint:gosec // Byte counts stay below 2^63.
 			}
 
-			_ = bar.Set64(int64(resp.ProgressBytes))
+			_ = bar.Set64(int64(resp.ProgressBytes)) //nolint:gosec // Byte counts stay below 2^63.
 
 		case err := <-errCh:
 			errs = append(errs, err)

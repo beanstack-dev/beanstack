@@ -342,7 +342,7 @@ func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto
 	select {
 	case terminalResponse := <-waitChannel:
 		return &proto.OpenMicrovmSerialConsoleResponse{
-			Port: int32(terminalResponse.Port),
+			Port: int32(terminalResponse.Port), //nolint:gosec // TCP ports from a bound listener are at most 65535.
 		}, nil
 
 	case <-ctx.Done():

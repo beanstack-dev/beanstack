@@ -32,7 +32,7 @@ func idmapMountClone(sourcePath string, targetPath string, uidBase uint32, gidBa
 
 	err = unix.MountSetattr(treeFd, "", unix.AT_EMPTY_PATH, &unix.MountAttr{
 		Attr_set:  unix.MOUNT_ATTR_IDMAP,
-		Userns_fd: uint64(nsFd),
+		Userns_fd: uint64(nsFd), //nolint:gosec // File descriptors are never negative.
 	})
 	if err != nil {
 		return fmt.Errorf("id-mapping mount for %s: %w", sourcePath, err)

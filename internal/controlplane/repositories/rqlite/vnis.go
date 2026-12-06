@@ -33,7 +33,7 @@ func scanVni(values []any) (*vni, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	vniValue, err := values[idx.Next()].(json.Number).Int64()
+	vniValue, err := parseUint32(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing vni: %w", err)
 	}
@@ -50,7 +50,7 @@ func scanVni(values []any) (*vni, error) {
 			id:      id,
 			version: int(version),
 		},
-		vni:       uint32(vniValue),
+		vni:       vniValue,
 		networkId: networkId,
 	}, nil
 }
@@ -233,12 +233,12 @@ func (r *VniRepository) GetNextVni(ctx context.Context) (uint32, error) {
 		return 1, nil
 	}
 
-	nextVni, err := rows[0].(json.Number).Int64()
+	nextVni, err := parseUint32(rows[0])
 	if err != nil {
 		return 0, fmt.Errorf("parsing vni: %w", err)
 	}
 
-	return uint32(nextVni), nil
+	return nextVni, nil
 }
 
 func (r *VniRepository) Insert(vni *repositories.Vni) {

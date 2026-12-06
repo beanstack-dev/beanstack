@@ -73,7 +73,7 @@ func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
 			return fmt.Errorf("volume path %q already exists as a directory", path)
 		}
 
-		if stat.Size() != int64(sizeBytes) {
+		if stat.Size() != int64(sizeBytes) { //nolint:gosec // The control plane refuses sizes above MaxInt64.
 			return fmt.Errorf("volume file %q already exists with size %d, requested %d", path, stat.Size(), sizeBytes)
 		}
 
@@ -90,7 +90,7 @@ func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
 	}
 	defer logging.CloseAndLog(context.Background(), file, "volume file")
 
-	err = file.Truncate(int64(sizeBytes))
+	err = file.Truncate(int64(sizeBytes)) //nolint:gosec // The control plane refuses sizes above MaxInt64.
 	if err != nil {
 		return fmt.Errorf("sizing volume file: %w", err)
 	}

@@ -112,13 +112,13 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 	response.Cpus = make([]*osmanager.Cpu, 0, len(cpus))
 	for _, cpu := range cpus {
 		cpuResponse := &osmanager.Cpu{
-			SocketId: uint32(cpu.PhysicalId),
+			SocketId: uint32(cpu.PhysicalId), //nolint:gosec // Socket ids are small non-negative kernel numbers.
 			Model:    cpu.Model,
 		}
 
 		for _, core := range cpu.Cores {
 			cpuResponse.TotalCores += 1
-			cpuResponse.TotalThreads += uint32(core.Threads)
+			cpuResponse.TotalThreads += uint32(core.Threads) //nolint:gosec // Thread counts per core are small.
 		}
 
 		response.TotalThreads += cpuResponse.TotalThreads
@@ -169,7 +169,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 		}
 
 		numaNode := &osmanager.NumaNode{
-			Id: uint32(id),
+			Id: uint32(id), //nolint:gosec // Numa node ids are small non-negative kernel numbers.
 		}
 
 		memTotalLabel := fmt.Sprintf("Node %d MemTotal:", id)
@@ -220,7 +220,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 			}
 
 			for i := start; i <= end; i++ {
-				numaNode.Cpus = append(numaNode.Cpus, uint32(i))
+				numaNode.Cpus = append(numaNode.Cpus, uint32(i)) //nolint:gosec // Cpu ids are small non-negative kernel numbers.
 			}
 		}
 
@@ -265,7 +265,7 @@ func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.
 			Up:         attrs.OperState == netlink.OperUp,
 			Addresses:  addrs,
 			Type:       link.Type(),
-			Mtu:        uint32(attrs.MTU),
+			Mtu:        uint32(attrs.MTU), //nolint:gosec // Interface MTUs are at most 65535.
 		})
 	}
 

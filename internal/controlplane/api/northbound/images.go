@@ -133,7 +133,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 				return err
 			}
 
-			currentBytes += uint64(numBytes)
+			currentBytes += uint64(numBytes) //nolint:gosec // Read counts are never negative.
 		}
 
 		err = bidi.Send(&northbound.CreateImageFromUploadResponse{
@@ -381,14 +381,14 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	if res.ContentLength != -1 {
 		if size == nil {
-			size = pointer.To(uint64(res.ContentLength))
-		} else if *size != uint64(res.ContentLength) {
+			size = pointer.To(uint64(res.ContentLength)) //nolint:gosec // ContentLength is -1 or a non-negative size, and -1 is excluded above.
+		} else if *size != uint64(res.ContentLength) { //nolint:gosec // ContentLength is -1 or a non-negative size, and -1 is excluded above.
 			return fmt.Errorf("wrong size, expected %d but got %d", *size, res.ContentLength)
 		}
 	}
 
 	reporter := NewHashAndProgressReporter(res.Body, func(progress int64) error {
-		currentBytes = uint64(progress)
+		currentBytes = uint64(progress) //nolint:gosec // Progress counts bytes read and is never negative.
 
 		return resp.Send(&northbound.CreateImageFromUrlResponse{
 			Progress: &northbound.Progress{
@@ -659,7 +659,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		req.Metadata.Description,
 		pointer.To(string(metadataBytes)),
 		initMode,
-		uint64(fsSize),
+		uint64(fsSize), //nolint:gosec // Filesystem sizes are never negative.
 	))
 
 	err = dbContext.SaveChanges(resp.Context())

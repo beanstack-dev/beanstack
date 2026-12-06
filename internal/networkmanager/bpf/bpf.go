@@ -448,7 +448,7 @@ func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) 
 		return fmt.Errorf("invalid client mac address %s", mac)
 	}
 
-	err := m.dhcpObjs.DhcpClients.Update(uint32(iface), dhcpguardDhcpClient{Mac: [6]uint8(mac)}, 0)
+	err := m.dhcpObjs.DhcpClients.Update(netdev.Ifindex(iface), dhcpguardDhcpClient{Mac: [6]uint8(mac)}, 0)
 	if err != nil {
 		return fmt.Errorf("updating dhcp clients map: %w", err)
 	}
@@ -472,7 +472,7 @@ func (m *manager) AttachDhcpGuard(iface int, mac net.HardwareAddr, egress bool) 
 }
 
 func (m *manager) RemoveDhcpGuard(iface int) error {
-	err := m.dhcpObjs.DhcpClients.Delete(uint32(iface))
+	err := m.dhcpObjs.DhcpClients.Delete(netdev.Ifindex(iface))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("deleting dhcp clients map entry: %w", err)
 	}
@@ -501,7 +501,7 @@ func ipv6Words(addr net.IP) ([4]uint32, error) {
 
 func sourceAddressKey(iface int, addr netip.Addr) srcguardSrcAddrKey {
 	return srcguardSrcAddrKey{
-		Ifindex: uint32(iface),
+		Ifindex: netdev.Ifindex(iface),
 		Addr:    addr.As16(),
 	}
 }
@@ -525,7 +525,7 @@ func (m *manager) SetAllowedSourceAddresses(iface int, addrs []netip.Addr) error
 
 	iter := m.srcObjs.AllowedSourceAddresses.Iterate()
 	for iter.Next(&key, &value) {
-		if key.Ifindex != uint32(iface) {
+		if key.Ifindex != netdev.Ifindex(iface) {
 			continue
 		}
 
@@ -559,7 +559,7 @@ func (m *manager) SetAllowedSourceAddresses(iface int, addrs []netip.Addr) error
 }
 
 func (m *manager) AttachSourceGuard(iface int, egress bool) error {
-	err := m.srcObjs.GuardedInterfaces.Update(uint32(iface), srcguardSrcAddr{Present: 1}, 0)
+	err := m.srcObjs.GuardedInterfaces.Update(netdev.Ifindex(iface), srcguardSrcAddr{Present: 1}, 0)
 	if err != nil {
 		return fmt.Errorf("updating guarded interfaces map: %w", err)
 	}
@@ -583,7 +583,7 @@ func (m *manager) AttachSourceGuard(iface int, egress bool) error {
 }
 
 func (m *manager) RemoveSourceGuard(iface int) error {
-	err := m.srcObjs.GuardedInterfaces.Delete(uint32(iface))
+	err := m.srcObjs.GuardedInterfaces.Delete(netdev.Ifindex(iface))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("deleting guarded interfaces map entry: %w", err)
 	}
@@ -619,7 +619,7 @@ func (m *manager) SetRaSource(iface int, addr net.IP) error {
 
 	value := dhcprelayRaSource{Addr: [16]uint8(addr16)}
 
-	err := m.relayDhcp.RaSources.Update(uint32(iface), value, 0)
+	err := m.relayDhcp.RaSources.Update(netdev.Ifindex(iface), value, 0)
 	if err != nil {
 		return fmt.Errorf("updating ra sources map: %w", err)
 	}
@@ -628,7 +628,7 @@ func (m *manager) SetRaSource(iface int, addr net.IP) error {
 }
 
 func (m *manager) RemoveRaSource(iface int) error {
-	err := m.relayDhcp.RaSources.Delete(uint32(iface))
+	err := m.relayDhcp.RaSources.Delete(netdev.Ifindex(iface))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("deleting ra sources map entry: %w", err)
 	}
@@ -654,7 +654,7 @@ func (m *manager) SetArpResponse(iface int, addr net.IP, mac net.HardwareAddr) e
 	}
 
 	key := arpArpResponseKey{
-		Ifindex: uint32(iface),
+		Ifindex: netdev.Ifindex(iface),
 		Addr:    binary.NativeEndian.Uint32(addr4),
 	}
 
@@ -677,7 +677,7 @@ func (m *manager) RemoveArpResponse(iface int, addr net.IP) error {
 	}
 
 	key := arpArpResponseKey{
-		Ifindex: uint32(iface),
+		Ifindex: netdev.Ifindex(iface),
 		Addr:    binary.NativeEndian.Uint32(addr4),
 	}
 
@@ -700,7 +700,7 @@ func ndpResponseKey(iface int, addr net.IP) (ndpNdpResponseKey, error) {
 	}
 
 	key := ndpNdpResponseKey{
-		Ifindex: uint32(iface),
+		Ifindex: netdev.Ifindex(iface),
 		Addr:    [16]uint8(addr16),
 	}
 
@@ -786,11 +786,11 @@ func (m *manager) SetGatewayConfig(iface int, gatewayAddr net.IP, gatewayIfindex
 
 	cfg := metadataGatewayConfig{
 		GatewayAddr:    [16]uint8(addr),
-		GatewayIfindex: uint32(gatewayIfindex),
+		GatewayIfindex: netdev.Ifindex(gatewayIfindex),
 		GatewayMac:     [6]uint8(gatewayMac),
 	}
 
-	err := m.objs.GatewayConfigs.Update(uint32(iface), cfg, 0)
+	err := m.objs.GatewayConfigs.Update(netdev.Ifindex(iface), cfg, 0)
 	if err != nil {
 		return fmt.Errorf("updating gateway config map: %w", err)
 	}
@@ -814,12 +814,12 @@ func (m *manager) RemoveRelay(iface int) error {
 }
 
 func (m *manager) LinkRelay(iface int, peer int) error {
-	err := m.relayObjs.RelayPeers.Update(uint32(iface), uint32(peer), 0)
+	err := m.relayObjs.RelayPeers.Update(netdev.Ifindex(iface), netdev.Ifindex(peer), 0)
 	if err != nil {
 		return fmt.Errorf("linking interface %d to %d: %w", iface, peer, err)
 	}
 
-	err = m.relayObjs.RelayPeers.Update(uint32(peer), uint32(iface), 0)
+	err = m.relayObjs.RelayPeers.Update(netdev.Ifindex(peer), netdev.Ifindex(iface), 0)
 	if err != nil {
 		return fmt.Errorf("linking interface %d to %d: %w", peer, iface, err)
 	}
@@ -828,12 +828,12 @@ func (m *manager) LinkRelay(iface int, peer int) error {
 }
 
 func (m *manager) UnlinkRelay(iface int, peer int) error {
-	err := m.relayObjs.RelayPeers.Delete(uint32(iface))
+	err := m.relayObjs.RelayPeers.Delete(netdev.Ifindex(iface))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("unlinking interface %d: %w", iface, err)
 	}
 
-	err = m.relayObjs.RelayPeers.Delete(uint32(peer))
+	err = m.relayObjs.RelayPeers.Delete(netdev.Ifindex(peer))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("unlinking interface %d: %w", peer, err)
 	}
@@ -842,7 +842,7 @@ func (m *manager) UnlinkRelay(iface int, peer int) error {
 }
 
 func (m *manager) RemoveGatewayConfig(iface int) error {
-	err := m.objs.GatewayConfigs.Delete(uint32(iface))
+	err := m.objs.GatewayConfigs.Delete(netdev.Ifindex(iface))
 	if err != nil && !errors.Is(err, ebpf.ErrKeyNotExist) {
 		return fmt.Errorf("deleting gateway config map entry: %w", err)
 	}

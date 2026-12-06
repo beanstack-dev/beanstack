@@ -38,7 +38,7 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		return nil, fmt.Errorf("creating container: %w", err)
 	}
 
-	return &containermanager.CreateContainerResponse{Pid: uint32(pid)}, nil
+	return &containermanager.CreateContainerResponse{Pid: uint32(pid)}, nil //nolint:gosec // Linux pids are positive and at most 2^22.
 }
 
 func (s *ContainerServiceServer) ModifyContainer(_ context.Context, req *containermanager.ModifyContainerRequest) (*containermanager.ModifyContainerResponse, error) {

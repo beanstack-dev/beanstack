@@ -63,6 +63,14 @@ func setDefaults() error {
 		return fmt.Errorf("HealthApi must be set")
 	}
 
+	if C.HealthEndpointPort < 1 || C.HealthEndpointPort > 65535 {
+		return fmt.Errorf("HealthEndpointPort must be between 1 and 65535")
+	}
+
+	if C.MgmtEndpointPort < 1 || C.MgmtEndpointPort > 65535 {
+		return fmt.Errorf("MgmtEndpointPort must be between 1 and 65535")
+	}
+
 	if C.SupervisorApi == "" {
 		return fmt.Errorf("SupervisorApi must be set")
 	}

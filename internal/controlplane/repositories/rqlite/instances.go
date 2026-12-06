@@ -76,17 +76,17 @@ func scanInstance(values []any) (*instance, error) {
 	arch := values[idx.Next()].(string)
 	schedulingGroup := values[idx.Next()].(string)
 
-	cpuCount, err := values[idx.Next()].(json.Number).Int64()
+	cpuCount, err := parseUint32(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[idx.Next()].(json.Number).Int64()
+	ramBytes, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[idx.Next()].(json.Number).Int64()
+	diskBytes, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
@@ -115,9 +115,9 @@ func scanInstance(values []any) (*instance, error) {
 		nodePool:          nodePool,
 		arch:              arch,
 		schedulingGroup:   schedulingGroup,
-		cpuCount:          uint32(cpuCount),
-		ramBytes:          uint64(ramBytes),
-		diskBytes:         uint64(diskBytes),
+		cpuCount:          cpuCount,
+		ramBytes:          ramBytes,
+		diskBytes:         diskBytes,
 		readonlyDisk:      readonlyDisk,
 		networkOrder:      networkOrder,
 		details:           details,

@@ -138,7 +138,7 @@ func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint
 
 	return &lease{
 		address:       address.String(),
-		prefixLength:  uint32(prefix.Bits()),
+		prefixLength:  uint32(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
 		router:        router,
 		serverAddress: gateway.String(),
 		nameservers:   nameservers,
@@ -181,7 +181,7 @@ func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uin
 
 	return &lease6{
 		address:      address.String(),
-		prefixLength: uint32(prefix.Bits()),
+		prefixLength: uint32(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
 	}, nil
 }
 
@@ -298,7 +298,7 @@ func listRouters6(ctx context.Context, dbContext db.Context) ([]*router6, error)
 			return nil, fmt.Errorf("querying interface of adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
 
-		router, err := buildRouter(uint32(iface.Attrs().Index), adapter, network, prefix)
+		router, err := buildRouter(netdev.Ifindex(iface.Attrs().Index), adapter, network, prefix)
 		if err != nil {
 			logger.Warnf("skipping adapter %s in router list: %s", adapter.GetAdapterKey(), err)
 			continue

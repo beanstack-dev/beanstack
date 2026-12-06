@@ -78,7 +78,7 @@ func request(t *testing.T, messageType dhcpv4.MessageType, giaddr net.IP, modifi
 }
 
 func ifindexIP(index uint32) net.IP {
-	return net.IPv4(byte(index>>24), byte(index>>16), byte(index>>8), byte(index))
+	return net.IPv4(byte(index>>24), byte(index>>16), byte(index>>8), byte(index)) //nolint:gosec // Splits a 32-bit index into its bytes.
 }
 
 func serverFor(agent *fakeAgent) *Server {

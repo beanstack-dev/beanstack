@@ -173,7 +173,7 @@ func notifyAgent(ctx context.Context, port int) {
 
 	_, err = terminalServiceClient.NotifyTerminalServerStarted(ctx, &terminal.TerminalServerStartedRequest{
 		InstanceId: args.GetInstanceId(),
-		Port:       int32(port),
+		Port:       int32(port), //nolint:gosec // TCP ports from a bound listener are at most 65535.
 	})
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to notify agent terminal server started: %s", err)

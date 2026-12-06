@@ -163,7 +163,7 @@ func (d *driver) resizeRootDisk(size uint64) error {
 		return fmt.Errorf("stat %q: %w", rootDiskPath, err)
 	}
 
-	if uint64(stat.Size()) == alignedSize {
+	if uint64(stat.Size()) == alignedSize { //nolint:gosec // File sizes are never negative.
 		return nil
 	}
 
@@ -309,7 +309,7 @@ func (d *driver) Start(opts StartOptions) error {
 			MaxVcpus:  int(cpuCount),
 		},
 		Memory: &chclient.MemoryConfig{
-			Size: int64(opts.MemorySize),
+			Size: int64(opts.MemorySize), //nolint:gosec // Memory sizes stay below 2^63 bytes.
 		},
 		Payload: payload,
 		Disks:   &disks,

@@ -62,32 +62,32 @@ func scanNode(values []any) (*node, error) {
 	nodePool := values[idx.Next()].(string)
 	arch := values[idx.Next()].(string)
 
-	cpuCount, err := values[idx.Next()].(json.Number).Int64()
+	cpuCount, err := parseUint32(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count: %w", err)
 	}
 
-	ramBytes, err := values[idx.Next()].(json.Number).Int64()
+	ramBytes, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes: %w", err)
 	}
 
-	diskBytes, err := values[idx.Next()].(json.Number).Int64()
+	diskBytes, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes: %w", err)
 	}
 
-	cpuCountReserved, err := values[idx.Next()].(json.Number).Int64()
+	cpuCountReserved, err := parseUint32(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing cpu count reserved: %w", err)
 	}
 
-	ramBytesReserved, err := values[idx.Next()].(json.Number).Int64()
+	ramBytesReserved, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing ram bytes reserved: %w", err)
 	}
 
-	diskBytesReserved, err := values[idx.Next()].(json.Number).Int64()
+	diskBytesReserved, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing disk bytes reserved: %w", err)
 	}
@@ -107,13 +107,13 @@ func scanNode(values []any) (*node, error) {
 		nodePool: nodePool,
 		arch:     arch,
 
-		cpuCount:  uint32(cpuCount),
-		ramBytes:  uint64(ramBytes),
-		diskBytes: uint64(diskBytes),
+		cpuCount:  cpuCount,
+		ramBytes:  ramBytes,
+		diskBytes: diskBytes,
 
-		cpuCountReserved:  uint32(cpuCountReserved),
-		ramBytesReserved:  uint64(ramBytesReserved),
-		diskBytesReserved: uint64(diskBytesReserved),
+		cpuCountReserved:  cpuCountReserved,
+		ramBytesReserved:  ramBytesReserved,
+		diskBytesReserved: diskBytesReserved,
 	}, nil
 }
 

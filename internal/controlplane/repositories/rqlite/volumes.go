@@ -55,7 +55,7 @@ func scanVolume(values []any) (*volume, error) {
 		nodeId = pointer.To(value.(string))
 	}
 
-	sizeBytes, err := values[idx.Next()].(json.Number).Int64()
+	sizeBytes, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing size bytes: %w", err)
 	}
@@ -94,7 +94,7 @@ func scanVolume(values []any) (*volume, error) {
 		serial:             serial,
 		poolId:             poolId,
 		nodeId:             nodeId,
-		sizeBytes:          uint64(sizeBytes),
+		sizeBytes:          sizeBytes,
 		content:            content,
 		status:             status,
 		statusError:        statusError,

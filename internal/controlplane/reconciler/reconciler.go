@@ -539,7 +539,7 @@ func (r *reconciler) updateAdapterOnNode(ctx context.Context, dbContext db.Conte
 		AdapterId:         adapter.GetId().String(),
 		FixedAddresses:    addresses.Fixed,
 		FloatingAddresses: addresses.Floating,
-		ConfigVersion:     uint64(adapter.GetConfigVersion()),
+		ConfigVersion:     uint64(adapter.GetConfigVersion()), //nolint:gosec // Config versions start at 1 and only grow.
 	})
 	if err != nil {
 		return fmt.Errorf("updating adapter on node: %w", err)
@@ -1026,7 +1026,7 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 		NetworkId:      network.GetId().String(),
 		DnsMode:        dnsMode,
 		DnsNameservers: network.GetDnsNameservers(),
-		ConfigVersion:  uint64(network.GetVersion().(int)),
+		ConfigVersion:  uint64(network.GetVersion().(int)), //nolint:gosec // Versions start at 1 and only grow.
 	})
 	if err != nil {
 		return fmt.Errorf("updating network on node: %w", err)
@@ -1219,7 +1219,7 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 
 	networkInfo := &types.VmNetworkInfo{
 		AdapterId:            adapter.GetId().String(),
-		AdapterConfigVersion: uint64(adapter.GetConfigVersion()),
+		AdapterConfigVersion: uint64(adapter.GetConfigVersion()), //nolint:gosec // Config versions start at 1 and only grow.
 		NetworkId:            network.GetId().String(),
 		MacAddress:           adapter.GetMacAddress(),
 		NatEnabled:           network.GetNatEnabled(),
@@ -1229,7 +1229,7 @@ func (r *reconciler) buildVmNetworkInfo(ctx context.Context, dbContext db.Contex
 		IpamMode:             ipamMode,
 		DnsMode:              dnsMode,
 		DnsNameservers:       network.GetDnsNameservers(),
-		ConfigVersion:        uint64(network.GetVersion().(int)),
+		ConfigVersion:        uint64(network.GetVersion().(int)), //nolint:gosec // Versions start at 1 and only grow.
 	}
 
 	switch details := network.GetDetails().(type) {

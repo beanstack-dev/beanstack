@@ -8,6 +8,7 @@ import (
 	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/netdev"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -60,7 +61,7 @@ func (a *NetworkManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 	}
 
 	err = bpf.Instance.Configure(bpf.Options{
-		InterfaceIndex:         uint32(metadataInterface.Attrs().Index),
+		InterfaceIndex:         netdev.Ifindex(metadataInterface.Attrs().Index),
 		MetadataAddressIpv4:    config.C.MetadataIpv4Address,
 		MetadataAddressIpv6:    config.C.MetadataIpv6Address,
 		DhcpServiceAddressIpv4: config.C.DhcpServiceIpv4Address,

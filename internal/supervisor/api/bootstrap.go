@@ -74,7 +74,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 		return nil, fmt.Errorf("getting disk: %w", err)
 	}
 
-	diskBytes := st.Blocks * uint64(st.Bsize)
+	diskBytes := st.Blocks * uint64(st.Bsize) //nolint:gosec // Block sizes are positive.
 
 	var utsname unix.Utsname
 
@@ -117,11 +117,11 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 		MachineId:               machineId,
 		Arch:                    arch,
 		MachineSpec: &types.MachineSpec{
-			CpuCores:  uint32(runtime.NumCPU()),
+			CpuCores:  uint32(runtime.NumCPU()), //nolint:gosec // Cpu counts fit in 32 bits.
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
-		MgmtPort:   int32(config.C.MgmtEndpointPort),
-		HealthPort: int32(config.C.HealthEndpointPort),
+		MgmtPort:   int32(config.C.MgmtEndpointPort),   //nolint:gosec // Config load refuses ports outside 1 to 65535.
+		HealthPort: int32(config.C.HealthEndpointPort), //nolint:gosec // Config load refuses ports outside 1 to 65535.
 	}, nil
 }

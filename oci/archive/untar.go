@@ -75,7 +75,7 @@ func extractEntry(root *os.Root, tr *tar.Reader, hdr *tar.Header, logger Logger)
 		return fmt.Errorf("creating parent directory: %w", err)
 	}
 
-	mode := os.FileMode(hdr.Mode).Perm()
+	mode := os.FileMode(hdr.Mode & 0o777)
 
 	switch hdr.Typeflag {
 	case tar.TypeDir:

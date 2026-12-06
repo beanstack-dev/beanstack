@@ -141,7 +141,7 @@ func (q *Queue) lotFor(key uuid.UUID) int {
 	b := key
 	_, _ = h.Write(b[:])
 
-	return int(h.Sum32() % uint32(len(q.lots)))
+	return int(h.Sum32() % uint32(len(q.lots))) //nolint:gosec // The lot count is a small constant.
 }
 
 func (q *Queue) startWorker(ctx context.Context) {

@@ -353,7 +353,7 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *pro
 	select {
 	case terminalResponse := <-waitChannel:
 		return &proto.OpenContainerConsoleResponse{
-			Port: int32(terminalResponse.Port),
+			Port: int32(terminalResponse.Port), //nolint:gosec // TCP ports from a bound listener are at most 65535.
 		}, nil
 
 	case <-ctx.Done():

@@ -244,7 +244,7 @@ func advertisement(router *agentdhcp.Router6, metadataAddress netip.Addr) (*ndp.
 		RouterLifetime:       lifetime,
 		Options: []ndp.Option{
 			&ndp.PrefixInformation{
-				PrefixLength:                   uint8(prefix.Bits()),
+				PrefixLength:                   uint8(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
 				OnLink:                         true,
 				AutonomousAddressConfiguration: false,
 				ValidLifetime:                  prefixValidLifetime,

@@ -102,7 +102,7 @@ func (n *NetworkServiceServer) startDhcpClient(id uuid.UUID, pid int, interfaceN
 		},
 		{
 			Name:  "RestartUSec",
-			Value: dbus.MakeVariant(uint64(dhcpClientRestartDelay.Microseconds())),
+			Value: dbus.MakeVariant(uint64(dhcpClientRestartDelay.Microseconds())), //nolint:gosec // The restart delay is a positive constant.
 		},
 		{
 			Name:  "CapabilityBoundingSet",

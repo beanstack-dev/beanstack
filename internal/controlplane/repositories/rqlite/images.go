@@ -54,7 +54,7 @@ func scanImage(values []any) (*image, error) {
 
 	initMode := values[idx.Next()].(string)
 
-	size, err := values[idx.Next()].(json.Number).Int64()
+	size, err := parseUint64(values[idx.Next()])
 	if err != nil {
 		return nil, fmt.Errorf("parsing size: %w", err)
 	}
@@ -71,7 +71,7 @@ func scanImage(values []any) (*image, error) {
 		description: description,
 		metadata:    metadata,
 		initMode:    initMode,
-		size:        uint64(size),
+		size:        size,
 	}, nil
 }
 
