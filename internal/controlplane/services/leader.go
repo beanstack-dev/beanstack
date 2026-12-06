@@ -18,37 +18,37 @@ func NewLeaderService(dp *ioc.DependencyProvider) *LeaderServiceImpl {
 	}
 }
 
-func (l *LeaderServiceImpl) OnForwardCreateInstance(_ context.Context, msg hub.ForwardCreateInstanceToLeaderMessage) (hub.ForwardCreateInstanceToLeaderResponse, error) {
+func (l *LeaderServiceImpl) OnForwardCreateInstance(ctx context.Context, msg hub.ForwardCreateInstanceToLeaderMessage) (hub.ForwardCreateInstanceToLeaderResponse, error) {
 	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
-	r.CreateInstance(msg.ID)
+	r.CreateInstance(ctx, msg.ID)
 
 	return hub.ForwardCreateInstanceToLeaderResponse{}, nil
 }
 
-func (l *LeaderServiceImpl) OnForwardModifyInstance(_ context.Context, msg hub.ForwardModifyInstanceToLeaderMessage) (hub.ForwardModifyInstanceToLeaderResponse, error) {
+func (l *LeaderServiceImpl) OnForwardModifyInstance(ctx context.Context, msg hub.ForwardModifyInstanceToLeaderMessage) (hub.ForwardModifyInstanceToLeaderResponse, error) {
 	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
-	r.ModifyInstance(msg.ID)
+	r.ModifyInstance(ctx, msg.ID)
 
 	return hub.ForwardModifyInstanceToLeaderResponse{}, nil
 }
 
-func (l *LeaderServiceImpl) OnForwardReconcilePool(_ context.Context, msg hub.ForwardReconcilePoolToLeaderMessage) (hub.ForwardReconcilePoolToLeaderResponse, error) {
+func (l *LeaderServiceImpl) OnForwardReconcilePool(ctx context.Context, msg hub.ForwardReconcilePoolToLeaderMessage) (hub.ForwardReconcilePoolToLeaderResponse, error) {
 	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
-	r.ReconcilePool(msg.ID)
+	r.ReconcilePool(ctx, msg.ID)
 
 	return hub.ForwardReconcilePoolToLeaderResponse{}, nil
 }
 
-func (l *LeaderServiceImpl) OnForwardReconcileVolume(_ context.Context, msg hub.ForwardReconcileVolumeToLeaderMessage) (hub.ForwardReconcileVolumeToLeaderResponse, error) {
+func (l *LeaderServiceImpl) OnForwardReconcileVolume(ctx context.Context, msg hub.ForwardReconcileVolumeToLeaderMessage) (hub.ForwardReconcileVolumeToLeaderResponse, error) {
 	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
-	r.ReconcileVolume(msg.ID)
+	r.ReconcileVolume(ctx, msg.ID)
 
 	return hub.ForwardReconcileVolumeToLeaderResponse{}, nil
 }
 
-func (l *LeaderServiceImpl) OnForwardReconcileNetwork(_ context.Context, msg hub.ForwardReconcileNetworkToLeaderMessage) (hub.ForwardReconcileNetworkToLeaderResponse, error) {
+func (l *LeaderServiceImpl) OnForwardReconcileNetwork(ctx context.Context, msg hub.ForwardReconcileNetworkToLeaderMessage) (hub.ForwardReconcileNetworkToLeaderResponse, error) {
 	r := ioc.GetDependency[reconciler.Reconciler](l.dp)
-	r.ReconcileNetwork(msg.ID)
+	r.ReconcileNetwork(ctx, msg.ID)
 
 	return hub.ForwardReconcileNetworkToLeaderResponse{}, nil
 }

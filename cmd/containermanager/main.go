@@ -45,14 +45,14 @@ func (a *ContainerManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollecti
 }
 
 func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	err := healthCheck.RunHealthServer(ctx, config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
 	sdNotifier := ioc.GetDependency[*sdnotify.Notifier](dp)
 
-	err = manager.Init(config.C, ioc.GetDependency[clock.Service](dp), sdNotifier, &eventHandler{})
+	err = manager.Init(config.C, ioc.GetDependency[clock.Service](dp), sdNotifier, &eventHandler{ctx: ctx})
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize container manager: %s", err)
 	}
@@ -88,7 +88,9 @@ func main() {
 	app.Exec(&ContainerManagerApp{})
 }
 
-type eventHandler struct{}
+type eventHandler struct {
+	ctx context.Context
+}
 
 func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 	go func() {
@@ -96,13 +98,13 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating agent client")
 		}
-		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
+		defer logging.CloseAndLog(e.ctx, conn, "agent connection")
 
 		agentClient := containerconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		switch event := event.(type) {
 		case manager.ContainerStartedEvent:
-			_, err := agentClient.NotifyContainerStarted(context.TODO(), connect.NewRequest(&container.NotifyContainerStartedRequest{
+			_, err := agentClient.NotifyContainerStarted(e.ctx, connect.NewRequest(&container.NotifyContainerStartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			}))
@@ -110,7 +112,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.ContainerStoppedEvent:
-			_, err := agentClient.NotifyContainerStopped(context.TODO(), connect.NewRequest(&container.NotifyContainerStoppedRequest{
+			_, err := agentClient.NotifyContainerStopped(e.ctx, connect.NewRequest(&container.NotifyContainerStoppedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			}))
@@ -118,7 +120,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.ContainerRestartedEvent:
-			_, err := agentClient.NotifyContainerRestarted(context.TODO(), connect.NewRequest(&container.NotifyContainerRestartedRequest{
+			_, err := agentClient.NotifyContainerRestarted(e.ctx, connect.NewRequest(&container.NotifyContainerRestartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			}))

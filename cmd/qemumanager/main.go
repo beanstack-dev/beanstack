@@ -43,12 +43,12 @@ func (a *QemuManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection) e
 }
 
 func (a *QemuManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	err := healthCheck.RunHealthServer(ctx, config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{})
+	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{ctx: ctx})
 
 	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
@@ -77,7 +77,9 @@ func main() {
 	app.Exec(&QemuManagerApp{})
 }
 
-type eventHandler struct{}
+type eventHandler struct {
+	ctx context.Context
+}
 
 func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 	go func() {
@@ -85,13 +87,13 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating agent client")
 		}
-		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
+		defer logging.CloseAndLog(e.ctx, conn, "agent connection")
 
 		agentClient := qemuconnect.NewQemuServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		switch event := event.(type) {
 		case manager.VMStartedEvent:
-			_, err := agentClient.NotifyVMStarted(context.TODO(), connect.NewRequest(&qemu.NotifyVMStartedRequest{
+			_, err := agentClient.NotifyVMStarted(e.ctx, connect.NewRequest(&qemu.NotifyVMStartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			}))
@@ -99,7 +101,7 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VMStoppedEvent:
-			_, err := agentClient.NotifyVMStopped(context.TODO(), connect.NewRequest(&qemu.NotifyVMStoppedRequest{
+			_, err := agentClient.NotifyVMStopped(e.ctx, connect.NewRequest(&qemu.NotifyVMStoppedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
@@ -108,7 +110,7 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VMRestartedEvent:
-			_, err := agentClient.NotifyVMRestarted(context.TODO(), connect.NewRequest(&qemu.NotifyVMRestartedRequest{
+			_, err := agentClient.NotifyVMRestarted(e.ctx, connect.NewRequest(&qemu.NotifyVMRestartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,

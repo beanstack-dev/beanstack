@@ -91,7 +91,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVolume(volume.GetID())
+	r.ReconcileVolume(ctx, volume.GetID())
 
 	return connect.NewResponse(&northbound.CreateVolumeResponse{
 		Id: volume.GetID().String(),
@@ -417,7 +417,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Req
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVolume(volume.GetID())
+	r.ReconcileVolume(ctx, volume.GetID())
 
 	return connect.NewResponse(&northbound.DeleteVolumeResponse{}), nil
 }

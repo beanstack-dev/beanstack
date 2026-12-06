@@ -16,19 +16,17 @@ func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service"
 }
 
-func (m *manager) StartTerminalServer(instanceID uuid.UUID) error {
+func (m *manager) StartTerminalServer(ctx context.Context, instanceID uuid.UUID) error {
 	m.mu.RLock()
 	d, ok := m.drivers[instanceID]
 	m.mu.RUnlock()
 
-	if !ok || d.GetStatus() != driver.Running {
+	if !ok || d.GetStatus(ctx) != driver.Running {
 		return errors.New("instance is not running")
 	}
 
 	unitName := m.terminalServerUnitName(instanceID)
 	instanceSocketPath := path.Join(m.instanceRuntimeDirectory, instanceID.String(), string(driver.ConsoleSocketFileName))
-
-	ctx := context.TODO()
 
 	conn, err := sd.NewSystemConnectionContext(ctx)
 	if err != nil {

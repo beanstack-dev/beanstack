@@ -84,7 +84,7 @@ func (c *Context) ContainerUIDRanges() repositories.ContainerUIDRangeRepository 
 func (c *Context) SaveChanges(ctx context.Context) error {
 	logger := logging.FromContext(ctx)
 
-	tx, err := c.db.Begin()
+	tx, err := c.db.BeginTx(ctx, nil)
 	if err != nil {
 		return fmt.Errorf("beginning transaction: %w", err)
 	}
@@ -102,7 +102,7 @@ func (c *Context) SaveChanges(ctx context.Context) error {
 	}
 
 	for _, ch := range changes {
-		err := c.applyChange(tx, ch)
+		err := c.applyChange(ctx, tx, ch)
 		if err != nil {
 			return fmt.Errorf("executing changes: %w", err)
 		}
@@ -117,118 +117,118 @@ func (c *Context) SaveChanges(ctx context.Context) error {
 	return nil
 }
 
-func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetItemType() {
 	case db.VMType:
-		return c.applyVMChange(tx, ch)
+		return c.applyVMChange(ctx, tx, ch)
 
 	case db.NetworkType:
-		return c.applyNetworkChange(tx, ch)
+		return c.applyNetworkChange(ctx, tx, ch)
 
 	case db.NetworkAdapterType:
-		return c.applyNetworkAdapterChange(tx, ch)
+		return c.applyNetworkAdapterChange(ctx, tx, ch)
 
 	case db.ContainerType:
-		return c.applyContainerChange(tx, ch)
+		return c.applyContainerChange(ctx, tx, ch)
 
 	case db.MicroVMType:
-		return c.applyMicroVMChange(tx, ch)
+		return c.applyMicroVMChange(ctx, tx, ch)
 
 	case db.ContainerUIDRangeType:
-		return c.applyContainerUIDRangeChange(tx, ch)
+		return c.applyContainerUIDRangeChange(ctx, tx, ch)
 
 	default:
 		return fmt.Errorf("unknown change type: %d", ch.GetItemType())
 	}
 }
 
-func (c *Context) applyVMChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyVMChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.vms.ExecuteInsert(tx, ch.GetItem().(*repositories.VM))
+		return c.vms.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.VM))
 
 	case change.Updated:
-		return c.vms.ExecuteUpdate(tx, ch.GetItem().(*repositories.VM))
+		return c.vms.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.VM))
 
 	case change.Deleted:
-		return c.vms.ExecuteDelete(tx, ch.GetItem().(*repositories.VM))
+		return c.vms.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.VM))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (c *Context) applyNetworkChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyNetworkChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.networks.ExecuteInsert(tx, ch.GetItem().(*repositories.Network))
+		return c.networks.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.Network))
 
 	case change.Updated:
-		return c.networks.ExecuteUpdate(tx, ch.GetItem().(*repositories.Network))
+		return c.networks.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.Network))
 
 	case change.Deleted:
-		return c.networks.ExecuteDelete(tx, ch.GetItem().(*repositories.Network))
+		return c.networks.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.Network))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (c *Context) applyNetworkAdapterChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyNetworkAdapterChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.networkAdapters.ExecuteInsert(tx, ch.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.NetworkAdapter))
 
 	case change.Updated:
-		return c.networkAdapters.ExecuteUpdate(tx, ch.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.NetworkAdapter))
 
 	case change.Deleted:
-		return c.networkAdapters.ExecuteDelete(tx, ch.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.NetworkAdapter))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (c *Context) applyContainerChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyContainerChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.containers.ExecuteInsert(tx, ch.GetItem().(*repositories.Container))
+		return c.containers.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.Container))
 
 	case change.Updated:
-		return c.containers.ExecuteUpdate(tx, ch.GetItem().(*repositories.Container))
+		return c.containers.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.Container))
 
 	case change.Deleted:
-		return c.containers.ExecuteDelete(tx, ch.GetItem().(*repositories.Container))
+		return c.containers.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.Container))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (c *Context) applyContainerUIDRangeChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyContainerUIDRangeChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.containerUIDRanges.ExecuteInsert(tx, ch.GetItem().(*repositories.ContainerUIDRange))
+		return c.containerUIDRanges.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.ContainerUIDRange))
 
 	case change.Updated:
-		return c.containerUIDRanges.ExecuteUpdate(tx, ch.GetItem().(*repositories.ContainerUIDRange))
+		return c.containerUIDRanges.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.ContainerUIDRange))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (c *Context) applyMicroVMChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyMicroVMChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.microVms.ExecuteInsert(tx, ch.GetItem().(*repositories.MicroVM))
+		return c.microVms.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.MicroVM))
 
 	case change.Updated:
-		return c.microVms.ExecuteUpdate(tx, ch.GetItem().(*repositories.MicroVM))
+		return c.microVms.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.MicroVM))
 
 	case change.Deleted:
-		return c.microVms.ExecuteDelete(tx, ch.GetItem().(*repositories.MicroVM))
+		return c.microVms.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.MicroVM))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

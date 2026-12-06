@@ -30,7 +30,7 @@ func init() {
 var errRestartRequested = errors.New("restart requested")
 
 type Console interface {
-	Run() error
+	Run(ctx context.Context) error
 }
 
 type simpleConsole struct {
@@ -69,7 +69,7 @@ const (
 	ctrlStop
 )
 
-func (c *simpleConsole) Run() error {
+func (c *simpleConsole) Run(ctx context.Context) error {
 	fmt.Printf("The escape character is Ctrl+%s\n", c.escapeChar)
 
 	for {
@@ -83,7 +83,7 @@ func (c *simpleConsole) Run() error {
 		err = c.runSession()
 
 		if closer, ok := conn.(io.Closer); ok {
-			logging.CloseAndLog(context.Background(), closer, "console connection")
+			logging.CloseAndLog(ctx, closer, "console connection")
 		}
 
 		if errors.Is(err, errRestartRequested) {

@@ -3,6 +3,7 @@ package download
 import (
 	"bytes"
 	"compress/gzip"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
@@ -47,7 +48,7 @@ func WithOsArch(os string, arch string) SessionOption {
 	}
 }
 
-func NewSession(imageRef OciImageRef, logger Logger, opts ...SessionOption) (*Session, error) {
+func NewSession(ctx context.Context, imageRef OciImageRef, logger Logger, opts ...SessionOption) (*Session, error) {
 	options := SessionOptions{
 		client: http.DefaultClient,
 		os:     "linux",
@@ -68,7 +69,12 @@ func NewSession(imageRef OciImageRef, logger Logger, opts ...SessionOption) (*Se
 
 	v2Endpoint := fmt.Sprintf("%s://%s/v2/", imageRef.GetScheme(), imageRef.GetRegistry())
 
-	resp, err := session.client.Head(v2Endpoint)
+	v2Request, err := http.NewRequestWithContext(ctx, http.MethodHead, v2Endpoint, nil)
+	if err != nil {
+		return nil, fmt.Errorf("creating registry probe request: %w", err)
+	}
+
+	resp, err := session.client.Do(v2Request)
 	if err != nil {
 		return nil, fmt.Errorf("authenticating to registry: %w", err)
 	}
@@ -87,7 +93,7 @@ func NewSession(imageRef OciImageRef, logger Logger, opts ...SessionOption) (*Se
 			return nil, fmt.Errorf("generating token url: %w", err)
 		}
 
-		tokenRequest, err := http.NewRequest("GET", tokenURL, nil)
+		tokenRequest, err := http.NewRequestWithContext(ctx, http.MethodGet, tokenURL, nil)
 		if err != nil {
 			return nil, fmt.Errorf("creating token request: %w", err)
 		}
@@ -149,10 +155,10 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 	return resp, nil
 }
 
-func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadCloser, error) {
+func (s *Session) FetchLayer(ctx context.Context, digest digest.Digest, mediaType string) (io.ReadCloser, error) {
 	layerURL := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
 
-	req, err := http.NewRequest("GET", layerURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, layerURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating layer request: %w", err)
 	}
@@ -173,10 +179,10 @@ func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadClo
 	return result, nil
 }
 
-func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
+func (s *Session) FetchConfig(ctx context.Context, digest digest.Digest) (*ociSpecs.Image, error) {
 	configURL := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
 
-	req, err := http.NewRequest("GET", configURL, nil)
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, configURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating config request: %w", err)
 	}
@@ -195,13 +201,13 @@ func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
 	return &config, nil
 }
 
-func (s *Session) FetchManifest() (*ociSpecs.Manifest, []byte, error) {
+func (s *Session) FetchManifest(ctx context.Context) (*ociSpecs.Manifest, []byte, error) {
 	manifestURL := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), s.imageRef.GetTag())
-	return s.fetchManifestInternal(manifestURL)
+	return s.fetchManifestInternal(ctx, manifestURL)
 }
 
-func (s *Session) fetchManifestInternal(manifestURL string) (*ociSpecs.Manifest, []byte, error) {
-	req, err := http.NewRequest("GET", manifestURL, nil)
+func (s *Session) fetchManifestInternal(ctx context.Context, manifestURL string) (*ociSpecs.Manifest, []byte, error) {
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, manifestURL, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating manifest request: %w", err)
 	}
@@ -258,7 +264,7 @@ func (s *Session) fetchManifestInternal(manifestURL string) (*ociSpecs.Manifest,
 
 				subManifestURL := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), manifest.Digest.String())
 
-				return s.fetchManifestInternal(subManifestURL)
+				return s.fetchManifestInternal(ctx, subManifestURL)
 			}
 		}
 

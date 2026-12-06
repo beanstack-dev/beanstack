@@ -104,7 +104,7 @@ func (s *MicroVMServiceServer) CreateMicroVM(ctx context.Context, req *connect.R
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateMicroVM(microVMID, req.Msg.GetStartImmediately())
+	r.CreateMicroVM(ctx, microVMID, req.Msg.GetStartImmediately())
 
 	return connect.NewResponse(&proto.CreateMicroVMResponse{}), nil
 }
@@ -294,7 +294,7 @@ func (s *MicroVMServiceServer) DeleteMicroVM(ctx context.Context, req *connect.R
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.RemoveUnusedNetworks(networkIDs)
+	r.RemoveUnusedNetworks(ctx, networkIDs)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{

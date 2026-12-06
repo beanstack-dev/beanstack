@@ -215,7 +215,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *connect
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateInstance(instance.GetID())
+	r.CreateInstance(ctx, instance.GetID())
 
 	return connect.NewResponse(&northbound.CreateInstanceResponse{
 		Id: instance.GetID().String(),

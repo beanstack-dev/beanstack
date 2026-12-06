@@ -17,7 +17,7 @@ import (
 )
 
 type Manager interface {
-	StartTerminalServer(vmID uuid.UUID) error
+	StartTerminalServer(ctx context.Context, vmID uuid.UUID) error
 	CreateVM(ctx context.Context, opts CreateVMOptions) error
 	ModifyVM(ctx context.Context, opts ModifyVMOptions) error
 	StartVM(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error
@@ -147,7 +147,7 @@ func (m *manager) CreateVM(ctx context.Context, opts CreateVMOptions) error {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	if d.GetStatus() != driver.Uninitialized {
+	if d.GetStatus(ctx) != driver.Uninitialized {
 		return fmt.Errorf("vm is already created")
 	}
 
@@ -256,7 +256,7 @@ func (m *manager) StartVM(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		return fmt.Errorf("resolving boot payload: %w", err)
 	}
 
-	err = d.Start(driver.StartOptions{
+	err = d.Start(ctx, driver.StartOptions{
 		CPUCount:     cfg.cpuCores,
 		MemorySize:   cfg.ramBytes,
 		DiskSize:     cfg.diskBytes,
@@ -293,7 +293,7 @@ func (m *manager) StopVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	err = d.Stop()
+	err = d.Stop(ctx)
 	if err != nil {
 		return fmt.Errorf("stopping vm: %w", err)
 	}
@@ -339,7 +339,7 @@ func (m *manager) DeleteVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
-	status := d.GetStatus()
+	status := d.GetStatus(ctx)
 	if status != driver.Stopped && status != driver.Uninitialized {
 		return fmt.Errorf("VM is not stopped")
 	}
@@ -386,7 +386,7 @@ func (m *manager) ListVMStates(ctx context.Context) []VMStateInfo {
 			continue
 		}
 
-		states = append(states, VMStateInfo{ID: id, State: d.GetStatus()})
+		states = append(states, VMStateInfo{ID: id, State: d.GetStatus(ctx)})
 	}
 
 	return states

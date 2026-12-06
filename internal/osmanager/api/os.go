@@ -25,8 +25,8 @@ func NewOsServiceServer() *OsServiceServer {
 	return &OsServiceServer{}
 }
 
-func (s *OsServiceServer) GetOsInfo(context.Context, *connect.Request[osmanager.GetOsInfoRequest]) (*connect.Response[osmanager.GetOsInfoResponse], error) {
-	osRelease, err := readOsRelease()
+func (s *OsServiceServer) GetOsInfo(ctx context.Context, _ *connect.Request[osmanager.GetOsInfoRequest]) (*connect.Response[osmanager.GetOsInfoResponse], error) {
+	osRelease, err := readOsRelease(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("reading os-release: %w", err)
 	}
@@ -41,7 +41,7 @@ func (s *OsServiceServer) GetOsInfo(context.Context, *connect.Request[osmanager.
 	}), nil
 }
 
-func readOsRelease() (map[string]string, error) {
+func readOsRelease(ctx context.Context) (map[string]string, error) {
 	for _, path := range osReleasePaths {
 		file, err := os.Open(path) //nolint:gosec // Callers pass the fixed os-release paths.
 		if errors.Is(err, os.ErrNotExist) {
@@ -52,7 +52,7 @@ func readOsRelease() (map[string]string, error) {
 			return nil, fmt.Errorf("opening %s: %w", path, err)
 		}
 
-		defer logging.CloseAndLog(context.Background(), file, "os-release file")
+		defer logging.CloseAndLog(ctx, file, "os-release file")
 
 		values, err := parseOsRelease(file)
 		if err != nil {

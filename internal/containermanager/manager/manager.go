@@ -3,6 +3,7 @@ package manager
 import (
 	rpcTypes "beanstack/api/types"
 	"beanstack/internal/containermanager/config"
+	"context"
 	"os"
 	"sync"
 
@@ -12,13 +13,13 @@ import (
 )
 
 type Manager interface {
-	CreateContainer(id uuid.UUID, cfg ContainerConfig) (int, error)
+	CreateContainer(ctx context.Context, id uuid.UUID, cfg ContainerConfig) (int, error)
 	ModifyContainer(id uuid.UUID, spec *rpcTypes.ContainerSpec) error
-	StartContainer(id uuid.UUID, mounts []VolumeMount) error
+	StartContainer(ctx context.Context, id uuid.UUID, mounts []VolumeMount) error
 	StopContainer(id uuid.UUID) error
 	RestartContainer(id uuid.UUID) error
 	DeleteContainer(id uuid.UUID) error
-	StartTerminalServer(containerID uuid.UUID) error
+	StartTerminalServer(ctx context.Context, containerID uuid.UUID) error
 	ListContainerStates() []ContainerStateInfo
 }
 

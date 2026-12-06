@@ -262,7 +262,7 @@ func (r *MicroVMRepository) Insert(vm *repositories.MicroVM) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vm))
 }
 
-func (r *MicroVMRepository) ExecuteInsert(tx *sql.Tx, microVM *repositories.MicroVM) error {
+func (r *MicroVMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, microVM *repositories.MicroVM) error {
 	mapped := mapMicroVM(microVM)
 
 	s := sqlbuilder.InsertInto("microvms")
@@ -311,7 +311,7 @@ func (r *MicroVMRepository) ExecuteInsert(tx *sql.Tx, microVM *repositories.Micr
 
 	query, parms := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, parms...)
+	_, err := tx.ExecContext(ctx, query, parms...)
 	if err != nil {
 		return fmt.Errorf("executing insert: %w", err)
 	}
@@ -326,7 +326,7 @@ func (r *MicroVMRepository) Update(vm *repositories.MicroVM) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vm))
 }
 
-func (r *MicroVMRepository) ExecuteUpdate(tx *sql.Tx, microVM *repositories.MicroVM) error {
+func (r *MicroVMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, microVM *repositories.MicroVM) error {
 	if !microVM.HasChanges() {
 		return nil
 	}
@@ -356,7 +356,7 @@ func (r *MicroVMRepository) ExecuteUpdate(tx *sql.Tx, microVM *repositories.Micr
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	result, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing update: %w", err)
 	}
@@ -380,13 +380,13 @@ func (r *MicroVMRepository) Delete(vm *repositories.MicroVM) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
 }
 
-func (r *MicroVMRepository) ExecuteDelete(tx *sql.Tx, microVM *repositories.MicroVM) error {
+func (r *MicroVMRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, microVM *repositories.MicroVM) error {
 	s := sqlbuilder.DeleteFrom("microvms")
 	s.Where(s.Equal("id", microVM.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}

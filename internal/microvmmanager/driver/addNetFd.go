@@ -32,7 +32,7 @@ func openMacvtapFd(name string) (*os.File, error) {
 	return fd, nil
 }
 
-func (d *driver) addNetDevice(mac string, tapFd *os.File) error {
+func (d *driver) addNetDevice(ctx context.Context, mac string, tapFd *os.File) error {
 	numQueues := 2
 	netConfig := chclient.NetConfig{
 		Mac:       &mac,
@@ -48,7 +48,7 @@ func (d *driver) addNetDevice(mac string, tapFd *os.File) error {
 	if err != nil {
 		return fmt.Errorf("dialing api socket: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), conn, "cloud-hypervisor api socket")
+	defer logging.CloseAndLog(ctx, conn, "cloud-hypervisor api socket")
 
 	requestLine := []byte("PUT /api/v1/vm.add-net HTTP/1.1\r\nHost: localhost\r\nAccept: */*\r\n")
 	oob := syscall.UnixRights(int(tapFd.Fd()))
@@ -69,7 +69,7 @@ func (d *driver) addNetDevice(mac string, tapFd *os.File) error {
 	if err != nil {
 		return fmt.Errorf("reading response: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), resp.Body, "cloud-hypervisor api response body")
+	defer logging.CloseAndLog(ctx, resp.Body, "cloud-hypervisor api response body")
 
 	respBody := make([]byte, resp.ContentLength)
 	if resp.ContentLength > 0 {

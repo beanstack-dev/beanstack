@@ -250,7 +250,7 @@ func (r *ContainerRepository) Insert(c *repositories.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, c))
 }
 
-func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Container) error {
+func (r *ContainerRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, c *repositories.Container) error {
 	mapped := mapContainer(c)
 
 	s := sqlbuilder.InsertInto("containers")
@@ -291,7 +291,7 @@ func (r *ContainerRepository) ExecuteInsert(tx *sql.Tx, c *repositories.Containe
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -306,7 +306,7 @@ func (r *ContainerRepository) Update(c *repositories.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, c))
 }
 
-func (r *ContainerRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Container) error {
+func (r *ContainerRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, c *repositories.Container) error {
 	if !c.HasChanges() {
 		return nil
 	}
@@ -336,7 +336,7 @@ func (r *ContainerRepository) ExecuteUpdate(tx *sql.Tx, c *repositories.Containe
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	result, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -360,13 +360,13 @@ func (r *ContainerRepository) Delete(c *repositories.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, c))
 }
 
-func (r *ContainerRepository) ExecuteDelete(tx *sql.Tx, c *repositories.Container) error {
+func (r *ContainerRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, c *repositories.Container) error {
 	s := sqlbuilder.DeleteFrom("containers")
 	s.Where(s.Equal("id", c.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}

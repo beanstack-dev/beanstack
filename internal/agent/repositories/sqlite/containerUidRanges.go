@@ -127,7 +127,7 @@ func (r *ContainerUIDRangeRepository) Insert(uidRange *repositories.ContainerUID
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, uidRange))
 }
 
-func (r *ContainerUIDRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
+func (r *ContainerUIDRangeRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
 	mapped := mapContainerUIDRange(uidRange)
 
 	s := sqlbuilder.InsertInto("container_uid_ranges")
@@ -146,7 +146,7 @@ func (r *ContainerUIDRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *reposi
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -161,7 +161,7 @@ func (r *ContainerUIDRangeRepository) Update(uidRange *repositories.ContainerUID
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, uidRange))
 }
 
-func (r *ContainerUIDRangeRepository) ExecuteUpdate(tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
+func (r *ContainerUIDRangeRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
 	if !uidRange.HasChanges() {
 		return nil
 	}
@@ -187,7 +187,7 @@ func (r *ContainerUIDRangeRepository) ExecuteUpdate(tx *sql.Tx, uidRange *reposi
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	result, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}

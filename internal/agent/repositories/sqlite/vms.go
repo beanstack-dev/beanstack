@@ -241,7 +241,7 @@ func (r *VMRepository) Insert(vm *repositories.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vm))
 }
 
-func (r *VMRepository) ExecuteInsert(tx *sql.Tx, i *repositories.VM) error {
+func (r *VMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, i *repositories.VM) error {
 	mapped := mapVM(i)
 
 	s := sqlbuilder.InsertInto("vms")
@@ -284,7 +284,7 @@ func (r *VMRepository) ExecuteInsert(tx *sql.Tx, i *repositories.VM) error {
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -299,7 +299,7 @@ func (r *VMRepository) Update(vm *repositories.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vm))
 }
 
-func (r *VMRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.VM) error {
+func (r *VMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, vm *repositories.VM) error {
 	if !vm.HasChanges() {
 		return nil
 	}
@@ -329,7 +329,7 @@ func (r *VMRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.VM) error {
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	result, err := tx.ExecContext(context.Background(), query, params...)
+	result, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}
@@ -353,13 +353,13 @@ func (r *VMRepository) Delete(vm *repositories.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
 }
 
-func (r *VMRepository) ExecuteDelete(tx *sql.Tx, vm *repositories.VM) error {
+func (r *VMRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, vm *repositories.VM) error {
 	s := sqlbuilder.DeleteFrom("vms")
 	s.Where(s.Equal("id", vm.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
-	_, err := tx.ExecContext(context.Background(), query, params...)
+	_, err := tx.ExecContext(ctx, query, params...)
 	if err != nil {
 		return fmt.Errorf("executing query: %w", err)
 	}

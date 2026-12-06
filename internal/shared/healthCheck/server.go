@@ -9,7 +9,7 @@ import (
 	"os"
 )
 
-func RunHealthServer(path string) error {
+func RunHealthServer(ctx context.Context, path string) error {
 	exists, err := files.Exists(path)
 	if err != nil {
 		return fmt.Errorf("checking if socket file exists: %w", err)
@@ -39,7 +39,7 @@ func RunHealthServer(path string) error {
 
 			logging.Logger.Debugf("Received health check request")
 
-			err = handleConnection(conn)
+			err = handleConnection(ctx, conn)
 			if err != nil {
 				logging.Logger.Errorf("failed to handle connection: %s", err)
 				continue
@@ -52,8 +52,8 @@ func RunHealthServer(path string) error {
 	return nil
 }
 
-func handleConnection(conn net.Conn) error {
-	defer logging.CloseAndLog(context.Background(), conn, "health check connection")
+func handleConnection(ctx context.Context, conn net.Conn) error {
+	defer logging.CloseAndLog(ctx, conn, "health check connection")
 
 	msg := fmt.Sprintf("%s Health Check OK", StatusOK)
 

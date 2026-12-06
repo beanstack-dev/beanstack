@@ -117,7 +117,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *conne
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateContainer(containerID, req.Msg.GetStartImmediately())
+	r.CreateContainer(ctx, containerID, req.Msg.GetStartImmediately())
 
 	return connect.NewResponse(&proto.CreateContainerResponse{}), nil
 }
@@ -305,7 +305,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *conne
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.RemoveUnusedNetworks(networkIDs)
+	r.RemoveUnusedNetworks(ctx, networkIDs)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{

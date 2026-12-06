@@ -26,10 +26,10 @@ import (
 
 type Driver interface {
 	Create(opts CreateOptions) error
-	Start(opts StartOptions) error
-	Stop() error
+	Start(ctx context.Context, opts StartOptions) error
+	Stop(ctx context.Context) error
 	Reboot() error
-	GetStatus() Status
+	GetStatus(ctx context.Context) Status
 
 	io.Closer
 }
@@ -212,11 +212,13 @@ func checkRootDiskFilesystem(rootDiskPath string) error {
 	return err
 }
 
-func (d *driver) Start(opts StartOptions) error {
+func (d *driver) Start(ctx context.Context, opts StartOptions) error {
+	ctx = context.WithoutCancel(ctx)
+
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	status := d.getStatus()
+	status := d.getStatus(ctx)
 	if status == Running || status == Paused {
 		return fmt.Errorf("vm is already running")
 	}
@@ -240,7 +242,7 @@ func (d *driver) Start(opts StartOptions) error {
 
 	// cloud-hypervisor's --api-socket accepts fd=<fd> for a pre-bound listening socket, so we
 	// bind it ourselves before exec instead of racing the child to create the path.
-	apiSocketFile, err := d.makeUnixListener(d.runtimePath(apiSocketFileName))
+	apiSocketFile, err := d.makeUnixListener(ctx, d.runtimePath(apiSocketFileName))
 	if err != nil {
 		return fmt.Errorf("creating api socket: %w", err)
 	}
@@ -335,10 +337,10 @@ func (d *driver) Start(opts StartOptions) error {
 		}
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	createCtx, cancel := context.WithTimeout(ctx, 10*time.Second)
 	defer cancel()
 
-	createResp, err := client.CreateVMWithResponse(ctx, cfg)
+	createResp, err := client.CreateVMWithResponse(createCtx, cfg)
 	if err != nil {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("creating vm via api: %w", err)
@@ -363,7 +365,7 @@ func (d *driver) Start(opts StartOptions) error {
 			return fmt.Errorf("opening tap for network adapter %q: %w", adapter.name, err)
 		}
 
-		err = d.addNetDevice(adapter.macAddress.String(), tapFd)
+		err = d.addNetDevice(ctx, adapter.macAddress.String(), tapFd)
 		closeErr := tapFd.Close()
 
 		if err != nil {
@@ -376,7 +378,7 @@ func (d *driver) Start(opts StartOptions) error {
 		}
 	}
 
-	bootResp, err := client.BootVMWithResponse(ctx)
+	bootResp, err := client.BootVMWithResponse(createCtx)
 	if err != nil {
 		_ = d.executionStrategy.Kill()
 		return fmt.Errorf("booting vm via api: %w", err)
@@ -391,12 +393,12 @@ func (d *driver) Start(opts StartOptions) error {
 	return nil
 }
 
-func (d *driver) makeUnixListener(socketPath string) (*os.File, error) {
+func (d *driver) makeUnixListener(ctx context.Context, socketPath string) (*os.File, error) {
 	listener, err := net.ListenUnix("unix", &net.UnixAddr{Name: socketPath, Net: "unix"})
 	if err != nil {
 		return nil, fmt.Errorf("creating listener: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), listener, "console listener")
+	defer logging.CloseAndLog(ctx, listener, "console listener")
 
 	listener.SetUnlinkOnClose(false)
 
@@ -413,11 +415,13 @@ func (d *driver) makeUnixListener(socketPath string) (*os.File, error) {
 	return socketFile, nil
 }
 
-func (d *driver) Stop() error {
+func (d *driver) Stop(ctx context.Context) error {
+	ctx = context.WithoutCancel(ctx)
+
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	status := d.getStatus()
+	status := d.getStatus(ctx)
 	if status == Stopped || status == Uninitialized {
 		return nil
 	}
@@ -431,10 +435,10 @@ func (d *driver) Stop() error {
 		return fmt.Errorf("creating api client: %w", err)
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 15*time.Second)
+	powerCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	powerButtonResp, err := client.PowerButtonVMWithResponse(ctx)
+	powerButtonResp, err := client.PowerButtonVMWithResponse(powerCtx)
 	if err == nil {
 		err = checkResponseStatus(powerButtonResp.StatusCode(), powerButtonResp.Body)
 	}
@@ -442,7 +446,7 @@ func (d *driver) Stop() error {
 	if err != nil {
 		d.logger.Logf("graceful shutdown request failed, killing instead: %v", err)
 	} else {
-		d.waitForShutdown(15 * time.Second)
+		d.waitForShutdown(ctx, 15*time.Second)
 	}
 
 	// A fresh cloud-hypervisor process is always spawned on the next Start(), so we always
@@ -455,7 +459,7 @@ func (d *driver) Stop() error {
 	return nil
 }
 
-func (d *driver) waitForShutdown(timeout time.Duration) {
+func (d *driver) waitForShutdown(ctx context.Context, timeout time.Duration) {
 	client, err := d.newClient()
 	if err != nil {
 		return
@@ -463,8 +467,8 @@ func (d *driver) waitForShutdown(timeout time.Duration) {
 
 	deadline := d.clock.Now().Add(timeout)
 	for d.clock.Now().Before(deadline) {
-		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
-		resp, err := client.GetVmInfoWithResponse(ctx)
+		infoCtx, cancel := context.WithTimeout(ctx, 2*time.Second)
+		resp, err := client.GetVmInfoWithResponse(infoCtx)
 
 		cancel()
 
@@ -482,7 +486,7 @@ func (d *driver) Reboot() error {
 	panic("implement me")
 }
 
-func (d *driver) getStatus() Status {
+func (d *driver) getStatus(ctx context.Context) Status {
 	isRunning, err := d.executionStrategy.IsRunning()
 	if err != nil {
 		d.logger.Logf("checking if cloud-hypervisor is running failed: %v", err)
@@ -509,10 +513,10 @@ func (d *driver) getStatus() Status {
 		return Unknown
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	infoCtx, cancel := context.WithTimeout(ctx, 5*time.Second)
 	defer cancel()
 
-	resp, err := client.GetVmInfoWithResponse(ctx)
+	resp, err := client.GetVmInfoWithResponse(infoCtx)
 	if err != nil {
 		d.logger.Logf("querying vm info failed: %v", err)
 		return Unknown
@@ -531,11 +535,11 @@ func (d *driver) getStatus() Status {
 	return mapVMState(string(resp.JSON200.State))
 }
 
-func (d *driver) GetStatus() Status {
+func (d *driver) GetStatus(ctx context.Context) Status {
 	d.mu.Lock()
 	defer d.mu.Unlock()
 
-	return d.getStatus()
+	return d.getStatus(ctx)
 }
 
 func runCmd(name string, args ...string) error {

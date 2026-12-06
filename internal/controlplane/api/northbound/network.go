@@ -343,7 +343,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.R
 
 	if network.GetStatus() == repositories.NetworkStatusPending {
 		r := ioc.GetDependency[reconciler.Reconciler](scope)
-		r.ReconcileNetwork(network.GetID())
+		r.ReconcileNetwork(ctx, network.GetID())
 	}
 
 	return connect.NewResponse(&northbound.ModifyNetworkResponse{}), nil

@@ -55,7 +55,7 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *connect.Request
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcilePool(pool.GetID())
+	r.ReconcilePool(ctx, pool.GetID())
 
 	return connect.NewResponse(&northbound.CreatePoolResponse{
 		Id: pool.GetID().String(),
@@ -123,7 +123,7 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcilePool(pool.GetID())
+	r.ReconcilePool(ctx, pool.GetID())
 
 	return connect.NewResponse(&northbound.DeletePoolResponse{}), nil
 }

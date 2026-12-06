@@ -43,12 +43,12 @@ func (a *MicroVMManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection
 }
 
 func (a *MicroVMManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
+	err := healthCheck.RunHealthServer(ctx, config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{})
+	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{ctx: ctx})
 
 	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
@@ -77,7 +77,9 @@ func main() {
 	app.Exec(&MicroVMManagerApp{})
 }
 
-type eventHandler struct{}
+type eventHandler struct {
+	ctx context.Context
+}
 
 func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 	go func() {
@@ -86,13 +88,13 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 			logging.Logger.With("error", err).Error("creating agent client")
 			return
 		}
-		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
+		defer logging.CloseAndLog(e.ctx, conn, "agent connection")
 
 		agentClient := microvmconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		switch event := event.(type) {
 		case manager.VMStartedEvent:
-			_, err := agentClient.NotifyMicroVMStarted(context.TODO(), connect.NewRequest(&microvm.NotifyMicroVMStartedRequest{
+			_, err := agentClient.NotifyMicroVMStarted(e.ctx, connect.NewRequest(&microvm.NotifyMicroVMStartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			}))
@@ -100,7 +102,7 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VMStoppedEvent:
-			_, err := agentClient.NotifyMicroVMStopped(context.TODO(), connect.NewRequest(&microvm.NotifyMicroVMStoppedRequest{
+			_, err := agentClient.NotifyMicroVMStopped(e.ctx, connect.NewRequest(&microvm.NotifyMicroVMStoppedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
@@ -109,7 +111,7 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VMRestartedEvent:
-			_, err := agentClient.NotifyMicroVMRestarted(context.TODO(), connect.NewRequest(&microvm.NotifyMicroVMRestartedRequest{
+			_, err := agentClient.NotifyMicroVMRestarted(e.ctx, connect.NewRequest(&microvm.NotifyMicroVMRestartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,

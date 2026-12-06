@@ -19,7 +19,7 @@ const (
 )
 
 type Manager interface {
-	CreateVolume(poolID uuid.UUID, volumeID uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error)
+	CreateVolume(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error)
 	DeleteVolume(poolID uuid.UUID, volumeID uuid.UUID) error
 	GetVolume(poolID uuid.UUID, volumeID uuid.UUID) (string, error)
 }
@@ -40,7 +40,7 @@ func (m *manager) volumePath(poolID uuid.UUID, volumeID uuid.UUID) string {
 	return filepath.Join(m.volumeStorageDirectory, poolID.String(), volumeID.String())
 }
 
-func (m *manager) CreateVolume(poolID uuid.UUID, volumeID uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error) {
+func (m *manager) CreateVolume(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error) {
 	path := m.volumePath(poolID, volumeID)
 
 	err := os.MkdirAll(filepath.Dir(path), 0o750)
@@ -50,7 +50,7 @@ func (m *manager) CreateVolume(poolID uuid.UUID, volumeID uuid.UUID, sizeBytes u
 
 	switch content {
 	case VolumeContentBlock:
-		err = m.createBlockVolume(path, sizeBytes)
+		err = m.createBlockVolume(ctx, path, sizeBytes)
 
 	case VolumeContentFilesystem:
 		err = m.createFilesystemVolume(path)
@@ -66,7 +66,7 @@ func (m *manager) CreateVolume(poolID uuid.UUID, volumeID uuid.UUID, sizeBytes u
 	return path, nil
 }
 
-func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
+func (m *manager) createBlockVolume(ctx context.Context, path string, sizeBytes uint64) error {
 	stat, err := os.Stat(path)
 	if err == nil {
 		if stat.IsDir() {
@@ -88,7 +88,7 @@ func (m *manager) createBlockVolume(path string, sizeBytes uint64) error {
 	if err != nil {
 		return fmt.Errorf("creating volume file: %w", err)
 	}
-	defer logging.CloseAndLog(context.Background(), file, "volume file")
+	defer logging.CloseAndLog(ctx, file, "volume file")
 
 	err = file.Truncate(int64(sizeBytes)) //nolint:gosec // The control plane refuses sizes above MaxInt64.
 	if err != nil {

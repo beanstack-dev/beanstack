@@ -38,11 +38,11 @@ const containerCPUPeriodUs = 100000
 const detachedWriteTimeout = 15 * time.Second
 
 type Reconciler interface {
-	CreateInstance(id uuid.UUID)
-	ModifyInstance(id uuid.UUID)
-	ReconcilePool(id uuid.UUID)
-	ReconcileVolume(id uuid.UUID)
-	ReconcileNetwork(id uuid.UUID)
+	CreateInstance(ctx context.Context, id uuid.UUID)
+	ModifyInstance(ctx context.Context, id uuid.UUID)
+	ReconcilePool(ctx context.Context, id uuid.UUID)
+	ReconcileVolume(ctx context.Context, id uuid.UUID)
+	ReconcileNetwork(ctx context.Context, id uuid.UUID)
 	PushInstanceNetworks(ctx context.Context, instance *repositories.Instance) error
 	ConvergeVip(ctx context.Context, vipID uuid.UUID) error
 	SetMode(mode reconcilerMode)
@@ -652,13 +652,13 @@ func mapAgentInstanceState(state agent.InstanceState) (repositories.InstanceStat
 	}
 }
 
-func (r *reconciler) CreateInstance(id uuid.UUID) {
+func (r *reconciler) CreateInstance(ctx context.Context, id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
 
 	go func() {
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 
 		var err error
 
@@ -680,13 +680,13 @@ func (r *reconciler) CreateInstance(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) ModifyInstance(id uuid.UUID) {
+func (r *reconciler) ModifyInstance(ctx context.Context, id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
 
 	go func() {
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 
 		var err error
 
@@ -708,13 +708,13 @@ func (r *reconciler) ModifyInstance(id uuid.UUID) {
 	}()
 }
 
-func (r *reconciler) ReconcilePool(id uuid.UUID) {
+func (r *reconciler) ReconcilePool(ctx context.Context, id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
 
 	go func() {
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 
 		var err error
 
@@ -804,13 +804,13 @@ func (r *reconciler) recordPoolError(ctx context.Context, dbContext db.Context, 
 	return driverErr
 }
 
-func (r *reconciler) ReconcileVolume(id uuid.UUID) {
+func (r *reconciler) ReconcileVolume(ctx context.Context, id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
 
 	go func() {
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 
 		var err error
 
@@ -893,13 +893,13 @@ func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) ReconcileNetwork(id uuid.UUID) {
+func (r *reconciler) ReconcileNetwork(ctx context.Context, id uuid.UUID) {
 	r.mu.Lock()
 	mode := r.mode
 	r.mu.Unlock()
 
 	go func() {
-		ctx := context.TODO()
+		ctx := context.WithoutCancel(ctx)
 
 		var err error
 

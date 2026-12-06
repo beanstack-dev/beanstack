@@ -45,7 +45,7 @@ func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Cont
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
 	for _, microVM := range microVms {
-		r.CreateMicroVM(microVM.GetID(), false)
+		r.CreateMicroVM(ctx, microVM.GetID(), false)
 	}
 
 	return connect.NewResponse(&proto.NotifyAboutMicroVMManagerRestartResponse{}), nil

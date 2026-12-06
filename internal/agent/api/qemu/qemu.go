@@ -58,9 +58,9 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	for _, vm := range vms {
 		id := vm.GetID()
 		if _, exists := knownMap[id]; exists {
-			r.ModifyVM(id)
+			r.ModifyVM(ctx, id)
 		} else {
-			r.CreateVM(id, false)
+			r.CreateVM(ctx, id, false)
 		}
 
 		delete(knownMap, id)
