@@ -5,10 +5,9 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"errors"
+	"fmt"
 
 	"connectrpc.com/connect"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type errorInterceptor struct{}
@@ -37,46 +36,46 @@ func mapErr(err error) error {
 	var saveChangesError db.SaveChangesError
 	switch {
 	case errors.Is(err, repositories.ErrInstanceReconciliationStateNotFound):
-		return status.Errorf(codes.NotFound, "instance reconciliation state not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("instance reconciliation state not found"))
 
 	case errors.Is(err, repositories.ErrInstanceNotFound):
-		return status.Errorf(codes.NotFound, "instance not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("instance not found"))
 
 	case errors.Is(err, repositories.ErrNetworkAdapterNotFound):
-		return status.Errorf(codes.NotFound, "network adapter not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("network adapter not found"))
 
 	case errors.Is(err, repositories.ErrNetworkNotFound):
-		return status.Errorf(codes.NotFound, "network not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("network not found"))
 
 	case errors.Is(err, repositories.ErrNodeNotFound):
-		return status.Errorf(codes.NotFound, "node not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("node not found"))
 
 	case errors.Is(err, repositories.ErrPoolNotFound):
-		return status.Errorf(codes.NotFound, "pool not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("pool not found"))
 
 	case errors.Is(err, repositories.ErrImageNotFound):
-		return status.Errorf(codes.NotFound, "image not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("image not found"))
 
 	case errors.Is(err, repositories.ErrIPAddressNotFound):
-		return status.Errorf(codes.NotFound, "ip address not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("ip address not found"))
 
 	case errors.Is(err, repositories.ErrJoinedNodeNotFound):
-		return status.Errorf(codes.NotFound, "joined node not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("joined node not found"))
 
 	case errors.Is(err, repositories.ErrInsufficientCapacity):
-		return status.Errorf(codes.ResourceExhausted, "no node with sufficient capacity")
+		return connect.NewError(connect.CodeResourceExhausted, errors.New("no node with sufficient capacity"))
 
 	case errors.Is(err, repositories.ErrVniNotFound):
-		return status.Errorf(codes.NotFound, "VNI not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("VNI not found"))
 
 	case errors.Is(err, repositories.ErrVolumeNotFound):
-		return status.Errorf(codes.NotFound, "volume not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("volume not found"))
 
 	case errors.Is(err, repositories.ErrIPAddressContended):
-		return status.Errorf(codes.Aborted, "%s", err.Error())
+		return connect.NewError(connect.CodeAborted, fmt.Errorf("%s", err.Error()))
 
 	case errors.Is(err, ErrAddressTaken):
-		return status.Errorf(codes.AlreadyExists, "%s", err.Error())
+		return connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("%s", err.Error()))
 
 	case errors.As(err, &saveChangesError):
 		return mapSaveChangesError(err, saveChangesError)
@@ -89,18 +88,18 @@ func mapErr(err error) error {
 func mapSaveChangesError(err error, saveChangesError db.SaveChangesError) error {
 	switch saveChangesError.Violation.Kind {
 	case db.ConstraintUnique:
-		return status.Errorf(codes.AlreadyExists, "unique constraint violation: %s", err.Error())
+		return connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("unique constraint violation: %s", err.Error()))
 
 	case db.ConstraintOptimisticLock:
-		return status.Errorf(codes.Aborted, "%s", saveChangesError.Msg)
+		return connect.NewError(connect.CodeAborted, fmt.Errorf("%s", saveChangesError.Msg))
 
 	case db.ConstraintReferenced:
-		return status.Errorf(codes.FailedPrecondition, "%s is still referenced by other entities: %s", saveChangesError.Table, err.Error())
+		return connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("%s is still referenced by other entities: %s", saveChangesError.Table, err.Error()))
 
 	case db.ConstraintForeignKey, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
-		return status.Errorf(codes.Internal, "saving changes: %s", err.Error())
+		return connect.NewError(connect.CodeInternal, fmt.Errorf("saving changes: %s", err.Error()))
 
 	default:
-		return status.Errorf(codes.Internal, "saving changes: unknown constraint kind %q: %s", saveChangesError.Violation.Kind, err.Error())
+		return connect.NewError(connect.CodeInternal, fmt.Errorf("saving changes: unknown constraint kind %q: %s", saveChangesError.Violation.Kind, err.Error()))
 	}
 }

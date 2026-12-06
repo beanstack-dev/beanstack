@@ -255,8 +255,6 @@ go.opentelemetry.io/contrib/bridges/prometheus v0.73.0 h1:6Lf0eW/d3X3Fw0t3GxAtAe
 go.opentelemetry.io/contrib/bridges/prometheus v0.73.0/go.mod h1:Jgn/ApMyi9v+meWAMyoB4dYNKjvkrJPBv6bwwIB9Y8w=
 go.opentelemetry.io/contrib/exporters/autoexport v0.73.0 h1:FaizGounAvvPLeYSZwSZTIEeVHNJz+LbsQQQO7RXJr8=
 go.opentelemetry.io/contrib/exporters/autoexport v0.73.0/go.mod h1:y44R26hiBT5syOw3lhNK5gwyZnQtehUx3pWWruHwtAM=
-go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.73.0 h1:yOOHL7WQmT5n4xrQBB6s+yafbin3MzgcbKf3/CH1ZFY=
-go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc v0.73.0/go.mod h1:DTJkgVxlaKt9FKC75aDAXA5RjDtiBT7+TqKRdCS+aTE=
 go.opentelemetry.io/contrib/propagators/autoprop v0.73.0 h1:j2I5dwMXkOvIi954LhvSL38fi5sOAVmH0KhTjaGudR8=
 go.opentelemetry.io/contrib/propagators/autoprop v0.73.0/go.mod h1:kmzzudxNNn4dY5e/1RESOnfmy+KyJ4/gic+6uASAaAU=
 go.opentelemetry.io/contrib/propagators/aws v1.48.0 h1:Xn0FjoZ8tBnKopEL3YT4tX6MdeJW4raJvNv+11bbPcs=

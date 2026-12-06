@@ -112,7 +112,7 @@ This runs the unit tests too.
 
 ### API tests
 
-An API test sends requests to a running service with [Hurl](https://hurl.dev) and checks what a client sees: the status code, the error and how a malformed request is refused. It doesn't check the logic behind it; the Go tests do that. beanstack has no API tests yet. They come with the move from gRPC to ConnectRPC, starting with the volumeservice.
+An API test sends requests to a running service with [Hurl](https://hurl.dev) and checks what a client sees: the status code, the error and how a malformed request is refused. It doesn't check the logic behind it; the Go tests do that. beanstack's services speak [ConnectRPC](https://connectrpc.com), so Hurl can call them with plain HTTP and JSON. beanstack has no API tests yet; the volumeservice gets the first ones.
 
 Code that only serves or carries requests, like listeners, interceptors and the HTTP server, has no tests of its own. The API tests and the end-to-end tests cover it.
 

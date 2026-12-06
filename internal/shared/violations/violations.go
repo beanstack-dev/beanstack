@@ -4,8 +4,6 @@ import (
 	"strings"
 
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type List struct {
@@ -42,15 +40,4 @@ func (e *Error) Error() string {
 
 func (e *Error) BadRequest() *errdetails.BadRequest {
 	return &errdetails.BadRequest{FieldViolations: e.items}
-}
-
-func (e *Error) GRPCStatus() *status.Status {
-	st := status.New(codes.InvalidArgument, "invalid request")
-
-	withDetails, err := st.WithDetails(e.BadRequest())
-	if err != nil {
-		return st
-	}
-
-	return withDetails
 }
