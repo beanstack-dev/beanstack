@@ -2,6 +2,7 @@ package cluster
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/beanstack/utils"
@@ -9,6 +10,7 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -44,16 +46,16 @@ func sqlCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewClusterServiceClient(conn)
+	client := northboundconnect.NewClusterServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	sqlResponse, err := client.ControlPlaneSQL(ctx, &northbound.ControlPlaneSQLRequest{
+	sqlResponse, err := client.ControlPlaneSQL(ctx, connect.NewRequest(&northbound.ControlPlaneSQLRequest{
 		Query: &types.SqlQuery{
 			Query: SQLCommandOptions.Query,
 		},
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("executing sql: %w", err)
 	}
 
-	return utils.WriteSQLResult(sqlResponse.GetResult())
+	return utils.WriteSQLResult(sqlResponse.Msg.GetResult())
 }

@@ -2,6 +2,7 @@ package vip
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -99,26 +101,26 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVipServiceClient(conn)
+	client := northboundconnect.NewVipServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := client.InspectVip(ctx, &northbound.InspectVipRequest{Identifier: identifier})
+	resp, err := client.InspectVip(ctx, connect.NewRequest(&northbound.InspectVipRequest{Identifier: identifier}))
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect vip endpoint: %w", err)
 	}
 
-	status, err := formatVipStatus(resp.GetStatus())
+	status, err := formatVipStatus(resp.Msg.GetStatus())
 	if err != nil {
 		return err
 	}
 
 	item := ListCommandOutputItem{
-		ID:               resp.GetId(),
-		Name:             resp.GetName(),
-		NetworkID:        resp.GetNetworkId(),
-		Address:          resp.GetAddress(),
+		ID:               resp.Msg.GetId(),
+		Name:             resp.Msg.GetName(),
+		NetworkID:        resp.Msg.GetNetworkId(),
+		Address:          resp.Msg.GetAddress(),
 		Status:           status,
-		StatusError:      resp.StatusError,
-		HolderInstanceID: resp.GetHolderInstanceId(),
+		StatusError:      resp.Msg.StatusError,
+		HolderInstanceID: resp.Msg.GetHolderInstanceId(),
 	}
 
 	output.WriteOutput(InspectCommandOutput{ListCommandOutputItem: item}, commands.GlobalFlags.OutputFormat)

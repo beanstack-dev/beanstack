@@ -9,6 +9,7 @@ import (
 	beanstack "provider/internal/client"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/resourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework/attr"
@@ -19,8 +20,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/planmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (
@@ -197,10 +196,10 @@ func getPoolDriver(plan *PoolResourceModel) (poolDriver, error) {
 }
 
 func findPool(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectPoolResponse, error) {
-	item, err := client.PoolService().InspectPool(ctx, &northbound.InspectPoolRequest{
+	item, err := client.PoolService().InspectPool(ctx, connect.NewRequest(&northbound.InspectPoolRequest{
 		Identifier: identifier,
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return nil, nil
 	}
 
@@ -208,7 +207,7 @@ func findPool(ctx context.Context, client *beanstack.Client, identifier string) 
 		return nil, fmt.Errorf("inspecting pool: %w", err)
 	}
 
-	return item, nil
+	return item.Msg, nil
 }
 
 func (r *PoolResource) applyResponse(model *PoolResourceModel, item *northbound.InspectPoolResponse) []error {
@@ -375,13 +374,13 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	createRequest.Name = plan.Name.ValueString()
 
-	createResponse, err := r.client.PoolService().CreatePool(ctx, createRequest)
+	createResponse, err := r.client.PoolService().CreatePool(ctx, connect.NewRequest(createRequest))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to create pool", err)
 		return
 	}
 
-	plan.ID = types.StringValue(createResponse.GetId())
+	plan.ID = types.StringValue(createResponse.Msg.GetId())
 	plan.Scope = types.StringNull()
 	plan.Status = types.StringValue(poolStatusPending)
 	plan.StatusError = types.StringNull()
@@ -393,7 +392,7 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	item, waitErr := r.waitForReady(ctx, createResponse.GetId())
+	item, waitErr := r.waitForReady(ctx, createResponse.Msg.GetId())
 	if item != nil {
 		applyErrs := r.applyResponse(&plan, item)
 		for _, applyErr := range applyErrs {
@@ -509,10 +508,10 @@ func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	ctx, cancel := context.WithTimeout(ctx, deleteTimeout)
 	defer cancel()
 
-	_, err := r.client.PoolService().DeletePool(ctx, &northbound.DeletePoolRequest{
+	_, err := r.client.PoolService().DeletePool(ctx, connect.NewRequest(&northbound.DeletePoolRequest{
 		Identifier: state.ID.ValueString(),
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return
 	}
 

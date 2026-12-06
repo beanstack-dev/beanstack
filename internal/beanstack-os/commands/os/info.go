@@ -2,6 +2,7 @@ package os
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -66,15 +68,15 @@ func infoCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
-	client := osmanager.NewOsServiceClient(conn)
+	client := osmanagerconnect.NewOsServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	osInfoResponse, err := client.GetOsInfo(ctx, &osmanager.GetOsInfoRequest{})
+	osInfoResponse, err := client.GetOsInfo(ctx, connect.NewRequest(&osmanager.GetOsInfoRequest{}))
 	if err != nil {
 		return fmt.Errorf("getting os info: %w", err)
 	}
 
 	o := InfoCommandOutput{
-		OsVersion: osInfoResponse.Version,
+		OsVersion: osInfoResponse.Msg.Version,
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)

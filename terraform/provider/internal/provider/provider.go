@@ -43,7 +43,7 @@ func (p *BeanstackProvider) Schema(
 		Attributes: map[string]schema.Attribute{
 			"endpoint": schema.StringAttribute{
 				Optional:    true,
-				Description: "Beanstack control plane gRPC endpoint. Falls back to the BEANSTACK_ENDPOINT environment variable.",
+				Description: "Beanstack control plane API endpoint, as host:port. Falls back to the BEANSTACK_ENDPOINT environment variable.",
 			},
 		},
 	}

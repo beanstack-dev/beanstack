@@ -2,12 +2,14 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"time"
 
-	"google.golang.org/grpc"
+	"connectrpc.com/connect"
 )
 
 const (
@@ -21,7 +23,7 @@ type placementResult struct {
 	errorMsg string
 }
 
-func WaitForPlacement(ctx context.Context, conn *grpc.ClientConn, client northbound.InstanceServiceClient, identifier string, timeout time.Duration) (northbound.ReservationStatus, string, error) {
+func WaitForPlacement(ctx context.Context, conn *network.ConnectConn, client northboundconnect.InstanceServiceClient, identifier string, timeout time.Duration) (northbound.ReservationStatus, string, error) {
 	ctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
 
@@ -56,20 +58,20 @@ func FormatReservationStatus(status northbound.ReservationStatus) (string, error
 	}
 }
 
-func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClient, identifier string, wakeCh <-chan struct{}, resultCh chan<- placementResult) {
+func pollForPlacement(ctx context.Context, client northboundconnect.InstanceServiceClient, identifier string, wakeCh <-chan struct{}, resultCh chan<- placementResult) {
 	interval := waitPollInterval
 
 	for {
-		response, err := client.InspectInstance(ctx, &northbound.InspectInstanceRequest{
+		response, err := client.InspectInstance(ctx, connect.NewRequest(&northbound.InspectInstanceRequest{
 			Identifier: identifier,
-		})
+		}))
 		if err == nil {
-			switch response.GetReservationStatus() {
+			switch response.Msg.GetReservationStatus() {
 			case northbound.ReservationStatus_ReservationPlaced:
 				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationPlaced}
 				return
 			case northbound.ReservationStatus_ReservationFailed:
-				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationFailed, errorMsg: response.GetReservationError()}
+				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationFailed, errorMsg: response.Msg.GetReservationError()}
 				return
 			}
 		}
@@ -86,16 +88,18 @@ func pollForPlacement(ctx context.Context, client northbound.InstanceServiceClie
 	}
 }
 
-func watchForPlacement(ctx context.Context, conn *grpc.ClientConn, identifier string, wakeCh chan<- struct{}) {
-	eventsClient := northbound.NewEventServiceClient(conn)
+func watchForPlacement(ctx context.Context, conn *network.ConnectConn, identifier string, wakeCh chan<- struct{}) {
+	eventsClient := northboundconnect.NewEventServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	stream, err := eventsClient.Events(ctx)
+	stream := eventsClient.Events(ctx)
+
+	err := stream.Send(nil)
 	if err != nil {
 		return
 	}
 
 	for {
-		response, err := stream.Recv()
+		response, err := stream.Receive()
 		if err != nil {
 			return
 		}

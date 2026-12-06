@@ -2,16 +2,17 @@ package nodepool
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -71,26 +72,27 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewClusterServiceClient(conn)
+	client := northboundconnect.NewClusterServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	stream, err := client.ListNodePools(ctx, &northbound.ListNodePoolsRequest{})
+	stream, err := client.ListNodePools(ctx, connect.NewRequest(&northbound.ListNodePoolsRequest{}))
 	if err != nil {
 		return fmt.Errorf("calling northbound list node pools endpoint: %w", err)
 	}
+	defer logging.CloseAndLog(ctx, stream, "ListNodePools stream")
 
 	listOutput := ListCommandOutput{
 		NodePools: make([]string, 0),
 	}
 
-	for {
-		resp, err := stream.Recv()
-		if errors.Is(err, io.EOF) {
-			break
-		} else if err != nil {
-			return fmt.Errorf("receiving northbound list node pools response: %w", err)
-		}
+	for stream.Receive() {
+		resp := stream.Msg()
 
 		listOutput.NodePools = append(listOutput.NodePools, resp.GetName())
+	}
+
+	err = stream.Err()
+	if err != nil {
+		return fmt.Errorf("receiving northbound list node pools response: %w", err)
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)

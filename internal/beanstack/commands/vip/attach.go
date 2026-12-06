@@ -2,6 +2,7 @@ package vip
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
 )
@@ -115,19 +117,19 @@ func attachCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVipServiceClient(conn)
+	client := northboundconnect.NewVipServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := client.AttachVip(ctx, &northbound.AttachVipRequest{
+	resp, err := client.AttachVip(ctx, connect.NewRequest(&northbound.AttachVipRequest{
 		Identifier: AttachCommandOptions.Identifier,
 		Instance:   AttachCommandOptions.Instance,
 		Network:    AttachCommandOptions.Network,
 		Take:       AttachCommandOptions.Take,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound attach vip endpoint: %w", err)
 	}
 
-	output.WriteOutput(AttachOutput{Taken: resp.GetTaken()}, commands.GlobalFlags.OutputFormat)
+	output.WriteOutput(AttachOutput{Taken: resp.Msg.GetTaken()}, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }

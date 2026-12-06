@@ -2,12 +2,14 @@ package volume
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -46,11 +48,11 @@ func detachCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVolumeServiceClient(conn)
+	client := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.DetachVolume(ctx, &northbound.DetachVolumeRequest{
+	_, err = client.DetachVolume(ctx, connect.NewRequest(&northbound.DetachVolumeRequest{
 		Volume: DetachCommandOptions.Volume,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound detach volume endpoint: %w", err)
 	}

@@ -2,6 +2,7 @@ package volume
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -116,14 +118,14 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVolumeServiceClient(conn)
+	client := northboundconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := client.InspectVolume(ctx, &northbound.InspectVolumeRequest{Identifier: identifier})
+	resp, err := client.InspectVolume(ctx, connect.NewRequest(&northbound.InspectVolumeRequest{Identifier: identifier}))
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect volume endpoint: %w", err)
 	}
 
-	item, err := volumeItemOfInspectResponse(resp)
+	item, err := volumeItemOfInspectResponse(resp.Msg)
 	if err != nil {
 		return err
 	}

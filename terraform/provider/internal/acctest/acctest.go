@@ -15,11 +15,10 @@ import (
 	"testing"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-framework/providerserver"
 	"github.com/hashicorp/terraform-plugin-go/tfprotov6"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var ProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
@@ -65,14 +64,14 @@ func CheckNetworkDestroy(s *terraform.State) error {
 			continue
 		}
 
-		_, err := client.NetworkService().InspectNetwork(ctx, &northbound.InspectNetworkRequest{
+		_, err := client.NetworkService().InspectNetwork(ctx, connect.NewRequest(&northbound.InspectNetworkRequest{
 			Identifier: rs.Primary.ID,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("network %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting network %s (%s): %w", name, rs.Primary.ID, err)
 		}
 	}
@@ -95,14 +94,14 @@ func CheckPoolDestroy(s *terraform.State) error {
 			continue
 		}
 
-		_, err := client.PoolService().InspectPool(ctx, &northbound.InspectPoolRequest{
+		_, err := client.PoolService().InspectPool(ctx, connect.NewRequest(&northbound.InspectPoolRequest{
 			Identifier: rs.Primary.ID,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("pool %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting pool %s (%s): %w", name, rs.Primary.ID, err)
 		}
 	}
@@ -125,14 +124,14 @@ func CheckVolumeDestroy(s *terraform.State) error {
 			continue
 		}
 
-		_, err := client.VolumeService().InspectVolume(ctx, &northbound.InspectVolumeRequest{
+		_, err := client.VolumeService().InspectVolume(ctx, connect.NewRequest(&northbound.InspectVolumeRequest{
 			Identifier: rs.Primary.ID,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("volume %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting volume %s (%s): %w", name, rs.Primary.ID, err)
 		}
 	}
@@ -155,14 +154,14 @@ func CheckVipDestroy(s *terraform.State) error {
 			continue
 		}
 
-		_, err := client.VipService().InspectVip(ctx, &northbound.InspectVipRequest{
+		_, err := client.VipService().InspectVip(ctx, connect.NewRequest(&northbound.InspectVipRequest{
 			Identifier: rs.Primary.ID,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("vip %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting vip %s (%s): %w", name, rs.Primary.ID, err)
 		}
 	}
@@ -211,14 +210,14 @@ func CheckInstanceDestroy(s *terraform.State) error {
 			continue
 		}
 
-		_, err := client.InstanceService().InspectInstance(ctx, &northbound.InspectInstanceRequest{
+		_, err := client.InstanceService().InspectInstance(ctx, connect.NewRequest(&northbound.InspectInstanceRequest{
 			Identifier: rs.Primary.ID,
-		})
+		}))
 		if err == nil {
 			return fmt.Errorf("instance %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
 
-		if status.Code(err) != codes.NotFound {
+		if connect.CodeOf(err) != connect.CodeNotFound {
 			return fmt.Errorf("inspecting instance %s (%s): %w", name, rs.Primary.ID, err)
 		}
 	}

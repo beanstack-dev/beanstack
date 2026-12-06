@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -186,9 +187,9 @@ func TestAccVipOutOfBandDelete(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.VipService().DeleteVip(ctx, &northbound.DeleteVipRequest{
+						_, err := client.VipService().DeleteVip(ctx, connect.NewRequest(&northbound.DeleteVipRequest{
 							Identifier: "tf-acc-vip-oob",
-						})
+						}))
 						if err != nil {
 							t.Fatalf("deleting vip out of band: %v", err)
 						}

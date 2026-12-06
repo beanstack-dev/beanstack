@@ -2,6 +2,7 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -15,6 +16,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -102,37 +104,37 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewInstanceServiceClient(conn)
+	client := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	response, err := client.InspectInstance(ctx, &northbound.InspectInstanceRequest{
+	response, err := client.InspectInstance(ctx, connect.NewRequest(&northbound.InspectInstanceRequest{
 		Identifier: InspectCommandOptions.Identifier,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound inspect instance endpoint: %w", err)
 	}
 
 	o := InspectCommandOutput{
 		Spec: &specs.InstanceSpec{
-			ID:    pointer.To(response.GetId()),
-			Name:  pointer.To(response.GetName()),
-			Arch:  pointer.To(response.GetArch()),
-			Image: pointer.To(response.GetImage()),
+			ID:    pointer.To(response.Msg.GetId()),
+			Name:  pointer.To(response.Msg.GetName()),
+			Arch:  pointer.To(response.Msg.GetArch()),
+			Image: pointer.To(response.Msg.GetImage()),
 			Scheduling: specs.SchedulingInfo{
-				NodePool:        pointer.To(response.GetSchedulingInfo().GetNodePool()),
-				SchedulingGroup: pointer.To(response.GetSchedulingInfo().GetGroup()),
+				NodePool:        pointer.To(response.Msg.GetSchedulingInfo().GetNodePool()),
+				SchedulingGroup: pointer.To(response.Msg.GetSchedulingInfo().GetGroup()),
 			},
 			Resources: specs.Resources{
-				CPU:    pointer.To(response.GetMachineSpec().GetCpuCores()),
-				Memory: pointer.To(humanize.Bytes(response.GetMachineSpec().GetRamBytes())),
-				Disk:   pointer.To(humanize.Bytes(response.GetMachineSpec().GetDiskBytes())),
+				CPU:    pointer.To(response.Msg.GetMachineSpec().GetCpuCores()),
+				Memory: pointer.To(humanize.Bytes(response.Msg.GetMachineSpec().GetRamBytes())),
+				Disk:   pointer.To(humanize.Bytes(response.Msg.GetMachineSpec().GetDiskBytes())),
 			},
 			RootFs: specs.RootFs{
-				Readonly: pointer.To(response.GetReadonlyDisk()),
+				Readonly: pointer.To(response.Msg.GetReadonlyDisk()),
 			},
 		},
 	}
 
-	for _, network := range response.GetNetworks() {
+	for _, network := range response.Msg.GetNetworks() {
 		o.Spec.Networks = append(o.Spec.Networks, specs.Network{
 			ID:        network.GetId(),
 			Name:      network.GetName(),
@@ -141,7 +143,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 		})
 	}
 
-	switch d := response.Details.(type) {
+	switch d := response.Msg.Details.(type) {
 	case *northbound.InspectInstanceResponse_VmDetails:
 		o.Spec.Kind = specs.InstanceKindVM
 		o.Spec.VMDetails = &specs.VMSpec{

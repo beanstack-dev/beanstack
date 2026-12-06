@@ -35,19 +35,19 @@ teardown() {
 @test "an unmanaged network rejects a subnet" {
   run create_test_network --ipam unmanaged --subnet 10.66.1.0/24
   assert_failure
-  assert_output --partial "InvalidArgument"
+  assert_output --partial "invalid_argument"
 }
 
 @test "an unmanaged network rejects nat" {
   run create_test_network --ipam unmanaged --nat --subnet 10.66.2.0/24
   assert_failure
-  assert_output --partial "InvalidArgument"
+  assert_output --partial "invalid_argument"
 }
 
 @test "auto ipam requires a subnet" {
   run create_test_network --ipam auto
   assert_failure
-  assert_output --partial "InvalidArgument"
+  assert_output --partial "invalid_argument"
 }
 
 @test "manual ipam needs no subnet" {
@@ -68,7 +68,7 @@ teardown() {
 @test "a subnet that is not a cidr is rejected" {
   run create_test_network --subnet not-a-cidr
   assert_failure
-  assert_output --partial "InvalidArgument"
+  assert_output --partial "invalid_argument"
 }
 
 @test "ipam mode defaults to auto when a subnet is set" {

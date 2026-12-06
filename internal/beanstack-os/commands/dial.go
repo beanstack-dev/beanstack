@@ -1,27 +1,18 @@
 package commands
 
 import (
-	"context"
+	"beanstack/internal/utils/network"
 	"fmt"
 	"math"
-	"net"
 	"strconv"
-
-	"github.com/mdlayher/vsock"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
-func Dial() (*grpc.ClientConn, error) {
+func Dial() (*network.ConnectConn, error) {
+	var address string
+
 	switch GlobalFlags.Transport {
 	case "tcp":
-		conn, err := grpc.NewClient(GlobalFlags.GetNodeAddress(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
-		if err != nil {
-			return nil, fmt.Errorf("creating grpc client: %w", err)
-		}
-
-		return conn, nil
+		address = GlobalFlags.GetNodeAddress()
 
 	case "vsock":
 		contextID, err := strconv.ParseUint(GlobalFlags.NodeAddress, 10, 32)
@@ -33,28 +24,16 @@ func Dial() (*grpc.ClientConn, error) {
 			return nil, fmt.Errorf("vsock port %d is out of range", GlobalFlags.NodePort)
 		}
 
-		port := uint32(GlobalFlags.NodePort)
-
-		conn, err := grpc.NewClient(
-			fmt.Sprintf("passthrough:///vsock:%d:%d", contextID, port),
-			grpc.WithTransportCredentials(insecure.NewCredentials()),
-			grpc.WithContextDialer(func(_ context.Context, _ string) (net.Conn, error) {
-				vsockConn, err := vsock.Dial(uint32(contextID), port, nil) //nolint:gosec // The context id was parsed with bit size 32.
-				if err != nil {
-					return nil, fmt.Errorf("dialing vsock %d:%d: %w", contextID, port, err)
-				}
-
-				return vsockConn, nil
-			}),
-			grpc.WithStatsHandler(otelgrpc.NewClientHandler()),
-		)
-		if err != nil {
-			return nil, fmt.Errorf("creating grpc client: %w", err)
-		}
-
-		return conn, nil
+		address = fmt.Sprintf("vsock://%d:%d", contextID, GlobalFlags.NodePort)
 
 	default:
 		return nil, fmt.Errorf("unsupported transport %q", GlobalFlags.Transport)
 	}
+
+	conn, err := network.NewConnectConn(address, nil)
+	if err != nil {
+		return nil, fmt.Errorf("creating client: %w", err)
+	}
+
+	return conn, nil
 }

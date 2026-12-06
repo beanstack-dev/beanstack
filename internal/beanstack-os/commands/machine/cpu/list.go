@@ -2,6 +2,7 @@ package cpu
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/beanstack-os/commands"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -10,6 +11,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -77,16 +79,16 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "os manager connection")
 
-	client := osmanager.NewMachineServiceClient(conn)
+	client := osmanagerconnect.NewMachineServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	cpusResponse, err := client.GetCpus(ctx, &osmanager.GetCpusRequest{})
+	cpusResponse, err := client.GetCpus(ctx, connect.NewRequest(&osmanager.GetCpusRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing cpus: %w", err)
 	}
 
 	o := ListCommandOutput{}
 
-	for _, cpu := range cpusResponse.Cpus {
+	for _, cpu := range cpusResponse.Msg.Cpus {
 		o.Cpus = append(o.Cpus, ListCommandOutputItem{
 			SocketID:     cpu.SocketId,
 			Model:        cpu.Model,

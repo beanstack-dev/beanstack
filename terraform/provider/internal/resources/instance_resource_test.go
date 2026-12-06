@@ -9,6 +9,7 @@ import (
 	"regexp"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/hashicorp/terraform-plugin-testing/helper/resource"
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 	"github.com/hashicorp/terraform-plugin-testing/terraform"
@@ -340,9 +341,9 @@ func TestAccInstanceOutOfBand(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.InstanceService().StopInstance(ctx, &northbound.StopInstanceRequest{
+						_, err := client.InstanceService().StopInstance(ctx, connect.NewRequest(&northbound.StopInstanceRequest{
 							Identifier: "tf-acc-inst-oob",
-						})
+						}))
 						if err != nil {
 							t.Fatalf("stopping instance out of band: %v", err)
 						}
@@ -355,10 +356,10 @@ func TestAccInstanceOutOfBand(t *testing.T) {
 			{
 				PreConfig: func() {
 					testAccWithClient(t, func(ctx context.Context, client *beanstack.Client) {
-						_, err := client.InstanceService().DeleteInstance(ctx, &northbound.DeleteInstanceRequest{
+						_, err := client.InstanceService().DeleteInstance(ctx, connect.NewRequest(&northbound.DeleteInstanceRequest{
 							Identifier: "tf-acc-inst-oob",
 							Force:      true,
-						})
+						}))
 						if err != nil {
 							t.Fatalf("deleting instance out of band: %v", err)
 						}

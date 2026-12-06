@@ -2,6 +2,7 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -12,6 +13,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -87,15 +89,15 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewInstanceServiceClient(conn)
+	client := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	response, err := client.GetStatus(ctx, &northbound.GetStatusRequest{Identifier: StatusCommandOptions.Identifier})
+	response, err := client.GetStatus(ctx, connect.NewRequest(&northbound.GetStatusRequest{Identifier: StatusCommandOptions.Identifier}))
 	if err != nil {
 		return fmt.Errorf("failed to get instance status: %w", err)
 	}
 
 	o := StatusOutput{
-		CurrentState: response.GetStatus().String(),
+		CurrentState: response.Msg.GetStatus().String(),
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)

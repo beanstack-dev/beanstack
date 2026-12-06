@@ -2,6 +2,7 @@ package node
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -13,6 +14,7 @@ import (
 	"io"
 	"slices"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -107,21 +109,21 @@ func healthCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewClusterServiceClient(conn)
+	client := northboundconnect.NewClusterServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	healthCheckResponse, err := client.NodeHealthCheck(ctx, &northbound.NodeHealthCheckRequest{
+	healthCheckResponse, err := client.NodeHealthCheck(ctx, connect.NewRequest(&northbound.NodeHealthCheckRequest{
 		NodeId: HealthCommandOptions.NodeID,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound node health check endpoint: %w", err)
 	}
 
 	healthOutput := HealthCommandOutput{
-		HealthStatus: healthCheckResponse.GetStatus(),
+		HealthStatus: healthCheckResponse.Msg.GetStatus(),
 		Services:     make(map[string]HealthCommandServiceItem),
 	}
 
-	for service, check := range healthCheckResponse.GetServices() {
+	for service, check := range healthCheckResponse.Msg.GetServices() {
 		healthOutput.Services[service] = HealthCommandServiceItem{
 			Name:   service,
 			Status: check.GetStatus(),

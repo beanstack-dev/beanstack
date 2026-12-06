@@ -2,6 +2,7 @@ package image
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -17,6 +18,7 @@ import (
 	"os"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/schollz/progressbar/v3"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -167,7 +169,7 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewImagesServiceClient(conn)
+	client := northboundconnect.NewImagesServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	if isURL(ImportCommandOptions.Source) {
 		return importFromURL(ctx, client, imageType, initMode)
@@ -237,7 +239,7 @@ func isURL(source string) bool {
 	return false
 }
 
-func importFromURL(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
+func importFromURL(ctx context.Context, client northboundconnect.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
 	metadata := &northbound.ImageMetadata{
 		Type:     imageType,
 		InitMode: initMode,
@@ -257,13 +259,14 @@ func importFromURL(ctx context.Context, client northbound.ImagesServiceClient, i
 
 	metadata.Arch = ImportCommandOptions.Arch
 
-	stream, err := client.CreateImageFromURL(ctx, &northbound.CreateImageFromURLRequest{
+	stream, err := client.CreateImageFromURL(ctx, connect.NewRequest(&northbound.CreateImageFromURLRequest{
 		Metadata: metadata,
 		Source:   ImportCommandOptions.Source,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound import image endpoint: %w", err)
 	}
+	defer logging.CloseAndLog(ctx, stream, "CreateImageFromURL stream")
 
 	if commands.GlobalFlags.OutputFormat == "plain" {
 		fmt.Printf("importing from %s\n", ImportCommandOptions.Source)
@@ -273,15 +276,8 @@ func importFromURL(ctx context.Context, client northbound.ImagesServiceClient, i
 
 	var sha256 string
 
-	for {
-		resp, err := stream.Recv()
-		if errors.Is(err, io.EOF) {
-			break
-		}
-
-		if err != nil {
-			return err
-		}
+	for stream.Receive() {
+		resp := stream.Msg()
 
 		if resp.Progress != nil {
 			if resp.Progress.Total != nil {
@@ -296,6 +292,11 @@ func importFromURL(ctx context.Context, client northbound.ImagesServiceClient, i
 		}
 	}
 
+	err = stream.Err()
+	if err != nil {
+		return err
+	}
+
 	_ = bar.Finish()
 
 	output.WriteOutput(ImportCommandOutput{Sha256: sha256}, commands.GlobalFlags.OutputFormat)
@@ -303,7 +304,7 @@ func importFromURL(ctx context.Context, client northbound.ImagesServiceClient, i
 	return nil
 }
 
-func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
+func importFromPath(ctx context.Context, client northboundconnect.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
 	f, err := os.Open(ImportCommandOptions.Source)
 	if err != nil {
 		return fmt.Errorf("failed to open %q: %w", ImportCommandOptions.Source, err)
@@ -335,13 +336,17 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 		metadata.Sha256 = &ImportCommandOptions.Sha256
 	}
 
-	bidi, err := client.CreateImageFromUpload(ctx)
-	if err != nil {
-		return err
-	}
+	bidi := client.CreateImageFromUpload(ctx)
 
 	defer func() {
-		err := bidi.CloseSend()
+		err := bidi.CloseResponse()
+		if err != nil {
+			logging.FromContext(ctx).Debugf("closing upload response stream: %s", err)
+		}
+	}()
+
+	defer func() {
+		err := bidi.CloseRequest()
 		if err != nil {
 			logging.FromContext(ctx).Debugf("closing upload stream: %s", err)
 		}
@@ -378,7 +383,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 				}
 			}
 
-			_ = bidi.CloseSend()
+			_ = bidi.CloseRequest()
 
 			return nil
 		}()
@@ -387,7 +392,7 @@ func importFromPath(ctx context.Context, client northbound.ImagesServiceClient, 
 	go func() {
 		errCh <- func() error {
 			for {
-				res, err := bidi.Recv()
+				res, err := bidi.Receive()
 				if errors.Is(err, io.EOF) {
 					break
 				}

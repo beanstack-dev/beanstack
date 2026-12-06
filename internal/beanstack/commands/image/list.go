@@ -2,6 +2,7 @@ package image
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -13,6 +14,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
@@ -108,9 +110,9 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewImagesServiceClient(conn)
+	client := northboundconnect.NewImagesServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	response, err := client.ListImages(ctx, &northbound.ListImagesRequest{})
+	response, err := client.ListImages(ctx, connect.NewRequest(&northbound.ListImagesRequest{}))
 	if err != nil {
 		return fmt.Errorf("calling northbound list images endpoint: %w", err)
 	}
@@ -119,7 +121,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		Images: make([]ListCommandOutputItem, 0),
 	}
 
-	for _, image := range response.GetImages() {
+	for _, image := range response.Msg.GetImages() {
 		imageType, err := formatImageType(image.GetType())
 		if err != nil {
 			return err

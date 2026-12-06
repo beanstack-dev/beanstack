@@ -2,12 +2,14 @@ package instance
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/cliError"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -46,11 +48,11 @@ func stopCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewInstanceServiceClient(conn)
+	client := northboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.StopInstance(ctx, &northbound.StopInstanceRequest{
+	_, err = client.StopInstance(ctx, connect.NewRequest(&northbound.StopInstanceRequest{
 		Identifier: StopCommandOptions.Identifier,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound stop instance endpoint: %w", err)
 	}

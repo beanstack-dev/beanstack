@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
@@ -9,11 +10,11 @@ import (
 	"beanstack/internal/utils/output"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"io"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -152,24 +153,20 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewNetworkServiceClient(conn)
+	client := northboundconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	stream, err := client.ListNetworks(ctx, &northbound.ListNetworksRequest{})
+	stream, err := client.ListNetworks(ctx, connect.NewRequest(&northbound.ListNetworksRequest{}))
 	if err != nil {
 		return fmt.Errorf("calling northbound list networks endpoint: %w", err)
 	}
+	defer logging.CloseAndLog(ctx, stream, "ListNetworks stream")
 
 	listOutput := ListCommandOutput{
 		Networks: make([]ListCommandOutputItem, 0),
 	}
 
-	for {
-		resp, err := stream.Recv()
-		if errors.Is(err, io.EOF) {
-			break
-		} else if err != nil {
-			return fmt.Errorf("receiving northbound list networks response: %w", err)
-		}
+	for stream.Receive() {
+		resp := stream.Msg()
 
 		ipamMode, err := formatIpamMode(resp.GetIpamMode())
 		if err != nil {
@@ -204,6 +201,11 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			Status:         status,
 			StatusError:    resp.StatusError,
 		})
+	}
+
+	err = stream.Err()
+	if err != nil {
+		return fmt.Errorf("receiving northbound list networks response: %w", err)
 	}
 
 	output.WriteOutput(listOutput, commands.GlobalFlags.OutputFormat)

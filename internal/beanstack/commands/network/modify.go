@@ -2,6 +2,7 @@ package network
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -9,6 +10,7 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/urfave/cli/v3"
 )
 
@@ -113,9 +115,9 @@ func modifyCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewNetworkServiceClient(conn)
+	client := northboundconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.ModifyNetwork(ctx, req)
+	_, err = client.ModifyNetwork(ctx, connect.NewRequest(req))
 	if err != nil {
 		return fmt.Errorf("calling northbound modify network endpoint: %w", err)
 	}

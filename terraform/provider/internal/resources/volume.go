@@ -10,6 +10,7 @@ import (
 	"provider/validators"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/dustin/go-humanize"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -20,8 +21,6 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/stringplanmodifier"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var (
@@ -303,10 +302,10 @@ func optionalString(value string) types.String {
 }
 
 func findVolume(ctx context.Context, client *beanstack.Client, identifier string) (*northbound.InspectVolumeResponse, error) {
-	item, err := client.VolumeService().InspectVolume(ctx, &northbound.InspectVolumeRequest{
+	item, err := client.VolumeService().InspectVolume(ctx, connect.NewRequest(&northbound.InspectVolumeRequest{
 		Identifier: identifier,
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return nil, nil
 	}
 
@@ -314,7 +313,7 @@ func findVolume(ctx context.Context, client *beanstack.Client, identifier string
 		return nil, fmt.Errorf("inspecting volume: %w", err)
 	}
 
-	return item, nil
+	return item.Msg, nil
 }
 
 func (r *VolumeResource) applyResponse(model *VolumeResourceModel, item *northbound.InspectVolumeResponse) []error {
@@ -491,13 +490,13 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 		createRequest.Serial = plan.Serial.ValueString()
 	}
 
-	createResponse, err := r.client.VolumeService().CreateVolume(ctx, createRequest)
+	createResponse, err := r.client.VolumeService().CreateVolume(ctx, connect.NewRequest(createRequest))
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to create volume", err)
 		return
 	}
 
-	plan.ID = types.StringValue(createResponse.GetId())
+	plan.ID = types.StringValue(createResponse.Msg.GetId())
 	if plan.NodeID.IsUnknown() {
 		plan.NodeID = types.StringNull()
 	}
@@ -518,7 +517,7 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	item, waitErr := r.waitForReady(ctx, createResponse.GetId())
+	item, waitErr := r.waitForReady(ctx, createResponse.Msg.GetId())
 	if item != nil {
 		applyErrs := r.applyResponse(&plan, item)
 		for _, applyErr := range applyErrs {
@@ -634,10 +633,10 @@ func (r *VolumeResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	ctx, cancel := context.WithTimeout(ctx, deleteTimeout)
 	defer cancel()
 
-	_, err := r.client.VolumeService().DeleteVolume(ctx, &northbound.DeleteVolumeRequest{
+	_, err := r.client.VolumeService().DeleteVolume(ctx, connect.NewRequest(&northbound.DeleteVolumeRequest{
 		Identifier: state.ID.ValueString(),
-	})
-	if status.Code(err) == codes.NotFound {
+	}))
+	if connect.CodeOf(err) == connect.CodeNotFound {
 		return
 	}
 

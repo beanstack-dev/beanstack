@@ -2,6 +2,7 @@ package vip
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -11,6 +12,7 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/jedib0t/go-pretty/v6/table"
 	"github.com/urfave/cli/v3"
 	"gopkg.in/yaml.v3"
@@ -94,18 +96,18 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := northbound.NewVipServiceClient(conn)
+	client := northboundconnect.NewVipServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := client.CreateVip(ctx, &northbound.CreateVipRequest{
+	resp, err := client.CreateVip(ctx, connect.NewRequest(&northbound.CreateVipRequest{
 		Name:    CreateCommandOptions.Name,
 		Network: CreateCommandOptions.Network,
 		Address: CreateCommandOptions.Address,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling northbound create vip endpoint: %w", err)
 	}
 
-	output.WriteOutput(CreateOutput{ID: resp.GetId(), Address: resp.GetAddress()}, commands.GlobalFlags.OutputFormat)
+	output.WriteOutput(CreateOutput{ID: resp.Msg.GetId(), Address: resp.Msg.GetAddress()}, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }
