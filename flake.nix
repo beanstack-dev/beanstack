@@ -140,6 +140,7 @@
             pkgs.buf
             pkgs.bpftools
             pkgs.gitleaks
+            pkgs.govulncheck
             (grant pkgs)
             pkgs.jq
             pkgs.opentofu

@@ -16,3 +16,7 @@ test-acc:
 # Lint the provider, as the repository's .golangci.yml says.
 lint:
     golangci-lint run ./...
+
+# Check the provider's dependencies for known vulnerabilities.
+vuln:
+    govulncheck ./...
