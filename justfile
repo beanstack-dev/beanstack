@@ -36,6 +36,11 @@ mutate $base="origin/main":
     cd "$worktree"
     go tool gremlins unleash --diff "$base"
 
+# Build and vet the Go code.
+vet:
+    go build ./...
+    go vet ./...
+
 # Lint the Go code, as .golangci.yml says.
 lint:
     golangci-lint run ./...
@@ -43,6 +48,10 @@ lint:
 # Format the Go code in place.
 fmt:
     golangci-lint fmt ./...
+
+# Check every commit for secrets, like private keys.
+secrets:
+    gitleaks git --redact --no-banner --log-opts=HEAD
 
 # Check which packages may import which, as arch-go.yml says.
 arch:
@@ -74,3 +83,6 @@ licenses:
         exit 1
     fi
     grant check --config .grant.yaml "$work/sbom.json"
+
+# Run every check CI runs, except mutate.
+ci: secrets vet lint arch test integration-test proto::check-generated reuse licenses terraform::vet terraform::lint
