@@ -4,16 +4,15 @@ import (
 	agentdns "beanstack/api/agent/dns"
 	"beanstack/internal/shared/logging"
 	"context"
+	"errors"
 	"net"
 	"os"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/miekg/dns"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func TestMain(m *testing.M) {
@@ -31,13 +30,17 @@ type fakeAgent struct {
 	gotNetworkName    string
 }
 
-func (f *fakeAgent) ResolveName(_ context.Context, in *agentdns.ResolveNameRequest, _ ...grpc.CallOption) (*agentdns.ResolveNameResponse, error) {
+func (f *fakeAgent) ResolveName(_ context.Context, in *connect.Request[agentdns.ResolveNameRequest]) (*connect.Response[agentdns.ResolveNameResponse], error) {
 	f.called = true
-	f.gotInterfaceIndex = in.GetInterfaceIndex()
-	f.gotInstanceName = in.GetInstanceName()
-	f.gotNetworkName = in.GetNetworkName()
+	f.gotInterfaceIndex = in.Msg.GetInterfaceIndex()
+	f.gotInstanceName = in.Msg.GetInstanceName()
+	f.gotNetworkName = in.Msg.GetNetworkName()
 
-	return f.response, f.err
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	return connect.NewResponse(f.response), nil
 }
 
 func serverFor(agent *fakeAgent) *Server {
@@ -134,7 +137,7 @@ func TestUnknownNameIsNxdomain(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	agent := &fakeAgent{err: status.Error(codes.NotFound, "no instance with this name")}
+	agent := &fakeAgent{err: connect.NewError(connect.CodeNotFound, errors.New("no instance with this name"))}
 	s := serverFor(agent)
 
 	// act
@@ -181,7 +184,7 @@ func TestAgentFailureIsServfail(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	agent := &fakeAgent{err: status.Error(codes.Unavailable, "control plane unreachable")}
+	agent := &fakeAgent{err: connect.NewError(connect.CodeUnavailable, errors.New("control plane unreachable"))}
 	s := serverFor(agent)
 
 	// act

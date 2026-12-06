@@ -4,17 +4,16 @@ import (
 	agentdhcp "beanstack/api/agent/dhcp"
 	"beanstack/internal/shared/logging"
 	"context"
+	"errors"
 	"fmt"
 	"net"
 	"os"
 	"testing"
 
+	"connectrpc.com/connect"
 	"github.com/insomniacslk/dhcp/dhcpv4"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func TestMain(m *testing.M) {
@@ -30,22 +29,26 @@ type fakeAgent struct {
 	gotMacAddress     string
 }
 
-func (f *fakeAgent) ResolveLease(_ context.Context, in *agentdhcp.ResolveLeaseRequest, _ ...grpc.CallOption) (*agentdhcp.ResolveLeaseResponse, error) {
-	f.gotInterfaceIndex = in.GetInterfaceIndex()
-	f.gotMacAddress = in.GetMacAddress()
+func (f *fakeAgent) ResolveLease(_ context.Context, in *connect.Request[agentdhcp.ResolveLeaseRequest]) (*connect.Response[agentdhcp.ResolveLeaseResponse], error) {
+	f.gotInterfaceIndex = in.Msg.GetInterfaceIndex()
+	f.gotMacAddress = in.Msg.GetMacAddress()
 
-	return f.response, f.err
+	if f.err != nil {
+		return nil, f.err
+	}
+
+	return connect.NewResponse(f.response), nil
 }
 
-func (f *fakeAgent) ResolveLease6(_ context.Context, _ *agentdhcp.ResolveLease6Request, _ ...grpc.CallOption) (*agentdhcp.ResolveLease6Response, error) {
+func (f *fakeAgent) ResolveLease6(_ context.Context, _ *connect.Request[agentdhcp.ResolveLease6Request]) (*connect.Response[agentdhcp.ResolveLease6Response], error) {
 	return nil, fmt.Errorf("the v4 responder never resolves a v6 lease")
 }
 
-func (f *fakeAgent) ResolveRouter6(_ context.Context, _ *agentdhcp.ResolveRouter6Request, _ ...grpc.CallOption) (*agentdhcp.ResolveRouter6Response, error) {
+func (f *fakeAgent) ResolveRouter6(_ context.Context, _ *connect.Request[agentdhcp.ResolveRouter6Request]) (*connect.Response[agentdhcp.ResolveRouter6Response], error) {
 	return nil, fmt.Errorf("the v4 responder never resolves a v6 router")
 }
 
-func (f *fakeAgent) ListRouters6(_ context.Context, _ *agentdhcp.ListRouters6Request, _ ...grpc.CallOption) (*agentdhcp.ListRouters6Response, error) {
+func (f *fakeAgent) ListRouters6(_ context.Context, _ *connect.Request[agentdhcp.ListRouters6Request]) (*connect.Response[agentdhcp.ListRouters6Response], error) {
 	return nil, fmt.Errorf("the v4 responder never lists v6 routers")
 }
 
@@ -245,7 +248,7 @@ func TestUnknownAdapterIsAnsweredWithSilence(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	s := serverFor(&fakeAgent{err: status.Error(codes.NotFound, "no lease for this adapter")})
+	s := serverFor(&fakeAgent{err: connect.NewError(connect.CodeNotFound, errors.New("no lease for this adapter"))})
 
 	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))

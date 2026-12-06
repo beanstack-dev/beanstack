@@ -2,8 +2,10 @@ package main
 
 import (
 	"beanstack/api/agent/terminal"
+	"beanstack/api/agent/terminal/terminalconnect"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/terminalserver/args"
+	"beanstack/internal/utils/network"
 	"context"
 	"errors"
 	"fmt"
@@ -14,12 +16,10 @@ import (
 	"syscall"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/The127/go-clock"
 	"github.com/mdlayher/sdnotify"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"golang.org/x/sys/unix"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 func main() {
@@ -165,18 +165,18 @@ func handleSocketPassing(clk clock.Service, socketPath string) (io.ReadWriteClos
 }
 
 func notifyAgent(ctx context.Context, port int) {
-	conn, err := grpc.NewClient(args.GetAgentTerminalAPI(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(args.GetAgentTerminalAPI(), nil)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create agent terminal client: %s", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent terminal connection")
 
-	terminalServiceClient := terminal.NewTerminalServiceClient(conn)
+	terminalServiceClient := terminalconnect.NewTerminalServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = terminalServiceClient.NotifyTerminalServerStarted(ctx, &terminal.TerminalServerStartedRequest{
+	_, err = terminalServiceClient.NotifyTerminalServerStarted(ctx, connect.NewRequest(&terminal.TerminalServerStartedRequest{
 		InstanceId: args.GetInstanceID(),
 		Port:       int32(port), //nolint:gosec // TCP ports from a bound listener are at most 65535.
-	})
+	}))
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to notify agent terminal server started: %s", err)
 	}

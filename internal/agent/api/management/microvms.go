@@ -4,7 +4,9 @@ import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/microvmmanager"
+	"beanstack/api/microvmmanager/microvmmanagerconnect"
 	"beanstack/api/networkmanager"
+	"beanstack/api/networkmanager/networkmanagerconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
@@ -15,6 +17,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/random"
 	"context"
 	"errors"
@@ -26,9 +29,6 @@ import (
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type MicroVMServiceServer struct {
@@ -126,22 +126,22 @@ func (s *MicroVMServiceServer) ModifyMicroVM(_ context.Context, _ *connect.Reque
 	panic("implement me")
 }
 
-func (s *MicroVMServiceServer) microVMManager() (microvmmanager.MicroVmServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.MicroVMManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *MicroVMServiceServer) microVMManager() (microvmmanagerconnect.MicroVmServiceClient, *network.ConnectConn, error) {
+	conn, err := network.NewConnectConn(config.C.MicroVMManagerAPI, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
 
-	return microvmmanager.NewMicroVmServiceClient(conn), conn, nil
+	return microvmmanagerconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options), conn, nil
 }
 
-func (s *MicroVMServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *MicroVMServiceServer) networkManager() (networkmanagerconnect.NetworkServiceClient, *network.ConnectConn, error) {
+	conn, err := network.NewConnectConn(config.C.NetworkManagerAPI, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
 
-	return networkmanager.NewNetworkServiceClient(conn), conn, nil
+	return networkmanagerconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options), conn, nil
 }
 
 func (s *MicroVMServiceServer) StartMicroVM(ctx context.Context, req *connect.Request[proto.StartMicroVMRequest]) (*connect.Response[proto.StartMicroVMResponse], error) {
@@ -170,10 +170,10 @@ func (s *MicroVMServiceServer) StartMicroVM(ctx context.Context, req *connect.Re
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	_, err = microVMManager.StartVM(ctx, &microvmmanager.StartVMRequest{
+	_, err = microVMManager.StartVM(ctx, connect.NewRequest(&microvmmanager.StartVMRequest{
 		Id:      req.Msg.MicroVmId,
 		Volumes: volumes,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -190,9 +190,9 @@ func (s *MicroVMServiceServer) StopMicroVM(ctx context.Context, req *connect.Req
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	_, err = microVMManager.StopVM(ctx, &microvmmanager.StopVMRequest{
+	_, err = microVMManager.StopVM(ctx, connect.NewRequest(&microvmmanager.StopVMRequest{
 		Id: req.Msg.MicroVmId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -209,9 +209,9 @@ func (s *MicroVMServiceServer) RestartMicroVM(ctx context.Context, req *connect.
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	_, err = microVMManager.RestartVM(ctx, &microvmmanager.RestartVMRequest{
+	_, err = microVMManager.RestartVM(ctx, connect.NewRequest(&microvmmanager.RestartVMRequest{
 		Id: req.Msg.MicroVmId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -228,9 +228,9 @@ func (s *MicroVMServiceServer) DeleteMicroVM(ctx context.Context, req *connect.R
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	_, err = microVMManager.DeleteVM(ctx, &microvmmanager.DeleteVMRequest{
+	_, err = microVMManager.DeleteVM(ctx, connect.NewRequest(&microvmmanager.DeleteVMRequest{
 		Id: req.Msg.MicroVmId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -332,9 +332,9 @@ func (s *MicroVMServiceServer) OpenSerialConsole(ctx context.Context, req *conne
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	_, err = microVMManager.StartTerminalServer(ctx, &microvmmanager.StartTerminalServerRequest{
+	_, err = microVMManager.StartTerminalServer(ctx, connect.NewRequest(&microvmmanager.StartTerminalServerRequest{
 		VmId: req.Msg.GetInstanceId(),
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

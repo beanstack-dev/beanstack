@@ -6,6 +6,8 @@ import (
 	"beanstack/internal/metadata/api/identity"
 	"beanstack/internal/shared/logging"
 	"net/http"
+
+	"connectrpc.com/connect"
 )
 
 func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
@@ -18,16 +20,16 @@ func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 
 	ifi := identity.InterfaceIndex(r.Context())
 
-	instanceMetadata, err := client.GetMetadata(r.Context(), &metadata.GetMetadataRequest{
+	instanceMetadata, err := client.GetMetadata(r.Context(), connect.NewRequest(&metadata.GetMetadataRequest{
 		InterfaceIndex: ifi,
 		SerialNumber:   r.PathValue("serial"),
-	})
+	}))
 	if err != nil {
 		logging.Logger.Errorf("failed to get metadata: %s", err)
 		return nil, err
 	}
 
-	return instanceMetadata, nil
+	return instanceMetadata.Msg, nil
 }
 
 func HandleMetaData(w http.ResponseWriter, r *http.Request) {

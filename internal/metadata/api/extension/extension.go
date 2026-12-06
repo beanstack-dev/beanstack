@@ -11,6 +11,8 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+
+	"connectrpc.com/connect"
 )
 
 const (
@@ -52,17 +54,17 @@ func NewHandler(relaySocketURL string) (http.Handler, error) {
 
 		client, err := agentclient.Dial()
 		if err != nil {
-			logging.Logger.Errorf("creating agent grpc client: %s", err)
+			logging.Logger.Errorf("creating agent client: %s", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
 
 			return
 		}
 		defer logging.CloseAndLog(r.Context(), client, "agent connection")
 
-		resolved, err := client.ResolveInstance(r.Context(), &agentmetadata.ResolveInstanceRequest{
+		resolved, err := client.ResolveInstance(r.Context(), connect.NewRequest(&agentmetadata.ResolveInstanceRequest{
 			InterfaceIndex: ifi,
 			SerialNumber:   r.Header.Get(SerialNumberHeader),
-		})
+		}))
 		if err != nil {
 			logging.Logger.Errorf("resolving instance: %s", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -72,7 +74,7 @@ func NewHandler(relaySocketURL string) (http.Handler, error) {
 
 		r.Header.Del(SerialNumberHeader)
 		r.Header.Del(InstanceIDHeader)
-		r.Header.Set(InstanceIDHeader, resolved.GetInstanceId())
+		r.Header.Set(InstanceIDHeader, resolved.Msg.GetInstanceId())
 
 		proxy.ServeHTTP(w, r)
 	}), nil

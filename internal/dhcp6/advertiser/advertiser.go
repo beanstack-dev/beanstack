@@ -2,6 +2,7 @@ package advertiser
 
 import (
 	agentdhcp "beanstack/api/agent/dhcp"
+	"beanstack/api/agent/dhcp/dhcpconnect"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/stamp"
 	"context"
@@ -10,12 +11,11 @@ import (
 	"net/netip"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/mdlayher/ndp"
 	"go.uber.org/zap"
 	"golang.org/x/net/ipv6"
 	"golang.org/x/sys/unix"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 const (
@@ -30,7 +30,7 @@ const (
 var allNodes = net.ParseIP("ff02::1")
 
 type Advertiser struct {
-	agent           agentdhcp.DhcpServiceClient
+	agent           dhcpconnect.DhcpServiceClient
 	conn            *ipv6.PacketConn
 	interfaceIndex  int
 	interfaceName   string
@@ -38,7 +38,7 @@ type Advertiser struct {
 	metadataAddress netip.Addr
 }
 
-func Start(ctx context.Context, agent agentdhcp.DhcpServiceClient, interfaceName string, metadataBaseAddress net.IP, metadataAddress net.IP) error {
+func Start(ctx context.Context, agent dhcpconnect.DhcpServiceClient, interfaceName string, metadataBaseAddress net.IP, metadataAddress net.IP) error {
 	iface, err := net.InterfaceByName(interfaceName)
 	if err != nil {
 		return fmt.Errorf("looking up %s: %w", interfaceName, err)
@@ -137,12 +137,12 @@ func (a *Advertiser) answerSolicitations(ctx context.Context) {
 			continue
 		}
 
-		response, err := a.agent.ResolveRouter6(ctx, &agentdhcp.ResolveRouter6Request{
+		response, err := a.agent.ResolveRouter6(ctx, connect.NewRequest(&agentdhcp.ResolveRouter6Request{
 			InterfaceIndex: interfaceIndex,
 			MacAddress:     mac.String(),
-		})
+		}))
 		if err != nil {
-			if status.Code(err) == codes.NotFound {
+			if connect.CodeOf(err) == connect.CodeNotFound {
 				logger.Debugf("ignoring solicitation on interface %d: no router here", interfaceIndex)
 				continue
 			}
@@ -152,7 +152,7 @@ func (a *Advertiser) answerSolicitations(ctx context.Context) {
 			continue
 		}
 
-		err = a.advertise(response.GetRouter())
+		err = a.advertise(response.Msg.GetRouter())
 		if err != nil {
 			logger.Errorf("answering solicitation on interface %d: %v", interfaceIndex, err)
 		}
@@ -177,13 +177,13 @@ func (a *Advertiser) advertisePeriodically(ctx context.Context) {
 }
 
 func (a *Advertiser) advertiseToAll(ctx context.Context, logger *zap.SugaredLogger) {
-	response, err := a.agent.ListRouters6(ctx, &agentdhcp.ListRouters6Request{})
+	response, err := a.agent.ListRouters6(ctx, connect.NewRequest(&agentdhcp.ListRouters6Request{}))
 	if err != nil {
 		logger.Errorf("listing routers: %v", err)
 		return
 	}
 
-	for _, router := range response.GetRouters() {
+	for _, router := range response.Msg.GetRouters() {
 		err = a.advertise(router)
 		if err != nil {
 			logger.Errorf("advertising on interface %d: %v", router.GetInterfaceIndex(), err)

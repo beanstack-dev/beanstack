@@ -1,18 +1,16 @@
 package server
 
 import (
-	agentdns "beanstack/api/agent/dns"
+	"beanstack/api/agent/dns/dnsconnect"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/stamp"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net"
 
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"golang.org/x/net/ipv6"
 	"golang.org/x/sys/unix"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 const serverPort = 53
@@ -20,15 +18,15 @@ const serverPort = 53
 const maxPacketSize = 4096
 
 type Server struct {
-	agent       agentdns.DnsServiceClient
+	agent       dnsconnect.DnsServiceClient
 	conn        *ipv6.PacketConn
 	baseAddress net.IP
 }
 
 func Start(ctx context.Context, agentSocket string, metadataBaseAddress net.IP) error {
-	conn, err := grpc.NewClient(agentSocket, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(agentSocket, nil)
 	if err != nil {
-		return fmt.Errorf("creating agent grpc client: %w", err)
+		return fmt.Errorf("creating agent client: %w", err)
 	}
 
 	listener, err := net.ListenUDP("udp6", &net.UDPAddr{IP: net.IPv6unspecified, Port: serverPort})
@@ -62,7 +60,7 @@ func Start(ctx context.Context, agentSocket string, metadataBaseAddress net.IP) 
 	}
 
 	s := &Server{
-		agent:       agentdns.NewDnsServiceClient(conn),
+		agent:       dnsconnect.NewDnsServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options),
 		conn:        packetConn,
 		baseAddress: metadataBaseAddress.To16(),
 	}

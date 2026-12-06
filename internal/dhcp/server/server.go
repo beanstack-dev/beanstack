@@ -1,16 +1,14 @@
 package server
 
 import (
-	agentdhcp "beanstack/api/agent/dhcp"
+	"beanstack/api/agent/dhcp/dhcpconnect"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net"
 
 	"github.com/insomniacslk/dhcp/dhcpv4"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 const serverPort = 67
@@ -18,15 +16,15 @@ const serverPort = 67
 const maxPacketSize = 1500
 
 type Server struct {
-	agent     agentdhcp.DhcpServiceClient
-	agentConn *grpc.ClientConn
+	agent     dhcpconnect.DhcpServiceClient
+	agentConn *network.ConnectConn
 	conn      *net.UDPConn
 }
 
 func Start(ctx context.Context, agentSocket string, listenAddress net.IP) error {
-	conn, err := grpc.NewClient(agentSocket, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(agentSocket, nil)
 	if err != nil {
-		return fmt.Errorf("creating agent grpc client: %w", err)
+		return fmt.Errorf("creating agent client: %w", err)
 	}
 
 	listener, err := net.ListenUDP("udp4", &net.UDPAddr{IP: listenAddress, Port: serverPort})
@@ -36,7 +34,7 @@ func Start(ctx context.Context, agentSocket string, listenAddress net.IP) error 
 	}
 
 	s := &Server{
-		agent:     agentdhcp.NewDhcpServiceClient(conn),
+		agent:     dhcpconnect.NewDhcpServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options),
 		agentConn: conn,
 		conn:      listener,
 	}

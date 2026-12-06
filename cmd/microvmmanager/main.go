@@ -2,6 +2,7 @@ package main
 
 import (
 	"beanstack/api/agent/microvm"
+	"beanstack/api/agent/microvm/microvmconnect"
 	"beanstack/internal/microvmmanager/api"
 	"beanstack/internal/microvmmanager/args"
 	"beanstack/internal/microvmmanager/config"
@@ -14,11 +15,9 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type MicroVMManagerApp struct{}
@@ -82,39 +81,39 @@ type eventHandler struct{}
 
 func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 	go func() {
-		conn, err := grpc.NewClient(config.C.MicroVMServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+		conn, err := network.NewConnectConn(config.C.MicroVMServerAgentAPI, nil)
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 			return
 		}
 		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
 
-		agentClient := microvm.NewMicroVmServiceClient(conn)
+		agentClient := microvmconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		switch event := event.(type) {
 		case manager.VMStartedEvent:
-			_, err := agentClient.NotifyMicroVMStarted(context.TODO(), &microvm.NotifyMicroVMStartedRequest{
+			_, err := agentClient.NotifyMicroVMStarted(context.TODO(), connect.NewRequest(&microvm.NotifyMicroVMStartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
-			})
+			}))
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VMStoppedEvent:
-			_, err := agentClient.NotifyMicroVMStopped(context.TODO(), &microvm.NotifyMicroVMStoppedRequest{
+			_, err := agentClient.NotifyMicroVMStopped(context.TODO(), connect.NewRequest(&microvm.NotifyMicroVMStoppedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
-			})
+			}))
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VMRestartedEvent:
-			_, err := agentClient.NotifyMicroVMRestarted(context.TODO(), &microvm.NotifyMicroVMRestartedRequest{
+			_, err := agentClient.NotifyMicroVMRestarted(context.TODO(), connect.NewRequest(&microvm.NotifyMicroVMRestartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
-			})
+			}))
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
@@ -123,15 +122,15 @@ func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 }
 
 func requestCurrentMicroVMStates(ctx context.Context) error {
-	conn, err := grpc.NewClient(config.C.MicroVMServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.MicroVMServerAgentAPI, nil)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
-	agentClient := microvm.NewMicroVmServiceClient(conn)
+	agentClient := microvmconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = agentClient.NotifyAboutMicroVMManagerRestart(ctx, &microvm.NotifyAboutMicroVMManagerRestartRequest{})
+	_, err = agentClient.NotifyAboutMicroVMManagerRestart(ctx, connect.NewRequest(&microvm.NotifyAboutMicroVMManagerRestartRequest{}))
 	if err != nil {
 		return fmt.Errorf("notifying agent about restart: %w", err)
 	}

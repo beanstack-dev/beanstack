@@ -7,10 +7,9 @@ import (
 	"net"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/miekg/dns"
 	"go.uber.org/zap"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 const answerTTL = 30
@@ -52,13 +51,13 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 		return s.pack(logger, query, reply)
 	}
 
-	resolved, err := s.agent.ResolveName(ctx, &agentdns.ResolveNameRequest{
+	resolved, err := s.agent.ResolveName(ctx, connect.NewRequest(&agentdns.ResolveNameRequest{
 		InterfaceIndex: interfaceIndex,
 		InstanceName:   instanceName,
 		NetworkName:    networkName,
-	})
+	}))
 	if err != nil {
-		if status.Code(err) == codes.NotFound {
+		if connect.CodeOf(err) == connect.CodeNotFound {
 			reply.Rcode = dns.RcodeNameError
 			return s.pack(logger, query, reply)
 		}
@@ -70,7 +69,7 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 		return s.pack(logger, query, reply)
 	}
 
-	for _, address := range resolved.GetAddresses() {
+	for _, address := range resolved.Msg.GetAddresses() {
 		ip := net.ParseIP(address.GetAddress())
 		if ip == nil {
 			logger.Errorf("agent returned an unparsable address %q for %q", address.GetAddress(), question.Name)

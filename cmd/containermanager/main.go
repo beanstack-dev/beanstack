@@ -2,6 +2,7 @@ package main
 
 import (
 	"beanstack/api/agent/container"
+	"beanstack/api/agent/container/containerconnect"
 	"beanstack/internal/containermanager/api"
 	"beanstack/internal/containermanager/args"
 	"beanstack/internal/containermanager/config"
@@ -15,12 +16,10 @@ import (
 	"fmt"
 	"os"
 
+	"connectrpc.com/connect"
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/mdlayher/sdnotify"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type ContainerManagerApp struct{}
@@ -93,36 +92,36 @@ type eventHandler struct{}
 
 func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 	go func() {
-		conn, err := grpc.NewClient(config.C.ContainerServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+		conn, err := network.NewConnectConn(config.C.ContainerServerAgentAPI, nil)
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 		}
 		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
 
-		agentClient := container.NewContainerServiceClient(conn)
+		agentClient := containerconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		switch event := event.(type) {
 		case manager.ContainerStartedEvent:
-			_, err := agentClient.NotifyContainerStarted(context.TODO(), &container.NotifyContainerStartedRequest{
+			_, err := agentClient.NotifyContainerStarted(context.TODO(), connect.NewRequest(&container.NotifyContainerStartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
-			})
+			}))
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.ContainerStoppedEvent:
-			_, err := agentClient.NotifyContainerStopped(context.TODO(), &container.NotifyContainerStoppedRequest{
+			_, err := agentClient.NotifyContainerStopped(context.TODO(), connect.NewRequest(&container.NotifyContainerStoppedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
-			})
+			}))
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.ContainerRestartedEvent:
-			_, err := agentClient.NotifyContainerRestarted(context.TODO(), &container.NotifyContainerRestartedRequest{
+			_, err := agentClient.NotifyContainerRestarted(context.TODO(), connect.NewRequest(&container.NotifyContainerRestartedRequest{
 				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
-			})
+			}))
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
@@ -131,15 +130,15 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 }
 
 func requestCurrentContainerStates(ctx context.Context) error {
-	conn, err := grpc.NewClient(config.C.ContainerServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.ContainerServerAgentAPI, nil)
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
-	agentClient := container.NewContainerServiceClient(conn)
+	agentClient := containerconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = agentClient.NotifyAboutContainerManagerRestart(ctx, &container.ContainerManagerRestartedRequest{})
+	_, err = agentClient.NotifyAboutContainerManagerRestart(ctx, connect.NewRequest(&container.ContainerManagerRestartedRequest{}))
 	if err != nil {
 		return fmt.Errorf("notifying agent about restart: %w", err)
 	}
