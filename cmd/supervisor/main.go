@@ -111,7 +111,7 @@ func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) e
 
 		err = api.StartConnect(ctx, apiListener, dp, a.bootstrapDone)
 		if err != nil {
-			logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
+			logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 		}
 	} else {
 		logging.FromContext(ctx).Info("starting as node")

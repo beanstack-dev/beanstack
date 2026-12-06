@@ -13,7 +13,7 @@ import (
 func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 	client, err := agentclient.Dial()
 	if err != nil {
-		logging.Logger.Errorf("failed to create grpc client: %s", err)
+		logging.Logger.Errorf("failed to create agent client: %s", err)
 		return nil, err
 	}
 	defer logging.CloseAndLog(r.Context(), client, "agent connection")

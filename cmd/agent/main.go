@@ -141,7 +141,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = management.StartConnect(ctx, dp, mgmtListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
 
 	metadataListener, err := network.ListenerForURL(config.C.Server.MetadataAPI)
@@ -151,7 +151,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = metadata.StartConnect(ctx, dp, metadataListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start metadata grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start metadata api server: %s", err)
 	}
 
 	dhcpListener, err := network.ListenerForURL(config.C.Server.DhcpAPI)
@@ -161,7 +161,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = dhcp.StartConnect(ctx, dp, dhcpListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start dhcp grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start dhcp api server: %s", err)
 	}
 
 	dnsListener, err := network.ListenerForURL(config.C.Server.DNSAPI)
@@ -171,7 +171,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = dns.StartConnect(ctx, dp, dnsListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start dns grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start dns api server: %s", err)
 	}
 
 	terminalListener, err := network.ListenerForURL(config.C.Server.TerminalAPI)
@@ -181,7 +181,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = terminal.StartConnect(ctx, dp, terminalListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start terminal grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start terminal api server: %s", err)
 	}
 
 	qemuListener, err := network.ListenerForURL(config.C.Server.QemuAPI)
@@ -191,7 +191,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = qemu.StartConnect(ctx, dp, qemuListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start qemu grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start qemu api server: %s", err)
 	}
 
 	containerListener, err := network.ListenerForURL(config.C.Server.ContainerAPI)
@@ -201,7 +201,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = container.StartConnect(ctx, dp, containerListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start container grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start container api server: %s", err)
 	}
 
 	microVMListener, err := network.ListenerForURL(config.C.Server.MicroVMAPI)
@@ -211,7 +211,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 
 	err = microvm.StartConnect(ctx, dp, microVMListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start micro vm grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start micro vm api server: %s", err)
 	}
 
 	return nil

@@ -109,7 +109,7 @@ func (a *OsManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) er
 
 	err = api.StartConnect(ctx, apiListener, dp, a.bootstrapDone)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
 
 	return nil

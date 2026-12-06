@@ -51,7 +51,7 @@ func (a *StorageManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 
 	err = api.StartConnect(ctx, listener, manager.New(config.C.VolumeServiceAPI))
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
 
 	return nil
