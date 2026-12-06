@@ -8,7 +8,6 @@ import (
 	protoTypes "beanstack/api/types"
 	"beanstack/api/volumeservice"
 	"beanstack/api/volumeservice/volumeserviceconnect"
-	"beanstack/internal/agent/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/network"
 	"context"
@@ -25,12 +24,12 @@ type realizedVolume struct {
 	Destination string
 }
 
-func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]realizedVolume, error) {
+func realizeVolumes(ctx context.Context, storageManagerAPI string, volumes []*protoTypes.VmVolumeInfo) ([]realizedVolume, error) {
 	if len(volumes) == 0 {
 		return nil, nil
 	}
 
-	conn, err := network.NewConnectConn(config.C.StorageManagerAPI, nil)
+	conn, err := network.NewConnectConn(storageManagerAPI, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating storage manager client: %w", err)
 	}
@@ -71,10 +70,12 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 
 type VolumeServiceServer struct {
 	managementconnect.UnimplementedVolumeServiceHandler
+
+	endpoints Endpoints
 }
 
-func NewVolumeServiceServer() *VolumeServiceServer {
-	return &VolumeServiceServer{}
+func NewVolumeServiceServer(endpoints Endpoints) *VolumeServiceServer {
+	return &VolumeServiceServer{endpoints: endpoints}
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Request[proto.CreateVolumeRequest]) (*connect.Response[proto.CreateVolumeResponse], error) {
@@ -85,7 +86,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
 
-	conn, err := network.NewConnectConn(config.C.VolumeServiceAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.VolumeServiceAPI, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service client: %w", err)
 	}
@@ -114,7 +115,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Req
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
 
-	conn, err := network.NewConnectConn(config.C.VolumeServiceAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.VolumeServiceAPI, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service client: %w", err)
 	}

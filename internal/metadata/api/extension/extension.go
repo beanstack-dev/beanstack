@@ -20,7 +20,7 @@ const (
 	SerialNumberHeader = "X-Beanstack-Serial-Number"
 )
 
-func NewHandler(relaySocketURL string) (http.Handler, error) {
+func NewHandler(relaySocketURL string, agentSocket string) (http.Handler, error) {
 	u, err := url.Parse(relaySocketURL)
 	if err != nil {
 		return nil, fmt.Errorf("parsing relay socket url: %w", err)
@@ -52,7 +52,7 @@ func NewHandler(relaySocketURL string) (http.Handler, error) {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ifi := identity.InterfaceIndex(r.Context())
 
-		client, err := agentclient.Dial()
+		client, err := agentclient.Dial(agentSocket)
 		if err != nil {
 			logging.Logger.Errorf("creating agent client: %s", err)
 			http.Error(w, err.Error(), http.StatusInternalServerError)

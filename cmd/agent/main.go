@@ -139,7 +139,14 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = management.StartConnect(ctx, dp, mgmtListener)
+	err = management.StartConnect(ctx, dp, mgmtListener, management.Endpoints{
+		ContainerManagerAPI: config.C.ContainerManagerAPI,
+		MicroVMManagerAPI:   config.C.MicroVMManagerAPI,
+		QemuManagerAPI:      config.C.QemuManagerAPI,
+		NetworkManagerAPI:   config.C.NetworkManagerAPI,
+		StorageManagerAPI:   config.C.StorageManagerAPI,
+		VolumeServiceAPI:    config.C.VolumeServiceAPI,
+	})
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}

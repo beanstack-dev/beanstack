@@ -11,10 +11,10 @@ type Driver interface {
 	Delete(ctx context.Context, pool *repositories.Pool) error
 }
 
-func Get(pool *repositories.Pool) (Driver, error) {
+func Get(pool *repositories.Pool, cephConfigPath string) (Driver, error) {
 	switch pool.GetDriver() {
 	case repositories.PoolDriverCeph:
-		return &cephDriver{}, nil
+		return &cephDriver{configPath: cephConfigPath}, nil
 
 	case repositories.PoolDriverLocal:
 		return &localDriver{}, nil

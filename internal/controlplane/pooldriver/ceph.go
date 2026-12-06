@@ -1,7 +1,6 @@
 package pooldriver
 
 import (
-	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"encoding/json"
@@ -13,7 +12,9 @@ import (
 
 const ownershipMarkerKey = "beanstack-pool-id"
 
-type cephDriver struct{}
+type cephDriver struct {
+	configPath string
+}
 
 func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
 	details, err := cephDetailsOf(pool)
@@ -25,7 +26,7 @@ func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
 		return nil
 	}
 
-	conn, err := connect()
+	conn, err := connect(d.configPath)
 	if err != nil {
 		return err
 	}
@@ -77,7 +78,7 @@ func (d *cephDriver) Delete(_ context.Context, pool *repositories.Pool) error {
 		return nil
 	}
 
-	conn, err := connect()
+	conn, err := connect(d.configPath)
 	if err != nil {
 		return err
 	}
@@ -118,14 +119,14 @@ func cephDetailsOf(pool *repositories.Pool) (*repositories.CephPoolDetails, erro
 	return details, nil
 }
 
-func connect() (*rados.Conn, error) {
+func connect(configPath string) (*rados.Conn, error) {
 	conn, err := rados.NewConn()
 	if err != nil {
 		return nil, fmt.Errorf("creating rados connection: %w", err)
 	}
 
-	if config.C.CephConfigPath != "" {
-		err = conn.ReadConfigFile(config.C.CephConfigPath)
+	if configPath != "" {
+		err = conn.ReadConfigFile(configPath)
 	} else {
 		err = conn.ReadDefaultConfigFile()
 	}
