@@ -107,4 +107,4 @@ licenses:
     grant check --config .grant.yaml "$work/sbom.json"
 
 # Run every check CI runs, except mutate.
-ci: secrets go-version vet lint arch test test-integration proto::check-generated reuse licenses terraform::vet terraform::lint
+ci: secrets go-version vet lint arch vuln test test-integration proto::check-generated reuse licenses terraform::vet terraform::lint

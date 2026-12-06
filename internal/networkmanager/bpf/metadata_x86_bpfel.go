@@ -30,6 +30,19 @@ type metadataMetaConfig struct {
 	_         [2]byte
 }
 
+// Names of all BPF objects in the ELF.
+//
+// Used for safe lookups in a Collection or CollectionSpec.
+const (
+	metadataMapGatewayConfigs               = "gateway_configs"
+	metadataMapMetadataServiceConfig        = "metadata_service_config"
+	metadataProgDeliverMetadataResponseToVm = "deliver_metadata_response_to_vm"
+	metadataProgNkPrimary                   = "nk_primary"
+	metadataProgRedirectToMetadataService   = "redirect_to_metadata_service"
+	metadataVarMetadataAddrIpv4             = "metadata_addr_ipv4"
+	metadataVarMetadataAddrIpv6             = "metadata_addr_ipv6"
+)
+
 // loadMetadata returns the embedded CollectionSpec for metadata.
 func loadMetadata() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_MetadataBytes)
@@ -50,7 +63,7 @@ func loadMetadata() (*ebpf.CollectionSpec, error) {
 //	*metadataMaps
 //
 // See ebpf.CollectionSpec.LoadAndAssign documentation for details.
-func loadMetadataObjects(obj interface{}, opts *ebpf.CollectionOptions) error {
+func loadMetadataObjects(obj any, opts *ebpf.CollectionOptions) error {
 	spec, err := loadMetadata()
 	if err != nil {
 		return err

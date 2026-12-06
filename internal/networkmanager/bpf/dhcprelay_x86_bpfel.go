@@ -29,6 +29,16 @@ type dhcprelayRaSource struct {
 	Addr [16]uint8
 }
 
+// Names of all BPF objects in the ELF.
+//
+// Used for safe lookups in a Collection or CollectionSpec.
+const (
+	dhcprelayMapDhcpRelayConfig        = "dhcp_relay_config"
+	dhcprelayMapRaSources              = "ra_sources"
+	dhcprelayProgDeliverDhcpToInstance = "deliver_dhcp_to_instance"
+	dhcprelayProgRelayDhcpToService    = "relay_dhcp_to_service"
+)
+
 // loadDhcprelay returns the embedded CollectionSpec for dhcprelay.
 func loadDhcprelay() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_DhcprelayBytes)
@@ -49,7 +59,7 @@ func loadDhcprelay() (*ebpf.CollectionSpec, error) {
 //	*dhcprelayMaps
 //
 // See ebpf.CollectionSpec.LoadAndAssign documentation for details.
-func loadDhcprelayObjects(obj interface{}, opts *ebpf.CollectionOptions) error {
+func loadDhcprelayObjects(obj any, opts *ebpf.CollectionOptions) error {
 	spec, err := loadDhcprelay()
 	if err != nil {
 		return err

@@ -25,6 +25,15 @@ type ndpNdpResponseKey struct {
 	Addr    [16]uint8
 }
 
+// Names of all BPF objects in the ELF.
+//
+// Used for safe lookups in a Collection or CollectionSpec.
+const (
+	ndpMapNdpResponses        = "ndp_responses"
+	ndpProgNdpResponder       = "ndp_responder"
+	ndpProgNdpResponderEgress = "ndp_responder_egress"
+)
+
 // loadNdp returns the embedded CollectionSpec for ndp.
 func loadNdp() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_NdpBytes)
@@ -45,7 +54,7 @@ func loadNdp() (*ebpf.CollectionSpec, error) {
 //	*ndpMaps
 //
 // See ebpf.CollectionSpec.LoadAndAssign documentation for details.
-func loadNdpObjects(obj interface{}, opts *ebpf.CollectionOptions) error {
+func loadNdpObjects(obj any, opts *ebpf.CollectionOptions) error {
 	spec, err := loadNdp()
 	if err != nil {
 		return err
