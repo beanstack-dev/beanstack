@@ -23,8 +23,4 @@ db:
     file: /var/lib/beanstack/agent.db
 
 monitoring:
-  health: "0.0.0.0:9091"
-  containerManagerHealth: "/run/beanstack/containermanager/health.sock"
-  qemuManagerHealth: "/run/beanstack/qemumanager/health.sock"
-  networkManagerHealth: "/run/beanstack/networkmanager/health.sock"
-  metadataServiceHealth: "/run/beanstack/metadata/health.sock"
+  healthSocketPath: "/run/beanstack/agent/health.sock"
