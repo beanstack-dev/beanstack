@@ -98,6 +98,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 		conn, err := network.NewConnectConn(e.agentAPI, nil)
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating agent client")
+			return
 		}
 		defer logging.CloseAndLog(e.ctx, conn, "agent connection")
 
