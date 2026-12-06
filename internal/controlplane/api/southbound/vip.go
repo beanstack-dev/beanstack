@@ -11,13 +11,14 @@ import (
 	"errors"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.ClaimVipRequest) (*southbound.ClaimVipResponse, error) {
+func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Request[southbound.ClaimVipRequest]) (*connect.Response[southbound.ClaimVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -26,19 +27,19 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	requestingID, err := uuid.Parse(req.GetRequestingInstanceId())
+	requestingID, err := uuid.Parse(req.Msg.GetRequestingInstanceId())
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetRequestingInstanceId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID, "vip", req.GetIdentifier()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID, "vip", req.Msg.GetIdentifier()))
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(requestingID))
 	if err != nil {
 		return nil, fmt.Errorf("getting requesting instance: %w", err)
 	}
 
-	vip, err := services.ResolveVip(ctx, scope, dbContext, req.GetIdentifier())
+	vip, err := services.ResolveVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, claimError(ctx, err)
 	}
@@ -50,10 +51,10 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 
 	logging.FromContext(ctx).Infof("instance %s claimed vip %s (taken: %t)", instance.GetName(), *vip.GetName(), taken)
 
-	return &southbound.ClaimVipResponse{
+	return connect.NewResponse(&southbound.ClaimVipResponse{
 		Taken:   taken,
 		Address: vip.GetAddress(),
-	}, nil
+	}), nil
 }
 
 func claimError(ctx context.Context, err error) error {

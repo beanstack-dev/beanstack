@@ -2,6 +2,7 @@ package southbound
 
 import (
 	"beanstack/api/controlplane/southbound"
+	"beanstack/api/controlplane/southbound/southboundconnect"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
@@ -9,19 +10,20 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 type InstanceServiceServer struct {
-	southbound.UnimplementedInstanceServiceServer
+	southboundconnect.UnimplementedInstanceServiceHandler
 }
 
 func NewInstanceServiceServer() *InstanceServiceServer {
 	return &InstanceServiceServer{}
 }
 
-func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *southbound.NotifyInstanceDeletedRequest) (*southbound.NotifyInstanceDeletedResponse, error) {
+func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *connect.Request[southbound.NotifyInstanceDeletedRequest]) (*connect.Response[southbound.NotifyInstanceDeletedResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -30,9 +32,9 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 		return nil, err
 	}
 
-	instanceID, err := uuid.Parse(req.InstanceId)
+	instanceID, err := uuid.Parse(req.Msg.InstanceId)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.InstanceId, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.InstanceId, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
@@ -45,7 +47,7 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 	}
 
 	if instance == nil {
-		return &southbound.NotifyInstanceDeletedResponse{}, nil
+		return connect.NewResponse(&southbound.NotifyInstanceDeletedResponse{}), nil
 	}
 
 	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
@@ -62,5 +64,5 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 	dbContext.Nodes().Update(node)
 	dbContext.Instances().Delete(instance)
 
-	return &southbound.NotifyInstanceDeletedResponse{}, nil
+	return connect.NewResponse(&southbound.NotifyInstanceDeletedResponse{}), nil
 }

@@ -2,41 +2,43 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"bufio"
+	"context"
 	"fmt"
 	"os/exec"
 	"strconv"
 
-	"google.golang.org/grpc"
+	"connectrpc.com/connect"
 )
 
 type DebugServiceServer struct {
-	osmanager.UnimplementedDebugServiceServer
+	osmanagerconnect.UnimplementedDebugServiceHandler
 }
 
 func NewDebugServiceServer() *DebugServiceServer {
 	return &DebugServiceServer{}
 }
 
-func (s *DebugServiceServer) StreamJournal(req *osmanager.StreamJournalRequest, stream grpc.ServerStreamingServer[osmanager.StreamJournalResponse]) error {
+func (s *DebugServiceServer) StreamJournal(ctx context.Context, req *connect.Request[osmanager.StreamJournalRequest], stream *connect.ServerStream[osmanager.StreamJournalResponse]) error {
 	args := []string{"--output=short-iso"}
 
-	if req.Follow {
+	if req.Msg.Follow {
 		args = append(args, "-f")
 	}
 
-	if req.Unit != "" {
-		args = append(args, "-u", req.Unit)
+	if req.Msg.Unit != "" {
+		args = append(args, "-u", req.Msg.Unit)
 	}
 
-	if req.Since != "" {
-		args = append(args, "--since", req.Since)
+	if req.Msg.Since != "" {
+		args = append(args, "--since", req.Msg.Since)
 	} else {
 		args = append(args, "-n", "200")
 	}
 
-	if req.Priority > 0 {
-		args = append(args, "-p", strconv.Itoa(int(req.Priority)))
+	if req.Msg.Priority > 0 {
+		args = append(args, "-p", strconv.Itoa(int(req.Msg.Priority)))
 	}
 
 	cmd := exec.Command("journalctl", args...)
@@ -55,7 +57,7 @@ func (s *DebugServiceServer) StreamJournal(req *osmanager.StreamJournalRequest, 
 
 	for scanner.Scan() {
 		select {
-		case <-stream.Context().Done():
+		case <-ctx.Done():
 			_ = cmd.Process.Kill()
 			return nil
 		default:

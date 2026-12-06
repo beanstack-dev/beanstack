@@ -3,6 +3,7 @@ package northbound
 import (
 	agent "beanstack/api/agent/management"
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
@@ -16,6 +17,7 @@ import (
 	"errors"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -24,14 +26,14 @@ import (
 )
 
 type InstanceServiceServer struct {
-	northbound.UnimplementedInstanceServiceServer
+	northboundconnect.UnimplementedInstanceServiceHandler
 }
 
 func NewInstanceServiceServer() *InstanceServiceServer {
 	return &InstanceServiceServer{}
 }
 
-func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbound.DeleteInstanceRequest) (*northbound.DeleteInstanceResponse, error) {
+func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *connect.Request[northbound.DeleteInstanceRequest]) (*connect.Response[northbound.DeleteInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -42,7 +44,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -77,7 +79,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	case repositories.InstanceKindVM:
 		agentClient := agent.NewVmServiceClient(conn)
 
-		if req.GetForce() {
+		if req.Msg.GetForce() {
 			_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
 				VmId: instanceID.String(),
 			})
@@ -96,7 +98,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
 
-		if req.GetForce() {
+		if req.Msg.GetForce() {
 			_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
 				MicroVmId: instanceID.String(),
 			})
@@ -115,7 +117,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 	case repositories.InstanceKindContainer:
 		agentClient := agent.NewContainerServiceClient(conn)
 
-		if req.GetForce() {
+		if req.Msg.GetForce() {
 			_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
 				ContainerId: instanceID.String(),
 			})
@@ -155,10 +157,10 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.DeleteInstanceResponse{}, nil
+	return connect.NewResponse(&northbound.DeleteInstanceResponse{}), nil
 }
 
-func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbound.CreateInstanceRequest) (*northbound.CreateInstanceResponse, error) {
+func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *connect.Request[northbound.CreateInstanceRequest]) (*connect.Response[northbound.CreateInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -167,7 +169,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	pins, err := networkNodePins(ctx, scope, dbContext, req)
+	pins, err := networkNodePins(ctx, scope, dbContext, req.Msg)
 	if err != nil {
 		return nil, err
 	}
@@ -178,12 +180,12 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	}
 
 	schedulingFilter := repositories.SchedulingFilter{
-		Arch:            req.GetArch(),
-		NodePool:        req.GetSchedulingInfo().GetNodePool(),
-		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
-		CPUCount:        req.GetMachineSpec().GetCpuCores(),
-		RAMBytes:        req.GetMachineSpec().GetRamBytes(),
-		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
+		Arch:            req.Msg.GetArch(),
+		NodePool:        req.Msg.GetSchedulingInfo().GetNodePool(),
+		SchedulingGroup: req.Msg.GetSchedulingInfo().GetGroup(),
+		CPUCount:        req.Msg.GetMachineSpec().GetCpuCores(),
+		RAMBytes:        req.Msg.GetMachineSpec().GetRamBytes(),
+		DiskBytes:       req.Msg.GetMachineSpec().GetDiskBytes(),
 		NodeID:          pinnedNode,
 	}
 
@@ -194,7 +196,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 
-	id, err := s.createReservation(ctx, scope, req, node)
+	id, err := s.createReservation(ctx, scope, req.Msg, node)
 	if err != nil {
 		return nil, fmt.Errorf("creating reservation: %w", err)
 	}
@@ -216,12 +218,12 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.CreateInstance(instance.GetID())
 
-	return &northbound.CreateInstanceResponse{
+	return connect.NewResponse(&northbound.CreateInstanceResponse{
 		Id: instance.GetID().String(),
-	}, nil
+	}), nil
 }
 
-func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *northbound.ModifyInstanceRequest) (*northbound.ModifyInstanceResponse, error) {
+func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *connect.Request[northbound.ModifyInstanceRequest]) (*connect.Response[northbound.ModifyInstanceResponse], error) {
 	panic("implement me")
 }
 
@@ -459,8 +461,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 	return id, nil
 }
 
-func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest, stream grpc.ServerStreamingServer[northbound.ListInstanceResponse]) error {
-	ctx := stream.Context()
+func (s *InstanceServiceServer) ListInstances(ctx context.Context, _ *connect.Request[northbound.ListInstanceRequest], stream *connect.ServerStream[northbound.ListInstanceResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -469,7 +470,7 @@ func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest,
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	instances, err := dbContext.Instances().List(stream.Context(), repositories.NewInstanceFilter())
+	instances, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter())
 	if err != nil {
 		return fmt.Errorf("getting instances: %w", err)
 	}
@@ -488,7 +489,7 @@ func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest,
 	return nil
 }
 
-func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *northbound.OpenSerialConsoleRequest) (*northbound.OpenSerialConsoleResponse, error) {
+func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Request[northbound.OpenSerialConsoleRequest]) (*connect.Response[northbound.OpenSerialConsoleResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -499,7 +500,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -573,13 +574,13 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
-	return &northbound.OpenSerialConsoleResponse{
+	return connect.NewResponse(&northbound.OpenSerialConsoleResponse{
 		Host: node.GetAddress(),
 		Port: port,
-	}, nil
+	}), nil
 }
 
-func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northbound.StopInstanceRequest) (*northbound.StopInstanceResponse, error) {
+func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *connect.Request[northbound.StopInstanceRequest]) (*connect.Response[northbound.StopInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -590,7 +591,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -655,10 +656,10 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("calling agent to stop instance: %w", err)
 	}
 
-	return &northbound.StopInstanceResponse{}, nil
+	return connect.NewResponse(&northbound.StopInstanceResponse{}), nil
 }
 
-func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbound.StartInstanceRequest) (*northbound.StartInstanceResponse, error) {
+func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *connect.Request[northbound.StartInstanceRequest]) (*connect.Response[northbound.StartInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -669,7 +670,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -742,10 +743,10 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("calling agent to start instance: %w", err)
 	}
 
-	return &northbound.StartInstanceResponse{}, nil
+	return connect.NewResponse(&northbound.StartInstanceResponse{}), nil
 }
 
-func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northbound.RestartInstanceRequest) (*northbound.RestartInstanceResponse, error) {
+func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *connect.Request[northbound.RestartInstanceRequest]) (*connect.Response[northbound.RestartInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -756,7 +757,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -814,7 +815,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 		return nil, fmt.Errorf("calling agent to restart instance: %w", err)
 	}
 
-	return &northbound.RestartInstanceResponse{}, nil
+	return connect.NewResponse(&northbound.RestartInstanceResponse{}), nil
 }
 
 func imageIdentifier(ctx context.Context, dbContext db.Context, imageID *uuid.UUID) (string, error) {
@@ -834,7 +835,7 @@ func imageIdentifier(ctx context.Context, dbContext db.Context, imageID *uuid.UU
 	return image.GetSha256(), nil
 }
 
-func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northbound.InspectInstanceRequest) (*northbound.InspectInstanceResponse, error) {
+func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *connect.Request[northbound.InspectInstanceRequest]) (*connect.Response[northbound.InspectInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -845,7 +846,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -1010,7 +1011,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		return nil, fmt.Errorf("unsupported instance details type: %T", d)
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }
 
 func mapReservationStatus(status repositories.ReservationStatus) (northbound.ReservationStatus, error) {
@@ -1054,7 +1055,7 @@ func mapDesiredState(state repositories.InstanceState) (types.InstanceStatus, er
 	}
 }
 
-func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.GetStatusRequest) (*northbound.GetStatusResponse, error) {
+func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *connect.Request[northbound.GetStatusRequest]) (*connect.Response[northbound.GetStatusResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -1065,7 +1066,7 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -1084,7 +1085,7 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 		return nil, err
 	}
 
-	return &northbound.GetStatusResponse{
+	return connect.NewResponse(&northbound.GetStatusResponse{
 		Status: instanceStatus,
-	}, nil
+	}), nil
 }

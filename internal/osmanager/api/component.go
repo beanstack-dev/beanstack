@@ -4,6 +4,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -11,6 +12,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"connectrpc.com/connect"
 	sd "github.com/coreos/go-systemd/v22/dbus"
 	"github.com/godbus/dbus/v5"
 )
@@ -21,14 +23,14 @@ const (
 )
 
 type ComponentServiceServer struct {
-	osmanager.UnimplementedComponentServiceServer
+	osmanagerconnect.UnimplementedComponentServiceHandler
 }
 
 func NewComponentServiceServer() *ComponentServiceServer {
 	return &ComponentServiceServer{}
 }
 
-func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ *osmanager.ListInstalledComponentsRequest) (*osmanager.ListInstalledComponentsResponse, error) {
+func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ *connect.Request[osmanager.ListInstalledComponentsRequest]) (*connect.Response[osmanager.ListInstalledComponentsResponse], error) {
 	dirEntries, err := os.ReadDir(componentDir)
 	if err != nil {
 		return nil, fmt.Errorf("reading component dir entries: %w", err)
@@ -68,19 +70,19 @@ func (s *ComponentServiceServer) ListInstalledComponents(ctx context.Context, _ 
 		})
 	}
 
-	return result, nil
+	return connect.NewResponse(result), nil
 }
 
-func (s *ComponentServiceServer) InstallComponent(_ context.Context, _ *osmanager.InstallComponentRequest) (*osmanager.InstallComponentResponse, error) {
-	return &osmanager.InstallComponentResponse{}, nil
+func (s *ComponentServiceServer) InstallComponent(_ context.Context, _ *connect.Request[osmanager.InstallComponentRequest]) (*connect.Response[osmanager.InstallComponentResponse], error) {
+	return connect.NewResponse(&osmanager.InstallComponentResponse{}), nil
 }
 
-func (s *ComponentServiceServer) UninstallComponent(_ context.Context, _ *osmanager.UninstallComponentRequest) (*osmanager.UninstallComponentResponse, error) {
-	return &osmanager.UninstallComponentResponse{}, nil
+func (s *ComponentServiceServer) UninstallComponent(_ context.Context, _ *connect.Request[osmanager.UninstallComponentRequest]) (*connect.Response[osmanager.UninstallComponentResponse], error) {
+	return connect.NewResponse(&osmanager.UninstallComponentResponse{}), nil
 }
 
-func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osmanager.EnableComponentRequest) (*osmanager.EnableComponentResponse, error) {
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("component_name", req.Name))
+func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *connect.Request[osmanager.EnableComponentRequest]) (*connect.Response[osmanager.EnableComponentResponse], error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("component_name", req.Msg.Name))
 
 	bus, err := dbus.SystemBus()
 	if err != nil {
@@ -88,7 +90,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 	}
 	defer logging.CloseAndLog(ctx, bus, "d-bus connection")
 
-	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Name))
+	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Msg.Name))
 	if err != nil {
 		return nil, fmt.Errorf("reading component metadata: %w", err)
 	}
@@ -96,7 +98,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 	portableConn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
 
 	err = portableConn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.AttachImage", 0,
-		s.imagePath(req.Name),
+		s.imagePath(req.Msg.Name),
 		metadata.PortablePrefixes,
 		"default",
 		false,
@@ -106,7 +108,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 		return nil, fmt.Errorf("attaching image: %w", err)
 	}
 
-	configDir := filepath.Join(componentConfigDir, req.Name)
+	configDir := filepath.Join(componentConfigDir, req.Msg.Name)
 
 	err = os.RemoveAll(configDir)
 	if err != nil {
@@ -118,7 +120,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 		return nil, fmt.Errorf("creating component config dir: %w", err)
 	}
 
-	for _, file := range req.ConfigFiles {
+	for _, file := range req.Msg.ConfigFiles {
 		path := filepath.Join(configDir, file.Name)
 		if filepath.Dir(path) != configDir {
 			logging.FromContext(ctx).Warnf("skipping config file %s: outside of component config dir", path)
@@ -131,7 +133,7 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 		}
 	}
 
-	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Name), metadata.PortablePrefixes)
+	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Msg.Name), metadata.PortablePrefixes)
 	if err != nil {
 		return nil, fmt.Errorf("getting component services: %w", err)
 	}
@@ -167,11 +169,11 @@ func (s *ComponentServiceServer) EnableComponent(ctx context.Context, req *osman
 		}
 	}
 
-	return &osmanager.EnableComponentResponse{}, nil
+	return connect.NewResponse(&osmanager.EnableComponentResponse{}), nil
 }
 
-func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osmanager.DisableComponentRequest) (*osmanager.DisableComponentResponse, error) {
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("component_name", req.Name))
+func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *connect.Request[osmanager.DisableComponentRequest]) (*connect.Response[osmanager.DisableComponentResponse], error) {
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("component_name", req.Msg.Name))
 
 	bus, err := dbus.SystemBus()
 	if err != nil {
@@ -179,12 +181,12 @@ func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osma
 	}
 	defer logging.CloseAndLog(ctx, bus, "d-bus connection")
 
-	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Name))
+	metadata, err := s.readComponentMetadata(ctx, bus, s.imagePath(req.Msg.Name))
 	if err != nil {
 		return nil, fmt.Errorf("reading component metadata: %w", err)
 	}
 
-	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Name), metadata.PortablePrefixes)
+	services, err := s.getComponentServices(ctx, bus, s.imagePath(req.Msg.Name), metadata.PortablePrefixes)
 	if err != nil {
 		return nil, fmt.Errorf("getting component services: %w", err)
 	}
@@ -215,12 +217,12 @@ func (s *ComponentServiceServer) DisableComponent(ctx context.Context, req *osma
 
 	conn := bus.Object("org.freedesktop.portable1", "/org/freedesktop/portable1")
 
-	err = conn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.DetachImage", 0, req.Name, false).Err
+	err = conn.CallWithContext(ctx, "org.freedesktop.portable1.Manager.DetachImage", 0, req.Msg.Name, false).Err
 	if err != nil {
 		return nil, fmt.Errorf("detaching image: %w", err)
 	}
 
-	return &osmanager.DisableComponentResponse{}, nil
+	return connect.NewResponse(&osmanager.DisableComponentResponse{}), nil
 }
 
 func (s *ComponentServiceServer) imagePath(name string) string {

@@ -139,7 +139,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = management.StartGrpc(ctx, dp, mgmtListener)
+	err = management.StartConnect(ctx, dp, mgmtListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}

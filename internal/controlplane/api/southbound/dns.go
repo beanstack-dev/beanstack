@@ -10,13 +10,14 @@ import (
 	"fmt"
 	"slices"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
 
-func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *southbound.ResolveInstanceNameRequest) (*southbound.ResolveInstanceNameResponse, error) {
+func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *connect.Request[southbound.ResolveInstanceNameRequest]) (*connect.Response[southbound.ResolveInstanceNameResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -25,9 +26,9 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	requestingID, err := uuid.Parse(req.GetRequestingInstanceId())
+	requestingID, err := uuid.Parse(req.Msg.GetRequestingInstanceId())
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetRequestingInstanceId(), err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID))
@@ -44,10 +45,10 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 
 	var restrictTo *uuid.UUID
 
-	if req.GetNetworkName() != "" {
-		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithName(req.GetNetworkName()))
+	if req.Msg.GetNetworkName() != "" {
+		network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithName(req.Msg.GetNetworkName()))
 		if err != nil {
-			return nil, fmt.Errorf("getting network %q: %w", req.GetNetworkName(), err)
+			return nil, fmt.Errorf("getting network %q: %w", req.Msg.GetNetworkName(), err)
 		}
 
 		if network == nil || !requesterNetworks[network.GetID()] {
@@ -58,9 +59,9 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		restrictTo = &id
 	}
 
-	target, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithName(req.GetInstanceName()))
+	target, err := dbContext.Instances().FirstOrNil(ctx, repositories.NewInstanceFilter().WithName(req.Msg.GetInstanceName()))
 	if err != nil {
-		return nil, fmt.Errorf("getting instance %q: %w", req.GetInstanceName(), err)
+		return nil, fmt.Errorf("getting instance %q: %w", req.Msg.GetInstanceName(), err)
 	}
 
 	networkNames := make(map[uuid.UUID]string)
@@ -100,7 +101,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 	if target != nil {
 		targetAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(target.GetID()))
 		if err != nil {
-			return nil, fmt.Errorf("getting adapters of instance %q: %w", req.GetInstanceName(), err)
+			return nil, fmt.Errorf("getting adapters of instance %q: %w", req.Msg.GetInstanceName(), err)
 		}
 
 		for _, adapter := range targetAdapters {
@@ -135,7 +136,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		}
 
 		for _, adapter := range candidates {
-			if !slices.Contains(adapter.GetAliases(), req.GetInstanceName()) {
+			if !slices.Contains(adapter.GetAliases(), req.Msg.GetInstanceName()) {
 				continue
 			}
 
@@ -154,5 +155,5 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		return nil, status.Error(codes.NotFound, "no instance with this name")
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }

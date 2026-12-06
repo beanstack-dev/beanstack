@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/utils/lsblk"
 	"bufio"
 	"bytes"
@@ -11,19 +12,20 @@ import (
 	"strconv"
 	"strings"
 
+	"connectrpc.com/connect"
 	linuxproc "github.com/c9s/goprocinfo/linux"
 	"github.com/vishvananda/netlink"
 )
 
 type MachineServiceServer struct {
-	osmanager.UnimplementedMachineServiceServer
+	osmanagerconnect.UnimplementedMachineServiceHandler
 }
 
 func NewMachineServiceServer() *MachineServiceServer {
 	return &MachineServiceServer{}
 }
 
-func (s *MachineServiceServer) GetDisks(context.Context, *osmanager.GetDisksRequest) (*osmanager.GetDisksResponse, error) {
+func (s *MachineServiceServer) GetDisks(context.Context, *connect.Request[osmanager.GetDisksRequest]) (*connect.Response[osmanager.GetDisksResponse], error) {
 	devices, err := lsblk.ListAllDevices()
 	if err != nil {
 		return nil, fmt.Errorf("listing block devices: %w", err)
@@ -35,7 +37,7 @@ func (s *MachineServiceServer) GetDisks(context.Context, *osmanager.GetDisksRequ
 		result.Disks = append(result.Disks, mapDisk(device))
 	}
 
-	return result, nil
+	return connect.NewResponse(result), nil
 }
 
 func mapDisk(device lsblk.Device) *osmanager.Disk {
@@ -57,15 +59,15 @@ func mapDisk(device lsblk.Device) *osmanager.Disk {
 	}
 }
 
-func (s *MachineServiceServer) GetPartitionTable(_ context.Context, _ *osmanager.GetPartitionTableRequest) (*osmanager.GetPartitionTableResponse, error) {
+func (s *MachineServiceServer) GetPartitionTable(_ context.Context, _ *connect.Request[osmanager.GetPartitionTableRequest]) (*connect.Response[osmanager.GetPartitionTableResponse], error) {
 	return nil, fmt.Errorf("not implemented")
 }
 
-func (s *MachineServiceServer) PartitionDisk(_ context.Context, _ *osmanager.PartitionDiskRequest) (*osmanager.PartitionDiskResponse, error) {
+func (s *MachineServiceServer) PartitionDisk(_ context.Context, _ *connect.Request[osmanager.PartitionDiskRequest]) (*connect.Response[osmanager.PartitionDiskResponse], error) {
 	return nil, fmt.Errorf("not implemented")
 }
 
-func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRequest) (*osmanager.GetCpusResponse, error) {
+func (s *MachineServiceServer) GetCpus(_ context.Context, _ *connect.Request[osmanager.GetCpusRequest]) (*connect.Response[osmanager.GetCpusResponse], error) {
 	cpuInfo, err := linuxproc.ReadCPUInfo("/proc/cpuinfo")
 	if err != nil {
 		return nil, fmt.Errorf("reading cpu info: %w", err)
@@ -128,10 +130,10 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 		response.Cpus = append(response.Cpus, cpuResponse)
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }
 
-func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRequest) (*osmanager.GetMemoryResponse, error) {
+func (s *MachineServiceServer) GetMemory(context.Context, *connect.Request[osmanager.GetMemoryRequest]) (*connect.Response[osmanager.GetMemoryResponse], error) {
 	totalMemInfo, err := linuxproc.ReadMemInfo("/proc/meminfo")
 	if err != nil {
 		return nil, fmt.Errorf("reading total memory info: %w", err)
@@ -227,14 +229,14 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 		numaNodes = append(numaNodes, numaNode)
 	}
 
-	return &osmanager.GetMemoryResponse{
+	return connect.NewResponse(&osmanager.GetMemoryResponse{
 		TotalBytes: totalMemInfo.MemTotal * 1024,
 		SwapBytes:  totalMemInfo.SwapTotal * 1024,
 		NumaNodes:  numaNodes,
-	}, nil
+	}), nil
 }
 
-func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.GetNetworkInterfacesRequest) (*osmanager.GetNetworkInterfacesResponse, error) {
+func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *connect.Request[osmanager.GetNetworkInterfacesRequest]) (*connect.Response[osmanager.GetNetworkInterfacesResponse], error) {
 	links, err := netlink.LinkList()
 	if err != nil {
 		return nil, fmt.Errorf("listing network interfaces: %w", err)
@@ -269,10 +271,10 @@ func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.
 		})
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }
 
-func (s *MachineServiceServer) GetDevices(_ context.Context, _ *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {
+func (s *MachineServiceServer) GetDevices(_ context.Context, _ *connect.Request[osmanager.GetDevicesRequest]) (*connect.Response[osmanager.GetDevicesResponse], error) {
 	result := &osmanager.GetDevicesResponse{}
 
 	pcieDevices, err := s.getPcieDevices()
@@ -282,7 +284,7 @@ func (s *MachineServiceServer) GetDevices(_ context.Context, _ *osmanager.GetDev
 
 	result.Devices = append(result.Devices, pcieDevices...)
 
-	return result, nil
+	return connect.NewResponse(result), nil
 }
 
 func (s *MachineServiceServer) getPcieDevices() ([]*osmanager.Device, error) {

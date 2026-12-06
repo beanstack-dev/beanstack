@@ -1,50 +1,38 @@
 package northbound
 
 import (
-	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 )
 
-func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryScopeInterceptor(dp),
-			interceptors.UnaryValidationInterceptor(),
-			UnaryErrorInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamScopeInterceptor(dp),
-			interceptors.StreamValidationInterceptor(),
-			StreamErrorInterceptor(),
-		),
-	)
-	reflection.Register(grpcServer)
+func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
+	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
-	northbound.RegisterClusterServiceServer(grpcServer, NewClusterServiceServer())
-	northbound.RegisterInstanceServiceServer(grpcServer, NewInstanceServiceServer())
-	northbound.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer())
-	northbound.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
-	northbound.RegisterVipServiceServer(grpcServer, NewVipServiceServer())
-	northbound.RegisterPoolServiceServer(grpcServer, NewPoolServiceServer())
-	northbound.RegisterEventServiceServer(grpcServer, NewEventServiceServer())
-	northbound.RegisterImagesServiceServer(grpcServer, NewImagesServiceServer(config.C.Images.StoragePath, config.C.Images.TempPath))
+	mapErrors := connect.WithInterceptors(errorInterceptor{})
 
-	network.GrpcServe(ctx, grpcServer, "northbound", listener)
+	handlers := []network.ConnectHandler{
+		network.NewConnectHandler(northboundconnect.NewClusterServiceHandler(NewClusterServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewVolumeServiceHandler(NewVolumeServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewNetworkServiceHandler(NewNetworkServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewVipServiceHandler(NewVipServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewPoolServiceHandler(NewPoolServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewEventServiceHandler(NewEventServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewImagesServiceHandler(NewImagesServiceServer(config.C.Images.StoragePath, config.C.Images.TempPath), options, mapErrors)),
+	}
+
+	network.ConnectServe(ctx, "northbound", listener, handlers...)
 
 	return nil
 }

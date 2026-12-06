@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/shared/logging"
 	"bufio"
 	"context"
@@ -11,6 +12,7 @@ import (
 	"os"
 	"strings"
 
+	"connectrpc.com/connect"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/status"
 )
@@ -18,14 +20,14 @@ import (
 var osReleasePaths = []string{"/etc/os-release", "/usr/lib/os-release"}
 
 type OsServiceServer struct {
-	osmanager.UnimplementedOsServiceServer
+	osmanagerconnect.UnimplementedOsServiceHandler
 }
 
 func NewOsServiceServer() *OsServiceServer {
 	return &OsServiceServer{}
 }
 
-func (s *OsServiceServer) GetOsInfo(context.Context, *osmanager.GetOsInfoRequest) (*osmanager.GetOsInfoResponse, error) {
+func (s *OsServiceServer) GetOsInfo(context.Context, *connect.Request[osmanager.GetOsInfoRequest]) (*connect.Response[osmanager.GetOsInfoResponse], error) {
 	osRelease, err := readOsRelease()
 	if err != nil {
 		return nil, fmt.Errorf("reading os-release: %w", err)
@@ -36,9 +38,9 @@ func (s *OsServiceServer) GetOsInfo(context.Context, *osmanager.GetOsInfoRequest
 		return nil, status.Error(codes.FailedPrecondition, "os-release does not set IMAGE_VERSION, so this is not a beanstack-os image")
 	}
 
-	return &osmanager.GetOsInfoResponse{
+	return connect.NewResponse(&osmanager.GetOsInfoResponse{
 		Version: version,
-	}, nil
+	}), nil
 }
 
 func readOsRelease() (map[string]string, error) {

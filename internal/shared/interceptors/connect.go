@@ -92,6 +92,10 @@ func (connectLoggingInterceptor) WrapStreamingHandler(next connect.StreamingHand
 	}
 }
 
+type validatable interface {
+	Validate() error
+}
+
 type connectValidationInterceptor struct{}
 
 func (connectValidationInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {

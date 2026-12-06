@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/osmanager/config"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
@@ -12,16 +13,18 @@ import (
 	"os"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"gopkg.in/yaml.v3"
 )
 
 type BootstrapServiceServer struct {
-	osmanager.UnimplementedBootstrapServiceServer
+	osmanagerconnect.UnimplementedBootstrapServiceHandler
+
 	nodeConfigPath string
 }
 
-func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.BootstrapRequest) (*osmanager.BootstrapResponse, error) {
+func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *connect.Request[osmanager.BootstrapRequest]) (*connect.Response[osmanager.BootstrapResponse], error) {
 	machineIDBytes, err := os.ReadFile("/etc/machine-id")
 	if err != nil {
 		return nil, fmt.Errorf("reading machine id: %w", err)
@@ -34,7 +37,7 @@ func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.B
 	fingerprint := tlsConfigProvider.GetRootCertificateFingerprint()
 
 	osConfig := config.OsConfig{
-		RootCertificateFingerprint: req.RootCertFingerprint,
+		RootCertificateFingerprint: req.Msg.RootCertFingerprint,
 	}
 
 	configFile, err := os.Create(s.nodeConfigPath)
@@ -53,8 +56,8 @@ func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.B
 		return nil, fmt.Errorf("closing node config file: %w", err)
 	}
 
-	return &osmanager.BootstrapResponse{
+	return connect.NewResponse(&osmanager.BootstrapResponse{
 		MachineId:               machineID,
 		NodeRootCertFingerprint: hex.EncodeToString(fingerprint[:]),
-	}, nil
+	}), nil
 }

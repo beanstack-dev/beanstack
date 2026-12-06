@@ -2,25 +2,26 @@ package management
 
 import (
 	"beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
+	"context"
 	"fmt"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"google.golang.org/grpc"
 )
 
 type EventServiceServer struct {
-	management.UnimplementedEventServiceServer
+	managementconnect.UnimplementedEventServiceHandler
 }
 
 func NewEventServiceServer() *EventServiceServer {
 	return &EventServiceServer{}
 }
 
-func (s *EventServiceServer) Events(bss grpc.BidiStreamingServer[management.EventsRequest, management.EventsResponse]) error {
-	ctx := bss.Context()
+func (s *EventServiceServer) Events(ctx context.Context, bss *connect.BidiStream[management.EventsRequest, management.EventsResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	events := ioc.GetDependency[fanout.Fanout[*types.Event]](scope)
 
