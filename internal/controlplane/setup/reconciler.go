@@ -7,13 +7,14 @@ import (
 	"github.com/The127/ioc"
 )
 
-func Reconciler(dc *ioc.DependencyCollection) {
+func Reconciler(dc *ioc.DependencyCollection, cephConfigPath string) {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) reconciler.Reconciler {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 
 		return reconciler.New(
 			dbFactory,
 			dp,
+			cephConfigPath,
 		)
 	})
 }

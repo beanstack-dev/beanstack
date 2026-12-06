@@ -52,7 +52,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 
 	sdNotifier := ioc.GetDependency[*sdnotify.Notifier](dp)
 
-	err = manager.Init(config.C, ioc.GetDependency[clock.Service](dp), sdNotifier, &eventHandler{ctx: ctx})
+	err = manager.Init(config.C, ioc.GetDependency[clock.Service](dp), sdNotifier, &eventHandler{ctx: ctx, agentAPI: config.C.ContainerServerAgentAPI})
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize container manager: %s", err)
 	}
@@ -89,12 +89,13 @@ func main() {
 }
 
 type eventHandler struct {
-	ctx context.Context
+	ctx      context.Context
+	agentAPI string
 }
 
 func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 	go func() {
-		conn, err := network.NewConnectConn(config.C.ContainerServerAgentAPI, nil)
+		conn, err := network.NewConnectConn(e.agentAPI, nil)
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating agent client")
 		}

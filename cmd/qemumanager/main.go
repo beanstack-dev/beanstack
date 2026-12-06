@@ -48,7 +48,7 @@ func (a *QemuManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) 
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{ctx: ctx})
+	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{ctx: ctx, agentAPI: config.C.QemuServerAgentAPI})
 
 	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
@@ -78,12 +78,13 @@ func main() {
 }
 
 type eventHandler struct {
-	ctx context.Context
+	ctx      context.Context
+	agentAPI string
 }
 
 func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 	go func() {
-		conn, err := network.NewConnectConn(config.C.QemuServerAgentAPI, nil)
+		conn, err := network.NewConnectConn(e.agentAPI, nil)
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating agent client")
 		}

@@ -3,7 +3,6 @@ package health
 import (
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/supervisor/config"
 	"context"
 	"encoding/json"
 	"errors"
@@ -19,9 +18,10 @@ import (
 func StartHealthServer(
 	addr string,
 	clk clock.Service,
+	checks []Check,
 ) {
 	mux := http.NewServeMux()
-	mux.Handle("/health", newHandler(clk))
+	mux.Handle("/health", newHandler(clk, checks))
 
 	srv := &http.Server{
 		Addr:              addr,
@@ -42,13 +42,13 @@ type Check struct {
 	Endpoint    string
 }
 
-func newHandler(clk clock.Service) http.HandlerFunc {
+func newHandler(clk clock.Service, checks []Check) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		handle(clk, w, r)
+		handle(clk, checks, w, r)
 	}
 }
 
-func handle(clk clock.Service, w http.ResponseWriter, r *http.Request) {
+func handle(clk clock.Service, checks []Check, w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -59,58 +59,7 @@ func handle(clk clock.Service, w http.ResponseWriter, r *http.Request) {
 		Services: make(map[string]healthCheck.CheckResult),
 	}
 
-	healthEndpoints := []Check{
-		{
-			ServiceName: "Agent",
-			Endpoint:    config.C.AgentHealth,
-		},
-		{
-			ServiceName: "ContainerManager",
-			Endpoint:    config.C.ContainerManagerHealth,
-		},
-		{
-			ServiceName: "MicroVmManager",
-			Endpoint:    config.C.MicroVMManagerHealth,
-		},
-		{
-			ServiceName: "QemuManager",
-			Endpoint:    config.C.QemuManagerHealth,
-		},
-		{
-			ServiceName: "NetworkManager",
-			Endpoint:    config.C.NetworkManagerHealth,
-		},
-		{
-			ServiceName: "StorageManager",
-			Endpoint:    config.C.StorageManagerHealth,
-		},
-		{
-			ServiceName: "VolumeService",
-			Endpoint:    config.C.VolumeServiceHealth,
-		},
-		{
-			ServiceName: "MetadataService",
-			Endpoint:    config.C.MetadataServiceHealth,
-		},
-		{
-			ServiceName: "MetadataRelay",
-			Endpoint:    config.C.MetadataRelayHealth,
-		},
-		{
-			ServiceName: "Dhcp",
-			Endpoint:    config.C.DhcpHealth,
-		},
-		{
-			ServiceName: "Dhcp6",
-			Endpoint:    config.C.Dhcp6Health,
-		},
-		{
-			ServiceName: "Dns",
-			Endpoint:    config.C.DNSHealth,
-		},
-	}
-
-	for _, hc := range healthEndpoints {
+	for _, hc := range checks {
 		healthCheckResult := callHealthEndpoint(r.Context(), clk, hc.Endpoint)
 		result.Services[hc.ServiceName] = healthCheckResult
 

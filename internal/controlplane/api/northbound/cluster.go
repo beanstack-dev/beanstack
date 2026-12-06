@@ -8,7 +8,6 @@ import (
 	"beanstack/api/supervisor"
 	"beanstack/api/supervisor/supervisorconnect"
 	"beanstack/api/types"
-	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/healthCheck"
@@ -30,10 +29,12 @@ import (
 
 type ClusterServiceServer struct {
 	northboundconnect.UnimplementedClusterServiceHandler
+
+	southboundAddress string
 }
 
-func NewClusterServiceServer() *ClusterServiceServer {
-	return &ClusterServiceServer{}
+func NewClusterServiceServer(southboundAddress string) *ClusterServiceServer {
+	return &ClusterServiceServer{southboundAddress: southboundAddress}
 }
 
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.Request[northbound.JoinWorkerNodeRequest]) (*connect.Response[northbound.JoinWorkerNodeResponse], error) {
@@ -70,7 +71,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 	bootstrapClient := supervisorconnect.NewBootstrapServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, connect.NewRequest(&supervisor.BootstrapBeanstackRequest{
-		ControlPlaneAddress:             config.C.Cluster.SouthboundAddress,
+		ControlPlaneAddress:             s.southboundAddress,
 		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
 		/*NodeConfig: &agent.NodeConfig{
 			VxlanSourceAddress: "192.168.2.183", // TODO: set this

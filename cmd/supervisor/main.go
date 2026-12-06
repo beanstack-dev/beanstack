@@ -109,13 +109,17 @@ func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) e
 
 		a.apiListener = apiListener
 
-		err = api.StartConnect(ctx, apiListener, dp, a.bootstrapDone)
+		err = api.StartConnect(ctx, apiListener, dp, a.bootstrapDone, api.Settings{
+			NodeConfigPath:     config.C.NodeConfigPath,
+			MgmtEndpointPort:   config.C.MgmtEndpointPort,
+			HealthEndpointPort: config.C.HealthEndpointPort,
+		})
 		if err != nil {
 			logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 		}
 	} else {
 		logging.FromContext(ctx).Info("starting as node")
-		health.StartHealthServer(config.C.HealthAPI, ioc.GetDependency[clock.Service](dp))
+		health.StartHealthServer(config.C.HealthAPI, ioc.GetDependency[clock.Service](dp), healthChecks())
 	}
 
 	return nil
@@ -141,4 +145,57 @@ func (a *SupervisorApp) Run(ctx context.Context, cancel context.CancelFunc, _ *i
 
 func main() {
 	app.Exec(&SupervisorApp{})
+}
+
+func healthChecks() []health.Check {
+	return []health.Check{
+		{
+			ServiceName: "Agent",
+			Endpoint:    config.C.AgentHealth,
+		},
+		{
+			ServiceName: "ContainerManager",
+			Endpoint:    config.C.ContainerManagerHealth,
+		},
+		{
+			ServiceName: "MicroVmManager",
+			Endpoint:    config.C.MicroVMManagerHealth,
+		},
+		{
+			ServiceName: "QemuManager",
+			Endpoint:    config.C.QemuManagerHealth,
+		},
+		{
+			ServiceName: "NetworkManager",
+			Endpoint:    config.C.NetworkManagerHealth,
+		},
+		{
+			ServiceName: "StorageManager",
+			Endpoint:    config.C.StorageManagerHealth,
+		},
+		{
+			ServiceName: "VolumeService",
+			Endpoint:    config.C.VolumeServiceHealth,
+		},
+		{
+			ServiceName: "MetadataService",
+			Endpoint:    config.C.MetadataServiceHealth,
+		},
+		{
+			ServiceName: "MetadataRelay",
+			Endpoint:    config.C.MetadataRelayHealth,
+		},
+		{
+			ServiceName: "Dhcp",
+			Endpoint:    config.C.DhcpHealth,
+		},
+		{
+			ServiceName: "Dhcp6",
+			Endpoint:    config.C.Dhcp6Health,
+		},
+		{
+			ServiceName: "Dns",
+			Endpoint:    config.C.DNSHealth,
+		},
+	}
 }

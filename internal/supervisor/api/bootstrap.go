@@ -8,7 +8,6 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
-	"beanstack/internal/supervisor/config"
 	"context"
 	"encoding/hex"
 	"errors"
@@ -24,22 +23,28 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
+type Settings struct {
+	NodeConfigPath     string
+	MgmtEndpointPort   int
+	HealthEndpointPort int
+}
+
 type BootstrapServiceServer struct {
 	supervisorconnect.UnimplementedBootstrapServiceHandler
 
-	nodeConfigPath string
-	bootstrapDone  chan struct{}
+	settings      Settings
+	bootstrapDone chan struct{}
 }
 
-func NewBootstrapServiceServer(nodeConfigPath string, bootstrapDone chan struct{}) *BootstrapServiceServer {
+func NewBootstrapServiceServer(settings Settings, bootstrapDone chan struct{}) *BootstrapServiceServer {
 	return &BootstrapServiceServer{
-		nodeConfigPath: nodeConfigPath,
-		bootstrapDone:  bootstrapDone,
+		settings:      settings,
+		bootstrapDone: bootstrapDone,
 	}
 }
 
 func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *connect.Request[supervisor.ConfirmBootstrapRequest]) (*connect.Response[supervisor.ConfirmBootstrapResponse], error) {
-	err := os.Rename(s.nodeConfigPath+".tmp", s.nodeConfigPath)
+	err := os.Rename(s.settings.NodeConfigPath+".tmp", s.settings.NodeConfigPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
 			return nil, fmt.Errorf("bootstrap not started, call BootstrapBeanstack first")
@@ -98,7 +103,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *co
 		ControlPlaneFingerprint: req.Msg.ControlPlaneRootCertFingerprint,
 	}
 
-	configFile, err := os.Create(s.nodeConfigPath + ".tmp")
+	configFile, err := os.Create(s.settings.NodeConfigPath + ".tmp")
 	if err != nil {
 		return nil, fmt.Errorf("failed to create node config file: %w", err)
 	}
@@ -124,7 +129,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *co
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
-		MgmtPort:   int32(config.C.MgmtEndpointPort),   //nolint:gosec // Config load refuses ports outside 1 to 65535.
-		HealthPort: int32(config.C.HealthEndpointPort), //nolint:gosec // Config load refuses ports outside 1 to 65535.
+		MgmtPort:   int32(s.settings.MgmtEndpointPort),   //nolint:gosec // Config load refuses ports outside 1 to 65535.
+		HealthPort: int32(s.settings.HealthEndpointPort), //nolint:gosec // Config load refuses ports outside 1 to 65535.
 	}), nil
 }

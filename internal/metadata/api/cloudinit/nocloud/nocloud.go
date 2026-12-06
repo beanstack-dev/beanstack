@@ -10,8 +10,16 @@ import (
 	"connectrpc.com/connect"
 )
 
-func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
-	client, err := agentclient.Dial()
+type Handler struct {
+	agentSocket string
+}
+
+func New(agentSocket string) *Handler {
+	return &Handler{agentSocket: agentSocket}
+}
+
+func (h *Handler) fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
+	client, err := agentclient.Dial(h.agentSocket)
 	if err != nil {
 		logging.Logger.Errorf("failed to create agent client: %s", err)
 		return nil, err
@@ -32,8 +40,8 @@ func fetchMetadata(r *http.Request) (*metadata.GetMetadataResponse, error) {
 	return instanceMetadata.Msg, nil
 }
 
-func HandleMetaData(w http.ResponseWriter, r *http.Request) {
-	instanceMetadata, err := fetchMetadata(r)
+func (h *Handler) HandleMetaData(w http.ResponseWriter, r *http.Request) {
+	instanceMetadata, err := h.fetchMetadata(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -53,8 +61,8 @@ func HandleMetaData(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func HandleVendorData(w http.ResponseWriter, r *http.Request) {
-	instanceMetadata, err := fetchMetadata(r)
+func (h *Handler) HandleVendorData(w http.ResponseWriter, r *http.Request) {
+	instanceMetadata, err := h.fetchMetadata(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -74,8 +82,8 @@ func HandleVendorData(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func HandleUserData(w http.ResponseWriter, r *http.Request) {
-	instanceMetadata, err := fetchMetadata(r)
+func (h *Handler) HandleUserData(w http.ResponseWriter, r *http.Request) {
+	instanceMetadata, err := h.fetchMetadata(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
@@ -95,8 +103,8 @@ func HandleUserData(w http.ResponseWriter, r *http.Request) {
 	}
 }
 
-func HandleNetworkConfig(w http.ResponseWriter, r *http.Request) {
-	instanceMetadata, err := fetchMetadata(r)
+func (h *Handler) HandleNetworkConfig(w http.ResponseWriter, r *http.Request) {
+	instanceMetadata, err := h.fetchMetadata(r)
 	if err != nil {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return

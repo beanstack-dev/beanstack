@@ -23,21 +23,24 @@ func handleUnknownBeanstackRoute(w http.ResponseWriter, _ *http.Request) {
 	http.Error(w, "not found", http.StatusNotFound)
 }
 
-func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string) {
+func StartMetadataServer(metadataBaseAddress net.IP, extensionRelaySocket string, agentSocket string) {
 	logging.Logger.Infof("starting metadata server on [::]:80")
+
+	cloudInit := nocloud.New(agentSocket)
+	vips := vip.New(agentSocket)
 
 	mux := http.NewServeMux()
 
-	mux.Handle("/cloud-init/no-cloud/{serial}/meta-data", http.HandlerFunc(nocloud.HandleMetaData))
-	mux.Handle("/cloud-init/no-cloud/{serial}/vendor-data", http.HandlerFunc(nocloud.HandleVendorData))
-	mux.Handle("/cloud-init/no-cloud/{serial}/user-data", http.HandlerFunc(nocloud.HandleUserData))
-	mux.Handle("/cloud-init/no-cloud/{serial}/network-config", http.HandlerFunc(nocloud.HandleNetworkConfig))
+	mux.Handle("/cloud-init/no-cloud/{serial}/meta-data", http.HandlerFunc(cloudInit.HandleMetaData))
+	mux.Handle("/cloud-init/no-cloud/{serial}/vendor-data", http.HandlerFunc(cloudInit.HandleVendorData))
+	mux.Handle("/cloud-init/no-cloud/{serial}/user-data", http.HandlerFunc(cloudInit.HandleUserData))
+	mux.Handle("/cloud-init/no-cloud/{serial}/network-config", http.HandlerFunc(cloudInit.HandleNetworkConfig))
 
-	mux.Handle("/beanstack/vip/{serial}/{identifier}/claim", http.HandlerFunc(vip.HandleClaim))
+	mux.Handle("/beanstack/vip/{serial}/{identifier}/claim", http.HandlerFunc(vips.HandleClaim))
 	mux.Handle("/beanstack/", http.HandlerFunc(handleUnknownBeanstackRoute))
 
 	if extensionRelaySocket != "" {
-		extensionHandler, err := extension.NewHandler(extensionRelaySocket)
+		extensionHandler, err := extension.NewHandler(extensionRelaySocket, agentSocket)
 		if err != nil {
 			logging.Logger.Panicf("failed to build extension proxy handler: %s", err)
 		}

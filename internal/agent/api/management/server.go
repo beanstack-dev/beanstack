@@ -12,7 +12,16 @@ import (
 	"github.com/The127/ioc"
 )
 
-func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
+type Endpoints struct {
+	ContainerManagerAPI string
+	MicroVMManagerAPI   string
+	QemuManagerAPI      string
+	NetworkManagerAPI   string
+	StorageManagerAPI   string
+	VolumeServiceAPI    string
+}
+
+func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener, endpoints Endpoints) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 
 	options, err := interceptors.ScopedConnectHandlerOptions(dp)
@@ -21,12 +30,12 @@ func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.
 	}
 
 	handlers := []network.ConnectHandler{
-		network.NewConnectHandler(managementconnect.NewContainerServiceHandler(NewContainerServiceServer(), options)),
-		network.NewConnectHandler(managementconnect.NewMicroVmServiceHandler(NewMicroVMServiceServer(), options)),
-		network.NewConnectHandler(managementconnect.NewVmServiceHandler(NewVMServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewContainerServiceHandler(NewContainerServiceServer(endpoints), options)),
+		network.NewConnectHandler(managementconnect.NewMicroVmServiceHandler(NewMicroVMServiceServer(endpoints), options)),
+		network.NewConnectHandler(managementconnect.NewVmServiceHandler(NewVMServiceServer(endpoints), options)),
 		network.NewConnectHandler(managementconnect.NewNodeServiceHandler(NewNodeServiceServer(), options)),
 		network.NewConnectHandler(managementconnect.NewNetworkServiceHandler(NewNetworkServiceServer(), options)),
-		network.NewConnectHandler(managementconnect.NewVolumeServiceHandler(NewVolumeServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewVolumeServiceHandler(NewVolumeServiceServer(endpoints), options)),
 		network.NewConnectHandler(managementconnect.NewEventServiceHandler(NewEventServiceServer(), options)),
 	}
 

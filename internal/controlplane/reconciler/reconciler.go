@@ -63,21 +63,25 @@ type reconciler struct {
 	volumeLocks   *lock.Manager
 	networkLocks  *lock.Manager
 	vipLocks      *lock.Manager
+
+	cephConfigPath string
 }
 
 func New(
 	dbFactory db.Factory,
 	dp *ioc.DependencyProvider,
+	cephConfigPath string,
 ) Reconciler {
 	return &reconciler{
-		dbFactory:     dbFactory,
-		dp:            dp,
-		mode:          ModeReplica,
-		instanceLocks: lock.NewManager(),
-		poolLocks:     lock.NewManager(),
-		volumeLocks:   lock.NewManager(),
-		networkLocks:  lock.NewManager(),
-		vipLocks:      lock.NewManager(),
+		dbFactory:      dbFactory,
+		dp:             dp,
+		mode:           ModeReplica,
+		instanceLocks:  lock.NewManager(),
+		poolLocks:      lock.NewManager(),
+		volumeLocks:    lock.NewManager(),
+		networkLocks:   lock.NewManager(),
+		vipLocks:       lock.NewManager(),
+		cephConfigPath: cephConfigPath,
 	}
 }
 
@@ -753,7 +757,7 @@ func (r *reconciler) reconcilePool(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting pool: %w", err)
 	}
 
-	driver, err := pooldriver.Get(pool)
+	driver, err := pooldriver.Get(pool, r.cephConfigPath)
 	if err != nil {
 		return err
 	}

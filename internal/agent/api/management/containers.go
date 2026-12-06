@@ -8,7 +8,6 @@ import (
 	"beanstack/api/networkmanager"
 	"beanstack/api/networkmanager/networkmanagerconnect"
 	protoTypes "beanstack/api/types"
-	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
@@ -33,10 +32,12 @@ import (
 
 type ContainerServiceServer struct {
 	managementconnect.UnimplementedContainerServiceHandler
+
+	endpoints Endpoints
 }
 
-func NewContainerServiceServer() *ContainerServiceServer {
-	return &ContainerServiceServer{}
+func NewContainerServiceServer(endpoints Endpoints) *ContainerServiceServer {
+	return &ContainerServiceServer{endpoints: endpoints}
 }
 
 func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *connect.Request[proto.CreateContainerRequest]) (*connect.Response[proto.CreateContainerResponse], error) {
@@ -127,7 +128,7 @@ func (s *ContainerServiceServer) ModifyContainer(_ context.Context, _ *connect.R
 }
 
 func (s *ContainerServiceServer) containerManager() (containermanagerconnect.ContainerServiceClient, *network.ConnectConn, error) {
-	conn, err := network.NewConnectConn(config.C.ContainerManagerAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.ContainerManagerAPI, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
@@ -136,7 +137,7 @@ func (s *ContainerServiceServer) containerManager() (containermanagerconnect.Con
 }
 
 func (s *ContainerServiceServer) networkManager() (networkmanagerconnect.NetworkServiceClient, *network.ConnectConn, error) {
-	conn, err := network.NewConnectConn(config.C.NetworkManagerAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.NetworkManagerAPI, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
@@ -147,7 +148,7 @@ func (s *ContainerServiceServer) networkManager() (networkmanagerconnect.Network
 func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *connect.Request[proto.StartContainerRequest]) (*connect.Response[proto.StartContainerResponse], error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", req.Msg.ContainerId))
 
-	realized, err := realizeVolumes(ctx, req.Msg.GetVolumes())
+	realized, err := realizeVolumes(ctx, s.endpoints.StorageManagerAPI, req.Msg.GetVolumes())
 	if err != nil {
 		return nil, err
 	}

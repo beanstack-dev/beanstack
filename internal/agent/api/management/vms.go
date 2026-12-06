@@ -6,7 +6,6 @@ import (
 	"beanstack/api/networkmanager/networkmanagerconnect"
 	"beanstack/api/qemumanager"
 	"beanstack/api/qemumanager/qemumanagerconnect"
-	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
@@ -34,10 +33,12 @@ import (
 
 type VMServiceServer struct {
 	managementconnect.UnimplementedVmServiceHandler
+
+	endpoints Endpoints
 }
 
-func NewVMServiceServer() *VMServiceServer {
-	return &VMServiceServer{}
+func NewVMServiceServer(endpoints Endpoints) *VMServiceServer {
+	return &VMServiceServer{endpoints: endpoints}
 }
 
 func (s *VMServiceServer) CreateVM(ctx context.Context, req *connect.Request[proto.CreateVMRequest]) (*connect.Response[proto.CreateVMResponse], error) {
@@ -109,7 +110,7 @@ func (s *VMServiceServer) ModifyVM(_ context.Context, _ *connect.Request[proto.M
 }
 
 func (s *VMServiceServer) qemuManager() (qemumanagerconnect.QemuServiceClient, *network.ConnectConn, error) {
-	conn, err := network.NewConnectConn(config.C.QemuManagerAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.QemuManagerAPI, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
@@ -118,7 +119,7 @@ func (s *VMServiceServer) qemuManager() (qemumanagerconnect.QemuServiceClient, *
 }
 
 func (s *VMServiceServer) networkManager() (networkmanagerconnect.NetworkServiceClient, *network.ConnectConn, error) {
-	conn, err := network.NewConnectConn(config.C.NetworkManagerAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.NetworkManagerAPI, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
@@ -129,7 +130,7 @@ func (s *VMServiceServer) networkManager() (networkmanagerconnect.NetworkService
 func (s *VMServiceServer) StartVM(ctx context.Context, req *connect.Request[proto.StartVMRequest]) (*connect.Response[proto.StartVMResponse], error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.Msg.VmId))
 
-	realized, err := realizeVolumes(ctx, req.Msg.GetVolumes())
+	realized, err := realizeVolumes(ctx, s.endpoints.StorageManagerAPI, req.Msg.GetVolumes())
 	if err != nil {
 		return nil, err
 	}

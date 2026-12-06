@@ -8,7 +8,6 @@ import (
 	"beanstack/api/networkmanager"
 	"beanstack/api/networkmanager/networkmanagerconnect"
 	protoTypes "beanstack/api/types"
-	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
@@ -33,10 +32,12 @@ import (
 
 type MicroVMServiceServer struct {
 	managementconnect.UnimplementedMicroVmServiceHandler
+
+	endpoints Endpoints
 }
 
-func NewMicroVMServiceServer() *MicroVMServiceServer {
-	return &MicroVMServiceServer{}
+func NewMicroVMServiceServer(endpoints Endpoints) *MicroVMServiceServer {
+	return &MicroVMServiceServer{endpoints: endpoints}
 }
 
 func (s *MicroVMServiceServer) CreateMicroVM(ctx context.Context, req *connect.Request[proto.CreateMicroVMRequest]) (*connect.Response[proto.CreateMicroVMResponse], error) {
@@ -127,7 +128,7 @@ func (s *MicroVMServiceServer) ModifyMicroVM(_ context.Context, _ *connect.Reque
 }
 
 func (s *MicroVMServiceServer) microVMManager() (microvmmanagerconnect.MicroVmServiceClient, *network.ConnectConn, error) {
-	conn, err := network.NewConnectConn(config.C.MicroVMManagerAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.MicroVMManagerAPI, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
@@ -136,7 +137,7 @@ func (s *MicroVMServiceServer) microVMManager() (microvmmanagerconnect.MicroVmSe
 }
 
 func (s *MicroVMServiceServer) networkManager() (networkmanagerconnect.NetworkServiceClient, *network.ConnectConn, error) {
-	conn, err := network.NewConnectConn(config.C.NetworkManagerAPI, nil)
+	conn, err := network.NewConnectConn(s.endpoints.NetworkManagerAPI, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
@@ -147,7 +148,7 @@ func (s *MicroVMServiceServer) networkManager() (networkmanagerconnect.NetworkSe
 func (s *MicroVMServiceServer) StartMicroVM(ctx context.Context, req *connect.Request[proto.StartMicroVMRequest]) (*connect.Response[proto.StartMicroVMResponse], error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.Msg.MicroVmId))
 
-	realized, err := realizeVolumes(ctx, req.Msg.GetVolumes())
+	realized, err := realizeVolumes(ctx, s.endpoints.StorageManagerAPI, req.Msg.GetVolumes())
 	if err != nil {
 		return nil, err
 	}

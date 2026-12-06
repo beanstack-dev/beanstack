@@ -2,7 +2,6 @@ package agentclient
 
 import (
 	"beanstack/api/agent/metadata/metadataconnect"
-	"beanstack/internal/metadata/config"
 	"beanstack/internal/utils/network"
 	"fmt"
 )
@@ -13,8 +12,8 @@ type Client struct {
 	conn *network.ConnectConn
 }
 
-func Dial() (*Client, error) {
-	conn, err := network.NewConnectConn(config.C.AgentMetadataSocket, nil)
+func Dial(agentSocket string) (*Client, error) {
+	conn, err := network.NewConnectConn(agentSocket, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating agent client: %w", err)
 	}

@@ -38,7 +38,15 @@ type claimResponse struct {
 	Taken   bool   `json:"taken"`
 }
 
-func HandleClaim(w http.ResponseWriter, r *http.Request) {
+type Handler struct {
+	agentSocket string
+}
+
+func New(agentSocket string) *Handler {
+	return &Handler{agentSocket: agentSocket}
+}
+
+func (h *Handler) HandleClaim(w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodPost {
 		w.Header().Set("Allow", http.MethodPost)
 		http.Error(w, "claiming a vip requires POST", http.StatusMethodNotAllowed)
@@ -46,7 +54,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 
-	client, err := agentclient.Dial()
+	client, err := agentclient.Dial(h.agentSocket)
 	if err != nil {
 		logging.Logger.Errorf("failed to create agent client: %s", err)
 		http.Error(w, "claiming the vip failed", http.StatusInternalServerError)
