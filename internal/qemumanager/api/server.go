@@ -1,36 +1,23 @@
 package api
 
 import (
-	qemu "beanstack/api/qemumanager"
+	"beanstack/api/qemumanager/qemumanagerconnect"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener) error {
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryValidationInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamValidationInterceptor(),
-		),
-	)
-	reflection.Register(grpcServer)
+func StartConnect(ctx context.Context, listener net.Listener) error {
+	options, err := interceptors.ConnectHandlerOptions()
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
-	qemu.RegisterQemuServiceServer(grpcServer, NewQemuServiceServer())
+	path, handler := qemumanagerconnect.NewQemuServiceHandler(NewQemuServiceServer(), options)
 
-	network.GrpcServe(ctx, grpcServer, "qemu", listener)
+	network.ConnectServe(ctx, "qemu", listener, network.ConnectHandler{Path: path, Handler: handler})
 
 	return nil
 }

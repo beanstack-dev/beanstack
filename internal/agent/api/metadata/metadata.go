@@ -2,24 +2,26 @@ package metadata
 
 import (
 	proto "beanstack/api/agent/metadata"
+	"beanstack/api/agent/metadata/metadataconnect"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type MetadataServiceServer struct {
-	proto.UnimplementedMetadataServiceServer
+	metadataconnect.UnimplementedMetadataServiceHandler
 }
 
 func NewMetadataServiceServer() *MetadataServiceServer {
 	return &MetadataServiceServer{}
 }
 
-func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetMetadataRequest) (*proto.GetMetadataResponse, error) {
+func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *connect.Request[proto.GetMetadataRequest]) (*connect.Response[proto.GetMetadataResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -28,12 +30,12 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := resolveInstance(ctx, dbContext, req.GetInterfaceIndex())
+	instance, err := resolveInstance(ctx, dbContext, req.Msg.GetInterfaceIndex())
 	if err != nil {
 		return nil, err
 	}
 
-	err = verifySerialNumber(req.GetSerialNumber(), instance)
+	err = verifySerialNumber(req.Msg.GetSerialNumber(), instance)
 	if err != nil {
 		return nil, err
 	}
@@ -42,12 +44,12 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *proto.GetM
 		return nil, fmt.Errorf("instance %s has no cloud-init data", instance.id)
 	}
 
-	return &proto.GetMetadataResponse{
+	return connect.NewResponse(&proto.GetMetadataResponse{
 		CloudInit: instance.cloudInit,
-	}, nil
+	}), nil
 }
 
-func (s *MetadataServiceServer) ResolveInstance(ctx context.Context, req *proto.ResolveInstanceRequest) (*proto.ResolveInstanceResponse, error) {
+func (s *MetadataServiceServer) ResolveInstance(ctx context.Context, req *connect.Request[proto.ResolveInstanceRequest]) (*connect.Response[proto.ResolveInstanceResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -56,19 +58,19 @@ func (s *MetadataServiceServer) ResolveInstance(ctx context.Context, req *proto.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := resolveInstance(ctx, dbContext, req.GetInterfaceIndex())
+	instance, err := resolveInstance(ctx, dbContext, req.Msg.GetInterfaceIndex())
 	if err != nil {
 		return nil, err
 	}
 
-	err = verifySerialNumber(req.GetSerialNumber(), instance)
+	err = verifySerialNumber(req.Msg.GetSerialNumber(), instance)
 	if err != nil {
 		return nil, err
 	}
 
-	return &proto.ResolveInstanceResponse{
+	return connect.NewResponse(&proto.ResolveInstanceResponse{
 		InstanceId: instance.id.String(),
-	}, nil
+	}), nil
 }
 
 func verifySerialNumber(presented string, instance *resolvedInstance) error {

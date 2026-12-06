@@ -1,40 +1,25 @@
 package dhcp
 
 import (
-	proto "beanstack/api/agent/dhcp"
+	"beanstack/api/agent/dhcp/dhcpconnect"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
 
 	"github.com/The127/ioc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 )
 
-func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryScopeInterceptor(dp),
-			interceptors.UnaryValidationInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamScopeInterceptor(dp),
-			interceptors.StreamValidationInterceptor(),
-		),
-	)
-	reflection.Register(grpcServer)
+func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
+	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
-	proto.RegisterDhcpServiceServer(grpcServer, NewDhcpServiceServer())
+	path, handler := dhcpconnect.NewDhcpServiceHandler(NewDhcpServiceServer(), options)
 
-	network.GrpcServe(ctx, grpcServer, "dhcp", listener)
+	network.ConnectServe(ctx, "dhcp", listener, network.ConnectHandler{Path: path, Handler: handler})
 
 	return nil
 }

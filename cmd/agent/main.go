@@ -149,7 +149,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = metadata.StartGrpc(ctx, dp, metadataListener)
+	err = metadata.StartConnect(ctx, dp, metadataListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start metadata grpc server: %s", err)
 	}
@@ -159,7 +159,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dhcp.StartGrpc(ctx, dp, dhcpListener)
+	err = dhcp.StartConnect(ctx, dp, dhcpListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dhcp grpc server: %s", err)
 	}
@@ -169,7 +169,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dns.StartGrpc(ctx, dp, dnsListener)
+	err = dns.StartConnect(ctx, dp, dnsListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dns grpc server: %s", err)
 	}
@@ -179,7 +179,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = terminal.StartGrpc(ctx, dp, terminalListener)
+	err = terminal.StartConnect(ctx, dp, terminalListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start terminal grpc server: %s", err)
 	}
@@ -189,7 +189,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = qemu.StartGrpc(ctx, dp, qemuListener)
+	err = qemu.StartConnect(ctx, dp, qemuListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start qemu grpc server: %s", err)
 	}
@@ -199,7 +199,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = container.StartGrpc(ctx, dp, containerListener)
+	err = container.StartConnect(ctx, dp, containerListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start container grpc server: %s", err)
 	}
@@ -209,7 +209,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = microvm.StartGrpc(ctx, dp, microVMListener)
+	err = microvm.StartConnect(ctx, dp, microVMListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start micro vm grpc server: %s", err)
 	}

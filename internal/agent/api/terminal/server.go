@@ -1,40 +1,25 @@
 package terminal
 
 import (
-	proto "beanstack/api/agent/terminal"
+	"beanstack/api/agent/terminal/terminalconnect"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
 
 	"github.com/The127/ioc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 )
 
-func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryScopeInterceptor(dp),
-			interceptors.UnaryValidationInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamScopeInterceptor(dp),
-			interceptors.StreamValidationInterceptor(),
-		),
-	)
-	reflection.Register(grpcServer)
+func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
+	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
-	proto.RegisterTerminalServiceServer(grpcServer, NewTerminalServiceServer())
+	path, handler := terminalconnect.NewTerminalServiceHandler(NewTerminalServiceServer(), options)
 
-	network.GrpcServe(ctx, grpcServer, "terminal", listener)
+	network.ConnectServe(ctx, "terminal", listener, network.ConnectHandler{Path: path, Handler: handler})
 
 	return nil
 }

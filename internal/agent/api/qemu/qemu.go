@@ -2,6 +2,7 @@ package qemu
 
 import (
 	proto "beanstack/api/agent/qemu"
+	"beanstack/api/agent/qemu/qemuconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
@@ -13,20 +14,21 @@ import (
 	"fmt"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type QemuServiceServer struct {
-	proto.UnimplementedQemuServiceServer
+	qemuconnect.UnimplementedQemuServiceHandler
 }
 
 func NewQemuServiceServer() *QemuServiceServer {
 	return &QemuServiceServer{}
 }
 
-func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, req *proto.QemuManagerRestartedRequest) (*proto.QemuManagerRestartedResponse, error) {
+func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, req *connect.Request[proto.QemuManagerRestartedRequest]) (*connect.Response[proto.QemuManagerRestartedResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -44,7 +46,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 
 	knownMap := make(map[uuid.UUID]struct{})
 
-	for _, raw := range req.KnownVmIds {
+	for _, raw := range req.Msg.KnownVmIds {
 		id, err := uuid.Parse(raw)
 		if err != nil {
 			return nil, fmt.Errorf("invalid known vm id %q: %w", raw, err)
@@ -69,13 +71,13 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 		_ = id
 	}
 
-	return &proto.QemuManagerRestartedResponse{}, nil
+	return connect.NewResponse(&proto.QemuManagerRestartedResponse{}), nil
 }
 
-func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *proto.NotifyVMStartedRequest) (*proto.NotifyVMStartedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *connect.Request[proto.NotifyVMStartedRequest]) (*connect.Response[proto.NotifyVMStartedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
@@ -86,10 +88,10 @@ func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *proto.Noti
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_StartedEvent{
 					StartedEvent: &protoTypes.InstanceStartedEvent{},
 				},
@@ -118,10 +120,10 @@ func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *proto.Noti
 	return nil, nil
 }
 
-func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *proto.NotifyVMStoppedRequest) (*proto.NotifyVMStoppedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *connect.Request[proto.NotifyVMStoppedRequest]) (*connect.Response[proto.NotifyVMStoppedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
@@ -132,13 +134,13 @@ func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *proto.Noti
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_StoppedEvent{
 					StoppedEvent: &protoTypes.InstanceStoppedEvent{
-						GuestInitiated: req.Guest,
+						GuestInitiated: req.Msg.Guest,
 					},
 				},
 			},
@@ -166,10 +168,10 @@ func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *proto.Noti
 	return nil, nil
 }
 
-func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *proto.NotifyVMRestartedRequest) (*proto.NotifyVMRestartedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *connect.Request[proto.NotifyVMRestartedRequest]) (*connect.Response[proto.NotifyVMRestartedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
@@ -180,13 +182,13 @@ func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *proto.No
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_RestartedEvent{
 					RestartedEvent: &protoTypes.InstanceRestartedEvent{
-						GuestInitiated: req.Guest,
+						GuestInitiated: req.Msg.Guest,
 					},
 				},
 			},

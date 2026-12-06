@@ -1,20 +1,16 @@
 package api
 
 import (
-	"beanstack/api/networkmanager"
+	"beanstack/api/networkmanager/networkmanagerconnect"
 	"beanstack/internal/networkmanager/config"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) error {
+func StartConnect(ctx context.Context, listener net.Listener, cfg config.Config) error {
 	if cfg.CreateParentInterface {
 		err := ensureParentInterface(cfg.ParentInterface)
 		if err != nil {
@@ -22,29 +18,19 @@ func StartGrpc(ctx context.Context, listener net.Listener, cfg config.Config) er
 		}
 	}
 
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryValidationInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamValidationInterceptor(),
-		),
-	)
-	reflection.Register(grpcServer)
+	options, err := interceptors.ConnectHandlerOptions()
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
-	networkmanager.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer(NetworkServiceOptions{
+	path, handler := networkmanagerconnect.NewNetworkServiceHandler(NewNetworkServiceServer(NetworkServiceOptions{
 		Parent:                   cfg.ParentInterface,
 		DhcpClientExecutablePath: cfg.DhcpClientExecutablePath,
 		MetadataIpv4Address:      cfg.MetadataIpv4Address,
 		MetadataIpv6Address:      cfg.MetadataIpv6Address,
-	}))
+	}), options)
 
-	network.GrpcServe(ctx, grpcServer, "network", listener)
+	network.ConnectServe(ctx, "network", listener, network.ConnectHandler{Path: path, Handler: handler})
 
 	return nil
 }

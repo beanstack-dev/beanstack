@@ -12,6 +12,7 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
@@ -20,7 +21,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVipRequest) (*proto.ClaimVipResponse, error) {
+func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *connect.Request[proto.ClaimVipRequest]) (*connect.Response[proto.ClaimVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -29,19 +30,19 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVi
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := resolveInstance(ctx, dbContext, req.GetInterfaceIndex())
+	instance, err := resolveInstance(ctx, dbContext, req.Msg.GetInterfaceIndex())
 	if err != nil {
-		logging.FromContext(ctx).Infof("refusing claim on interface %d: %s", req.GetInterfaceIndex(), err)
+		logging.FromContext(ctx).Infof("refusing claim on interface %d: %s", req.Msg.GetInterfaceIndex(), err)
 		return nil, status.Error(codes.PermissionDenied, "instance identity verification failed")
 	}
 
-	err = verifySerialNumber(req.GetSerialNumber(), instance)
+	err = verifySerialNumber(req.Msg.GetSerialNumber(), instance)
 	if err != nil {
 		logging.FromContext(ctx).Infof("refusing claim by instance %s: %s", instance.id, err)
 		return nil, status.Error(codes.PermissionDenied, "instance identity verification failed")
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instance.id, "vip", req.GetIdentifier()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instance.id, "vip", req.Msg.GetIdentifier()))
 
 	nodeConfig := ioc.GetDependency[node.Config](scope)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
@@ -61,15 +62,15 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVi
 
 	claimed, err := client.ClaimVip(ctx, &southbound.ClaimVipRequest{
 		RequestingInstanceId: instance.id.String(),
-		Identifier:           req.GetIdentifier(),
+		Identifier:           req.Msg.GetIdentifier(),
 	})
 	if err != nil {
 		logging.FromContext(ctx).Infof("claiming vip via control plane: %s", err)
 		return nil, err
 	}
 
-	return &proto.ClaimVipResponse{
+	return connect.NewResponse(&proto.ClaimVipResponse{
 		Taken:   claimed.GetTaken(),
 		Address: claimed.GetAddress(),
-	}, nil
+	}), nil
 }

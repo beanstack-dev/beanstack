@@ -2,15 +2,17 @@ package api
 
 import (
 	"beanstack/api/storagemanager"
+	"beanstack/api/storagemanager/storagemanagerconnect"
 	storagemgr "beanstack/internal/storagemanager/manager"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 )
 
 type StorageServiceServer struct {
-	storagemanager.UnimplementedStorageServiceServer
+	storagemanagerconnect.UnimplementedStorageServiceHandler
 
 	manager storagemgr.Manager
 }
@@ -41,18 +43,18 @@ func releaseDriverOptionsOf(driver any) (storagemgr.VolumeDriverOptions, error) 
 	}
 }
 
-func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *storagemanager.RealizeVolumeRequest) (*storagemanager.RealizeVolumeResponse, error) {
-	volumeID, err := uuid.Parse(req.GetVolumeId())
+func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *connect.Request[storagemanager.RealizeVolumeRequest]) (*connect.Response[storagemanager.RealizeVolumeResponse], error) {
+	volumeID, err := uuid.Parse(req.Msg.GetVolumeId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
 	}
 
-	poolID, err := uuid.Parse(req.GetPoolId())
+	poolID, err := uuid.Parse(req.Msg.GetPoolId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
 
-	options, err := realizeDriverOptionsOf(req.GetDriver())
+	options, err := realizeDriverOptionsOf(req.Msg.GetDriver())
 	if err != nil {
 		return nil, err
 	}
@@ -62,23 +64,23 @@ func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *storagema
 		return nil, fmt.Errorf("realizing volume: %w", err)
 	}
 
-	return &storagemanager.RealizeVolumeResponse{
+	return connect.NewResponse(&storagemanager.RealizeVolumeResponse{
 		Path: path,
-	}, nil
+	}), nil
 }
 
-func (s *StorageServiceServer) ReleaseVolume(ctx context.Context, req *storagemanager.ReleaseVolumeRequest) (*storagemanager.ReleaseVolumeResponse, error) {
-	volumeID, err := uuid.Parse(req.GetVolumeId())
+func (s *StorageServiceServer) ReleaseVolume(ctx context.Context, req *connect.Request[storagemanager.ReleaseVolumeRequest]) (*connect.Response[storagemanager.ReleaseVolumeResponse], error) {
+	volumeID, err := uuid.Parse(req.Msg.GetVolumeId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
 	}
 
-	poolID, err := uuid.Parse(req.GetPoolId())
+	poolID, err := uuid.Parse(req.Msg.GetPoolId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
 
-	options, err := releaseDriverOptionsOf(req.GetDriver())
+	options, err := releaseDriverOptionsOf(req.Msg.GetDriver())
 	if err != nil {
 		return nil, err
 	}
@@ -88,5 +90,5 @@ func (s *StorageServiceServer) ReleaseVolume(ctx context.Context, req *storagema
 		return nil, fmt.Errorf("releasing volume: %w", err)
 	}
 
-	return &storagemanager.ReleaseVolumeResponse{}, nil
+	return connect.NewResponse(&storagemanager.ReleaseVolumeResponse{}), nil
 }

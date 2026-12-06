@@ -2,6 +2,7 @@ package container
 
 import (
 	proto "beanstack/api/agent/container"
+	"beanstack/api/agent/container/containerconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
@@ -13,20 +14,21 @@ import (
 	"fmt"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type ContainerServiceServer struct {
-	proto.UnimplementedContainerServiceServer
+	containerconnect.UnimplementedContainerServiceHandler
 }
 
 func NewContainerServiceServer() *ContainerServiceServer {
 	return &ContainerServiceServer{}
 }
 
-func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.Context, _ *proto.ContainerManagerRestartedRequest) (*proto.ContainerManagerRestartedResponse, error) {
+func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.Context, _ *connect.Request[proto.ContainerManagerRestartedRequest]) (*connect.Response[proto.ContainerManagerRestartedResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -46,13 +48,13 @@ func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.
 		r.CreateContainer(container.GetID(), false)
 	}
 
-	return &proto.ContainerManagerRestartedResponse{}, nil
+	return connect.NewResponse(&proto.ContainerManagerRestartedResponse{}), nil
 }
 
-func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req *proto.NotifyContainerStartedRequest) (*proto.NotifyContainerStartedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req *connect.Request[proto.NotifyContainerStartedRequest]) (*connect.Response[proto.NotifyContainerStartedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
@@ -63,10 +65,10 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_StartedEvent{
 					StartedEvent: &protoTypes.InstanceStartedEvent{},
 				},
@@ -95,10 +97,10 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 	return nil, nil
 }
 
-func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req *proto.NotifyContainerStoppedRequest) (*proto.NotifyContainerStoppedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req *connect.Request[proto.NotifyContainerStoppedRequest]) (*connect.Response[proto.NotifyContainerStoppedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
@@ -109,10 +111,10 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_StoppedEvent{
 					StoppedEvent: &protoTypes.InstanceStoppedEvent{},
 				},
@@ -141,10 +143,10 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 	return nil, nil
 }
 
-func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, req *proto.NotifyContainerRestartedRequest) (*proto.NotifyContainerRestartedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, req *connect.Request[proto.NotifyContainerRestartedRequest]) (*connect.Response[proto.NotifyContainerRestartedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
@@ -155,10 +157,10 @@ func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, r
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_RestartedEvent{
 					RestartedEvent: &protoTypes.InstanceRestartedEvent{},
 				},
