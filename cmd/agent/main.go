@@ -28,6 +28,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/The127/go-clock"
+
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
@@ -74,8 +76,9 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 		return nodeConfig
 	})
 
-	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) tlsConfig.Provider {
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
+			Clock:                ioc.GetDependency[clock.Service](dp),
 			CertificateChainPath: config.C.TLS.CertificatePath,
 			PrivateKeyPath:       config.C.TLS.PrivateKeyPath,
 			InsecureSkipVerify:   config.C.TLS.NoPeerVerification && !args.IsProduction(),

@@ -14,6 +14,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/The127/go-clock"
+
 	"github.com/The127/ioc"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
@@ -42,13 +44,13 @@ func (a *MicroVMManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection
 	return nil
 }
 
-func (a *MicroVMManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
+func (a *MicroVMManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	manager.Init(config.C, &eventHandler{})
+	manager.Init(config.C, ioc.GetDependency[clock.Service](dp), &eventHandler{})
 
 	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {

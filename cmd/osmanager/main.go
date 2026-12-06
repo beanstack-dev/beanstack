@@ -17,6 +17,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/The127/go-clock"
+
 	"github.com/The127/ioc"
 	"gopkg.in/yaml.v3"
 )
@@ -59,13 +61,14 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 		}
 	}
 
-	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) tlsConfig.Provider {
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
 		controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
 		if err != nil {
 			logging.FromContext(ctx).Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)
 		}
 
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
+			Clock:                ioc.GetDependency[clock.Service](dp),
 			CertificateChainPath: config.C.LeafCertificatePath,
 			PrivateKeyPath:       config.C.PrivateKeyPath,
 			InsecureSkipVerify:   config.C.NoPeerVerification && !args.IsProduction(),

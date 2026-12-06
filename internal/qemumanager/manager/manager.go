@@ -9,7 +9,8 @@ import (
 	"os"
 	"path"
 	"sync"
-	"time"
+
+	"github.com/The127/go-clock"
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
@@ -85,6 +86,7 @@ type vmConfig struct {
 }
 
 type manager struct {
+	clock        clock.Service
 	drivers      map[uuid.UUID]driver.Driver
 	vms          map[uuid.UUID]vmConfig
 	sdWaiter     systemd.Waiter
@@ -103,13 +105,14 @@ type manager struct {
 
 var Instance Manager
 
-func Init(config config.Config, eventHandler EventHandler) {
+func Init(config config.Config, clk clock.Service, eventHandler EventHandler) {
 	waiter, err := systemd.NewWaiter("beanstack-qemu-")
 	if err != nil {
 		panic(fmt.Errorf("failed to create systemd waiter: %w", err))
 	}
 
 	Instance = &manager{
+		clock:                        clk,
 		terminalServerAgentAPI:       config.TerminalServerAgentAPI,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 		instanceStorageDirectory:     config.InstanceStorageDirectory,
@@ -416,18 +419,18 @@ func (m *manager) getDriver(_ context.Context, instanceID uuid.UUID) (driver.Dri
 			case driver.StartedEvent:
 				m.eventHandler.HandleEvent(VMStartedEvent{
 					InstanceID: instanceID,
-					Timestamp:  time.Now(),
+					Timestamp:  m.clock.Now(),
 				})
 			case driver.StoppedEvent:
 				m.eventHandler.HandleEvent(VMStoppedEvent{
 					InstanceID:     instanceID,
-					Timestamp:      time.Now(),
+					Timestamp:      m.clock.Now(),
 					GuestInitiated: event.Guest,
 				})
 			case driver.RestartedEvent:
 				m.eventHandler.HandleEvent(VMRestartedEvent{
 					InstanceID:     instanceID,
-					Timestamp:      time.Now(),
+					Timestamp:      m.clock.Now(),
 					GuestInitiated: event.Guest,
 				})
 			}

@@ -11,7 +11,8 @@ import (
 	"fmt"
 	"os"
 	"sync"
-	"time"
+
+	"github.com/The127/go-clock"
 )
 
 type Provider interface {
@@ -24,6 +25,7 @@ type Provider interface {
 }
 
 type Options struct {
+	Clock                   clock.Service
 	CertificateChainPath    string
 	PrivateKeyPath          string
 	ValidatePeerFingerprint func(peerName string, fingerprint []byte) error
@@ -168,7 +170,7 @@ func (t *provider) verifyCertificateChain(rawCerts [][]byte, expectedPeerName *s
 		}
 	}
 
-	now := time.Now()
+	now := t.opts.Clock.Now()
 
 	current := leaf
 	for _, next := range certs[1:] {

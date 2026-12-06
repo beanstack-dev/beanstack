@@ -10,7 +10,8 @@ import (
 	"os"
 	"path"
 	"sync"
-	"time"
+
+	"github.com/The127/go-clock"
 
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/systemd"
@@ -102,6 +103,7 @@ const (
 )
 
 type manager struct {
+	clock        clock.Service
 	drivers      map[uuid.UUID]driver.Driver
 	vms          map[uuid.UUID]vmConfig
 	sdWaiter     systemd.Waiter
@@ -119,13 +121,14 @@ type manager struct {
 
 var Instance Manager
 
-func Init(config config.Config, eventHandler EventHandler) {
+func Init(config config.Config, clk clock.Service, eventHandler EventHandler) {
 	waiter, err := systemd.NewWaiter("beanstack-microvm-")
 	if err != nil {
 		panic(fmt.Errorf("failed to create systemd waiter: %w", err))
 	}
 
 	Instance = &manager{
+		clock:                        clk,
 		terminalServerAgentAPI:       config.TerminalServerAgentAPI,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 		instanceStorageDirectory:     config.InstanceStorageDirectory,
@@ -279,7 +282,7 @@ func (m *manager) StartVM(ctx context.Context, id uuid.UUID, startVolumes []Volu
 
 	m.eventHandler.HandleEvent(VMStartedEvent{
 		InstanceID: id,
-		Timestamp:  time.Now(),
+		Timestamp:  m.clock.Now(),
 	})
 
 	return nil
@@ -298,7 +301,7 @@ func (m *manager) StopVM(ctx context.Context, id uuid.UUID) error {
 
 	m.eventHandler.HandleEvent(VMStoppedEvent{
 		InstanceID: id,
-		Timestamp:  time.Now(),
+		Timestamp:  m.clock.Now(),
 	})
 
 	return nil
@@ -325,7 +328,7 @@ func (m *manager) RestartVM(ctx context.Context, id uuid.UUID) error {
 
 	m.eventHandler.HandleEvent(VMRestartedEvent{
 		InstanceID: id,
-		Timestamp:  time.Now(),
+		Timestamp:  m.clock.Now(),
 	})
 
 	return nil
@@ -408,6 +411,7 @@ func (m *manager) getDriver(_ context.Context, instanceID uuid.UUID) (driver.Dri
 	}
 
 	d, err := driver.New(
+		driver.WithClock(m.clock),
 		driver.WithSystemID(instanceID),
 		driver.WithStorageDirectory(m.getStorageDirectory(instanceID)),
 		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceID)),

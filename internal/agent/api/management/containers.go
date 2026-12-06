@@ -20,6 +20,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/The127/go-clock"
+
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
@@ -310,7 +312,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(ioc.GetDependency[clock.Service](interceptors.GetScope(ctx)).Now().UnixMilli()),
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
 				InstanceId: req.ContainerId,

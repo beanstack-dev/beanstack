@@ -7,7 +7,7 @@ require (
 	connectrpc.com/connect v1.21.1
 	connectrpc.com/grpcreflect v1.3.1
 	connectrpc.com/otelconnect v0.12.0
-	github.com/The127/go-clock v0.0.0-20251223175028-de53998b7f1b
+	github.com/The127/go-clock v1.0.0
 	github.com/The127/ioc v0.0.0-20251124105415-a35b24e25859
 	github.com/The127/mediatr v0.0.0-20260429175653-0d3222bf1354
 	github.com/avast/retry-go v3.0.0+incompatible
@@ -77,7 +77,6 @@ require (
 	github.com/beorn7/perks v1.0.1 // indirect
 	github.com/cenkalti/backoff/v7 v7.0.3 // indirect
 	github.com/cespare/xxhash/v2 v2.3.0 // indirect
-	github.com/davecgh/go-spew v1.1.2-0.20180830191138-d8f796af33cc // indirect
 	github.com/digitalocean/go-libvirt v0.0.0-20220804181439-8648fbde413e // indirect
 	github.com/digitalocean/go-qemu v0.0.0-20250212194115-ee9b0668d242 // indirect
 	github.com/fatih/color v1.18.0 // indirect

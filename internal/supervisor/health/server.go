@@ -12,13 +12,16 @@ import (
 	"net/http"
 	"strings"
 	"time"
+
+	"github.com/The127/go-clock"
 )
 
 func StartHealthServer(
 	addr string,
+	clk clock.Service,
 ) {
 	mux := http.NewServeMux()
-	mux.Handle("/health", http.HandlerFunc(Handler))
+	mux.Handle("/health", newHandler(clk))
 
 	srv := &http.Server{
 		Addr:              addr,
@@ -39,7 +42,13 @@ type Check struct {
 	Endpoint    string
 }
 
-func Handler(w http.ResponseWriter, r *http.Request) {
+func newHandler(clk clock.Service) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		handle(clk, w, r)
+	}
+}
+
+func handle(clk clock.Service, w http.ResponseWriter, r *http.Request) {
 	if r.Method != http.MethodGet {
 		http.Error(w, "method not allowed", http.StatusMethodNotAllowed)
 		return
@@ -102,7 +111,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	}
 
 	for _, hc := range healthEndpoints {
-		healthCheckResult := callHealthEndpoint(hc.Endpoint)
+		healthCheckResult := callHealthEndpoint(clk, hc.Endpoint)
 		result.Services[hc.ServiceName] = healthCheckResult
 
 		switch healthCheckResult.Status {
@@ -122,7 +131,7 @@ func Handler(w http.ResponseWriter, r *http.Request) {
 	_ = json.NewEncoder(w).Encode(result)
 }
 
-func callHealthEndpoint(endpoint string) healthCheck.CheckResult {
+func callHealthEndpoint(clk clock.Service, endpoint string) healthCheck.CheckResult {
 	conn, err := net.DialUnix("unix", nil, &net.UnixAddr{Name: endpoint, Net: "unix"})
 	if err != nil {
 		return healthCheck.CheckResult{
@@ -132,7 +141,7 @@ func callHealthEndpoint(endpoint string) healthCheck.CheckResult {
 	}
 	defer logging.CloseAndLog(context.Background(), conn, "health check connection")
 
-	err = conn.SetReadDeadline(time.Now().Add(100 * time.Millisecond))
+	err = conn.SetReadDeadline(clk.Now().Add(100 * time.Millisecond))
 	if err != nil {
 		return healthCheck.CheckResult{
 			Status: healthCheck.StatusUnknown,

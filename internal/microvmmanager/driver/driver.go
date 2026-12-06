@@ -16,6 +16,8 @@ import (
 	"sync"
 	"time"
 
+	"github.com/The127/go-clock"
+
 	chclient "github.com/the127/go-cloud-hypervisor-client"
 
 	"github.com/google/uuid"
@@ -53,6 +55,7 @@ const (
 )
 
 type driver struct {
+	clock               clock.Service
 	logger              Logger
 	cloudHypervisorPath string
 	systemID            uuid.UUID
@@ -76,6 +79,10 @@ func New(opts ...Option) (Driver, error) {
 		if err != nil {
 			return nil, err
 		}
+	}
+
+	if d.clock == nil {
+		return nil, errors.New("the driver needs a clock, pass WithClock")
 	}
 
 	if _, err := d.executionStrategy.FindRunning(); err != nil {
@@ -454,8 +461,8 @@ func (d *driver) waitForShutdown(timeout time.Duration) {
 		return
 	}
 
-	deadline := time.Now().Add(timeout)
-	for time.Now().Before(deadline) {
+	deadline := d.clock.Now().Add(timeout)
+	for d.clock.Now().Before(deadline) {
 		ctx, cancel := context.WithTimeout(context.Background(), 2*time.Second)
 		resp, err := client.GetVmInfoWithResponse(ctx)
 

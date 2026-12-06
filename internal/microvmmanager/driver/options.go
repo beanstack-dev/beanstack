@@ -3,6 +3,8 @@ package driver
 import (
 	"path"
 
+	"github.com/The127/go-clock"
+
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/execution"
 	"github.com/gwenya/qemu-driver/systemd"
@@ -24,6 +26,15 @@ func (o *driverOption) apply(d *driver) error {
 
 func (o *driverOption) priority() int {
 	return o.prio
+}
+
+func WithClock(clk clock.Service) Option {
+	return &driverOption{
+		fn: func(d *driver) error {
+			d.clock = clk
+			return nil
+		},
+	}
 }
 
 func WithSystemID(id uuid.UUID) Option {

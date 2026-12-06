@@ -16,7 +16,8 @@ import (
 	"net/netip"
 	"path"
 	"slices"
-	"time"
+
+	"github.com/The127/go-clock"
 
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/google/uuid"
@@ -36,6 +37,7 @@ type Reconciler interface {
 }
 
 type reconciler struct {
+	clock               clock.Service
 	dbFactory           db.Factory
 	eventFanout         fanout.Fanout[*types.Event]
 	imageDirectory      string
@@ -48,6 +50,7 @@ type reconciler struct {
 }
 
 func New(
+	clk clock.Service,
 	dbFactory db.Factory,
 	eventFanout fanout.Fanout[*types.Event],
 	imageDirectory string,
@@ -57,6 +60,7 @@ func New(
 	networkManagerAPI string,
 ) Reconciler {
 	return &reconciler{
+		clock:               clk,
 		dbFactory:           dbFactory,
 		eventFanout:         eventFanout,
 		imageDirectory:      imageDirectory,
@@ -350,7 +354,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 
 		r.eventFanout.Publish(&types.Event{
 			EventId:         uuid.New().String(),
-			UnixTimestampMs: uint64(time.Now().UnixMilli()),
+			UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 			Kind: &types.Event_InstanceEvent{
 				InstanceEvent: &types.InstanceEvent{
 					InstanceId: id.String(),
@@ -447,7 +451,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 
 	r.eventFanout.Publish(&types.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 		Kind: &types.Event_InstanceEvent{
 			InstanceEvent: &types.InstanceEvent{
 				InstanceId: id.String(),
@@ -458,7 +462,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 
 	r.eventFanout.Publish(&types.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 		Kind: &types.Event_InstanceEvent{
 			InstanceEvent: &types.InstanceEvent{
 				InstanceId: id.String(),
@@ -602,7 +606,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 		r.eventFanout.Publish(&types.Event{
 			EventId:         uuid.New().String(),
-			UnixTimestampMs: uint64(time.Now().UnixMilli()),
+			UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 			Kind: &types.Event_InstanceEvent{
 				InstanceEvent: &types.InstanceEvent{
 					InstanceId: id.String(),
@@ -746,7 +750,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 	r.eventFanout.Publish(&types.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 		Kind: &types.Event_InstanceEvent{
 			InstanceEvent: &types.InstanceEvent{
 				InstanceId: id.String(),
@@ -757,7 +761,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 	r.eventFanout.Publish(&types.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 		Kind: &types.Event_InstanceEvent{
 			InstanceEvent: &types.InstanceEvent{
 				InstanceId: id.String(),
@@ -879,7 +883,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 
 		r.eventFanout.Publish(&types.Event{
 			EventId:         uuid.New().String(),
-			UnixTimestampMs: uint64(time.Now().UnixMilli()),
+			UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 			Kind: &types.Event_InstanceEvent{
 				InstanceEvent: &types.InstanceEvent{
 					InstanceId: id.String(),
@@ -968,7 +972,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 
 	r.eventFanout.Publish(&types.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 		Kind: &types.Event_InstanceEvent{
 			InstanceEvent: &types.InstanceEvent{
 				InstanceId: id.String(),
@@ -980,7 +984,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 	logger.Debug("publishing create event")
 	r.eventFanout.Publish(&types.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(r.clock.Now().UnixMilli()),
 		Kind: &types.Event_InstanceEvent{
 			InstanceEvent: &types.InstanceEvent{
 				InstanceId: id.String(),

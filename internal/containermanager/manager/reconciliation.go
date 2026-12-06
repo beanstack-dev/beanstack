@@ -127,7 +127,7 @@ func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 
 	m.eventHandler.HandleEvent(ContainerStartedEvent{
 		InstanceID: id,
-		Timestamp:  time.Now(),
+		Timestamp:  m.clock.Now(),
 	})
 
 	return nil
@@ -155,7 +155,7 @@ func (m *manager) StopContainer(id uuid.UUID) error {
 
 	m.eventHandler.HandleEvent(ContainerStoppedEvent{
 		InstanceID: id,
-		Timestamp:  time.Now(),
+		Timestamp:  m.clock.Now(),
 	})
 
 	return nil
@@ -185,7 +185,7 @@ func (m *manager) RestartContainer(id uuid.UUID) error {
 
 	m.eventHandler.HandleEvent(ContainerRestartedEvent{
 		InstanceID: id,
-		Timestamp:  time.Now(),
+		Timestamp:  m.clock.Now(),
 	})
 
 	return nil

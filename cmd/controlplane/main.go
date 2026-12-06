@@ -25,6 +25,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/The127/go-clock"
+
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
@@ -55,6 +57,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 		fingerprintCache := caching.NewMemoryCache[string, []byte]()
 
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
+			Clock:                ioc.GetDependency[clock.Service](dp),
 			CertificateChainPath: config.C.SouthboundTLS.CertificatePath,
 			PrivateKeyPath:       config.C.SouthboundTLS.PrivateKeyPath,
 			InsecureSkipVerify:   config.C.SouthboundTLS.NoPeerVerification && !args.IsProduction(),

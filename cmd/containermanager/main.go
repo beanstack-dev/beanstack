@@ -15,6 +15,8 @@ import (
 	"fmt"
 	"os"
 
+	"github.com/The127/go-clock"
+
 	"github.com/The127/ioc"
 	"github.com/mdlayher/sdnotify"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -52,7 +54,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 
 	sdNotifier := ioc.GetDependency[*sdnotify.Notifier](dp)
 
-	err = manager.Init(config.C, sdNotifier, &eventHandler{})
+	err = manager.Init(config.C, ioc.GetDependency[clock.Service](dp), sdNotifier, &eventHandler{})
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize container manager: %s", err)
 	}

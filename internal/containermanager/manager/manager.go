@@ -6,6 +6,8 @@ import (
 	"os"
 	"sync"
 
+	"github.com/The127/go-clock"
+
 	"github.com/google/uuid"
 	"github.com/mdlayher/sdnotify"
 )
@@ -75,6 +77,7 @@ func (p *drainer) Close() error {
 }
 
 type manager struct {
+	clock           clock.Service
 	containers      map[uuid.UUID]ContainerConfig
 	knownContainers map[uuid.UUID]knownContainer
 
@@ -102,8 +105,9 @@ func (m *manager) containerLock(id uuid.UUID) *sync.Mutex {
 
 var Instance Manager
 
-func Init(config config.Config, sdNotifier *sdnotify.Notifier, eventHandler EventHandler) error {
+func Init(config config.Config, clk clock.Service, sdNotifier *sdnotify.Notifier, eventHandler EventHandler) error {
 	Instance = &manager{
+		clock:           clk,
 		containers:      make(map[uuid.UUID]ContainerConfig),
 		knownContainers: make(map[uuid.UUID]knownContainer),
 

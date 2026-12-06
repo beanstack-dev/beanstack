@@ -14,6 +14,8 @@ import (
 	"fmt"
 	"time"
 
+	"github.com/The127/go-clock"
+
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -31,6 +33,7 @@ type Sweeper interface {
 }
 
 type sweeper struct {
+	clock               clock.Service
 	dbFactory           db.Factory
 	eventFanout         fanout.Fanout[*protoTypes.Event]
 	qemuManagerAPI      string
@@ -39,6 +42,7 @@ type sweeper struct {
 }
 
 func New(
+	clk clock.Service,
 	dbFactory db.Factory,
 	eventFanout fanout.Fanout[*protoTypes.Event],
 	qemuManagerAPI string,
@@ -46,6 +50,7 @@ func New(
 	containerManagerAPI string,
 ) Sweeper {
 	return &sweeper{
+		clock:               clk,
 		dbFactory:           dbFactory,
 		eventFanout:         eventFanout,
 		qemuManagerAPI:      qemuManagerAPI,
@@ -309,7 +314,7 @@ func (s *sweeper) publishStateEvent(id uuid.UUID, running bool) {
 
 	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: uint64(time.Now().UnixMilli()),
+		UnixTimestampMs: uint64(s.clock.Now().UnixMilli()),
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: instanceEvent,
 		},
