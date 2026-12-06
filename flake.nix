@@ -95,6 +95,17 @@
               );
               pass_filenames = false;
             };
+            terraform-lint = {
+              enable = true;
+              name = "just terraform::lint";
+              entry = toString (
+                pkgs.writeShellScript "just-terraform-lint" ''
+                  export PATH=${pkgs.lib.makeBinPath (tools pkgs)}:$PATH
+                  just terraform::lint
+                ''
+              );
+              pass_filenames = false;
+            };
             arch = {
               enable = true;
               name = "just arch";

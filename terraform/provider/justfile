@@ -12,3 +12,7 @@ vet:
 # Run the acceptance tests with OpenTofu against the running dev cluster.
 test-acc:
     TF_ACC=1 TF_ACC_TERRAFORM_PATH=$(which tofu) TF_ACC_PROVIDER_HOST=registry.opentofu.org go test ./... -timeout 30m
+
+# Lint the provider, as the repository's .golangci.yml says.
+lint:
+    golangci-lint run ./...
