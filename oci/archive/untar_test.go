@@ -195,3 +195,29 @@ func TestUntarSkipsUnsupportedEntryTypesWithAWarning(t *testing.T) {
 	assert.NoFileExists(t, filepath.Join(destination, "run", "pipe"))
 	assert.Len(t, logger.warnings, 1)
 }
+
+func TestUntarKeepsPermissionBitsAndDropsSpecialBits(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	destination := filepath.Join(t.TempDir(), "rootfs")
+	archive := buildTar(t, []entry{
+		{header: tar.Header{Typeflag: tar.TypeDir, Name: "srv/", Mode: 0o750}},
+		{header: tar.Header{Typeflag: tar.TypeReg, Name: "srv/tool", Mode: 0o4640}, content: "#!/bin/sh\n"},
+	})
+
+	// act
+	err := Untar(destination, archive, &recordingLogger{})
+
+	// assert
+	require.NoError(t, err)
+
+	directoryInfo, err := os.Stat(filepath.Join(destination, "srv"))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o750), directoryInfo.Mode().Perm())
+
+	fileInfo, err := os.Stat(filepath.Join(destination, "srv", "tool"))
+	require.NoError(t, err)
+	assert.Equal(t, os.FileMode(0o640), fileInfo.Mode().Perm())
+	assert.Zero(t, fileInfo.Mode()&os.ModeSetuid)
+}
