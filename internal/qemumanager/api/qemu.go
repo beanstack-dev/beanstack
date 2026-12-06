@@ -191,7 +191,7 @@ func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.Delet
 	return &qemumanager.DeleteVmResponse{}, nil
 }
 
-func (s *QemuServiceServer) GetVms(ctx context.Context, request *qemumanager.GetVmsRequest) (*qemumanager.GetVmsResponse, error) {
+func (s *QemuServiceServer) GetVms(_ context.Context, _ *qemumanager.GetVmsRequest) (*qemumanager.GetVmsResponse, error) {
 	// TODO implement me
 	panic("implement me")
 }

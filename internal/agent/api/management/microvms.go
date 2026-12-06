@@ -122,7 +122,7 @@ func initModeOf(mode protoTypes.InitMode) (repositories.InitMode, error) {
 	}
 }
 
-func (s *MicroVmServiceServer) ModifyMicroVm(ctx context.Context, req *proto.ModifyMicroVmRequest) (*proto.ModifyMicroVmResponse, error) {
+func (s *MicroVmServiceServer) ModifyMicroVm(_ context.Context, _ *proto.ModifyMicroVmRequest) (*proto.ModifyMicroVmResponse, error) {
 	panic("implement me")
 }
 

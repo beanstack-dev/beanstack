@@ -36,6 +36,6 @@ func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uu
 	return response.GetPath(), nil
 }
 
-func (d *localDriver) Release(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) error {
+func (d *localDriver) Release(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {
 	return nil
 }

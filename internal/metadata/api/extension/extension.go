@@ -42,7 +42,7 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 			return d.DialContext(ctx, "unix", socketPath)
 		},
 	}
-	proxy.ErrorHandler = func(w http.ResponseWriter, r *http.Request, err error) {
+	proxy.ErrorHandler = func(w http.ResponseWriter, _ *http.Request, err error) {
 		logging.Logger.Errorf("proxying request to metadata relay: %s", err)
 		w.WriteHeader(http.StatusBadGateway)
 	}

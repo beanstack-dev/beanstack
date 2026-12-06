@@ -122,7 +122,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 	return &proto.CreateContainerResponse{}, nil
 }
 
-func (s *ContainerServiceServer) ModifyContainer(ctx context.Context, req *proto.ModifyContainerRequest) (*proto.ModifyContainerResponse, error) {
+func (s *ContainerServiceServer) ModifyContainer(_ context.Context, _ *proto.ModifyContainerRequest) (*proto.ModifyContainerResponse, error) {
 	panic("implement me")
 }
 

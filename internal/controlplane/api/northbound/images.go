@@ -104,7 +104,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	hasher := sha256.New()
 	writer := io.MultiWriter(hasher, f)
 
-	var currentBytes uint64 = 0
+	var currentBytes uint64
 
 	size := pointer.To[uint64](0)
 
@@ -366,7 +366,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 
 	size := req.Metadata.Size
 
-	var currentBytes uint64 = 0
+	var currentBytes uint64
 
 	res, err := http.Get(req.Source)
 	if err != nil {
@@ -809,7 +809,7 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	return nil
 }
 
-func (s *ImagesServiceServer) ListImages(ctx context.Context, req *northbound.ListImagesRequest) (*northbound.ListImagesResponse, error) {
+func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *northbound.ListImagesRequest) (*northbound.ListImagesResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 

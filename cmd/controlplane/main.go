@@ -102,16 +102,16 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 	setup.Reconciler(dc)
 	setup.Services(dc)
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
 		return fanout.New[*types.Event]()
 	})
 
-	peer, err := hub.NewPeer(ctx, config.C.Nats.Address)
+	peer, err := hub.NewPeer(config.C.Nats.Address)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to connect to nats: %s", err)
 	}
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) *hub.Peer {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) *hub.Peer {
 		return peer
 	})
 
@@ -137,7 +137,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 				retry.Attempts(5),
 				retry.Delay(time.Second*5),
 				retry.DelayType(retry.FixedDelay),
-				retry.OnRetry(func(n uint, err error) {
+				retry.OnRetry(func(_ uint, err error) {
 					logging.FromContext(ctx).Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
 				}),
 			)
@@ -152,7 +152,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 
 			eventHandler.Start()
 
-			err = peer.ConnectLeader(ctx, leaderService)
+			err = peer.ConnectLeader(leaderService)
 			if err != nil {
 				logging.FromContext(ctx).Fatalf("failed to connect to leader: %s", err)
 			}
@@ -161,7 +161,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		} else {
 			r.SetMode(reconciler.ModeReplica)
 
-			err := peer.DisconnectLeader(ctx)
+			err := peer.DisconnectLeader()
 			if err != nil {
 				logging.FromContext(ctx).Fatalf("failed to disconnect from leader: %s", err)
 			}

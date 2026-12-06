@@ -42,8 +42,8 @@ func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	var dbusErr dbus.Error
 
 	_, err = conn.ReloadUnitContext(ctx, unitName, "replace", resultCh)
-	if errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit" {
-	} else if err != nil {
+	noSuchUnit := errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit"
+	if err != nil && !noSuchUnit {
 		return fmt.Errorf("reloading terminalserver unit: %w", err)
 	}
 

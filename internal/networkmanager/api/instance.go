@@ -272,7 +272,7 @@ func dhcpInterfaceNames(adapters []*networkmanager.InstanceAdapter) []string {
 }
 
 func (n *NetworkServiceServer) DetachInstanceAdapters(
-	ctx context.Context,
+	_ context.Context,
 	request *networkmanager.DetachInstanceAdaptersRequest,
 ) (*networkmanager.DetachInstanceAdaptersResponse, error) {
 	instanceId, err := uuid.Parse(request.GetInstanceId())

@@ -70,11 +70,11 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 		return fmt.Errorf("failed to parse ControlPlaneFingerprint in node config: %w", err)
 	}
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) node.Config {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) node.Config {
 		return nodeConfig
 	})
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) tlsConfig.Provider {
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
 			CertificateChainPath: config.C.Tls.CertificatePath,
 			PrivateKeyPath:       config.C.Tls.PrivateKeyPath,
@@ -104,7 +104,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 
 	setup.Services(dc)
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
 		return fanout.New[*types.Event]()
 	})
 
@@ -115,7 +115,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 		retry.Attempts(5),
 		retry.Delay(time.Second*5),
 		retry.DelayType(retry.FixedDelay),
-		retry.OnRetry(func(n uint, err error) {
+		retry.OnRetry(func(_ uint, err error) {
 			logging.FromContext(ctx).Warnf("failed to migrate database: %s, retrying in 5 seconds", err)
 		}),
 	)

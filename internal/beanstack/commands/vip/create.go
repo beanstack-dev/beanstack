@@ -87,7 +87,7 @@ func CreateCommand() *cli.Command {
 	}
 }
 
-func createCmd(ctx context.Context, cmd *cli.Command) error {
+func createCmd(ctx context.Context, _ *cli.Command) error {
 	conn, err := config.Dial()
 	if err != nil {
 		return err

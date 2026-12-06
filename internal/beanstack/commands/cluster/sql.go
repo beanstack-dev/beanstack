@@ -37,7 +37,7 @@ func SqlCommand() *cli.Command {
 	}
 }
 
-func sqlCmd(ctx context.Context, cmd *cli.Command) error {
+func sqlCmd(ctx context.Context, _ *cli.Command) error {
 	conn, err := config.Dial()
 	if err != nil {
 		return err

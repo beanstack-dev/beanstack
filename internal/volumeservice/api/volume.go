@@ -35,7 +35,7 @@ func volumeContentOf(content types.VolumeContent) (volumemgr.VolumeContent, erro
 	}
 }
 
-func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *volumeservice.CreateVolumeRequest) (*volumeservice.CreateVolumeResponse, error) {
+func (s *VolumeServiceServer) CreateVolume(_ context.Context, req *volumeservice.CreateVolumeRequest) (*volumeservice.CreateVolumeResponse, error) {
 	volumeId, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
@@ -61,7 +61,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *volumeservi
 	}, nil
 }
 
-func (s *VolumeServiceServer) GetVolume(ctx context.Context, req *volumeservice.GetVolumeRequest) (*volumeservice.GetVolumeResponse, error) {
+func (s *VolumeServiceServer) GetVolume(_ context.Context, req *volumeservice.GetVolumeRequest) (*volumeservice.GetVolumeResponse, error) {
 	volumeId, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
@@ -82,7 +82,7 @@ func (s *VolumeServiceServer) GetVolume(ctx context.Context, req *volumeservice.
 	}, nil
 }
 
-func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *volumeservice.DeleteVolumeRequest) (*volumeservice.DeleteVolumeResponse, error) {
+func (s *VolumeServiceServer) DeleteVolume(_ context.Context, req *volumeservice.DeleteVolumeRequest) (*volumeservice.DeleteVolumeResponse, error) {
 	volumeId, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)

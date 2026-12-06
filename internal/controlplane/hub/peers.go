@@ -32,7 +32,7 @@ type Peer struct {
 	subs []*nats.Subscription
 }
 
-func NewPeer(ctx context.Context, url string) (*Peer, error) {
+func NewPeer(url string) (*Peer, error) {
 	nc, err := nats.Connect(url)
 	if err != nil {
 		return nil, fmt.Errorf("connecting to nats: %w", err)
@@ -48,7 +48,7 @@ func (p *Peer) Close() error {
 	return nil
 }
 
-func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
+func (p *Peer) ConnectLeader(svc LeaderService) error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 
@@ -99,7 +99,7 @@ func (p *Peer) ConnectLeader(ctx context.Context, svc LeaderService) error {
 	return nil
 }
 
-func (p *Peer) DisconnectLeader(ctx context.Context) error {
+func (p *Peer) DisconnectLeader() error {
 	p.mu.Lock()
 	defer p.mu.Unlock()
 

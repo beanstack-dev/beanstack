@@ -30,7 +30,7 @@ func StartRelayServer(socketPath string, extensionServerAddress string, sharedSe
 				r.Out.Header.Set("Authorization", "Bearer "+sharedSecret)
 			}
 		},
-		ErrorHandler: func(w http.ResponseWriter, r *http.Request, err error) {
+		ErrorHandler: func(w http.ResponseWriter, _ *http.Request, err error) {
 			logging.Logger.Errorf("proxying request to extension server: %s", err)
 			w.WriteHeader(http.StatusBadGateway)
 		},

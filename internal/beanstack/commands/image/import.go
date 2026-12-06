@@ -188,16 +188,16 @@ func (noopProgressReporter) ChangeMax64(int64) {}
 func (noopProgressReporter) Set64(int64) error { return nil }
 func (noopProgressReporter) Finish() error     { return nil }
 
-func newProgressReporter(label string, max int64) progressReporter {
+func newProgressReporter(label string, total int64) progressReporter {
 	if ImportCommandOptions.Quiet || commands.GlobalFlags.OutputFormat != "plain" {
 		return noopProgressReporter{}
 	}
 
-	if max > 0 {
-		return progressbar.DefaultBytes(max, label)
+	if total > 0 {
+		return progressbar.DefaultBytes(total, label)
 	}
 
-	return progressbar.New64(max)
+	return progressbar.New64(total)
 }
 
 type ImportCommandOutput struct {

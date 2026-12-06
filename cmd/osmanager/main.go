@@ -59,7 +59,7 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 		}
 	}
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) tlsConfig.Provider {
 		controlplaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
 		if err != nil {
 			logging.FromContext(ctx).Panicf("failed to parse ControlPlaneFingerprint in node config: %v", err)

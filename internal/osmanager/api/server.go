@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, bootstrapDone chan struct{}) error {
+func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, _ chan struct{}) error {
 	//tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 	grpcServer := grpc.NewServer(
 		grpc.StatsHandler(otelgrpc.NewServerHandler()),

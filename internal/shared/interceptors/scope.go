@@ -15,7 +15,7 @@ func WithScope(ctx context.Context, scope *ioc.DependencyProvider) context.Conte
 }
 
 func UnaryScopeInterceptor(dp *ioc.DependencyProvider) grpc.UnaryServerInterceptor {
-	return func(ctx context.Context, req any, info *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
+	return func(ctx context.Context, req any, _ *grpc.UnaryServerInfo, handler grpc.UnaryHandler) (resp any, err error) {
 		scope := dp.NewScope()
 		defer logging.CloseAndLog(ctx, scope, "dependency scope")
 
@@ -35,7 +35,7 @@ func (s *scopedServerStream) Context() context.Context {
 }
 
 func StreamScopeInterceptor(dp *ioc.DependencyProvider) grpc.StreamServerInterceptor {
-	return func(srv interface{}, stream grpc.ServerStream, info *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
+	return func(srv interface{}, stream grpc.ServerStream, _ *grpc.StreamServerInfo, handler grpc.StreamHandler) error {
 		scope := dp.NewScope()
 		defer logging.CloseAndLog(stream.Context(), scope, "dependency scope")
 

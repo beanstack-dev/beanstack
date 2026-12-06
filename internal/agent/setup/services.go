@@ -7,7 +7,7 @@ import (
 )
 
 func Services(dc *ioc.DependencyCollection) {
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) services.TerminalService {
+	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) services.TerminalService {
 		return services.NewTerminalService()
 	})
 }

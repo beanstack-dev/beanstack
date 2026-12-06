@@ -104,7 +104,7 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 			cpu.Cores[processor.CoreId] = core
 		}
 
-		core.Threads += 1
+		core.Threads++
 	}
 
 	response := &osmanager.GetCpusResponse{}
@@ -117,13 +117,13 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 		}
 
 		for _, core := range cpu.Cores {
-			cpuResponse.TotalCores += 1
+			cpuResponse.TotalCores++
 			cpuResponse.TotalThreads += uint32(core.Threads) //nolint:gosec // Thread counts per core are small.
 		}
 
 		response.TotalThreads += cpuResponse.TotalThreads
 		response.TotalCores += cpuResponse.TotalCores
-		response.TotalCpus += 1
+		response.TotalCpus++
 
 		response.Cpus = append(response.Cpus, cpuResponse)
 	}
@@ -272,7 +272,7 @@ func (s *MachineServiceServer) GetNetworkInterfaces(context.Context, *osmanager.
 	return response, nil
 }
 
-func (s *MachineServiceServer) GetDevices(ctx context.Context, req *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {
+func (s *MachineServiceServer) GetDevices(_ context.Context, _ *osmanager.GetDevicesRequest) (*osmanager.GetDevicesResponse, error) {
 	result := &osmanager.GetDevicesResponse{}
 
 	pcieDevices, err := s.getPcieDevices()

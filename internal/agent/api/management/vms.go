@@ -103,7 +103,7 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 	return &proto.CreateVmResponse{}, nil
 }
 
-func (s *VmServiceServer) ModifyVm(ctx context.Context, req *proto.ModifyVmRequest) (*proto.ModifyVmResponse, error) {
+func (s *VmServiceServer) ModifyVm(_ context.Context, _ *proto.ModifyVmRequest) (*proto.ModifyVmResponse, error) {
 	panic("implement me")
 }
 

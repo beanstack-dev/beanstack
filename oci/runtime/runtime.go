@@ -25,7 +25,7 @@ type pipeIoOption struct {
 	Stderr io.Writer
 }
 
-func (p *pipeIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string, error) {
+func (p *pipeIoOption) getExtraArgs(_ string, cmd *exec.Cmd) ([]string, error) {
 	cmd.Stdin = p.Stdin
 	cmd.Stdout = p.Stdout
 	cmd.Stderr = p.Stderr

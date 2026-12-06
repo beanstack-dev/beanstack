@@ -221,7 +221,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	}, nil
 }
 
-func (s *InstanceServiceServer) ModifyInstance(ctx context.Context, req *northbound.ModifyInstanceRequest) (*northbound.ModifyInstanceResponse, error) {
+func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *northbound.ModifyInstanceRequest) (*northbound.ModifyInstanceResponse, error) {
 	panic("implement me")
 }
 

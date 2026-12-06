@@ -21,7 +21,7 @@ func NewNodeServiceServer() *NodeServiceServer {
 	return &NodeServiceServer{}
 }
 
-func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, req *proto.ListInstanceStatesRequest) (*proto.ListInstanceStatesResponse, error) {
+func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *proto.ListInstanceStatesRequest) (*proto.ListInstanceStatesResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 

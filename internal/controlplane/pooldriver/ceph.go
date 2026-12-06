@@ -15,7 +15,7 @@ const ownershipMarkerKey = "beanstack-pool-id"
 
 type cephDriver struct{}
 
-func (d *cephDriver) Create(ctx context.Context, pool *repositories.Pool) error {
+func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
 	details, err := cephDetailsOf(pool)
 	if err != nil {
 		return err
@@ -67,7 +67,7 @@ func (d *cephDriver) Create(ctx context.Context, pool *repositories.Pool) error 
 	return nil
 }
 
-func (d *cephDriver) Delete(ctx context.Context, pool *repositories.Pool) error {
+func (d *cephDriver) Delete(_ context.Context, pool *repositories.Pool) error {
 	details, err := cephDetailsOf(pool)
 	if err != nil {
 		return err

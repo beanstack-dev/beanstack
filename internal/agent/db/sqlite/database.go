@@ -9,7 +9,7 @@ import (
 	"embed"
 	"fmt"
 
-	_ "github.com/mattn/go-sqlite3"
+	_ "github.com/mattn/go-sqlite3" //nolint:revive // Registers the sqlite3 database/sql driver.
 	migrate "github.com/rubenv/sql-migrate"
 )
 
