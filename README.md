@@ -37,7 +37,7 @@ Development is supported on Linux only, because the per-node services need its k
 
 If you use Nix and direnv, run `direnv allow` in the repository. It gives you a shell with the tools in the versions the project uses. Without direnv, run `nix develop`.
 
-The Nix shell also installs a pre-commit hook that runs `just test`, `just arch` and `reuse lint` and checks the staged changes with gitleaks. A commit with a failing test, an import that `arch-go.yml` doesn't allow, a file without license information or a secret like a private key is refused.
+The Nix shell also installs a pre-commit hook that runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint` and checks the staged changes with gitleaks. A commit with a failing test, a lint finding, an import that `arch-go.yml` doesn't allow, a file without license information or a secret like a private key is refused.
 
 If you don't use Nix, install these tools yourself:
 
@@ -66,7 +66,7 @@ The Nix shell doesn't provide these; install them from the distribution:
 - QEMU, [cloud-hypervisor](https://www.cloudhypervisor.org/) and [crun](https://github.com/containers/crun), which the node runs instances with. cloud-hypervisor has to be a regular file with an SELinux label, not a link into a Nix profile
 - apt and dpkg, to build the beanstack-os image with `just os::build`
 
-Then run `just` to see the recipes. A development cluster on the local machine runs through four of them, in this order: `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`. `just test-e2e` runs the end-to-end tests against it.
+Then run `just` to see the recipes. A development cluster on the local machine runs through four of them, in this order: `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`. `just test-e2e` runs the end-to-end tests against it. The [development docs](documentation/development.md) explain how to run beanstack locally, which rules the code follows and how to test a change.
 
 ## License
 

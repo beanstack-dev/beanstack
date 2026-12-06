@@ -1,0 +1,169 @@
+# Development
+
+This page is for people who work on beanstack. It explains how to run beanstack from your working copy, which rules the code follows and how to test a change.
+
+## Set up
+
+The [README](../README.md#development) lists the tools you need and how to get them with Nix. Once you have them, run `just` in the repository to see the recipes.
+
+Before you push, run `just ci`. It runs every check that CI runs, except mutation testing, which is described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
+
+The Nix shell installs a pre-commit hook. It runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint`, and checks the staged changes for secrets with gitleaks. If it refuses a commit, fix the cause and commit again. Don't skip it with `--no-verify`.
+
+## Run beanstack locally
+
+beanstack runs as systemd units on the development machine, so the machine is the cluster's only node. Run these four recipes, always all four and in this order:
+
+```sh
+just dev::build
+just dev::down
+just dev::install
+just dev::start
+```
+
+- `dev::build` builds every binary and the guest initramfs into `build/` with Podman.
+- `dev::down` stops the node and deletes its state: the agent's database, `node.yaml`, instances, images and volumes.
+- `dev::install` installs `build/`, the systemd units from `systemd/` and the configs from `cmd/*/config.yaml` into `/usr/local` and `/etc/beanstack`.
+- `dev::start` starts rqlite, NATS and Grafana with Podman Compose, starts the units and joins the node to its control plane.
+
+These recipes run `sudo`. Don't restart a single service instead: a restart keeps the old agent database, and its schema may no longer match the code.
+
+`compose.yaml` defines the services the control plane needs. Grafana runs on port 3000 and receives the traces and metrics of beanstack's services over OpenTelemetry. To keep the node's state but stop its services, run `just dev::stop`.
+
+The development machine runs SELinux in permissive mode, because microVMs can't start under enforcing yet. If a service fails with a permission error you can't explain, suspect SELinux first.
+
+## Code rules
+
+`just lint` and `just arch` check most of the rules below, so `just ci` and the pre-commit hook fail when a change breaks one. `.golangci.yml` configures the linters.
+
+### Imports
+
+`arch-go.yml` says which packages may import which. A component in `internal/<component>` imports only its own packages, `api/`, `internal/shared/` and `internal/utils/`. `api/` imports nothing from the services, and no package under `cmd/` imports another. Every package needs a rule in `arch-go.yml`, so when you add a top-level directory or a component, add its rule in the same commit.
+
+If a component needs a type from another component, the type belongs in `internal/shared/`, or the component declares its own. Note that arch-go reads packages like `go build` does, so it doesn't check imports in test files or in files behind a build tag.
+
+### Comments
+
+The code has no comments. If a decision needs explaining, explain it in the documentation instead. There are two exceptions:
+
+- `// arrange`, `// act` and `// assert` in unit tests.
+- `//nolint:<linter> // <reason>` on the line that a linter flags, for a finding that is correct by design. It names exactly one linter and gives a reason in one clause. A real finding gets fixed instead.
+
+### Time and randomness
+
+Outside tests, don't call `crypto/rand`, `time.Now`, `time.Since` or `time.Until` directly. Take a `clock.Service` from [go-clock](https://github.com/The127/go-clock) or a `random.Service` from [go-random](https://github.com/The127/go-random) as a dependency. A service that uses dependency injection takes the clock that `app.Exec` registers. A program without it, like the CLI or guestinit, creates `clock.NewSystemClock()` or `random.NewCryptoRandom()` once in its entry point and passes it down. `just lint` fails on a call that breaks these rules.
+
+### Errors
+
+A switch that maps one representation to another lists every case and returns an error in `default`. It never falls back to a value. If a fallback can't be avoided, it falls back to the value that allows the least.
+
+When you close something, the error handling depends on what you closed:
+
+- If you wrote to it, like a file, an upload or a transaction, return the error from `Close`. A failed close can mean that the data never arrived.
+- If you only read from it, or it's a connection, log the error at debug level with `logging.CloseAndLog` and carry on.
+
+Parse a UUID from a request with `uuid.Parse` and handle the error. Use `uuid.MustParse` only for values that beanstack wrote itself, like a row from its database.
+
+### API
+
+The API is defined in `.proto` files in `api_proto/`. After you change one, run `just proto::generate` and commit the Go code it writes to `api/`. `just ci` fails if `api/` doesn't match the `.proto` files.
+
+Check the shape of a request in a `Validate()` method in a hand-written `<message>_validate.go` file next to the generated code. It builds a `violations.List` with the path of each bad field and a description. The CLI prints both to the user, so write the description for someone who fixes their spec. Checks that need state, like whether a name is taken, stay in the handler.
+
+An RPC that answers `Aborted` has changed nothing, so the call is safe to repeat. The clients retry it at the point where they dial. Don't return `Aborted` after a side effect.
+
+### Database
+
+The control plane stores its data in rqlite, the agent in SQLite. Both use the same repository pattern: `repositories/<entity>.go` declares the entity and its interface, and `repositories/<backend>/<entity>.go` implements it. Note that `SetX` on an entity only records the change. Call the repository's `Update` before `SaveChanges`, or nothing is written.
+
+beanstack has no deployment to stay compatible with, so change a migration in place instead of adding a new one. Don't give a column an SQL `DEFAULT`; the code sets every column.
+
+Both databases refuse an update to a row that someone else changed since it was read. In the control plane, each table has a `<table>_version_check` trigger that refuses an update unless it raises `version` by exactly one. Filter an `UPDATE` by `id` only, never by `version`, or the trigger never sees the conflicting row. A trigger that writes a versioned row raises its `version` itself. The agent runs each update in a transaction and treats an update that changed no row as a conflict.
+
+In the control plane, a foreign key or a unique constraint needs a name, so that its violation becomes a domain error. Add a line to the table's `<table>_references_insert` and `<table>_references_update` triggers, or name the unique constraint `uq_<table>_<columns>`, and add a case to `internal/controlplane/db/rqlite/constraints.go`. The tests in `constraints_test.go` next to it fail until both exist.
+
+### Commits
+
+A commit message is one line, without a body: `type(scope): description`, in lowercase and without a full stop. The scope is the package, like `feat(networkmanager): metadata and dns over ipv6`. A change that spans packages lists them: `feat(api, agent): …`.
+
+## Tests
+
+beanstack has four kinds of tests. Each kind has one job.
+
+### Unit tests
+
+A unit test checks one function or type on its own. It uses the standard `testing` package with [testify](https://github.com/stretchr/testify), calls `t.Parallel()` in the test and in every subtest, and marks its phases with `// arrange`, `// act` and `// assert`. Its name is a sentence that says what it checks, like `TestCreateVolumeRefusesADifferentSize`. A table of cases is a map, keyed by the description of each case.
+
+```sh
+just test
+```
+
+This runs them with Go's [race detector](https://go.dev/doc/articles/race_detector). `go test ./...` runs exactly these tests too.
+
+### Integration tests
+
+An integration test checks a unit together with its dependencies, real or faked, like a temporary directory or a fake agent client. It runs in-process, without root and without a cluster, and calls a handler directly instead of over the network. Integration tests are [Ginkgo](https://onsi.github.io/ginkgo/) specs with [Gomega](https://onsi.github.io/gomega/) assertions, and their files start with `//go:build integration`.
+
+```sh
+just test-integration
+```
+
+This runs the unit tests too.
+
+### API tests
+
+An API test sends requests to a running service with [Hurl](https://hurl.dev) and checks what a client sees: the status code, the error and how a malformed request is refused. It doesn't check the logic behind it; the Go tests do that. beanstack has no API tests yet. They come with the move from gRPC to ConnectRPC, starting with the volumeservice.
+
+Code that only serves or carries requests, like listeners, interceptors and the HTTP server, has no tests of its own. The API tests and the end-to-end tests cover it.
+
+### End-to-end tests
+
+End-to-end tests use beanstack the way an operator does. They run the `beanstack` CLI against the development cluster with [Bats](https://bats-core.readthedocs.io/) and check what it prints. Start the cluster first, then run:
+
+```sh
+just test-e2e
+```
+
+The tests are in `test/e2e/`. Each test creates its own network and instance; only the fixture images are shared. A test that needs a Ceph cluster carries the tag `# bats test_tags=ceph`. `just test-e2e` leaves those out, and `just e2e::ceph` runs only them.
+
+To read the state of the cluster in a test, use the CLI's `inspect -o json` and `jq`, not the database. For state that the CLI doesn't show, `beanstack cluster node sql <node-id>` queries a node's agent database.
+
+The Terraform provider's acceptance tests are end-to-end tests too. They run OpenTofu against the development cluster:
+
+```sh
+just terraform::test-acc
+```
+
+### Coverage
+
+`just test` and `just test-integration` measure coverage and write it to `coverage/unit.out` and `coverage/integration.out`. The coverage counts every package of beanstack that a test runs, not only the package it's in. To see which lines a set of tests runs, open its file:
+
+```sh
+go tool cover -html=coverage/unit.out
+```
+
+### Mutation testing
+
+Coverage shows which lines the tests run, not whether they'd notice a mistake in them. To check that, run:
+
+```sh
+just mutate
+```
+
+[gremlins](https://gremlins.dev) makes small changes to the lines your commits changed since they split off from `origin/main`, like `>` to `>=`, and runs the tests after each change. `LIVED` marks a change that no test caught, and `NOT COVERED` a line that no test of its package runs. To compare with another branch or commit, name it, like `just mutate HEAD~3`.
+
+gremlins runs in a clean copy of your last commit, so it doesn't see uncommitted changes. `.gremlins.yaml` sets which kinds of changes it makes and which files it leaves out, like generated code.
+
+## Other checks
+
+`just ci` runs these too, and you can run each on its own:
+
+- `just vet` builds the code and runs `go vet`.
+- `just fmt` formats the code in place.
+- `just secrets` checks every commit for secrets, like private keys.
+- `just reuse` checks that every file has license information, as `REUSE.toml` says. Don't add license or copyright headers to files.
+- `just licenses` checks that every dependency in beanstack's binaries uses a license that `.grant.yaml` allows. If syft can't identify a license file, read it and add it to `.licenses-reviewed`.
+- `just go-version` checks that the Dockerfile builds with the same Go release as the Nix shell.
+- `just proto::check-generated` checks that `api/` matches the `.proto` files.
+
+`just vuln` checks the dependencies of beanstack, the Terraform provider and the Go tools for known vulnerabilities with govulncheck. It isn't part of `just ci` yet.
