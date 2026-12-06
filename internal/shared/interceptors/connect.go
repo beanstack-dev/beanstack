@@ -10,10 +10,29 @@ import (
 
 	"connectrpc.com/connect"
 	"connectrpc.com/otelconnect"
+	"github.com/The127/ioc"
 	"github.com/google/uuid"
+	"google.golang.org/grpc/status"
 )
 
 func ConnectHandlerOptions() (connect.HandlerOption, error) {
+	return connectHandlerOptions(
+		connectLoggingInterceptor{},
+		connectValidationInterceptor{},
+		connectGrpcStatusInterceptor{},
+	)
+}
+
+func ScopedConnectHandlerOptions(dp *ioc.DependencyProvider) (connect.HandlerOption, error) {
+	return connectHandlerOptions(
+		connectLoggingInterceptor{},
+		connectScopeInterceptor{dp: dp},
+		connectValidationInterceptor{},
+		connectGrpcStatusInterceptor{},
+	)
+}
+
+func connectHandlerOptions(inner ...connect.Interceptor) (connect.HandlerOption, error) {
 	telemetry, err := otelconnect.NewInterceptor()
 	if err != nil {
 		return nil, fmt.Errorf("creating opentelemetry interceptor: %w", err)
@@ -21,11 +40,7 @@ func ConnectHandlerOptions() (connect.HandlerOption, error) {
 
 	options := connect.WithHandlerOptions(
 		connect.WithRecover(recoverPanic),
-		connect.WithInterceptors(
-			telemetry,
-			connectLoggingInterceptor{},
-			connectValidationInterceptor{},
-		),
+		connect.WithInterceptors(append([]connect.Interceptor{telemetry}, inner...)...),
 	)
 
 	return options, nil
@@ -143,4 +158,81 @@ func connectValidationError(err error) *connect.Error {
 	connectErr.AddDetail(detail)
 
 	return connectErr
+}
+
+type connectScopeInterceptor struct {
+	dp *ioc.DependencyProvider
+}
+
+func (i connectScopeInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
+	return func(ctx context.Context, request connect.AnyRequest) (connect.AnyResponse, error) {
+		scope := i.dp.NewScope()
+		defer logging.CloseAndLog(ctx, scope, "dependency scope")
+
+		return next(WithScope(ctx, scope), request)
+	}
+}
+
+func (connectScopeInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
+	return next
+}
+
+func (i connectScopeInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
+	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
+		scope := i.dp.NewScope()
+		defer logging.CloseAndLog(ctx, scope, "dependency scope")
+
+		return next(WithScope(ctx, scope), conn)
+	}
+}
+
+type connectGrpcStatusInterceptor struct{}
+
+func (connectGrpcStatusInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
+	return func(ctx context.Context, request connect.AnyRequest) (connect.AnyResponse, error) {
+		response, err := next(ctx, request)
+
+		return response, connectErrorFromGrpcStatus(err)
+	}
+}
+
+func (connectGrpcStatusInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
+	return next
+}
+
+func (connectGrpcStatusInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
+	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
+		err := next(ctx, conn)
+
+		return connectErrorFromGrpcStatus(err)
+	}
+}
+
+func connectErrorFromGrpcStatus(err error) error {
+	if err == nil {
+		return nil
+	}
+
+	var connectErr *connect.Error
+	if errors.As(err, &connectErr) {
+		return err
+	}
+
+	grpcStatus, ok := status.FromError(err)
+	if !ok {
+		return err
+	}
+
+	translated := connect.NewError(connect.Code(grpcStatus.Code()), errors.New(grpcStatus.Message()))
+
+	for _, detail := range grpcStatus.Proto().GetDetails() {
+		errorDetail, detailErr := connect.NewErrorDetail(detail)
+		if detailErr != nil {
+			return translated
+		}
+
+		translated.AddDetail(errorDetail)
+	}
+
+	return translated
 }

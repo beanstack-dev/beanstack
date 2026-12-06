@@ -2,6 +2,7 @@ package dns
 
 import (
 	proto "beanstack/api/agent/dns"
+	"beanstack/api/agent/dns/dnsconnect"
 	"beanstack/api/controlplane/southbound"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
@@ -12,6 +13,7 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
@@ -20,14 +22,14 @@ import (
 
 //goland:noinspection GoNameStartsWithPackageName
 type DNSServiceServer struct {
-	proto.UnimplementedDnsServiceServer
+	dnsconnect.UnimplementedDnsServiceHandler
 }
 
 func NewDNSServiceServer() *DNSServiceServer {
 	return &DNSServiceServer{}
 }
 
-func (s *DNSServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNameRequest) (*proto.ResolveNameResponse, error) {
+func (s *DNSServiceServer) ResolveName(ctx context.Context, req *connect.Request[proto.ResolveNameRequest]) (*connect.Response[proto.ResolveNameResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -36,7 +38,7 @@ func (s *DNSServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceID, err := resolveRequestingInstance(ctx, dbContext, req.GetInterfaceIndex())
+	instanceID, err := resolveRequestingInstance(ctx, dbContext, req.Msg.GetInterfaceIndex())
 	if err != nil {
 		return nil, err
 	}
@@ -59,8 +61,8 @@ func (s *DNSServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 
 	resolved, err := client.ResolveInstanceName(ctx, &southbound.ResolveInstanceNameRequest{
 		RequestingInstanceId: instanceID.String(),
-		InstanceName:         req.GetInstanceName(),
-		NetworkName:          req.GetNetworkName(),
+		InstanceName:         req.Msg.GetInstanceName(),
+		NetworkName:          req.Msg.GetNetworkName(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("resolving name via control plane: %w", err)
@@ -74,5 +76,5 @@ func (s *DNSServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 		})
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }

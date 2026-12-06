@@ -2,18 +2,20 @@ package api
 
 import (
 	"beanstack/api/qemumanager"
+	"beanstack/api/qemumanager/qemumanagerconnect"
 	"beanstack/internal/qemumanager/manager"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"net"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
 )
 
 type QemuServiceServer struct {
-	qemumanager.UnimplementedQemuServiceServer
+	qemumanagerconnect.UnimplementedQemuServiceHandler
 
 	manager manager.Manager
 }
@@ -24,9 +26,9 @@ func NewQemuServiceServer() *QemuServiceServer {
 	}
 }
 
-func (s *QemuServiceServer) CreateVM(ctx context.Context, req *qemumanager.CreateVMRequest) (*qemumanager.CreateVMResponse, error) {
-	networks := make([]manager.NetworkOptions, 0, len(req.Networks))
-	for _, network := range req.Networks {
+func (s *QemuServiceServer) CreateVM(ctx context.Context, req *connect.Request[qemumanager.CreateVMRequest]) (*connect.Response[qemumanager.CreateVMResponse], error) {
+	networks := make([]manager.NetworkOptions, 0, len(req.Msg.Networks))
+	for _, network := range req.Msg.Networks {
 		macAddr, err := net.ParseMAC(network.MacAddress)
 		if err != nil {
 			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
@@ -38,39 +40,39 @@ func (s *QemuServiceServer) CreateVM(ctx context.Context, req *qemumanager.Creat
 		})
 	}
 
-	vmID, err := uuid.Parse(req.Id)
+	vmID, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
 	err = s.manager.CreateVM(ctx, manager.CreateVMOptions{
 		ID:           vmID,
-		CPUCores:     req.Spec.CpuCores,
-		RAMBytes:     req.Spec.RamBytes,
-		DiskBytes:    req.Spec.DiskBytes,
-		ReadonlyDisk: req.ReadonlyDisk,
-		Image:        req.Image,
+		CPUCores:     req.Msg.Spec.CpuCores,
+		RAMBytes:     req.Msg.Spec.RamBytes,
+		DiskBytes:    req.Msg.Spec.DiskBytes,
+		ReadonlyDisk: req.Msg.ReadonlyDisk,
+		Image:        req.Msg.Image,
 		Networks:     networks,
 		CloudInit: manager.CloudInitOptions{
-			Vendor:  req.CloudInit.Vendor,
-			Meta:    req.CloudInit.Meta,
-			User:    req.CloudInit.User,
-			Network: req.CloudInit.Network,
+			Vendor:  req.Msg.CloudInit.Vendor,
+			Meta:    req.Msg.CloudInit.Meta,
+			User:    req.Msg.CloudInit.User,
+			Network: req.Msg.CloudInit.Network,
 		},
-		SerialNumber: req.GetSerialNumber(),
+		SerialNumber: req.Msg.GetSerialNumber(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating vm: %w", err)
 	}
 
-	return &qemumanager.CreateVMResponse{}, nil
+	return connect.NewResponse(&qemumanager.CreateVMResponse{}), nil
 }
 
-func (s *QemuServiceServer) ModifyVM(ctx context.Context, req *qemumanager.ModifyVMRequest) (*qemumanager.ModifyVMResponse, error) {
-	networks := make([]manager.NetworkOptions, 0, len(req.Networks))
-	for _, network := range req.Networks {
+func (s *QemuServiceServer) ModifyVM(ctx context.Context, req *connect.Request[qemumanager.ModifyVMRequest]) (*connect.Response[qemumanager.ModifyVMResponse], error) {
+	networks := make([]manager.NetworkOptions, 0, len(req.Msg.Networks))
+	for _, network := range req.Msg.Networks {
 		macAddr, err := net.ParseMAC(network.MacAddress)
 		if err != nil {
 			return nil, fmt.Errorf("parsing mac address %q: %w", network.MacAddress, err)
@@ -82,53 +84,53 @@ func (s *QemuServiceServer) ModifyVM(ctx context.Context, req *qemumanager.Modif
 		})
 	}
 
-	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
-	for _, volume := range req.Volumes {
+	volumes := make([]manager.VolumeOptions, 0, len(req.Msg.Volumes))
+	for _, volume := range req.Msg.Volumes {
 		volumes = append(volumes, manager.VolumeOptions{
 			Serial: volume.Serial,
 			Path:   volume.Path,
 		})
 	}
 
-	vmID, err := uuid.Parse(req.Id)
+	vmID, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
 	err = s.manager.ModifyVM(ctx, manager.ModifyVMOptions{
 		ID:           vmID,
-		CPUCores:     req.Spec.CpuCores,
-		RAMBytes:     req.Spec.RamBytes,
-		DiskBytes:    req.Spec.DiskBytes,
-		ReadonlyDisk: req.ReadonlyDisk,
+		CPUCores:     req.Msg.Spec.CpuCores,
+		RAMBytes:     req.Msg.Spec.RamBytes,
+		DiskBytes:    req.Msg.Spec.DiskBytes,
+		ReadonlyDisk: req.Msg.ReadonlyDisk,
 		Networks:     networks,
 		Volumes:      volumes,
 		CloudInit: manager.CloudInitOptions{
-			Vendor:  req.CloudInit.Vendor,
-			Meta:    req.CloudInit.Meta,
-			User:    req.CloudInit.User,
-			Network: req.CloudInit.Network,
+			Vendor:  req.Msg.CloudInit.Vendor,
+			Meta:    req.Msg.CloudInit.Meta,
+			User:    req.Msg.CloudInit.User,
+			Network: req.Msg.CloudInit.Network,
 		},
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating vm: %w", err)
 	}
 
-	return &qemumanager.ModifyVMResponse{}, nil
+	return connect.NewResponse(&qemumanager.ModifyVMResponse{}), nil
 }
 
-func (s *QemuServiceServer) StartVM(ctx context.Context, req *qemumanager.StartVMRequest) (*qemumanager.StartVMResponse, error) {
-	vmID, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) StartVM(ctx context.Context, req *connect.Request[qemumanager.StartVMRequest]) (*connect.Response[qemumanager.StartVMResponse], error) {
+	vmID, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
-	for _, volume := range req.Volumes {
+	volumes := make([]manager.VolumeOptions, 0, len(req.Msg.Volumes))
+	for _, volume := range req.Msg.Volumes {
 		volumes = append(volumes, manager.VolumeOptions{
 			Serial: volume.Serial,
 			Path:   volume.Path,
@@ -140,13 +142,13 @@ func (s *QemuServiceServer) StartVM(ctx context.Context, req *qemumanager.StartV
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
 
-	return &qemumanager.StartVMResponse{}, nil
+	return connect.NewResponse(&qemumanager.StartVMResponse{}), nil
 }
 
-func (s *QemuServiceServer) StopVM(ctx context.Context, req *qemumanager.StopVMRequest) (*qemumanager.StopVMResponse, error) {
-	vmID, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) StopVM(ctx context.Context, req *connect.Request[qemumanager.StopVMRequest]) (*connect.Response[qemumanager.StopVMResponse], error) {
+	vmID, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
@@ -156,13 +158,13 @@ func (s *QemuServiceServer) StopVM(ctx context.Context, req *qemumanager.StopVMR
 		return nil, fmt.Errorf("stopping vm: %w", err)
 	}
 
-	return &qemumanager.StopVMResponse{}, nil
+	return connect.NewResponse(&qemumanager.StopVMResponse{}), nil
 }
 
-func (s *QemuServiceServer) RestartVM(ctx context.Context, req *qemumanager.RestartVMRequest) (*qemumanager.RestartVMResponse, error) {
-	vmID, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) RestartVM(ctx context.Context, req *connect.Request[qemumanager.RestartVMRequest]) (*connect.Response[qemumanager.RestartVMResponse], error) {
+	vmID, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
@@ -172,13 +174,13 @@ func (s *QemuServiceServer) RestartVM(ctx context.Context, req *qemumanager.Rest
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
 
-	return &qemumanager.RestartVMResponse{}, nil
+	return connect.NewResponse(&qemumanager.RestartVMResponse{}), nil
 }
 
-func (s *QemuServiceServer) DeleteVM(ctx context.Context, req *qemumanager.DeleteVMRequest) (*qemumanager.DeleteVMResponse, error) {
-	vmID, err := uuid.Parse(req.Id)
+func (s *QemuServiceServer) DeleteVM(ctx context.Context, req *connect.Request[qemumanager.DeleteVMRequest]) (*connect.Response[qemumanager.DeleteVMResponse], error) {
+	vmID, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
@@ -188,18 +190,18 @@ func (s *QemuServiceServer) DeleteVM(ctx context.Context, req *qemumanager.Delet
 		return nil, fmt.Errorf("deleting vm: %w", err)
 	}
 
-	return &qemumanager.DeleteVMResponse{}, nil
+	return connect.NewResponse(&qemumanager.DeleteVMResponse{}), nil
 }
 
-func (s *QemuServiceServer) GetVms(_ context.Context, _ *qemumanager.GetVmsRequest) (*qemumanager.GetVmsResponse, error) {
+func (s *QemuServiceServer) GetVms(_ context.Context, _ *connect.Request[qemumanager.GetVmsRequest]) (*connect.Response[qemumanager.GetVmsResponse], error) {
 	// TODO implement me
 	panic("implement me")
 }
 
-func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumanager.StartTerminalServerRequest) (*qemumanager.StartTerminalServerResponse, error) {
-	vmID, err := uuid.Parse(req.GetVmId())
+func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error) {
+	vmID, err := uuid.Parse(req.Msg.GetVmId())
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetVmId(), err)
 	}
 
 	err = s.manager.StartTerminalServer(vmID)
@@ -207,10 +209,10 @@ func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumana
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}
 
-	return &qemumanager.StartTerminalServerResponse{}, nil
+	return connect.NewResponse(&qemumanager.StartTerminalServerResponse{}), nil
 }
 
-func (s *QemuServiceServer) ListVMStates(ctx context.Context, _ *qemumanager.ListVMStatesRequest) (*qemumanager.ListVMStatesResponse, error) {
+func (s *QemuServiceServer) ListVMStates(ctx context.Context, _ *connect.Request[qemumanager.ListVMStatesRequest]) (*connect.Response[qemumanager.ListVMStatesResponse], error) {
 	response := &qemumanager.ListVMStatesResponse{}
 
 	for _, info := range s.manager.ListVMStates(ctx) {
@@ -225,7 +227,7 @@ func (s *QemuServiceServer) ListVMStates(ctx context.Context, _ *qemumanager.Lis
 		})
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }
 
 func mapPowerState(status driver.Status) (qemumanager.VmPowerState, error) {

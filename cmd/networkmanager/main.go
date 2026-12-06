@@ -79,7 +79,7 @@ func (a *NetworkManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = api.StartGrpc(ctx, listener, config.C)
+	err = api.StartConnect(ctx, listener, config.C)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}

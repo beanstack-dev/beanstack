@@ -63,7 +63,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = api.StartGrpc(ctx, listener)
+	err = api.StartConnect(ctx, listener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}

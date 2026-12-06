@@ -5,14 +5,18 @@ import (
 	"beanstack/internal/shared/violations"
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"os"
 	"testing"
 
 	"connectrpc.com/connect"
+	"github.com/The127/ioc"
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 func TestMain(m *testing.M) {
@@ -171,4 +175,135 @@ func TestRecoverPanicGivesInternalWithoutThePanicMessage(t *testing.T) {
 	// assert
 	assert.Equal(t, connect.CodeInternal, connect.CodeOf(err))
 	assert.NotContains(t, err.Error(), "secret detail")
+}
+
+func TestGrpcStatusInterceptorGivesAConnectErrorWithTheStatusCodeMessageAndDetails(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	grpcStatus, err := status.New(codes.NotFound, "no lease").WithDetails(&errdetails.BadRequest{
+		FieldViolations: []*errdetails.BadRequest_FieldViolation{{Field: "mac", Description: "unknown"}},
+	})
+	require.NoError(t, err)
+
+	next := func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+		return nil, grpcStatus.Err()
+	}
+	unary := connectGrpcStatusInterceptor{}.WrapUnary(next)
+
+	// act
+	_, err = unary(context.Background(), connect.NewRequest(&testRequest{}))
+
+	// assert
+	var connectErr *connect.Error
+	require.ErrorAs(t, err, &connectErr)
+	assert.Equal(t, connect.CodeNotFound, connectErr.Code())
+	assert.Equal(t, "no lease", connectErr.Message())
+	assert.Equal(t, "mac", badRequestOf(t, connectErr).GetFieldViolations()[0].GetField())
+}
+
+func TestGrpcStatusInterceptorKeepsTheCodeOfAWrappedStatus(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	next := func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+		return nil, fmt.Errorf("claiming: %w", status.Error(codes.Aborted, "vip moved"))
+	}
+	unary := connectGrpcStatusInterceptor{}.WrapUnary(next)
+
+	// act
+	_, err := unary(context.Background(), connect.NewRequest(&testRequest{}))
+
+	// assert
+	assert.Equal(t, connect.CodeAborted, connect.CodeOf(err))
+}
+
+func TestGrpcStatusInterceptorLeavesOtherErrorsUnchanged(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]error{
+		"a connect error": connect.NewError(connect.CodePermissionDenied, errors.New("not yours")),
+		"a plain error":   errors.New("boom"),
+		"no error":        nil,
+	}
+
+	for name, returned := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// arrange
+			next := func(context.Context, connect.AnyRequest) (connect.AnyResponse, error) {
+				return nil, returned
+			}
+			unary := connectGrpcStatusInterceptor{}.WrapUnary(next)
+
+			// act
+			_, err := unary(context.Background(), connect.NewRequest(&testRequest{}))
+
+			// assert
+			assert.Equal(t, returned, err)
+		})
+	}
+}
+
+func TestGrpcStatusInterceptorTranslatesAStreamHandlersError(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	next := func(context.Context, connect.StreamingHandlerConn) error {
+		return status.Error(codes.FailedPrecondition, "still attached")
+	}
+	handler := connectGrpcStatusInterceptor{}.WrapStreamingHandler(next)
+
+	// act
+	err := handler(context.Background(), &streamOf{})
+
+	// assert
+	assert.Equal(t, connect.CodeFailedPrecondition, connect.CodeOf(err))
+}
+
+func TestScopeInterceptorGivesEachUnaryCallItsOwnScope(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	root := ioc.NewDependencyCollection().BuildProvider()
+
+	var scope *ioc.DependencyProvider
+
+	next := func(ctx context.Context, _ connect.AnyRequest) (connect.AnyResponse, error) {
+		scope = GetScope(ctx)
+		return nil, nil
+	}
+	unary := connectScopeInterceptor{dp: root}.WrapUnary(next)
+
+	// act
+	_, err := unary(context.Background(), connect.NewRequest(&testRequest{}))
+
+	// assert
+	require.NoError(t, err)
+	assert.NotNil(t, scope)
+	assert.NotSame(t, root, scope)
+}
+
+func TestScopeInterceptorGivesEachStreamItsOwnScope(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	root := ioc.NewDependencyCollection().BuildProvider()
+
+	var scope *ioc.DependencyProvider
+
+	next := func(ctx context.Context, _ connect.StreamingHandlerConn) error {
+		scope = GetScope(ctx)
+		return nil
+	}
+	handler := connectScopeInterceptor{dp: root}.WrapStreamingHandler(next)
+
+	// act
+	err := handler(context.Background(), &streamOf{})
+
+	// assert
+	require.NoError(t, err)
+	assert.NotNil(t, scope)
+	assert.NotSame(t, root, scope)
 }

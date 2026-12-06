@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/networkmanager"
+	"beanstack/api/networkmanager/networkmanagerconnect"
 	"beanstack/api/types"
 	"beanstack/internal/networkmanager/bpf"
 	"beanstack/internal/shared/logging"
@@ -15,6 +16,7 @@ import (
 	"os"
 	"sync"
 
+	"connectrpc.com/connect"
 	"github.com/vishvananda/netlink"
 )
 
@@ -26,7 +28,7 @@ type NetworkServiceOptions struct {
 }
 
 type NetworkServiceServer struct {
-	networkmanager.UnimplementedNetworkServiceServer
+	networkmanagerconnect.UnimplementedNetworkServiceHandler
 
 	opts NetworkServiceOptions
 
@@ -45,47 +47,47 @@ func NewNetworkServiceServer(opts NetworkServiceOptions) *NetworkServiceServer {
 
 func (n *NetworkServiceServer) ConfigureNetwork(
 	ctx context.Context,
-	request *networkmanager.ConfigureNetworkRequest,
-) (*networkmanager.ConfigureNetworkResponse, error) {
-	vlanID := int(request.GetVlanId())
+	request *connect.Request[networkmanager.ConfigureNetworkRequest],
+) (*connect.Response[networkmanager.ConfigureNetworkResponse], error) {
+	vlanID := int(request.Msg.GetVlanId())
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.configureNetwork(ctx, request.GetTransport(), vlanID, request.GetNatEnabled(), request.GetSubnet())
+	err := n.configureNetwork(ctx, request.Msg.GetTransport(), vlanID, request.Msg.GetNatEnabled(), request.Msg.GetSubnet())
 	if err != nil {
 		return nil, err
 	}
 
-	return &networkmanager.ConfigureNetworkResponse{}, nil
+	return connect.NewResponse(&networkmanager.ConfigureNetworkResponse{}), nil
 }
 
 func (n *NetworkServiceServer) RemoveNetwork(
 	ctx context.Context,
-	request *networkmanager.RemoveNetworkRequest,
-) (*networkmanager.RemoveNetworkResponse, error) {
-	vlanID := int(request.GetVlanId())
+	request *connect.Request[networkmanager.RemoveNetworkRequest],
+) (*connect.Response[networkmanager.RemoveNetworkResponse], error) {
+	vlanID := int(request.Msg.GetVlanId())
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.removeNetwork(ctx, request.GetTransport(), vlanID)
+	err := n.removeNetwork(ctx, request.Msg.GetTransport(), vlanID)
 	if err != nil {
 		return nil, err
 	}
 
-	return &networkmanager.RemoveNetworkResponse{}, nil
+	return connect.NewResponse(&networkmanager.RemoveNetworkResponse{}), nil
 }
 
-func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *networkmanager.ConfigureAdapterRequest) (*networkmanager.ConfigureAdapterResponse, error) {
-	vlanID := int(request.GetVlanId())
-	adapterKey := request.GetAdapterKey()
+func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *connect.Request[networkmanager.ConfigureAdapterRequest]) (*connect.Response[networkmanager.ConfigureAdapterResponse], error) {
+	vlanID := int(request.Msg.GetVlanId())
+	adapterKey := request.Msg.GetAdapterKey()
 
-	macAddr, err := net.ParseMAC(request.GetMacAddr())
+	macAddr, err := net.ParseMAC(request.Msg.GetMacAddr())
 	if err != nil {
-		return nil, fmt.Errorf("invalid MAC address %q: %w", request.GetMacAddr(), err)
+		return nil, fmt.Errorf("invalid MAC address %q: %w", request.Msg.GetMacAddr(), err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID, "adapter_key", adapterKey))
@@ -93,38 +95,38 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	addresses, err := parseAddressSet(request.GetFixedAddresses(), request.GetFloatingAddresses())
+	addresses, err := parseAddressSet(request.Msg.GetFixedAddresses(), request.Msg.GetFloatingAddresses())
 	if err != nil {
 		return nil, err
 	}
 
-	err = n.configureAdapter(ctx, request.GetTransport(), adapterKey, vlanID, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode(), addresses)
+	err = n.configureAdapter(ctx, request.Msg.GetTransport(), adapterKey, vlanID, macAddr, request.Msg.GetNatEnabled(), request.Msg.GetSubnet(), request.Msg.GetAdapterType(), request.Msg.GetIpamMode(), addresses)
 	if err != nil {
 		return nil, err
 	}
 
-	return &networkmanager.ConfigureAdapterResponse{}, nil
+	return connect.NewResponse(&networkmanager.ConfigureAdapterResponse{}), nil
 }
 
-func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *networkmanager.RemoveAdapterRequest) (*networkmanager.RemoveAdapterResponse, error) {
-	vlanID := int(request.GetVlanId())
-	adapterKey := request.GetAdapterKey()
+func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *connect.Request[networkmanager.RemoveAdapterRequest]) (*connect.Response[networkmanager.RemoveAdapterResponse], error) {
+	vlanID := int(request.Msg.GetVlanId())
+	adapterKey := request.Msg.GetAdapterKey()
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID, "adapter_key", adapterKey))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	addresses, err := parseAddressSet(request.GetFixedAddresses(), request.GetFloatingAddresses())
+	addresses, err := parseAddressSet(request.Msg.GetFixedAddresses(), request.Msg.GetFloatingAddresses())
 	if err != nil {
 		return nil, err
 	}
 
-	err = n.removeAdapter(ctx, adapterKey, vlanID, request.GetSubnet(), request.GetAdapterType(), addresses)
+	err = n.removeAdapter(ctx, adapterKey, vlanID, request.Msg.GetSubnet(), request.Msg.GetAdapterType(), addresses)
 	if err != nil {
 		return nil, err
 	}
 
-	return &networkmanager.RemoveAdapterResponse{}, nil
+	return connect.NewResponse(&networkmanager.RemoveAdapterResponse{}), nil
 }
 
 func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentID int, natEnabled bool, subnet string) error {

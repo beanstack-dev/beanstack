@@ -2,6 +2,7 @@ package microvm
 
 import (
 	proto "beanstack/api/agent/microvm"
+	"beanstack/api/agent/microvm/microvmconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
@@ -13,20 +14,21 @@ import (
 	"fmt"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type MicroVMServiceServer struct {
-	proto.UnimplementedMicroVmServiceServer
+	microvmconnect.UnimplementedMicroVmServiceHandler
 }
 
 func NewMicroVMServiceServer() *MicroVMServiceServer {
 	return &MicroVMServiceServer{}
 }
 
-func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *proto.NotifyAboutMicroVMManagerRestartRequest) (*proto.NotifyAboutMicroVMManagerRestartResponse, error) {
+func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *connect.Request[proto.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[proto.NotifyAboutMicroVMManagerRestartResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -46,13 +48,13 @@ func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Cont
 		r.CreateMicroVM(microVM.GetID(), false)
 	}
 
-	return &proto.NotifyAboutMicroVMManagerRestartResponse{}, nil
+	return connect.NewResponse(&proto.NotifyAboutMicroVMManagerRestartResponse{}), nil
 }
 
-func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *proto.NotifyMicroVMStartedRequest) (*proto.NotifyMicroVMStartedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *connect.Request[proto.NotifyMicroVMStartedRequest]) (*connect.Response[proto.NotifyMicroVMStartedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
@@ -63,10 +65,10 @@ func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *pr
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_StartedEvent{
 					StartedEvent: &protoTypes.InstanceStartedEvent{},
 				},
@@ -95,10 +97,10 @@ func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *pr
 	return nil, nil
 }
 
-func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *proto.NotifyMicroVMStoppedRequest) (*proto.NotifyMicroVMStoppedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *connect.Request[proto.NotifyMicroVMStoppedRequest]) (*connect.Response[proto.NotifyMicroVMStoppedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
@@ -109,13 +111,13 @@ func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *pr
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_StoppedEvent{
 					StoppedEvent: &protoTypes.InstanceStoppedEvent{
-						GuestInitiated: req.Guest,
+						GuestInitiated: req.Msg.Guest,
 					},
 				},
 			},
@@ -143,10 +145,10 @@ func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *pr
 	return nil, nil
 }
 
-func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *proto.NotifyMicroVMRestartedRequest) (*proto.NotifyMicroVMRestartedResponse, error) {
-	id, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *connect.Request[proto.NotifyMicroVMRestartedRequest]) (*connect.Response[proto.NotifyMicroVMRestartedResponse], error) {
+	id, err := uuid.Parse(req.Msg.Id)
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.Id, err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
@@ -157,13 +159,13 @@ func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *
 
 	events.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
-		UnixTimestampMs: req.UnixTimestampMs,
+		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
 			InstanceEvent: &protoTypes.InstanceEvent{
-				InstanceId: req.Id,
+				InstanceId: req.Msg.Id,
 				Kind: &protoTypes.InstanceEvent_RestartedEvent{
 					RestartedEvent: &protoTypes.InstanceRestartedEvent{
-						GuestInitiated: req.Guest,
+						GuestInitiated: req.Msg.Guest,
 					},
 				},
 			},
