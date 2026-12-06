@@ -146,7 +146,6 @@
             pkgs.opentofu
             pkgs.protoc-gen-connect-go
             pkgs.protoc-gen-go
-            pkgs.protoc-gen-go-grpc
             pkgs.reuse
             pkgs.syft
           ];

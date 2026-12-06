@@ -6,9 +6,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 type backoff struct {
@@ -44,20 +41,8 @@ func (b backoff) retry(ctx context.Context, isAborted func(error) bool, call fun
 	}
 }
 
-func grpcAborted(err error) bool {
-	return status.Code(err) == codes.Aborted
-}
-
 func connectAborted(err error) bool {
 	return connect.CodeOf(err) == connect.CodeAborted
-}
-
-func AbortedInterceptor() grpc.UnaryClientInterceptor {
-	return func(ctx context.Context, method string, req, reply any, cc *grpc.ClientConn, invoker grpc.UnaryInvoker, opts ...grpc.CallOption) error {
-		return abortedBackoff.retry(ctx, grpcAborted, func() error {
-			return invoker(ctx, method, req, reply, cc, opts...)
-		})
-	}
 }
 
 func AbortedConnectInterceptor() connect.Interceptor {

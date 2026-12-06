@@ -13,8 +13,6 @@ import (
 	"strings"
 
 	"connectrpc.com/connect"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 var osReleasePaths = []string{"/etc/os-release", "/usr/lib/os-release"}
@@ -35,7 +33,7 @@ func (s *OsServiceServer) GetOsInfo(context.Context, *connect.Request[osmanager.
 
 	version := osRelease["IMAGE_VERSION"]
 	if version == "" {
-		return nil, status.Error(codes.FailedPrecondition, "os-release does not set IMAGE_VERSION, so this is not a beanstack-os image")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("os-release does not set IMAGE_VERSION, so this is not a beanstack-os image"))
 	}
 
 	return connect.NewResponse(&osmanager.GetOsInfoResponse{

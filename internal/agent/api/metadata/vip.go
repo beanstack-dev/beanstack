@@ -11,12 +11,11 @@ import (
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"context"
+	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *connect.Request[proto.ClaimVipRequest]) (*connect.Response[proto.ClaimVipResponse], error) {
@@ -31,13 +30,13 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 	instance, err := resolveInstance(ctx, dbContext, req.Msg.GetInterfaceIndex())
 	if err != nil {
 		logging.FromContext(ctx).Infof("refusing claim on interface %d: %s", req.Msg.GetInterfaceIndex(), err)
-		return nil, status.Error(codes.PermissionDenied, "instance identity verification failed")
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("instance identity verification failed"))
 	}
 
 	err = verifySerialNumber(req.Msg.GetSerialNumber(), instance)
 	if err != nil {
 		logging.FromContext(ctx).Infof("refusing claim by instance %s: %s", instance.id, err)
-		return nil, status.Error(codes.PermissionDenied, "instance identity verification failed")
+		return nil, connect.NewError(connect.CodePermissionDenied, errors.New("instance identity verification failed"))
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instance.id, "vip", req.Msg.GetIdentifier()))

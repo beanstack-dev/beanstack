@@ -12,14 +12,12 @@ import (
 	"connectrpc.com/otelconnect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"google.golang.org/grpc/status"
 )
 
 func ConnectHandlerOptions() (connect.HandlerOption, error) {
 	return connectHandlerOptions(
 		connectLoggingInterceptor{},
 		connectValidationInterceptor{},
-		connectGrpcStatusInterceptor{},
 	)
 }
 
@@ -28,7 +26,6 @@ func ScopedConnectHandlerOptions(dp *ioc.DependencyProvider) (connect.HandlerOpt
 		connectLoggingInterceptor{},
 		connectScopeInterceptor{dp: dp},
 		connectValidationInterceptor{},
-		connectGrpcStatusInterceptor{},
 	)
 }
 
@@ -188,55 +185,4 @@ func (i connectScopeInterceptor) WrapStreamingHandler(next connect.StreamingHand
 
 		return next(WithScope(ctx, scope), conn)
 	}
-}
-
-type connectGrpcStatusInterceptor struct{}
-
-func (connectGrpcStatusInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
-	return func(ctx context.Context, request connect.AnyRequest) (connect.AnyResponse, error) {
-		response, err := next(ctx, request)
-
-		return response, connectErrorFromGrpcStatus(err)
-	}
-}
-
-func (connectGrpcStatusInterceptor) WrapStreamingClient(next connect.StreamingClientFunc) connect.StreamingClientFunc {
-	return next
-}
-
-func (connectGrpcStatusInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
-	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
-		err := next(ctx, conn)
-
-		return connectErrorFromGrpcStatus(err)
-	}
-}
-
-func connectErrorFromGrpcStatus(err error) error {
-	if err == nil {
-		return nil
-	}
-
-	var connectErr *connect.Error
-	if errors.As(err, &connectErr) {
-		return err
-	}
-
-	grpcStatus, ok := status.FromError(err)
-	if !ok {
-		return err
-	}
-
-	translated := connect.NewError(connect.Code(grpcStatus.Code()), errors.New(grpcStatus.Message()))
-
-	for _, detail := range grpcStatus.Proto().GetDetails() {
-		errorDetail, detailErr := connect.NewErrorDetail(detail)
-		if detailErr != nil {
-			return translated
-		}
-
-		translated.AddDetail(errorDetail)
-	}
-
-	return translated
 }

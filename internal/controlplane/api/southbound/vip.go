@@ -14,8 +14,6 @@ import (
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Request[southbound.ClaimVipRequest]) (*connect.Response[southbound.ClaimVipResponse], error) {
@@ -66,14 +64,14 @@ func claimError(ctx context.Context, err error) error {
 	switch {
 	case errors.Is(err, repositories.ErrIPAddressNotFound), errors.As(err, &notAttachable):
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
-		return status.Error(codes.NotFound, "vip not found")
+		return connect.NewError(connect.CodeNotFound, errors.New("vip not found"))
 
 	case errors.As(err, &saveChangesError) && saveChangesError.Violation.Kind == db.ConstraintOptimisticLock:
 		logging.FromContext(ctx).Infof("claim lost a concurrent update: %s", err)
-		return status.Error(codes.Aborted, "the vip changed while claiming it, retry")
+		return connect.NewError(connect.CodeAborted, errors.New("the vip changed while claiming it, retry"))
 
 	default:
 		logging.FromContext(ctx).Errorf("claiming vip failed: %s", err)
-		return status.Error(codes.Internal, "claiming the vip failed")
+		return connect.NewError(connect.CodeInternal, errors.New("claiming the vip failed"))
 	}
 }

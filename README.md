@@ -55,7 +55,6 @@ If you don't use Nix, install these tools yourself:
 - [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or newer, for the Terraform provider's acceptance tests
 - [protoc-gen-connect-go](https://connectrpc.com/docs/go/getting-started/) 1.21 or a newer 1.x release
 - [protoc-gen-go](https://pkg.go.dev/google.golang.org/protobuf/cmd/protoc-gen-go) 1.36 or newer
-- [protoc-gen-go-grpc](https://pkg.go.dev/google.golang.org/grpc/cmd/protoc-gen-go-grpc) 1.6 or newer
 - [REUSE](https://reuse.software/) 6.2 or newer
 - [syft](https://github.com/anchore/syft) 1.57 or newer
 

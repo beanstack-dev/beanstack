@@ -7,14 +7,13 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *connect.Request[southbound.ResolveInstanceNameRequest]) (*connect.Response[southbound.ResolveInstanceNameResponse], error) {
@@ -52,7 +51,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *co
 		}
 
 		if network == nil || !requesterNetworks[network.GetID()] {
-			return nil, status.Error(codes.NotFound, "the requesting instance is not on a network with this name")
+			return nil, connect.NewError(connect.CodeNotFound, errors.New("the requesting instance is not on a network with this name"))
 		}
 
 		id := network.GetID()
@@ -152,7 +151,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *co
 	}
 
 	if matched == 0 {
-		return nil, status.Error(codes.NotFound, "no instance with this name")
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("no instance with this name"))
 	}
 
 	return connect.NewResponse(response), nil

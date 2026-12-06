@@ -9,8 +9,6 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func badRequest() *errdetails.BadRequest {
@@ -18,20 +16,6 @@ func badRequest() *errdetails.BadRequest {
 		{Field: "name", Description: "must not be empty"},
 		{Field: "size", Description: "must be a multiple of 4096"},
 	}}
-}
-
-func TestFieldViolationsReadsAGrpcStatus(t *testing.T) {
-	t.Parallel()
-
-	// arrange
-	st, err := status.New(codes.InvalidArgument, "invalid request").WithDetails(badRequest())
-	require.NoError(t, err)
-
-	// act
-	violations := FieldViolations(st.Err())
-
-	// assert
-	assert.Equal(t, []string{"name: must not be empty", "size: must be a multiple of 4096"}, violations)
 }
 
 func TestFieldViolationsReadsAConnectError(t *testing.T) {

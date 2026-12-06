@@ -6,12 +6,11 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
 	"context"
+	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 const leaseSeconds = 3600
@@ -40,7 +39,7 @@ func (s *DhcpServiceServer) ResolveLease(ctx context.Context, req *connect.Reque
 	}
 
 	if lease == nil {
-		return nil, status.Error(codes.NotFound, "no lease for this adapter")
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("no lease for this adapter"))
 	}
 
 	return connect.NewResponse(&proto.ResolveLeaseResponse{
@@ -68,7 +67,7 @@ func (s *DhcpServiceServer) ResolveLease6(ctx context.Context, req *connect.Requ
 	}
 
 	if lease == nil {
-		return nil, status.Error(codes.NotFound, "no lease for this adapter")
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("no lease for this adapter"))
 	}
 
 	return connect.NewResponse(&proto.ResolveLease6Response{
@@ -103,7 +102,7 @@ func (s *DhcpServiceServer) ResolveRouter6(ctx context.Context, req *connect.Req
 	}
 
 	if router == nil {
-		return nil, status.Error(codes.NotFound, "no router for this adapter")
+		return nil, connect.NewError(connect.CodeNotFound, errors.New("no router for this adapter"))
 	}
 
 	return connect.NewResponse(&proto.ResolveRouter6Response{Router: routerToWire(router)}), nil
