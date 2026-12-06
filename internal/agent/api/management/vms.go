@@ -18,12 +18,11 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/The127/go-clock"
-
 	proto "beanstack/api/agent/management"
 	protoTypes "beanstack/api/types"
 
 	"codeberg.org/gwenya/go-fanout"
+	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"

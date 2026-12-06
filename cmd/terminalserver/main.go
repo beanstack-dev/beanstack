@@ -14,6 +14,7 @@ import (
 	"syscall"
 	"time"
 
+	"github.com/The127/go-clock"
 	"github.com/mdlayher/sdnotify"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"golang.org/x/sys/unix"
@@ -56,9 +57,11 @@ func main() {
 		logging.FromContext(ctx).Panicf("failed to notify systemd")
 	}
 
+	clk := clock.NewSystemClock()
+
 	var terminalConn io.ReadWriteCloser
 	if args.IsSocketPassing() {
-		terminalConn, err = handleSocketPassing(args.GetTerminalSocketPath())
+		terminalConn, err = handleSocketPassing(clk, args.GetTerminalSocketPath())
 	} else {
 		terminalConn, err = net.DialUnix("unix", nil, &net.UnixAddr{Net: "unix", Name: args.GetTerminalSocketPath()})
 	}
@@ -69,7 +72,7 @@ func main() {
 
 	defer logging.CloseAndLog(ctx, terminalConn, "terminal listener")
 
-	p := newProxy(tcpListener, args.GetIdleTimeout(), terminalConn)
+	p := newProxy(clk, tcpListener, args.GetIdleTimeout(), terminalConn)
 
 	sigs := make(chan os.Signal, 1)
 	signal.Notify(sigs, syscall.SIGINT, syscall.SIGTERM, syscall.SIGHUP)
@@ -104,14 +107,14 @@ const (
 	SocketPassingServerSend  = "sending-fd"
 )
 
-func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
+func handleSocketPassing(clk clock.Service, socketPath string) (io.ReadWriteCloser, error) {
 	requestConn, err := net.DialUnix("unixgram", nil, &net.UnixAddr{Net: "unixgram", Name: socketPath})
 	if err != nil {
 		return nil, fmt.Errorf("dialing socket: %w", err)
 	}
 	defer logging.CloseAndLog(context.Background(), requestConn, "terminal request socket")
 
-	err = requestConn.SetReadDeadline(time.Now().Add(5 * time.Second))
+	err = requestConn.SetReadDeadline(clk.Now().Add(5 * time.Second))
 	if err != nil {
 		return nil, fmt.Errorf("setting read deadline: %w", err)
 	}

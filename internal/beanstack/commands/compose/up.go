@@ -16,6 +16,7 @@ import (
 	"sort"
 	"time"
 
+	"github.com/The127/go-clock"
 	"github.com/dustin/go-humanize"
 	"github.com/urfave/cli/v3"
 	"google.golang.org/grpc"
@@ -143,7 +144,7 @@ func upCmd(ctx context.Context, _ *cli.Command) error {
 		return err
 	}
 
-	err = ensureVolumes(ctx, conn, project)
+	err = ensureVolumes(ctx, clock.NewSystemClock(), conn, project)
 	if err != nil {
 		return err
 	}
@@ -273,7 +274,7 @@ func ensureNetworks(ctx context.Context, conn *grpc.ClientConn, project *Project
 	return networkNames, nil
 }
 
-func ensureVolumes(ctx context.Context, conn *grpc.ClientConn, project *Project) error {
+func ensureVolumes(ctx context.Context, clk clock.Service, conn *grpc.ClientConn, project *Project) error {
 	if len(project.File.Volumes) == 0 {
 		return nil
 	}
@@ -331,7 +332,7 @@ func ensureVolumes(ctx context.Context, conn *grpc.ClientConn, project *Project)
 			return fmt.Errorf("creating volume %s: %w", name, err)
 		}
 
-		err = waitForVolumeReady(ctx, client, name)
+		err = waitForVolumeReady(ctx, clk, client, name)
 		if err != nil {
 			return err
 		}
@@ -340,8 +341,8 @@ func ensureVolumes(ctx context.Context, conn *grpc.ClientConn, project *Project)
 	return nil
 }
 
-func waitForVolumeReady(ctx context.Context, client northbound.VolumeServiceClient, name string) error {
-	deadline := time.Now().Add(volumeReadyTimeout)
+func waitForVolumeReady(ctx context.Context, clk clock.Service, client northbound.VolumeServiceClient, name string) error {
+	deadline := clk.Now().Add(volumeReadyTimeout)
 
 	for {
 		resp, err := client.InspectVolume(ctx, &northbound.InspectVolumeRequest{Identifier: name})
@@ -357,7 +358,7 @@ func waitForVolumeReady(ctx context.Context, client northbound.VolumeServiceClie
 			return fmt.Errorf("volume %s failed: %s", name, resp.GetStatusError())
 		}
 
-		if time.Now().After(deadline) {
+		if clk.Now().After(deadline) {
 			return fmt.Errorf("timed out waiting for volume %s to become ready", name)
 		}
 

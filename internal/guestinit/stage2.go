@@ -10,10 +10,11 @@ import (
 	"net"
 	"os"
 
+	"github.com/The127/go-clock"
 	"github.com/vishvananda/netlink"
 )
 
-func stageTwo(base *logging.Logger) {
+func stageTwo(base *logging.Logger, clk clock.Service) {
 	log := base.Scoped("stage2")
 
 	log.Infof("starting as pid %d", os.Getpid())
@@ -54,7 +55,7 @@ func stageTwo(base *logging.Logger) {
 
 	if s != nil {
 		go func() {
-			cloudinit.RunCommands(base, s, config.RunCmd)
+			cloudinit.RunCommands(base, clk, s, config.RunCmd)
 			workload.Start(base, r, s)
 		}()
 	}

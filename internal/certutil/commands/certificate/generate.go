@@ -4,7 +4,6 @@ import (
 	"beanstack/internal/shared/logging"
 	"context"
 	"crypto/ed25519"
-	"crypto/rand"
 	"crypto/x509"
 	"crypto/x509/pkix"
 	"encoding/pem"
@@ -12,6 +11,8 @@ import (
 	"os"
 	"time"
 
+	"github.com/The127/go-clock"
+	"github.com/The127/go-random"
 	"github.com/urfave/cli/v3"
 )
 
@@ -139,6 +140,9 @@ func GenerateCommand() *cli.Command {
 }
 
 func generateCmd(ctx context.Context, _ *cli.Command) error {
+	clk := clock.NewSystemClock()
+	rnd := random.NewCryptoRandom()
+
 	if GenerateCommandOptions.KeyOutputPath == "" {
 		GenerateCommandOptions.KeyOutputPath = GenerateCommandOptions.OutputPath + ".key"
 	}
@@ -148,16 +152,16 @@ func generateCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	// Generate Ed25519 key pair
-	publicKey, privateKey, err := ed25519.GenerateKey(rand.Reader)
+	publicKey, privateKey, err := ed25519.GenerateKey(rnd.Reader())
 	if err != nil {
 		return fmt.Errorf("generating key pair: %w", err)
 	}
 
 	var validUntil time.Time
 	if GenerateCommandOptions.ValidFor != 0 {
-		validUntil = time.Now().Add(GenerateCommandOptions.ValidFor)
+		validUntil = clk.Now().Add(GenerateCommandOptions.ValidFor)
 	} else if GenerateCommandOptions.ValidForDays != 0 {
-		validUntil = time.Now().AddDate(0, 0, int(GenerateCommandOptions.ValidForDays))
+		validUntil = clk.Now().AddDate(0, 0, int(GenerateCommandOptions.ValidForDays))
 	} else {
 		validUntil = GenerateCommandOptions.ValidUntil
 	}
@@ -168,7 +172,7 @@ func generateCmd(ctx context.Context, _ *cli.Command) error {
 			Organization: []string{GenerateCommandOptions.Organization},
 			CommonName:   GenerateCommandOptions.CommonName,
 		},
-		NotBefore:             time.Now(),
+		NotBefore:             clk.Now(),
 		NotAfter:              validUntil,
 		KeyUsage:              x509.KeyUsageCertSign | x509.KeyUsageCRLSign,
 		BasicConstraintsValid: true,
@@ -223,7 +227,7 @@ func generateCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	// Create certificate
-	certDER, err := x509.CreateCertificate(rand.Reader, template, parentCert, publicKey, parentKey)
+	certDER, err := x509.CreateCertificate(rnd.Reader(), template, parentCert, publicKey, parentKey)
 	if err != nil {
 		return fmt.Errorf("creating certificate: %w", err)
 	}

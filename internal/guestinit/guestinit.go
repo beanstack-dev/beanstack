@@ -3,6 +3,9 @@ package guestinit
 import (
 	"beanstack/internal/guestinit/logging"
 	"beanstack/internal/guestinit/sshd"
+
+	"github.com/The127/go-clock"
+	"github.com/The127/go-random"
 )
 
 const (
@@ -23,18 +26,21 @@ func Run(base *logging.Logger, args []string) {
 		command = args[1]
 	}
 
+	clk := clock.NewSystemClock()
+	rnd := random.NewCryptoRandom()
+
 	switch command {
 	case "":
 		stageOne(base)
 
 	case stageTwoArg:
-		stageTwo(base)
+		stageTwo(base, clk)
 
 	case dhcpArg:
-		runDhcp(base, args[2:])
+		runDhcp(base, clk, args[2:])
 
 	case sshdArg:
-		sshd.Run(base)
+		sshd.Run(base, rnd)
 
 	default:
 		base.Errorf("unknown argument %q, holding", command)

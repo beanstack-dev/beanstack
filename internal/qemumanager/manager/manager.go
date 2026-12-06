@@ -11,7 +11,6 @@ import (
 	"sync"
 
 	"github.com/The127/go-clock"
-
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/driver"
 	"github.com/gwenya/qemu-driver/systemd"

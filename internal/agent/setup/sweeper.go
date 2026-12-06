@@ -6,9 +6,8 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/sweeper"
 
-	"github.com/The127/go-clock"
-
 	"codeberg.org/gwenya/go-fanout"
+	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 )
 

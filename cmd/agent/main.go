@@ -28,9 +28,8 @@ import (
 	"os"
 	"time"
 
-	"github.com/The127/go-clock"
-
 	"codeberg.org/gwenya/go-fanout"
+	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/avast/retry-go"
 	"gopkg.in/yaml.v3"

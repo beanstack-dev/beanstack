@@ -14,9 +14,8 @@ import (
 	"fmt"
 	"time"
 
-	"github.com/The127/go-clock"
-
 	"codeberg.org/gwenya/go-fanout"
+	"github.com/The127/go-clock"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"

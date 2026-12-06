@@ -8,9 +8,12 @@ import (
 	"os"
 	"sync"
 	"time"
+
+	"github.com/The127/go-clock"
 )
 
 type proxy struct {
+	clock        clock.Service
 	tcpListener  net.Listener
 	timeout      time.Duration
 	terminalConn io.ReadWriteCloser
@@ -24,10 +27,11 @@ type proxy struct {
 	connectionShutdownComplete chan struct{}
 }
 
-func newProxy(tcpListener net.Listener, timeout time.Duration, terminalConn io.ReadWriteCloser) *proxy {
-	now := time.Now()
+func newProxy(clk clock.Service, tcpListener net.Listener, timeout time.Duration, terminalConn io.ReadWriteCloser) *proxy {
+	now := clk.Now()
 
 	return &proxy{
+		clock:        clk,
 		lastClose:    &now,
 		tcpListener:  tcpListener,
 		timeout:      timeout,
@@ -94,7 +98,7 @@ func (p *proxy) timeoutWatcher() {
 	for {
 		<-ticker.C
 		p.mu.Lock()
-		if p.lastClose != nil && p.lastClose.Add(p.timeout).Before(time.Now()) {
+		if p.lastClose != nil && p.lastClose.Add(p.timeout).Before(p.clock.Now()) {
 			logging.Logger.Infof("no connection within timeout, shutting down")
 			os.Exit(0)
 		}
@@ -144,7 +148,7 @@ func (p *proxy) handleConnection(c net.Conn) {
 
 	_ = c.Close()
 
-	now := time.Now()
+	now := p.clock.Now()
 
 	p.mu.Lock()
 	p.lastClose = &now

@@ -9,6 +9,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/The127/go-clock"
 	"github.com/insomniacslk/dhcp/dhcpv4/nclient4"
 	"github.com/vishvananda/netlink"
 	"golang.org/x/sys/unix"
@@ -32,6 +33,7 @@ type DNSSink interface {
 
 type client struct {
 	logger         Logger
+	clock          clock.Service
 	interfaceName  string
 	requestTimeout time.Duration
 	dnsSink        DNSSink
@@ -41,7 +43,7 @@ type client struct {
 	gateway net.IP
 }
 
-func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTimeout time.Duration, dnsSink DNSSink) error {
+func Run(ctx context.Context, logger Logger, clk clock.Service, interfaceNames []string, requestTimeout time.Duration, dnsSink DNSSink) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 
@@ -57,6 +59,7 @@ func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTim
 
 			c := &client{
 				logger:         logger,
+				clock:          clk,
 				interfaceName:  interfaceName,
 				requestTimeout: requestTimeout,
 				dnsSink:        dnsSink,
@@ -142,7 +145,7 @@ func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
 		expiry := lease.CreationTime.Add(leaseTime)
 		renewAt := lease.CreationTime.Add(lease.ACK.IPAddressRenewalTime(leaseTime / 2))
 
-		if !sleepUntil(ctx, renewAt) {
+		if !sleepUntil(ctx, c.clock, renewAt) {
 			return false
 		}
 
@@ -171,7 +174,7 @@ func (c *client) hold(ctx context.Context, lease *nclient4.Lease) bool {
 
 		c.logger.Warnf("renewing the lease on %s: %s", c.interfaceName, err)
 
-		if !time.Now().Before(expiry) {
+		if !c.clock.Now().Before(expiry) {
 			c.logger.Warnf("lease on %s expired, starting over", c.interfaceName)
 			return true
 		}
@@ -348,8 +351,8 @@ func sleep(ctx context.Context, d time.Duration) bool {
 	}
 }
 
-func sleepUntil(ctx context.Context, t time.Time) bool {
-	d := time.Until(t)
+func sleepUntil(ctx context.Context, clk clock.Service, t time.Time) bool {
+	d := t.Sub(clk.Now())
 	if d <= 0 {
 		return true
 	}

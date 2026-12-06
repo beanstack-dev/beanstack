@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/guestinit/durable"
 	"beanstack/internal/guestinit/logging"
 	"crypto/ed25519"
-	"crypto/rand"
 	"encoding/pem"
 	"fmt"
 	"net"
@@ -13,6 +12,7 @@ import (
 	"path"
 	"strings"
 
+	"github.com/The127/go-random"
 	"golang.org/x/crypto/ssh"
 )
 
@@ -22,10 +22,10 @@ const (
 	hostKeyMode      = 0o600
 )
 
-func Run(base *logging.Logger) {
+func Run(base *logging.Logger, rnd random.Service) {
 	log := base.Scoped("sshd")
 
-	signer, err := loadOrCreateHostKey(log)
+	signer, err := loadOrCreateHostKey(log, rnd)
 	if err != nil {
 		log.Errorf("%v", err)
 		os.Exit(1)
@@ -55,7 +55,7 @@ func Run(base *logging.Logger) {
 	}
 }
 
-func loadOrCreateHostKey(log *logging.Logger) (ssh.Signer, error) {
+func loadOrCreateHostKey(log *logging.Logger, rnd random.Service) (ssh.Signer, error) {
 	raw, err := os.ReadFile(hostKeyPath)
 	if err != nil && !os.IsNotExist(err) {
 		return nil, fmt.Errorf("reading %s: %w", hostKeyPath, err)
@@ -70,7 +70,7 @@ func loadOrCreateHostKey(log *logging.Logger) (ssh.Signer, error) {
 		log.Warnf("host key at %s is unusable (%v), generating a new one", hostKeyPath, parseErr)
 	}
 
-	_, private, err := ed25519.GenerateKey(rand.Reader)
+	_, private, err := ed25519.GenerateKey(rnd.Reader())
 	if err != nil {
 		return nil, fmt.Errorf("generating host key: %w", err)
 	}

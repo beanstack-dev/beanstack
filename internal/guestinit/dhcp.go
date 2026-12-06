@@ -12,13 +12,15 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"github.com/The127/go-clock"
 )
 
 const dhcpRequestTimeout = 10 * time.Second
 
 const resolvConfPath = "/etc/resolv.conf"
 
-func runDhcp(base *logging.Logger, interfaces []string) {
+func runDhcp(base *logging.Logger, clk clock.Service, interfaces []string) {
 	log := base.Scoped("dhcp")
 
 	if len(interfaces) == 0 {
@@ -26,7 +28,7 @@ func runDhcp(base *logging.Logger, interfaces []string) {
 		os.Exit(1)
 	}
 
-	err := dhcpclient.Run(context.Background(), log, interfaces, dhcpRequestTimeout, newResolvConfWriter(log))
+	err := dhcpclient.Run(context.Background(), log, clk, interfaces, dhcpRequestTimeout, newResolvConfWriter(log))
 	if err != nil {
 		log.Errorf("%v", err)
 		os.Exit(1)

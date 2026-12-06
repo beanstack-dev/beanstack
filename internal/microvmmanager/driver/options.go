@@ -4,7 +4,6 @@ import (
 	"path"
 
 	"github.com/The127/go-clock"
-
 	"github.com/google/uuid"
 	"github.com/gwenya/qemu-driver/execution"
 	"github.com/gwenya/qemu-driver/systemd"

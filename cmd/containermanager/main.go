@@ -16,7 +16,6 @@ import (
 	"os"
 
 	"github.com/The127/go-clock"
-
 	"github.com/The127/ioc"
 	"github.com/mdlayher/sdnotify"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"

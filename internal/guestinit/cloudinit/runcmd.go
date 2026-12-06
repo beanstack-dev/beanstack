@@ -12,6 +12,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/The127/go-clock"
 	"github.com/vishvananda/netlink"
 	"gopkg.in/yaml.v3"
 )
@@ -50,7 +51,7 @@ func readInstanceID(s *seed.Seed) (string, error) {
 	return metadata.InstanceID, nil
 }
 
-func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
+func RunCommands(base *logging.Logger, clk clock.Service, s *seed.Seed, commands []string) {
 	log := base.Scoped("runcmd")
 
 	if len(commands) == 0 {
@@ -74,7 +75,7 @@ func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
 		return
 	}
 
-	waitForAddress(log)
+	waitForAddress(log, clk)
 
 	err = runScript(log, commands)
 	if err != nil {
@@ -139,10 +140,10 @@ func runScript(log *logging.Logger, commands []string) error {
 	return nil
 }
 
-func waitForAddress(log *logging.Logger) {
-	deadline := time.Now().Add(addressWaitTimeout)
+func waitForAddress(log *logging.Logger, clk clock.Service) {
+	deadline := clk.Now().Add(addressWaitTimeout)
 
-	for time.Now().Before(deadline) {
+	for clk.Now().Before(deadline) {
 		if hasRoutableAddress() {
 			return
 		}
