@@ -479,6 +479,7 @@ func (r *InstanceResource) Configure(_ context.Context, req resource.ConfigureRe
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -536,6 +537,7 @@ type containerKind struct {
 
 func (k containerKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
 	var container InstanceContainerModel
+
 	diags := k.object.As(ctx, &container, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading container configuration: %v", diags.Errors())
@@ -548,6 +550,7 @@ func (k containerKind) request(ctx context.Context) (*northbound.CreateInstanceR
 		if err != nil {
 			return nil, err
 		}
+
 		details.Process = process
 	}
 
@@ -562,6 +565,7 @@ type microVmKind struct {
 
 func (k microVmKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
 	var microVm InstanceMicroVmModel
+
 	diags := k.object.As(ctx, &microVm, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading microvm configuration: %v", diags.Errors())
@@ -575,6 +579,7 @@ func (k microVmKind) request(ctx context.Context) (*northbound.CreateInstanceReq
 	if err != nil {
 		return nil, err
 	}
+
 	details.CloudInit = cloudInit
 
 	return &northbound.CreateInstanceRequest{
@@ -588,6 +593,7 @@ type vmKind struct {
 
 func (k vmKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
 	var vm InstanceVmModel
+
 	diags := k.object.As(ctx, &vm, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading vm configuration: %v", diags.Errors())
@@ -609,6 +615,7 @@ func cloudInitRequest(ctx context.Context, object types.Object) (*beanstackTypes
 	}
 
 	var cloudInit InstanceCloudInitModel
+
 	diags := object.As(ctx, &cloudInit, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading cloud-init configuration: %v", diags.Errors())
@@ -624,6 +631,7 @@ func cloudInitRequest(ctx context.Context, object types.Object) (*beanstackTypes
 
 func containerProcessRequest(ctx context.Context, object types.Object) (*beanstackTypes.ContainerProcess, error) {
 	var process InstanceProcessModel
+
 	diags := object.As(ctx, &process, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading process configuration: %v", diags.Errors())
@@ -673,6 +681,7 @@ func getInstanceKind(plan *InstanceResourceModel) (instanceKind, error) {
 
 func randomMacAddress() (string, error) {
 	mac := make(net.HardwareAddr, 6)
+
 	_, err := rand.Read(mac)
 	if err != nil {
 		return "", fmt.Errorf("generating mac address: %w", err)
@@ -689,6 +698,7 @@ func instanceNetworkRequests(ctx context.Context, networks types.List) ([]*north
 	}
 
 	var models []InstanceNetworkModel
+
 	diags := networks.ElementsAs(ctx, &models, false)
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading networks: %v", diags.Errors())
@@ -706,6 +716,7 @@ func instanceNetworkRequests(ctx context.Context, networks types.List) ([]*north
 			if err != nil {
 				return nil, err
 			}
+
 			request.MacAddress = mac
 		} else {
 			request.MacAddress = model.MacAddress.ValueString()
@@ -738,6 +749,7 @@ func findInstance(ctx context.Context, client *beanstack.Client, identifier stri
 	if status.Code(err) == codes.NotFound {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("inspecting instance: %w", err)
 	}
@@ -785,6 +797,7 @@ func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceRes
 		errs = append(errs, err)
 		return errs
 	}
+
 	model.Image = image
 
 	if !priorMicroVm.IsNull() && !priorMicroVm.IsUnknown() && !model.MicroVm.IsNull() {
@@ -804,12 +817,14 @@ func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceRes
 
 func keepVmSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
 	var prior InstanceVmModel
+
 	diags := priorObject.As(ctx, &prior, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return reportedObject, diagErrors(diags.Errors())
 	}
 
 	var reported InstanceVmModel
+
 	diags = reportedObject.As(ctx, &reported, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return reportedObject, diagErrors(diags.Errors())
@@ -827,6 +842,7 @@ func keepVmSpelling(ctx context.Context, priorObject types.Object, reportedObjec
 	object, diags := types.ObjectValue(InstanceVmModel{}.AttributeTypes(), map[string]attr.Value{
 		"cloud_init": cloudInit,
 	})
+
 	return object, diagErrors(diags.Errors())
 }
 
@@ -854,12 +870,14 @@ func keepImageSpelling(ctx context.Context, client *beanstack.Client, prior type
 
 func (r *InstanceResource) keepMicroVmSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
 	var prior InstanceMicroVmModel
+
 	diags := priorObject.As(ctx, &prior, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return reportedObject, diagErrors(diags.Errors())
 	}
 
 	var reported InstanceMicroVmModel
+
 	diags = reportedObject.As(ctx, &reported, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return reportedObject, diagErrors(diags.Errors())
@@ -876,6 +894,7 @@ func (r *InstanceResource) keepMicroVmSpelling(ctx context.Context, priorObject 
 		if len(emptyErrs) > 0 {
 			return reportedObject, emptyErrs
 		}
+
 		cloudInit = emptyCloudInit
 	}
 
@@ -883,6 +902,7 @@ func (r *InstanceResource) keepMicroVmSpelling(ctx context.Context, priorObject 
 		"kernel":     kernel,
 		"cloud_init": cloudInit,
 	})
+
 	return object, diagErrors(diags.Errors())
 }
 
@@ -903,6 +923,7 @@ func stringListOrNull(ctx context.Context, values []string) (types.List, []error
 	}
 
 	list, diags := types.ListValueFrom(ctx, types.StringType, values)
+
 	return list, diagErrors(diags.Errors())
 }
 
@@ -911,6 +932,7 @@ func diagErrors(diagnostics []diag.Diagnostic) []error {
 	for _, diagnostic := range diagnostics {
 		errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 	}
+
 	return errs
 }
 
@@ -969,6 +991,7 @@ func cloudInitObject(cloudInit *beanstackTypes.CloudInitData) (types.Object, []e
 		"vendor":  optionalString(cloudInit.GetVendor()),
 		"network": optionalString(cloudInit.GetNetwork()),
 	})
+
 	return object, diagErrors(diags.Errors())
 }
 
@@ -979,6 +1002,7 @@ func emptyCloudInitObject() (types.Object, []error) {
 		"vendor":  types.StringNull(),
 		"network": types.StringNull(),
 	})
+
 	return object, diagErrors(diags.Errors())
 }
 
@@ -1006,8 +1030,10 @@ func microVmObject(details *northbound.MicroVmDetails) (types.Object, []error) {
 }
 
 func networksList(ctx context.Context, networks []*northbound.NetworkInfo) (types.List, []error) {
-	var errs []error
-	var values []attr.Value
+	var (
+		errs   []error
+		values []attr.Value
+	)
 
 	for _, network := range networks {
 		addresses, addressErrs := types.ListValueFrom(ctx, types.StringType, network.GetAddresses())
@@ -1138,9 +1164,11 @@ func (r *InstanceResource) waitForPlaced(ctx context.Context, id string) (*north
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return false, errors.New("the instance no longer exists")
 		}
+
 		last = item
 
 		switch item.GetReservationStatus() {
@@ -1174,9 +1202,11 @@ func (r *InstanceResource) waitForStatus(ctx context.Context, id string, want be
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return false, errors.New("the instance no longer exists")
 		}
+
 		last = item
 
 		return item.GetStatus() == want, nil
@@ -1196,9 +1226,11 @@ func (r *InstanceResource) waitForGone(ctx context.Context, id string) error {
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return true, nil
 		}
+
 		last = item
 
 		return false, nil
@@ -1215,6 +1247,7 @@ func (r *InstanceResource) setFromResponse(ctx context.Context, model *InstanceR
 	for _, applyErr := range applyErrs {
 		diagnostics.AddError("failed to map instance response", applyErr.Error())
 	}
+
 	if diagnostics.HasError() {
 		return
 	}
@@ -1225,14 +1258,17 @@ func (r *InstanceResource) setFromResponse(ctx context.Context, model *InstanceR
 
 func (r *InstanceResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan InstanceResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	createTimeout, diags := plan.Timeouts.Create(ctx, instanceDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1271,13 +1307,17 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 	}
 
 	schedulingInfo := &beanstackTypes.SchedulingInfo{}
+
 	if !plan.Scheduling.IsNull() {
 		var scheduling InstanceSchedulingModel
+
 		diags = plan.Scheduling.As(ctx, &scheduling, basetypes.ObjectAsOptions{})
 		resp.Diagnostics.Append(diags...)
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
+
 		schedulingInfo.NodePool = scheduling.NodePool.ValueString()
 		schedulingInfo.Group = scheduling.Group.ValueString()
 	}
@@ -1306,12 +1346,14 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 		resp.Diagnostics.AddError("failed to read back created instance", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read back created instance", fmt.Sprintf("instance %s was created but the inspect endpoint does not know it", createResponse.GetId()))
 		return
 	}
 
 	r.setFromResponse(ctx, &plan, item, &resp.State, &resp.Diagnostics)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1323,6 +1365,7 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 
 	if last != nil {
 		r.setFromResponse(ctx, &plan, last, &resp.State, &resp.Diagnostics)
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -1335,8 +1378,10 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 
 func (r *InstanceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state InstanceResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1361,21 +1406,26 @@ func (r *InstanceResource) ImportState(ctx context.Context, req resource.ImportS
 
 func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan InstanceResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var state InstanceResourceModel
+
 	diags = req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	updateTimeout, diags := plan.Timeouts.Update(ctx, instanceDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1385,8 +1435,10 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 
 	id := state.Id.ValueString()
 
-	var last *northbound.InspectInstanceResponse
-	var waitErr error
+	var (
+		last    *northbound.InspectInstanceResponse
+		waitErr error
+	)
 
 	if !plan.Running.Equal(state.Running) {
 		if plan.Running.ValueBool() {
@@ -1395,6 +1447,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 				beanstack.AppendGrpcError(&resp.Diagnostics, "failed to start instance", err)
 				return
 			}
+
 			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_Running)
 		} else {
 			_, err := r.client.InstanceService().StopInstance(ctx, &northbound.StopInstanceRequest{Identifier: id})
@@ -1402,6 +1455,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 				beanstack.AppendGrpcError(&resp.Diagnostics, "failed to stop instance", err)
 				return
 			}
+
 			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_Stopped)
 		}
 	}
@@ -1412,14 +1466,17 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 			resp.Diagnostics.AddError("failed to read instance", err.Error())
 			return
 		}
+
 		if item == nil {
 			resp.Diagnostics.AddError("failed to read instance", fmt.Sprintf("instance %s no longer exists", id))
 			return
 		}
+
 		last = item
 	}
 
 	r.setFromResponse(ctx, &plan, last, &resp.State, &resp.Diagnostics)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1431,14 +1488,17 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 
 func (r *InstanceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state InstanceResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	deleteTimeout, diags := state.Timeouts.Delete(ctx, instanceDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -1453,6 +1513,7 @@ func (r *InstanceResource) Delete(ctx context.Context, req resource.DeleteReques
 	if status.Code(err) == codes.NotFound {
 		return
 	}
+
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete instance", err)
 		return

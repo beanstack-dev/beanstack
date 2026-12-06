@@ -47,7 +47,9 @@ func testAccCaptureVolumeId(id *string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("beanstack_volume.test not found in state")
 		}
+
 		*id = rs.Primary.ID
+
 		return nil
 	}
 }
@@ -58,9 +60,11 @@ func testAccCheckVolumeIdUnchanged(id *string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("beanstack_volume.test not found in state")
 		}
+
 		if rs.Primary.ID != *id {
 			return fmt.Errorf("volume id changed from %s to %s", *id, rs.Primary.ID)
 		}
+
 		return nil
 	}
 }
@@ -87,6 +91,7 @@ func testAccWaitVolumeGone(t *testing.T, ctx context.Context, client *beanstack.
 		if status.Code(err) == codes.NotFound {
 			return
 		}
+
 		if err != nil {
 			t.Fatalf("waiting for volume %s to be deleted: %v", identifier, err)
 		}
@@ -117,9 +122,11 @@ func testAccCheckVolumeGone(id *string) resource.TestCheckFunc {
 		if err == nil {
 			return fmt.Errorf("volume %s still exists", *id)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting volume %s: %w", *id, err)
 		}
+
 		return nil
 	}
 }
@@ -261,6 +268,7 @@ func TestAccVolumeOutOfBandDelete(t *testing.T) {
 						if err != nil {
 							t.Fatalf("deleting volume out of band: %v", err)
 						}
+
 						testAccWaitVolumeGone(t, ctx, client, "tf-acc-vol-oob")
 					})
 				},
@@ -357,6 +365,7 @@ func TestAccPoolDeleteRefusedWithVolume(t *testing.T) {
 						if err != nil {
 							t.Fatalf("deleting volume out of band: %v", err)
 						}
+
 						testAccWaitVolumeGone(t, ctx, client, "tf-acc-pool-busy-vol")
 					})
 				},

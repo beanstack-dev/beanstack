@@ -161,6 +161,7 @@ func TestAccVipRename(t *testing.T) {
 						if s.RootModule().Resources["beanstack_vip.test"].Primary.ID == id {
 							return fmt.Errorf("vip id %s was not replaced", id)
 						}
+
 						return nil
 					},
 				),

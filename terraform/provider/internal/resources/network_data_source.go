@@ -140,6 +140,7 @@ func (d *NetworkDataSource) Configure(_ context.Context, req datasource.Configur
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -148,8 +149,10 @@ func (d *NetworkDataSource) Configure(_ context.Context, req datasource.Configur
 
 func (d *NetworkDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config NetworkDataSourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -164,6 +167,7 @@ func (d *NetworkDataSource) Read(ctx context.Context, req datasource.ReadRequest
 		resp.Diagnostics.AddError("failed to read network", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("network not found", fmt.Sprintf("no network with id or name %q", identifier))
 		return
@@ -176,6 +180,7 @@ func (d *NetworkDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map network response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}

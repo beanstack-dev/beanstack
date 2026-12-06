@@ -102,6 +102,7 @@ func (d *VipDataSource) Configure(_ context.Context, req datasource.ConfigureReq
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -110,8 +111,10 @@ func (d *VipDataSource) Configure(_ context.Context, req datasource.ConfigureReq
 
 func (d *VipDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config VipDataSourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -126,6 +129,7 @@ func (d *VipDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 		resp.Diagnostics.AddError("failed to read vip", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("vip not found", fmt.Sprintf("no vip with id or name %q", identifier))
 		return
@@ -138,6 +142,7 @@ func (d *VipDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map vip response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}

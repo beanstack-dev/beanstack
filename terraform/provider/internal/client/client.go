@@ -33,6 +33,7 @@ func (b *Client) Close() error {
 	if err != nil {
 		return fmt.Errorf("closing grpc client: %w", err)
 	}
+
 	return nil
 }
 

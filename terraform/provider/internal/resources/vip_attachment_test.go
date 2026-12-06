@@ -71,9 +71,11 @@ func testAccCheckVipHolder(vipName string, instanceResource string) resource.Tes
 		if err != nil {
 			return fmt.Errorf("inspecting vip %s: %w", vipName, err)
 		}
+
 		if vip.GetHolderInstanceId() != instanceId {
 			return fmt.Errorf("vip %s is held by %q, expected %s", vipName, vip.GetHolderInstanceId(), instanceId)
 		}
+
 		return nil
 	}
 }
@@ -83,10 +85,12 @@ func testAccCheckAllDestroyed(s *terraform.State) error {
 	if err != nil {
 		return err
 	}
+
 	err = acctest.CheckVipDestroy(s)
 	if err != nil {
 		return err
 	}
+
 	return acctest.CheckNetworkDestroy(s)
 }
 

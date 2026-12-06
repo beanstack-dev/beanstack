@@ -16,6 +16,7 @@ func poll(ctx context.Context, check func(ctx context.Context) (bool, error)) er
 		if err != nil {
 			return err
 		}
+
 		if done {
 			return nil
 		}

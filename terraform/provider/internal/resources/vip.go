@@ -119,8 +119,10 @@ func (r *VipResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 
 func (r *VipResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config VipResourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -144,6 +146,7 @@ func (r *VipResource) Configure(_ context.Context, req resource.ConfigureRequest
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -168,6 +171,7 @@ func findVip(ctx context.Context, client *beanstack.Client, identifier string) (
 	if status.Code(err) == codes.NotFound {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("inspecting vip: %w", err)
 	}
@@ -202,8 +206,10 @@ func (model *VipAttributesModel) apply(item *northbound.InspectVipResponse) []er
 
 func (r *VipResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan VipResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -228,6 +234,7 @@ func (r *VipResource) Create(ctx context.Context, req resource.CreateRequest, re
 		resp.Diagnostics.AddError("failed to read back created vip", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read back created vip", fmt.Sprintf("vip %s was created but the inspect endpoint does not know it", createResponse.GetId()))
 		return
@@ -237,6 +244,7 @@ func (r *VipResource) Create(ctx context.Context, req resource.CreateRequest, re
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map vip response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -247,8 +255,10 @@ func (r *VipResource) Create(ctx context.Context, req resource.CreateRequest, re
 
 func (r *VipResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state VipResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -268,6 +278,7 @@ func (r *VipResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map vip response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -286,8 +297,10 @@ func (r *VipResource) Update(_ context.Context, _ resource.UpdateRequest, resp *
 
 func (r *VipResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state VipResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -298,6 +311,7 @@ func (r *VipResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	if status.Code(err) == codes.NotFound {
 		return
 	}
+
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete vip", err)
 	}

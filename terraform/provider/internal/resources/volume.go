@@ -193,8 +193,10 @@ func (r *VolumeResource) Schema(ctx context.Context, _ resource.SchemaRequest, r
 
 func (r *VolumeResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config VolumeResourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -228,6 +230,7 @@ func (r *VolumeResource) Configure(_ context.Context, req resource.ConfigureRequ
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -306,6 +309,7 @@ func findVolume(ctx context.Context, client *beanstack.Client, identifier string
 	if status.Code(err) == codes.NotFound {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("inspecting volume: %w", err)
 	}
@@ -391,9 +395,11 @@ func (r *VolumeResource) waitForReady(ctx context.Context, id string) (*northbou
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return false, errors.New("the volume no longer exists")
 		}
+
 		last = item
 
 		switch item.GetStatus() {
@@ -422,9 +428,11 @@ func (r *VolumeResource) waitForGone(ctx context.Context, id string) error {
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return true, nil
 		}
+
 		last = item
 
 		return false, nil
@@ -438,14 +446,17 @@ func (r *VolumeResource) waitForGone(ctx context.Context, id string) error {
 
 func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan VolumeResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	createTimeout, diags := plan.Timeouts.Create(ctx, volumeDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -490,9 +501,11 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 	if plan.NodeId.IsUnknown() {
 		plan.NodeId = types.StringNull()
 	}
+
 	if plan.Serial.IsUnknown() {
 		plan.Serial = types.StringNull()
 	}
+
 	plan.Status = types.StringValue(volumeStatusPending)
 	plan.StatusError = types.StringNull()
 	plan.AttachedInstanceId = types.StringNull()
@@ -500,6 +513,7 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -510,12 +524,14 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 		for _, applyErr := range applyErrs {
 			resp.Diagnostics.AddError("failed to map volume response", applyErr.Error())
 		}
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
 
 		diags = resp.State.Set(ctx, plan)
 		resp.Diagnostics.Append(diags...)
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -528,8 +544,10 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 
 func (r *VolumeResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state VolumeResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -549,6 +567,7 @@ func (r *VolumeResource) Read(ctx context.Context, req resource.ReadRequest, res
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map volume response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -563,8 +582,10 @@ func (r *VolumeResource) ImportState(ctx context.Context, req resource.ImportSta
 
 func (r *VolumeResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan VolumeResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -574,6 +595,7 @@ func (r *VolumeResource) Update(ctx context.Context, req resource.UpdateRequest,
 		resp.Diagnostics.AddError("failed to read volume", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read volume", fmt.Sprintf("volume %s no longer exists", plan.Id.ValueString()))
 		return
@@ -583,6 +605,7 @@ func (r *VolumeResource) Update(ctx context.Context, req resource.UpdateRequest,
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map volume response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -593,14 +616,17 @@ func (r *VolumeResource) Update(ctx context.Context, req resource.UpdateRequest,
 
 func (r *VolumeResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state VolumeResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	deleteTimeout, diags := state.Timeouts.Delete(ctx, volumeDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -614,6 +640,7 @@ func (r *VolumeResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	if status.Code(err) == codes.NotFound {
 		return
 	}
+
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete volume", err)
 		return

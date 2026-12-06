@@ -49,6 +49,7 @@ func testAccMicroVmConfig(networkName string, vlanId int, subnet string, kernel 
 
 func TestAccInstanceMicroVm(t *testing.T) {
 	kernel := testAccMicroVmFixtures(t)
+
 	var id string
 
 	resource.Test(t, resource.TestCase{

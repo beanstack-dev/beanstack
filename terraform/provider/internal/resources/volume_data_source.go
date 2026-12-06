@@ -118,6 +118,7 @@ func (d *VolumeDataSource) Configure(_ context.Context, req datasource.Configure
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -126,8 +127,10 @@ func (d *VolumeDataSource) Configure(_ context.Context, req datasource.Configure
 
 func (d *VolumeDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config VolumeDataSourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -142,6 +145,7 @@ func (d *VolumeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		resp.Diagnostics.AddError("failed to read volume", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("volume not found", fmt.Sprintf("no volume with id or name %q", identifier))
 		return
@@ -154,6 +158,7 @@ func (d *VolumeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map volume response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}

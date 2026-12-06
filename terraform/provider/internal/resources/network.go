@@ -251,6 +251,7 @@ func (r *NetworkResource) Configure(_ context.Context, req resource.ConfigureReq
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -263,15 +264,19 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 	}
 
 	var config NetworkResourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var plan NetworkResourceModel
+
 	diags = req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -281,6 +286,7 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		if !config.Subnet.IsNull() {
 			mode = "auto"
 		}
+
 		diags = resp.Plan.SetAttribute(ctx, path.Root("ipam_mode"), mode)
 		resp.Diagnostics.Append(diags...)
 	}
@@ -290,6 +296,7 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		if !config.DnsNameservers.IsNull() {
 			mode = "custom"
 		}
+
 		diags = resp.Plan.SetAttribute(ctx, path.Root("dns_mode"), mode)
 		resp.Diagnostics.Append(diags...)
 	}
@@ -297,8 +304,10 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 
 func (r *NetworkResource) ValidateConfig(ctx context.Context, req resource.ValidateConfigRequest, resp *resource.ValidateConfigResponse) {
 	var config NetworkResourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -386,6 +395,7 @@ type vxlanTransport struct {
 
 func (t vxlanTransport) request(ctx context.Context) (*northbound.CreateNetworkRequest, error) {
 	var model NetworkVxlanModel
+
 	diags := t.object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading vxlan configuration: %v", diags.Errors())
@@ -413,6 +423,7 @@ type vlanTransport struct {
 
 func (t vlanTransport) request(ctx context.Context) (*northbound.CreateNetworkRequest, error) {
 	var model NetworkVlanModel
+
 	diags := t.object.As(ctx, &model, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading vlan configuration: %v", diags.Errors())
@@ -455,6 +466,7 @@ func findNetwork(ctx context.Context, client *beanstack.Client, identifier strin
 	if status.Code(err) == codes.NotFound {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("inspecting network: %w", err)
 	}
@@ -481,6 +493,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 	switch transport := item.GetTransport().(type) {
 	case *northbound.InspectNetworkResponse_Vxlan:
 		fdb := ""
+
 		switch transport.Vxlan.GetFdb().(type) {
 		case *northbound.VxlanTransport_Vtep:
 			fdb = "vtep"
@@ -489,6 +502,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 		default:
 			errs = append(errs, fmt.Errorf("unknown vxlan fdb: %T", transport.Vxlan.GetFdb()))
 		}
+
 		if fdb != "" {
 			object, diags := types.ObjectValue(NetworkVxlanModel{}.AttributeTypes(), map[string]attr.Value{
 				"fdb": types.StringValue(fdb),
@@ -496,6 +510,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 			for _, diagnostic := range diags.Errors() {
 				errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 			}
+
 			model.Vxlan = object
 		}
 
@@ -506,6 +521,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 		}
+
 		model.Vlan = object
 
 	case *northbound.InspectNetworkResponse_Local:
@@ -513,6 +529,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 		}
+
 		model.Local = object
 
 	default:
@@ -546,6 +563,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 		}
+
 		model.DnsNameservers = nameservers
 	}
 
@@ -573,8 +591,10 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 
 func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan NetworkResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -625,6 +645,7 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	if !plan.DnsNameservers.IsNull() {
 		diags = plan.DnsNameservers.ElementsAs(ctx, &nameservers, false)
 		resp.Diagnostics.Append(diags...)
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -635,6 +656,7 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	createRequest.Subnet = plan.Subnet.ValueString()
 	createRequest.IpamMode = ipamModeProto
 	createRequest.DnsMode = dnsModeProto
+
 	createRequest.DnsNameservers = nameservers
 	if !plan.NodeId.IsUnknown() {
 		createRequest.Node = plan.NodeId.ValueString()
@@ -648,15 +670,18 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 
 	plan.Id = types.StringValue(createResponse.GetId())
 	plan.IpamMode = ipamMode
+
 	plan.DnsMode = dnsMode
 	if plan.NodeId.IsUnknown() {
 		plan.NodeId = types.StringNull()
 	}
+
 	plan.Status = types.StringValue(networkStatusReady)
 	plan.StatusError = types.StringNull()
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -666,6 +691,7 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		resp.Diagnostics.AddError("failed to read back created network", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read back created network", fmt.Sprintf("network %s was created but the inspect endpoint does not know it", createResponse.GetId()))
 		return
@@ -675,6 +701,7 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map network response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -685,8 +712,10 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 
 func (r *NetworkResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state NetworkResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -706,6 +735,7 @@ func (r *NetworkResource) Read(ctx context.Context, req resource.ReadRequest, re
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map network response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -720,15 +750,19 @@ func (r *NetworkResource) ImportState(ctx context.Context, req resource.ImportSt
 
 func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan NetworkResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	var state NetworkResourceModel
+
 	diags = req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -753,6 +787,7 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 		if !plan.DnsNameservers.IsNull() {
 			diags = plan.DnsNameservers.ElementsAs(ctx, &nameservers, false)
 			resp.Diagnostics.Append(diags...)
+
 			if resp.Diagnostics.HasError() {
 				return
 			}
@@ -775,6 +810,7 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 		resp.Diagnostics.AddError("failed to read back modified network", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read back modified network", fmt.Sprintf("network %s was modified but the inspect endpoint does not know it", state.Id.ValueString()))
 		return
@@ -784,6 +820,7 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map network response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -794,8 +831,10 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 
 func (r *NetworkResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state NetworkResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}

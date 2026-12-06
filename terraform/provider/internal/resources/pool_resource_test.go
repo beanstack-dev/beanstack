@@ -33,7 +33,9 @@ func testAccCapturePoolId(id *string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("beanstack_pool.test not found in state")
 		}
+
 		*id = rs.Primary.ID
+
 		return nil
 	}
 }
@@ -44,9 +46,11 @@ func testAccCheckPoolIdUnchanged(id *string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("beanstack_pool.test not found in state")
 		}
+
 		if rs.Primary.ID != *id {
 			return fmt.Errorf("pool id changed from %s to %s", *id, rs.Primary.ID)
 		}
+
 		return nil
 	}
 }
@@ -69,9 +73,11 @@ func testAccCheckPoolGone(id *string) resource.TestCheckFunc {
 		if err == nil {
 			return fmt.Errorf("pool %s still exists", *id)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting pool %s: %w", *id, err)
 		}
+
 		return nil
 	}
 }
@@ -102,6 +108,7 @@ func testAccDeletePoolOutOfBand(t *testing.T, identifier string) func() {
 			if status.Code(err) == codes.NotFound {
 				return
 			}
+
 			if err != nil {
 				t.Fatalf("waiting for out of band pool delete: %v", err)
 			}

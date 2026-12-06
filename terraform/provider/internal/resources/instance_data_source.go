@@ -239,6 +239,7 @@ func (d *InstanceDataSource) Configure(_ context.Context, req datasource.Configu
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -247,8 +248,10 @@ func (d *InstanceDataSource) Configure(_ context.Context, req datasource.Configu
 
 func (d *InstanceDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config InstanceDataSourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -263,6 +266,7 @@ func (d *InstanceDataSource) Read(ctx context.Context, req datasource.ReadReques
 		resp.Diagnostics.AddError("failed to read instance", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("instance not found", fmt.Sprintf("no instance with id or name %q", identifier))
 		return
@@ -275,6 +279,7 @@ func (d *InstanceDataSource) Read(ctx context.Context, req datasource.ReadReques
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map instance response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}

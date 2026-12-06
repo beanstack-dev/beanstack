@@ -99,6 +99,7 @@ func (d *PoolDataSource) Configure(_ context.Context, req datasource.ConfigureRe
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -107,8 +108,10 @@ func (d *PoolDataSource) Configure(_ context.Context, req datasource.ConfigureRe
 
 func (d *PoolDataSource) Read(ctx context.Context, req datasource.ReadRequest, resp *datasource.ReadResponse) {
 	var config PoolDataSourceModel
+
 	diags := req.Config.Get(ctx, &config)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -123,6 +126,7 @@ func (d *PoolDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 		resp.Diagnostics.AddError("failed to read pool", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("pool not found", fmt.Sprintf("no pool with id or name %q", identifier))
 		return
@@ -135,6 +139,7 @@ func (d *PoolDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}

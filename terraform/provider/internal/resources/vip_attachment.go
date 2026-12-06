@@ -101,6 +101,7 @@ func (r *VipAttachmentResource) Configure(_ context.Context, req resource.Config
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -109,8 +110,10 @@ func (r *VipAttachmentResource) Configure(_ context.Context, req resource.Config
 
 func (r *VipAttachmentResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan VipAttachmentResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -130,6 +133,7 @@ func (r *VipAttachmentResource) Create(ctx context.Context, req resource.CreateR
 		resp.Diagnostics.AddError("failed to read back attached vip", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read back attached vip", fmt.Sprintf("vip %s was attached but the inspect endpoint does not know it", plan.VipId.ValueString()))
 		return
@@ -145,8 +149,10 @@ func (r *VipAttachmentResource) Create(ctx context.Context, req resource.CreateR
 
 func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state VipAttachmentResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -156,6 +162,7 @@ func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadReque
 		resp.Diagnostics.AddError("failed to read vip", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.State.RemoveResource(ctx)
 		return
@@ -166,6 +173,7 @@ func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadReque
 			resp.Diagnostics.AddError("vip is not attached", fmt.Sprintf("vip %s is not attached to any instance, so there is no attachment to import", item.GetId()))
 			return
 		}
+
 		state.InstanceId = types.StringValue(item.GetHolderInstanceId())
 	}
 
@@ -174,12 +182,14 @@ func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadReque
 		resp.Diagnostics.AddError("failed to read instance", err.Error())
 		return
 	}
+
 	if instance == nil {
 		resp.State.RemoveResource(ctx)
 		return
 	}
 
 	state.VipId = types.StringValue(item.GetId())
+
 	state.HolderInstanceId = optionalString(item.GetHolderInstanceId())
 	if state.Take.IsNull() {
 		state.Take = types.BoolValue(false)
@@ -195,8 +205,10 @@ func (r *VipAttachmentResource) ImportState(ctx context.Context, req resource.Im
 
 func (r *VipAttachmentResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan VipAttachmentResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -206,6 +218,7 @@ func (r *VipAttachmentResource) Update(ctx context.Context, req resource.UpdateR
 		resp.Diagnostics.AddError("failed to read vip", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read vip", fmt.Sprintf("vip %s no longer exists", plan.Id.ValueString()))
 		return
@@ -219,8 +232,10 @@ func (r *VipAttachmentResource) Update(ctx context.Context, req resource.UpdateR
 
 func (r *VipAttachmentResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state VipAttachmentResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -232,6 +247,7 @@ func (r *VipAttachmentResource) Delete(ctx context.Context, req resource.DeleteR
 	if status.Code(err) == codes.NotFound {
 		return
 	}
+
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to detach vip", err)
 	}

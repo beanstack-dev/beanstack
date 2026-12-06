@@ -156,7 +156,9 @@ func testAccCaptureInstanceId(id *string) resource.TestCheckFunc {
 		if !ok {
 			return fmt.Errorf("beanstack_instance.test not found in state")
 		}
+
 		*id = rs.Primary.ID
+
 		return nil
 	}
 }
@@ -167,9 +169,11 @@ func testAccCheckInstanceId(id *string, same bool) resource.TestCheckFunc {
 		if same && current != *id {
 			return fmt.Errorf("instance id changed from %s to %s", *id, current)
 		}
+
 		if !same && current == *id {
 			return fmt.Errorf("instance id %s was not replaced", current)
 		}
+
 		return nil
 	}
 }

@@ -30,6 +30,7 @@ func Endpoint() string {
 	if endpoint == "" {
 		endpoint = "localhost:4546"
 	}
+
 	return endpoint
 }
 
@@ -63,6 +64,7 @@ func CheckNetworkDestroy(s *terraform.State) error {
 		if err == nil {
 			return fmt.Errorf("network %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting network %s (%s): %w", name, rs.Primary.ID, err)
 		}
@@ -93,6 +95,7 @@ func CheckPoolDestroy(s *terraform.State) error {
 		if err == nil {
 			return fmt.Errorf("pool %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting pool %s (%s): %w", name, rs.Primary.ID, err)
 		}
@@ -123,6 +126,7 @@ func CheckVolumeDestroy(s *terraform.State) error {
 		if err == nil {
 			return fmt.Errorf("volume %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting volume %s (%s): %w", name, rs.Primary.ID, err)
 		}
@@ -153,6 +157,7 @@ func CheckVipDestroy(s *terraform.State) error {
 		if err == nil {
 			return fmt.Errorf("vip %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting vip %s (%s): %w", name, rs.Primary.ID, err)
 		}
@@ -209,6 +214,7 @@ func CheckInstanceDestroy(s *terraform.State) error {
 		if err == nil {
 			return fmt.Errorf("instance %s (%s) still exists after destroy", name, rs.Primary.ID)
 		}
+
 		if status.Code(err) != codes.NotFound {
 			return fmt.Errorf("inspecting instance %s (%s): %w", name, rs.Primary.ID, err)
 		}

@@ -51,6 +51,7 @@ func (p *BeanstackProvider) Schema(
 
 func (p *BeanstackProvider) Configure(ctx context.Context, req provider.ConfigureRequest, resp *provider.ConfigureResponse) {
 	var cfg BeanstackProviderModel
+
 	diags := req.Config.Get(ctx, &cfg)
 	if diags.HasError() {
 		resp.Diagnostics.Append(diags...)
@@ -62,6 +63,7 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 			"Unknown Beanstack Endpoint",
 			"endpoint must be a known value at plan time, it cannot be derived from a resource attribute.",
 		)
+
 		return
 	}
 
@@ -69,11 +71,13 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 	if endpoint == "" {
 		endpoint = os.Getenv("BEANSTACK_ENDPOINT")
 	}
+
 	if endpoint == "" {
 		resp.Diagnostics.AddError(
 			"Missing Beanstack Endpoint",
 			"Set the endpoint provider attribute or the BEANSTACK_ENDPOINT environment variable.",
 		)
+
 		return
 	}
 
@@ -83,6 +87,7 @@ func (p *BeanstackProvider) Configure(ctx context.Context, req provider.Configur
 			"Unable to create Beanstack client",
 			err.Error(),
 		)
+
 		return
 	}
 

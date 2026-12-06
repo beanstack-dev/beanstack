@@ -142,6 +142,7 @@ func (r *PoolResource) Configure(_ context.Context, req resource.ConfigureReques
 			"Invalid provider configuration",
 			"Expected pointer to the beanstack client",
 		)
+
 		return
 	}
 
@@ -202,6 +203,7 @@ func findPool(ctx context.Context, client *beanstack.Client, identifier string) 
 	if status.Code(err) == codes.NotFound {
 		return nil, nil
 	}
+
 	if err != nil {
 		return nil, fmt.Errorf("inspecting pool: %w", err)
 	}
@@ -227,6 +229,7 @@ func (model *PoolAttributesModel) apply(item *northbound.InspectPoolResponse) []
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 		}
+
 		model.Local = object
 
 	case *northbound.InspectPoolResponse_Ceph:
@@ -289,9 +292,11 @@ func (r *PoolResource) waitForReady(ctx context.Context, id string) (*northbound
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return false, errors.New("the pool no longer exists")
 		}
+
 		last = item
 
 		switch item.GetStatus() {
@@ -320,9 +325,11 @@ func (r *PoolResource) waitForGone(ctx context.Context, id string) error {
 		if err != nil {
 			return false, err
 		}
+
 		if item == nil {
 			return true, nil
 		}
+
 		last = item
 
 		return false, nil
@@ -336,14 +343,17 @@ func (r *PoolResource) waitForGone(ctx context.Context, id string) error {
 
 func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, resp *resource.CreateResponse) {
 	var plan PoolResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	createTimeout, diags := plan.Timeouts.Create(ctx, poolDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -378,6 +388,7 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -388,12 +399,14 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 		for _, applyErr := range applyErrs {
 			resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
 		}
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
 
 		diags = resp.State.Set(ctx, plan)
 		resp.Diagnostics.Append(diags...)
+
 		if resp.Diagnostics.HasError() {
 			return
 		}
@@ -406,8 +419,10 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 
 func (r *PoolResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
 	var state PoolResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -427,6 +442,7 @@ func (r *PoolResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -441,8 +457,10 @@ func (r *PoolResource) ImportState(ctx context.Context, req resource.ImportState
 
 func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, resp *resource.UpdateResponse) {
 	var plan PoolResourceModel
+
 	diags := req.Plan.Get(ctx, &plan)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -452,6 +470,7 @@ func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		resp.Diagnostics.AddError("failed to read pool", err.Error())
 		return
 	}
+
 	if item == nil {
 		resp.Diagnostics.AddError("failed to read pool", fmt.Sprintf("pool %s no longer exists", plan.Id.ValueString()))
 		return
@@ -461,6 +480,7 @@ func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
 	}
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -471,14 +491,17 @@ func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 
 func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
 	var state PoolResourceModel
+
 	diags := req.State.Get(ctx, &state)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
 
 	deleteTimeout, diags := state.Timeouts.Delete(ctx, poolDefaultTimeout)
 	resp.Diagnostics.Append(diags...)
+
 	if resp.Diagnostics.HasError() {
 		return
 	}
@@ -492,6 +515,7 @@ func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	if status.Code(err) == codes.NotFound {
 		return
 	}
+
 	if err != nil {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete pool", err)
 		return
