@@ -165,5 +165,4 @@ gremlins runs in a clean copy of your last commit, so it doesn't see uncommitted
 - `just licenses` checks that every dependency in beanstack's binaries uses a license that `.grant.yaml` allows. If syft can't identify a license file, read it and add it to `.licenses-reviewed`.
 - `just go-version` checks that the Dockerfile builds with the same Go release as the Nix shell.
 - `just proto::check-generated` checks that `api/` matches the `.proto` files.
-
-`just vuln` checks the dependencies of beanstack, the Terraform provider and the Go tools for known vulnerabilities with govulncheck. It isn't part of `just ci` yet.
+- `just vuln` checks the dependencies of beanstack, the Terraform provider and the Go tools for known vulnerabilities with govulncheck.

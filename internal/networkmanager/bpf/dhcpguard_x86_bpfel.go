@@ -18,6 +18,15 @@ type dhcpguardDhcpClient struct {
 	Mac [6]uint8
 }
 
+// Names of all BPF objects in the ELF.
+//
+// Used for safe lookups in a Collection or CollectionSpec.
+const (
+	dhcpguardMapDhcpClients            = "dhcp_clients"
+	dhcpguardProgDropIllegalDhcp       = "drop_illegal_dhcp"
+	dhcpguardProgDropIllegalDhcpEgress = "drop_illegal_dhcp_egress"
+)
+
 // loadDhcpguard returns the embedded CollectionSpec for dhcpguard.
 func loadDhcpguard() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_DhcpguardBytes)
@@ -38,7 +47,7 @@ func loadDhcpguard() (*ebpf.CollectionSpec, error) {
 //	*dhcpguardMaps
 //
 // See ebpf.CollectionSpec.LoadAndAssign documentation for details.
-func loadDhcpguardObjects(obj interface{}, opts *ebpf.CollectionOptions) error {
+func loadDhcpguardObjects(obj any, opts *ebpf.CollectionOptions) error {
 	spec, err := loadDhcpguard()
 	if err != nil {
 		return err

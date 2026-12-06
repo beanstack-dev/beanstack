@@ -12,6 +12,14 @@ import (
 	"github.com/cilium/ebpf"
 )
 
+// Names of all BPF objects in the ELF.
+//
+// Used for safe lookups in a Collection or CollectionSpec.
+const (
+	relayMapRelayPeers   = "relay_peers"
+	relayProgRelayToPeer = "relay_to_peer"
+)
+
 // loadRelay returns the embedded CollectionSpec for relay.
 func loadRelay() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_RelayBytes)
@@ -32,7 +40,7 @@ func loadRelay() (*ebpf.CollectionSpec, error) {
 //	*relayMaps
 //
 // See ebpf.CollectionSpec.LoadAndAssign documentation for details.
-func loadRelayObjects(obj interface{}, opts *ebpf.CollectionOptions) error {
+func loadRelayObjects(obj any, opts *ebpf.CollectionOptions) error {
 	spec, err := loadRelay()
 	if err != nil {
 		return err

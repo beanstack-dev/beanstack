@@ -24,6 +24,16 @@ type srcguardSrcAddrKey struct {
 	Addr    [16]uint8
 }
 
+// Names of all BPF objects in the ELF.
+//
+// Used for safe lookups in a Collection or CollectionSpec.
+const (
+	srcguardMapAllowedSourceAddresses   = "allowed_source_addresses"
+	srcguardMapGuardedInterfaces        = "guarded_interfaces"
+	srcguardProgDropSpoofedSource       = "drop_spoofed_source"
+	srcguardProgDropSpoofedSourceEgress = "drop_spoofed_source_egress"
+)
+
 // loadSrcguard returns the embedded CollectionSpec for srcguard.
 func loadSrcguard() (*ebpf.CollectionSpec, error) {
 	reader := bytes.NewReader(_SrcguardBytes)
@@ -44,7 +54,7 @@ func loadSrcguard() (*ebpf.CollectionSpec, error) {
 //	*srcguardMaps
 //
 // See ebpf.CollectionSpec.LoadAndAssign documentation for details.
-func loadSrcguardObjects(obj interface{}, opts *ebpf.CollectionOptions) error {
+func loadSrcguardObjects(obj any, opts *ebpf.CollectionOptions) error {
 	spec, err := loadSrcguard()
 	if err != nil {
 		return err
