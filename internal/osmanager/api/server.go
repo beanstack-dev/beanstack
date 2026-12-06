@@ -1,48 +1,35 @@
 package api
 
 import (
-	"beanstack/api/osmanager"
+	"beanstack/api/osmanager/osmanagerconnect"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
 
 	"github.com/The127/ioc"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/reflection"
 )
 
-func StartGrpc(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, _ chan struct{}) error {
+func StartConnect(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, _ chan struct{}) error {
 	//tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryScopeInterceptor(dp),
-			interceptors.UnaryValidationInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamScopeInterceptor(dp),
-			interceptors.StreamValidationInterceptor(),
-		),
-		// grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
-	)
-	reflection.Register(grpcServer)
+	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
 	//if bootstrapDone != nil {
 	//	osmanager.RegisterBootstrapServiceServer(grpcServer, NewBootstrapServiceServer(config.C.NodeConfigPath, bootstrapDone))
 	//} else {
-	osmanager.RegisterOsServiceServer(grpcServer, NewOsServiceServer())
-	osmanager.RegisterDebugServiceServer(grpcServer, NewDebugServiceServer())
-	osmanager.RegisterMachineServiceServer(grpcServer, NewMachineServiceServer())
-	osmanager.RegisterComponentServiceServer(grpcServer, NewComponentServiceServer())
+	handlers := []network.ConnectHandler{
+		network.NewConnectHandler(osmanagerconnect.NewOsServiceHandler(NewOsServiceServer(), options)),
+		network.NewConnectHandler(osmanagerconnect.NewDebugServiceHandler(NewDebugServiceServer(), options)),
+		network.NewConnectHandler(osmanagerconnect.NewMachineServiceHandler(NewMachineServiceServer(), options)),
+		network.NewConnectHandler(osmanagerconnect.NewComponentServiceHandler(NewComponentServiceServer(), options)),
+	}
 	//}
 
-	network.GrpcServe(ctx, grpcServer, "os-manager", listener)
+	network.ConnectServe(ctx, "os-manager", listener, handlers...)
 
 	return nil
 }

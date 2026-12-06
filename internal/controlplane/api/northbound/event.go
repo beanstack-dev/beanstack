@@ -2,25 +2,26 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
+	"context"
 	"fmt"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"google.golang.org/grpc"
 )
 
 type EventServiceServer struct {
-	northbound.UnimplementedEventServiceServer
+	northboundconnect.UnimplementedEventServiceHandler
 }
 
 func NewEventServiceServer() *EventServiceServer {
 	return &EventServiceServer{}
 }
 
-func (s *EventServiceServer) Events(bss grpc.BidiStreamingServer[northbound.EventsRequest, northbound.EventsResponse]) error {
-	ctx := bss.Context()
+func (s *EventServiceServer) Events(ctx context.Context, bss *connect.BidiStream[northbound.EventsRequest, northbound.EventsResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	events := ioc.GetDependency[fanout.Fanout[*types.Event]](scope)
 

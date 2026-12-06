@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
@@ -14,19 +15,20 @@ import (
 	"fmt"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 type VolumeServiceServer struct {
-	northbound.UnimplementedVolumeServiceServer
+	northboundconnect.UnimplementedVolumeServiceHandler
 }
 
 func NewVolumeServiceServer() *VolumeServiceServer {
 	return &VolumeServiceServer{}
 }
 
-func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.CreateVolumeRequest) (*northbound.CreateVolumeResponse, error) {
+func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Request[northbound.CreateVolumeRequest]) (*connect.Response[northbound.CreateVolumeResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -35,7 +37,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	id, name, err := ParseIDAndName(req.GetId(), req.GetName())
+	id, name, err := ParseIDAndName(req.Msg.GetId(), req.Msg.GetName())
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
@@ -44,7 +46,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	poolID, err := identifierCache.PoolID(ctx, req.GetPool())
+	poolID, err := identifierCache.PoolID(ctx, req.Msg.GetPool())
 	if err != nil {
 		return nil, fmt.Errorf("getting pool id: %w", err)
 	}
@@ -58,17 +60,17 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("pool %q is not ready (status: %s)", pool.GetName(), pool.GetStatus())
 	}
 
-	content, err := volumeContentOf(req.GetContent())
+	content, err := volumeContentOf(req.Msg.GetContent())
 	if err != nil {
 		return nil, err
 	}
 
-	nodeID, err := resolveVolumeNode(ctx, dbContext, identifierCache, pool, req.GetNode())
+	nodeID, err := resolveVolumeNode(ctx, dbContext, identifierCache, pool, req.Msg.GetNode())
 	if err != nil {
 		return nil, err
 	}
 
-	serial := req.GetSerial()
+	serial := req.Msg.GetSerial()
 	if serial == "" {
 		serial = deriveVolumeSerial(id)
 	}
@@ -78,9 +80,8 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 		name,
 		serial,
 		pool.GetID(),
-		nodeID,
-		req.GetSizeBytes(),
-		content,
+		nodeID, req.Msg.
+			GetSizeBytes(), content,
 	)
 	dbContext.Volumes().Insert(volume)
 
@@ -92,9 +93,9 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *northbound.
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcileVolume(volume.GetID())
 
-	return &northbound.CreateVolumeResponse{
+	return connect.NewResponse(&northbound.CreateVolumeResponse{
 		Id: volume.GetID().String(),
-	}, nil
+	}), nil
 }
 
 func volumeContentOf(content types.VolumeContent) (repositories.VolumeContent, error) {
@@ -211,7 +212,7 @@ func buildVMVolumeInfos(ctx context.Context, dbContext db.Context, instanceID uu
 	return volumeInfos, nil
 }
 
-func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.AttachVolumeRequest) (*northbound.AttachVolumeResponse, error) {
+func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *connect.Request[northbound.AttachVolumeRequest]) (*connect.Response[northbound.AttachVolumeResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -222,12 +223,12 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	volumeID, err := identifierCache.VolumeID(ctx, req.GetVolume())
+	volumeID, err := identifierCache.VolumeID(ctx, req.Msg.GetVolume())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
 	}
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.GetInstance())
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.GetInstance())
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -256,15 +257,15 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("volumes can only be attached while the instance's desired state is stopped")
 	}
 
-	err = checkAttachCompatibility(ctx, dbContext, volume, instance, req.GetDestination())
+	err = checkAttachCompatibility(ctx, dbContext, volume, instance, req.Msg.GetDestination())
 	if err != nil {
 		return nil, err
 	}
 
 	volume.SetAttachedInstanceID(pointer.To(instanceID))
 
-	if req.GetDestination() != "" {
-		volume.SetDestination(pointer.To(req.GetDestination()))
+	if req.Msg.GetDestination() != "" {
+		volume.SetDestination(pointer.To(req.Msg.GetDestination()))
 	}
 
 	dbContext.Volumes().Update(volume)
@@ -274,7 +275,7 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.AttachVolumeResponse{}, nil
+	return connect.NewResponse(&northbound.AttachVolumeResponse{}), nil
 }
 
 func checkAttachCompatibility(
@@ -332,7 +333,7 @@ func checkAttachCompatibility(
 	}
 }
 
-func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.DetachVolumeRequest) (*northbound.DetachVolumeResponse, error) {
+func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *connect.Request[northbound.DetachVolumeRequest]) (*connect.Response[northbound.DetachVolumeResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -343,7 +344,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	volumeID, err := identifierCache.VolumeID(ctx, req.GetVolume())
+	volumeID, err := identifierCache.VolumeID(ctx, req.Msg.GetVolume())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
 	}
@@ -356,7 +357,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 	}
 
 	if volume.GetAttachedInstanceID() == nil {
-		return &northbound.DetachVolumeResponse{}, nil
+		return connect.NewResponse(&northbound.DetachVolumeResponse{}), nil
 	}
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(*volume.GetAttachedInstanceID()))
@@ -377,10 +378,10 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *northbound.
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.DetachVolumeResponse{}, nil
+	return connect.NewResponse(&northbound.DetachVolumeResponse{}), nil
 }
 
-func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *northbound.DeleteVolumeRequest) (*northbound.DeleteVolumeResponse, error) {
+func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Request[northbound.DeleteVolumeRequest]) (*connect.Response[northbound.DeleteVolumeResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -391,7 +392,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *northbound.
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.VolumeID(ctx, req.GetIdentifier())
+	id, err := identifierCache.VolumeID(ctx, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
 	}
@@ -418,7 +419,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *northbound.
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcileVolume(volume.GetID())
 
-	return &northbound.DeleteVolumeResponse{}, nil
+	return connect.NewResponse(&northbound.DeleteVolumeResponse{}), nil
 }
 
 func volumeStatusProtoOf(status repositories.VolumeStatus) (types.VolumeStatus, error) {
@@ -450,8 +451,7 @@ func attachedInstanceName(ctx context.Context, dbContext db.Context, volume *rep
 	return pointer.To(instance.GetName()), nil
 }
 
-func (s *VolumeServiceServer) ListVolumes(_ *northbound.ListVolumesRequest, stream northbound.VolumeService_ListVolumesServer) error {
-	ctx := stream.Context()
+func (s *VolumeServiceServer) ListVolumes(ctx context.Context, _ *connect.Request[northbound.ListVolumesRequest], stream *connect.ServerStream[northbound.ListVolumesResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -516,7 +516,7 @@ func (s *VolumeServiceServer) ListVolumes(_ *northbound.ListVolumesRequest, stre
 	return nil
 }
 
-func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *northbound.InspectVolumeRequest) (*northbound.InspectVolumeResponse, error) {
+func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *connect.Request[northbound.InspectVolumeRequest]) (*connect.Response[northbound.InspectVolumeResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -527,7 +527,7 @@ func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *northbound
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.VolumeID(ctx, req.GetIdentifier())
+	id, err := identifierCache.VolumeID(ctx, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting volume id: %w", err)
 	}
@@ -579,5 +579,5 @@ func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *northbound
 		resp.AttachedInstanceId = pointer.To(volume.GetAttachedInstanceID().String())
 	}
 
-	return resp, nil
+	return connect.NewResponse(resp), nil
 }

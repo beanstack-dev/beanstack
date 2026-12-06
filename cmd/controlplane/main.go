@@ -182,7 +182,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		logging.FromContext(ctx).Panicf("failed to create northbound listener: %s", err)
 	}
 
-	err = northbound.StartGrpc(ctx, dp, northboundListener)
+	err = northbound.StartConnect(ctx, dp, northboundListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start northbound grpc server: %s", err)
 	}
@@ -192,7 +192,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		logging.FromContext(ctx).Panicf("failed to create southbound listener: %s", err)
 	}
 
-	err = southbound.StartGrpc(ctx, dp, southboundListener)
+	err = southbound.StartConnect(ctx, dp, southboundListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start southbound grpc server: %s", err)
 	}

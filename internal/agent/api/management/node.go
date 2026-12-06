@@ -2,6 +2,7 @@ package management
 
 import (
 	proto "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
@@ -10,18 +11,19 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 )
 
 type NodeServiceServer struct {
-	proto.UnimplementedNodeServiceServer
+	managementconnect.UnimplementedNodeServiceHandler
 }
 
 func NewNodeServiceServer() *NodeServiceServer {
 	return &NodeServiceServer{}
 }
 
-func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *proto.ListInstanceStatesRequest) (*proto.ListInstanceStatesResponse, error) {
+func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *connect.Request[proto.ListInstanceStatesRequest]) (*connect.Response[proto.ListInstanceStatesResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -83,16 +85,16 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *proto.Lis
 		})
 	}
 
-	return response, nil
+	return connect.NewResponse(response), nil
 }
 
-func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *proto.ExecSQLRequest) (*proto.ExecSQLResponse, error) {
+func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *connect.Request[proto.ExecSQLRequest]) (*connect.Response[proto.ExecSQLResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	rows, err := dbFactory.GetDatabase().QueryRaw(ctx, req.Query.Query)
+	rows, err := dbFactory.GetDatabase().QueryRaw(ctx, req.Msg.Query.Query)
 	if err != nil {
-		return makeErrorResponse(err), nil
+		return connect.NewResponse(makeErrorResponse(err)), nil
 	}
 	defer logging.CloseAndLog(ctx, rows, "query rows")
 
@@ -100,7 +102,7 @@ func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *proto.ExecSQLReque
 
 	columns, err := rows.Columns()
 	if err != nil {
-		return makeErrorResponse(err), nil
+		return connect.NewResponse(makeErrorResponse(err)), nil
 	}
 
 	response.Columns = columns
@@ -115,7 +117,7 @@ func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *proto.ExecSQLReque
 
 		err = rows.Scan(scanArgs...)
 		if err != nil {
-			return makeErrorResponse(err), nil
+			return connect.NewResponse(makeErrorResponse(err)), nil
 		}
 
 		stringValues := make([]string, len(values))
@@ -128,13 +130,13 @@ func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *proto.ExecSQLReque
 		})
 	}
 
-	return &proto.ExecSQLResponse{
+	return connect.NewResponse(&proto.ExecSQLResponse{
 		Result: &types.SqlResult{
 			Result: &types.SqlResult_Success{
 				Success: response,
 			},
 		},
-	}, nil
+	}), nil
 }
 
 func stringify(v interface{}) string {

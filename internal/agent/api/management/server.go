@@ -1,52 +1,36 @@
 package management
 
 import (
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"context"
+	"fmt"
 	"net"
 
-	proto "beanstack/api/agent/management"
-
 	"github.com/The127/ioc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/reflection"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 )
 
-func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
+func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 
-	grpcServer := grpc.NewServer(
-		grpc.StatsHandler(otelgrpc.NewServerHandler()),
-		grpc.ChainUnaryInterceptor(
-			interceptors.UnaryRecoverInterceptor(),
-			interceptors.UnaryLoggingInterceptor(),
-			interceptors.UnaryScopeInterceptor(dp),
-			interceptors.UnaryValidationInterceptor(),
-		),
-		grpc.ChainStreamInterceptor(
-			interceptors.StreamRecoverInterceptor(),
-			interceptors.StreamLoggingInterceptor(),
-			interceptors.StreamScopeInterceptor(dp),
-			interceptors.StreamValidationInterceptor(),
-		),
-		grpc.Creds(credentials.NewTLS(tlsConfigProvider.ServerConfig())),
-	)
-	reflection.Register(grpcServer)
+	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	if err != nil {
+		return fmt.Errorf("building handler options: %w", err)
+	}
 
-	proto.RegisterContainerServiceServer(grpcServer, NewContainerServiceServer())
-	proto.RegisterMicroVmServiceServer(grpcServer, NewMicroVMServiceServer())
-	proto.RegisterVmServiceServer(grpcServer, NewVMServiceServer())
-	proto.RegisterNodeServiceServer(grpcServer, NewNodeServiceServer())
-	proto.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
-	proto.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer())
-	proto.RegisterEventServiceServer(grpcServer, NewEventServiceServer())
+	handlers := []network.ConnectHandler{
+		network.NewConnectHandler(managementconnect.NewContainerServiceHandler(NewContainerServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewMicroVmServiceHandler(NewMicroVMServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewVmServiceHandler(NewVMServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewNodeServiceHandler(NewNodeServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewNetworkServiceHandler(NewNetworkServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewVolumeServiceHandler(NewVolumeServiceServer(), options)),
+		network.NewConnectHandler(managementconnect.NewEventServiceHandler(NewEventServiceServer(), options)),
+	}
 
-	network.GrpcServe(ctx, grpcServer, "management", listener)
+	network.ConnectServeTLS(ctx, "management", listener, tlsConfigProvider.ServerConfig(), handlers...)
 
 	return nil
 }

@@ -3,6 +3,7 @@ package network
 import (
 	"beanstack/internal/shared/logging"
 	"context"
+	"crypto/tls"
 	"errors"
 	"net"
 	"net/http"
@@ -17,9 +18,36 @@ type ConnectHandler struct {
 	Handler http.Handler
 }
 
-func ConnectServe(ctx context.Context, name string, listener net.Listener, handlers ...ConnectHandler) {
-	server := newConnectServer(connectMux(handlers))
+func NewConnectHandler(path string, handler http.Handler) ConnectHandler {
+	return ConnectHandler{Path: path, Handler: handler}
+}
 
+func ConnectServe(ctx context.Context, name string, listener net.Listener, handlers ...ConnectHandler) {
+	var protocols http.Protocols
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
+	server := newConnectServer(connectMux(handlers), &protocols)
+
+	serveConnect(ctx, name, listener, server, func() error {
+		return server.Serve(listener)
+	})
+}
+
+func ConnectServeTLS(ctx context.Context, name string, listener net.Listener, tlsConfig *tls.Config, handlers ...ConnectHandler) {
+	var protocols http.Protocols
+	protocols.SetHTTP1(true)
+	protocols.SetHTTP2(true)
+
+	server := newConnectServer(connectMux(handlers), &protocols)
+	server.TLSConfig = tlsConfig
+
+	serveConnect(ctx, name, listener, server, func() error {
+		return server.ServeTLS(listener, "", "")
+	})
+}
+
+func serveConnect(ctx context.Context, name string, listener net.Listener, server *http.Server, serve func() error) {
 	go func() {
 		<-ctx.Done()
 		logging.FromContext(ctx).Infof("stopping %s server", name)
@@ -33,7 +61,7 @@ func ConnectServe(ctx context.Context, name string, listener net.Listener, handl
 	go func() {
 		logging.FromContext(ctx).Infof("%s server started on %s://%s", name, listener.Addr().Network(), listener.Addr().String())
 
-		err := server.Serve(listener)
+		err := serve()
 		if err != nil && !errors.Is(err, http.ErrServerClosed) {
 			logging.FromContext(ctx).Panicf("%s server failed: %s", name, err)
 		}
@@ -56,14 +84,10 @@ func connectMux(handlers []ConnectHandler) *http.ServeMux {
 	return mux
 }
 
-func newConnectServer(handler http.Handler) *http.Server {
-	var protocols http.Protocols
-	protocols.SetHTTP1(true)
-	protocols.SetUnencryptedHTTP2(true)
-
+func newConnectServer(handler http.Handler, protocols *http.Protocols) *http.Server {
 	return &http.Server{
 		Handler:           handler,
-		Protocols:         &protocols,
+		Protocols:         protocols,
 		ReadHeaderTimeout: 5 * time.Second,
 	}
 }

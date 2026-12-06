@@ -2,6 +2,7 @@ package management
 
 import (
 	proto "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/storagemanager"
 	protoTypes "beanstack/api/types"
 	"beanstack/api/volumeservice"
@@ -10,6 +11,7 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
 	"google.golang.org/grpc"
@@ -68,17 +70,17 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 }
 
 type VolumeServiceServer struct {
-	proto.UnimplementedVolumeServiceServer
+	managementconnect.UnimplementedVolumeServiceHandler
 }
 
 func NewVolumeServiceServer() *VolumeServiceServer {
 	return &VolumeServiceServer{}
 }
 
-func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.CreateVolumeRequest) (*proto.CreateVolumeResponse, error) {
-	volumeID, err := uuid.Parse(req.GetId())
+func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Request[proto.CreateVolumeRequest]) (*connect.Response[proto.CreateVolumeResponse], error) {
+	volumeID, err := uuid.Parse(req.Msg.GetId())
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetId(), err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
@@ -92,22 +94,22 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 	client := volumeservice.NewVolumeServiceClient(conn)
 
 	_, err = client.CreateVolume(ctx, &volumeservice.CreateVolumeRequest{
-		Id:        req.GetId(),
-		PoolId:    req.GetPoolId(),
-		SizeBytes: req.GetSizeBytes(),
-		Content:   req.GetContent(),
+		Id:        req.Msg.GetId(),
+		PoolId:    req.Msg.GetPoolId(),
+		SizeBytes: req.Msg.GetSizeBytes(),
+		Content:   req.Msg.GetContent(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling volume service to create volume: %w", err)
 	}
 
-	return &proto.CreateVolumeResponse{}, nil
+	return connect.NewResponse(&proto.CreateVolumeResponse{}), nil
 }
 
-func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.DeleteVolumeRequest) (*proto.DeleteVolumeResponse, error) {
-	volumeID, err := uuid.Parse(req.GetId())
+func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Request[proto.DeleteVolumeRequest]) (*connect.Response[proto.DeleteVolumeResponse], error) {
+	volumeID, err := uuid.Parse(req.Msg.GetId())
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
+		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetId(), err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
@@ -121,12 +123,12 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.Delet
 	client := volumeservice.NewVolumeServiceClient(conn)
 
 	_, err = client.DeleteVolume(ctx, &volumeservice.DeleteVolumeRequest{
-		Id:     req.GetId(),
-		PoolId: req.GetPoolId(),
+		Id:     req.Msg.GetId(),
+		PoolId: req.Msg.GetPoolId(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("calling volume service to delete volume: %w", err)
 	}
 
-	return &proto.DeleteVolumeResponse{}, nil
+	return connect.NewResponse(&proto.DeleteVolumeResponse{}), nil
 }

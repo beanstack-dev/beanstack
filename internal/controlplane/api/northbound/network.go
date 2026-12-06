@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
@@ -15,6 +16,7 @@ import (
 	"fmt"
 	"slices"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
@@ -22,14 +24,14 @@ import (
 const localSegmentIDOffset = uint32(4095)
 
 type NetworkServiceServer struct {
-	northbound.UnimplementedNetworkServiceServer
+	northboundconnect.UnimplementedNetworkServiceHandler
 }
 
 func NewNetworkServiceServer() *NetworkServiceServer {
 	return &NetworkServiceServer{}
 }
 
-func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northbound.CreateNetworkRequest) (*northbound.CreateNetworkResponse, error) {
+func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *connect.Request[northbound.CreateNetworkRequest]) (*connect.Response[northbound.CreateNetworkResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -38,29 +40,29 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	id, name, err := ParseIDAndName(req.Id, req.Name)
+	id, name, err := ParseIDAndName(req.Msg.Id, req.Msg.Name)
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", id))
 
-	details, afterInsert, err := s.buildNetworkDetails(ctx, scope, dbContext, id, req)
+	details, afterInsert, err := s.buildNetworkDetails(ctx, scope, dbContext, id, req.Msg)
 	if err != nil {
 		return nil, err
 	}
 
-	ipamMode, err := ipamModeOf(req.GetIpamMode())
+	ipamMode, err := ipamModeOf(req.Msg.GetIpamMode())
 	if err != nil {
 		return nil, err
 	}
 
-	dnsMode, err := dnsModeOf(req.GetDnsMode())
+	dnsMode, err := dnsModeOf(req.Msg.GetDnsMode())
 	if err != nil {
 		return nil, err
 	}
 
-	nodeID, err := resolveNetworkNode(ctx, scope, dbContext, details, req.GetNode())
+	nodeID, err := resolveNetworkNode(ctx, scope, dbContext, details, req.Msg.GetNode())
 	if err != nil {
 		return nil, err
 	}
@@ -68,13 +70,11 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	network := repositories.NewNetwork(
 		id,
 		name,
-		details,
-		req.GetNatEnabled(),
-		req.GetSubnet(),
-		ipamMode,
-		dnsMode,
-		req.GetDnsNameservers(),
-		nodeID,
+		details, req.Msg.
+			GetNatEnabled(), req.Msg.
+			GetSubnet(), ipamMode,
+		dnsMode, req.Msg.
+			GetDnsNameservers(), nodeID,
 	)
 	dbContext.Networks().Insert(network)
 
@@ -85,9 +85,9 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.CreateNetworkResponse{
+	return connect.NewResponse(&northbound.CreateNetworkResponse{
 		Id: network.GetID().String(),
-	}, nil
+	}), nil
 }
 
 func ipamModeOf(mode types.IpamMode) (repositories.IpamMode, error) {
@@ -273,7 +273,7 @@ func (s *NetworkServiceServer) reserveVni(ctx context.Context, scope *ioc.Depend
 	return vni, nil
 }
 
-func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northbound.ModifyNetworkRequest) (*northbound.ModifyNetworkResponse, error) {
+func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.Request[northbound.ModifyNetworkRequest]) (*connect.Response[northbound.ModifyNetworkResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -284,7 +284,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.NetworkID(ctx, req.GetIdentifier())
+	id, err := identifierCache.NetworkID(ctx, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
@@ -296,7 +296,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("network not found: %w", err)
 	}
 
-	if req.Name != nil && *req.Name != network.GetName() {
+	if req.Msg.Name != nil && *req.Msg.Name != network.GetName() {
 		hasAdapters, err := dbContext.NetworkAdapters().Any(ctx, repositories.NewNetworkAdapterFilter().WithNetworkID(id))
 		if err != nil {
 			return nil, fmt.Errorf("listing network adapters: %w", err)
@@ -306,11 +306,11 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 			return nil, fmt.Errorf("network %q has attached instances, renaming requires an empty network", network.GetName())
 		}
 
-		network.SetName(*req.Name)
+		network.SetName(*req.Msg.Name)
 	}
 
-	if req.GetDns() != nil {
-		dnsMode, err := dnsModeOf(req.GetDns().GetDnsMode())
+	if req.Msg.GetDns() != nil {
+		dnsMode, err := dnsModeOf(req.Msg.GetDns().GetDnsMode())
 		if err != nil {
 			return nil, err
 		}
@@ -323,10 +323,10 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 			return nil, fmt.Errorf("dns_mode cannot be custom on a network without a subnet, nameservers are delivered via dhcp which needs a subnet")
 		}
 
-		dnsChanged := network.GetDNSMode() != dnsMode || !slices.Equal(network.GetDNSNameservers(), req.GetDns().GetDnsNameservers())
+		dnsChanged := network.GetDNSMode() != dnsMode || !slices.Equal(network.GetDNSNameservers(), req.Msg.GetDns().GetDnsNameservers())
 
 		network.SetDNSMode(dnsMode)
-		network.SetDNSNameservers(req.GetDns().GetDnsNameservers())
+		network.SetDNSNameservers(req.Msg.GetDns().GetDnsNameservers())
 
 		if dnsChanged {
 			network.SetStatus(repositories.NetworkStatusPending)
@@ -346,7 +346,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 		r.ReconcileNetwork(network.GetID())
 	}
 
-	return &northbound.ModifyNetworkResponse{}, nil
+	return connect.NewResponse(&northbound.ModifyNetworkResponse{}), nil
 }
 
 func networkStatusProtoOf(status repositories.NetworkStatus) (types.NetworkStatus, error) {
@@ -362,7 +362,7 @@ func networkStatusProtoOf(status repositories.NetworkStatus) (types.NetworkStatu
 	}
 }
 
-func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northbound.DeleteNetworkRequest) (*northbound.DeleteNetworkResponse, error) {
+func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *connect.Request[northbound.DeleteNetworkRequest]) (*connect.Response[northbound.DeleteNetworkResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -373,7 +373,7 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.NetworkID(ctx, req.Identifier)
+	id, err := identifierCache.NetworkID(ctx, req.Msg.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
@@ -392,11 +392,10 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.DeleteNetworkResponse{}, nil
+	return connect.NewResponse(&northbound.DeleteNetworkResponse{}), nil
 }
 
-func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, stream northbound.NetworkService_ListNetworksServer) error {
-	ctx := stream.Context()
+func (s *NetworkServiceServer) ListNetworks(ctx context.Context, _ *connect.Request[northbound.ListNetworksRequest], stream *connect.ServerStream[northbound.ListNetworksResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -482,7 +481,7 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 	return nil
 }
 
-func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbound.InspectNetworkRequest) (*northbound.InspectNetworkResponse, error) {
+func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *connect.Request[northbound.InspectNetworkRequest]) (*connect.Response[northbound.InspectNetworkResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -493,7 +492,7 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.NetworkID(ctx, req.GetIdentifier())
+	id, err := identifierCache.NetworkID(ctx, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
@@ -567,5 +566,5 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("unknown network details type for network %s", network.GetID())
 	}
 
-	return resp, nil
+	return connect.NewResponse(resp), nil
 }

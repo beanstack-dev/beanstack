@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/reconciler"
@@ -12,18 +13,19 @@ import (
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 )
 
 type PoolServiceServer struct {
-	northbound.UnimplementedPoolServiceServer
+	northboundconnect.UnimplementedPoolServiceHandler
 }
 
 func NewPoolServiceServer() *PoolServiceServer {
 	return &PoolServiceServer{}
 }
 
-func (s *PoolServiceServer) CreatePool(ctx context.Context, req *northbound.CreatePoolRequest) (*northbound.CreatePoolResponse, error) {
+func (s *PoolServiceServer) CreatePool(ctx context.Context, req *connect.Request[northbound.CreatePoolRequest]) (*connect.Response[northbound.CreatePoolResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -32,14 +34,14 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *northbound.Crea
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	id, name, err := ParseIDAndName(req.GetId(), req.GetName())
+	id, name, err := ParseIDAndName(req.Msg.GetId(), req.Msg.GetName())
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("pool_id", id))
 
-	details, err := buildPoolDetails(name, req)
+	details, err := buildPoolDetails(name, req.Msg)
 	if err != nil {
 		return nil, err
 	}
@@ -55,9 +57,9 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *northbound.Crea
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcilePool(pool.GetID())
 
-	return &northbound.CreatePoolResponse{
+	return connect.NewResponse(&northbound.CreatePoolResponse{
 		Id: pool.GetID().String(),
-	}, nil
+	}), nil
 }
 
 func buildPoolDetails(name string, req *northbound.CreatePoolRequest) (repositories.PoolDetails, error) {
@@ -80,7 +82,7 @@ func buildPoolDetails(name string, req *northbound.CreatePoolRequest) (repositor
 	}
 }
 
-func (s *PoolServiceServer) DeletePool(ctx context.Context, req *northbound.DeletePoolRequest) (*northbound.DeletePoolResponse, error) {
+func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request[northbound.DeletePoolRequest]) (*connect.Response[northbound.DeletePoolResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -91,7 +93,7 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *northbound.Dele
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.PoolID(ctx, req.GetIdentifier())
+	id, err := identifierCache.PoolID(ctx, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting pool id: %w", err)
 	}
@@ -123,7 +125,7 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *northbound.Dele
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 	r.ReconcilePool(pool.GetID())
 
-	return &northbound.DeletePoolResponse{}, nil
+	return connect.NewResponse(&northbound.DeletePoolResponse{}), nil
 }
 
 func poolScopeProtoOf(scope repositories.PoolScope) (types.PoolScope, error) {
@@ -155,8 +157,7 @@ func poolStatusProtoOf(status repositories.PoolStatus) (types.PoolStatus, error)
 	}
 }
 
-func (s *PoolServiceServer) ListPools(_ *northbound.ListPoolsRequest, stream northbound.PoolService_ListPoolsServer) error {
-	ctx := stream.Context()
+func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[northbound.ListPoolsRequest], stream *connect.ServerStream[northbound.ListPoolsResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -216,7 +217,7 @@ func (s *PoolServiceServer) ListPools(_ *northbound.ListPoolsRequest, stream nor
 	return nil
 }
 
-func (s *PoolServiceServer) InspectPool(ctx context.Context, req *northbound.InspectPoolRequest) (*northbound.InspectPoolResponse, error) {
+func (s *PoolServiceServer) InspectPool(ctx context.Context, req *connect.Request[northbound.InspectPoolRequest]) (*connect.Response[northbound.InspectPoolResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -227,7 +228,7 @@ func (s *PoolServiceServer) InspectPool(ctx context.Context, req *northbound.Ins
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.PoolID(ctx, req.GetIdentifier())
+	id, err := identifierCache.PoolID(ctx, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting pool id: %w", err)
 	}
@@ -273,5 +274,5 @@ func (s *PoolServiceServer) InspectPool(ctx context.Context, req *northbound.Ins
 		return nil, fmt.Errorf("unknown pool details type for pool %s", pool.GetID())
 	}
 
-	return resp, nil
+	return connect.NewResponse(resp), nil
 }

@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
@@ -26,15 +27,16 @@ import (
 	"path/filepath"
 	"strings"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"golang.org/x/sys/unix"
-	"google.golang.org/grpc"
 )
 
 type ImagesServiceServer struct {
-	northbound.UnimplementedImagesServiceServer
+	northboundconnect.UnimplementedImagesServiceHandler
+
 	storagePath string
 	tempPath    string
 }
@@ -60,11 +62,11 @@ func (s *ImagesServiceServer) ensureReady() error {
 	return nil
 }
 
-func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServer[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]) error {
-	scope := interceptors.GetScope(bidi.Context())
+func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *connect.BidiStream[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]) error {
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	dbContext, err := dbFactory.NewContext(bidi.Context())
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
@@ -89,14 +91,14 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 		if !closed {
 			err := f.Close()
 			if err != nil {
-				logging.FromContext(bidi.Context()).With("err", err).Warn("failed to close temp file")
+				logging.FromContext(ctx).With("err", err).Warn("failed to close temp file")
 			}
 		}
 
 		if !moved {
 			err := os.Remove(tempPath)
 			if err != nil {
-				logging.FromContext(bidi.Context()).With("err", err).Warnf("failed to remove temp file %s", tempPath)
+				logging.FromContext(ctx).With("err", err).Warnf("failed to remove temp file %s", tempPath)
 			}
 		}
 	}()
@@ -109,7 +111,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 	size := pointer.To[uint64](0)
 
 	for {
-		msg, err := bidi.Recv()
+		msg, err := bidi.Receive()
 		if errors.Is(err, io.EOF) {
 			break
 		} else if err != nil {
@@ -211,7 +213,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(bidi grpc.BidiStreamingServe
 		*size,
 	))
 
-	err = dbContext.SaveChanges(bidi.Context())
+	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return err
 	}
@@ -311,8 +313,9 @@ func (s *ImagesServiceServer) makeTempPath(id uuid.UUID) string {
 }
 
 func (s *ImagesServiceServer) CreateImageFromURL(
-	req *northbound.CreateImageFromURLRequest,
-	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
+	ctx context.Context,
+	req *connect.Request[northbound.CreateImageFromURLRequest],
+	resp *connect.ServerStream[northbound.CreateImageFromURLResponse],
 ) error {
 	err := s.ensureReady()
 	if err != nil {
@@ -320,21 +323,22 @@ func (s *ImagesServiceServer) CreateImageFromURL(
 	}
 
 	switch {
-	case strings.HasPrefix(req.Source, "oci://"):
-		return s.createImageFromOciURL(req, resp)
+	case strings.HasPrefix(req.Msg.Source, "oci://"):
+		return s.createImageFromOciURL(ctx, req.Msg, resp)
 	default:
-		return s.createImageFromHTTPURL(req, resp)
+		return s.createImageFromHTTPURL(ctx, req.Msg, resp)
 	}
 }
 
 func (s *ImagesServiceServer) createImageFromHTTPURL(
+	ctx context.Context,
 	req *northbound.CreateImageFromURLRequest,
-	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
+	resp *connect.ServerStream[northbound.CreateImageFromURLResponse],
 ) error {
-	scope := interceptors.GetScope(resp.Context())
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	dbContext, err := dbFactory.NewContext(resp.Context())
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
@@ -352,14 +356,14 @@ func (s *ImagesServiceServer) createImageFromHTTPURL(
 		if !closed {
 			err := f.Close()
 			if err != nil {
-				logging.FromContext(resp.Context()).With("err", err).Warn("failed to close temp file")
+				logging.FromContext(ctx).With("err", err).Warn("failed to close temp file")
 			}
 		}
 
 		if !moved {
 			err := os.Remove(tempPath)
 			if err != nil {
-				logging.FromContext(resp.Context()).With("err", err).Warnf("failed to remove temp file %s", tempPath)
+				logging.FromContext(ctx).With("err", err).Warnf("failed to remove temp file %s", tempPath)
 			}
 		}
 	}()
@@ -373,7 +377,7 @@ func (s *ImagesServiceServer) createImageFromHTTPURL(
 		return err
 	}
 
-	defer logging.CloseAndLog(resp.Context(), res.Body, "image download response body")
+	defer logging.CloseAndLog(ctx, res.Body, "image download response body")
 
 	if res.StatusCode != 200 {
 		return fmt.Errorf("unexpected status code %d", res.StatusCode)
@@ -466,7 +470,7 @@ func (s *ImagesServiceServer) createImageFromHTTPURL(
 		*size,
 	))
 
-	err = dbContext.SaveChanges(resp.Context())
+	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return err
 	}
@@ -482,8 +486,9 @@ func (s *ImagesServiceServer) createImageFromHTTPURL(
 }
 
 func (s *ImagesServiceServer) createImageFromOciURL(
+	ctx context.Context,
 	req *northbound.CreateImageFromURLRequest,
-	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
+	resp *connect.ServerStream[northbound.CreateImageFromURLResponse],
 ) error {
 	switch req.GetMetadata().GetType() {
 	case northbound.ImageType_ContainerImage, northbound.ImageType_MicroVmRootFs:
@@ -514,7 +519,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	}()
 
 	// start download session
-	downloadSession, err := download.NewSession(ref, logging.FromContext(resp.Context()))
+	downloadSession, err := download.NewSession(ref, logging.FromContext(ctx))
 	if err != nil {
 		return fmt.Errorf("creating download session: %w", err)
 	}
@@ -632,10 +637,10 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	}
 
 	// save image in db
-	scope := interceptors.GetScope(resp.Context())
+	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	dbContext, err := dbFactory.NewContext(resp.Context())
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
@@ -662,7 +667,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 		uint64(fsSize), //nolint:gosec // Filesystem sizes are never negative.
 	))
 
-	err = dbContext.SaveChanges(resp.Context())
+	err = dbContext.SaveChanges(ctx)
 	if err != nil {
 		return err
 	}
@@ -809,7 +814,7 @@ func (s *ImagesServiceServer) downloadOciLayer(downloadSession *download.Session
 	return nil
 }
 
-func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *northbound.ListImagesRequest) (*northbound.ListImagesResponse, error) {
+func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -841,10 +846,10 @@ func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *northbound.List
 		})
 	}
 
-	return resp, nil
+	return connect.NewResponse(resp), nil
 }
 
-func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.DeleteImageRequest) (*northbound.DeleteImageResponse, error) {
+func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *connect.Request[northbound.DeleteImageRequest]) (*connect.Response[northbound.DeleteImageResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -853,7 +858,7 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithIdentifier(req.GetIdentifier()))
+	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithIdentifier(req.Msg.GetIdentifier()))
 	if err != nil {
 		return nil, err
 	}
@@ -882,7 +887,7 @@ func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *northbound.D
 		}
 	}
 
-	return &northbound.DeleteImageResponse{}, nil
+	return connect.NewResponse(&northbound.DeleteImageResponse{}), nil
 }
 
 type HashAndProgressReporter struct {

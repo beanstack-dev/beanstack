@@ -109,7 +109,7 @@ func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) e
 
 		a.apiListener = apiListener
 
-		err = api.StartGrpc(ctx, apiListener, dp, a.bootstrapDone)
+		err = api.StartConnect(ctx, apiListener, dp, a.bootstrapDone)
 		if err != nil {
 			logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 		}

@@ -2,6 +2,7 @@ package api
 
 import (
 	"beanstack/api/supervisor"
+	"beanstack/api/supervisor/supervisorconnect"
 	"beanstack/api/types"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
@@ -17,13 +18,15 @@ import (
 	"strings"
 	"syscall"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"golang.org/x/sys/unix"
 	"gopkg.in/yaml.v3"
 )
 
 type BootstrapServiceServer struct {
-	supervisor.UnimplementedBootstrapServiceServer
+	supervisorconnect.UnimplementedBootstrapServiceHandler
+
 	nodeConfigPath string
 	bootstrapDone  chan struct{}
 }
@@ -35,7 +38,7 @@ func NewBootstrapServiceServer(nodeConfigPath string, bootstrapDone chan struct{
 	}
 }
 
-func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *supervisor.ConfirmBootstrapRequest) (*supervisor.ConfirmBootstrapResponse, error) {
+func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *connect.Request[supervisor.ConfirmBootstrapRequest]) (*connect.Response[supervisor.ConfirmBootstrapResponse], error) {
 	err := os.Rename(s.nodeConfigPath+".tmp", s.nodeConfigPath)
 	if err != nil {
 		if errors.Is(err, os.ErrNotExist) {
@@ -47,10 +50,10 @@ func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *supervis
 
 	close(s.bootstrapDone)
 
-	return &supervisor.ConfirmBootstrapResponse{}, nil
+	return connect.NewResponse(&supervisor.ConfirmBootstrapResponse{}), nil
 }
 
-func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *supervisor.BootstrapBeanstackRequest) (*supervisor.BootstrapBeanstackResponse, error) {
+func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *connect.Request[supervisor.BootstrapBeanstackRequest]) (*connect.Response[supervisor.BootstrapBeanstackResponse], error) {
 	machineIDBytes, err := os.ReadFile("/etc/machine-id")
 	if err != nil {
 		return nil, fmt.Errorf("reading machine id: %w", err)
@@ -91,8 +94,8 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 
 	// write the config file
 	nodeConfig := node.Config{
-		ControlPlaneAddress:     req.ControlPlaneAddress,
-		ControlPlaneFingerprint: req.ControlPlaneRootCertFingerprint,
+		ControlPlaneAddress:     req.Msg.ControlPlaneAddress,
+		ControlPlaneFingerprint: req.Msg.ControlPlaneRootCertFingerprint,
 	}
 
 	configFile, err := os.Create(s.nodeConfigPath + ".tmp")
@@ -112,7 +115,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	}
 
 	// respond
-	return &supervisor.BootstrapBeanstackResponse{
+	return connect.NewResponse(&supervisor.BootstrapBeanstackResponse{
 		NodeRootCertFingerprint: hex.EncodeToString(fingerprint[:]),
 		MachineId:               machineID,
 		Arch:                    arch,
@@ -123,5 +126,5 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 		},
 		MgmtPort:   int32(config.C.MgmtEndpointPort),   //nolint:gosec // Config load refuses ports outside 1 to 65535.
 		HealthPort: int32(config.C.HealthEndpointPort), //nolint:gosec // Config load refuses ports outside 1 to 65535.
-	}, nil
+	}), nil
 }

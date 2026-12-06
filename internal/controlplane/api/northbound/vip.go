@@ -2,6 +2,7 @@ package northbound
 
 import (
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
@@ -13,18 +14,19 @@ import (
 	"fmt"
 	"io"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 )
 
 type VipServiceServer struct {
-	northbound.UnimplementedVipServiceServer
+	northboundconnect.UnimplementedVipServiceHandler
 }
 
 func NewVipServiceServer() *VipServiceServer {
 	return &VipServiceServer{}
 }
 
-func (s *VipServiceServer) CreateVip(ctx context.Context, req *northbound.CreateVipRequest) (*northbound.CreateVipResponse, error) {
+func (s *VipServiceServer) CreateVip(ctx context.Context, req *connect.Request[northbound.CreateVipRequest]) (*connect.Response[northbound.CreateVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -33,14 +35,14 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *northbound.Create
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vip_name", req.GetName()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vip_name", req.Msg.GetName()))
 
 	var network *repositories.Network
 
-	if req.GetNetwork() != "" {
+	if req.Msg.GetNetwork() != "" {
 		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-		networkID, err := identifierCache.NetworkID(ctx, req.GetNetwork())
+		networkID, err := identifierCache.NetworkID(ctx, req.Msg.GetNetwork())
 		if err != nil {
 			return nil, fmt.Errorf("getting network id: %w", err)
 		}
@@ -55,15 +57,15 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *northbound.Create
 		}
 	}
 
-	vip, err := reserveVipAddress(ctx, scope, req.GetName(), network, req.GetAddress())
+	vip, err := reserveVipAddress(ctx, scope, req.Msg.GetName(), network, req.Msg.GetAddress())
 	if err != nil {
 		return nil, err
 	}
 
-	return &northbound.CreateVipResponse{Id: vip.GetID().String(), Address: vip.GetAddress()}, nil
+	return connect.NewResponse(&northbound.CreateVipResponse{Id: vip.GetID().String(), Address: vip.GetAddress()}), nil
 }
 
-func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.AttachVipRequest) (*northbound.AttachVipResponse, error) {
+func (s *VipServiceServer) AttachVip(ctx context.Context, req *connect.Request[northbound.AttachVipRequest]) (*connect.Response[northbound.AttachVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -72,18 +74,18 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.Attach
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := s.findVip(ctx, scope, dbContext, req.GetIdentifier())
+	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, err
 	}
 
-	if vip.GetNetworkID() != nil && req.GetNetwork() != "" {
+	if vip.GetNetworkID() != nil && req.Msg.GetNetwork() != "" {
 		return nil, fmt.Errorf("network is only for external vips, vip %q is bound to its network", *vip.GetName())
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.GetInstance())
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.GetInstance())
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -93,15 +95,15 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *northbound.Attach
 		return nil, fmt.Errorf("instance not found: %w", err)
 	}
 
-	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, req.GetTake())
+	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, req.Msg.GetTake())
 	if err != nil {
 		return nil, err
 	}
 
-	return &northbound.AttachVipResponse{Taken: taken}, nil
+	return connect.NewResponse(&northbound.AttachVipResponse{Taken: taken}), nil
 }
 
-func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.DetachVipRequest) (*northbound.DetachVipResponse, error) {
+func (s *VipServiceServer) DetachVip(ctx context.Context, req *connect.Request[northbound.DetachVipRequest]) (*connect.Response[northbound.DetachVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -110,14 +112,14 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.Detach
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := s.findVip(ctx, scope, dbContext, req.GetIdentifier())
+	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, err
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceID, err := identifierCache.InstanceID(ctx, req.GetInstance())
+	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.GetInstance())
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -132,10 +134,10 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *northbound.Detach
 		return nil, err
 	}
 
-	return &northbound.DetachVipResponse{}, nil
+	return connect.NewResponse(&northbound.DetachVipResponse{}), nil
 }
 
-func (s *VipServiceServer) DeleteVip(ctx context.Context, req *northbound.DeleteVipRequest) (*northbound.DeleteVipResponse, error) {
+func (s *VipServiceServer) DeleteVip(ctx context.Context, req *connect.Request[northbound.DeleteVipRequest]) (*connect.Response[northbound.DeleteVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -144,7 +146,7 @@ func (s *VipServiceServer) DeleteVip(ctx context.Context, req *northbound.Delete
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := s.findVip(ctx, scope, dbContext, req.GetIdentifier())
+	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, err
 	}
@@ -160,7 +162,7 @@ func (s *VipServiceServer) DeleteVip(ctx context.Context, req *northbound.Delete
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return &northbound.DeleteVipResponse{}, nil
+	return connect.NewResponse(&northbound.DeleteVipResponse{}), nil
 }
 
 func (s *VipServiceServer) findVip(ctx context.Context, scope *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.IPAddress, error) {
@@ -200,7 +202,7 @@ func (s *VipServiceServer) holderInstanceID(ctx context.Context, dbContext db.Co
 	return adapter.GetInstanceID().String(), nil
 }
 
-func (s *VipServiceServer) InspectVip(ctx context.Context, req *northbound.InspectVipRequest) (*northbound.InspectVipResponse, error) {
+func (s *VipServiceServer) InspectVip(ctx context.Context, req *connect.Request[northbound.InspectVipRequest]) (*connect.Response[northbound.InspectVipResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -209,7 +211,7 @@ func (s *VipServiceServer) InspectVip(ctx context.Context, req *northbound.Inspe
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := s.findVip(ctx, scope, dbContext, req.GetIdentifier())
+	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
 	if err != nil {
 		return nil, err
 	}
@@ -231,7 +233,7 @@ func (s *VipServiceServer) InspectVip(ctx context.Context, req *northbound.Inspe
 		name = *vip.GetName()
 	}
 
-	return &northbound.InspectVipResponse{
+	return connect.NewResponse(&northbound.InspectVipResponse{
 		Id:               vip.GetID().String(),
 		Name:             name,
 		NetworkId:        networkID,
@@ -239,11 +241,10 @@ func (s *VipServiceServer) InspectVip(ctx context.Context, req *northbound.Inspe
 		Status:           status,
 		StatusError:      vip.GetStatusError(),
 		HolderInstanceId: holder,
-	}, nil
+	}), nil
 }
 
-func (s *VipServiceServer) ListVips(_ *northbound.ListVipsRequest, stream northbound.VipService_ListVipsServer) error {
-	ctx := stream.Context()
+func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[northbound.ListVipsRequest], stream *connect.ServerStream[northbound.ListVipsResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 

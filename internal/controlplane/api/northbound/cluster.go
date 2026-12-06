@@ -3,6 +3,7 @@ package northbound
 import (
 	agent "beanstack/api/agent/management"
 	"beanstack/api/controlplane/northbound"
+	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/supervisor"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/config"
@@ -19,6 +20,7 @@ import (
 	"fmt"
 	"net/http"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -27,31 +29,31 @@ import (
 )
 
 type ClusterServiceServer struct {
-	northbound.UnimplementedClusterServiceServer
+	northboundconnect.UnimplementedClusterServiceHandler
 }
 
 func NewClusterServiceServer() *ClusterServiceServer {
 	return &ClusterServiceServer{}
 }
 
-func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbound.JoinWorkerNodeRequest) (*northbound.JoinWorkerNodeResponse, error) {
+func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.Request[northbound.JoinWorkerNodeRequest]) (*connect.Response[northbound.JoinWorkerNodeResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	controlPlaneFingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
 
 	port := int32(4549)
-	if req.NodePort != 0 {
-		port = req.NodePort
+	if req.Msg.NodePort != 0 {
+		port = req.Msg.NodePort
 	}
 
-	joinEndpoint := fmt.Sprintf("%s:%d", req.NodeHost, port)
+	joinEndpoint := fmt.Sprintf("%s:%d", req.Msg.NodeHost, port)
 
 	var tlsCfg *tls.Config
-	if req.NodeFingerprint == "" {
+	if req.Msg.NodeFingerprint == "" {
 		tlsCfg = tlsConfigProvider.ClientConfigWithoutVerify("")
 	} else {
-		clientFingerprint, err := hex.DecodeString(req.NodeFingerprint)
+		clientFingerprint, err := hex.DecodeString(req.Msg.NodeFingerprint)
 		if err != nil {
 			return nil, fmt.Errorf("decoding node fingerprint: %w", err)
 		}
@@ -102,12 +104,10 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 
 		node = repositories.NewNode(
 			bootstrapBeanstackResponse.GetMachineId(),
-			nodeCertFingerprint,
-			req.NodeHost,
-			int(bootstrapBeanstackResponse.MgmtPort),
-			int(bootstrapBeanstackResponse.HealthPort),
-			req.GetNodePool(),
-			bootstrapBeanstackResponse.GetArch(),
+			nodeCertFingerprint, req.Msg.
+				NodeHost, int(bootstrapBeanstackResponse.MgmtPort),
+			int(bootstrapBeanstackResponse.HealthPort), req.Msg.
+				GetNodePool(), bootstrapBeanstackResponse.GetArch(),
 			bootstrapBeanstackResponse.MachineSpec.GetCpuCores(),
 			bootstrapBeanstackResponse.MachineSpec.GetRamBytes(),
 			bootstrapBeanstackResponse.MachineSpec.GetDiskBytes(),
@@ -129,11 +129,10 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("confirming bootstrap: %w", err)
 	}
 
-	return &northbound.JoinWorkerNodeResponse{}, nil
+	return connect.NewResponse(&northbound.JoinWorkerNodeResponse{}), nil
 }
 
-func (s *ClusterServiceServer) ListNodePools(_ *northbound.ListNodePoolsRequest, stream northbound.ClusterService_ListNodePoolsServer) error {
-	ctx := stream.Context()
+func (s *ClusterServiceServer) ListNodePools(ctx context.Context, _ *connect.Request[northbound.ListNodePoolsRequest], stream *connect.ServerStream[northbound.ListNodePoolsResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -159,8 +158,7 @@ func (s *ClusterServiceServer) ListNodePools(_ *northbound.ListNodePoolsRequest,
 	return nil
 }
 
-func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRequest, stream northbound.ClusterService_ListWorkerNodesServer) error {
-	ctx := stream.Context()
+func (s *ClusterServiceServer) ListWorkerNodes(ctx context.Context, req *connect.Request[northbound.ListWorkerNodesRequest], stream *connect.ServerStream[northbound.ListWorkerNodesResponse]) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -170,8 +168,8 @@ func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRe
 	}
 
 	nodeFilter := repositories.NewNodeFilter()
-	if req.NodePool != "" {
-		nodeFilter = nodeFilter.WithNodePool(req.NodePool)
+	if req.Msg.NodePool != "" {
+		nodeFilter = nodeFilter.WithNodePool(req.Msg.NodePool)
 	}
 
 	nodes, err := dbContext.Nodes().List(ctx, nodeFilter)
@@ -207,7 +205,7 @@ func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRe
 	return nil
 }
 
-func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbound.NodeHealthCheckRequest) (*northbound.NodeHealthCheckResponse, error) {
+func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *connect.Request[northbound.NodeHealthCheckRequest]) (*connect.Response[northbound.NodeHealthCheckResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -218,9 +216,9 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 
 	nodeFilter := repositories.NewNodeFilter()
 
-	nodeID, err := uuid.Parse(req.NodeId)
+	nodeID, err := uuid.Parse(req.Msg.NodeId)
 	if err != nil {
-		nodeFilter.WithMachineID(req.NodeId)
+		nodeFilter.WithMachineID(req.Msg.NodeId)
 	} else {
 		nodeFilter.WithID(nodeID)
 	}
@@ -252,27 +250,27 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 		}
 	}
 
-	return &northbound.NodeHealthCheckResponse{
+	return connect.NewResponse(&northbound.NodeHealthCheckResponse{
 		Status:   string(healthResponse.Status),
 		Services: services,
-	}, nil
+	}), nil
 }
 
-func (s *ClusterServiceServer) ControlPlaneSQL(ctx context.Context, req *northbound.ControlPlaneSQLRequest) (*northbound.ControlPlaneSQLResponse, error) {
+func (s *ClusterServiceServer) ControlPlaneSQL(ctx context.Context, req *connect.Request[northbound.ControlPlaneSQLRequest]) (*connect.Response[northbound.ControlPlaneSQLResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	sqlResult, err := dbFactory.GetDatabase().RawSQL(ctx, req.Query.Query)
+	sqlResult, err := dbFactory.GetDatabase().RawSQL(ctx, req.Msg.Query.Query)
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
 
-	return &northbound.ControlPlaneSQLResponse{
+	return connect.NewResponse(&northbound.ControlPlaneSQLResponse{
 		Result: sqlResult,
-	}, nil
+	}), nil
 }
 
-func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *northbound.NodeSQLRequest) (*northbound.NodeSQLResponse, error) {
+func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *connect.Request[northbound.NodeSQLRequest]) (*connect.Response[northbound.NodeSQLResponse], error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -283,9 +281,9 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *northbound.Node
 
 	nodeFilter := repositories.NewNodeFilter()
 
-	nodeID, err := uuid.Parse(req.NodeId)
+	nodeID, err := uuid.Parse(req.Msg.NodeId)
 	if err != nil {
-		nodeFilter.WithMachineID(req.NodeId)
+		nodeFilter.WithMachineID(req.Msg.NodeId)
 	} else {
 		nodeFilter.WithID(nodeID)
 	}
@@ -310,13 +308,13 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *northbound.Node
 	agentClient := agent.NewNodeServiceClient(conn)
 
 	response, err := agentClient.ExecSQL(ctx, &agent.ExecSQLRequest{
-		Query: req.Query,
+		Query: req.Msg.Query,
 	})
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
 
-	return &northbound.NodeSQLResponse{
+	return connect.NewResponse(&northbound.NodeSQLResponse{
 		Result: response.Result,
-	}, nil
+	}), nil
 }
