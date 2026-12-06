@@ -184,7 +184,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 
 	err = northbound.StartConnect(ctx, dp, northboundListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start northbound grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start northbound api server: %s", err)
 	}
 
 	southboundListener, err := network.ListenerForURL(config.C.Server.Southbound)
@@ -194,7 +194,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 
 	err = southbound.StartConnect(ctx, dp, southboundListener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start southbound grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start southbound api server: %s", err)
 	}
 
 	return nil

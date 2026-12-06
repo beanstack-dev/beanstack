@@ -64,7 +64,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 
 	err = api.StartConnect(ctx, listener)
 	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
+		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
 
 	err = requestCurrentContainerStates(ctx)
@@ -94,7 +94,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 	go func() {
 		conn, err := network.NewConnectConn(config.C.ContainerServerAgentAPI, nil)
 		if err != nil {
-			logging.Logger.With("error", err).Error("creating grpc client")
+			logging.Logger.With("error", err).Error("creating agent client")
 		}
 		defer logging.CloseAndLog(context.Background(), conn, "agent connection")
 
@@ -132,7 +132,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 func requestCurrentContainerStates(ctx context.Context) error {
 	conn, err := network.NewConnectConn(config.C.ContainerServerAgentAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating agent client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 

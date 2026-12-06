@@ -48,7 +48,7 @@ func HandleClaim(w http.ResponseWriter, r *http.Request) {
 
 	client, err := agentclient.Dial()
 	if err != nil {
-		logging.Logger.Errorf("failed to create grpc client: %s", err)
+		logging.Logger.Errorf("failed to create agent client: %s", err)
 		http.Error(w, "claiming the vip failed", http.StatusInternalServerError)
 
 		return
