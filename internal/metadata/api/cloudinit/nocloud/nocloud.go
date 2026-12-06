@@ -42,7 +42,7 @@ func HandleMetaData(w http.ResponseWriter, r *http.Request) {
 
 	responseContent := instanceMetadata.GetCloudInit().GetMeta()
 
-	_, err = w.Write([]byte(responseContent))
+	_, err = w.Write([]byte(responseContent)) //nolint:gosec // Served as text/plain to a guest, never rendered as html.
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -63,7 +63,7 @@ func HandleVendorData(w http.ResponseWriter, r *http.Request) {
 
 	responseContent := instanceMetadata.GetCloudInit().GetVendor()
 
-	_, err = w.Write([]byte(responseContent))
+	_, err = w.Write([]byte(responseContent)) //nolint:gosec // Served as text/plain to a guest, never rendered as html.
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -84,7 +84,7 @@ func HandleUserData(w http.ResponseWriter, r *http.Request) {
 
 	responseContent := instanceMetadata.GetCloudInit().GetUser()
 
-	_, err = w.Write([]byte(responseContent))
+	_, err = w.Write([]byte(responseContent)) //nolint:gosec // Served as text/plain to a guest, never rendered as html.
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)
@@ -105,7 +105,7 @@ func HandleNetworkConfig(w http.ResponseWriter, r *http.Request) {
 
 	responseContent := instanceMetadata.GetCloudInit().GetNetwork()
 
-	_, err = w.Write([]byte(responseContent))
+	_, err = w.Write([]byte(responseContent)) //nolint:gosec // Served as text/plain to a guest, never rendered as html.
 	if err != nil {
 		logging.Logger.Errorf("failed to write response: %s", err)
 		http.Error(w, err.Error(), http.StatusInternalServerError)

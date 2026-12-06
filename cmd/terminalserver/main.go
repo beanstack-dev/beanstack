@@ -13,7 +13,6 @@ import (
 	"os/signal"
 	"syscall"
 	"time"
-	"unsafe"
 
 	"github.com/mdlayher/sdnotify"
 	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
@@ -41,7 +40,7 @@ func main() {
 
 	defer logging.CloseAndLog(ctx, sdNotifier, "systemd notify socket")
 
-	tcpListener, err := net.Listen("tcp", "0.0.0.0:0")
+	tcpListener, err := net.Listen("tcp", "0.0.0.0:0") //nolint:gosec // Clients reach the console over the network; unauthenticated, see the review backlog.
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
@@ -186,17 +185,17 @@ func notifyAgent(ctx context.Context, port int) {
 }
 
 func notifyReloadingSd(sdNotifier *sdnotify.Notifier) {
-	var ts syscall.Timespec
+	var ts unix.Timespec
 
-	_, _, err := syscall.Syscall(syscall.SYS_CLOCK_GETTIME, unix.CLOCK_MONOTONIC, uintptr(unsafe.Pointer(&ts)), 0)
-	if err != 0 {
+	err := unix.ClockGettime(unix.CLOCK_MONOTONIC, &ts)
+	if err != nil {
 		logging.Logger.Panicf("failed to get monotonic time: %v", err)
 	}
 
 	usec := ts.Nano() / 1000
 
-	err2 := sdNotifier.Notify(sdnotify.Reloading, fmt.Sprintf("MONOTONIC_USEC=%d", usec))
-	if err2 != nil {
+	err = sdNotifier.Notify(sdnotify.Reloading, fmt.Sprintf("MONOTONIC_USEC=%d", usec))
+	if err != nil {
 		logging.Logger.Panicf("failed to notify systemd: %v", err)
 	}
 }

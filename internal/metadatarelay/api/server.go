@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"net/http/httputil"
 	"net/url"
+	"time"
 )
 
 func StartRelayServer(socketPath string, extensionServerAddress string, sharedSecret string) error {
@@ -38,7 +39,12 @@ func StartRelayServer(socketPath string, extensionServerAddress string, sharedSe
 	logging.Logger.Infof("starting metadata relay server on %s, proxying to %s", socketPath, extensionServerAddress)
 
 	go func() {
-		err := http.Serve(listener, proxy)
+		server := &http.Server{
+			Handler:           proxy,
+			ReadHeaderTimeout: 5 * time.Second,
+		}
+
+		err := server.Serve(listener)
 		if err != nil {
 			logging.Logger.Panicf("failed to start metadata relay server: %s", err)
 		}

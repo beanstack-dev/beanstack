@@ -36,7 +36,7 @@ func Run(base *logging.Logger) {
 	}
 	config.AddHostKey(signer)
 
-	listener, err := net.Listen("tcp", sshListenAddress)
+	listener, err := net.Listen("tcp", sshListenAddress) //nolint:gosec // Guest sshd answers on every guest interface.
 	if err != nil {
 		log.Errorf("listening on %s: %v", sshListenAddress, err)
 		os.Exit(1)

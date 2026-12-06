@@ -32,7 +32,7 @@ func (b backoff) retry(ctx context.Context, isAborted func(error) bool, call fun
 			return err
 		}
 
-		jittered := wait/2 + rand.N(wait/2+1)
+		jittered := wait/2 + rand.N(wait/2+1) //nolint:gosec // Retry jitter needs spread, not unpredictability.
 
 		select {
 		case <-ctx.Done():

@@ -14,7 +14,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
-	"math/rand"
+	"math/rand/v2"
 	"net"
 	"os"
 	"time"
@@ -398,14 +398,14 @@ func BuildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) 
 }
 
 func randomMacAddress() net.HardwareAddr {
-	return net.HardwareAddr{
-		(byte(rand.Int31n(256)) & ^byte(0b1)) | byte(0b10),
-		byte(rand.Int31n(256)),
-		byte(rand.Int31n(256)),
-		byte(rand.Int31n(256)),
-		byte(rand.Int31n(256)),
-		byte(rand.Int31n(256)),
+	mac := make(net.HardwareAddr, 6)
+	for i := range mac {
+		mac[i] = byte(rand.IntN(256)) //nolint:gosec // A MAC must be unique on its segment, not unpredictable.
 	}
+
+	mac[0] = mac[0]&^0b1 | 0b10
+
+	return mac
 }
 
 func buildVmDetails(spec *specs.VmSpec) *northbound.CreateInstanceRequest_VmDetails {

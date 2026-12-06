@@ -50,6 +50,15 @@ type provider struct {
 	mu   sync.RWMutex
 }
 
+func rawCertificates(state gotls.ConnectionState) [][]byte {
+	raw := make([][]byte, 0, len(state.PeerCertificates))
+	for _, certificate := range state.PeerCertificates {
+		raw = append(raw, certificate.Raw)
+	}
+
+	return raw
+}
+
 func (t *provider) ServerConfig() *gotls.Config {
 	cfg := &gotls.Config{
 		GetCertificate: func(_ *gotls.ClientHelloInfo) (*gotls.Certificate, error) {
@@ -58,8 +67,8 @@ func (t *provider) ServerConfig() *gotls.Config {
 	}
 
 	if !t.opts.InsecureSkipVerify {
-		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
-			err := t.verifyCertificateChain(rawCerts, nil, nil)
+		cfg.VerifyConnection = func(state gotls.ConnectionState) error {
+			err := t.verifyCertificateChain(rawCertificates(state), nil, nil)
 			if err != nil {
 				logging.Logger.Debugf("certificate verification failed: %v", err)
 			}
@@ -77,20 +86,18 @@ func (t *provider) clientConfig(serverName string, fingerprint []byte, verify bo
 		GetClientCertificate: func(_ *gotls.CertificateRequestInfo) (*gotls.Certificate, error) {
 			return t.getCertificate(), nil
 		},
-		// we validate certificate fingerprints so we don't need RootCAs
-		RootCAs: &x509.CertPool{},
-		// skip normal certificate verification, since we do our own
-		InsecureSkipVerify: true,
+		RootCAs:            &x509.CertPool{},
+		InsecureSkipVerify: true, //nolint:gosec // VerifyConnection pins the peer's fingerprint instead of trusting a CA.
 	}
 
 	if !t.opts.InsecureSkipVerify && verify {
-		cfg.VerifyPeerCertificate = func(rawCerts [][]byte, _ [][]*x509.Certificate) error {
+		cfg.VerifyConnection = func(state gotls.ConnectionState) error {
 			var expectedName *string
 			if serverName != "" {
 				expectedName = &serverName
 			}
 
-			err := t.verifyCertificateChain(rawCerts, expectedName, fingerprint)
+			err := t.verifyCertificateChain(rawCertificates(state), expectedName, fingerprint)
 			if err != nil {
 				logging.Logger.Debugf("certificate verification failed: %v", err)
 			}

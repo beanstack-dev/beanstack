@@ -24,7 +24,7 @@ func ConnectServe(ctx context.Context, name string, listener net.Listener, handl
 		<-ctx.Done()
 		logging.FromContext(ctx).Infof("stopping %s server", name)
 
-		err := server.Shutdown(context.Background())
+		err := server.Shutdown(context.WithoutCancel(ctx))
 		if err != nil {
 			logging.FromContext(ctx).Errorf("stopping %s server: %s", name, err)
 		}
