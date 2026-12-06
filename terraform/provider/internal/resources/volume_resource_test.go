@@ -41,7 +41,7 @@ func testAccVolumeConfig(poolName string, volume string) string {
 	`, poolName, volume)
 }
 
-func testAccCaptureVolumeId(id *string) resource.TestCheckFunc {
+func testAccCaptureVolumeID(id *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["beanstack_volume.test"]
 		if !ok {
@@ -54,7 +54,7 @@ func testAccCaptureVolumeId(id *string) resource.TestCheckFunc {
 	}
 }
 
-func testAccCheckVolumeIdUnchanged(id *string) resource.TestCheckFunc {
+func testAccCheckVolumeIDUnchanged(id *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["beanstack_volume.test"]
 		if !ok {
@@ -82,7 +82,7 @@ func testAccWithClient(t *testing.T, do func(ctx context.Context, client *beanst
 	do(ctx, client)
 }
 
-func testAccWaitVolumeGone(t *testing.T, ctx context.Context, client *beanstack.Client, identifier string) {
+func testAccWaitVolumeGone(ctx context.Context, t *testing.T, client *beanstack.Client, identifier string) {
 	for {
 		_, err := client.VolumeService().InspectVolume(ctx, &northbound.InspectVolumeRequest{
 			Identifier: identifier,
@@ -205,7 +205,7 @@ func TestAccVolumeSize(t *testing.T) {
 					content = "block"
 					size    = "1Gi"
 				`),
-				Check: testAccCaptureVolumeId(&id),
+				Check: testAccCaptureVolumeID(&id),
 			},
 			{
 				Config: testAccVolumeConfig("tf-acc-vol-size-pool", `
@@ -219,7 +219,7 @@ func TestAccVolumeSize(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckVolumeIdUnchanged(&id),
+					testAccCheckVolumeIDUnchanged(&id),
 					resource.TestCheckResourceAttr("beanstack_volume.test", "size", "1GiB"),
 				),
 			},
@@ -267,7 +267,7 @@ func TestAccVolumeOutOfBandDelete(t *testing.T) {
 							t.Fatalf("deleting volume out of band: %v", err)
 						}
 
-						testAccWaitVolumeGone(t, ctx, client, "tf-acc-vol-oob")
+						testAccWaitVolumeGone(ctx, t, client, "tf-acc-vol-oob")
 					})
 				},
 				RefreshState:       true,
@@ -364,7 +364,7 @@ func TestAccPoolDeleteRefusedWithVolume(t *testing.T) {
 							t.Fatalf("deleting volume out of band: %v", err)
 						}
 
-						testAccWaitVolumeGone(t, ctx, client, "tf-acc-pool-busy-vol")
+						testAccWaitVolumeGone(ctx, t, client, "tf-acc-pool-busy-vol")
 					})
 				},
 				Config: acctest.ProviderConfig(),

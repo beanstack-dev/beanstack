@@ -40,21 +40,21 @@ type VolumeResource struct {
 }
 
 type VolumeResourceModel struct {
-	Id       types.String   `tfsdk:"id"`
+	ID       types.String   `tfsdk:"id"`
 	Name     types.String   `tfsdk:"name"`
 	Timeouts timeouts.Value `tfsdk:"timeouts"`
 	VolumeAttributesModel
 }
 
 type VolumeAttributesModel struct {
-	PoolId             types.String `tfsdk:"pool_id"`
+	PoolID             types.String `tfsdk:"pool_id"`
 	Content            types.String `tfsdk:"content"`
 	Size               types.String `tfsdk:"size"`
-	NodeId             types.String `tfsdk:"node_id"`
+	NodeID             types.String `tfsdk:"node_id"`
 	Serial             types.String `tfsdk:"serial"`
 	Status             types.String `tfsdk:"status"`
 	StatusError        types.String `tfsdk:"status_error"`
-	AttachedInstanceId types.String `tfsdk:"attached_instance_id"`
+	AttachedInstanceID types.String `tfsdk:"attached_instance_id"`
 	Destination        types.String `tfsdk:"destination"`
 }
 
@@ -73,7 +73,7 @@ const volumeDefaultTimeout = 5 * time.Minute
 
 const volumeBlockAlignment = 4096
 
-func sizeBytesDiffer(ctx context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
+func sizeBytesDiffer(_ context.Context, req planmodifier.StringRequest, resp *stringplanmodifier.RequiresReplaceIfFuncResponse) {
 	stateBytes, err := humanize.ParseBytes(req.StateValue.ValueString())
 	if err != nil {
 		resp.RequiresReplace = true
@@ -115,7 +115,7 @@ func (r *VolumeResource) Schema(ctx context.Context, _ resource.SchemaRequest, r
 				Required:    true,
 				Description: "The ID of the pool the volume lives in. The pool must be ready.",
 				Validators: []validator.String{
-					validators.Uuid(),
+					validators.UUID(),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -146,7 +146,7 @@ func (r *VolumeResource) Schema(ctx context.Context, _ resource.SchemaRequest, r
 				Computed:    true,
 				Description: "The ID of the node a volume in a nodelocal pool lives on. Defaults to the only node, when the cluster has exactly one.",
 				Validators: []validator.String{
-					validators.Uuid(),
+					validators.UUID(),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -318,7 +318,7 @@ func findVolume(ctx context.Context, client *beanstack.Client, identifier string
 }
 
 func (r *VolumeResource) applyResponse(model *VolumeResourceModel, item *northbound.InspectVolumeResponse) []error {
-	model.Id = types.StringValue(item.GetId())
+	model.ID = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
 	priorSize := model.Size
@@ -340,12 +340,12 @@ func (r *VolumeResource) applyResponse(model *VolumeResourceModel, item *northbo
 func (model *VolumeAttributesModel) apply(item *northbound.InspectVolumeResponse) []error {
 	var errs []error
 
-	model.PoolId = types.StringValue(item.GetPoolId())
+	model.PoolID = types.StringValue(item.GetPoolId())
 	model.Size = types.StringValue(formatSize(item.GetSizeBytes()))
-	model.NodeId = optionalString(item.GetNodeId())
+	model.NodeID = optionalString(item.GetNodeId())
 	model.Serial = types.StringValue(item.GetSerial())
 	model.StatusError = optionalString(item.GetStatusError())
-	model.AttachedInstanceId = optionalString(item.GetAttachedInstanceId())
+	model.AttachedInstanceID = optionalString(item.GetAttachedInstanceId())
 	model.Destination = optionalString(item.GetDestination())
 
 	content, err := volumeContentFromProto(item.GetContent())
@@ -478,13 +478,13 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	createRequest := &northbound.CreateVolumeRequest{
 		Name:      plan.Name.ValueString(),
-		Pool:      plan.PoolId.ValueString(),
+		Pool:      plan.PoolID.ValueString(),
 		SizeBytes: sizeBytes,
 		Content:   contentProto,
 	}
 
-	if !plan.NodeId.IsUnknown() {
-		createRequest.Node = plan.NodeId.ValueString()
+	if !plan.NodeID.IsUnknown() {
+		createRequest.Node = plan.NodeID.ValueString()
 	}
 
 	if !plan.Serial.IsUnknown() {
@@ -497,9 +497,9 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 		return
 	}
 
-	plan.Id = types.StringValue(createResponse.GetId())
-	if plan.NodeId.IsUnknown() {
-		plan.NodeId = types.StringNull()
+	plan.ID = types.StringValue(createResponse.GetId())
+	if plan.NodeID.IsUnknown() {
+		plan.NodeID = types.StringNull()
 	}
 
 	if plan.Serial.IsUnknown() {
@@ -508,7 +508,7 @@ func (r *VolumeResource) Create(ctx context.Context, req resource.CreateRequest,
 
 	plan.Status = types.StringValue(volumeStatusPending)
 	plan.StatusError = types.StringNull()
-	plan.AttachedInstanceId = types.StringNull()
+	plan.AttachedInstanceID = types.StringNull()
 	plan.Destination = types.StringNull()
 
 	diags = resp.State.Set(ctx, plan)
@@ -552,7 +552,7 @@ func (r *VolumeResource) Read(ctx context.Context, req resource.ReadRequest, res
 		return
 	}
 
-	item, err := findVolume(ctx, r.client, state.Id.ValueString())
+	item, err := findVolume(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read volume", err.Error())
 		return
@@ -590,14 +590,14 @@ func (r *VolumeResource) Update(ctx context.Context, req resource.UpdateRequest,
 		return
 	}
 
-	item, err := findVolume(ctx, r.client, plan.Id.ValueString())
+	item, err := findVolume(ctx, r.client, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read volume", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read volume", fmt.Sprintf("volume %s no longer exists", plan.Id.ValueString()))
+		resp.Diagnostics.AddError("failed to read volume", fmt.Sprintf("volume %s no longer exists", plan.ID.ValueString()))
 		return
 	}
 
@@ -635,7 +635,7 @@ func (r *VolumeResource) Delete(ctx context.Context, req resource.DeleteRequest,
 	defer cancel()
 
 	_, err := r.client.VolumeService().DeleteVolume(ctx, &northbound.DeleteVolumeRequest{
-		Identifier: state.Id.ValueString(),
+		Identifier: state.ID.ValueString(),
 	})
 	if status.Code(err) == codes.NotFound {
 		return
@@ -646,7 +646,7 @@ func (r *VolumeResource) Delete(ctx context.Context, req resource.DeleteRequest,
 		return
 	}
 
-	err = r.waitForGone(ctx, state.Id.ValueString())
+	err = r.waitForGone(ctx, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("volume was not deleted", err.Error())
 	}

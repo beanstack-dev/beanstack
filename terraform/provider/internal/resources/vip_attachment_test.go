@@ -58,7 +58,7 @@ const testAccVipAttachmentToA = `
 
 func testAccCheckVipHolder(vipName string, instanceResource string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
-		instanceId := s.RootModule().Resources[instanceResource].Primary.ID
+		instanceID := s.RootModule().Resources[instanceResource].Primary.ID
 
 		client, err := beanstack.NewBeanstackClient(acctest.Endpoint())
 		if err != nil {
@@ -71,8 +71,8 @@ func testAccCheckVipHolder(vipName string, instanceResource string) resource.Tes
 			return fmt.Errorf("inspecting vip %s: %w", vipName, err)
 		}
 
-		if vip.GetHolderInstanceId() != instanceId {
-			return fmt.Errorf("vip %s is held by %q, expected %s", vipName, vip.GetHolderInstanceId(), instanceId)
+		if vip.GetHolderInstanceId() != instanceID {
+			return fmt.Errorf("vip %s is held by %q, expected %s", vipName, vip.GetHolderInstanceId(), instanceID)
 		}
 
 		return nil
@@ -94,7 +94,7 @@ func testAccCheckAllDestroyed(s *terraform.State) error {
 }
 
 func TestAccVipAttachment(t *testing.T) {
-	kernel := testAccMicroVmFixtures(t)
+	kernel := testAccMicroVMFixtures(t)
 
 	resource.Test(t, resource.TestCase{
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
@@ -163,7 +163,7 @@ func TestAccVipAttachment(t *testing.T) {
 }
 
 func TestAccVipAttachmentServerRejections(t *testing.T) {
-	kernel := testAccMicroVmFixtures(t)
+	kernel := testAccMicroVMFixtures(t)
 
 	resource.Test(t, resource.TestCase{
 		PreCheck:                 testAccContainerFixture(t),

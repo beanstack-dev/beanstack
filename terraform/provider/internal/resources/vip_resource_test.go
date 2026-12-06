@@ -23,7 +23,7 @@ func testAccCheckVipAndNetworkDestroy(s *terraform.State) error {
 	return acctest.CheckNetworkDestroy(s)
 }
 
-func testAccVipNetworkConfig(networkName string, vlanId int, subnet string) string {
+func testAccVipNetworkConfig(networkName string, vlanID int, subnet string) string {
 	return acctest.ProviderConfig() + fmt.Sprintf(`
 		resource "beanstack_network" "test" {
 			name   = %q
@@ -32,11 +32,11 @@ func testAccVipNetworkConfig(networkName string, vlanId int, subnet string) stri
 				vlan_id = %d
 			}
 		}
-	`, networkName, subnet, vlanId)
+	`, networkName, subnet, vlanID)
 }
 
-func testAccVipConfig(networkName string, vlanId int, subnet string, vip string) string {
-	return testAccVipNetworkConfig(networkName, vlanId, subnet) + fmt.Sprintf(`
+func testAccVipConfig(networkName string, vlanID int, subnet string, vip string) string {
+	return testAccVipNetworkConfig(networkName, vlanID, subnet) + fmt.Sprintf(`
 		resource "beanstack_vip" "test" {
 			network_id = beanstack_network.test.id
 			%s

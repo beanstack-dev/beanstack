@@ -12,7 +12,7 @@ import (
 
 const testAccRootfsImage = "it-fixture-alpine-rootfs"
 
-func testAccMicroVmFixtures(t *testing.T) string {
+func testAccMicroVMFixtures(t *testing.T) string {
 	rootfs := acctest.Fixture(t, "ensure_fixture_rootfs")
 	if rootfs != testAccRootfsImage {
 		t.Fatalf("rootfs fixture is %q, the tests expect %q", rootfs, testAccRootfsImage)
@@ -21,8 +21,8 @@ func testAccMicroVmFixtures(t *testing.T) string {
 	return acctest.Fixture(t, "ensure_fixture_kernel")
 }
 
-func testAccMicroVmConfig(networkName string, vlanId int, subnet string, kernel string, instance string) string {
-	return testAccVipNetworkConfig(networkName, vlanId, subnet) + fmt.Sprintf(`
+func testAccMicroVMConfig(networkName string, vlanID int, subnet string, kernel string, instance string) string {
+	return testAccVipNetworkConfig(networkName, vlanID, subnet) + fmt.Sprintf(`
 		resource "beanstack_instance" "test" {
 			image     = %q
 			arch      = "x86_64"
@@ -48,7 +48,7 @@ func testAccMicroVmConfig(networkName string, vlanId int, subnet string, kernel 
 }
 
 func TestAccInstanceMicroVm(t *testing.T) {
-	kernel := testAccMicroVmFixtures(t)
+	kernel := testAccMicroVMFixtures(t)
 
 	var id string
 
@@ -57,11 +57,11 @@ func TestAccInstanceMicroVm(t *testing.T) {
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccMicroVmConfig("tf-acc-mvm-net", 1255, "10.235.0.0/24", kernel, `
+				Config: testAccMicroVMConfig("tf-acc-mvm-net", 1255, "10.235.0.0/24", kernel, `
 					name = "tf-acc-mvm"
 				`),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCaptureInstanceId(&id),
+					testAccCaptureInstanceID(&id),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "image", testAccRootfsImage),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "microvm.kernel", kernel),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "microvm.cloud_init.user", "#cloud-config\n"),
@@ -77,7 +77,7 @@ func TestAccInstanceMicroVm(t *testing.T) {
 				ImportStateVerify: true,
 			},
 			{
-				Config: testAccMicroVmConfig("tf-acc-mvm-net", 1255, "10.235.0.0/24", kernel, `
+				Config: testAccMicroVMConfig("tf-acc-mvm-net", 1255, "10.235.0.0/24", kernel, `
 					name    = "tf-acc-mvm"
 					running = false
 				`),
@@ -87,12 +87,12 @@ func TestAccInstanceMicroVm(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, true),
+					testAccCheckInstanceID(&id, true),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "stopped"),
 				),
 			},
 			{
-				Config: testAccMicroVmConfig("tf-acc-mvm-net", 1255, "10.235.0.0/24", kernel, `
+				Config: testAccMicroVMConfig("tf-acc-mvm-net", 1255, "10.235.0.0/24", kernel, `
 					name = "tf-acc-mvm"
 				`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -101,7 +101,7 @@ func TestAccInstanceMicroVm(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, true),
+					testAccCheckInstanceID(&id, true),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "running", "true"),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "running"),
 				),

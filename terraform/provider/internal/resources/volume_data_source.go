@@ -29,7 +29,7 @@ type VolumeDataSource struct {
 }
 
 type VolumeDataSourceModel struct {
-	Id   types.String `tfsdk:"id"`
+	ID   types.String `tfsdk:"id"`
 	Name types.String `tfsdk:"name"`
 	VolumeAttributesModel
 }
@@ -135,7 +135,7 @@ func (d *VolumeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		return
 	}
 
-	identifier := config.Id.ValueString()
+	identifier := config.ID.ValueString()
 	if identifier == "" {
 		identifier = config.Name.ValueString()
 	}
@@ -151,7 +151,7 @@ func (d *VolumeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 		return
 	}
 
-	config.Id = types.StringValue(item.GetId())
+	config.ID = types.StringValue(item.GetId())
 	config.Name = types.StringValue(item.GetName())
 
 	applyErrs := config.apply(item)

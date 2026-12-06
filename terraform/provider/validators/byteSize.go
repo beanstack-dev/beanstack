@@ -14,7 +14,7 @@ func ByteSize() validator.String {
 	return byteSizeValidator{}
 }
 
-func (v byteSizeValidator) Description(ctx context.Context) string {
+func (v byteSizeValidator) Description(_ context.Context) string {
 	return "value must be a size"
 }
 
@@ -22,7 +22,7 @@ func (v byteSizeValidator) MarkdownDescription(ctx context.Context) string {
 	return v.Description(ctx)
 }
 
-func (v byteSizeValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+func (v byteSizeValidator) ValidateString(_ context.Context, request validator.StringRequest, response *validator.StringResponse) {
 	if request.ConfigValue.IsUnknown() || request.ConfigValue.IsNull() {
 		return
 	}

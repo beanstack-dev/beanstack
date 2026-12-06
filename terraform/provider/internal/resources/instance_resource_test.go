@@ -126,8 +126,8 @@ func testAccCheckInstanceAndNetworkDestroy(s *terraform.State) error {
 	return acctest.CheckNetworkDestroy(s)
 }
 
-func testAccInstanceConfig(networkName string, vlanId int, subnet string, instance string) string {
-	return testAccVipNetworkConfig(networkName, vlanId, subnet) + fmt.Sprintf(`
+func testAccInstanceConfig(networkName string, vlanID int, subnet string, instance string) string {
+	return testAccVipNetworkConfig(networkName, vlanID, subnet) + fmt.Sprintf(`
 		resource "beanstack_instance" "test" {
 			image     = %q
 			arch      = "x86_64"
@@ -150,7 +150,7 @@ func testAccInstanceConfig(networkName string, vlanId int, subnet string, instan
 	`, testAccContainerImage, instance)
 }
 
-func testAccCaptureInstanceId(id *string) resource.TestCheckFunc {
+func testAccCaptureInstanceID(id *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["beanstack_instance.test"]
 		if !ok {
@@ -163,7 +163,7 @@ func testAccCaptureInstanceId(id *string) resource.TestCheckFunc {
 	}
 }
 
-func testAccCheckInstanceId(id *string, same bool) resource.TestCheckFunc {
+func testAccCheckInstanceID(id *string, same bool) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		current := s.RootModule().Resources["beanstack_instance.test"].Primary.ID
 		if same && current != *id {
@@ -231,7 +231,7 @@ func TestAccInstanceStop(t *testing.T) {
 					name   = "tf-acc-inst-power"
 					memory = "512Mi"
 				`),
-				Check: testAccCaptureInstanceId(&id),
+				Check: testAccCaptureInstanceID(&id),
 			},
 			{
 				Config: testAccInstanceConfig("tf-acc-inst-power-net", 1251, "10.231.0.0/24", `
@@ -245,7 +245,7 @@ func TestAccInstanceStop(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, true),
+					testAccCheckInstanceID(&id, true),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "running", "false"),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "stopped"),
 				),
@@ -289,7 +289,7 @@ func TestAccInstanceReplaceAndRespell(t *testing.T) {
 					name   = "tf-acc-inst-replace"
 					memory = "512Mi"
 				`),
-				Check: testAccCaptureInstanceId(&id),
+				Check: testAccCaptureInstanceID(&id),
 			},
 			{
 				Config: testAccInstanceConfig("tf-acc-inst-replace-net", 1253, "10.233.0.0/24", `
@@ -302,7 +302,7 @@ func TestAccInstanceReplaceAndRespell(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, true),
+					testAccCheckInstanceID(&id, true),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "memory", "512MiB"),
 				),
 			},
@@ -317,7 +317,7 @@ func TestAccInstanceReplaceAndRespell(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, false),
+					testAccCheckInstanceID(&id, false),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "running"),
 				),
 			},

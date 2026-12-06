@@ -36,15 +36,15 @@ type VipResource struct {
 }
 
 type VipResourceModel struct {
-	Id   types.String `tfsdk:"id"`
+	ID   types.String `tfsdk:"id"`
 	Name types.String `tfsdk:"name"`
 	VipAttributesModel
 }
 
 type VipAttributesModel struct {
-	NetworkId        types.String `tfsdk:"network_id"`
+	NetworkID        types.String `tfsdk:"network_id"`
 	Address          types.String `tfsdk:"address"`
-	HolderInstanceId types.String `tfsdk:"holder_instance_id"`
+	HolderInstanceID types.String `tfsdk:"holder_instance_id"`
 	Status           types.String `tfsdk:"status"`
 	StatusError      types.String `tfsdk:"status_error"`
 }
@@ -83,7 +83,7 @@ func (r *VipResource) Schema(_ context.Context, _ resource.SchemaRequest, resp *
 				Optional:    true,
 				Description: "The ID of the network the vip is scoped to. Omit it for an external vip, which then needs an address.",
 				Validators: []validator.String{
-					validators.Uuid(),
+					validators.UUID(),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -127,7 +127,7 @@ func (r *VipResource) ValidateConfig(ctx context.Context, req resource.ValidateC
 		return
 	}
 
-	external := config.NetworkId.IsNull()
+	external := config.NetworkID.IsNull()
 	addressMissing := config.Address.IsNull()
 
 	if external && addressMissing {
@@ -180,7 +180,7 @@ func findVip(ctx context.Context, client *beanstack.Client, identifier string) (
 }
 
 func (r *VipResource) applyResponse(model *VipResourceModel, item *northbound.InspectVipResponse) []error {
-	model.Id = types.StringValue(item.GetId())
+	model.ID = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
 	return model.apply(item)
@@ -189,9 +189,9 @@ func (r *VipResource) applyResponse(model *VipResourceModel, item *northbound.In
 func (model *VipAttributesModel) apply(item *northbound.InspectVipResponse) []error {
 	var errs []error
 
-	model.NetworkId = optionalString(item.GetNetworkId())
+	model.NetworkID = optionalString(item.GetNetworkId())
 	model.Address = types.StringValue(item.GetAddress())
-	model.HolderInstanceId = optionalString(item.GetHolderInstanceId())
+	model.HolderInstanceID = optionalString(item.GetHolderInstanceId())
 	model.StatusError = optionalString(item.GetStatusError())
 
 	vipStatus, err := vipStatusFromProto(item.GetStatus())
@@ -216,7 +216,7 @@ func (r *VipResource) Create(ctx context.Context, req resource.CreateRequest, re
 
 	createRequest := &northbound.CreateVipRequest{
 		Name:    plan.Name.ValueString(),
-		Network: plan.NetworkId.ValueString(),
+		Network: plan.NetworkID.ValueString(),
 	}
 
 	if !plan.Address.IsUnknown() {
@@ -263,7 +263,7 @@ func (r *VipResource) Read(ctx context.Context, req resource.ReadRequest, resp *
 		return
 	}
 
-	item, err := findVip(ctx, r.client, state.Id.ValueString())
+	item, err := findVip(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read vip", err.Error())
 		return
@@ -306,7 +306,7 @@ func (r *VipResource) Delete(ctx context.Context, req resource.DeleteRequest, re
 	}
 
 	_, err := r.client.VipService().DeleteVip(ctx, &northbound.DeleteVipRequest{
-		Identifier: state.Id.ValueString(),
+		Identifier: state.ID.ValueString(),
 	})
 	if status.Code(err) == codes.NotFound {
 		return

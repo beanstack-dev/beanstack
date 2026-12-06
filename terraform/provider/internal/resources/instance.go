@@ -59,7 +59,7 @@ type InstanceResource struct {
 }
 
 type InstanceResourceModel struct {
-	Id       types.String   `tfsdk:"id"`
+	ID       types.String   `tfsdk:"id"`
 	Name     types.String   `tfsdk:"name"`
 	Timeouts timeouts.Value `tfsdk:"timeouts"`
 	InstanceAttributesModel
@@ -68,15 +68,15 @@ type InstanceResourceModel struct {
 type InstanceAttributesModel struct {
 	Image             types.String `tfsdk:"image"`
 	Arch              types.String `tfsdk:"arch"`
-	CpuCores          types.Int32  `tfsdk:"cpu_cores"`
+	CPUCores          types.Int32  `tfsdk:"cpu_cores"`
 	Memory            types.String `tfsdk:"memory"`
 	Disk              types.String `tfsdk:"disk"`
 	ReadonlyDisk      types.Bool   `tfsdk:"readonly_disk"`
 	Running           types.Bool   `tfsdk:"running"`
 	Scheduling        types.Object `tfsdk:"scheduling"`
 	Container         types.Object `tfsdk:"container"`
-	MicroVm           types.Object `tfsdk:"microvm"`
-	Vm                types.Object `tfsdk:"vm"`
+	MicroVM           types.Object `tfsdk:"microvm"`
+	VM                types.Object `tfsdk:"vm"`
 	Networks          types.List   `tfsdk:"network"`
 	Status            types.String `tfsdk:"status"`
 	ReservationStatus types.String `tfsdk:"reservation_status"`
@@ -105,23 +105,23 @@ func (InstanceContainerModel) AttributeTypes() map[string]attr.Type {
 	}
 }
 
-type InstanceMicroVmModel struct {
+type InstanceMicroVMModel struct {
 	Kernel    types.String `tfsdk:"kernel"`
 	CloudInit types.Object `tfsdk:"cloud_init"`
 }
 
-func (InstanceMicroVmModel) AttributeTypes() map[string]attr.Type {
+func (InstanceMicroVMModel) AttributeTypes() map[string]attr.Type {
 	return map[string]attr.Type{
 		"kernel":     types.StringType,
 		"cloud_init": types.ObjectType{AttrTypes: InstanceCloudInitModel{}.AttributeTypes()},
 	}
 }
 
-type InstanceVmModel struct {
+type InstanceVMModel struct {
 	CloudInit types.Object `tfsdk:"cloud_init"`
 }
 
-func (InstanceVmModel) AttributeTypes() map[string]attr.Type {
+func (InstanceVMModel) AttributeTypes() map[string]attr.Type {
 	return map[string]attr.Type{
 		"cloud_init": types.ObjectType{AttrTypes: InstanceCloudInitModel{}.AttributeTypes()},
 	}
@@ -162,7 +162,7 @@ func (InstanceProcessModel) AttributeTypes() map[string]attr.Type {
 }
 
 type InstanceNetworkModel struct {
-	NetworkId  types.String `tfsdk:"network_id"`
+	NetworkID  types.String `tfsdk:"network_id"`
 	MacAddress types.String `tfsdk:"mac_address"`
 	Addresses  types.List   `tfsdk:"addresses"`
 	Aliases    types.List   `tfsdk:"aliases"`
@@ -389,7 +389,7 @@ func (r *InstanceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 							Required:    true,
 							Description: "The ID of the network.",
 							Validators: []validator.String{
-								validators.Uuid(),
+								validators.UUID(),
 							},
 						},
 						"mac_address": schema.StringAttribute{
@@ -563,23 +563,23 @@ func (k containerKind) request(ctx context.Context) (*northbound.CreateInstanceR
 	}, nil
 }
 
-type microVmKind struct {
+type microVMKind struct {
 	object types.Object
 }
 
-func (k microVmKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
-	var microVm InstanceMicroVmModel
+func (k microVMKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
+	var microVM InstanceMicroVMModel
 
-	diags := k.object.As(ctx, &microVm, basetypes.ObjectAsOptions{})
+	diags := k.object.As(ctx, &microVM, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return nil, fmt.Errorf("reading microvm configuration: %v", diags.Errors())
 	}
 
 	details := &northbound.MicroVmDetails{
-		Kernel: microVm.Kernel.ValueString(),
+		Kernel: microVM.Kernel.ValueString(),
 	}
 
-	cloudInit, err := cloudInitRequest(ctx, microVm.CloudInit)
+	cloudInit, err := cloudInitRequest(ctx, microVM.CloudInit)
 	if err != nil {
 		return nil, err
 	}
@@ -596,7 +596,7 @@ type vmKind struct {
 }
 
 func (k vmKind) request(ctx context.Context) (*northbound.CreateInstanceRequest, error) {
-	var vm InstanceVmModel
+	var vm InstanceVMModel
 
 	diags := k.object.As(ctx, &vm, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
@@ -674,10 +674,10 @@ func getInstanceKind(plan *InstanceResourceModel) (instanceKind, error) {
 	switch {
 	case !plan.Container.IsNull():
 		return containerKind{object: plan.Container}, nil
-	case !plan.MicroVm.IsNull():
-		return microVmKind{object: plan.MicroVm}, nil
-	case !plan.Vm.IsNull():
-		return vmKind{object: plan.Vm}, nil
+	case !plan.MicroVM.IsNull():
+		return microVMKind{object: plan.MicroVM}, nil
+	case !plan.VM.IsNull():
+		return vmKind{object: plan.VM}, nil
 	default:
 		return nil, errors.New("exactly one instance kind must be set")
 	}
@@ -707,7 +707,7 @@ func instanceNetworkRequests(ctx context.Context, rnd random.Service, networks t
 
 	for _, model := range models {
 		request := &northbound.NetworkInfo{
-			Id: model.NetworkId.ValueString(),
+			Id: model.NetworkID.ValueString(),
 		}
 
 		if model.MacAddress.IsNull() || model.MacAddress.IsUnknown() {
@@ -767,12 +767,12 @@ func imageSha256(ctx context.Context, client *beanstack.Client, identifier strin
 }
 
 func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceResourceModel, item *northbound.InspectInstanceResponse) []error {
-	model.Id = types.StringValue(item.GetId())
+	model.ID = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
 	priorImage := model.Image
-	priorMicroVm := model.MicroVm
-	priorVm := model.Vm
+	priorMicroVM := model.MicroVM
+	priorVM := model.VM
 	priorMemory := model.Memory
 	priorDisk := model.Disk
 	priorScheduling := model.Scheduling
@@ -794,30 +794,30 @@ func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceRes
 
 	model.Image = image
 
-	if !priorMicroVm.IsNull() && !priorMicroVm.IsUnknown() && !model.MicroVm.IsNull() {
-		microVm, microVmErrs := r.keepMicroVmSpelling(ctx, priorMicroVm, model.MicroVm)
-		errs = append(errs, microVmErrs...)
-		model.MicroVm = microVm
+	if !priorMicroVM.IsNull() && !priorMicroVM.IsUnknown() && !model.MicroVM.IsNull() {
+		microVM, microVMErrs := r.keepMicroVMSpelling(ctx, priorMicroVM, model.MicroVM)
+		errs = append(errs, microVMErrs...)
+		model.MicroVM = microVM
 	}
 
-	if !priorVm.IsNull() && !priorVm.IsUnknown() && !model.Vm.IsNull() {
-		vm, vmErrs := keepVmSpelling(ctx, priorVm, model.Vm)
+	if !priorVM.IsNull() && !priorVM.IsUnknown() && !model.VM.IsNull() {
+		vm, vmErrs := keepVMSpelling(ctx, priorVM, model.VM)
 		errs = append(errs, vmErrs...)
-		model.Vm = vm
+		model.VM = vm
 	}
 
 	return errs
 }
 
-func keepVmSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
-	var prior InstanceVmModel
+func keepVMSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
+	var prior InstanceVMModel
 
 	diags := priorObject.As(ctx, &prior, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return reportedObject, diagErrors(diags.Errors())
 	}
 
-	var reported InstanceVmModel
+	var reported InstanceVMModel
 
 	diags = reportedObject.As(ctx, &reported, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
@@ -833,7 +833,7 @@ func keepVmSpelling(ctx context.Context, priorObject types.Object, reportedObjec
 		return reportedObject, errs
 	}
 
-	object, diags := types.ObjectValue(InstanceVmModel{}.AttributeTypes(), map[string]attr.Value{
+	object, diags := types.ObjectValue(InstanceVMModel{}.AttributeTypes(), map[string]attr.Value{
 		"cloud_init": cloudInit,
 	})
 
@@ -862,15 +862,15 @@ func keepImageSpelling(ctx context.Context, client *beanstack.Client, prior type
 	return reported, nil
 }
 
-func (r *InstanceResource) keepMicroVmSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
-	var prior InstanceMicroVmModel
+func (r *InstanceResource) keepMicroVMSpelling(ctx context.Context, priorObject types.Object, reportedObject types.Object) (types.Object, []error) {
+	var prior InstanceMicroVMModel
 
 	diags := priorObject.As(ctx, &prior, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
 		return reportedObject, diagErrors(diags.Errors())
 	}
 
-	var reported InstanceMicroVmModel
+	var reported InstanceMicroVMModel
 
 	diags = reportedObject.As(ctx, &reported, basetypes.ObjectAsOptions{})
 	if diags.HasError() {
@@ -892,7 +892,7 @@ func (r *InstanceResource) keepMicroVmSpelling(ctx context.Context, priorObject 
 		cloudInit = emptyCloudInit
 	}
 
-	object, diags := types.ObjectValue(InstanceMicroVmModel{}.AttributeTypes(), map[string]attr.Value{
+	object, diags := types.ObjectValue(InstanceMicroVMModel{}.AttributeTypes(), map[string]attr.Value{
 		"kernel":     kernel,
 		"cloud_init": cloudInit,
 	})
@@ -1003,7 +1003,7 @@ func emptyCloudInitObject() (types.Object, []error) {
 func vmObject(details *northbound.VmDetails) (types.Object, []error) {
 	cloudInit, errs := cloudInitObject(details.GetCloudInit())
 
-	object, diags := types.ObjectValue(InstanceVmModel{}.AttributeTypes(), map[string]attr.Value{
+	object, diags := types.ObjectValue(InstanceVMModel{}.AttributeTypes(), map[string]attr.Value{
 		"cloud_init": cloudInit,
 	})
 	errs = append(errs, diagErrors(diags.Errors())...)
@@ -1011,10 +1011,10 @@ func vmObject(details *northbound.VmDetails) (types.Object, []error) {
 	return object, errs
 }
 
-func microVmObject(details *northbound.MicroVmDetails) (types.Object, []error) {
+func microVMObject(details *northbound.MicroVmDetails) (types.Object, []error) {
 	cloudInit, errs := cloudInitObject(details.GetCloudInit())
 
-	object, diags := types.ObjectValue(InstanceMicroVmModel{}.AttributeTypes(), map[string]attr.Value{
+	object, diags := types.ObjectValue(InstanceMicroVMModel{}.AttributeTypes(), map[string]attr.Value{
 		"kernel":     types.StringValue(details.GetKernel()),
 		"cloud_init": cloudInit,
 	})
@@ -1063,7 +1063,7 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 
 	model.Image = types.StringValue(item.GetImage())
 	model.Arch = types.StringValue(item.GetArch())
-	model.CpuCores = types.Int32Value(int32(item.GetMachineSpec().GetCpuCores())) //nolint:gosec // Core counts the provider created fit cpu_cores' int32.
+	model.CPUCores = types.Int32Value(int32(item.GetMachineSpec().GetCpuCores())) //nolint:gosec // Core counts the provider created fit cpu_cores' int32.
 	model.Memory = types.StringValue(formatSize(item.GetMachineSpec().GetRamBytes()))
 	model.Disk = types.StringValue(formatSize(item.GetMachineSpec().GetDiskBytes()))
 	model.ReadonlyDisk = types.BoolValue(item.GetReadonlyDisk())
@@ -1077,8 +1077,8 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 	model.Scheduling = scheduling
 
 	model.Container = types.ObjectNull(InstanceContainerModel{}.AttributeTypes())
-	model.MicroVm = types.ObjectNull(InstanceMicroVmModel{}.AttributeTypes())
-	model.Vm = types.ObjectNull(InstanceVmModel{}.AttributeTypes())
+	model.MicroVM = types.ObjectNull(InstanceMicroVMModel{}.AttributeTypes())
+	model.VM = types.ObjectNull(InstanceVMModel{}.AttributeTypes())
 
 	switch details := item.GetDetails().(type) {
 	case *northbound.InspectInstanceResponse_ContainerDetails:
@@ -1089,12 +1089,12 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 	case *northbound.InspectInstanceResponse_VmDetails:
 		vm, vmErrs := vmObject(details.VmDetails)
 		errs = append(errs, vmErrs...)
-		model.Vm = vm
+		model.VM = vm
 
 	case *northbound.InspectInstanceResponse_MicroVmDetails:
-		microVm, microVmErrs := microVmObject(details.MicroVmDetails)
-		errs = append(errs, microVmErrs...)
-		model.MicroVm = microVm
+		microVM, microVMErrs := microVMObject(details.MicroVmDetails)
+		errs = append(errs, microVMErrs...)
+		model.MicroVM = microVM
 
 	default:
 		errs = append(errs, fmt.Errorf("unknown instance kind: %T", item.GetDetails()))
@@ -1320,7 +1320,7 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 	createRequest.Image = plan.Image.ValueString()
 	createRequest.Arch = plan.Arch.ValueString()
 	createRequest.MachineSpec = &beanstackTypes.MachineSpec{
-		CpuCores:  uint32(plan.CpuCores.ValueInt32()), //nolint:gosec // The schema validates cpu_cores as at least 1.
+		CpuCores:  uint32(plan.CPUCores.ValueInt32()), //nolint:gosec // The schema validates cpu_cores as at least 1.
 		RamBytes:  ramBytes,
 		DiskBytes: diskBytes,
 	}
@@ -1380,7 +1380,7 @@ func (r *InstanceResource) Read(ctx context.Context, req resource.ReadRequest, r
 		return
 	}
 
-	item, err := findInstance(ctx, r.client, state.Id.ValueString())
+	item, err := findInstance(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read instance", err.Error())
 		return
@@ -1427,7 +1427,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 	ctx, cancel := context.WithTimeout(ctx, updateTimeout)
 	defer cancel()
 
-	id := state.Id.ValueString()
+	id := state.ID.ValueString()
 
 	var (
 		last    *northbound.InspectInstanceResponse
@@ -1501,7 +1501,7 @@ func (r *InstanceResource) Delete(ctx context.Context, req resource.DeleteReques
 	defer cancel()
 
 	_, err := r.client.InstanceService().DeleteInstance(ctx, &northbound.DeleteInstanceRequest{
-		Identifier: state.Id.ValueString(),
+		Identifier: state.ID.ValueString(),
 		Force:      true,
 	})
 	if status.Code(err) == codes.NotFound {
@@ -1513,7 +1513,7 @@ func (r *InstanceResource) Delete(ctx context.Context, req resource.DeleteReques
 		return
 	}
 
-	err = r.waitForGone(ctx, state.Id.ValueString())
+	err = r.waitForGone(ctx, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("instance was not deleted", err.Error())
 	}

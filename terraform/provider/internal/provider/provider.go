@@ -35,8 +35,8 @@ func (p *BeanstackProvider) Metadata(
 }
 
 func (p *BeanstackProvider) Schema(
-	ctx context.Context,
-	req provider.SchemaRequest,
+	_ context.Context,
+	_ provider.SchemaRequest,
 	resp *provider.SchemaResponse,
 ) {
 	resp.Schema = schema.Schema{

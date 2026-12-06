@@ -27,7 +27,7 @@ func testAccPoolConfig(name string, extra string) string {
 	`, name, extra)
 }
 
-func testAccCapturePoolId(id *string) resource.TestCheckFunc {
+func testAccCapturePoolID(id *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["beanstack_pool.test"]
 		if !ok {
@@ -40,7 +40,7 @@ func testAccCapturePoolId(id *string) resource.TestCheckFunc {
 	}
 }
 
-func testAccCheckPoolIdUnchanged(id *string) resource.TestCheckFunc {
+func testAccCheckPoolIDUnchanged(id *string) resource.TestCheckFunc {
 	return func(s *terraform.State) error {
 		rs, ok := s.RootModule().Resources["beanstack_pool.test"]
 		if !ok {
@@ -159,7 +159,7 @@ func TestAccPoolRename(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccPoolConfig("tf-acc-pool-rename", ""),
-				Check:  testAccCapturePoolId(&id),
+				Check:  testAccCapturePoolID(&id),
 			},
 			{
 				Config: testAccPoolConfig("tf-acc-pool-rename-after", ""),
@@ -187,7 +187,7 @@ func TestAccPoolTimeoutsUpdate(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config: testAccPoolConfig("tf-acc-pool-timeouts", ""),
-				Check:  testAccCapturePoolId(&id),
+				Check:  testAccCapturePoolID(&id),
 			},
 			{
 				Config: testAccPoolConfig("tf-acc-pool-timeouts", `timeouts {
@@ -200,7 +200,7 @@ func TestAccPoolTimeoutsUpdate(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckPoolIdUnchanged(&id),
+					testAccCheckPoolIDUnchanged(&id),
 					resource.TestCheckResourceAttr("beanstack_pool.test", "timeouts.create", "10m"),
 					resource.TestCheckResourceAttr("beanstack_pool.test", "timeouts.delete", "10m"),
 					resource.TestCheckResourceAttr("beanstack_pool.test", "status", "ready"),

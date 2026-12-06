@@ -14,7 +14,7 @@ func Ipv4Address() validator.String {
 	return ipv4AddressValidator{}
 }
 
-func (v ipv4AddressValidator) Description(ctx context.Context) string {
+func (v ipv4AddressValidator) Description(_ context.Context) string {
 	return "value must be an IPv4 address"
 }
 
@@ -22,7 +22,7 @@ func (v ipv4AddressValidator) MarkdownDescription(ctx context.Context) string {
 	return v.Description(ctx)
 }
 
-func (v ipv4AddressValidator) ValidateString(ctx context.Context, request validator.StringRequest, response *validator.StringResponse) {
+func (v ipv4AddressValidator) ValidateString(_ context.Context, request validator.StringRequest, response *validator.StringResponse) {
 	if request.ConfigValue.IsUnknown() || request.ConfigValue.IsNull() {
 		return
 	}

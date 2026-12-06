@@ -10,19 +10,19 @@ import (
 	"github.com/hashicorp/terraform-plugin-testing/plancheck"
 )
 
-const testAccVmImage = "it-fixture-debian-bookworm"
+const testAccVMImage = "it-fixture-debian-bookworm"
 
-func testAccVmFixture(t *testing.T) func() {
+func testAccVMFixture(t *testing.T) func() {
 	return func() {
 		name := acctest.Fixture(t, "ensure_fixture_vm_image")
-		if name != testAccVmImage {
-			t.Fatalf("vm fixture is %q, the tests expect %q", name, testAccVmImage)
+		if name != testAccVMImage {
+			t.Fatalf("vm fixture is %q, the tests expect %q", name, testAccVMImage)
 		}
 	}
 }
 
-func testAccVmConfig(networkName string, vlanId int, subnet string, instance string) string {
-	return testAccVipNetworkConfig(networkName, vlanId, subnet) + fmt.Sprintf(`
+func testAccVMConfig(networkName string, vlanID int, subnet string, instance string) string {
+	return testAccVipNetworkConfig(networkName, vlanID, subnet) + fmt.Sprintf(`
 		resource "beanstack_instance" "test" {
 			image     = %q
 			arch      = "x86_64"
@@ -42,24 +42,24 @@ func testAccVmConfig(networkName string, vlanId int, subnet string, instance str
 
 			%s
 		}
-	`, testAccVmImage, instance)
+	`, testAccVMImage, instance)
 }
 
 func TestAccInstanceVm(t *testing.T) {
 	var id string
 
 	resource.Test(t, resource.TestCase{
-		PreCheck:                 testAccVmFixture(t),
+		PreCheck:                 testAccVMFixture(t),
 		ProtoV6ProviderFactories: acctest.ProtoV6ProviderFactories,
 		CheckDestroy:             testAccCheckInstanceAndNetworkDestroy,
 		Steps: []resource.TestStep{
 			{
-				Config: testAccVmConfig("tf-acc-vm-net", 1256, "10.236.0.0/24", `
+				Config: testAccVMConfig("tf-acc-vm-net", 1256, "10.236.0.0/24", `
 					name = "tf-acc-vm"
 				`),
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCaptureInstanceId(&id),
-					resource.TestCheckResourceAttr("beanstack_instance.test", "image", testAccVmImage),
+					testAccCaptureInstanceID(&id),
+					resource.TestCheckResourceAttr("beanstack_instance.test", "image", testAccVMImage),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "vm.cloud_init.user", "#cloud-config\n"),
 					resource.TestCheckNoResourceAttr("beanstack_instance.test", "microvm.kernel"),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "running"),
@@ -73,7 +73,7 @@ func TestAccInstanceVm(t *testing.T) {
 				ImportStateVerify: true,
 			},
 			{
-				Config: testAccVmConfig("tf-acc-vm-net", 1256, "10.236.0.0/24", `
+				Config: testAccVMConfig("tf-acc-vm-net", 1256, "10.236.0.0/24", `
 					name    = "tf-acc-vm"
 					running = false
 				`),
@@ -83,12 +83,12 @@ func TestAccInstanceVm(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, true),
+					testAccCheckInstanceID(&id, true),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "stopped"),
 				),
 			},
 			{
-				Config: testAccVmConfig("tf-acc-vm-net", 1256, "10.236.0.0/24", `
+				Config: testAccVMConfig("tf-acc-vm-net", 1256, "10.236.0.0/24", `
 					name = "tf-acc-vm"
 				`),
 				ConfigPlanChecks: resource.ConfigPlanChecks{
@@ -97,7 +97,7 @@ func TestAccInstanceVm(t *testing.T) {
 					},
 				},
 				Check: resource.ComposeAggregateTestCheckFunc(
-					testAccCheckInstanceId(&id, true),
+					testAccCheckInstanceID(&id, true),
 					resource.TestCheckResourceAttr("beanstack_instance.test", "status", "running"),
 				),
 			},

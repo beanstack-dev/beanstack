@@ -34,11 +34,11 @@ type VipAttachmentResource struct {
 }
 
 type VipAttachmentResourceModel struct {
-	Id               types.String `tfsdk:"id"`
-	VipId            types.String `tfsdk:"vip_id"`
-	InstanceId       types.String `tfsdk:"instance_id"`
+	ID               types.String `tfsdk:"id"`
+	VipID            types.String `tfsdk:"vip_id"`
+	InstanceID       types.String `tfsdk:"instance_id"`
 	Take             types.Bool   `tfsdk:"take"`
-	HolderInstanceId types.String `tfsdk:"holder_instance_id"`
+	HolderInstanceID types.String `tfsdk:"holder_instance_id"`
 }
 
 func (r *VipAttachmentResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
@@ -60,7 +60,7 @@ func (r *VipAttachmentResource) Schema(_ context.Context, _ resource.SchemaReque
 				Required:    true,
 				Description: "The ID of the vip.",
 				Validators: []validator.String{
-					validators.Uuid(),
+					validators.UUID(),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -70,7 +70,7 @@ func (r *VipAttachmentResource) Schema(_ context.Context, _ resource.SchemaReque
 				Required:    true,
 				Description: "The ID of the instance to put the vip on.",
 				Validators: []validator.String{
-					validators.Uuid(),
+					validators.UUID(),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.RequiresReplace(),
@@ -119,8 +119,8 @@ func (r *VipAttachmentResource) Create(ctx context.Context, req resource.CreateR
 	}
 
 	_, err := r.client.VipService().AttachVip(ctx, &northbound.AttachVipRequest{
-		Identifier: plan.VipId.ValueString(),
-		Instance:   plan.InstanceId.ValueString(),
+		Identifier: plan.VipID.ValueString(),
+		Instance:   plan.InstanceID.ValueString(),
 		Take:       plan.Take.ValueBool(),
 	})
 	if err != nil {
@@ -128,20 +128,20 @@ func (r *VipAttachmentResource) Create(ctx context.Context, req resource.CreateR
 		return
 	}
 
-	item, err := findVip(ctx, r.client, plan.VipId.ValueString())
+	item, err := findVip(ctx, r.client, plan.VipID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back attached vip", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read back attached vip", fmt.Sprintf("vip %s was attached but the inspect endpoint does not know it", plan.VipId.ValueString()))
+		resp.Diagnostics.AddError("failed to read back attached vip", fmt.Sprintf("vip %s was attached but the inspect endpoint does not know it", plan.VipID.ValueString()))
 		return
 	}
 
-	plan.Id = types.StringValue(item.GetId())
-	plan.VipId = types.StringValue(item.GetId())
-	plan.HolderInstanceId = optionalString(item.GetHolderInstanceId())
+	plan.ID = types.StringValue(item.GetId())
+	plan.VipID = types.StringValue(item.GetId())
+	plan.HolderInstanceID = optionalString(item.GetHolderInstanceId())
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
@@ -157,7 +157,7 @@ func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	item, err := findVip(ctx, r.client, state.Id.ValueString())
+	item, err := findVip(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read vip", err.Error())
 		return
@@ -168,16 +168,16 @@ func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	if state.InstanceId.IsNull() {
+	if state.InstanceID.IsNull() {
 		if item.GetHolderInstanceId() == "" {
 			resp.Diagnostics.AddError("vip is not attached", fmt.Sprintf("vip %s is not attached to any instance, so there is no attachment to import", item.GetId()))
 			return
 		}
 
-		state.InstanceId = types.StringValue(item.GetHolderInstanceId())
+		state.InstanceID = types.StringValue(item.GetHolderInstanceId())
 	}
 
-	instance, err := findInstance(ctx, r.client, state.InstanceId.ValueString())
+	instance, err := findInstance(ctx, r.client, state.InstanceID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read instance", err.Error())
 		return
@@ -188,9 +188,9 @@ func (r *VipAttachmentResource) Read(ctx context.Context, req resource.ReadReque
 		return
 	}
 
-	state.VipId = types.StringValue(item.GetId())
+	state.VipID = types.StringValue(item.GetId())
 
-	state.HolderInstanceId = optionalString(item.GetHolderInstanceId())
+	state.HolderInstanceID = optionalString(item.GetHolderInstanceId())
 	if state.Take.IsNull() {
 		state.Take = types.BoolValue(false)
 	}
@@ -213,18 +213,18 @@ func (r *VipAttachmentResource) Update(ctx context.Context, req resource.UpdateR
 		return
 	}
 
-	item, err := findVip(ctx, r.client, plan.Id.ValueString())
+	item, err := findVip(ctx, r.client, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read vip", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read vip", fmt.Sprintf("vip %s no longer exists", plan.Id.ValueString()))
+		resp.Diagnostics.AddError("failed to read vip", fmt.Sprintf("vip %s no longer exists", plan.ID.ValueString()))
 		return
 	}
 
-	plan.HolderInstanceId = optionalString(item.GetHolderInstanceId())
+	plan.HolderInstanceID = optionalString(item.GetHolderInstanceId())
 
 	diags = resp.State.Set(ctx, plan)
 	resp.Diagnostics.Append(diags...)
@@ -241,8 +241,8 @@ func (r *VipAttachmentResource) Delete(ctx context.Context, req resource.DeleteR
 	}
 
 	_, err := r.client.VipService().DetachVip(ctx, &northbound.DetachVipRequest{
-		Identifier: state.VipId.ValueString(),
-		Instance:   state.InstanceId.ValueString(),
+		Identifier: state.VipID.ValueString(),
+		Instance:   state.InstanceID.ValueString(),
 	})
 	if status.Code(err) == codes.NotFound {
 		return

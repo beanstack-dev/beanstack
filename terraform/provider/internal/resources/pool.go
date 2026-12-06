@@ -39,7 +39,7 @@ type PoolResource struct {
 }
 
 type PoolResourceModel struct {
-	Id       types.String   `tfsdk:"id"`
+	ID       types.String   `tfsdk:"id"`
 	Name     types.String   `tfsdk:"name"`
 	Timeouts timeouts.Value `tfsdk:"timeouts"`
 	PoolAttributesModel
@@ -212,7 +212,7 @@ func findPool(ctx context.Context, client *beanstack.Client, identifier string) 
 }
 
 func (r *PoolResource) applyResponse(model *PoolResourceModel, item *northbound.InspectPoolResponse) []error {
-	model.Id = types.StringValue(item.GetId())
+	model.ID = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
 	return model.apply(item)
@@ -381,7 +381,7 @@ func (r *PoolResource) Create(ctx context.Context, req resource.CreateRequest, r
 		return
 	}
 
-	plan.Id = types.StringValue(createResponse.GetId())
+	plan.ID = types.StringValue(createResponse.GetId())
 	plan.Scope = types.StringNull()
 	plan.Status = types.StringValue(poolStatusPending)
 	plan.StatusError = types.StringNull()
@@ -427,7 +427,7 @@ func (r *PoolResource) Read(ctx context.Context, req resource.ReadRequest, resp 
 		return
 	}
 
-	item, err := findPool(ctx, r.client, state.Id.ValueString())
+	item, err := findPool(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read pool", err.Error())
 		return
@@ -465,14 +465,14 @@ func (r *PoolResource) Update(ctx context.Context, req resource.UpdateRequest, r
 		return
 	}
 
-	item, err := findPool(ctx, r.client, plan.Id.ValueString())
+	item, err := findPool(ctx, r.client, plan.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read pool", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read pool", fmt.Sprintf("pool %s no longer exists", plan.Id.ValueString()))
+		resp.Diagnostics.AddError("failed to read pool", fmt.Sprintf("pool %s no longer exists", plan.ID.ValueString()))
 		return
 	}
 
@@ -510,7 +510,7 @@ func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 	defer cancel()
 
 	_, err := r.client.PoolService().DeletePool(ctx, &northbound.DeletePoolRequest{
-		Identifier: state.Id.ValueString(),
+		Identifier: state.ID.ValueString(),
 	})
 	if status.Code(err) == codes.NotFound {
 		return
@@ -521,7 +521,7 @@ func (r *PoolResource) Delete(ctx context.Context, req resource.DeleteRequest, r
 		return
 	}
 
-	err = r.waitForGone(ctx, state.Id.ValueString())
+	err = r.waitForGone(ctx, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("pool was not deleted", err.Error())
 	}

@@ -49,7 +49,7 @@ type NetworkResource struct {
 }
 
 type NetworkResourceModel struct {
-	Id   types.String `tfsdk:"id"`
+	ID   types.String `tfsdk:"id"`
 	Name types.String `tfsdk:"name"`
 	NetworkAttributesModel
 }
@@ -61,9 +61,9 @@ type NetworkAttributesModel struct {
 	NatEnabled     types.Bool   `tfsdk:"nat_enabled"`
 	Subnet         types.String `tfsdk:"subnet"`
 	IpamMode       types.String `tfsdk:"ipam_mode"`
-	DnsMode        types.String `tfsdk:"dns_mode"`
-	DnsNameservers types.List   `tfsdk:"dns_nameservers"`
-	NodeId         types.String `tfsdk:"node_id"`
+	DNSMode        types.String `tfsdk:"dns_mode"`
+	DNSNameservers types.List   `tfsdk:"dns_nameservers"`
+	NodeID         types.String `tfsdk:"node_id"`
 	Status         types.String `tfsdk:"status"`
 	StatusError    types.String `tfsdk:"status_error"`
 }
@@ -84,7 +84,7 @@ func (NetworkVxlanModel) AttributeTypes() map[string]attr.Type {
 }
 
 type NetworkVlanModel struct {
-	VlanId types.Int32 `tfsdk:"vlan_id"`
+	VlanID types.Int32 `tfsdk:"vlan_id"`
 }
 
 func (NetworkVlanModel) AttributeTypes() map[string]attr.Type {
@@ -167,7 +167,7 @@ func (r *NetworkResource) Schema(_ context.Context, _ resource.SchemaRequest, re
 				Computed:    true,
 				Description: "local transport only: the ID of the node this network lives on. Defaults to the only node, when the cluster has exactly one.",
 				Validators: []validator.String{
-					validators.Uuid(),
+					validators.UUID(),
 				},
 				PlanModifiers: []planmodifier.String{
 					stringplanmodifier.UseStateForUnknown(),
@@ -291,9 +291,9 @@ func (r *NetworkResource) ModifyPlan(ctx context.Context, req resource.ModifyPla
 		resp.Diagnostics.Append(diags...)
 	}
 
-	if config.DnsMode.IsNull() && !config.DnsNameservers.IsUnknown() {
+	if config.DNSMode.IsNull() && !config.DNSNameservers.IsUnknown() {
 		mode := "default"
-		if !config.DnsNameservers.IsNull() {
+		if !config.DNSNameservers.IsNull() {
 			mode = "custom"
 		}
 
@@ -316,7 +316,7 @@ func (r *NetworkResource) ValidateConfig(ctx context.Context, req resource.Valid
 		resp.Diagnostics.AddAttributeError(path.Root("subnet"), "Missing subnet", "subnet is required when nat_enabled is true")
 	}
 
-	nodeSet := !config.NodeId.IsNull() && !config.NodeId.IsUnknown()
+	nodeSet := !config.NodeID.IsNull() && !config.NodeID.IsUnknown()
 	if nodeSet && config.Local.IsNull() && !config.Local.IsUnknown() {
 		resp.Diagnostics.AddAttributeError(path.Root("node_id"), "Invalid node_id", "node_id only applies to local transport networks")
 	}
@@ -431,7 +431,7 @@ func (t vlanTransport) request(ctx context.Context) (*northbound.CreateNetworkRe
 
 	return &northbound.CreateNetworkRequest{
 		Transport: &northbound.CreateNetworkRequest_Vlan{
-			Vlan: &northbound.VlanTransport{VlanId: uint32(model.VlanId.ValueInt32())}, //nolint:gosec // The schema validates vlan_id between 1 and 4094.
+			Vlan: &northbound.VlanTransport{VlanId: uint32(model.VlanID.ValueInt32())}, //nolint:gosec // The schema validates vlan_id between 1 and 4094.
 		},
 	}, nil
 }
@@ -475,7 +475,7 @@ func findNetwork(ctx context.Context, client *beanstack.Client, identifier strin
 }
 
 func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResourceModel, item *northbound.InspectNetworkResponse) []error {
-	model.Id = types.StringValue(item.GetId())
+	model.ID = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
 	return model.apply(ctx, item)
@@ -553,24 +553,24 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 	if err != nil {
 		errs = append(errs, err)
 	} else {
-		model.DnsMode = types.StringValue(dnsMode)
+		model.DNSMode = types.StringValue(dnsMode)
 	}
 
 	if len(item.GetDnsNameservers()) == 0 {
-		model.DnsNameservers = types.ListNull(types.StringType)
+		model.DNSNameservers = types.ListNull(types.StringType)
 	} else {
 		nameservers, diags := types.ListValueFrom(ctx, types.StringType, item.GetDnsNameservers())
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))
 		}
 
-		model.DnsNameservers = nameservers
+		model.DNSNameservers = nameservers
 	}
 
 	if item.GetNodeId() == "" {
-		model.NodeId = types.StringNull()
+		model.NodeID = types.StringNull()
 	} else {
-		model.NodeId = types.StringValue(item.GetNodeId())
+		model.NodeID = types.StringValue(item.GetNodeId())
 	}
 
 	networkStatus, err := networkStatusFromProto(item.GetStatus())
@@ -608,9 +608,9 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		}
 	}
 
-	dnsMode := plan.DnsMode
+	dnsMode := plan.DNSMode
 	if dnsMode.IsUnknown() {
-		if plan.DnsNameservers.IsNull() {
+		if plan.DNSNameservers.IsNull() {
 			dnsMode = types.StringValue("default")
 		} else {
 			dnsMode = types.StringValue("custom")
@@ -642,8 +642,8 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	}
 
 	var nameservers []string
-	if !plan.DnsNameservers.IsNull() {
-		diags = plan.DnsNameservers.ElementsAs(ctx, &nameservers, false)
+	if !plan.DNSNameservers.IsNull() {
+		diags = plan.DNSNameservers.ElementsAs(ctx, &nameservers, false)
 		resp.Diagnostics.Append(diags...)
 
 		if resp.Diagnostics.HasError() {
@@ -658,8 +658,8 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 	createRequest.DnsMode = dnsModeProto
 
 	createRequest.DnsNameservers = nameservers
-	if !plan.NodeId.IsUnknown() {
-		createRequest.Node = plan.NodeId.ValueString()
+	if !plan.NodeID.IsUnknown() {
+		createRequest.Node = plan.NodeID.ValueString()
 	}
 
 	createResponse, err := r.client.NetworkService().CreateNetwork(ctx, createRequest)
@@ -668,12 +668,12 @@ func (r *NetworkResource) Create(ctx context.Context, req resource.CreateRequest
 		return
 	}
 
-	plan.Id = types.StringValue(createResponse.GetId())
+	plan.ID = types.StringValue(createResponse.GetId())
 	plan.IpamMode = ipamMode
 
-	plan.DnsMode = dnsMode
-	if plan.NodeId.IsUnknown() {
-		plan.NodeId = types.StringNull()
+	plan.DNSMode = dnsMode
+	if plan.NodeID.IsUnknown() {
+		plan.NodeID = types.StringNull()
 	}
 
 	plan.Status = types.StringValue(networkStatusReady)
@@ -720,7 +720,7 @@ func (r *NetworkResource) Read(ctx context.Context, req resource.ReadRequest, re
 		return
 	}
 
-	item, err := findNetwork(ctx, r.client, state.Id.ValueString())
+	item, err := findNetwork(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read network", err.Error())
 		return
@@ -768,7 +768,7 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 	}
 
 	modifyRequest := &northbound.ModifyNetworkRequest{
-		Identifier: state.Id.ValueString(),
+		Identifier: state.ID.ValueString(),
 	}
 
 	if !plan.Name.Equal(state.Name) {
@@ -776,16 +776,16 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 		modifyRequest.Name = &name
 	}
 
-	if !plan.DnsMode.Equal(state.DnsMode) || !plan.DnsNameservers.Equal(state.DnsNameservers) {
-		dnsModeProto, err := dnsModeToProto(plan.DnsMode.ValueString())
+	if !plan.DNSMode.Equal(state.DNSMode) || !plan.DNSNameservers.Equal(state.DNSNameservers) {
+		dnsModeProto, err := dnsModeToProto(plan.DNSMode.ValueString())
 		if err != nil {
 			resp.Diagnostics.AddError("invalid dns mode", err.Error())
 			return
 		}
 
 		var nameservers []string
-		if !plan.DnsNameservers.IsNull() {
-			diags = plan.DnsNameservers.ElementsAs(ctx, &nameservers, false)
+		if !plan.DNSNameservers.IsNull() {
+			diags = plan.DNSNameservers.ElementsAs(ctx, &nameservers, false)
 			resp.Diagnostics.Append(diags...)
 
 			if resp.Diagnostics.HasError() {
@@ -805,14 +805,14 @@ func (r *NetworkResource) Update(ctx context.Context, req resource.UpdateRequest
 		return
 	}
 
-	item, err := findNetwork(ctx, r.client, state.Id.ValueString())
+	item, err := findNetwork(ctx, r.client, state.ID.ValueString())
 	if err != nil {
 		resp.Diagnostics.AddError("failed to read back modified network", err.Error())
 		return
 	}
 
 	if item == nil {
-		resp.Diagnostics.AddError("failed to read back modified network", fmt.Sprintf("network %s was modified but the inspect endpoint does not know it", state.Id.ValueString()))
+		resp.Diagnostics.AddError("failed to read back modified network", fmt.Sprintf("network %s was modified but the inspect endpoint does not know it", state.ID.ValueString()))
 		return
 	}
 
@@ -840,7 +840,7 @@ func (r *NetworkResource) Delete(ctx context.Context, req resource.DeleteRequest
 	}
 
 	_, err := r.client.NetworkService().DeleteNetwork(ctx, &northbound.DeleteNetworkRequest{
-		Identifier: state.Id.ValueString(),
+		Identifier: state.ID.ValueString(),
 	})
 	if err != nil && status.Code(err) != codes.NotFound {
 		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to delete network", err)
