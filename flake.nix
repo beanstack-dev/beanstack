@@ -30,6 +30,14 @@
         CGO_LDFLAGS = "-L${pkgs.ceph.lib}/lib";
       };
 
+      cgoExports =
+        pkgs:
+        pkgs.lib.concatStrings (
+          pkgs.lib.mapAttrsToList (name: value: "export ${name}=${pkgs.lib.escapeShellArg value}\n") (
+            cgo pkgs
+          )
+        );
+
       grant =
         pkgs:
         let
@@ -69,12 +77,20 @@
               entry = toString (
                 pkgs.writeShellScript "just-test" ''
                   export PATH=${pkgs.lib.makeBinPath (tools pkgs)}:$PATH
-                  ${pkgs.lib.concatStrings (
-                    pkgs.lib.mapAttrsToList (name: value: "export ${name}=${pkgs.lib.escapeShellArg value}\n") (
-                      cgo pkgs
-                    )
-                  )}
+                  ${cgoExports pkgs}
                   just test
+                ''
+              );
+              pass_filenames = false;
+            };
+            lint = {
+              enable = true;
+              name = "just lint";
+              entry = toString (
+                pkgs.writeShellScript "just-lint" ''
+                  export PATH=${pkgs.lib.makeBinPath (tools pkgs)}:$PATH
+                  ${cgoExports pkgs}
+                  just lint
                 ''
               );
               pass_filenames = false;
