@@ -2,6 +2,7 @@ package reconciler
 
 import (
 	agent "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/hub"
@@ -11,6 +12,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/lock"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -18,13 +20,9 @@ import (
 	"sync"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
-	"google.golang.org/grpc/status"
 	"gopkg.in/yaml.v3"
 )
 
@@ -306,7 +304,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 
 	conn, err := r.dialNode(node)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
@@ -317,43 +315,43 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		vmClient := agent.NewVmServiceClient(conn)
+		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		resp, err := vmClient.GetVM(ctx, &agent.GetVMRequest{
+		resp, err := vmClient.GetVM(ctx, connect.NewRequest(&agent.GetVMRequest{
 			VmId: instance.GetID().String(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to get vm: %w", err)
 		}
 
-		placementStatus = resp.GetPlacementStatus()
-		placementError = resp.PlacementError
+		placementStatus = resp.Msg.GetPlacementStatus()
+		placementError = resp.Msg.PlacementError
 
 	case repositories.InstanceKindMicroVM:
-		microVMClient := agent.NewMicroVmServiceClient(conn)
+		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		resp, err := microVMClient.GetMicroVM(ctx, &agent.GetMicroVMRequest{
+		resp, err := microVMClient.GetMicroVM(ctx, connect.NewRequest(&agent.GetMicroVMRequest{
 			MicroVmId: instance.GetID().String(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to get microvm: %w", err)
 		}
 
-		placementStatus = resp.GetPlacementStatus()
-		placementError = resp.PlacementError
+		placementStatus = resp.Msg.GetPlacementStatus()
+		placementError = resp.Msg.PlacementError
 
 	case repositories.InstanceKindContainer:
-		containerClient := agent.NewContainerServiceClient(conn)
+		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		resp, err := containerClient.GetContainer(ctx, &agent.GetContainerRequest{
+		resp, err := containerClient.GetContainer(ctx, connect.NewRequest(&agent.GetContainerRequest{
 			ContainerId: instance.GetID().String(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to get container: %w", err)
 		}
 
-		placementStatus = resp.GetPlacementStatus()
-		placementError = resp.PlacementError
+		placementStatus = resp.Msg.GetPlacementStatus()
+		placementError = resp.Msg.PlacementError
 
 	default:
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
@@ -465,9 +463,9 @@ func callerAbandoned(err error) bool {
 		return true
 	}
 
-	code := status.Code(err)
+	code := connect.CodeOf(err)
 
-	return code == codes.Canceled || code == codes.DeadlineExceeded
+	return code == connect.CodeCanceled || code == connect.CodeDeadlineExceeded
 }
 
 func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, vip *repositories.IPAddress, updateErr error) error {
@@ -490,12 +488,12 @@ func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, v
 	return updateErr
 }
 
-func (r *reconciler) dialNode(node *repositories.Node) (*grpc.ClientConn, error) {
+func (r *reconciler) dialNode(node *repositories.Node) (*network.ConnectConn, error) {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
 		return nil, err
 	}
@@ -526,21 +524,21 @@ func (r *reconciler) updateAdapterOnNode(ctx context.Context, dbContext db.Conte
 
 	conn, err := r.dialNode(node)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	networkClient := agent.NewNetworkServiceClient(conn)
+	networkClient := managementconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = networkClient.UpdateAdapter(nodeCtx, &agent.UpdateAdapterRequest{
+	_, err = networkClient.UpdateAdapter(nodeCtx, connect.NewRequest(&agent.UpdateAdapterRequest{
 		AdapterId:         adapter.GetID().String(),
 		FixedAddresses:    addresses.Fixed,
 		FloatingAddresses: addresses.Floating,
 		ConfigVersion:     uint64(adapter.GetConfigVersion()), //nolint:gosec // Config versions start at 1 and only grow.
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("updating adapter on node: %w", err)
 	}
@@ -592,19 +590,19 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 
 	conn, err := r.dialNode(node)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
-	nodeClient := agent.NewNodeServiceClient(conn)
+	nodeClient := managementconnect.NewNodeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resp, err := nodeClient.ListInstanceStates(ctx, &agent.ListInstanceStatesRequest{})
+	resp, err := nodeClient.ListInstanceStates(ctx, connect.NewRequest(&agent.ListInstanceStatesRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing instance states on node: %w", err)
 	}
 
-	statesByID := make(map[uuid.UUID]agent.InstanceState, len(resp.GetStates()))
-	for _, entry := range resp.GetStates() {
+	statesByID := make(map[uuid.UUID]agent.InstanceState, len(resp.Msg.GetStates()))
+	for _, entry := range resp.Msg.GetStates() {
 		instanceID, err := uuid.Parse(entry.GetInstanceId())
 		if err != nil {
 			logging.FromContext(ctx).Errorf("parsing instance id %q reported by node %s failed: %v", entry.GetInstanceId(), nodeID, err)
@@ -1013,21 +1011,21 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 
 	conn, err := r.dialNode(node)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	nodeCtx, cancel := context.WithTimeout(ctx, 15*time.Second)
 	defer cancel()
 
-	networkClient := agent.NewNetworkServiceClient(conn)
+	networkClient := managementconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = networkClient.UpdateNetwork(nodeCtx, &agent.UpdateNetworkRequest{
+	_, err = networkClient.UpdateNetwork(nodeCtx, connect.NewRequest(&agent.UpdateNetworkRequest{
 		NetworkId:      network.GetID().String(),
 		DnsMode:        dnsMode,
 		DnsNameservers: network.GetDNSNameservers(),
 		ConfigVersion:  uint64(network.GetVersion().(int)), //nolint:gosec // Versions start at 1 and only grow.
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("updating network on node: %w", err)
 	}
@@ -1314,13 +1312,13 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 
 	conn, err := r.dialNode(node)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		vmClient := agent.NewVmServiceClient(conn)
+		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		vmDetails := instance.GetDetails().(*repositories.VMDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
@@ -1336,7 +1334,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = vmClient.CreateVM(ctx, &agent.CreateVMRequest{
+		_, err = vmClient.CreateVM(ctx, connect.NewRequest(&agent.CreateVMRequest{
 			VmId:  instance.GetID().String(),
 			Image: image.GetSha256(),
 			MachineSpec: &types.MachineSpec{
@@ -1354,13 +1352,13 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			},
 			StartImmediately: startImmediately,
 			SerialNumber:     instance.GetSerialNumber(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
 		}
 
 	case repositories.InstanceKindMicroVM:
-		microVMClient := agent.NewMicroVmServiceClient(conn)
+		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		microVMDetails := instance.GetDetails().(*repositories.MicoVMDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
@@ -1387,7 +1385,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = microVMClient.CreateMicroVM(ctx, &agent.CreateMicroVMRequest{
+		_, err = microVMClient.CreateMicroVM(ctx, connect.NewRequest(&agent.CreateMicroVMRequest{
 			MicroVmId: instance.GetID().String(),
 			Image:     image.GetSha256(),
 			MachineSpec: &types.MachineSpec{
@@ -1408,13 +1406,13 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 				Network: microVMDetails.CloudInitNetworkConfig,
 			},
 			ImageMetadata: pointer.DerefOrZero(image.GetMetadata()),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to create microvm: %w", err)
 		}
 
 	case repositories.InstanceKindContainer:
-		containerClient := agent.NewContainerServiceClient(conn)
+		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
@@ -1444,7 +1442,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = containerClient.CreateContainer(ctx, &agent.CreateContainerRequest{
+		_, err = containerClient.CreateContainer(ctx, connect.NewRequest(&agent.CreateContainerRequest{
 			ContainerId:    instance.GetID().String(),
 			Image:          image.GetSha256(),
 			ImageMetadata:  pointer.DerefOrZero(image.GetMetadata()),
@@ -1459,7 +1457,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			Process:          process,
 			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to create container: %w", err)
 		}
@@ -1530,13 +1528,13 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 
 	conn, err := r.dialNode(node)
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		vmClient := agent.NewVmServiceClient(conn)
+		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		vmDetails := instance.GetDetails().(*repositories.VMDetails)
 
 		meta := vmDetails.CloudInitMetaData
@@ -1547,7 +1545,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = vmClient.ModifyVM(ctx, &agent.ModifyVMRequest{
+		_, err = vmClient.ModifyVM(ctx, connect.NewRequest(&agent.ModifyVMRequest{
 			VmId: instance.GetID().String(),
 			MachineSpec: &types.MachineSpec{
 				CpuCores:  instance.GetCPUCount(),
@@ -1562,15 +1560,15 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 				User:    vmDetails.CloudInitUserData,
 				Network: vmDetails.CloudInitNetworkConfig,
 			},
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
 		}
 
 	case repositories.InstanceKindContainer:
-		containerClient := agent.NewContainerServiceClient(conn)
+		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		_, err = containerClient.ModifyContainer(ctx, &agent.ModifyContainerRequest{
+		_, err = containerClient.ModifyContainer(ctx, connect.NewRequest(&agent.ModifyContainerRequest{
 			ContainerId: instance.GetID().String(),
 			ContainerSpec: &types.ContainerSpec{
 				CpuQuotaUs:       instance.GetCPUCount() * containerCPUPeriodUs,
@@ -1578,7 +1576,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 				MemoryLimitBytes: instance.GetRAMBytes(),
 			},
 			Networks: networkInfos,
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling agent to modify container: %w", err)
 		}

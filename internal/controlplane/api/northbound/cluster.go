@@ -2,9 +2,11 @@ package northbound
 
 import (
 	agent "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/supervisor"
+	"beanstack/api/supervisor/supervisorconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/config"
 	"beanstack/internal/controlplane/db"
@@ -13,6 +15,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/network"
 	"context"
 	"crypto/tls"
 	"encoding/hex"
@@ -23,9 +26,6 @@ import (
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 )
 
 type ClusterServiceServer struct {
@@ -61,22 +61,22 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 		tlsCfg = tlsConfigProvider.ClientConfigWithFingerprint("", clientFingerprint)
 	}
 
-	conn, err := grpc.NewClient(joinEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsCfg)), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(joinEndpoint, tlsCfg)
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "supervisor connection")
 
-	bootstrapClient := supervisor.NewBootstrapServiceClient(conn)
+	bootstrapClient := supervisorconnect.NewBootstrapServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, &supervisor.BootstrapBeanstackRequest{
+	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, connect.NewRequest(&supervisor.BootstrapBeanstackRequest{
 		ControlPlaneAddress:             config.C.Cluster.SouthboundAddress,
 		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
 		/*NodeConfig: &agent.NodeConfig{
 			VxlanSourceAddress: "192.168.2.183", // TODO: set this
 			VxlanPort:          4789,            // TODO set this
 		},*/
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("making node join cluster: %w", err)
 	}
@@ -89,7 +89,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 	}
 
 	nodeFilter := repositories.NewNodeFilter().
-		WithMachineID(bootstrapBeanstackResponse.MachineId)
+		WithMachineID(bootstrapBeanstackResponse.Msg.MachineId)
 
 	node, err := dbContext.Nodes().FirstOrNil(ctx, nodeFilter)
 	if err != nil {
@@ -97,20 +97,20 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 	}
 
 	if node == nil {
-		nodeCertFingerprint, err := hex.DecodeString(bootstrapBeanstackResponse.NodeRootCertFingerprint)
+		nodeCertFingerprint, err := hex.DecodeString(bootstrapBeanstackResponse.Msg.NodeRootCertFingerprint)
 		if err != nil {
 			return nil, fmt.Errorf("decoding node root cert fingerprint: %w", err)
 		}
 
 		node = repositories.NewNode(
-			bootstrapBeanstackResponse.GetMachineId(),
+			bootstrapBeanstackResponse.Msg.GetMachineId(),
 			nodeCertFingerprint, req.Msg.
-				NodeHost, int(bootstrapBeanstackResponse.MgmtPort),
-			int(bootstrapBeanstackResponse.HealthPort), req.Msg.
-				GetNodePool(), bootstrapBeanstackResponse.GetArch(),
-			bootstrapBeanstackResponse.MachineSpec.GetCpuCores(),
-			bootstrapBeanstackResponse.MachineSpec.GetRamBytes(),
-			bootstrapBeanstackResponse.MachineSpec.GetDiskBytes(),
+				NodeHost, int(bootstrapBeanstackResponse.Msg.MgmtPort),
+			int(bootstrapBeanstackResponse.Msg.HealthPort), req.Msg.
+				GetNodePool(), bootstrapBeanstackResponse.Msg.GetArch(),
+			bootstrapBeanstackResponse.Msg.MachineSpec.GetCpuCores(),
+			bootstrapBeanstackResponse.Msg.MachineSpec.GetRamBytes(),
+			bootstrapBeanstackResponse.Msg.MachineSpec.GetDiskBytes(),
 		)
 
 		dbContext.Nodes().Insert(node)
@@ -124,7 +124,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetID()))
 
-	_, err = bootstrapClient.ConfirmBootstrap(ctx, &supervisor.ConfirmBootstrapRequest{})
+	_, err = bootstrapClient.ConfirmBootstrap(ctx, connect.NewRequest(&supervisor.ConfirmBootstrapRequest{}))
 	if err != nil {
 		return nil, fmt.Errorf("confirming bootstrap: %w", err)
 	}
@@ -299,22 +299,22 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *connect.Request
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
-	agentClient := agent.NewNodeServiceClient(conn)
+	agentClient := managementconnect.NewNodeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	response, err := agentClient.ExecSQL(ctx, &agent.ExecSQLRequest{
+	response, err := agentClient.ExecSQL(ctx, connect.NewRequest(&agent.ExecSQLRequest{
 		Query: req.Msg.Query,
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
 
 	return connect.NewResponse(&northbound.NodeSQLResponse{
-		Result: response.Result,
+		Result: response.Msg.Result,
 	}), nil
 }

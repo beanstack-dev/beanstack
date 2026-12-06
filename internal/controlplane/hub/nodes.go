@@ -1,12 +1,13 @@
 package hub
 
 import (
-	agent "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/network"
 	"context"
 	"errors"
 	"fmt"
@@ -16,9 +17,6 @@ import (
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 )
 
 type NodeConnector interface {
@@ -178,14 +176,16 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return fmt.Errorf("creating grpc client: %w", err)
+		return fmt.Errorf("creating client: %w", err)
 	}
 
-	eventClient := agent.NewEventServiceClient(conn)
+	eventClient := managementconnect.NewEventServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	events, err := eventClient.Events(ctx)
+	events := eventClient.Events(ctx)
+
+	err = events.Send(nil)
 	if err != nil {
 		logging.CloseAndLog(ctx, conn, "agent connection")
 		return fmt.Errorf("subscribing to events: %w", err)
@@ -195,7 +195,7 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 		defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 		for {
-			event, err := events.Recv()
+			event, err := events.Receive()
 			if err != nil {
 				if !errors.Is(err, io.EOF) {
 					logging.FromContext(ctx).Errorf("error receiving event: %s", err)

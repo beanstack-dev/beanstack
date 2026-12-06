@@ -2,18 +2,18 @@ package volumedriver
 
 import (
 	agent "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 )
 
 type localDriver struct {
@@ -33,7 +33,7 @@ func wireVolumeContentOf(content repositories.VolumeContent) (types.VolumeConten
 	}
 }
 
-func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume) (*grpc.ClientConn, error) {
+func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume) (*network.ConnectConn, error) {
 	if volume.GetNodeID() == nil {
 		return nil, fmt.Errorf("volume %s is in a nodelocal pool but has no node", volume.GetID())
 	}
@@ -54,9 +54,9 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 
 	return conn, nil
@@ -74,14 +74,14 @@ func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, p
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
-	client := agent.NewVolumeServiceClient(conn)
+	client := managementconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.CreateVolume(ctx, &agent.CreateVolumeRequest{
+	_, err = client.CreateVolume(ctx, connect.NewRequest(&agent.CreateVolumeRequest{
 		Id:        volume.GetID().String(),
 		PoolId:    pool.GetID().String(),
 		SizeBytes: volume.GetSizeBytes(),
 		Content:   content,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling agent to create volume: %w", err)
 	}
@@ -96,12 +96,12 @@ func (d *localDriver) Delete(ctx context.Context, volume *repositories.Volume, p
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
-	client := agent.NewVolumeServiceClient(conn)
+	client := managementconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.DeleteVolume(ctx, &agent.DeleteVolumeRequest{
+	_, err = client.DeleteVolume(ctx, connect.NewRequest(&agent.DeleteVolumeRequest{
 		Id:     volume.GetID().String(),
 		PoolId: pool.GetID().String(),
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling agent to delete volume: %w", err)
 	}

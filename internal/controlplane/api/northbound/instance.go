@@ -2,6 +2,7 @@ package northbound
 
 import (
 	agent "beanstack/api/agent/management"
+	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
@@ -12,6 +13,7 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
@@ -20,9 +22,6 @@ import (
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 )
 
 type InstanceServiceServer struct {
@@ -69,66 +68,66 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *connect
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		agentClient := agent.NewVmServiceClient(conn)
+		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		if req.Msg.GetForce() {
-			_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
+			_, err = agentClient.StopVM(ctx, connect.NewRequest(&agent.StopVMRequest{
 				VmId: instanceID.String(),
-			})
+			}))
 			if err != nil {
 				return nil, fmt.Errorf("calling agent to stop vm: %w", err)
 			}
 		}
 
-		_, err = agentClient.DeleteVM(ctx, &agent.DeleteVMRequest{
+		_, err = agentClient.DeleteVM(ctx, connect.NewRequest(&agent.DeleteVMRequest{
 			VmId: instanceID.String(),
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to delete vm: %w", err)
 		}
 
 	case repositories.InstanceKindMicroVM:
-		agentClient := agent.NewMicroVmServiceClient(conn)
+		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		if req.Msg.GetForce() {
-			_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
+			_, err = agentClient.StopMicroVM(ctx, connect.NewRequest(&agent.StopMicroVMRequest{
 				MicroVmId: instanceID.String(),
-			})
+			}))
 			if err != nil {
 				return nil, fmt.Errorf("calling agent to stop microvm: %w", err)
 			}
 		}
 
-		_, err = agentClient.DeleteMicroVM(ctx, &agent.DeleteMicroVMRequest{
+		_, err = agentClient.DeleteMicroVM(ctx, connect.NewRequest(&agent.DeleteMicroVMRequest{
 			MicroVmId: instanceID.String(),
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to delete microvm: %w", err)
 		}
 
 	case repositories.InstanceKindContainer:
-		agentClient := agent.NewContainerServiceClient(conn)
+		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		if req.Msg.GetForce() {
-			_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
+			_, err = agentClient.StopContainer(ctx, connect.NewRequest(&agent.StopContainerRequest{
 				ContainerId: instanceID.String(),
-			})
+			}))
 			if err != nil {
 				return nil, fmt.Errorf("calling agent to stop container: %w", err)
 			}
 		}
 
-		_, err = agentClient.DeleteContainer(ctx, &agent.DeleteContainerRequest{
+		_, err = agentClient.DeleteContainer(ctx, connect.NewRequest(&agent.DeleteContainerRequest{
 			ContainerId: instanceID.String(),
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to delete container: %w", err)
 		}
@@ -525,9 +524,9 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *conn
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
@@ -535,40 +534,40 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *conn
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		vmClient := agent.NewVmServiceClient(conn)
+		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		agentResponse, err := vmClient.OpenSerialConsole(ctx, &agent.OpenVmSerialConsoleRequest{
+		agentResponse, err := vmClient.OpenSerialConsole(ctx, connect.NewRequest(&agent.OpenVmSerialConsoleRequest{
 			InstanceId: instanceID.String(),
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
 		}
 
-		port = agentResponse.GetPort()
+		port = agentResponse.Msg.GetPort()
 
 	case repositories.InstanceKindMicroVM:
-		microVMClient := agent.NewMicroVmServiceClient(conn)
+		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		agentResponse, err := microVMClient.OpenSerialConsole(ctx, &agent.OpenMicrovmSerialConsoleRequest{
+		agentResponse, err := microVMClient.OpenSerialConsole(ctx, connect.NewRequest(&agent.OpenMicrovmSerialConsoleRequest{
 			InstanceId: instanceID.String(),
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
 		}
 
-		port = agentResponse.GetPort()
+		port = agentResponse.Msg.GetPort()
 
 	case repositories.InstanceKindContainer:
-		containerClient := agent.NewContainerServiceClient(conn)
+		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-		agentResponse, err := containerClient.OpenSerialConsole(ctx, &agent.OpenContainerConsoleRequest{
+		agentResponse, err := containerClient.OpenSerialConsole(ctx, connect.NewRequest(&agent.OpenContainerConsoleRequest{
 			InstanceId: instanceID.String(),
-		})
+		}))
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
 		}
 
-		port = agentResponse.GetPort()
+		port = agentResponse.Msg.GetPort()
 
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
@@ -623,30 +622,30 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *connect.R
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		agentClient := agent.NewVmServiceClient(conn)
-		_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
+		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.StopVM(ctx, connect.NewRequest(&agent.StopVMRequest{
 			VmId: instanceID.String(),
-		})
+		}))
 
 	case repositories.InstanceKindMicroVM:
-		agentClient := agent.NewMicroVmServiceClient(conn)
-		_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
+		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.StopMicroVM(ctx, connect.NewRequest(&agent.StopMicroVMRequest{
 			MicroVmId: instanceID.String(),
-		})
+		}))
 
 	case repositories.InstanceKindContainer:
-		agentClient := agent.NewContainerServiceClient(conn)
-		_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
+		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.StopContainer(ctx, connect.NewRequest(&agent.StopContainerRequest{
 			ContainerId: instanceID.String(),
-		})
+		}))
 
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
@@ -707,33 +706,33 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *connect.
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		agentClient := agent.NewVmServiceClient(conn)
-		_, err = agentClient.StartVM(ctx, &agent.StartVMRequest{
+		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.StartVM(ctx, connect.NewRequest(&agent.StartVMRequest{
 			VmId:    instanceID.String(),
 			Volumes: volumeInfos,
-		})
+		}))
 
 	case repositories.InstanceKindMicroVM:
-		agentClient := agent.NewMicroVmServiceClient(conn)
-		_, err = agentClient.StartMicroVM(ctx, &agent.StartMicroVMRequest{
+		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.StartMicroVM(ctx, connect.NewRequest(&agent.StartMicroVMRequest{
 			MicroVmId: instanceID.String(),
 			Volumes:   volumeInfos,
-		})
+		}))
 
 	case repositories.InstanceKindContainer:
-		agentClient := agent.NewContainerServiceClient(conn)
-		_, err = agentClient.StartContainer(ctx, &agent.StartContainerRequest{
+		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.StartContainer(ctx, connect.NewRequest(&agent.StartContainerRequest{
 			ContainerId: instanceID.String(),
 			Volumes:     volumeInfos,
-		})
+		}))
 
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
@@ -782,30 +781,30 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *connec
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
-		return nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, fmt.Errorf("creating client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
 	case repositories.InstanceKindVM:
-		agentClient := agent.NewVmServiceClient(conn)
-		_, err = agentClient.RestartVM(ctx, &agent.RestartVMRequest{
+		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.RestartVM(ctx, connect.NewRequest(&agent.RestartVMRequest{
 			VmId: instanceID.String(),
-		})
+		}))
 
 	case repositories.InstanceKindMicroVM:
-		agentClient := agent.NewMicroVmServiceClient(conn)
-		_, err = agentClient.RestartMicroVM(ctx, &agent.RestartMicroVMRequest{
+		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.RestartMicroVM(ctx, connect.NewRequest(&agent.RestartMicroVMRequest{
 			MicroVmId: instanceID.String(),
-		})
+		}))
 
 	case repositories.InstanceKindContainer:
-		agentClient := agent.NewContainerServiceClient(conn)
-		_, err = agentClient.RestartContainer(ctx, &agent.RestartContainerRequest{
+		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
+		_, err = agentClient.RestartContainer(ctx, connect.NewRequest(&agent.RestartContainerRequest{
 			ContainerId: instanceID.String(),
-		})
+		}))
 
 	default:
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
