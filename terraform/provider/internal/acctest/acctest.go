@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"context"
 	"fmt"
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -23,6 +24,13 @@ import (
 
 var ProtoV6ProviderFactories = map[string]func() (tfprotov6.ProviderServer, error){
 	"beanstack": providerserver.NewProtocol6WithError(provider.New()),
+}
+
+func CloseClient(client *beanstack.Client) {
+	err := client.Close()
+	if err != nil {
+		log.Printf("closing beanstack client: %v", err)
+	}
 }
 
 func Endpoint() string {
@@ -47,8 +55,7 @@ func CheckNetworkDestroy(s *terraform.State) error {
 	if err != nil {
 		return fmt.Errorf("creating beanstack client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer CloseClient(client)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -78,8 +85,7 @@ func CheckPoolDestroy(s *terraform.State) error {
 	if err != nil {
 		return fmt.Errorf("creating beanstack client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer CloseClient(client)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -109,8 +115,7 @@ func CheckVolumeDestroy(s *terraform.State) error {
 	if err != nil {
 		return fmt.Errorf("creating beanstack client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer CloseClient(client)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -140,8 +145,7 @@ func CheckVipDestroy(s *terraform.State) error {
 	if err != nil {
 		return fmt.Errorf("creating beanstack client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer CloseClient(client)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -176,7 +180,7 @@ func Fixture(t *testing.T, function string) string {
 		t.Skip("fixtures need TF_ACC and a running cluster")
 	}
 
-	command := exec.Command("bash", "-c", fmt.Sprintf("source %q && %s", fixturesScript(), function))
+	command := exec.Command("bash", "-c", fmt.Sprintf("source %q && %s", fixturesScript(), function)) //nolint:gosec // The fixture function names are constants in the tests.
 	command.Stderr = os.Stderr
 
 	output, err := command.Output()
@@ -197,8 +201,7 @@ func CheckInstanceDestroy(s *terraform.State) error {
 	if err != nil {
 		return fmt.Errorf("creating beanstack client: %w", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer CloseClient(client)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()

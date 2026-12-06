@@ -74,8 +74,7 @@ func testAccWithClient(t *testing.T, do func(ctx context.Context, client *beanst
 	if err != nil {
 		t.Fatalf("creating beanstack client: %v", err)
 	}
-	//goland:noinspection GoUnhandledErrorResult
-	defer client.Close()
+	defer acctest.CloseClient(client)
 
 	ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 	defer cancel()
@@ -110,8 +109,7 @@ func testAccCheckVolumeGone(id *string) resource.TestCheckFunc {
 		if err != nil {
 			return fmt.Errorf("creating beanstack client: %w", err)
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer client.Close()
+		defer acctest.CloseClient(client)
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()

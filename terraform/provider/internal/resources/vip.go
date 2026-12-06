@@ -183,7 +183,7 @@ func (r *VipResource) applyResponse(model *VipResourceModel, item *northbound.In
 	model.Id = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
-	return model.VipAttributesModel.apply(item)
+	return model.apply(item)
 }
 
 func (model *VipAttributesModel) apply(item *northbound.InspectVipResponse) []error {

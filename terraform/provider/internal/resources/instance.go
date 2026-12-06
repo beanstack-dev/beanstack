@@ -4,13 +4,14 @@ import (
 	"beanstack/api/controlplane/northbound"
 	beanstackTypes "beanstack/api/types"
 	"context"
-	"crypto/rand"
 	"errors"
 	"fmt"
 	"net"
 	beanstack "provider/internal/client"
 	"provider/validators"
 	"time"
+
+	"github.com/The127/go-random"
 
 	"github.com/dustin/go-humanize"
 	"github.com/hashicorp/terraform-plugin-framework-timeouts/resource/timeouts"
@@ -47,11 +48,14 @@ var (
 )
 
 func NewInstanceResource() resource.Resource {
-	return &InstanceResource{}
+	return &InstanceResource{
+		random: random.NewCryptoRandom(),
+	}
 }
 
 type InstanceResource struct {
 	client *beanstack.Client
+	random random.Service
 }
 
 type InstanceResourceModel struct {
@@ -679,20 +683,15 @@ func getInstanceKind(plan *InstanceResourceModel) (instanceKind, error) {
 	}
 }
 
-func randomMacAddress() (string, error) {
-	mac := make(net.HardwareAddr, 6)
-
-	_, err := rand.Read(mac)
-	if err != nil {
-		return "", fmt.Errorf("generating mac address: %w", err)
-	}
+func randomMacAddress(rnd random.Service) string {
+	mac := net.HardwareAddr(rnd.Bytes(6))
 
 	mac[0] = (mac[0] &^ 0b1) | 0b10
 
-	return mac.String(), nil
+	return mac.String()
 }
 
-func instanceNetworkRequests(ctx context.Context, networks types.List) ([]*northbound.NetworkInfo, error) {
+func instanceNetworkRequests(ctx context.Context, rnd random.Service, networks types.List) ([]*northbound.NetworkInfo, error) {
 	if networks.IsNull() {
 		return nil, nil
 	}
@@ -712,12 +711,7 @@ func instanceNetworkRequests(ctx context.Context, networks types.List) ([]*north
 		}
 
 		if model.MacAddress.IsNull() || model.MacAddress.IsUnknown() {
-			mac, err := randomMacAddress()
-			if err != nil {
-				return nil, err
-			}
-
-			request.MacAddress = mac
+			request.MacAddress = randomMacAddress(rnd)
 		} else {
 			request.MacAddress = model.MacAddress.ValueString()
 		}
@@ -783,7 +777,7 @@ func (r *InstanceResource) applyResponse(ctx context.Context, model *InstanceRes
 	priorDisk := model.Disk
 	priorScheduling := model.Scheduling
 
-	errs := model.InstanceAttributesModel.apply(ctx, item)
+	errs := model.apply(ctx, item)
 
 	keepSizeSpelling(&model.Memory, priorMemory, item.GetMachineSpec().GetRamBytes())
 	keepSizeSpelling(&model.Disk, priorDisk, item.GetMachineSpec().GetDiskBytes())
@@ -1069,7 +1063,7 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 
 	model.Image = types.StringValue(item.GetImage())
 	model.Arch = types.StringValue(item.GetArch())
-	model.CpuCores = types.Int32Value(int32(item.GetMachineSpec().GetCpuCores()))
+	model.CpuCores = types.Int32Value(int32(item.GetMachineSpec().GetCpuCores())) //nolint:gosec // Core counts the provider created fit cpu_cores' int32.
 	model.Memory = types.StringValue(formatSize(item.GetMachineSpec().GetRamBytes()))
 	model.Disk = types.StringValue(formatSize(item.GetMachineSpec().GetDiskBytes()))
 	model.ReadonlyDisk = types.BoolValue(item.GetReadonlyDisk())
@@ -1300,7 +1294,7 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	networks, err := instanceNetworkRequests(ctx, plan.Networks)
+	networks, err := instanceNetworkRequests(ctx, r.random, plan.Networks)
 	if err != nil {
 		resp.Diagnostics.AddError("invalid network configuration", err.Error())
 		return
@@ -1326,7 +1320,7 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 	createRequest.Image = plan.Image.ValueString()
 	createRequest.Arch = plan.Arch.ValueString()
 	createRequest.MachineSpec = &beanstackTypes.MachineSpec{
-		CpuCores:  uint32(plan.CpuCores.ValueInt32()),
+		CpuCores:  uint32(plan.CpuCores.ValueInt32()), //nolint:gosec // The schema validates cpu_cores as at least 1.
 		RamBytes:  ramBytes,
 		DiskBytes: diskBytes,
 	}

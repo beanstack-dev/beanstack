@@ -176,7 +176,7 @@ func (d *NetworkDataSource) Read(ctx context.Context, req datasource.ReadRequest
 	config.Id = types.StringValue(item.GetId())
 	config.Name = types.StringValue(item.GetName())
 
-	applyErrs := config.NetworkAttributesModel.apply(ctx, item)
+	applyErrs := config.apply(ctx, item)
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map network response", applyErr.Error())
 	}

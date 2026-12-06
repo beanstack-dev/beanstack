@@ -431,7 +431,7 @@ func (t vlanTransport) request(ctx context.Context) (*northbound.CreateNetworkRe
 
 	return &northbound.CreateNetworkRequest{
 		Transport: &northbound.CreateNetworkRequest_Vlan{
-			Vlan: &northbound.VlanTransport{VlanId: uint32(model.VlanId.ValueInt32())},
+			Vlan: &northbound.VlanTransport{VlanId: uint32(model.VlanId.ValueInt32())}, //nolint:gosec // The schema validates vlan_id between 1 and 4094.
 		},
 	}, nil
 }
@@ -478,7 +478,7 @@ func (r *NetworkResource) applyResponse(ctx context.Context, model *NetworkResou
 	model.Id = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
-	return model.NetworkAttributesModel.apply(ctx, item)
+	return model.apply(ctx, item)
 }
 
 func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound.InspectNetworkResponse) []error {
@@ -516,7 +516,7 @@ func (model *NetworkAttributesModel) apply(ctx context.Context, item *northbound
 
 	case *northbound.InspectNetworkResponse_Vlan:
 		object, diags := types.ObjectValue(NetworkVlanModel{}.AttributeTypes(), map[string]attr.Value{
-			"vlan_id": types.Int32Value(int32(transport.Vlan.GetVlanId())),
+			"vlan_id": types.Int32Value(int32(transport.Vlan.GetVlanId())), //nolint:gosec // The server validates vlan ids between 1 and 4094.
 		})
 		for _, diagnostic := range diags.Errors() {
 			errs = append(errs, fmt.Errorf("%s: %s", diagnostic.Summary(), diagnostic.Detail()))

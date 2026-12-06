@@ -4,6 +4,7 @@ go 1.26.0
 
 require (
 	beanstack v0.0.0
+	github.com/The127/go-random v1.0.0
 	github.com/dustin/go-humanize v1.0.1
 	github.com/hashicorp/go-uuid v1.0.3
 	github.com/hashicorp/terraform-plugin-framework v1.19.0

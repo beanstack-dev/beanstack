@@ -215,7 +215,7 @@ func (r *PoolResource) applyResponse(model *PoolResourceModel, item *northbound.
 	model.Id = types.StringValue(item.GetId())
 	model.Name = types.StringValue(item.GetName())
 
-	return model.PoolAttributesModel.apply(item)
+	return model.apply(item)
 }
 
 func (model *PoolAttributesModel) apply(item *northbound.InspectPoolResponse) []error {

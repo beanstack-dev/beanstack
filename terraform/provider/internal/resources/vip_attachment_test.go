@@ -64,8 +64,7 @@ func testAccCheckVipHolder(vipName string, instanceResource string) resource.Tes
 		if err != nil {
 			return fmt.Errorf("creating beanstack client: %w", err)
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer client.Close()
+		defer acctest.CloseClient(client)
 
 		vip, err := client.VipService().InspectVip(context.Background(), &northbound.InspectVipRequest{Identifier: vipName})
 		if err != nil {

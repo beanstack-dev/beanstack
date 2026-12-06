@@ -290,8 +290,7 @@ func testAccDeleteNetworkOutOfBand(t *testing.T, identifier string) func() {
 		if err != nil {
 			t.Fatalf("creating beanstack client: %v", err)
 		}
-		//goland:noinspection GoUnhandledErrorResult
-		defer client.Close()
+		defer acctest.CloseClient(client)
 
 		ctx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()

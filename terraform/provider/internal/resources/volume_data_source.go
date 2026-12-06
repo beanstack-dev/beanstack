@@ -154,7 +154,7 @@ func (d *VolumeDataSource) Read(ctx context.Context, req datasource.ReadRequest,
 	config.Id = types.StringValue(item.GetId())
 	config.Name = types.StringValue(item.GetName())
 
-	applyErrs := config.VolumeAttributesModel.apply(item)
+	applyErrs := config.apply(item)
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map volume response", applyErr.Error())
 	}

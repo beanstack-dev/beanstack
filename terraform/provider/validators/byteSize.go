@@ -8,9 +8,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 )
 
-type byteSizeValidator struct {
-	fieldName string
-}
+type byteSizeValidator struct{}
 
 func ByteSize() validator.String {
 	return byteSizeValidator{}

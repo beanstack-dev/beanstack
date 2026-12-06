@@ -138,7 +138,7 @@ func (d *VipDataSource) Read(ctx context.Context, req datasource.ReadRequest, re
 	config.Id = types.StringValue(item.GetId())
 	config.Name = types.StringValue(item.GetName())
 
-	applyErrs := config.VipAttributesModel.apply(item)
+	applyErrs := config.apply(item)
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map vip response", applyErr.Error())
 	}

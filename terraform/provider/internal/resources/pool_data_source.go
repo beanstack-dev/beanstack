@@ -135,7 +135,7 @@ func (d *PoolDataSource) Read(ctx context.Context, req datasource.ReadRequest, r
 	config.Id = types.StringValue(item.GetId())
 	config.Name = types.StringValue(item.GetName())
 
-	applyErrs := config.PoolAttributesModel.apply(item)
+	applyErrs := config.apply(item)
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map pool response", applyErr.Error())
 	}

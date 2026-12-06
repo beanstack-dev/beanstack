@@ -323,7 +323,7 @@ func (r *VolumeResource) applyResponse(model *VolumeResourceModel, item *northbo
 
 	priorSize := model.Size
 
-	errs := model.VolumeAttributesModel.apply(item)
+	errs := model.apply(item)
 
 	if priorSize.IsNull() || priorSize.IsUnknown() {
 		return errs

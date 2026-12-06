@@ -275,7 +275,7 @@ func (d *InstanceDataSource) Read(ctx context.Context, req datasource.ReadReques
 	config.Id = types.StringValue(item.GetId())
 	config.Name = types.StringValue(item.GetName())
 
-	applyErrs := config.InstanceAttributesModel.apply(ctx, item)
+	applyErrs := config.apply(ctx, item)
 	for _, applyErr := range applyErrs {
 		resp.Diagnostics.AddError("failed to map instance response", applyErr.Error())
 	}
