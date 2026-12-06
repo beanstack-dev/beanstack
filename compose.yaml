@@ -3,12 +3,12 @@ version: '3'
 services:
   rqlite:
     command: ["-fk"]
-    image: rqlite/rqlite
+    image: rqlite/rqlite:10.6.0
     ports:
       - "4001:4001"
 
   nats:
-    image: nats:latest
+    image: nats:2.15.0
     command: ["-js", "-m", "8222"]
     ports:
       - "4222:4222"

@@ -64,6 +64,21 @@ secrets:
 arch:
     go tool arch-go
 
+# Check that the Dockerfile builds with the same Go release as the Nix shell.
+go-version:
+    #!/usr/bin/env sh
+    set -eu
+    shell=$(go env GOVERSION | sed 's/^go//')
+    dockerfile=$(sed -nE 's/^FROM golang:([0-9.]+)-.*/\1/p' Dockerfile)
+    if [ -z "$dockerfile" ]; then
+        echo "The Dockerfile has no FROM golang:<version>-<variant> line." >&2
+        exit 1
+    fi
+    if [ "$shell" != "$dockerfile" ]; then
+        echo "The Dockerfile builds with Go $dockerfile, the Nix shell has Go $shell." >&2
+        exit 1
+    fi
+
 # Check that every file has a license and a copyright notice, as REUSE.toml says.
 reuse:
     reuse lint
@@ -92,4 +107,4 @@ licenses:
     grant check --config .grant.yaml "$work/sbom.json"
 
 # Run every check CI runs, except mutate.
-ci: secrets vet lint arch test test-integration proto::check-generated reuse licenses terraform::vet terraform::lint
+ci: secrets go-version vet lint arch test test-integration proto::check-generated reuse licenses terraform::vet terraform::lint
