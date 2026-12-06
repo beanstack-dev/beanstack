@@ -54,7 +54,7 @@ type connectLoggingInterceptor struct{}
 func (connectLoggingInterceptor) WrapUnary(next connect.UnaryFunc) connect.UnaryFunc {
 	return func(ctx context.Context, request connect.AnyRequest) (connect.AnyResponse, error) {
 		procedure := request.Spec().Procedure
-		logger := logging.Logger.With("procedure", procedure, "request_id", uuid.NewString())
+		logger := logging.WithSpan(ctx, logging.Logger.With("procedure", procedure, "request_id", uuid.NewString()))
 		ctx = logging.WithLogger(ctx, logger)
 
 		logger.Debugf("CALL %s: %+v", procedure, request.Any())
@@ -75,7 +75,7 @@ func (connectLoggingInterceptor) WrapStreamingClient(next connect.StreamingClien
 func (connectLoggingInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) connect.StreamingHandlerFunc {
 	return func(ctx context.Context, conn connect.StreamingHandlerConn) error {
 		procedure := conn.Spec().Procedure
-		logger := logging.Logger.With("procedure", procedure, "request_id", uuid.NewString())
+		logger := logging.WithSpan(ctx, logging.Logger.With("procedure", procedure, "request_id", uuid.NewString()))
 		ctx = logging.WithLogger(ctx, logger)
 
 		logger.Debugf("STREAM %s", procedure)
