@@ -2,14 +2,14 @@ package manager
 
 import (
 	"beanstack/api/volumeservice"
+	"beanstack/api/volumeservice/volumeserviceconnect"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type localDriver struct {
@@ -17,23 +17,23 @@ type localDriver struct {
 }
 
 func (d *localDriver) Realize(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID) (string, error) {
-	conn, err := grpc.NewClient(d.volumeServiceAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(d.volumeServiceAPI, nil)
 	if err != nil {
-		return "", fmt.Errorf("creating volume service grpc client: %w", err)
+		return "", fmt.Errorf("creating volume service client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "volume service connection")
 
-	client := volumeservice.NewVolumeServiceClient(conn)
+	client := volumeserviceconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	response, err := client.GetVolume(ctx, &volumeservice.GetVolumeRequest{
+	response, err := client.GetVolume(ctx, connect.NewRequest(&volumeservice.GetVolumeRequest{
 		Id:     volumeID.String(),
 		PoolId: poolID.String(),
-	})
+	}))
 	if err != nil {
 		return "", fmt.Errorf("calling volume service to get volume: %w", err)
 	}
 
-	return response.GetPath(), nil
+	return response.Msg.GetPath(), nil
 }
 
 func (d *localDriver) Release(_ context.Context, _ uuid.UUID, _ uuid.UUID) error {

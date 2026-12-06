@@ -2,24 +2,26 @@ package sweeper
 
 import (
 	"beanstack/api/containermanager"
+	"beanstack/api/containermanager/containermanagerconnect"
 	"beanstack/api/microvmmanager"
+	"beanstack/api/microvmmanager/microvmmanagerconnect"
 	qemu "beanstack/api/qemumanager"
+	"beanstack/api/qemumanager/qemumanagerconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/network"
 	"context"
 	"errors"
 	"fmt"
 	"time"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/go-clock"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 const (
@@ -93,23 +95,23 @@ func (s *sweeper) sweep(ctx context.Context) {
 }
 
 func (s *sweeper) sweepVms(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.qemuManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(s.qemuManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+		return fmt.Errorf("creating qemu manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "qemu manager connection")
 
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
 
-	response, err := qemu.NewQemuServiceClient(conn).ListVMStates(callCtx, &qemu.ListVMStatesRequest{})
+	response, err := qemumanagerconnect.NewQemuServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options).ListVMStates(callCtx, connect.NewRequest(&qemu.ListVMStatesRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing vm states: %w", err)
 	}
 
-	reported := make(map[uuid.UUID]types.VMState, len(response.GetStates()))
+	reported := make(map[uuid.UUID]types.VMState, len(response.Msg.GetStates()))
 
-	for _, entry := range response.GetStates() {
+	for _, entry := range response.Msg.GetStates() {
 		id, err := uuid.Parse(entry.GetId())
 		if err != nil {
 			return fmt.Errorf("parsing vm id %q: %w", entry.GetId(), err)
@@ -159,23 +161,23 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 }
 
 func (s *sweeper) sweepMicroVms(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.microVMManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(s.microVMManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating microvm manager grpc client: %w", err)
+		return fmt.Errorf("creating microvm manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "microvm manager connection")
 
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
 
-	response, err := microvmmanager.NewMicroVmServiceClient(conn).ListVMStates(callCtx, &microvmmanager.ListVMStatesRequest{})
+	response, err := microvmmanagerconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options).ListVMStates(callCtx, connect.NewRequest(&microvmmanager.ListVMStatesRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing microvm states: %w", err)
 	}
 
-	reported := make(map[uuid.UUID]types.MicroVMState, len(response.GetStates()))
+	reported := make(map[uuid.UUID]types.MicroVMState, len(response.Msg.GetStates()))
 
-	for _, entry := range response.GetStates() {
+	for _, entry := range response.Msg.GetStates() {
 		id, err := uuid.Parse(entry.GetId())
 		if err != nil {
 			return fmt.Errorf("parsing microvm id %q: %w", entry.GetId(), err)
@@ -225,23 +227,23 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 }
 
 func (s *sweeper) sweepContainers(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.containerManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(s.containerManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating container manager grpc client: %w", err)
+		return fmt.Errorf("creating container manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "container manager connection")
 
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
 
-	response, err := containermanager.NewContainerServiceClient(conn).ListContainerStates(callCtx, &containermanager.ListContainerStatesRequest{})
+	response, err := containermanagerconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options).ListContainerStates(callCtx, connect.NewRequest(&containermanager.ListContainerStatesRequest{}))
 	if err != nil {
 		return fmt.Errorf("listing container states: %w", err)
 	}
 
-	reported := make(map[uuid.UUID]types.ContainerState, len(response.GetStates()))
+	reported := make(map[uuid.UUID]types.ContainerState, len(response.Msg.GetStates()))
 
-	for _, entry := range response.GetStates() {
+	for _, entry := range response.Msg.GetStates() {
 		id, err := uuid.Parse(entry.GetId())
 		if err != nil {
 			return fmt.Errorf("parsing container id %q: %w", entry.GetId(), err)

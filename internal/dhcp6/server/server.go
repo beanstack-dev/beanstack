@@ -1,7 +1,7 @@
 package server
 
 import (
-	agentdhcp "beanstack/api/agent/dhcp"
+	"beanstack/api/agent/dhcp/dhcpconnect"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/stamp"
 	"context"
@@ -19,13 +19,13 @@ const serverPort = 547
 const maxPacketSize = 1500
 
 type Server struct {
-	agent       agentdhcp.DhcpServiceClient
+	agent       dhcpconnect.DhcpServiceClient
 	conn        *ipv6.PacketConn
 	baseAddress net.IP
 	serverID    dhcpv6.DUID
 }
 
-func Start(ctx context.Context, agent agentdhcp.DhcpServiceClient, metadataBaseAddress net.IP, serverMac net.HardwareAddr) error {
+func Start(ctx context.Context, agent dhcpconnect.DhcpServiceClient, metadataBaseAddress net.IP, serverMac net.HardwareAddr) error {
 	listener, err := net.ListenUDP("udp6", &net.UDPAddr{IP: net.IPv6unspecified, Port: serverPort})
 	if err != nil {
 		return fmt.Errorf("listening on [::]:%d: %w", serverPort, err)

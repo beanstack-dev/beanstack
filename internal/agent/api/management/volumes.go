@@ -4,18 +4,18 @@ import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/storagemanager"
+	"beanstack/api/storagemanager/storagemanagerconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/api/volumeservice"
+	"beanstack/api/volumeservice/volumeserviceconnect"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type realizedVolume struct {
@@ -30,13 +30,13 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 		return nil, nil
 	}
 
-	conn, err := grpc.NewClient(config.C.StorageManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.StorageManagerAPI, nil)
 	if err != nil {
-		return nil, fmt.Errorf("creating storage manager grpc client: %w", err)
+		return nil, fmt.Errorf("creating storage manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "storage manager connection")
 
-	client := storagemanager.NewStorageServiceClient(conn)
+	client := storagemanagerconnect.NewStorageServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	realized := make([]realizedVolume, 0, len(volumes))
 	for _, volume := range volumes {
@@ -53,14 +53,14 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 			return nil, fmt.Errorf("unknown volume driver: %T", volume.GetDriver())
 		}
 
-		response, err := client.RealizeVolume(ctx, request)
+		response, err := client.RealizeVolume(ctx, connect.NewRequest(request))
 		if err != nil {
 			return nil, fmt.Errorf("calling storage manager to realize volume %s: %w", volume.GetVolumeId(), err)
 		}
 
 		realized = append(realized, realizedVolume{
 			Serial:      volume.GetSerial(),
-			Path:        response.GetPath(),
+			Path:        response.Msg.GetPath(),
 			Content:     volume.GetContent(),
 			Destination: volume.GetDestination(),
 		})
@@ -85,20 +85,20 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
 
-	conn, err := grpc.NewClient(config.C.VolumeServiceAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.VolumeServiceAPI, nil)
 	if err != nil {
-		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
+		return nil, fmt.Errorf("creating volume service client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "volume service connection")
 
-	client := volumeservice.NewVolumeServiceClient(conn)
+	client := volumeserviceconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.CreateVolume(ctx, &volumeservice.CreateVolumeRequest{
+	_, err = client.CreateVolume(ctx, connect.NewRequest(&volumeservice.CreateVolumeRequest{
 		Id:        req.Msg.GetId(),
 		PoolId:    req.Msg.GetPoolId(),
 		SizeBytes: req.Msg.GetSizeBytes(),
 		Content:   req.Msg.GetContent(),
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("calling volume service to create volume: %w", err)
 	}
@@ -114,18 +114,18 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Req
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
 
-	conn, err := grpc.NewClient(config.C.VolumeServiceAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.VolumeServiceAPI, nil)
 	if err != nil {
-		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
+		return nil, fmt.Errorf("creating volume service client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "volume service connection")
 
-	client := volumeservice.NewVolumeServiceClient(conn)
+	client := volumeserviceconnect.NewVolumeServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	_, err = client.DeleteVolume(ctx, &volumeservice.DeleteVolumeRequest{
+	_, err = client.DeleteVolume(ctx, connect.NewRequest(&volumeservice.DeleteVolumeRequest{
 		Id:     req.Msg.GetId(),
 		PoolId: req.Msg.GetPoolId(),
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("calling volume service to delete volume: %w", err)
 	}

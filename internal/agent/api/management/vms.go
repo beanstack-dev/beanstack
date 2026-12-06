@@ -3,7 +3,9 @@ package management
 import (
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/networkmanager"
+	"beanstack/api/networkmanager/networkmanagerconnect"
 	"beanstack/api/qemumanager"
+	"beanstack/api/qemumanager/qemumanagerconnect"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
@@ -13,6 +15,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/random"
 	"context"
 	"errors"
@@ -27,9 +30,6 @@ import (
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type VMServiceServer struct {
@@ -108,22 +108,22 @@ func (s *VMServiceServer) ModifyVM(_ context.Context, _ *connect.Request[proto.M
 	panic("implement me")
 }
 
-func (s *VMServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.QemuManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *VMServiceServer) qemuManager() (qemumanagerconnect.QemuServiceClient, *network.ConnectConn, error) {
+	conn, err := network.NewConnectConn(config.C.QemuManagerAPI, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
 
-	return qemumanager.NewQemuServiceClient(conn), conn, nil
+	return qemumanagerconnect.NewQemuServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options), conn, nil
 }
 
-func (s *VMServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *VMServiceServer) networkManager() (networkmanagerconnect.NetworkServiceClient, *network.ConnectConn, error) {
+	conn, err := network.NewConnectConn(config.C.NetworkManagerAPI, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
 
-	return networkmanager.NewNetworkServiceClient(conn), conn, nil
+	return networkmanagerconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options), conn, nil
 }
 
 func (s *VMServiceServer) StartVM(ctx context.Context, req *connect.Request[proto.StartVMRequest]) (*connect.Response[proto.StartVMResponse], error) {
@@ -152,10 +152,10 @@ func (s *VMServiceServer) StartVM(ctx context.Context, req *connect.Request[prot
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.StartVM(ctx, &qemumanager.StartVMRequest{
+	_, err = qemuManager.StartVM(ctx, connect.NewRequest(&qemumanager.StartVMRequest{
 		Id:      req.Msg.VmId,
 		Volumes: volumes,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -172,9 +172,9 @@ func (s *VMServiceServer) StopVM(ctx context.Context, req *connect.Request[proto
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.StopVM(ctx, &qemumanager.StopVMRequest{
+	_, err = qemuManager.StopVM(ctx, connect.NewRequest(&qemumanager.StopVMRequest{
 		Id: req.Msg.VmId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -191,9 +191,9 @@ func (s *VMServiceServer) RestartVM(ctx context.Context, req *connect.Request[pr
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.RestartVM(ctx, &qemumanager.RestartVMRequest{
+	_, err = qemuManager.RestartVM(ctx, connect.NewRequest(&qemumanager.RestartVMRequest{
 		Id: req.Msg.VmId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -210,9 +210,9 @@ func (s *VMServiceServer) DeleteVM(ctx context.Context, req *connect.Request[pro
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.DeleteVM(ctx, &qemumanager.DeleteVMRequest{
+	_, err = qemuManager.DeleteVM(ctx, connect.NewRequest(&qemumanager.DeleteVMRequest{
 		Id: req.Msg.VmId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -314,9 +314,9 @@ func (s *VMServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Re
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.StartTerminalServer(ctx, &qemumanager.StartTerminalServerRequest{
+	_, err = qemuManager.StartTerminalServer(ctx, connect.NewRequest(&qemumanager.StartTerminalServerRequest{
 		VmId: req.Msg.GetInstanceId(),
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

@@ -8,6 +8,7 @@ import (
 	"net/netip"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/insomniacslk/dhcp/dhcpv6"
 )
 
@@ -42,22 +43,22 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 		}
 	}
 
-	lease, err := s.agent.ResolveLease6(ctx, &agentdhcp.ResolveLease6Request{
+	lease, err := s.agent.ResolveLease6(ctx, connect.NewRequest(&agentdhcp.ResolveLease6Request{
 		InterfaceIndex: interfaceIndex,
 		MacAddress:     mac.String(),
-	})
+	}))
 	if err != nil {
 		logger.Debugf("no dhcpv6 lease for interface %d: %v", interfaceIndex, err)
 		return nil
 	}
 
-	address, err := netip.ParseAddr(lease.GetAddress())
+	address, err := netip.ParseAddr(lease.Msg.GetAddress())
 	if err != nil {
-		logger.Errorf("agent returned an unparsable address %q: %v", lease.GetAddress(), err)
+		logger.Errorf("agent returned an unparsable address %q: %v", lease.Msg.GetAddress(), err)
 		return nil
 	}
 
-	lifetime := time.Duration(lease.GetLeaseSeconds()) * time.Second
+	lifetime := time.Duration(lease.Msg.GetLeaseSeconds()) * time.Second
 
 	identity := message.Options.OneIANA()
 	if identity == nil {

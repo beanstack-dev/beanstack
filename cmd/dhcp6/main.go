@@ -1,7 +1,7 @@
 package main
 
 import (
-	agentdhcp "beanstack/api/agent/dhcp"
+	"beanstack/api/agent/dhcp/dhcpconnect"
 	"beanstack/internal/dhcp6/advertiser"
 	"beanstack/internal/dhcp6/args"
 	"beanstack/internal/dhcp6/config"
@@ -9,15 +9,13 @@ import (
 	"beanstack/internal/shared/app"
 	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
 	"fmt"
 	"net"
 
 	"github.com/The127/ioc"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type Dhcp6App struct{}
@@ -48,9 +46,9 @@ func (a *Dhcp6App) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	conn, err := grpc.NewClient(config.C.AgentDhcpSocket, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.AgentDhcpSocket, nil)
 	if err != nil {
-		return fmt.Errorf("creating agent grpc client: %w", err)
+		return fmt.Errorf("creating agent client: %w", err)
 	}
 
 	go func() {
@@ -58,7 +56,7 @@ func (a *Dhcp6App) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 		logging.CloseAndLog(ctx, conn, "agent connection")
 	}()
 
-	agent := agentdhcp.NewDhcpServiceClient(conn)
+	agent := dhcpconnect.NewDhcpServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	err = server.Start(ctx, agent, config.C.MetadataBaseAddress, net.HardwareAddr(config.C.ServerMacAddress))
 	if err != nil {

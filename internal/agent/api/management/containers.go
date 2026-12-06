@@ -4,7 +4,9 @@ import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/containermanager"
+	"beanstack/api/containermanager/containermanagerconnect"
 	"beanstack/api/networkmanager"
+	"beanstack/api/networkmanager/networkmanagerconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
@@ -15,6 +17,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
 	"beanstack/internal/shared/types"
+	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/random"
 	"context"
 	"errors"
@@ -26,9 +29,6 @@ import (
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type ContainerServiceServer struct {
@@ -126,22 +126,22 @@ func (s *ContainerServiceServer) ModifyContainer(_ context.Context, _ *connect.R
 	panic("implement me")
 }
 
-func (s *ContainerServiceServer) containerManager() (containermanager.ContainerServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.ContainerManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *ContainerServiceServer) containerManager() (containermanagerconnect.ContainerServiceClient, *network.ConnectConn, error) {
+	conn, err := network.NewConnectConn(config.C.ContainerManagerAPI, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
 
-	return containermanager.NewContainerServiceClient(conn), conn, nil
+	return containermanagerconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options), conn, nil
 }
 
-func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *ContainerServiceServer) networkManager() (networkmanagerconnect.NetworkServiceClient, *network.ConnectConn, error) {
+	conn, err := network.NewConnectConn(config.C.NetworkManagerAPI, nil)
 	if err != nil {
-		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
+		return nil, nil, fmt.Errorf("creating client: %w", err)
 	}
 
-	return networkmanager.NewNetworkServiceClient(conn), conn, nil
+	return networkmanagerconnect.NewNetworkServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options), conn, nil
 }
 
 func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *connect.Request[proto.StartContainerRequest]) (*connect.Response[proto.StartContainerResponse], error) {
@@ -174,10 +174,10 @@ func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *connec
 	}
 	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
-	_, err = containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
+	_, err = containerManager.StartContainer(ctx, connect.NewRequest(&containermanager.StartContainerRequest{
 		Id:     req.Msg.ContainerId,
 		Mounts: mounts,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -194,9 +194,9 @@ func (s *ContainerServiceServer) StopContainer(ctx context.Context, req *connect
 	}
 	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
-	_, err = containerManager.StopContainer(ctx, &containermanager.StopContainerRequest{
+	_, err = containerManager.StopContainer(ctx, connect.NewRequest(&containermanager.StopContainerRequest{
 		Id: req.Msg.ContainerId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -213,9 +213,9 @@ func (s *ContainerServiceServer) RestartContainer(ctx context.Context, req *conn
 	}
 	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
-	_, err = containerManager.RestartContainer(ctx, &containermanager.RestartContainerRequest{
+	_, err = containerManager.RestartContainer(ctx, connect.NewRequest(&containermanager.RestartContainerRequest{
 		Id: req.Msg.ContainerId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -238,16 +238,16 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *conne
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	_, err = networkManager.DetachInstanceAdapters(ctx, &networkmanager.DetachInstanceAdaptersRequest{
+	_, err = networkManager.DetachInstanceAdapters(ctx, connect.NewRequest(&networkmanager.DetachInstanceAdaptersRequest{
 		InstanceId: req.Msg.ContainerId,
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("calling network manager to detach instance adapters: %w", err)
 	}
 
-	_, err = containerManager.DeleteContainer(ctx, &containermanager.DeleteContainerRequest{
+	_, err = containerManager.DeleteContainer(ctx, connect.NewRequest(&containermanager.DeleteContainerRequest{
 		Id: req.Msg.ContainerId,
-	})
+	}))
 	if err != nil {
 		return nil, err
 	}
@@ -343,9 +343,9 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *con
 	}
 	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
-	_, err = containerManager.StartTerminalServer(ctx, &containermanager.StartTerminalServerRequest{
+	_, err = containerManager.StartTerminalServer(ctx, connect.NewRequest(&containermanager.StartTerminalServerRequest{
 		ContainerId: req.Msg.GetInstanceId(),
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}

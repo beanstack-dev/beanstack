@@ -2,15 +2,20 @@ package reconciler
 
 import (
 	"beanstack/api/containermanager"
+	"beanstack/api/containermanager/containermanagerconnect"
 	"beanstack/api/microvmmanager"
+	"beanstack/api/microvmmanager/microvmmanagerconnect"
 	"beanstack/api/networkmanager"
+	"beanstack/api/networkmanager/networkmanagerconnect"
 	qemu "beanstack/api/qemumanager"
+	"beanstack/api/qemumanager/qemumanagerconnect"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
 	"beanstack/internal/utils/lock"
+	netutil "beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net/netip"
@@ -18,11 +23,9 @@ import (
 	"slices"
 
 	"codeberg.org/gwenya/go-fanout"
+	"connectrpc.com/connect"
 	"github.com/The127/go-clock"
 	"github.com/google/uuid"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type Reconciler interface {
@@ -168,7 +171,7 @@ func networkSegment(network *repositories.Network) (uint32, networkmanager.Segme
 
 func (r *reconciler) configureNetworkAdapter(
 	ctx context.Context,
-	networkManager networkmanager.NetworkServiceClient,
+	networkManager networkmanagerconnect.NetworkServiceClient,
 	network *repositories.Network,
 	adapter *repositories.NetworkAdapter,
 	adapterType networkmanager.AdapterType,
@@ -185,12 +188,12 @@ func (r *reconciler) configureNetworkAdapter(
 
 	logger.Infof("Calling network manager to configure network (%s segment %d)", transport, segmentID)
 
-	_, err = networkManager.ConfigureNetwork(ctx, &networkmanager.ConfigureNetworkRequest{
+	_, err = networkManager.ConfigureNetwork(ctx, connect.NewRequest(&networkmanager.ConfigureNetworkRequest{
 		VlanId:     segmentID,
 		Transport:  transport,
 		NatEnabled: network.GetNatEnabled(),
 		Subnet:     network.GetSubnet(),
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("configuring network (%s segment %d): %w", transport, segmentID, err)
 	}
@@ -207,7 +210,7 @@ func (r *reconciler) configureNetworkAdapter(
 
 	logger.Infof("Calling network manager to configure adapter %s", adapter.GetAdapterKey())
 
-	_, err = networkManager.ConfigureAdapter(ctx, &networkmanager.ConfigureAdapterRequest{
+	_, err = networkManager.ConfigureAdapter(ctx, connect.NewRequest(&networkmanager.ConfigureAdapterRequest{
 		VlanId:            segmentID,
 		Transport:         transport,
 		AdapterKey:        adapter.GetAdapterKey(),
@@ -218,7 +221,7 @@ func (r *reconciler) configureNetworkAdapter(
 		IpamMode:          ipamMode,
 		FixedAddresses:    addresses.fixed,
 		FloatingAddresses: addresses.floating,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("configuring adapter %s: %w", adapter.GetAdapterKey(), err)
 	}
@@ -263,13 +266,13 @@ func (r *reconciler) EnsureAdapter(ctx context.Context, adapterID uuid.UUID) err
 		return err
 	}
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
+		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, adapterType)
 	if err != nil {
@@ -369,13 +372,13 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 
 	networkAdapters := make([]*microvmmanager.NetworkAdapterInfo, 0, len(microVM.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
+		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	for _, adapterID := range microVM.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterID)
@@ -399,13 +402,13 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 		}
 	}
 
-	microVMManagerConn, err := grpc.NewClient(r.microVMManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	microVMManagerConn, err := netutil.NewConnectConn(r.microVMManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating microvm manager grpc client: %w", err)
+		return fmt.Errorf("creating microvm manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	microVMManager := microvmmanager.NewMicroVmServiceClient(microVMManagerConn)
+	microVMManager := microvmmanagerconnect.NewMicroVmServiceClient(microVMManagerConn.HTTPClient, microVMManagerConn.BaseURL, microVMManagerConn.Options)
 
 	initMode, err := initModeProtoOf(microVM.GetInitMode())
 	if err != nil {
@@ -414,7 +417,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 
 	logger.Infof("Calling microvm manager to create vm")
 
-	_, err = microVMManager.CreateVM(ctx, &microvmmanager.CreateVMRequest{
+	_, err = microVMManager.CreateVM(ctx, connect.NewRequest(&microvmmanager.CreateVMRequest{
 		Id: microVM.GetID().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  microVM.GetCPUCount(),
@@ -434,7 +437,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 			Network: microVM.GetCloudInitNetworkConfig(),
 		},
 		ImageMetadata: microVM.GetImageMetadata(),
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling microvm manager to create vm: %w", err)
 	}
@@ -471,9 +474,9 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 	})
 
 	if startImmediately {
-		_, err := microVMManager.StartVM(ctx, &microvmmanager.StartVMRequest{
+		_, err := microVMManager.StartVM(ctx, connect.NewRequest(&microvmmanager.StartVMRequest{
 			Id: microVM.GetID().String(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling microvm manager to start vm: %w", err)
 		}
@@ -499,13 +502,13 @@ func (r *reconciler) modifyMicroVM(ctx context.Context, id uuid.UUID) error {
 
 	networkAdapters := make([]*microvmmanager.NetworkAdapterInfo, 0, len(microVM.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
+		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	for _, adapterID := range microVM.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterID)
@@ -529,17 +532,17 @@ func (r *reconciler) modifyMicroVM(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	microVMManagerConn, err := grpc.NewClient(r.microVMManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	microVMManagerConn, err := netutil.NewConnectConn(r.microVMManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating microvm manager grpc client: %w", err)
+		return fmt.Errorf("creating microvm manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, microVMManagerConn, "microvm manager connection")
 
-	microVMManager := microvmmanager.NewMicroVmServiceClient(microVMManagerConn)
+	microVMManager := microvmmanagerconnect.NewMicroVmServiceClient(microVMManagerConn.HTTPClient, microVMManagerConn.BaseURL, microVMManagerConn.Options)
 
 	logger.Infof("Calling microvm manager to modify vm")
 
-	_, err = microVMManager.ModifyVM(ctx, &microvmmanager.ModifyVMRequest{
+	_, err = microVMManager.ModifyVM(ctx, connect.NewRequest(&microvmmanager.ModifyVMRequest{
 		Id: microVM.GetID().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  microVM.GetCPUCount(),
@@ -548,7 +551,7 @@ func (r *reconciler) modifyMicroVM(ctx context.Context, id uuid.UUID) error {
 		},
 		ReadonlyDisk: microVM.GetReadonlyDisk(),
 		Networks:     networkAdapters,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling microvm manager: %w", err)
 	}
@@ -619,13 +622,13 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		})
 	}()
 
-	containerManagerConn, err := grpc.NewClient(r.containerManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	containerManagerConn, err := netutil.NewConnectConn(r.containerManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating container manager grpc client: %w", err)
+		return fmt.Errorf("creating container manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, containerManagerConn, "container manager connection")
 
-	containerManager := containermanager.NewContainerServiceClient(containerManagerConn)
+	containerManager := containermanagerconnect.NewContainerServiceClient(containerManagerConn.HTTPClient, containerManagerConn.BaseURL, containerManagerConn.Options)
 
 	var process *types.ContainerProcess
 
@@ -653,13 +656,13 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 
 	var dnsNameservers []string
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
+		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	for _, adapterID := range container.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterID)
@@ -709,7 +712,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 	}
 
-	created, err := containerManager.CreateContainer(ctx, &containermanager.CreateContainerRequest{
+	created, err := containerManager.CreateContainer(ctx, connect.NewRequest(&containermanager.CreateContainerRequest{
 		Id:             container.GetID().String(),
 		Image:          r.imagePath("erofs", container.GetImage()),
 		ImageMetadata:  container.GetImageMetadata(),
@@ -724,16 +727,16 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		UidGidMapBase:  uidGidMapBase,
 		SerialNumber:   container.GetSerialNumber(),
 		DnsNameservers: dnsNameservers,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling container manager to create container: %w", err)
 	}
 
-	_, err = networkManager.AttachInstanceAdapters(ctx, &networkmanager.AttachInstanceAdaptersRequest{
+	_, err = networkManager.AttachInstanceAdapters(ctx, connect.NewRequest(&networkmanager.AttachInstanceAdaptersRequest{
 		InstanceId: container.GetID().String(),
-		Pid:        created.GetPid(),
+		Pid:        created.Msg.GetPid(),
 		Adapters:   instanceAdapters,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling network manager to attach instance adapters: %w", err)
 	}
@@ -770,9 +773,9 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 	})
 
 	if startImmediately {
-		_, err := containerManager.StartContainer(ctx, &containermanager.StartContainerRequest{
+		_, err := containerManager.StartContainer(ctx, connect.NewRequest(&containermanager.StartContainerRequest{
 			Id: container.GetID().String(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling container manager to start container: %w", err)
 		}
@@ -898,13 +901,13 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
+		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	for _, adapterID := range vm.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterID)
@@ -928,17 +931,17 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 		}
 	}
 
-	qemuManagerConn, err := grpc.NewClient(r.qemuManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	qemuManagerConn, err := netutil.NewConnectConn(r.qemuManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+		return fmt.Errorf("creating qemu manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
+	qemuManager := qemumanagerconnect.NewQemuServiceClient(qemuManagerConn.HTTPClient, qemuManagerConn.BaseURL, qemuManagerConn.Options)
 
 	logger.Infof("Calling qemu manager to reconcile vm")
 
-	_, err = qemuManager.CreateVM(ctx, &qemu.CreateVMRequest{
+	_, err = qemuManager.CreateVM(ctx, connect.NewRequest(&qemu.CreateVMRequest{
 		Id: vm.GetID().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  vm.GetCPUCount(),
@@ -955,7 +958,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 			User:    vm.GetCloudInitUserData(),
 		},
 		SerialNumber: vm.GetSerialNumber(),
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling qemu manager to create VM: %w", err)
 	}
@@ -994,9 +997,9 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 	logger.Debug("published create event")
 
 	if startImmediately {
-		_, err := qemuManager.StartVM(ctx, &qemu.StartVMRequest{
+		_, err := qemuManager.StartVM(ctx, connect.NewRequest(&qemu.StartVMRequest{
 			Id: vm.GetID().String(),
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("calling qemu manager to start VM: %w", err)
 		}
@@ -1029,13 +1032,13 @@ func (r *reconciler) modifyVM(ctx context.Context, id uuid.UUID) error {
 
 	networkAdapters := make([]*qemu.NetworkAdapterInfo, 0, len(vm.GetNetworkOrder()))
 
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating network manager grpc client: %w", err)
+		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	for _, adapterID := range vm.GetNetworkOrder() {
 		adapter, err := dbContext.NetworkAdapters().Find(ctx, adapterID)
@@ -1059,17 +1062,17 @@ func (r *reconciler) modifyVM(ctx context.Context, id uuid.UUID) error {
 		}
 	}
 
-	qemuManagerConn, err := grpc.NewClient(r.qemuManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	qemuManagerConn, err := netutil.NewConnectConn(r.qemuManagerAPI, nil)
 	if err != nil {
-		return fmt.Errorf("creating qemu manager grpc client: %w", err)
+		return fmt.Errorf("creating qemu manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	qemuManager := qemu.NewQemuServiceClient(qemuManagerConn)
+	qemuManager := qemumanagerconnect.NewQemuServiceClient(qemuManagerConn.HTTPClient, qemuManagerConn.BaseURL, qemuManagerConn.Options)
 
 	logger.Infof("Calling qemu manager to reconcile vm")
 
-	_, err = qemuManager.ModifyVM(ctx, &qemu.ModifyVMRequest{
+	_, err = qemuManager.ModifyVM(ctx, connect.NewRequest(&qemu.ModifyVMRequest{
 		Id: vm.GetID().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  vm.GetCPUCount(),
@@ -1084,7 +1087,7 @@ func (r *reconciler) modifyVM(ctx context.Context, id uuid.UUID) error {
 			Vendor:  vm.GetCloudInitVendorData(),
 			User:    vm.GetCloudInitUserData(),
 		},
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("calling qemu manager: %w", err)
 	}
@@ -1094,7 +1097,7 @@ func (r *reconciler) modifyVM(ctx context.Context, id uuid.UUID) error {
 
 func RemoveNetworkAdapter(
 	ctx context.Context,
-	networkManager networkmanager.NetworkServiceClient,
+	networkManager networkmanagerconnect.NetworkServiceClient,
 	network *repositories.Network,
 	adapter *repositories.NetworkAdapter,
 	adapterType networkmanager.AdapterType,
@@ -1118,7 +1121,7 @@ func RemoveNetworkAdapter(
 
 	logger.Infof("Calling network manager to remove adapter %s", adapter.GetAdapterKey())
 
-	_, err = networkManager.RemoveAdapter(ctx, &networkmanager.RemoveAdapterRequest{
+	_, err = networkManager.RemoveAdapter(ctx, connect.NewRequest(&networkmanager.RemoveAdapterRequest{
 		VlanId:            segmentID,
 		Transport:         transport,
 		AdapterKey:        adapter.GetAdapterKey(),
@@ -1126,7 +1129,7 @@ func RemoveNetworkAdapter(
 		AdapterType:       adapterType,
 		FixedAddresses:    addresses.fixed,
 		FloatingAddresses: addresses.floating,
-	})
+	}))
 	if err != nil {
 		return fmt.Errorf("removing adapter %s: %w", adapter.GetAdapterKey(), err)
 	}
@@ -1146,13 +1149,13 @@ func (r *reconciler) RemoveUnusedNetworks(networkIDs []uuid.UUID) {
 }
 
 func (r *reconciler) removeUnusedNetworks(ctx context.Context, networkIDs []uuid.UUID) error {
-	networkManagerConn, err := grpc.NewClient(r.networkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	networkManagerConn, err := netutil.NewConnectConn(r.networkManagerAPI, nil)
 	if err != nil {
 		return fmt.Errorf("creating network manager client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkManager := networkmanager.NewNetworkServiceClient(networkManagerConn)
+	networkManager := networkmanagerconnect.NewNetworkServiceClient(networkManagerConn.HTTPClient, networkManagerConn.BaseURL, networkManagerConn.Options)
 
 	for _, networkID := range networkIDs {
 		err = r.removeNetworkIfUnused(ctx, networkManager, networkID)
@@ -1166,7 +1169,7 @@ func (r *reconciler) removeUnusedNetworks(ctx context.Context, networkIDs []uuid
 
 func (r *reconciler) removeNetworkIfUnused(
 	ctx context.Context,
-	networkManager networkmanager.NetworkServiceClient,
+	networkManager networkmanagerconnect.NetworkServiceClient,
 	networkID uuid.UUID,
 ) error {
 	logger := logging.FromContext(ctx)
@@ -1201,10 +1204,10 @@ func (r *reconciler) removeNetworkIfUnused(
 
 		logger.Infof("Calling network manager to remove network (%s segment %d)", transport, segmentID)
 
-		_, err = networkManager.RemoveNetwork(ctx, &networkmanager.RemoveNetworkRequest{
+		_, err = networkManager.RemoveNetwork(ctx, connect.NewRequest(&networkmanager.RemoveNetworkRequest{
 			VlanId:    segmentID,
 			Transport: transport,
-		})
+		}))
 		if err != nil {
 			return fmt.Errorf("removing network (%s segment %d): %w", transport, segmentID, err)
 		}

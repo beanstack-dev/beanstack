@@ -9,9 +9,8 @@ import (
 	"net"
 	"time"
 
+	"connectrpc.com/connect"
 	"github.com/insomniacslk/dhcp/dhcpv4"
-	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/status"
 )
 
 func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv4.DHCPv4, error) {
@@ -27,12 +26,12 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 		return nil, nil
 	}
 
-	lease, err := s.agent.ResolveLease(ctx, &agentdhcp.ResolveLeaseRequest{
+	lease, err := s.agent.ResolveLease(ctx, connect.NewRequest(&agentdhcp.ResolveLeaseRequest{
 		InterfaceIndex: interfaceIndex,
 		MacAddress:     request.ClientHWAddr.String(),
-	})
+	}))
 	if err != nil {
-		if status.Code(err) == codes.NotFound {
+		if connect.CodeOf(err) == connect.CodeNotFound {
 			logger.Debugf("ignoring %s from %s on interface %d: no lease here",
 				request.MessageType(), request.ClientHWAddr, interfaceIndex)
 
@@ -42,20 +41,20 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 		return nil, fmt.Errorf("resolving lease: %w", err)
 	}
 
-	address := net.ParseIP(lease.GetAddress())
+	address := net.ParseIP(lease.Msg.GetAddress())
 	if address == nil {
-		return nil, fmt.Errorf("agent returned an unparsable address %q", lease.GetAddress())
+		return nil, fmt.Errorf("agent returned an unparsable address %q", lease.Msg.GetAddress())
 	}
 
-	serverAddress := net.ParseIP(lease.GetServerAddress())
+	serverAddress := net.ParseIP(lease.Msg.GetServerAddress())
 	if serverAddress == nil {
-		return nil, fmt.Errorf("agent returned an unparsable server address %q", lease.GetServerAddress())
+		return nil, fmt.Errorf("agent returned an unparsable server address %q", lease.Msg.GetServerAddress())
 	}
 
 	switch request.MessageType() {
 	case dhcpv4.MessageTypeDiscover:
 		logger.Infof("offering %s to %s on interface %d", address, request.ClientHWAddr, interfaceIndex)
-		return s.reply(request, dhcpv4.MessageTypeOffer, address, serverAddress, lease)
+		return s.reply(request, dhcpv4.MessageTypeOffer, address, serverAddress, lease.Msg)
 
 	case dhcpv4.MessageTypeRequest:
 		wanted := requestedAddress(request)
@@ -68,7 +67,7 @@ func (s *Server) buildReply(ctx context.Context, request *dhcpv4.DHCPv4) (*dhcpv
 
 		logger.Infof("acknowledging %s to %s on interface %d", address, request.ClientHWAddr, interfaceIndex)
 
-		return s.reply(request, dhcpv4.MessageTypeAck, address, serverAddress, lease)
+		return s.reply(request, dhcpv4.MessageTypeAck, address, serverAddress, lease.Msg)
 
 	default:
 		logger.Debugf("ignoring %s from %s on interface %d",

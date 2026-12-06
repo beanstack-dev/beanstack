@@ -1,29 +1,26 @@
 package agentclient
 
 import (
-	"beanstack/api/agent/metadata"
+	"beanstack/api/agent/metadata/metadataconnect"
 	"beanstack/internal/metadata/config"
+	"beanstack/internal/utils/network"
 	"fmt"
-
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials/insecure"
 )
 
 type Client struct {
-	metadata.MetadataServiceClient
+	metadataconnect.MetadataServiceClient
 
-	conn *grpc.ClientConn
+	conn *network.ConnectConn
 }
 
 func Dial() (*Client, error) {
-	conn, err := grpc.NewClient(config.C.AgentMetadataSocket, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := network.NewConnectConn(config.C.AgentMetadataSocket, nil)
 	if err != nil {
-		return nil, fmt.Errorf("creating agent grpc client: %w", err)
+		return nil, fmt.Errorf("creating agent client: %w", err)
 	}
 
 	return &Client{
-		MetadataServiceClient: metadata.NewMetadataServiceClient(conn),
+		MetadataServiceClient: metadataconnect.NewMetadataServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options),
 		conn:                  conn,
 	}, nil
 }
