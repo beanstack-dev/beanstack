@@ -78,7 +78,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		agentClient := agent.NewVmServiceClient(conn)
 
 		if req.GetForce() {
-			_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+			_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
 				VmId: instanceId.String(),
 			})
 			if err != nil {
@@ -86,7 +86,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 			}
 		}
 
-		_, err = agentClient.DeleteVm(ctx, &agent.DeleteVmRequest{
+		_, err = agentClient.DeleteVM(ctx, &agent.DeleteVMRequest{
 			VmId: instanceId.String(),
 		})
 		if err != nil {
@@ -97,7 +97,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		agentClient := agent.NewMicroVmServiceClient(conn)
 
 		if req.GetForce() {
-			_, err = agentClient.StopMicroVm(ctx, &agent.StopMicroVmRequest{
+			_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
 				MicroVmId: instanceId.String(),
 			})
 			if err != nil {
@@ -105,7 +105,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 			}
 		}
 
-		_, err = agentClient.DeleteMicroVm(ctx, &agent.DeleteMicroVmRequest{
+		_, err = agentClient.DeleteMicroVM(ctx, &agent.DeleteMicroVMRequest{
 			MicroVmId: instanceId.String(),
 		})
 		if err != nil {
@@ -631,13 +631,13 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
 		agentClient := agent.NewVmServiceClient(conn)
-		_, err = agentClient.StopVm(ctx, &agent.StopVmRequest{
+		_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
 			VmId: instanceId.String(),
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
-		_, err = agentClient.StopMicroVm(ctx, &agent.StopMicroVmRequest{
+		_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
 			MicroVmId: instanceId.String(),
 		})
 
@@ -715,14 +715,14 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
 		agentClient := agent.NewVmServiceClient(conn)
-		_, err = agentClient.StartVm(ctx, &agent.StartVmRequest{
+		_, err = agentClient.StartVM(ctx, &agent.StartVMRequest{
 			VmId:    instanceId.String(),
 			Volumes: volumeInfos,
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
-		_, err = agentClient.StartMicroVm(ctx, &agent.StartMicroVmRequest{
+		_, err = agentClient.StartMicroVM(ctx, &agent.StartMicroVMRequest{
 			MicroVmId: instanceId.String(),
 			Volumes:   volumeInfos,
 		})
@@ -790,13 +790,13 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	switch instance.GetKind() {
 	case repositories.InstanceKindVm:
 		agentClient := agent.NewVmServiceClient(conn)
-		_, err = agentClient.RestartVm(ctx, &agent.RestartVmRequest{
+		_, err = agentClient.RestartVM(ctx, &agent.RestartVMRequest{
 			VmId: instanceId.String(),
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
-		_, err = agentClient.RestartMicroVm(ctx, &agent.RestartMicroVmRequest{
+		_, err = agentClient.RestartMicroVM(ctx, &agent.RestartMicroVMRequest{
 			MicroVmId: instanceId.String(),
 		})
 

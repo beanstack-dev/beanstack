@@ -16,7 +16,7 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	NodeService_ExecSql_FullMethodName            = "/agent.NodeService/ExecSql"
+	NodeService_ExecSQL_FullMethodName            = "/agent.NodeService/ExecSQL"
 	NodeService_ListInstanceStates_FullMethodName = "/agent.NodeService/ListInstanceStates"
 )
 
@@ -24,7 +24,7 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type NodeServiceClient interface {
-	ExecSql(ctx context.Context, in *ExecSqlRequest, opts ...grpc.CallOption) (*ExecSqlResponse, error)
+	ExecSQL(ctx context.Context, in *ExecSQLRequest, opts ...grpc.CallOption) (*ExecSQLResponse, error)
 	ListInstanceStates(ctx context.Context, in *ListInstanceStatesRequest, opts ...grpc.CallOption) (*ListInstanceStatesResponse, error)
 }
 
@@ -36,10 +36,10 @@ func NewNodeServiceClient(cc grpc.ClientConnInterface) NodeServiceClient {
 	return &nodeServiceClient{cc}
 }
 
-func (c *nodeServiceClient) ExecSql(ctx context.Context, in *ExecSqlRequest, opts ...grpc.CallOption) (*ExecSqlResponse, error) {
+func (c *nodeServiceClient) ExecSQL(ctx context.Context, in *ExecSQLRequest, opts ...grpc.CallOption) (*ExecSQLResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ExecSqlResponse)
-	err := c.cc.Invoke(ctx, NodeService_ExecSql_FullMethodName, in, out, cOpts...)
+	out := new(ExecSQLResponse)
+	err := c.cc.Invoke(ctx, NodeService_ExecSQL_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +60,7 @@ func (c *nodeServiceClient) ListInstanceStates(ctx context.Context, in *ListInst
 // All implementations must embed UnimplementedNodeServiceServer
 // for forward compatibility.
 type NodeServiceServer interface {
-	ExecSql(context.Context, *ExecSqlRequest) (*ExecSqlResponse, error)
+	ExecSQL(context.Context, *ExecSQLRequest) (*ExecSQLResponse, error)
 	ListInstanceStates(context.Context, *ListInstanceStatesRequest) (*ListInstanceStatesResponse, error)
 	mustEmbedUnimplementedNodeServiceServer()
 }
@@ -72,8 +72,8 @@ type NodeServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedNodeServiceServer struct{}
 
-func (UnimplementedNodeServiceServer) ExecSql(context.Context, *ExecSqlRequest) (*ExecSqlResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ExecSql not implemented")
+func (UnimplementedNodeServiceServer) ExecSQL(context.Context, *ExecSQLRequest) (*ExecSQLResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ExecSQL not implemented")
 }
 func (UnimplementedNodeServiceServer) ListInstanceStates(context.Context, *ListInstanceStatesRequest) (*ListInstanceStatesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListInstanceStates not implemented")
@@ -99,20 +99,20 @@ func RegisterNodeServiceServer(s grpc.ServiceRegistrar, srv NodeServiceServer) {
 	s.RegisterService(&NodeService_ServiceDesc, srv)
 }
 
-func _NodeService_ExecSql_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ExecSqlRequest)
+func _NodeService_ExecSQL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ExecSQLRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(NodeServiceServer).ExecSql(ctx, in)
+		return srv.(NodeServiceServer).ExecSQL(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: NodeService_ExecSql_FullMethodName,
+		FullMethod: NodeService_ExecSQL_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(NodeServiceServer).ExecSql(ctx, req.(*ExecSqlRequest))
+		return srv.(NodeServiceServer).ExecSQL(ctx, req.(*ExecSQLRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -143,8 +143,8 @@ var NodeService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*NodeServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "ExecSql",
-			Handler:    _NodeService_ExecSql_Handler,
+			MethodName: "ExecSQL",
+			Handler:    _NodeService_ExecSQL_Handler,
 		},
 		{
 			MethodName: "ListInstanceStates",

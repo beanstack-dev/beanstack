@@ -56,9 +56,9 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	for _, vm := range vms {
 		id := vm.GetId()
 		if _, exists := knownMap[id]; exists {
-			r.ModifyVm(id)
+			r.ModifyVM(id)
 		} else {
-			r.CreateVm(id, false)
+			r.CreateVM(id, false)
 		}
 
 		delete(knownMap, id)
@@ -72,7 +72,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	return &proto.QemuManagerRestartedResponse{}, nil
 }
 
-func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.NotifyVmStartedRequest) (*proto.NotifyVmStartedResponse, error) {
+func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *proto.NotifyVMStartedRequest) (*proto.NotifyVMStartedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -118,7 +118,7 @@ func (s *QemuServiceServer) NotifyVmStarted(ctx context.Context, req *proto.Noti
 	return nil, nil
 }
 
-func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.NotifyVmStoppedRequest) (*proto.NotifyVmStoppedResponse, error) {
+func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *proto.NotifyVMStoppedRequest) (*proto.NotifyVMStoppedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -166,7 +166,7 @@ func (s *QemuServiceServer) NotifyVmStopped(ctx context.Context, req *proto.Noti
 	return nil, nil
 }
 
-func (s *QemuServiceServer) NotifyVmRestarted(ctx context.Context, req *proto.NotifyVmRestartedRequest) (*proto.NotifyVmRestartedResponse, error) {
+func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *proto.NotifyVMRestartedRequest) (*proto.NotifyVMRestartedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)

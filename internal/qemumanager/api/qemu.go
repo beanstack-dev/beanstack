@@ -24,7 +24,7 @@ func NewQemuServiceServer() *QemuServiceServer {
 	}
 }
 
-func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.CreateVmRequest) (*qemumanager.CreateVmResponse, error) {
+func (s *QemuServiceServer) CreateVM(ctx context.Context, req *qemumanager.CreateVMRequest) (*qemumanager.CreateVMResponse, error) {
 	networks := make([]manager.NetworkOptions, 0, len(req.Networks))
 	for _, network := range req.Networks {
 		macAddr, err := net.ParseMAC(network.MacAddress)
@@ -45,7 +45,7 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err = s.manager.CreateVm(ctx, manager.CreateVmOptions{
+	err = s.manager.CreateVM(ctx, manager.CreateVmOptions{
 		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
 		RamBytes:     req.Spec.RamBytes,
@@ -65,10 +65,10 @@ func (s *QemuServiceServer) CreateVm(ctx context.Context, req *qemumanager.Creat
 		return nil, fmt.Errorf("creating vm: %w", err)
 	}
 
-	return &qemumanager.CreateVmResponse{}, nil
+	return &qemumanager.CreateVMResponse{}, nil
 }
 
-func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.ModifyVmRequest) (*qemumanager.ModifyVmResponse, error) {
+func (s *QemuServiceServer) ModifyVM(ctx context.Context, req *qemumanager.ModifyVMRequest) (*qemumanager.ModifyVMResponse, error) {
 	networks := make([]manager.NetworkOptions, 0, len(req.Networks))
 	for _, network := range req.Networks {
 		macAddr, err := net.ParseMAC(network.MacAddress)
@@ -97,7 +97,7 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err = s.manager.ModifyVm(ctx, manager.ModifyVmOptions{
+	err = s.manager.ModifyVM(ctx, manager.ModifyVmOptions{
 		Id:           vmId,
 		CpuCores:     req.Spec.CpuCores,
 		RamBytes:     req.Spec.RamBytes,
@@ -116,10 +116,10 @@ func (s *QemuServiceServer) ModifyVm(ctx context.Context, req *qemumanager.Modif
 		return nil, fmt.Errorf("creating vm: %w", err)
 	}
 
-	return &qemumanager.ModifyVmResponse{}, nil
+	return &qemumanager.ModifyVMResponse{}, nil
 }
 
-func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartVmRequest) (*qemumanager.StartVmResponse, error) {
+func (s *QemuServiceServer) StartVM(ctx context.Context, req *qemumanager.StartVMRequest) (*qemumanager.StartVMResponse, error) {
 	vmId, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -135,15 +135,15 @@ func (s *QemuServiceServer) StartVm(ctx context.Context, req *qemumanager.StartV
 		})
 	}
 
-	err = s.manager.StartVm(ctx, vmId, volumes)
+	err = s.manager.StartVM(ctx, vmId, volumes)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
 
-	return &qemumanager.StartVmResponse{}, nil
+	return &qemumanager.StartVMResponse{}, nil
 }
 
-func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmRequest) (*qemumanager.StopVmResponse, error) {
+func (s *QemuServiceServer) StopVM(ctx context.Context, req *qemumanager.StopVMRequest) (*qemumanager.StopVMResponse, error) {
 	vmId, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -151,15 +151,15 @@ func (s *QemuServiceServer) StopVm(ctx context.Context, req *qemumanager.StopVmR
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err = s.manager.StopVm(ctx, vmId)
+	err = s.manager.StopVM(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("stopping vm: %w", err)
 	}
 
-	return &qemumanager.StopVmResponse{}, nil
+	return &qemumanager.StopVMResponse{}, nil
 }
 
-func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.RestartVmRequest) (*qemumanager.RestartVmResponse, error) {
+func (s *QemuServiceServer) RestartVM(ctx context.Context, req *qemumanager.RestartVMRequest) (*qemumanager.RestartVMResponse, error) {
 	vmId, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -167,15 +167,15 @@ func (s *QemuServiceServer) RestartVm(ctx context.Context, req *qemumanager.Rest
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err = s.manager.RestartVm(ctx, vmId)
+	err = s.manager.RestartVM(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
 
-	return &qemumanager.RestartVmResponse{}, nil
+	return &qemumanager.RestartVMResponse{}, nil
 }
 
-func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.DeleteVmRequest) (*qemumanager.DeleteVmResponse, error) {
+func (s *QemuServiceServer) DeleteVM(ctx context.Context, req *qemumanager.DeleteVMRequest) (*qemumanager.DeleteVMResponse, error) {
 	vmId, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -183,12 +183,12 @@ func (s *QemuServiceServer) DeleteVm(ctx context.Context, req *qemumanager.Delet
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
 
-	err = s.manager.DeleteVm(ctx, vmId)
+	err = s.manager.DeleteVM(ctx, vmId)
 	if err != nil {
 		return nil, fmt.Errorf("deleting vm: %w", err)
 	}
 
-	return &qemumanager.DeleteVmResponse{}, nil
+	return &qemumanager.DeleteVMResponse{}, nil
 }
 
 func (s *QemuServiceServer) GetVms(_ context.Context, _ *qemumanager.GetVmsRequest) (*qemumanager.GetVmsResponse, error) {
@@ -210,10 +210,10 @@ func (s *QemuServiceServer) StartTerminalServer(_ context.Context, req *qemumana
 	return &qemumanager.StartTerminalServerResponse{}, nil
 }
 
-func (s *QemuServiceServer) ListVmStates(ctx context.Context, _ *qemumanager.ListVmStatesRequest) (*qemumanager.ListVmStatesResponse, error) {
-	response := &qemumanager.ListVmStatesResponse{}
+func (s *QemuServiceServer) ListVMStates(ctx context.Context, _ *qemumanager.ListVMStatesRequest) (*qemumanager.ListVMStatesResponse, error) {
+	response := &qemumanager.ListVMStatesResponse{}
 
-	for _, info := range s.manager.ListVmStates(ctx) {
+	for _, info := range s.manager.ListVMStates(ctx) {
 		state, err := mapPowerState(info.State)
 		if err != nil {
 			return nil, err

@@ -15,7 +15,7 @@ func validateImageMetadata(metadata *ImageMetadata, prefix string) violations.Li
 	return v
 }
 
-func (req *CreateImageFromUrlRequest) Validate() error {
+func (req *CreateImageFromURLRequest) Validate() error {
 	v := validateImageMetadata(req.GetMetadata(), "metadata.")
 
 	return v.Err()

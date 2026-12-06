@@ -17,7 +17,7 @@ const _ = grpc.SupportPackageIsVersion9
 
 const (
 	ImagesService_CreateImageFromUpload_FullMethodName = "/northbound.ImagesService/CreateImageFromUpload"
-	ImagesService_CreateImageFromUrl_FullMethodName    = "/northbound.ImagesService/CreateImageFromUrl"
+	ImagesService_CreateImageFromURL_FullMethodName    = "/northbound.ImagesService/CreateImageFromURL"
 	ImagesService_ListImages_FullMethodName            = "/northbound.ImagesService/ListImages"
 	ImagesService_RenameImage_FullMethodName           = "/northbound.ImagesService/RenameImage"
 	ImagesService_DeleteImage_FullMethodName           = "/northbound.ImagesService/DeleteImage"
@@ -28,7 +28,7 @@ const (
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type ImagesServiceClient interface {
 	CreateImageFromUpload(ctx context.Context, opts ...grpc.CallOption) (grpc.BidiStreamingClient[CreateImageFromUploadRequest, CreateImageFromUploadResponse], error)
-	CreateImageFromUrl(ctx context.Context, in *CreateImageFromUrlRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CreateImageFromUrlResponse], error)
+	CreateImageFromURL(ctx context.Context, in *CreateImageFromURLRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CreateImageFromURLResponse], error)
 	ListImages(ctx context.Context, in *ListImagesRequest, opts ...grpc.CallOption) (*ListImagesResponse, error)
 	RenameImage(ctx context.Context, in *RenameImageRequest, opts ...grpc.CallOption) (*RenameImageResponse, error)
 	DeleteImage(ctx context.Context, in *DeleteImageRequest, opts ...grpc.CallOption) (*DeleteImageResponse, error)
@@ -55,13 +55,13 @@ func (c *imagesServiceClient) CreateImageFromUpload(ctx context.Context, opts ..
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ImagesService_CreateImageFromUploadClient = grpc.BidiStreamingClient[CreateImageFromUploadRequest, CreateImageFromUploadResponse]
 
-func (c *imagesServiceClient) CreateImageFromUrl(ctx context.Context, in *CreateImageFromUrlRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CreateImageFromUrlResponse], error) {
+func (c *imagesServiceClient) CreateImageFromURL(ctx context.Context, in *CreateImageFromURLRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[CreateImageFromURLResponse], error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	stream, err := c.cc.NewStream(ctx, &ImagesService_ServiceDesc.Streams[1], ImagesService_CreateImageFromUrl_FullMethodName, cOpts...)
+	stream, err := c.cc.NewStream(ctx, &ImagesService_ServiceDesc.Streams[1], ImagesService_CreateImageFromURL_FullMethodName, cOpts...)
 	if err != nil {
 		return nil, err
 	}
-	x := &grpc.GenericClientStream[CreateImageFromUrlRequest, CreateImageFromUrlResponse]{ClientStream: stream}
+	x := &grpc.GenericClientStream[CreateImageFromURLRequest, CreateImageFromURLResponse]{ClientStream: stream}
 	if err := x.ClientStream.SendMsg(in); err != nil {
 		return nil, err
 	}
@@ -72,7 +72,7 @@ func (c *imagesServiceClient) CreateImageFromUrl(ctx context.Context, in *Create
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ImagesService_CreateImageFromUrlClient = grpc.ServerStreamingClient[CreateImageFromUrlResponse]
+type ImagesService_CreateImageFromURLClient = grpc.ServerStreamingClient[CreateImageFromURLResponse]
 
 func (c *imagesServiceClient) ListImages(ctx context.Context, in *ListImagesRequest, opts ...grpc.CallOption) (*ListImagesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
@@ -109,7 +109,7 @@ func (c *imagesServiceClient) DeleteImage(ctx context.Context, in *DeleteImageRe
 // for forward compatibility.
 type ImagesServiceServer interface {
 	CreateImageFromUpload(grpc.BidiStreamingServer[CreateImageFromUploadRequest, CreateImageFromUploadResponse]) error
-	CreateImageFromUrl(*CreateImageFromUrlRequest, grpc.ServerStreamingServer[CreateImageFromUrlResponse]) error
+	CreateImageFromURL(*CreateImageFromURLRequest, grpc.ServerStreamingServer[CreateImageFromURLResponse]) error
 	ListImages(context.Context, *ListImagesRequest) (*ListImagesResponse, error)
 	RenameImage(context.Context, *RenameImageRequest) (*RenameImageResponse, error)
 	DeleteImage(context.Context, *DeleteImageRequest) (*DeleteImageResponse, error)
@@ -126,8 +126,8 @@ type UnimplementedImagesServiceServer struct{}
 func (UnimplementedImagesServiceServer) CreateImageFromUpload(grpc.BidiStreamingServer[CreateImageFromUploadRequest, CreateImageFromUploadResponse]) error {
 	return status.Error(codes.Unimplemented, "method CreateImageFromUpload not implemented")
 }
-func (UnimplementedImagesServiceServer) CreateImageFromUrl(*CreateImageFromUrlRequest, grpc.ServerStreamingServer[CreateImageFromUrlResponse]) error {
-	return status.Error(codes.Unimplemented, "method CreateImageFromUrl not implemented")
+func (UnimplementedImagesServiceServer) CreateImageFromURL(*CreateImageFromURLRequest, grpc.ServerStreamingServer[CreateImageFromURLResponse]) error {
+	return status.Error(codes.Unimplemented, "method CreateImageFromURL not implemented")
 }
 func (UnimplementedImagesServiceServer) ListImages(context.Context, *ListImagesRequest) (*ListImagesResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method ListImages not implemented")
@@ -166,16 +166,16 @@ func _ImagesService_CreateImageFromUpload_Handler(srv interface{}, stream grpc.S
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
 type ImagesService_CreateImageFromUploadServer = grpc.BidiStreamingServer[CreateImageFromUploadRequest, CreateImageFromUploadResponse]
 
-func _ImagesService_CreateImageFromUrl_Handler(srv interface{}, stream grpc.ServerStream) error {
-	m := new(CreateImageFromUrlRequest)
+func _ImagesService_CreateImageFromURL_Handler(srv interface{}, stream grpc.ServerStream) error {
+	m := new(CreateImageFromURLRequest)
 	if err := stream.RecvMsg(m); err != nil {
 		return err
 	}
-	return srv.(ImagesServiceServer).CreateImageFromUrl(m, &grpc.GenericServerStream[CreateImageFromUrlRequest, CreateImageFromUrlResponse]{ServerStream: stream})
+	return srv.(ImagesServiceServer).CreateImageFromURL(m, &grpc.GenericServerStream[CreateImageFromURLRequest, CreateImageFromURLResponse]{ServerStream: stream})
 }
 
 // This type alias is provided for backwards compatibility with existing code that references the prior non-generic stream type by name.
-type ImagesService_CreateImageFromUrlServer = grpc.ServerStreamingServer[CreateImageFromUrlResponse]
+type ImagesService_CreateImageFromURLServer = grpc.ServerStreamingServer[CreateImageFromURLResponse]
 
 func _ImagesService_ListImages_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
 	in := new(ListImagesRequest)
@@ -259,8 +259,8 @@ var ImagesService_ServiceDesc = grpc.ServiceDesc{
 			ClientStreams: true,
 		},
 		{
-			StreamName:    "CreateImageFromUrl",
-			Handler:       _ImagesService_CreateImageFromUrl_Handler,
+			StreamName:    "CreateImageFromURL",
+			Handler:       _ImagesService_CreateImageFromURL_Handler,
 			ServerStreams: true,
 		},
 	},

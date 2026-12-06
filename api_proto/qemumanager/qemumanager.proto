@@ -6,18 +6,18 @@ option go_package="beanstack/api/qemumanager";
 package qemumanager;
 
 service QemuService {
-  rpc CreateVm(CreateVmRequest) returns (CreateVmResponse);
-  rpc ModifyVm(ModifyVmRequest) returns (ModifyVmResponse);
-  rpc StartVm(StartVmRequest) returns (StartVmResponse);
-  rpc StopVm(StopVmRequest) returns (StopVmResponse);
-  rpc RestartVm(RestartVmRequest) returns (RestartVmResponse);
-  rpc DeleteVm(DeleteVmRequest) returns (DeleteVmResponse);
+  rpc CreateVM(CreateVMRequest) returns (CreateVMResponse);
+  rpc ModifyVM(ModifyVMRequest) returns (ModifyVMResponse);
+  rpc StartVM(StartVMRequest) returns (StartVMResponse);
+  rpc StopVM(StopVMRequest) returns (StopVMResponse);
+  rpc RestartVM(RestartVMRequest) returns (RestartVMResponse);
+  rpc DeleteVM(DeleteVMRequest) returns (DeleteVMResponse);
   rpc GetVms(GetVmsRequest) returns (GetVmsResponse);
-  rpc ListVmStates(ListVmStatesRequest) returns (ListVmStatesResponse);
+  rpc ListVMStates(ListVMStatesRequest) returns (ListVMStatesResponse);
   rpc StartTerminalServer(StartTerminalServerRequest) returns (StartTerminalServerResponse);
 }
 
-message CreateVmRequest {
+message CreateVMRequest {
   string id = 1;
   MachineSpec spec = 2;
   bool readonly_disk = 3;
@@ -38,9 +38,9 @@ message VolumeInfo {
   string path = 2;
 }
 
-message CreateVmResponse {}
+message CreateVMResponse {}
 
-message ModifyVmRequest {
+message ModifyVMRequest {
   string id = 1;
   MachineSpec spec = 2;
   bool readonly_disk = 3;
@@ -49,32 +49,32 @@ message ModifyVmRequest {
   CloudInitData cloud_init = 6;
 }
 
-message ModifyVmResponse {}
+message ModifyVMResponse {}
 
-message StartVmRequest {
+message StartVMRequest {
   string id = 1;
   repeated VolumeInfo volumes = 2;
 }
 
-message StartVmResponse {}
+message StartVMResponse {}
 
-message StopVmRequest {
+message StopVMRequest {
   string id = 1;
 }
 
-message StopVmResponse {}
+message StopVMResponse {}
 
-message RestartVmRequest {
+message RestartVMRequest {
   string id = 1;
 }
 
-message RestartVmResponse {}
+message RestartVMResponse {}
 
-message DeleteVmRequest {
+message DeleteVMRequest {
   string id = 1;
 }
 
-message DeleteVmResponse {}
+message DeleteVMResponse {}
 
 message GetVmsRequest {}
 
@@ -99,9 +99,9 @@ enum VmPowerState {
   Paused = 4;
 }
 
-message ListVmStatesRequest {}
+message ListVMStatesRequest {}
 
-message ListVmStatesResponse {
+message ListVMStatesResponse {
   repeated VmStateEntry states = 1;
 }
 

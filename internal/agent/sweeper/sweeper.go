@@ -98,7 +98,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
 
-	response, err := qemu.NewQemuServiceClient(conn).ListVmStates(callCtx, &qemu.ListVmStatesRequest{})
+	response, err := qemu.NewQemuServiceClient(conn).ListVMStates(callCtx, &qemu.ListVMStatesRequest{})
 	if err != nil {
 		return fmt.Errorf("listing vm states: %w", err)
 	}
@@ -164,7 +164,7 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 	callCtx, cancel := context.WithTimeout(ctx, managerTimeout)
 	defer cancel()
 
-	response, err := microvmmanager.NewMicroVmServiceClient(conn).ListVmStates(callCtx, &microvmmanager.ListVmStatesRequest{})
+	response, err := microvmmanager.NewMicroVmServiceClient(conn).ListVMStates(callCtx, &microvmmanager.ListVMStatesRequest{})
 	if err != nil {
 		return fmt.Errorf("listing microvm states: %w", err)
 	}

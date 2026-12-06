@@ -26,11 +26,11 @@ import (
 )
 
 type Reconciler interface {
-	CreateVm(id uuid.UUID, startImmediately bool)
-	ModifyVm(id uuid.UUID)
+	CreateVM(id uuid.UUID, startImmediately bool)
+	ModifyVM(id uuid.UUID)
 	CreateContainer(id uuid.UUID, startImmediately bool)
-	CreateMicroVm(id uuid.UUID, startImmediately bool)
-	ModifyMicroVm(id uuid.UUID)
+	CreateMicroVM(id uuid.UUID, startImmediately bool)
+	ModifyMicroVM(id uuid.UUID)
 	RemoveUnusedNetworks(networkIds []uuid.UUID)
 	EnsureAdapter(ctx context.Context, adapterId uuid.UUID) error
 }
@@ -276,7 +276,7 @@ func (r *reconciler) EnsureAdapter(ctx context.Context, adapterId uuid.UUID) err
 	return nil
 }
 
-func (r *reconciler) CreateMicroVm(id uuid.UUID, startImmediately bool) {
+func (r *reconciler) CreateMicroVM(id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
 
@@ -290,7 +290,7 @@ func (r *reconciler) CreateMicroVm(id uuid.UUID, startImmediately bool) {
 	}()
 }
 
-func (r *reconciler) ModifyMicroVm(id uuid.UUID) {
+func (r *reconciler) ModifyMicroVM(id uuid.UUID) {
 	go func() {
 		logger := logging.Logger.With("microvm", id)
 
@@ -411,7 +411,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 
 	logger.Infof("Calling microvm manager to create vm")
 
-	_, err = microVmManager.CreateVm(ctx, &microvmmanager.CreateVmRequest{
+	_, err = microVmManager.CreateVM(ctx, &microvmmanager.CreateVMRequest{
 		Id: microVm.GetId().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  microVm.GetCpuCount(),
@@ -468,7 +468,7 @@ func (r *reconciler) createMicroVm(ctx context.Context, id uuid.UUID, startImmed
 	})
 
 	if startImmediately {
-		_, err := microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
+		_, err := microVmManager.StartVM(ctx, &microvmmanager.StartVMRequest{
 			Id: microVm.GetId().String(),
 		})
 		if err != nil {
@@ -536,7 +536,7 @@ func (r *reconciler) modifyMicroVm(ctx context.Context, id uuid.UUID) error {
 
 	logger.Infof("Calling microvm manager to modify vm")
 
-	_, err = microVmManager.ModifyVm(ctx, &microvmmanager.ModifyVmRequest{
+	_, err = microVmManager.ModifyVM(ctx, &microvmmanager.ModifyVMRequest{
 		Id: microVm.GetId().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  microVm.GetCpuCount(),
@@ -816,7 +816,7 @@ func (r *reconciler) reserveContainerUidRange(ctx context.Context, containerId u
 	return containerUidRangeOffset + uidRange.GetBlock()*containerUidRangeSize, nil
 }
 
-func (r *reconciler) CreateVm(id uuid.UUID, startImmediately bool) {
+func (r *reconciler) CreateVM(id uuid.UUID, startImmediately bool) {
 	go func() {
 		logger := logging.Logger.With("vm", id)
 
@@ -831,7 +831,7 @@ func (r *reconciler) CreateVm(id uuid.UUID, startImmediately bool) {
 	}()
 }
 
-func (r *reconciler) ModifyVm(id uuid.UUID) {
+func (r *reconciler) ModifyVM(id uuid.UUID) {
 	go func() {
 		logger := logging.Logger.With("vm", id)
 
@@ -935,7 +935,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 
 	logger.Infof("Calling qemu manager to reconcile vm")
 
-	_, err = qemuManager.CreateVm(ctx, &qemu.CreateVmRequest{
+	_, err = qemuManager.CreateVM(ctx, &qemu.CreateVMRequest{
 		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  vm.GetCpuCount(),
@@ -991,7 +991,7 @@ func (r *reconciler) createVm(ctx context.Context, id uuid.UUID, startImmediatel
 	logger.Debug("published create event")
 
 	if startImmediately {
-		_, err := qemuManager.StartVm(ctx, &qemu.StartVmRequest{
+		_, err := qemuManager.StartVM(ctx, &qemu.StartVMRequest{
 			Id: vm.GetId().String(),
 		})
 		if err != nil {
@@ -1066,7 +1066,7 @@ func (r *reconciler) modifyVm(ctx context.Context, id uuid.UUID) error {
 
 	logger.Infof("Calling qemu manager to reconcile vm")
 
-	_, err = qemuManager.ModifyVm(ctx, &qemu.ModifyVmRequest{
+	_, err = qemuManager.ModifyVM(ctx, &qemu.ModifyVMRequest{
 		Id: vm.GetId().String(),
 		Spec: &types.MachineSpec{
 			CpuCores:  vm.GetCpuCount(),

@@ -36,9 +36,9 @@ const (
 	// ImagesServiceCreateImageFromUploadProcedure is the fully-qualified name of the ImagesService's
 	// CreateImageFromUpload RPC.
 	ImagesServiceCreateImageFromUploadProcedure = "/northbound.ImagesService/CreateImageFromUpload"
-	// ImagesServiceCreateImageFromUrlProcedure is the fully-qualified name of the ImagesService's
-	// CreateImageFromUrl RPC.
-	ImagesServiceCreateImageFromUrlProcedure = "/northbound.ImagesService/CreateImageFromUrl"
+	// ImagesServiceCreateImageFromURLProcedure is the fully-qualified name of the ImagesService's
+	// CreateImageFromURL RPC.
+	ImagesServiceCreateImageFromURLProcedure = "/northbound.ImagesService/CreateImageFromURL"
 	// ImagesServiceListImagesProcedure is the fully-qualified name of the ImagesService's ListImages
 	// RPC.
 	ImagesServiceListImagesProcedure = "/northbound.ImagesService/ListImages"
@@ -53,7 +53,7 @@ const (
 // ImagesServiceClient is a client for the northbound.ImagesService service.
 type ImagesServiceClient interface {
 	CreateImageFromUpload(context.Context) *connect.BidiStreamForClient[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]
-	CreateImageFromUrl(context.Context, *connect.Request[northbound.CreateImageFromUrlRequest]) (*connect.ServerStreamForClient[northbound.CreateImageFromUrlResponse], error)
+	CreateImageFromURL(context.Context, *connect.Request[northbound.CreateImageFromURLRequest]) (*connect.ServerStreamForClient[northbound.CreateImageFromURLResponse], error)
 	ListImages(context.Context, *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error)
 	RenameImage(context.Context, *connect.Request[northbound.RenameImageRequest]) (*connect.Response[northbound.RenameImageResponse], error)
 	DeleteImage(context.Context, *connect.Request[northbound.DeleteImageRequest]) (*connect.Response[northbound.DeleteImageResponse], error)
@@ -76,10 +76,10 @@ func NewImagesServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 			connect.WithSchema(imagesServiceMethods.ByName("CreateImageFromUpload")),
 			connect.WithClientOptions(opts...),
 		),
-		createImageFromUrl: connect.NewClient[northbound.CreateImageFromUrlRequest, northbound.CreateImageFromUrlResponse](
+		createImageFromURL: connect.NewClient[northbound.CreateImageFromURLRequest, northbound.CreateImageFromURLResponse](
 			httpClient,
-			baseURL+ImagesServiceCreateImageFromUrlProcedure,
-			connect.WithSchema(imagesServiceMethods.ByName("CreateImageFromUrl")),
+			baseURL+ImagesServiceCreateImageFromURLProcedure,
+			connect.WithSchema(imagesServiceMethods.ByName("CreateImageFromURL")),
 			connect.WithClientOptions(opts...),
 		),
 		listImages: connect.NewClient[northbound.ListImagesRequest, northbound.ListImagesResponse](
@@ -106,7 +106,7 @@ func NewImagesServiceClient(httpClient connect.HTTPClient, baseURL string, opts 
 // imagesServiceClient implements ImagesServiceClient.
 type imagesServiceClient struct {
 	createImageFromUpload *connect.Client[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]
-	createImageFromUrl    *connect.Client[northbound.CreateImageFromUrlRequest, northbound.CreateImageFromUrlResponse]
+	createImageFromURL    *connect.Client[northbound.CreateImageFromURLRequest, northbound.CreateImageFromURLResponse]
 	listImages            *connect.Client[northbound.ListImagesRequest, northbound.ListImagesResponse]
 	renameImage           *connect.Client[northbound.RenameImageRequest, northbound.RenameImageResponse]
 	deleteImage           *connect.Client[northbound.DeleteImageRequest, northbound.DeleteImageResponse]
@@ -117,9 +117,9 @@ func (c *imagesServiceClient) CreateImageFromUpload(ctx context.Context) *connec
 	return c.createImageFromUpload.CallBidiStream(ctx)
 }
 
-// CreateImageFromUrl calls northbound.ImagesService.CreateImageFromUrl.
-func (c *imagesServiceClient) CreateImageFromUrl(ctx context.Context, req *connect.Request[northbound.CreateImageFromUrlRequest]) (*connect.ServerStreamForClient[northbound.CreateImageFromUrlResponse], error) {
-	return c.createImageFromUrl.CallServerStream(ctx, req)
+// CreateImageFromURL calls northbound.ImagesService.CreateImageFromURL.
+func (c *imagesServiceClient) CreateImageFromURL(ctx context.Context, req *connect.Request[northbound.CreateImageFromURLRequest]) (*connect.ServerStreamForClient[northbound.CreateImageFromURLResponse], error) {
+	return c.createImageFromURL.CallServerStream(ctx, req)
 }
 
 // ListImages calls northbound.ImagesService.ListImages.
@@ -140,7 +140,7 @@ func (c *imagesServiceClient) DeleteImage(ctx context.Context, req *connect.Requ
 // ImagesServiceHandler is an implementation of the northbound.ImagesService service.
 type ImagesServiceHandler interface {
 	CreateImageFromUpload(context.Context, *connect.BidiStream[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]) error
-	CreateImageFromUrl(context.Context, *connect.Request[northbound.CreateImageFromUrlRequest], *connect.ServerStream[northbound.CreateImageFromUrlResponse]) error
+	CreateImageFromURL(context.Context, *connect.Request[northbound.CreateImageFromURLRequest], *connect.ServerStream[northbound.CreateImageFromURLResponse]) error
 	ListImages(context.Context, *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error)
 	RenameImage(context.Context, *connect.Request[northbound.RenameImageRequest]) (*connect.Response[northbound.RenameImageResponse], error)
 	DeleteImage(context.Context, *connect.Request[northbound.DeleteImageRequest]) (*connect.Response[northbound.DeleteImageResponse], error)
@@ -159,10 +159,10 @@ func NewImagesServiceHandler(svc ImagesServiceHandler, opts ...connect.HandlerOp
 		connect.WithSchema(imagesServiceMethods.ByName("CreateImageFromUpload")),
 		connect.WithHandlerOptions(opts...),
 	)
-	imagesServiceCreateImageFromUrlHandler := connect.NewServerStreamHandler(
-		ImagesServiceCreateImageFromUrlProcedure,
-		svc.CreateImageFromUrl,
-		connect.WithSchema(imagesServiceMethods.ByName("CreateImageFromUrl")),
+	imagesServiceCreateImageFromURLHandler := connect.NewServerStreamHandler(
+		ImagesServiceCreateImageFromURLProcedure,
+		svc.CreateImageFromURL,
+		connect.WithSchema(imagesServiceMethods.ByName("CreateImageFromURL")),
 		connect.WithHandlerOptions(opts...),
 	)
 	imagesServiceListImagesHandler := connect.NewUnaryHandler(
@@ -187,8 +187,8 @@ func NewImagesServiceHandler(svc ImagesServiceHandler, opts ...connect.HandlerOp
 		switch r.URL.Path {
 		case ImagesServiceCreateImageFromUploadProcedure:
 			imagesServiceCreateImageFromUploadHandler.ServeHTTP(w, r)
-		case ImagesServiceCreateImageFromUrlProcedure:
-			imagesServiceCreateImageFromUrlHandler.ServeHTTP(w, r)
+		case ImagesServiceCreateImageFromURLProcedure:
+			imagesServiceCreateImageFromURLHandler.ServeHTTP(w, r)
 		case ImagesServiceListImagesProcedure:
 			imagesServiceListImagesHandler.ServeHTTP(w, r)
 		case ImagesServiceRenameImageProcedure:
@@ -208,8 +208,8 @@ func (UnimplementedImagesServiceHandler) CreateImageFromUpload(context.Context, 
 	return connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ImagesService.CreateImageFromUpload is not implemented"))
 }
 
-func (UnimplementedImagesServiceHandler) CreateImageFromUrl(context.Context, *connect.Request[northbound.CreateImageFromUrlRequest], *connect.ServerStream[northbound.CreateImageFromUrlResponse]) error {
-	return connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ImagesService.CreateImageFromUrl is not implemented"))
+func (UnimplementedImagesServiceHandler) CreateImageFromURL(context.Context, *connect.Request[northbound.CreateImageFromURLRequest], *connect.ServerStream[northbound.CreateImageFromURLResponse]) error {
+	return connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ImagesService.CreateImageFromURL is not implemented"))
 }
 
 func (UnimplementedImagesServiceHandler) ListImages(context.Context, *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error) {

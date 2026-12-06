@@ -26,7 +26,7 @@ func NewMicroVmServiceServer() *MicroVmServiceServer {
 	return &MicroVmServiceServer{}
 }
 
-func (s *MicroVmServiceServer) NotifyAboutMicroVmManagerRestart(ctx context.Context, _ *proto.MicroVmManagerRestartedRequest) (*proto.MicroVmManagerRestartedResponse, error) {
+func (s *MicroVmServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *proto.NotifyAboutMicroVMManagerRestartRequest) (*proto.NotifyAboutMicroVMManagerRestartResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -43,13 +43,13 @@ func (s *MicroVmServiceServer) NotifyAboutMicroVmManagerRestart(ctx context.Cont
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
 	for _, microVm := range microVms {
-		r.CreateMicroVm(microVm.GetId(), false)
+		r.CreateMicroVM(microVm.GetId(), false)
 	}
 
-	return &proto.MicroVmManagerRestartedResponse{}, nil
+	return &proto.NotifyAboutMicroVMManagerRestartResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) NotifyMicroVmStarted(ctx context.Context, req *proto.NotifyMicroVmStartedRequest) (*proto.NotifyMicroVmStartedResponse, error) {
+func (s *MicroVmServiceServer) NotifyMicroVMStarted(ctx context.Context, req *proto.NotifyMicroVMStartedRequest) (*proto.NotifyMicroVMStartedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -95,7 +95,7 @@ func (s *MicroVmServiceServer) NotifyMicroVmStarted(ctx context.Context, req *pr
 	return nil, nil
 }
 
-func (s *MicroVmServiceServer) NotifyMicroVmStopped(ctx context.Context, req *proto.NotifyMicroVmStoppedRequest) (*proto.NotifyMicroVmStoppedResponse, error) {
+func (s *MicroVmServiceServer) NotifyMicroVMStopped(ctx context.Context, req *proto.NotifyMicroVMStoppedRequest) (*proto.NotifyMicroVMStoppedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -143,7 +143,7 @@ func (s *MicroVmServiceServer) NotifyMicroVmStopped(ctx context.Context, req *pr
 	return nil, nil
 }
 
-func (s *MicroVmServiceServer) NotifyMicroVmRestarted(ctx context.Context, req *proto.NotifyMicroVmRestartedRequest) (*proto.NotifyMicroVmRestartedResponse, error) {
+func (s *MicroVmServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *proto.NotifyMicroVMRestartedRequest) (*proto.NotifyMicroVMRestartedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)

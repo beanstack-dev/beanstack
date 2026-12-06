@@ -98,7 +98,7 @@ func (*QemuManagerRestartedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{1}
 }
 
-type NotifyVmStartedRequest struct {
+type NotifyVMStartedRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
@@ -106,20 +106,20 @@ type NotifyVmStartedRequest struct {
 	sizeCache       protoimpl.SizeCache
 }
 
-func (x *NotifyVmStartedRequest) Reset() {
-	*x = NotifyVmStartedRequest{}
+func (x *NotifyVMStartedRequest) Reset() {
+	*x = NotifyVMStartedRequest{}
 	mi := &file_agent_qemu_qemu_proto_msgTypes[2]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyVmStartedRequest) String() string {
+func (x *NotifyVMStartedRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyVmStartedRequest) ProtoMessage() {}
+func (*NotifyVMStartedRequest) ProtoMessage() {}
 
-func (x *NotifyVmStartedRequest) ProtoReflect() protoreflect.Message {
+func (x *NotifyVMStartedRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_qemu_qemu_proto_msgTypes[2]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -131,45 +131,45 @@ func (x *NotifyVmStartedRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyVmStartedRequest.ProtoReflect.Descriptor instead.
-func (*NotifyVmStartedRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyVMStartedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyVMStartedRequest) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{2}
 }
 
-func (x *NotifyVmStartedRequest) GetId() string {
+func (x *NotifyVMStartedRequest) GetId() string {
 	if x != nil {
 		return x.Id
 	}
 	return ""
 }
 
-func (x *NotifyVmStartedRequest) GetUnixTimestampMs() uint64 {
+func (x *NotifyVMStartedRequest) GetUnixTimestampMs() uint64 {
 	if x != nil {
 		return x.UnixTimestampMs
 	}
 	return 0
 }
 
-type NotifyVmStartedResponse struct {
+type NotifyVMStartedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NotifyVmStartedResponse) Reset() {
-	*x = NotifyVmStartedResponse{}
+func (x *NotifyVMStartedResponse) Reset() {
+	*x = NotifyVMStartedResponse{}
 	mi := &file_agent_qemu_qemu_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyVmStartedResponse) String() string {
+func (x *NotifyVMStartedResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyVmStartedResponse) ProtoMessage() {}
+func (*NotifyVMStartedResponse) ProtoMessage() {}
 
-func (x *NotifyVmStartedResponse) ProtoReflect() protoreflect.Message {
+func (x *NotifyVMStartedResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_qemu_qemu_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -181,12 +181,12 @@ func (x *NotifyVmStartedResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyVmStartedResponse.ProtoReflect.Descriptor instead.
-func (*NotifyVmStartedResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyVMStartedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyVMStartedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{3}
 }
 
-type NotifyVmStoppedRequest struct {
+type NotifyVMStoppedRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
@@ -195,20 +195,20 @@ type NotifyVmStoppedRequest struct {
 	sizeCache       protoimpl.SizeCache
 }
 
-func (x *NotifyVmStoppedRequest) Reset() {
-	*x = NotifyVmStoppedRequest{}
+func (x *NotifyVMStoppedRequest) Reset() {
+	*x = NotifyVMStoppedRequest{}
 	mi := &file_agent_qemu_qemu_proto_msgTypes[4]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyVmStoppedRequest) String() string {
+func (x *NotifyVMStoppedRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyVmStoppedRequest) ProtoMessage() {}
+func (*NotifyVMStoppedRequest) ProtoMessage() {}
 
-func (x *NotifyVmStoppedRequest) ProtoReflect() protoreflect.Message {
+func (x *NotifyVMStoppedRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_qemu_qemu_proto_msgTypes[4]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -220,52 +220,52 @@ func (x *NotifyVmStoppedRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyVmStoppedRequest.ProtoReflect.Descriptor instead.
-func (*NotifyVmStoppedRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyVMStoppedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyVMStoppedRequest) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{4}
 }
 
-func (x *NotifyVmStoppedRequest) GetId() string {
+func (x *NotifyVMStoppedRequest) GetId() string {
 	if x != nil {
 		return x.Id
 	}
 	return ""
 }
 
-func (x *NotifyVmStoppedRequest) GetUnixTimestampMs() uint64 {
+func (x *NotifyVMStoppedRequest) GetUnixTimestampMs() uint64 {
 	if x != nil {
 		return x.UnixTimestampMs
 	}
 	return 0
 }
 
-func (x *NotifyVmStoppedRequest) GetGuest() bool {
+func (x *NotifyVMStoppedRequest) GetGuest() bool {
 	if x != nil {
 		return x.Guest
 	}
 	return false
 }
 
-type NotifyVmStoppedResponse struct {
+type NotifyVMStoppedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NotifyVmStoppedResponse) Reset() {
-	*x = NotifyVmStoppedResponse{}
+func (x *NotifyVMStoppedResponse) Reset() {
+	*x = NotifyVMStoppedResponse{}
 	mi := &file_agent_qemu_qemu_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyVmStoppedResponse) String() string {
+func (x *NotifyVMStoppedResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyVmStoppedResponse) ProtoMessage() {}
+func (*NotifyVMStoppedResponse) ProtoMessage() {}
 
-func (x *NotifyVmStoppedResponse) ProtoReflect() protoreflect.Message {
+func (x *NotifyVMStoppedResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_qemu_qemu_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -277,12 +277,12 @@ func (x *NotifyVmStoppedResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyVmStoppedResponse.ProtoReflect.Descriptor instead.
-func (*NotifyVmStoppedResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyVMStoppedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyVMStoppedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{5}
 }
 
-type NotifyVmRestartedRequest struct {
+type NotifyVMRestartedRequest struct {
 	state           protoimpl.MessageState `protogen:"open.v1"`
 	Id              string                 `protobuf:"bytes,1,opt,name=id,proto3" json:"id,omitempty"`
 	UnixTimestampMs uint64                 `protobuf:"varint,2,opt,name=unix_timestamp_ms,json=unixTimestampMs,proto3" json:"unix_timestamp_ms,omitempty"`
@@ -291,20 +291,20 @@ type NotifyVmRestartedRequest struct {
 	sizeCache       protoimpl.SizeCache
 }
 
-func (x *NotifyVmRestartedRequest) Reset() {
-	*x = NotifyVmRestartedRequest{}
+func (x *NotifyVMRestartedRequest) Reset() {
+	*x = NotifyVMRestartedRequest{}
 	mi := &file_agent_qemu_qemu_proto_msgTypes[6]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyVmRestartedRequest) String() string {
+func (x *NotifyVMRestartedRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyVmRestartedRequest) ProtoMessage() {}
+func (*NotifyVMRestartedRequest) ProtoMessage() {}
 
-func (x *NotifyVmRestartedRequest) ProtoReflect() protoreflect.Message {
+func (x *NotifyVMRestartedRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_qemu_qemu_proto_msgTypes[6]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -316,52 +316,52 @@ func (x *NotifyVmRestartedRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyVmRestartedRequest.ProtoReflect.Descriptor instead.
-func (*NotifyVmRestartedRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyVMRestartedRequest.ProtoReflect.Descriptor instead.
+func (*NotifyVMRestartedRequest) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{6}
 }
 
-func (x *NotifyVmRestartedRequest) GetId() string {
+func (x *NotifyVMRestartedRequest) GetId() string {
 	if x != nil {
 		return x.Id
 	}
 	return ""
 }
 
-func (x *NotifyVmRestartedRequest) GetUnixTimestampMs() uint64 {
+func (x *NotifyVMRestartedRequest) GetUnixTimestampMs() uint64 {
 	if x != nil {
 		return x.UnixTimestampMs
 	}
 	return 0
 }
 
-func (x *NotifyVmRestartedRequest) GetGuest() bool {
+func (x *NotifyVMRestartedRequest) GetGuest() bool {
 	if x != nil {
 		return x.Guest
 	}
 	return false
 }
 
-type NotifyVmRestartedResponse struct {
+type NotifyVMRestartedResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NotifyVmRestartedResponse) Reset() {
-	*x = NotifyVmRestartedResponse{}
+func (x *NotifyVMRestartedResponse) Reset() {
+	*x = NotifyVMRestartedResponse{}
 	mi := &file_agent_qemu_qemu_proto_msgTypes[7]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NotifyVmRestartedResponse) String() string {
+func (x *NotifyVMRestartedResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NotifyVmRestartedResponse) ProtoMessage() {}
+func (*NotifyVMRestartedResponse) ProtoMessage() {}
 
-func (x *NotifyVmRestartedResponse) ProtoReflect() protoreflect.Message {
+func (x *NotifyVMRestartedResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_agent_qemu_qemu_proto_msgTypes[7]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -373,8 +373,8 @@ func (x *NotifyVmRestartedResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NotifyVmRestartedResponse.ProtoReflect.Descriptor instead.
-func (*NotifyVmRestartedResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use NotifyVMRestartedResponse.ProtoReflect.Descriptor instead.
+func (*NotifyVMRestartedResponse) Descriptor() ([]byte, []int) {
 	return file_agent_qemu_qemu_proto_rawDescGZIP(), []int{7}
 }
 
@@ -387,25 +387,25 @@ const file_agent_qemu_qemu_proto_rawDesc = "" +
 	"\fknown_vm_ids\x18\x01 \x03(\tR\n" +
 	"knownVmIds\"\x1e\n" +
 	"\x1cQemuManagerRestartedResponse\"T\n" +
-	"\x16NotifyVmStartedRequest\x12\x0e\n" +
+	"\x16NotifyVMStartedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
 	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\"\x19\n" +
-	"\x17NotifyVmStartedResponse\"j\n" +
-	"\x16NotifyVmStoppedRequest\x12\x0e\n" +
+	"\x17NotifyVMStartedResponse\"j\n" +
+	"\x16NotifyVMStoppedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
 	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\x12\x14\n" +
 	"\x05guest\x18\x03 \x01(\bR\x05guest\"\x19\n" +
-	"\x17NotifyVmStoppedResponse\"l\n" +
-	"\x18NotifyVmRestartedRequest\x12\x0e\n" +
+	"\x17NotifyVMStoppedResponse\"l\n" +
+	"\x18NotifyVMRestartedRequest\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12*\n" +
 	"\x11unix_timestamp_ms\x18\x02 \x01(\x04R\x0funixTimestampMs\x12\x14\n" +
 	"\x05guest\x18\x03 \x01(\bR\x05guest\"\x1b\n" +
-	"\x19NotifyVmRestartedResponse2\xeb\x02\n" +
+	"\x19NotifyVMRestartedResponse2\xeb\x02\n" +
 	"\vQemuService\x12f\n" +
 	"\x1dNotifyAboutQemuManagerRestart\x12!.qemu.QemuManagerRestartedRequest\x1a\".qemu.QemuManagerRestartedResponse\x12N\n" +
-	"\x0fNotifyVmStarted\x12\x1c.qemu.NotifyVmStartedRequest\x1a\x1d.qemu.NotifyVmStartedResponse\x12N\n" +
-	"\x0fNotifyVmStopped\x12\x1c.qemu.NotifyVmStoppedRequest\x1a\x1d.qemu.NotifyVmStoppedResponse\x12T\n" +
-	"\x11NotifyVmRestarted\x12\x1e.qemu.NotifyVmRestartedRequest\x1a\x1f.qemu.NotifyVmRestartedResponseB\x1aZ\x18beanstack/api/agent/qemub\x06proto3"
+	"\x0fNotifyVMStarted\x12\x1c.qemu.NotifyVMStartedRequest\x1a\x1d.qemu.NotifyVMStartedResponse\x12N\n" +
+	"\x0fNotifyVMStopped\x12\x1c.qemu.NotifyVMStoppedRequest\x1a\x1d.qemu.NotifyVMStoppedResponse\x12T\n" +
+	"\x11NotifyVMRestarted\x12\x1e.qemu.NotifyVMRestartedRequest\x1a\x1f.qemu.NotifyVMRestartedResponseB\x1aZ\x18beanstack/api/agent/qemub\x06proto3"
 
 var (
 	file_agent_qemu_qemu_proto_rawDescOnce sync.Once
@@ -423,22 +423,22 @@ var file_agent_qemu_qemu_proto_msgTypes = make([]protoimpl.MessageInfo, 8)
 var file_agent_qemu_qemu_proto_goTypes = []any{
 	(*QemuManagerRestartedRequest)(nil),  // 0: qemu.QemuManagerRestartedRequest
 	(*QemuManagerRestartedResponse)(nil), // 1: qemu.QemuManagerRestartedResponse
-	(*NotifyVmStartedRequest)(nil),       // 2: qemu.NotifyVmStartedRequest
-	(*NotifyVmStartedResponse)(nil),      // 3: qemu.NotifyVmStartedResponse
-	(*NotifyVmStoppedRequest)(nil),       // 4: qemu.NotifyVmStoppedRequest
-	(*NotifyVmStoppedResponse)(nil),      // 5: qemu.NotifyVmStoppedResponse
-	(*NotifyVmRestartedRequest)(nil),     // 6: qemu.NotifyVmRestartedRequest
-	(*NotifyVmRestartedResponse)(nil),    // 7: qemu.NotifyVmRestartedResponse
+	(*NotifyVMStartedRequest)(nil),       // 2: qemu.NotifyVMStartedRequest
+	(*NotifyVMStartedResponse)(nil),      // 3: qemu.NotifyVMStartedResponse
+	(*NotifyVMStoppedRequest)(nil),       // 4: qemu.NotifyVMStoppedRequest
+	(*NotifyVMStoppedResponse)(nil),      // 5: qemu.NotifyVMStoppedResponse
+	(*NotifyVMRestartedRequest)(nil),     // 6: qemu.NotifyVMRestartedRequest
+	(*NotifyVMRestartedResponse)(nil),    // 7: qemu.NotifyVMRestartedResponse
 }
 var file_agent_qemu_qemu_proto_depIdxs = []int32{
 	0, // 0: qemu.QemuService.NotifyAboutQemuManagerRestart:input_type -> qemu.QemuManagerRestartedRequest
-	2, // 1: qemu.QemuService.NotifyVmStarted:input_type -> qemu.NotifyVmStartedRequest
-	4, // 2: qemu.QemuService.NotifyVmStopped:input_type -> qemu.NotifyVmStoppedRequest
-	6, // 3: qemu.QemuService.NotifyVmRestarted:input_type -> qemu.NotifyVmRestartedRequest
+	2, // 1: qemu.QemuService.NotifyVMStarted:input_type -> qemu.NotifyVMStartedRequest
+	4, // 2: qemu.QemuService.NotifyVMStopped:input_type -> qemu.NotifyVMStoppedRequest
+	6, // 3: qemu.QemuService.NotifyVMRestarted:input_type -> qemu.NotifyVMRestartedRequest
 	1, // 4: qemu.QemuService.NotifyAboutQemuManagerRestart:output_type -> qemu.QemuManagerRestartedResponse
-	3, // 5: qemu.QemuService.NotifyVmStarted:output_type -> qemu.NotifyVmStartedResponse
-	5, // 6: qemu.QemuService.NotifyVmStopped:output_type -> qemu.NotifyVmStoppedResponse
-	7, // 7: qemu.QemuService.NotifyVmRestarted:output_type -> qemu.NotifyVmRestartedResponse
+	3, // 5: qemu.QemuService.NotifyVMStarted:output_type -> qemu.NotifyVMStartedResponse
+	5, // 6: qemu.QemuService.NotifyVMStopped:output_type -> qemu.NotifyVMStoppedResponse
+	7, // 7: qemu.QemuService.NotifyVMRestarted:output_type -> qemu.NotifyVMRestartedResponse
 	4, // [4:8] is the sub-list for method output_type
 	0, // [0:4] is the sub-list for method input_type
 	0, // [0:0] is the sub-list for extension type_name

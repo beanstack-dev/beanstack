@@ -33,26 +33,26 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// MicroVmServiceNotifyAboutMicroVmManagerRestartProcedure is the fully-qualified name of the
-	// MicroVmService's NotifyAboutMicroVmManagerRestart RPC.
-	MicroVmServiceNotifyAboutMicroVmManagerRestartProcedure = "/microvm.MicroVmService/NotifyAboutMicroVmManagerRestart"
-	// MicroVmServiceNotifyMicroVmStartedProcedure is the fully-qualified name of the MicroVmService's
-	// NotifyMicroVmStarted RPC.
-	MicroVmServiceNotifyMicroVmStartedProcedure = "/microvm.MicroVmService/NotifyMicroVmStarted"
-	// MicroVmServiceNotifyMicroVmStoppedProcedure is the fully-qualified name of the MicroVmService's
-	// NotifyMicroVmStopped RPC.
-	MicroVmServiceNotifyMicroVmStoppedProcedure = "/microvm.MicroVmService/NotifyMicroVmStopped"
-	// MicroVmServiceNotifyMicroVmRestartedProcedure is the fully-qualified name of the MicroVmService's
-	// NotifyMicroVmRestarted RPC.
-	MicroVmServiceNotifyMicroVmRestartedProcedure = "/microvm.MicroVmService/NotifyMicroVmRestarted"
+	// MicroVmServiceNotifyAboutMicroVMManagerRestartProcedure is the fully-qualified name of the
+	// MicroVmService's NotifyAboutMicroVMManagerRestart RPC.
+	MicroVmServiceNotifyAboutMicroVMManagerRestartProcedure = "/microvm.MicroVmService/NotifyAboutMicroVMManagerRestart"
+	// MicroVmServiceNotifyMicroVMStartedProcedure is the fully-qualified name of the MicroVmService's
+	// NotifyMicroVMStarted RPC.
+	MicroVmServiceNotifyMicroVMStartedProcedure = "/microvm.MicroVmService/NotifyMicroVMStarted"
+	// MicroVmServiceNotifyMicroVMStoppedProcedure is the fully-qualified name of the MicroVmService's
+	// NotifyMicroVMStopped RPC.
+	MicroVmServiceNotifyMicroVMStoppedProcedure = "/microvm.MicroVmService/NotifyMicroVMStopped"
+	// MicroVmServiceNotifyMicroVMRestartedProcedure is the fully-qualified name of the MicroVmService's
+	// NotifyMicroVMRestarted RPC.
+	MicroVmServiceNotifyMicroVMRestartedProcedure = "/microvm.MicroVmService/NotifyMicroVMRestarted"
 )
 
 // MicroVmServiceClient is a client for the microvm.MicroVmService service.
 type MicroVmServiceClient interface {
-	NotifyAboutMicroVmManagerRestart(context.Context, *connect.Request[microvm.MicroVmManagerRestartedRequest]) (*connect.Response[microvm.MicroVmManagerRestartedResponse], error)
-	NotifyMicroVmStarted(context.Context, *connect.Request[microvm.NotifyMicroVmStartedRequest]) (*connect.Response[microvm.NotifyMicroVmStartedResponse], error)
-	NotifyMicroVmStopped(context.Context, *connect.Request[microvm.NotifyMicroVmStoppedRequest]) (*connect.Response[microvm.NotifyMicroVmStoppedResponse], error)
-	NotifyMicroVmRestarted(context.Context, *connect.Request[microvm.NotifyMicroVmRestartedRequest]) (*connect.Response[microvm.NotifyMicroVmRestartedResponse], error)
+	NotifyAboutMicroVMManagerRestart(context.Context, *connect.Request[microvm.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[microvm.NotifyAboutMicroVMManagerRestartResponse], error)
+	NotifyMicroVMStarted(context.Context, *connect.Request[microvm.NotifyMicroVMStartedRequest]) (*connect.Response[microvm.NotifyMicroVMStartedResponse], error)
+	NotifyMicroVMStopped(context.Context, *connect.Request[microvm.NotifyMicroVMStoppedRequest]) (*connect.Response[microvm.NotifyMicroVMStoppedResponse], error)
+	NotifyMicroVMRestarted(context.Context, *connect.Request[microvm.NotifyMicroVMRestartedRequest]) (*connect.Response[microvm.NotifyMicroVMRestartedResponse], error)
 }
 
 // NewMicroVmServiceClient constructs a client for the microvm.MicroVmService service. By default,
@@ -66,28 +66,28 @@ func NewMicroVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 	baseURL = strings.TrimRight(baseURL, "/")
 	microVmServiceMethods := microvm.File_agent_microvm_microvm_proto.Services().ByName("MicroVmService").Methods()
 	return &microVmServiceClient{
-		notifyAboutMicroVmManagerRestart: connect.NewClient[microvm.MicroVmManagerRestartedRequest, microvm.MicroVmManagerRestartedResponse](
+		notifyAboutMicroVMManagerRestart: connect.NewClient[microvm.NotifyAboutMicroVMManagerRestartRequest, microvm.NotifyAboutMicroVMManagerRestartResponse](
 			httpClient,
-			baseURL+MicroVmServiceNotifyAboutMicroVmManagerRestartProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("NotifyAboutMicroVmManagerRestart")),
+			baseURL+MicroVmServiceNotifyAboutMicroVMManagerRestartProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("NotifyAboutMicroVMManagerRestart")),
 			connect.WithClientOptions(opts...),
 		),
-		notifyMicroVmStarted: connect.NewClient[microvm.NotifyMicroVmStartedRequest, microvm.NotifyMicroVmStartedResponse](
+		notifyMicroVMStarted: connect.NewClient[microvm.NotifyMicroVMStartedRequest, microvm.NotifyMicroVMStartedResponse](
 			httpClient,
-			baseURL+MicroVmServiceNotifyMicroVmStartedProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVmStarted")),
+			baseURL+MicroVmServiceNotifyMicroVMStartedProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVMStarted")),
 			connect.WithClientOptions(opts...),
 		),
-		notifyMicroVmStopped: connect.NewClient[microvm.NotifyMicroVmStoppedRequest, microvm.NotifyMicroVmStoppedResponse](
+		notifyMicroVMStopped: connect.NewClient[microvm.NotifyMicroVMStoppedRequest, microvm.NotifyMicroVMStoppedResponse](
 			httpClient,
-			baseURL+MicroVmServiceNotifyMicroVmStoppedProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVmStopped")),
+			baseURL+MicroVmServiceNotifyMicroVMStoppedProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVMStopped")),
 			connect.WithClientOptions(opts...),
 		),
-		notifyMicroVmRestarted: connect.NewClient[microvm.NotifyMicroVmRestartedRequest, microvm.NotifyMicroVmRestartedResponse](
+		notifyMicroVMRestarted: connect.NewClient[microvm.NotifyMicroVMRestartedRequest, microvm.NotifyMicroVMRestartedResponse](
 			httpClient,
-			baseURL+MicroVmServiceNotifyMicroVmRestartedProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVmRestarted")),
+			baseURL+MicroVmServiceNotifyMicroVMRestartedProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVMRestarted")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -95,38 +95,38 @@ func NewMicroVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // microVmServiceClient implements MicroVmServiceClient.
 type microVmServiceClient struct {
-	notifyAboutMicroVmManagerRestart *connect.Client[microvm.MicroVmManagerRestartedRequest, microvm.MicroVmManagerRestartedResponse]
-	notifyMicroVmStarted             *connect.Client[microvm.NotifyMicroVmStartedRequest, microvm.NotifyMicroVmStartedResponse]
-	notifyMicroVmStopped             *connect.Client[microvm.NotifyMicroVmStoppedRequest, microvm.NotifyMicroVmStoppedResponse]
-	notifyMicroVmRestarted           *connect.Client[microvm.NotifyMicroVmRestartedRequest, microvm.NotifyMicroVmRestartedResponse]
+	notifyAboutMicroVMManagerRestart *connect.Client[microvm.NotifyAboutMicroVMManagerRestartRequest, microvm.NotifyAboutMicroVMManagerRestartResponse]
+	notifyMicroVMStarted             *connect.Client[microvm.NotifyMicroVMStartedRequest, microvm.NotifyMicroVMStartedResponse]
+	notifyMicroVMStopped             *connect.Client[microvm.NotifyMicroVMStoppedRequest, microvm.NotifyMicroVMStoppedResponse]
+	notifyMicroVMRestarted           *connect.Client[microvm.NotifyMicroVMRestartedRequest, microvm.NotifyMicroVMRestartedResponse]
 }
 
-// NotifyAboutMicroVmManagerRestart calls microvm.MicroVmService.NotifyAboutMicroVmManagerRestart.
-func (c *microVmServiceClient) NotifyAboutMicroVmManagerRestart(ctx context.Context, req *connect.Request[microvm.MicroVmManagerRestartedRequest]) (*connect.Response[microvm.MicroVmManagerRestartedResponse], error) {
-	return c.notifyAboutMicroVmManagerRestart.CallUnary(ctx, req)
+// NotifyAboutMicroVMManagerRestart calls microvm.MicroVmService.NotifyAboutMicroVMManagerRestart.
+func (c *microVmServiceClient) NotifyAboutMicroVMManagerRestart(ctx context.Context, req *connect.Request[microvm.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[microvm.NotifyAboutMicroVMManagerRestartResponse], error) {
+	return c.notifyAboutMicroVMManagerRestart.CallUnary(ctx, req)
 }
 
-// NotifyMicroVmStarted calls microvm.MicroVmService.NotifyMicroVmStarted.
-func (c *microVmServiceClient) NotifyMicroVmStarted(ctx context.Context, req *connect.Request[microvm.NotifyMicroVmStartedRequest]) (*connect.Response[microvm.NotifyMicroVmStartedResponse], error) {
-	return c.notifyMicroVmStarted.CallUnary(ctx, req)
+// NotifyMicroVMStarted calls microvm.MicroVmService.NotifyMicroVMStarted.
+func (c *microVmServiceClient) NotifyMicroVMStarted(ctx context.Context, req *connect.Request[microvm.NotifyMicroVMStartedRequest]) (*connect.Response[microvm.NotifyMicroVMStartedResponse], error) {
+	return c.notifyMicroVMStarted.CallUnary(ctx, req)
 }
 
-// NotifyMicroVmStopped calls microvm.MicroVmService.NotifyMicroVmStopped.
-func (c *microVmServiceClient) NotifyMicroVmStopped(ctx context.Context, req *connect.Request[microvm.NotifyMicroVmStoppedRequest]) (*connect.Response[microvm.NotifyMicroVmStoppedResponse], error) {
-	return c.notifyMicroVmStopped.CallUnary(ctx, req)
+// NotifyMicroVMStopped calls microvm.MicroVmService.NotifyMicroVMStopped.
+func (c *microVmServiceClient) NotifyMicroVMStopped(ctx context.Context, req *connect.Request[microvm.NotifyMicroVMStoppedRequest]) (*connect.Response[microvm.NotifyMicroVMStoppedResponse], error) {
+	return c.notifyMicroVMStopped.CallUnary(ctx, req)
 }
 
-// NotifyMicroVmRestarted calls microvm.MicroVmService.NotifyMicroVmRestarted.
-func (c *microVmServiceClient) NotifyMicroVmRestarted(ctx context.Context, req *connect.Request[microvm.NotifyMicroVmRestartedRequest]) (*connect.Response[microvm.NotifyMicroVmRestartedResponse], error) {
-	return c.notifyMicroVmRestarted.CallUnary(ctx, req)
+// NotifyMicroVMRestarted calls microvm.MicroVmService.NotifyMicroVMRestarted.
+func (c *microVmServiceClient) NotifyMicroVMRestarted(ctx context.Context, req *connect.Request[microvm.NotifyMicroVMRestartedRequest]) (*connect.Response[microvm.NotifyMicroVMRestartedResponse], error) {
+	return c.notifyMicroVMRestarted.CallUnary(ctx, req)
 }
 
 // MicroVmServiceHandler is an implementation of the microvm.MicroVmService service.
 type MicroVmServiceHandler interface {
-	NotifyAboutMicroVmManagerRestart(context.Context, *connect.Request[microvm.MicroVmManagerRestartedRequest]) (*connect.Response[microvm.MicroVmManagerRestartedResponse], error)
-	NotifyMicroVmStarted(context.Context, *connect.Request[microvm.NotifyMicroVmStartedRequest]) (*connect.Response[microvm.NotifyMicroVmStartedResponse], error)
-	NotifyMicroVmStopped(context.Context, *connect.Request[microvm.NotifyMicroVmStoppedRequest]) (*connect.Response[microvm.NotifyMicroVmStoppedResponse], error)
-	NotifyMicroVmRestarted(context.Context, *connect.Request[microvm.NotifyMicroVmRestartedRequest]) (*connect.Response[microvm.NotifyMicroVmRestartedResponse], error)
+	NotifyAboutMicroVMManagerRestart(context.Context, *connect.Request[microvm.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[microvm.NotifyAboutMicroVMManagerRestartResponse], error)
+	NotifyMicroVMStarted(context.Context, *connect.Request[microvm.NotifyMicroVMStartedRequest]) (*connect.Response[microvm.NotifyMicroVMStartedResponse], error)
+	NotifyMicroVMStopped(context.Context, *connect.Request[microvm.NotifyMicroVMStoppedRequest]) (*connect.Response[microvm.NotifyMicroVMStoppedResponse], error)
+	NotifyMicroVMRestarted(context.Context, *connect.Request[microvm.NotifyMicroVMRestartedRequest]) (*connect.Response[microvm.NotifyMicroVMRestartedResponse], error)
 }
 
 // NewMicroVmServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -136,40 +136,40 @@ type MicroVmServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewMicroVmServiceHandler(svc MicroVmServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	microVmServiceMethods := microvm.File_agent_microvm_microvm_proto.Services().ByName("MicroVmService").Methods()
-	microVmServiceNotifyAboutMicroVmManagerRestartHandler := connect.NewUnaryHandler(
-		MicroVmServiceNotifyAboutMicroVmManagerRestartProcedure,
-		svc.NotifyAboutMicroVmManagerRestart,
-		connect.WithSchema(microVmServiceMethods.ByName("NotifyAboutMicroVmManagerRestart")),
+	microVmServiceNotifyAboutMicroVMManagerRestartHandler := connect.NewUnaryHandler(
+		MicroVmServiceNotifyAboutMicroVMManagerRestartProcedure,
+		svc.NotifyAboutMicroVMManagerRestart,
+		connect.WithSchema(microVmServiceMethods.ByName("NotifyAboutMicroVMManagerRestart")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceNotifyMicroVmStartedHandler := connect.NewUnaryHandler(
-		MicroVmServiceNotifyMicroVmStartedProcedure,
-		svc.NotifyMicroVmStarted,
-		connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVmStarted")),
+	microVmServiceNotifyMicroVMStartedHandler := connect.NewUnaryHandler(
+		MicroVmServiceNotifyMicroVMStartedProcedure,
+		svc.NotifyMicroVMStarted,
+		connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVMStarted")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceNotifyMicroVmStoppedHandler := connect.NewUnaryHandler(
-		MicroVmServiceNotifyMicroVmStoppedProcedure,
-		svc.NotifyMicroVmStopped,
-		connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVmStopped")),
+	microVmServiceNotifyMicroVMStoppedHandler := connect.NewUnaryHandler(
+		MicroVmServiceNotifyMicroVMStoppedProcedure,
+		svc.NotifyMicroVMStopped,
+		connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVMStopped")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceNotifyMicroVmRestartedHandler := connect.NewUnaryHandler(
-		MicroVmServiceNotifyMicroVmRestartedProcedure,
-		svc.NotifyMicroVmRestarted,
-		connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVmRestarted")),
+	microVmServiceNotifyMicroVMRestartedHandler := connect.NewUnaryHandler(
+		MicroVmServiceNotifyMicroVMRestartedProcedure,
+		svc.NotifyMicroVMRestarted,
+		connect.WithSchema(microVmServiceMethods.ByName("NotifyMicroVMRestarted")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/microvm.MicroVmService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case MicroVmServiceNotifyAboutMicroVmManagerRestartProcedure:
-			microVmServiceNotifyAboutMicroVmManagerRestartHandler.ServeHTTP(w, r)
-		case MicroVmServiceNotifyMicroVmStartedProcedure:
-			microVmServiceNotifyMicroVmStartedHandler.ServeHTTP(w, r)
-		case MicroVmServiceNotifyMicroVmStoppedProcedure:
-			microVmServiceNotifyMicroVmStoppedHandler.ServeHTTP(w, r)
-		case MicroVmServiceNotifyMicroVmRestartedProcedure:
-			microVmServiceNotifyMicroVmRestartedHandler.ServeHTTP(w, r)
+		case MicroVmServiceNotifyAboutMicroVMManagerRestartProcedure:
+			microVmServiceNotifyAboutMicroVMManagerRestartHandler.ServeHTTP(w, r)
+		case MicroVmServiceNotifyMicroVMStartedProcedure:
+			microVmServiceNotifyMicroVMStartedHandler.ServeHTTP(w, r)
+		case MicroVmServiceNotifyMicroVMStoppedProcedure:
+			microVmServiceNotifyMicroVMStoppedHandler.ServeHTTP(w, r)
+		case MicroVmServiceNotifyMicroVMRestartedProcedure:
+			microVmServiceNotifyMicroVMRestartedHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -179,18 +179,18 @@ func NewMicroVmServiceHandler(svc MicroVmServiceHandler, opts ...connect.Handler
 // UnimplementedMicroVmServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedMicroVmServiceHandler struct{}
 
-func (UnimplementedMicroVmServiceHandler) NotifyAboutMicroVmManagerRestart(context.Context, *connect.Request[microvm.MicroVmManagerRestartedRequest]) (*connect.Response[microvm.MicroVmManagerRestartedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyAboutMicroVmManagerRestart is not implemented"))
+func (UnimplementedMicroVmServiceHandler) NotifyAboutMicroVMManagerRestart(context.Context, *connect.Request[microvm.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[microvm.NotifyAboutMicroVMManagerRestartResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyAboutMicroVMManagerRestart is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) NotifyMicroVmStarted(context.Context, *connect.Request[microvm.NotifyMicroVmStartedRequest]) (*connect.Response[microvm.NotifyMicroVmStartedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyMicroVmStarted is not implemented"))
+func (UnimplementedMicroVmServiceHandler) NotifyMicroVMStarted(context.Context, *connect.Request[microvm.NotifyMicroVMStartedRequest]) (*connect.Response[microvm.NotifyMicroVMStartedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyMicroVMStarted is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) NotifyMicroVmStopped(context.Context, *connect.Request[microvm.NotifyMicroVmStoppedRequest]) (*connect.Response[microvm.NotifyMicroVmStoppedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyMicroVmStopped is not implemented"))
+func (UnimplementedMicroVmServiceHandler) NotifyMicroVMStopped(context.Context, *connect.Request[microvm.NotifyMicroVMStoppedRequest]) (*connect.Response[microvm.NotifyMicroVMStoppedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyMicroVMStopped is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) NotifyMicroVmRestarted(context.Context, *connect.Request[microvm.NotifyMicroVmRestartedRequest]) (*connect.Response[microvm.NotifyMicroVmRestartedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyMicroVmRestarted is not implemented"))
+func (UnimplementedMicroVmServiceHandler) NotifyMicroVMRestarted(context.Context, *connect.Request[microvm.NotifyMicroVMRestartedRequest]) (*connect.Response[microvm.NotifyMicroVMRestartedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvm.MicroVmService.NotifyMicroVMRestarted is not implemented"))
 }

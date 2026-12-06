@@ -20,8 +20,8 @@ const (
 	ClusterService_ListWorkerNodes_FullMethodName = "/northbound.ClusterService/ListWorkerNodes"
 	ClusterService_ListNodePools_FullMethodName   = "/northbound.ClusterService/ListNodePools"
 	ClusterService_NodeHealthCheck_FullMethodName = "/northbound.ClusterService/NodeHealthCheck"
-	ClusterService_NodeSql_FullMethodName         = "/northbound.ClusterService/NodeSql"
-	ClusterService_ControlPlaneSql_FullMethodName = "/northbound.ClusterService/ControlPlaneSql"
+	ClusterService_NodeSQL_FullMethodName         = "/northbound.ClusterService/NodeSQL"
+	ClusterService_ControlPlaneSQL_FullMethodName = "/northbound.ClusterService/ControlPlaneSQL"
 )
 
 // ClusterServiceClient is the client API for ClusterService service.
@@ -32,8 +32,8 @@ type ClusterServiceClient interface {
 	ListWorkerNodes(ctx context.Context, in *ListWorkerNodesRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListWorkerNodesResponse], error)
 	ListNodePools(ctx context.Context, in *ListNodePoolsRequest, opts ...grpc.CallOption) (grpc.ServerStreamingClient[ListNodePoolsResponse], error)
 	NodeHealthCheck(ctx context.Context, in *NodeHealthCheckRequest, opts ...grpc.CallOption) (*NodeHealthCheckResponse, error)
-	NodeSql(ctx context.Context, in *NodeSqlRequest, opts ...grpc.CallOption) (*NodeSqlResponse, error)
-	ControlPlaneSql(ctx context.Context, in *ControlPlaneSqlRequest, opts ...grpc.CallOption) (*ControlPlaneSqlResponse, error)
+	NodeSQL(ctx context.Context, in *NodeSQLRequest, opts ...grpc.CallOption) (*NodeSQLResponse, error)
+	ControlPlaneSQL(ctx context.Context, in *ControlPlaneSQLRequest, opts ...grpc.CallOption) (*ControlPlaneSQLResponse, error)
 }
 
 type clusterServiceClient struct {
@@ -102,20 +102,20 @@ func (c *clusterServiceClient) NodeHealthCheck(ctx context.Context, in *NodeHeal
 	return out, nil
 }
 
-func (c *clusterServiceClient) NodeSql(ctx context.Context, in *NodeSqlRequest, opts ...grpc.CallOption) (*NodeSqlResponse, error) {
+func (c *clusterServiceClient) NodeSQL(ctx context.Context, in *NodeSQLRequest, opts ...grpc.CallOption) (*NodeSQLResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NodeSqlResponse)
-	err := c.cc.Invoke(ctx, ClusterService_NodeSql_FullMethodName, in, out, cOpts...)
+	out := new(NodeSQLResponse)
+	err := c.cc.Invoke(ctx, ClusterService_NodeSQL_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *clusterServiceClient) ControlPlaneSql(ctx context.Context, in *ControlPlaneSqlRequest, opts ...grpc.CallOption) (*ControlPlaneSqlResponse, error) {
+func (c *clusterServiceClient) ControlPlaneSQL(ctx context.Context, in *ControlPlaneSQLRequest, opts ...grpc.CallOption) (*ControlPlaneSQLResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ControlPlaneSqlResponse)
-	err := c.cc.Invoke(ctx, ClusterService_ControlPlaneSql_FullMethodName, in, out, cOpts...)
+	out := new(ControlPlaneSQLResponse)
+	err := c.cc.Invoke(ctx, ClusterService_ControlPlaneSQL_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -130,8 +130,8 @@ type ClusterServiceServer interface {
 	ListWorkerNodes(*ListWorkerNodesRequest, grpc.ServerStreamingServer[ListWorkerNodesResponse]) error
 	ListNodePools(*ListNodePoolsRequest, grpc.ServerStreamingServer[ListNodePoolsResponse]) error
 	NodeHealthCheck(context.Context, *NodeHealthCheckRequest) (*NodeHealthCheckResponse, error)
-	NodeSql(context.Context, *NodeSqlRequest) (*NodeSqlResponse, error)
-	ControlPlaneSql(context.Context, *ControlPlaneSqlRequest) (*ControlPlaneSqlResponse, error)
+	NodeSQL(context.Context, *NodeSQLRequest) (*NodeSQLResponse, error)
+	ControlPlaneSQL(context.Context, *ControlPlaneSQLRequest) (*ControlPlaneSQLResponse, error)
 	mustEmbedUnimplementedClusterServiceServer()
 }
 
@@ -154,11 +154,11 @@ func (UnimplementedClusterServiceServer) ListNodePools(*ListNodePoolsRequest, gr
 func (UnimplementedClusterServiceServer) NodeHealthCheck(context.Context, *NodeHealthCheckRequest) (*NodeHealthCheckResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method NodeHealthCheck not implemented")
 }
-func (UnimplementedClusterServiceServer) NodeSql(context.Context, *NodeSqlRequest) (*NodeSqlResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NodeSql not implemented")
+func (UnimplementedClusterServiceServer) NodeSQL(context.Context, *NodeSQLRequest) (*NodeSQLResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NodeSQL not implemented")
 }
-func (UnimplementedClusterServiceServer) ControlPlaneSql(context.Context, *ControlPlaneSqlRequest) (*ControlPlaneSqlResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ControlPlaneSql not implemented")
+func (UnimplementedClusterServiceServer) ControlPlaneSQL(context.Context, *ControlPlaneSQLRequest) (*ControlPlaneSQLResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ControlPlaneSQL not implemented")
 }
 func (UnimplementedClusterServiceServer) mustEmbedUnimplementedClusterServiceServer() {}
 func (UnimplementedClusterServiceServer) testEmbeddedByValue()                        {}
@@ -239,38 +239,38 @@ func _ClusterService_NodeHealthCheck_Handler(srv interface{}, ctx context.Contex
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ClusterService_NodeSql_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NodeSqlRequest)
+func _ClusterService_NodeSQL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NodeSQLRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClusterServiceServer).NodeSql(ctx, in)
+		return srv.(ClusterServiceServer).NodeSQL(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClusterService_NodeSql_FullMethodName,
+		FullMethod: ClusterService_NodeSQL_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClusterServiceServer).NodeSql(ctx, req.(*NodeSqlRequest))
+		return srv.(ClusterServiceServer).NodeSQL(ctx, req.(*NodeSQLRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _ClusterService_ControlPlaneSql_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ControlPlaneSqlRequest)
+func _ClusterService_ControlPlaneSQL_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ControlPlaneSQLRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(ClusterServiceServer).ControlPlaneSql(ctx, in)
+		return srv.(ClusterServiceServer).ControlPlaneSQL(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: ClusterService_ControlPlaneSql_FullMethodName,
+		FullMethod: ClusterService_ControlPlaneSQL_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(ClusterServiceServer).ControlPlaneSql(ctx, req.(*ControlPlaneSqlRequest))
+		return srv.(ClusterServiceServer).ControlPlaneSQL(ctx, req.(*ControlPlaneSQLRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -291,12 +291,12 @@ var ClusterService_ServiceDesc = grpc.ServiceDesc{
 			Handler:    _ClusterService_NodeHealthCheck_Handler,
 		},
 		{
-			MethodName: "NodeSql",
-			Handler:    _ClusterService_NodeSql_Handler,
+			MethodName: "NodeSQL",
+			Handler:    _ClusterService_NodeSQL_Handler,
 		},
 		{
-			MethodName: "ControlPlaneSql",
-			Handler:    _ClusterService_ControlPlaneSql_Handler,
+			MethodName: "ControlPlaneSQL",
+			Handler:    _ClusterService_ControlPlaneSQL_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

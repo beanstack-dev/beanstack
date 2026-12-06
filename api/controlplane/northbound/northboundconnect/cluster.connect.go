@@ -45,11 +45,11 @@ const (
 	// ClusterServiceNodeHealthCheckProcedure is the fully-qualified name of the ClusterService's
 	// NodeHealthCheck RPC.
 	ClusterServiceNodeHealthCheckProcedure = "/northbound.ClusterService/NodeHealthCheck"
-	// ClusterServiceNodeSqlProcedure is the fully-qualified name of the ClusterService's NodeSql RPC.
-	ClusterServiceNodeSqlProcedure = "/northbound.ClusterService/NodeSql"
-	// ClusterServiceControlPlaneSqlProcedure is the fully-qualified name of the ClusterService's
-	// ControlPlaneSql RPC.
-	ClusterServiceControlPlaneSqlProcedure = "/northbound.ClusterService/ControlPlaneSql"
+	// ClusterServiceNodeSQLProcedure is the fully-qualified name of the ClusterService's NodeSQL RPC.
+	ClusterServiceNodeSQLProcedure = "/northbound.ClusterService/NodeSQL"
+	// ClusterServiceControlPlaneSQLProcedure is the fully-qualified name of the ClusterService's
+	// ControlPlaneSQL RPC.
+	ClusterServiceControlPlaneSQLProcedure = "/northbound.ClusterService/ControlPlaneSQL"
 )
 
 // ClusterServiceClient is a client for the northbound.ClusterService service.
@@ -58,8 +58,8 @@ type ClusterServiceClient interface {
 	ListWorkerNodes(context.Context, *connect.Request[northbound.ListWorkerNodesRequest]) (*connect.ServerStreamForClient[northbound.ListWorkerNodesResponse], error)
 	ListNodePools(context.Context, *connect.Request[northbound.ListNodePoolsRequest]) (*connect.ServerStreamForClient[northbound.ListNodePoolsResponse], error)
 	NodeHealthCheck(context.Context, *connect.Request[northbound.NodeHealthCheckRequest]) (*connect.Response[northbound.NodeHealthCheckResponse], error)
-	NodeSql(context.Context, *connect.Request[northbound.NodeSqlRequest]) (*connect.Response[northbound.NodeSqlResponse], error)
-	ControlPlaneSql(context.Context, *connect.Request[northbound.ControlPlaneSqlRequest]) (*connect.Response[northbound.ControlPlaneSqlResponse], error)
+	NodeSQL(context.Context, *connect.Request[northbound.NodeSQLRequest]) (*connect.Response[northbound.NodeSQLResponse], error)
+	ControlPlaneSQL(context.Context, *connect.Request[northbound.ControlPlaneSQLRequest]) (*connect.Response[northbound.ControlPlaneSQLResponse], error)
 }
 
 // NewClusterServiceClient constructs a client for the northbound.ClusterService service. By
@@ -97,16 +97,16 @@ func NewClusterServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(clusterServiceMethods.ByName("NodeHealthCheck")),
 			connect.WithClientOptions(opts...),
 		),
-		nodeSql: connect.NewClient[northbound.NodeSqlRequest, northbound.NodeSqlResponse](
+		nodeSQL: connect.NewClient[northbound.NodeSQLRequest, northbound.NodeSQLResponse](
 			httpClient,
-			baseURL+ClusterServiceNodeSqlProcedure,
-			connect.WithSchema(clusterServiceMethods.ByName("NodeSql")),
+			baseURL+ClusterServiceNodeSQLProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("NodeSQL")),
 			connect.WithClientOptions(opts...),
 		),
-		controlPlaneSql: connect.NewClient[northbound.ControlPlaneSqlRequest, northbound.ControlPlaneSqlResponse](
+		controlPlaneSQL: connect.NewClient[northbound.ControlPlaneSQLRequest, northbound.ControlPlaneSQLResponse](
 			httpClient,
-			baseURL+ClusterServiceControlPlaneSqlProcedure,
-			connect.WithSchema(clusterServiceMethods.ByName("ControlPlaneSql")),
+			baseURL+ClusterServiceControlPlaneSQLProcedure,
+			connect.WithSchema(clusterServiceMethods.ByName("ControlPlaneSQL")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -118,8 +118,8 @@ type clusterServiceClient struct {
 	listWorkerNodes *connect.Client[northbound.ListWorkerNodesRequest, northbound.ListWorkerNodesResponse]
 	listNodePools   *connect.Client[northbound.ListNodePoolsRequest, northbound.ListNodePoolsResponse]
 	nodeHealthCheck *connect.Client[northbound.NodeHealthCheckRequest, northbound.NodeHealthCheckResponse]
-	nodeSql         *connect.Client[northbound.NodeSqlRequest, northbound.NodeSqlResponse]
-	controlPlaneSql *connect.Client[northbound.ControlPlaneSqlRequest, northbound.ControlPlaneSqlResponse]
+	nodeSQL         *connect.Client[northbound.NodeSQLRequest, northbound.NodeSQLResponse]
+	controlPlaneSQL *connect.Client[northbound.ControlPlaneSQLRequest, northbound.ControlPlaneSQLResponse]
 }
 
 // JoinWorkerNode calls northbound.ClusterService.JoinWorkerNode.
@@ -142,14 +142,14 @@ func (c *clusterServiceClient) NodeHealthCheck(ctx context.Context, req *connect
 	return c.nodeHealthCheck.CallUnary(ctx, req)
 }
 
-// NodeSql calls northbound.ClusterService.NodeSql.
-func (c *clusterServiceClient) NodeSql(ctx context.Context, req *connect.Request[northbound.NodeSqlRequest]) (*connect.Response[northbound.NodeSqlResponse], error) {
-	return c.nodeSql.CallUnary(ctx, req)
+// NodeSQL calls northbound.ClusterService.NodeSQL.
+func (c *clusterServiceClient) NodeSQL(ctx context.Context, req *connect.Request[northbound.NodeSQLRequest]) (*connect.Response[northbound.NodeSQLResponse], error) {
+	return c.nodeSQL.CallUnary(ctx, req)
 }
 
-// ControlPlaneSql calls northbound.ClusterService.ControlPlaneSql.
-func (c *clusterServiceClient) ControlPlaneSql(ctx context.Context, req *connect.Request[northbound.ControlPlaneSqlRequest]) (*connect.Response[northbound.ControlPlaneSqlResponse], error) {
-	return c.controlPlaneSql.CallUnary(ctx, req)
+// ControlPlaneSQL calls northbound.ClusterService.ControlPlaneSQL.
+func (c *clusterServiceClient) ControlPlaneSQL(ctx context.Context, req *connect.Request[northbound.ControlPlaneSQLRequest]) (*connect.Response[northbound.ControlPlaneSQLResponse], error) {
+	return c.controlPlaneSQL.CallUnary(ctx, req)
 }
 
 // ClusterServiceHandler is an implementation of the northbound.ClusterService service.
@@ -158,8 +158,8 @@ type ClusterServiceHandler interface {
 	ListWorkerNodes(context.Context, *connect.Request[northbound.ListWorkerNodesRequest], *connect.ServerStream[northbound.ListWorkerNodesResponse]) error
 	ListNodePools(context.Context, *connect.Request[northbound.ListNodePoolsRequest], *connect.ServerStream[northbound.ListNodePoolsResponse]) error
 	NodeHealthCheck(context.Context, *connect.Request[northbound.NodeHealthCheckRequest]) (*connect.Response[northbound.NodeHealthCheckResponse], error)
-	NodeSql(context.Context, *connect.Request[northbound.NodeSqlRequest]) (*connect.Response[northbound.NodeSqlResponse], error)
-	ControlPlaneSql(context.Context, *connect.Request[northbound.ControlPlaneSqlRequest]) (*connect.Response[northbound.ControlPlaneSqlResponse], error)
+	NodeSQL(context.Context, *connect.Request[northbound.NodeSQLRequest]) (*connect.Response[northbound.NodeSQLResponse], error)
+	ControlPlaneSQL(context.Context, *connect.Request[northbound.ControlPlaneSQLRequest]) (*connect.Response[northbound.ControlPlaneSQLResponse], error)
 }
 
 // NewClusterServiceHandler builds an HTTP handler from the service implementation. It returns the
@@ -193,16 +193,16 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 		connect.WithSchema(clusterServiceMethods.ByName("NodeHealthCheck")),
 		connect.WithHandlerOptions(opts...),
 	)
-	clusterServiceNodeSqlHandler := connect.NewUnaryHandler(
-		ClusterServiceNodeSqlProcedure,
-		svc.NodeSql,
-		connect.WithSchema(clusterServiceMethods.ByName("NodeSql")),
+	clusterServiceNodeSQLHandler := connect.NewUnaryHandler(
+		ClusterServiceNodeSQLProcedure,
+		svc.NodeSQL,
+		connect.WithSchema(clusterServiceMethods.ByName("NodeSQL")),
 		connect.WithHandlerOptions(opts...),
 	)
-	clusterServiceControlPlaneSqlHandler := connect.NewUnaryHandler(
-		ClusterServiceControlPlaneSqlProcedure,
-		svc.ControlPlaneSql,
-		connect.WithSchema(clusterServiceMethods.ByName("ControlPlaneSql")),
+	clusterServiceControlPlaneSQLHandler := connect.NewUnaryHandler(
+		ClusterServiceControlPlaneSQLProcedure,
+		svc.ControlPlaneSQL,
+		connect.WithSchema(clusterServiceMethods.ByName("ControlPlaneSQL")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/northbound.ClusterService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -215,10 +215,10 @@ func NewClusterServiceHandler(svc ClusterServiceHandler, opts ...connect.Handler
 			clusterServiceListNodePoolsHandler.ServeHTTP(w, r)
 		case ClusterServiceNodeHealthCheckProcedure:
 			clusterServiceNodeHealthCheckHandler.ServeHTTP(w, r)
-		case ClusterServiceNodeSqlProcedure:
-			clusterServiceNodeSqlHandler.ServeHTTP(w, r)
-		case ClusterServiceControlPlaneSqlProcedure:
-			clusterServiceControlPlaneSqlHandler.ServeHTTP(w, r)
+		case ClusterServiceNodeSQLProcedure:
+			clusterServiceNodeSQLHandler.ServeHTTP(w, r)
+		case ClusterServiceControlPlaneSQLProcedure:
+			clusterServiceControlPlaneSQLHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -244,10 +244,10 @@ func (UnimplementedClusterServiceHandler) NodeHealthCheck(context.Context, *conn
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ClusterService.NodeHealthCheck is not implemented"))
 }
 
-func (UnimplementedClusterServiceHandler) NodeSql(context.Context, *connect.Request[northbound.NodeSqlRequest]) (*connect.Response[northbound.NodeSqlResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ClusterService.NodeSql is not implemented"))
+func (UnimplementedClusterServiceHandler) NodeSQL(context.Context, *connect.Request[northbound.NodeSQLRequest]) (*connect.Response[northbound.NodeSQLResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ClusterService.NodeSQL is not implemented"))
 }
 
-func (UnimplementedClusterServiceHandler) ControlPlaneSql(context.Context, *connect.Request[northbound.ControlPlaneSqlRequest]) (*connect.Response[northbound.ControlPlaneSqlResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ClusterService.ControlPlaneSql is not implemented"))
+func (UnimplementedClusterServiceHandler) ControlPlaneSQL(context.Context, *connect.Request[northbound.ControlPlaneSQLRequest]) (*connect.Response[northbound.ControlPlaneSQLResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("northbound.ClusterService.ControlPlaneSQL is not implemented"))
 }

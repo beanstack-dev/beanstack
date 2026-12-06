@@ -36,23 +36,23 @@ const (
 	// QemuServiceNotifyAboutQemuManagerRestartProcedure is the fully-qualified name of the
 	// QemuService's NotifyAboutQemuManagerRestart RPC.
 	QemuServiceNotifyAboutQemuManagerRestartProcedure = "/qemu.QemuService/NotifyAboutQemuManagerRestart"
-	// QemuServiceNotifyVmStartedProcedure is the fully-qualified name of the QemuService's
-	// NotifyVmStarted RPC.
-	QemuServiceNotifyVmStartedProcedure = "/qemu.QemuService/NotifyVmStarted"
-	// QemuServiceNotifyVmStoppedProcedure is the fully-qualified name of the QemuService's
-	// NotifyVmStopped RPC.
-	QemuServiceNotifyVmStoppedProcedure = "/qemu.QemuService/NotifyVmStopped"
-	// QemuServiceNotifyVmRestartedProcedure is the fully-qualified name of the QemuService's
-	// NotifyVmRestarted RPC.
-	QemuServiceNotifyVmRestartedProcedure = "/qemu.QemuService/NotifyVmRestarted"
+	// QemuServiceNotifyVMStartedProcedure is the fully-qualified name of the QemuService's
+	// NotifyVMStarted RPC.
+	QemuServiceNotifyVMStartedProcedure = "/qemu.QemuService/NotifyVMStarted"
+	// QemuServiceNotifyVMStoppedProcedure is the fully-qualified name of the QemuService's
+	// NotifyVMStopped RPC.
+	QemuServiceNotifyVMStoppedProcedure = "/qemu.QemuService/NotifyVMStopped"
+	// QemuServiceNotifyVMRestartedProcedure is the fully-qualified name of the QemuService's
+	// NotifyVMRestarted RPC.
+	QemuServiceNotifyVMRestartedProcedure = "/qemu.QemuService/NotifyVMRestarted"
 )
 
 // QemuServiceClient is a client for the qemu.QemuService service.
 type QemuServiceClient interface {
 	NotifyAboutQemuManagerRestart(context.Context, *connect.Request[qemu.QemuManagerRestartedRequest]) (*connect.Response[qemu.QemuManagerRestartedResponse], error)
-	NotifyVmStarted(context.Context, *connect.Request[qemu.NotifyVmStartedRequest]) (*connect.Response[qemu.NotifyVmStartedResponse], error)
-	NotifyVmStopped(context.Context, *connect.Request[qemu.NotifyVmStoppedRequest]) (*connect.Response[qemu.NotifyVmStoppedResponse], error)
-	NotifyVmRestarted(context.Context, *connect.Request[qemu.NotifyVmRestartedRequest]) (*connect.Response[qemu.NotifyVmRestartedResponse], error)
+	NotifyVMStarted(context.Context, *connect.Request[qemu.NotifyVMStartedRequest]) (*connect.Response[qemu.NotifyVMStartedResponse], error)
+	NotifyVMStopped(context.Context, *connect.Request[qemu.NotifyVMStoppedRequest]) (*connect.Response[qemu.NotifyVMStoppedResponse], error)
+	NotifyVMRestarted(context.Context, *connect.Request[qemu.NotifyVMRestartedRequest]) (*connect.Response[qemu.NotifyVMRestartedResponse], error)
 }
 
 // NewQemuServiceClient constructs a client for the qemu.QemuService service. By default, it uses
@@ -72,22 +72,22 @@ func NewQemuServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(qemuServiceMethods.ByName("NotifyAboutQemuManagerRestart")),
 			connect.WithClientOptions(opts...),
 		),
-		notifyVmStarted: connect.NewClient[qemu.NotifyVmStartedRequest, qemu.NotifyVmStartedResponse](
+		notifyVMStarted: connect.NewClient[qemu.NotifyVMStartedRequest, qemu.NotifyVMStartedResponse](
 			httpClient,
-			baseURL+QemuServiceNotifyVmStartedProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("NotifyVmStarted")),
+			baseURL+QemuServiceNotifyVMStartedProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("NotifyVMStarted")),
 			connect.WithClientOptions(opts...),
 		),
-		notifyVmStopped: connect.NewClient[qemu.NotifyVmStoppedRequest, qemu.NotifyVmStoppedResponse](
+		notifyVMStopped: connect.NewClient[qemu.NotifyVMStoppedRequest, qemu.NotifyVMStoppedResponse](
 			httpClient,
-			baseURL+QemuServiceNotifyVmStoppedProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("NotifyVmStopped")),
+			baseURL+QemuServiceNotifyVMStoppedProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("NotifyVMStopped")),
 			connect.WithClientOptions(opts...),
 		),
-		notifyVmRestarted: connect.NewClient[qemu.NotifyVmRestartedRequest, qemu.NotifyVmRestartedResponse](
+		notifyVMRestarted: connect.NewClient[qemu.NotifyVMRestartedRequest, qemu.NotifyVMRestartedResponse](
 			httpClient,
-			baseURL+QemuServiceNotifyVmRestartedProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("NotifyVmRestarted")),
+			baseURL+QemuServiceNotifyVMRestartedProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("NotifyVMRestarted")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -96,9 +96,9 @@ func NewQemuServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 // qemuServiceClient implements QemuServiceClient.
 type qemuServiceClient struct {
 	notifyAboutQemuManagerRestart *connect.Client[qemu.QemuManagerRestartedRequest, qemu.QemuManagerRestartedResponse]
-	notifyVmStarted               *connect.Client[qemu.NotifyVmStartedRequest, qemu.NotifyVmStartedResponse]
-	notifyVmStopped               *connect.Client[qemu.NotifyVmStoppedRequest, qemu.NotifyVmStoppedResponse]
-	notifyVmRestarted             *connect.Client[qemu.NotifyVmRestartedRequest, qemu.NotifyVmRestartedResponse]
+	notifyVMStarted               *connect.Client[qemu.NotifyVMStartedRequest, qemu.NotifyVMStartedResponse]
+	notifyVMStopped               *connect.Client[qemu.NotifyVMStoppedRequest, qemu.NotifyVMStoppedResponse]
+	notifyVMRestarted             *connect.Client[qemu.NotifyVMRestartedRequest, qemu.NotifyVMRestartedResponse]
 }
 
 // NotifyAboutQemuManagerRestart calls qemu.QemuService.NotifyAboutQemuManagerRestart.
@@ -106,27 +106,27 @@ func (c *qemuServiceClient) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	return c.notifyAboutQemuManagerRestart.CallUnary(ctx, req)
 }
 
-// NotifyVmStarted calls qemu.QemuService.NotifyVmStarted.
-func (c *qemuServiceClient) NotifyVmStarted(ctx context.Context, req *connect.Request[qemu.NotifyVmStartedRequest]) (*connect.Response[qemu.NotifyVmStartedResponse], error) {
-	return c.notifyVmStarted.CallUnary(ctx, req)
+// NotifyVMStarted calls qemu.QemuService.NotifyVMStarted.
+func (c *qemuServiceClient) NotifyVMStarted(ctx context.Context, req *connect.Request[qemu.NotifyVMStartedRequest]) (*connect.Response[qemu.NotifyVMStartedResponse], error) {
+	return c.notifyVMStarted.CallUnary(ctx, req)
 }
 
-// NotifyVmStopped calls qemu.QemuService.NotifyVmStopped.
-func (c *qemuServiceClient) NotifyVmStopped(ctx context.Context, req *connect.Request[qemu.NotifyVmStoppedRequest]) (*connect.Response[qemu.NotifyVmStoppedResponse], error) {
-	return c.notifyVmStopped.CallUnary(ctx, req)
+// NotifyVMStopped calls qemu.QemuService.NotifyVMStopped.
+func (c *qemuServiceClient) NotifyVMStopped(ctx context.Context, req *connect.Request[qemu.NotifyVMStoppedRequest]) (*connect.Response[qemu.NotifyVMStoppedResponse], error) {
+	return c.notifyVMStopped.CallUnary(ctx, req)
 }
 
-// NotifyVmRestarted calls qemu.QemuService.NotifyVmRestarted.
-func (c *qemuServiceClient) NotifyVmRestarted(ctx context.Context, req *connect.Request[qemu.NotifyVmRestartedRequest]) (*connect.Response[qemu.NotifyVmRestartedResponse], error) {
-	return c.notifyVmRestarted.CallUnary(ctx, req)
+// NotifyVMRestarted calls qemu.QemuService.NotifyVMRestarted.
+func (c *qemuServiceClient) NotifyVMRestarted(ctx context.Context, req *connect.Request[qemu.NotifyVMRestartedRequest]) (*connect.Response[qemu.NotifyVMRestartedResponse], error) {
+	return c.notifyVMRestarted.CallUnary(ctx, req)
 }
 
 // QemuServiceHandler is an implementation of the qemu.QemuService service.
 type QemuServiceHandler interface {
 	NotifyAboutQemuManagerRestart(context.Context, *connect.Request[qemu.QemuManagerRestartedRequest]) (*connect.Response[qemu.QemuManagerRestartedResponse], error)
-	NotifyVmStarted(context.Context, *connect.Request[qemu.NotifyVmStartedRequest]) (*connect.Response[qemu.NotifyVmStartedResponse], error)
-	NotifyVmStopped(context.Context, *connect.Request[qemu.NotifyVmStoppedRequest]) (*connect.Response[qemu.NotifyVmStoppedResponse], error)
-	NotifyVmRestarted(context.Context, *connect.Request[qemu.NotifyVmRestartedRequest]) (*connect.Response[qemu.NotifyVmRestartedResponse], error)
+	NotifyVMStarted(context.Context, *connect.Request[qemu.NotifyVMStartedRequest]) (*connect.Response[qemu.NotifyVMStartedResponse], error)
+	NotifyVMStopped(context.Context, *connect.Request[qemu.NotifyVMStoppedRequest]) (*connect.Response[qemu.NotifyVMStoppedResponse], error)
+	NotifyVMRestarted(context.Context, *connect.Request[qemu.NotifyVMRestartedRequest]) (*connect.Response[qemu.NotifyVMRestartedResponse], error)
 }
 
 // NewQemuServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -142,34 +142,34 @@ func NewQemuServiceHandler(svc QemuServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(qemuServiceMethods.ByName("NotifyAboutQemuManagerRestart")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceNotifyVmStartedHandler := connect.NewUnaryHandler(
-		QemuServiceNotifyVmStartedProcedure,
-		svc.NotifyVmStarted,
-		connect.WithSchema(qemuServiceMethods.ByName("NotifyVmStarted")),
+	qemuServiceNotifyVMStartedHandler := connect.NewUnaryHandler(
+		QemuServiceNotifyVMStartedProcedure,
+		svc.NotifyVMStarted,
+		connect.WithSchema(qemuServiceMethods.ByName("NotifyVMStarted")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceNotifyVmStoppedHandler := connect.NewUnaryHandler(
-		QemuServiceNotifyVmStoppedProcedure,
-		svc.NotifyVmStopped,
-		connect.WithSchema(qemuServiceMethods.ByName("NotifyVmStopped")),
+	qemuServiceNotifyVMStoppedHandler := connect.NewUnaryHandler(
+		QemuServiceNotifyVMStoppedProcedure,
+		svc.NotifyVMStopped,
+		connect.WithSchema(qemuServiceMethods.ByName("NotifyVMStopped")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceNotifyVmRestartedHandler := connect.NewUnaryHandler(
-		QemuServiceNotifyVmRestartedProcedure,
-		svc.NotifyVmRestarted,
-		connect.WithSchema(qemuServiceMethods.ByName("NotifyVmRestarted")),
+	qemuServiceNotifyVMRestartedHandler := connect.NewUnaryHandler(
+		QemuServiceNotifyVMRestartedProcedure,
+		svc.NotifyVMRestarted,
+		connect.WithSchema(qemuServiceMethods.ByName("NotifyVMRestarted")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/qemu.QemuService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
 		case QemuServiceNotifyAboutQemuManagerRestartProcedure:
 			qemuServiceNotifyAboutQemuManagerRestartHandler.ServeHTTP(w, r)
-		case QemuServiceNotifyVmStartedProcedure:
-			qemuServiceNotifyVmStartedHandler.ServeHTTP(w, r)
-		case QemuServiceNotifyVmStoppedProcedure:
-			qemuServiceNotifyVmStoppedHandler.ServeHTTP(w, r)
-		case QemuServiceNotifyVmRestartedProcedure:
-			qemuServiceNotifyVmRestartedHandler.ServeHTTP(w, r)
+		case QemuServiceNotifyVMStartedProcedure:
+			qemuServiceNotifyVMStartedHandler.ServeHTTP(w, r)
+		case QemuServiceNotifyVMStoppedProcedure:
+			qemuServiceNotifyVMStoppedHandler.ServeHTTP(w, r)
+		case QemuServiceNotifyVMRestartedProcedure:
+			qemuServiceNotifyVMRestartedHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -183,14 +183,14 @@ func (UnimplementedQemuServiceHandler) NotifyAboutQemuManagerRestart(context.Con
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyAboutQemuManagerRestart is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) NotifyVmStarted(context.Context, *connect.Request[qemu.NotifyVmStartedRequest]) (*connect.Response[qemu.NotifyVmStartedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyVmStarted is not implemented"))
+func (UnimplementedQemuServiceHandler) NotifyVMStarted(context.Context, *connect.Request[qemu.NotifyVMStartedRequest]) (*connect.Response[qemu.NotifyVMStartedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyVMStarted is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) NotifyVmStopped(context.Context, *connect.Request[qemu.NotifyVmStoppedRequest]) (*connect.Response[qemu.NotifyVmStoppedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyVmStopped is not implemented"))
+func (UnimplementedQemuServiceHandler) NotifyVMStopped(context.Context, *connect.Request[qemu.NotifyVMStoppedRequest]) (*connect.Response[qemu.NotifyVMStoppedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyVMStopped is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) NotifyVmRestarted(context.Context, *connect.Request[qemu.NotifyVmRestartedRequest]) (*connect.Response[qemu.NotifyVmRestartedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyVmRestarted is not implemented"))
+func (UnimplementedQemuServiceHandler) NotifyVMRestarted(context.Context, *connect.Request[qemu.NotifyVMRestartedRequest]) (*connect.Response[qemu.NotifyVMRestartedResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemu.QemuService.NotifyVMRestarted is not implemented"))
 }

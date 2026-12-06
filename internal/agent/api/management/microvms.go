@@ -36,7 +36,7 @@ func NewMicroVmServiceServer() *MicroVmServiceServer {
 	return &MicroVmServiceServer{}
 }
 
-func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.CreateMicroVmRequest) (*proto.CreateMicroVmResponse, error) {
+func (s *MicroVmServiceServer) CreateMicroVM(ctx context.Context, req *proto.CreateMicroVMRequest) (*proto.CreateMicroVMResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -104,9 +104,9 @@ func (s *MicroVmServiceServer) CreateMicroVm(ctx context.Context, req *proto.Cre
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateMicroVm(microVmId, req.GetStartImmediately())
+	r.CreateMicroVM(microVmId, req.GetStartImmediately())
 
-	return &proto.CreateMicroVmResponse{}, nil
+	return &proto.CreateMicroVMResponse{}, nil
 }
 
 func initModeOf(mode protoTypes.InitMode) (repositories.InitMode, error) {
@@ -122,7 +122,7 @@ func initModeOf(mode protoTypes.InitMode) (repositories.InitMode, error) {
 	}
 }
 
-func (s *MicroVmServiceServer) ModifyMicroVm(_ context.Context, _ *proto.ModifyMicroVmRequest) (*proto.ModifyMicroVmResponse, error) {
+func (s *MicroVmServiceServer) ModifyMicroVM(_ context.Context, _ *proto.ModifyMicroVMRequest) (*proto.ModifyMicroVMResponse, error) {
 	panic("implement me")
 }
 
@@ -144,7 +144,7 @@ func (s *MicroVmServiceServer) networkManager() (networkmanager.NetworkServiceCl
 	return networkmanager.NewNetworkServiceClient(conn), conn, nil
 }
 
-func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.StartMicroVmRequest) (*proto.StartMicroVmResponse, error) {
+func (s *MicroVmServiceServer) StartMicroVM(ctx context.Context, req *proto.StartMicroVMRequest) (*proto.StartMicroVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
 	realized, err := realizeVolumes(ctx, req.GetVolumes())
@@ -170,7 +170,7 @@ func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.Star
 	}
 	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
-	_, err = microVmManager.StartVm(ctx, &microvmmanager.StartVmRequest{
+	_, err = microVmManager.StartVM(ctx, &microvmmanager.StartVMRequest{
 		Id:      req.MicroVmId,
 		Volumes: volumes,
 	})
@@ -178,10 +178,10 @@ func (s *MicroVmServiceServer) StartMicroVm(ctx context.Context, req *proto.Star
 		return nil, err
 	}
 
-	return &proto.StartMicroVmResponse{}, nil
+	return &proto.StartMicroVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopMicroVmRequest) (*proto.StopMicroVmResponse, error) {
+func (s *MicroVmServiceServer) StopMicroVM(ctx context.Context, req *proto.StopMicroVMRequest) (*proto.StopMicroVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
 	microVmManager, microVmManagerConn, err := s.microVmManager()
@@ -190,17 +190,17 @@ func (s *MicroVmServiceServer) StopMicroVm(ctx context.Context, req *proto.StopM
 	}
 	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
-	_, err = microVmManager.StopVm(ctx, &microvmmanager.StopVmRequest{
+	_, err = microVmManager.StopVM(ctx, &microvmmanager.StopVMRequest{
 		Id: req.MicroVmId,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &proto.StopMicroVmResponse{}, nil
+	return &proto.StopMicroVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.RestartMicroVmRequest) (*proto.RestartMicroVmResponse, error) {
+func (s *MicroVmServiceServer) RestartMicroVM(ctx context.Context, req *proto.RestartMicroVMRequest) (*proto.RestartMicroVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
 	microVmManager, microVmManagerConn, err := s.microVmManager()
@@ -209,17 +209,17 @@ func (s *MicroVmServiceServer) RestartMicroVm(ctx context.Context, req *proto.Re
 	}
 	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
-	_, err = microVmManager.RestartVm(ctx, &microvmmanager.RestartVmRequest{
+	_, err = microVmManager.RestartVM(ctx, &microvmmanager.RestartVMRequest{
 		Id: req.MicroVmId,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &proto.RestartMicroVmResponse{}, nil
+	return &proto.RestartMicroVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.DeleteMicroVmRequest) (*proto.DeleteMicroVmResponse, error) {
+func (s *MicroVmServiceServer) DeleteMicroVM(ctx context.Context, req *proto.DeleteMicroVMRequest) (*proto.DeleteMicroVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", req.MicroVmId))
 
 	microVmManager, microVmManagerConn, err := s.microVmManager()
@@ -228,7 +228,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	}
 	defer logging.CloseAndLog(ctx, microVmManagerConn, "microvm manager connection")
 
-	_, err = microVmManager.DeleteVm(ctx, &microvmmanager.DeleteVmRequest{
+	_, err = microVmManager.DeleteVM(ctx, &microvmmanager.DeleteVMRequest{
 		Id: req.MicroVmId,
 	})
 	if err != nil {
@@ -251,7 +251,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 	microVm, err := dbContext.MicroVms().Find(ctx, microvmId)
 	if errors.Is(err, repositories.ErrMicroVmNotFound) {
 		logging.FromContext(ctx).Warnf("microvm %s has no agent record, delete is satisfied", req.MicroVmId)
-		return &proto.DeleteMicroVmResponse{}, nil
+		return &proto.DeleteMicroVMResponse{}, nil
 	}
 
 	if err != nil {
@@ -310,7 +310,7 @@ func (s *MicroVmServiceServer) DeleteMicroVm(ctx context.Context, req *proto.Del
 		},
 	})
 
-	return &proto.DeleteMicroVmResponse{}, nil
+	return &proto.DeleteMicroVMResponse{}, nil
 }
 
 func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenMicrovmSerialConsoleRequest) (*proto.OpenMicrovmSerialConsoleResponse, error) {
@@ -353,7 +353,7 @@ func (s *MicroVmServiceServer) OpenSerialConsole(ctx context.Context, req *proto
 	}
 }
 
-func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMicroVmRequest) (*proto.GetMicroVmResponse, error) {
+func (s *MicroVmServiceServer) GetMicroVM(ctx context.Context, req *proto.GetMicroVMRequest) (*proto.GetMicroVMResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -384,7 +384,7 @@ func (s *MicroVmServiceServer) GetMicroVm(ctx context.Context, req *proto.GetMic
 		return nil, err
 	}
 
-	return &proto.GetMicroVmResponse{
+	return &proto.GetMicroVMResponse{
 		PlacementStatus: placementStatus,
 		PlacementError:  microVm.GetPlacementError(),
 		State:           state,

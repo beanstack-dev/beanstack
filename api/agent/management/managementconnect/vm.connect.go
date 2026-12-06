@@ -33,35 +33,35 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// VmServiceCreateVmProcedure is the fully-qualified name of the VmService's CreateVm RPC.
-	VmServiceCreateVmProcedure = "/agent.VmService/CreateVm"
-	// VmServiceModifyVmProcedure is the fully-qualified name of the VmService's ModifyVm RPC.
-	VmServiceModifyVmProcedure = "/agent.VmService/ModifyVm"
-	// VmServiceStartVmProcedure is the fully-qualified name of the VmService's StartVm RPC.
-	VmServiceStartVmProcedure = "/agent.VmService/StartVm"
-	// VmServiceStopVmProcedure is the fully-qualified name of the VmService's StopVm RPC.
-	VmServiceStopVmProcedure = "/agent.VmService/StopVm"
-	// VmServiceRestartVmProcedure is the fully-qualified name of the VmService's RestartVm RPC.
-	VmServiceRestartVmProcedure = "/agent.VmService/RestartVm"
-	// VmServiceDeleteVmProcedure is the fully-qualified name of the VmService's DeleteVm RPC.
-	VmServiceDeleteVmProcedure = "/agent.VmService/DeleteVm"
+	// VmServiceCreateVMProcedure is the fully-qualified name of the VmService's CreateVM RPC.
+	VmServiceCreateVMProcedure = "/agent.VmService/CreateVM"
+	// VmServiceModifyVMProcedure is the fully-qualified name of the VmService's ModifyVM RPC.
+	VmServiceModifyVMProcedure = "/agent.VmService/ModifyVM"
+	// VmServiceStartVMProcedure is the fully-qualified name of the VmService's StartVM RPC.
+	VmServiceStartVMProcedure = "/agent.VmService/StartVM"
+	// VmServiceStopVMProcedure is the fully-qualified name of the VmService's StopVM RPC.
+	VmServiceStopVMProcedure = "/agent.VmService/StopVM"
+	// VmServiceRestartVMProcedure is the fully-qualified name of the VmService's RestartVM RPC.
+	VmServiceRestartVMProcedure = "/agent.VmService/RestartVM"
+	// VmServiceDeleteVMProcedure is the fully-qualified name of the VmService's DeleteVM RPC.
+	VmServiceDeleteVMProcedure = "/agent.VmService/DeleteVM"
 	// VmServiceOpenSerialConsoleProcedure is the fully-qualified name of the VmService's
 	// OpenSerialConsole RPC.
 	VmServiceOpenSerialConsoleProcedure = "/agent.VmService/OpenSerialConsole"
-	// VmServiceGetVmProcedure is the fully-qualified name of the VmService's GetVm RPC.
-	VmServiceGetVmProcedure = "/agent.VmService/GetVm"
+	// VmServiceGetVMProcedure is the fully-qualified name of the VmService's GetVM RPC.
+	VmServiceGetVMProcedure = "/agent.VmService/GetVM"
 )
 
 // VmServiceClient is a client for the agent.VmService service.
 type VmServiceClient interface {
-	CreateVm(context.Context, *connect.Request[management.CreateVmRequest]) (*connect.Response[management.CreateVmResponse], error)
-	ModifyVm(context.Context, *connect.Request[management.ModifyVmRequest]) (*connect.Response[management.ModifyVmResponse], error)
-	StartVm(context.Context, *connect.Request[management.StartVmRequest]) (*connect.Response[management.StartVmResponse], error)
-	StopVm(context.Context, *connect.Request[management.StopVmRequest]) (*connect.Response[management.StopVmResponse], error)
-	RestartVm(context.Context, *connect.Request[management.RestartVmRequest]) (*connect.Response[management.RestartVmResponse], error)
-	DeleteVm(context.Context, *connect.Request[management.DeleteVmRequest]) (*connect.Response[management.DeleteVmResponse], error)
+	CreateVM(context.Context, *connect.Request[management.CreateVMRequest]) (*connect.Response[management.CreateVMResponse], error)
+	ModifyVM(context.Context, *connect.Request[management.ModifyVMRequest]) (*connect.Response[management.ModifyVMResponse], error)
+	StartVM(context.Context, *connect.Request[management.StartVMRequest]) (*connect.Response[management.StartVMResponse], error)
+	StopVM(context.Context, *connect.Request[management.StopVMRequest]) (*connect.Response[management.StopVMResponse], error)
+	RestartVM(context.Context, *connect.Request[management.RestartVMRequest]) (*connect.Response[management.RestartVMResponse], error)
+	DeleteVM(context.Context, *connect.Request[management.DeleteVMRequest]) (*connect.Response[management.DeleteVMResponse], error)
 	OpenSerialConsole(context.Context, *connect.Request[management.OpenVmSerialConsoleRequest]) (*connect.Response[management.OpenVmSerialConsoleResponse], error)
-	GetVm(context.Context, *connect.Request[management.GetVmRequest]) (*connect.Response[management.GetVmResponse], error)
+	GetVM(context.Context, *connect.Request[management.GetVMRequest]) (*connect.Response[management.GetVMResponse], error)
 }
 
 // NewVmServiceClient constructs a client for the agent.VmService service. By default, it uses the
@@ -75,40 +75,40 @@ func NewVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 	baseURL = strings.TrimRight(baseURL, "/")
 	vmServiceMethods := management.File_agent_management_vm_proto.Services().ByName("VmService").Methods()
 	return &vmServiceClient{
-		createVm: connect.NewClient[management.CreateVmRequest, management.CreateVmResponse](
+		createVM: connect.NewClient[management.CreateVMRequest, management.CreateVMResponse](
 			httpClient,
-			baseURL+VmServiceCreateVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("CreateVm")),
+			baseURL+VmServiceCreateVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("CreateVM")),
 			connect.WithClientOptions(opts...),
 		),
-		modifyVm: connect.NewClient[management.ModifyVmRequest, management.ModifyVmResponse](
+		modifyVM: connect.NewClient[management.ModifyVMRequest, management.ModifyVMResponse](
 			httpClient,
-			baseURL+VmServiceModifyVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("ModifyVm")),
+			baseURL+VmServiceModifyVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("ModifyVM")),
 			connect.WithClientOptions(opts...),
 		),
-		startVm: connect.NewClient[management.StartVmRequest, management.StartVmResponse](
+		startVM: connect.NewClient[management.StartVMRequest, management.StartVMResponse](
 			httpClient,
-			baseURL+VmServiceStartVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("StartVm")),
+			baseURL+VmServiceStartVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("StartVM")),
 			connect.WithClientOptions(opts...),
 		),
-		stopVm: connect.NewClient[management.StopVmRequest, management.StopVmResponse](
+		stopVM: connect.NewClient[management.StopVMRequest, management.StopVMResponse](
 			httpClient,
-			baseURL+VmServiceStopVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("StopVm")),
+			baseURL+VmServiceStopVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("StopVM")),
 			connect.WithClientOptions(opts...),
 		),
-		restartVm: connect.NewClient[management.RestartVmRequest, management.RestartVmResponse](
+		restartVM: connect.NewClient[management.RestartVMRequest, management.RestartVMResponse](
 			httpClient,
-			baseURL+VmServiceRestartVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("RestartVm")),
+			baseURL+VmServiceRestartVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("RestartVM")),
 			connect.WithClientOptions(opts...),
 		),
-		deleteVm: connect.NewClient[management.DeleteVmRequest, management.DeleteVmResponse](
+		deleteVM: connect.NewClient[management.DeleteVMRequest, management.DeleteVMResponse](
 			httpClient,
-			baseURL+VmServiceDeleteVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("DeleteVm")),
+			baseURL+VmServiceDeleteVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("DeleteVM")),
 			connect.WithClientOptions(opts...),
 		),
 		openSerialConsole: connect.NewClient[management.OpenVmSerialConsoleRequest, management.OpenVmSerialConsoleResponse](
@@ -117,10 +117,10 @@ func NewVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 			connect.WithSchema(vmServiceMethods.ByName("OpenSerialConsole")),
 			connect.WithClientOptions(opts...),
 		),
-		getVm: connect.NewClient[management.GetVmRequest, management.GetVmResponse](
+		getVM: connect.NewClient[management.GetVMRequest, management.GetVMResponse](
 			httpClient,
-			baseURL+VmServiceGetVmProcedure,
-			connect.WithSchema(vmServiceMethods.ByName("GetVm")),
+			baseURL+VmServiceGetVMProcedure,
+			connect.WithSchema(vmServiceMethods.ByName("GetVM")),
 			connect.WithClientOptions(opts...),
 		),
 	}
@@ -128,44 +128,44 @@ func NewVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts ...c
 
 // vmServiceClient implements VmServiceClient.
 type vmServiceClient struct {
-	createVm          *connect.Client[management.CreateVmRequest, management.CreateVmResponse]
-	modifyVm          *connect.Client[management.ModifyVmRequest, management.ModifyVmResponse]
-	startVm           *connect.Client[management.StartVmRequest, management.StartVmResponse]
-	stopVm            *connect.Client[management.StopVmRequest, management.StopVmResponse]
-	restartVm         *connect.Client[management.RestartVmRequest, management.RestartVmResponse]
-	deleteVm          *connect.Client[management.DeleteVmRequest, management.DeleteVmResponse]
+	createVM          *connect.Client[management.CreateVMRequest, management.CreateVMResponse]
+	modifyVM          *connect.Client[management.ModifyVMRequest, management.ModifyVMResponse]
+	startVM           *connect.Client[management.StartVMRequest, management.StartVMResponse]
+	stopVM            *connect.Client[management.StopVMRequest, management.StopVMResponse]
+	restartVM         *connect.Client[management.RestartVMRequest, management.RestartVMResponse]
+	deleteVM          *connect.Client[management.DeleteVMRequest, management.DeleteVMResponse]
 	openSerialConsole *connect.Client[management.OpenVmSerialConsoleRequest, management.OpenVmSerialConsoleResponse]
-	getVm             *connect.Client[management.GetVmRequest, management.GetVmResponse]
+	getVM             *connect.Client[management.GetVMRequest, management.GetVMResponse]
 }
 
-// CreateVm calls agent.VmService.CreateVm.
-func (c *vmServiceClient) CreateVm(ctx context.Context, req *connect.Request[management.CreateVmRequest]) (*connect.Response[management.CreateVmResponse], error) {
-	return c.createVm.CallUnary(ctx, req)
+// CreateVM calls agent.VmService.CreateVM.
+func (c *vmServiceClient) CreateVM(ctx context.Context, req *connect.Request[management.CreateVMRequest]) (*connect.Response[management.CreateVMResponse], error) {
+	return c.createVM.CallUnary(ctx, req)
 }
 
-// ModifyVm calls agent.VmService.ModifyVm.
-func (c *vmServiceClient) ModifyVm(ctx context.Context, req *connect.Request[management.ModifyVmRequest]) (*connect.Response[management.ModifyVmResponse], error) {
-	return c.modifyVm.CallUnary(ctx, req)
+// ModifyVM calls agent.VmService.ModifyVM.
+func (c *vmServiceClient) ModifyVM(ctx context.Context, req *connect.Request[management.ModifyVMRequest]) (*connect.Response[management.ModifyVMResponse], error) {
+	return c.modifyVM.CallUnary(ctx, req)
 }
 
-// StartVm calls agent.VmService.StartVm.
-func (c *vmServiceClient) StartVm(ctx context.Context, req *connect.Request[management.StartVmRequest]) (*connect.Response[management.StartVmResponse], error) {
-	return c.startVm.CallUnary(ctx, req)
+// StartVM calls agent.VmService.StartVM.
+func (c *vmServiceClient) StartVM(ctx context.Context, req *connect.Request[management.StartVMRequest]) (*connect.Response[management.StartVMResponse], error) {
+	return c.startVM.CallUnary(ctx, req)
 }
 
-// StopVm calls agent.VmService.StopVm.
-func (c *vmServiceClient) StopVm(ctx context.Context, req *connect.Request[management.StopVmRequest]) (*connect.Response[management.StopVmResponse], error) {
-	return c.stopVm.CallUnary(ctx, req)
+// StopVM calls agent.VmService.StopVM.
+func (c *vmServiceClient) StopVM(ctx context.Context, req *connect.Request[management.StopVMRequest]) (*connect.Response[management.StopVMResponse], error) {
+	return c.stopVM.CallUnary(ctx, req)
 }
 
-// RestartVm calls agent.VmService.RestartVm.
-func (c *vmServiceClient) RestartVm(ctx context.Context, req *connect.Request[management.RestartVmRequest]) (*connect.Response[management.RestartVmResponse], error) {
-	return c.restartVm.CallUnary(ctx, req)
+// RestartVM calls agent.VmService.RestartVM.
+func (c *vmServiceClient) RestartVM(ctx context.Context, req *connect.Request[management.RestartVMRequest]) (*connect.Response[management.RestartVMResponse], error) {
+	return c.restartVM.CallUnary(ctx, req)
 }
 
-// DeleteVm calls agent.VmService.DeleteVm.
-func (c *vmServiceClient) DeleteVm(ctx context.Context, req *connect.Request[management.DeleteVmRequest]) (*connect.Response[management.DeleteVmResponse], error) {
-	return c.deleteVm.CallUnary(ctx, req)
+// DeleteVM calls agent.VmService.DeleteVM.
+func (c *vmServiceClient) DeleteVM(ctx context.Context, req *connect.Request[management.DeleteVMRequest]) (*connect.Response[management.DeleteVMResponse], error) {
+	return c.deleteVM.CallUnary(ctx, req)
 }
 
 // OpenSerialConsole calls agent.VmService.OpenSerialConsole.
@@ -173,21 +173,21 @@ func (c *vmServiceClient) OpenSerialConsole(ctx context.Context, req *connect.Re
 	return c.openSerialConsole.CallUnary(ctx, req)
 }
 
-// GetVm calls agent.VmService.GetVm.
-func (c *vmServiceClient) GetVm(ctx context.Context, req *connect.Request[management.GetVmRequest]) (*connect.Response[management.GetVmResponse], error) {
-	return c.getVm.CallUnary(ctx, req)
+// GetVM calls agent.VmService.GetVM.
+func (c *vmServiceClient) GetVM(ctx context.Context, req *connect.Request[management.GetVMRequest]) (*connect.Response[management.GetVMResponse], error) {
+	return c.getVM.CallUnary(ctx, req)
 }
 
 // VmServiceHandler is an implementation of the agent.VmService service.
 type VmServiceHandler interface {
-	CreateVm(context.Context, *connect.Request[management.CreateVmRequest]) (*connect.Response[management.CreateVmResponse], error)
-	ModifyVm(context.Context, *connect.Request[management.ModifyVmRequest]) (*connect.Response[management.ModifyVmResponse], error)
-	StartVm(context.Context, *connect.Request[management.StartVmRequest]) (*connect.Response[management.StartVmResponse], error)
-	StopVm(context.Context, *connect.Request[management.StopVmRequest]) (*connect.Response[management.StopVmResponse], error)
-	RestartVm(context.Context, *connect.Request[management.RestartVmRequest]) (*connect.Response[management.RestartVmResponse], error)
-	DeleteVm(context.Context, *connect.Request[management.DeleteVmRequest]) (*connect.Response[management.DeleteVmResponse], error)
+	CreateVM(context.Context, *connect.Request[management.CreateVMRequest]) (*connect.Response[management.CreateVMResponse], error)
+	ModifyVM(context.Context, *connect.Request[management.ModifyVMRequest]) (*connect.Response[management.ModifyVMResponse], error)
+	StartVM(context.Context, *connect.Request[management.StartVMRequest]) (*connect.Response[management.StartVMResponse], error)
+	StopVM(context.Context, *connect.Request[management.StopVMRequest]) (*connect.Response[management.StopVMResponse], error)
+	RestartVM(context.Context, *connect.Request[management.RestartVMRequest]) (*connect.Response[management.RestartVMResponse], error)
+	DeleteVM(context.Context, *connect.Request[management.DeleteVMRequest]) (*connect.Response[management.DeleteVMResponse], error)
 	OpenSerialConsole(context.Context, *connect.Request[management.OpenVmSerialConsoleRequest]) (*connect.Response[management.OpenVmSerialConsoleResponse], error)
-	GetVm(context.Context, *connect.Request[management.GetVmRequest]) (*connect.Response[management.GetVmResponse], error)
+	GetVM(context.Context, *connect.Request[management.GetVMRequest]) (*connect.Response[management.GetVMResponse], error)
 }
 
 // NewVmServiceHandler builds an HTTP handler from the service implementation. It returns the path
@@ -197,40 +197,40 @@ type VmServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewVmServiceHandler(svc VmServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	vmServiceMethods := management.File_agent_management_vm_proto.Services().ByName("VmService").Methods()
-	vmServiceCreateVmHandler := connect.NewUnaryHandler(
-		VmServiceCreateVmProcedure,
-		svc.CreateVm,
-		connect.WithSchema(vmServiceMethods.ByName("CreateVm")),
+	vmServiceCreateVMHandler := connect.NewUnaryHandler(
+		VmServiceCreateVMProcedure,
+		svc.CreateVM,
+		connect.WithSchema(vmServiceMethods.ByName("CreateVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	vmServiceModifyVmHandler := connect.NewUnaryHandler(
-		VmServiceModifyVmProcedure,
-		svc.ModifyVm,
-		connect.WithSchema(vmServiceMethods.ByName("ModifyVm")),
+	vmServiceModifyVMHandler := connect.NewUnaryHandler(
+		VmServiceModifyVMProcedure,
+		svc.ModifyVM,
+		connect.WithSchema(vmServiceMethods.ByName("ModifyVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	vmServiceStartVmHandler := connect.NewUnaryHandler(
-		VmServiceStartVmProcedure,
-		svc.StartVm,
-		connect.WithSchema(vmServiceMethods.ByName("StartVm")),
+	vmServiceStartVMHandler := connect.NewUnaryHandler(
+		VmServiceStartVMProcedure,
+		svc.StartVM,
+		connect.WithSchema(vmServiceMethods.ByName("StartVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	vmServiceStopVmHandler := connect.NewUnaryHandler(
-		VmServiceStopVmProcedure,
-		svc.StopVm,
-		connect.WithSchema(vmServiceMethods.ByName("StopVm")),
+	vmServiceStopVMHandler := connect.NewUnaryHandler(
+		VmServiceStopVMProcedure,
+		svc.StopVM,
+		connect.WithSchema(vmServiceMethods.ByName("StopVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	vmServiceRestartVmHandler := connect.NewUnaryHandler(
-		VmServiceRestartVmProcedure,
-		svc.RestartVm,
-		connect.WithSchema(vmServiceMethods.ByName("RestartVm")),
+	vmServiceRestartVMHandler := connect.NewUnaryHandler(
+		VmServiceRestartVMProcedure,
+		svc.RestartVM,
+		connect.WithSchema(vmServiceMethods.ByName("RestartVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	vmServiceDeleteVmHandler := connect.NewUnaryHandler(
-		VmServiceDeleteVmProcedure,
-		svc.DeleteVm,
-		connect.WithSchema(vmServiceMethods.ByName("DeleteVm")),
+	vmServiceDeleteVMHandler := connect.NewUnaryHandler(
+		VmServiceDeleteVMProcedure,
+		svc.DeleteVM,
+		connect.WithSchema(vmServiceMethods.ByName("DeleteVM")),
 		connect.WithHandlerOptions(opts...),
 	)
 	vmServiceOpenSerialConsoleHandler := connect.NewUnaryHandler(
@@ -239,30 +239,30 @@ func NewVmServiceHandler(svc VmServiceHandler, opts ...connect.HandlerOption) (s
 		connect.WithSchema(vmServiceMethods.ByName("OpenSerialConsole")),
 		connect.WithHandlerOptions(opts...),
 	)
-	vmServiceGetVmHandler := connect.NewUnaryHandler(
-		VmServiceGetVmProcedure,
-		svc.GetVm,
-		connect.WithSchema(vmServiceMethods.ByName("GetVm")),
+	vmServiceGetVMHandler := connect.NewUnaryHandler(
+		VmServiceGetVMProcedure,
+		svc.GetVM,
+		connect.WithSchema(vmServiceMethods.ByName("GetVM")),
 		connect.WithHandlerOptions(opts...),
 	)
 	return "/agent.VmService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case VmServiceCreateVmProcedure:
-			vmServiceCreateVmHandler.ServeHTTP(w, r)
-		case VmServiceModifyVmProcedure:
-			vmServiceModifyVmHandler.ServeHTTP(w, r)
-		case VmServiceStartVmProcedure:
-			vmServiceStartVmHandler.ServeHTTP(w, r)
-		case VmServiceStopVmProcedure:
-			vmServiceStopVmHandler.ServeHTTP(w, r)
-		case VmServiceRestartVmProcedure:
-			vmServiceRestartVmHandler.ServeHTTP(w, r)
-		case VmServiceDeleteVmProcedure:
-			vmServiceDeleteVmHandler.ServeHTTP(w, r)
+		case VmServiceCreateVMProcedure:
+			vmServiceCreateVMHandler.ServeHTTP(w, r)
+		case VmServiceModifyVMProcedure:
+			vmServiceModifyVMHandler.ServeHTTP(w, r)
+		case VmServiceStartVMProcedure:
+			vmServiceStartVMHandler.ServeHTTP(w, r)
+		case VmServiceStopVMProcedure:
+			vmServiceStopVMHandler.ServeHTTP(w, r)
+		case VmServiceRestartVMProcedure:
+			vmServiceRestartVMHandler.ServeHTTP(w, r)
+		case VmServiceDeleteVMProcedure:
+			vmServiceDeleteVMHandler.ServeHTTP(w, r)
 		case VmServiceOpenSerialConsoleProcedure:
 			vmServiceOpenSerialConsoleHandler.ServeHTTP(w, r)
-		case VmServiceGetVmProcedure:
-			vmServiceGetVmHandler.ServeHTTP(w, r)
+		case VmServiceGetVMProcedure:
+			vmServiceGetVMHandler.ServeHTTP(w, r)
 		default:
 			http.NotFound(w, r)
 		}
@@ -272,34 +272,34 @@ func NewVmServiceHandler(svc VmServiceHandler, opts ...connect.HandlerOption) (s
 // UnimplementedVmServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedVmServiceHandler struct{}
 
-func (UnimplementedVmServiceHandler) CreateVm(context.Context, *connect.Request[management.CreateVmRequest]) (*connect.Response[management.CreateVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.CreateVm is not implemented"))
+func (UnimplementedVmServiceHandler) CreateVM(context.Context, *connect.Request[management.CreateVMRequest]) (*connect.Response[management.CreateVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.CreateVM is not implemented"))
 }
 
-func (UnimplementedVmServiceHandler) ModifyVm(context.Context, *connect.Request[management.ModifyVmRequest]) (*connect.Response[management.ModifyVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.ModifyVm is not implemented"))
+func (UnimplementedVmServiceHandler) ModifyVM(context.Context, *connect.Request[management.ModifyVMRequest]) (*connect.Response[management.ModifyVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.ModifyVM is not implemented"))
 }
 
-func (UnimplementedVmServiceHandler) StartVm(context.Context, *connect.Request[management.StartVmRequest]) (*connect.Response[management.StartVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.StartVm is not implemented"))
+func (UnimplementedVmServiceHandler) StartVM(context.Context, *connect.Request[management.StartVMRequest]) (*connect.Response[management.StartVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.StartVM is not implemented"))
 }
 
-func (UnimplementedVmServiceHandler) StopVm(context.Context, *connect.Request[management.StopVmRequest]) (*connect.Response[management.StopVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.StopVm is not implemented"))
+func (UnimplementedVmServiceHandler) StopVM(context.Context, *connect.Request[management.StopVMRequest]) (*connect.Response[management.StopVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.StopVM is not implemented"))
 }
 
-func (UnimplementedVmServiceHandler) RestartVm(context.Context, *connect.Request[management.RestartVmRequest]) (*connect.Response[management.RestartVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.RestartVm is not implemented"))
+func (UnimplementedVmServiceHandler) RestartVM(context.Context, *connect.Request[management.RestartVMRequest]) (*connect.Response[management.RestartVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.RestartVM is not implemented"))
 }
 
-func (UnimplementedVmServiceHandler) DeleteVm(context.Context, *connect.Request[management.DeleteVmRequest]) (*connect.Response[management.DeleteVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.DeleteVm is not implemented"))
+func (UnimplementedVmServiceHandler) DeleteVM(context.Context, *connect.Request[management.DeleteVMRequest]) (*connect.Response[management.DeleteVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.DeleteVM is not implemented"))
 }
 
 func (UnimplementedVmServiceHandler) OpenSerialConsole(context.Context, *connect.Request[management.OpenVmSerialConsoleRequest]) (*connect.Response[management.OpenVmSerialConsoleResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.OpenSerialConsole is not implemented"))
 }
 
-func (UnimplementedVmServiceHandler) GetVm(context.Context, *connect.Request[management.GetVmRequest]) (*connect.Response[management.GetVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.GetVm is not implemented"))
+func (UnimplementedVmServiceHandler) GetVM(context.Context, *connect.Request[management.GetVMRequest]) (*connect.Response[management.GetVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.VmService.GetVM is not implemented"))
 }

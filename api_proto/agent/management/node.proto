@@ -7,7 +7,7 @@ import "types/sql.proto";
 import "agent/management/vm.proto";
 
 service NodeService {
-  rpc ExecSql(ExecSqlRequest) returns (ExecSqlResponse);
+  rpc ExecSQL(ExecSQLRequest) returns (ExecSQLResponse);
   rpc ListInstanceStates(ListInstanceStatesRequest) returns (ListInstanceStatesResponse);
 }
 
@@ -23,10 +23,10 @@ message InstanceStateEntry {
   InstanceState state = 2;
 }
 
-message ExecSqlRequest {
+message ExecSQLRequest {
   SqlQuery query = 1;
 }
 
-message ExecSqlResponse {
+message ExecSQLResponse {
   SqlResult result = 1;
 }

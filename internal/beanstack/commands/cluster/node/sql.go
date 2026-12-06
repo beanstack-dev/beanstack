@@ -63,7 +63,7 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 
 	client := northbound.NewClusterServiceClient(conn)
 
-	sqlResponse, err := client.NodeSql(ctx, &northbound.NodeSqlRequest{
+	sqlResponse, err := client.NodeSQL(ctx, &northbound.NodeSQLRequest{
 		NodeId: SqlCommandOptions.NodeId,
 		Query: &types.SqlQuery{
 			Query: SqlCommandOptions.Query,

@@ -188,7 +188,7 @@ func ensureImages(ctx context.Context, conn *grpc.ClientConn, project *Project) 
 		source := "oci://" + normalizeImageRef(ref)
 		say("importing image %s from %s", ref, source)
 
-		stream, err := client.CreateImageFromUrl(ctx, &northbound.CreateImageFromUrlRequest{
+		stream, err := client.CreateImageFromURL(ctx, &northbound.CreateImageFromURLRequest{
 			Metadata: &northbound.ImageMetadata{
 				Type: northbound.ImageType_ContainerImage,
 				Name: pointer.To(ref),

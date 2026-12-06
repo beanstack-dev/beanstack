@@ -257,7 +257,7 @@ func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, i
 
 	metadata.Arch = ImportCommandOptions.Arch
 
-	stream, err := client.CreateImageFromUrl(ctx, &northbound.CreateImageFromUrlRequest{
+	stream, err := client.CreateImageFromURL(ctx, &northbound.CreateImageFromURLRequest{
 		Metadata: metadata,
 		Source:   ImportCommandOptions.Source,
 	})

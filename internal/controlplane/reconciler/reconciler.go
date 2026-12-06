@@ -319,7 +319,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	case repositories.InstanceKindVm:
 		vmClient := agent.NewVmServiceClient(conn)
 
-		resp, err := vmClient.GetVm(ctx, &agent.GetVmRequest{
+		resp, err := vmClient.GetVM(ctx, &agent.GetVMRequest{
 			VmId: instance.GetId().String(),
 		})
 		if err != nil {
@@ -332,7 +332,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	case repositories.InstanceKindMicroVM:
 		microVmClient := agent.NewMicroVmServiceClient(conn)
 
-		resp, err := microVmClient.GetMicroVm(ctx, &agent.GetMicroVmRequest{
+		resp, err := microVmClient.GetMicroVM(ctx, &agent.GetMicroVMRequest{
 			MicroVmId: instance.GetId().String(),
 		})
 		if err != nil {
@@ -1336,7 +1336,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = vmClient.CreateVm(ctx, &agent.CreateVmRequest{
+		_, err = vmClient.CreateVM(ctx, &agent.CreateVMRequest{
 			VmId:  instance.GetId().String(),
 			Image: image.GetSha256(),
 			MachineSpec: &types.MachineSpec{
@@ -1387,7 +1387,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = microVmClient.CreateMicroVm(ctx, &agent.CreateMicroVmRequest{
+		_, err = microVmClient.CreateMicroVM(ctx, &agent.CreateMicroVMRequest{
 			MicroVmId: instance.GetId().String(),
 			Image:     image.GetSha256(),
 			MachineSpec: &types.MachineSpec{
@@ -1547,7 +1547,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		_, err = vmClient.ModifyVm(ctx, &agent.ModifyVmRequest{
+		_, err = vmClient.ModifyVM(ctx, &agent.ModifyVMRequest{
 			VmId: instance.GetId().String(),
 			MachineSpec: &types.MachineSpec{
 				CpuCores:  instance.GetCpuCount(),

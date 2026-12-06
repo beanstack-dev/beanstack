@@ -37,7 +37,7 @@ func NewVmServiceServer() *VmServiceServer {
 	return &VmServiceServer{}
 }
 
-func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmRequest) (*proto.CreateVmResponse, error) {
+func (s *VmServiceServer) CreateVM(ctx context.Context, req *proto.CreateVMRequest) (*proto.CreateVMResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -98,12 +98,12 @@ func (s *VmServiceServer) CreateVm(ctx context.Context, req *proto.CreateVmReque
 
 	// TODO: whatever we need
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateVm(vmId, req.StartImmediately)
+	r.CreateVM(vmId, req.StartImmediately)
 
-	return &proto.CreateVmResponse{}, nil
+	return &proto.CreateVMResponse{}, nil
 }
 
-func (s *VmServiceServer) ModifyVm(_ context.Context, _ *proto.ModifyVmRequest) (*proto.ModifyVmResponse, error) {
+func (s *VmServiceServer) ModifyVM(_ context.Context, _ *proto.ModifyVMRequest) (*proto.ModifyVMResponse, error) {
 	panic("implement me")
 }
 
@@ -125,7 +125,7 @@ func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient,
 	return networkmanager.NewNetworkServiceClient(conn), conn, nil
 }
 
-func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest) (*proto.StartVmResponse, error) {
+func (s *VmServiceServer) StartVM(ctx context.Context, req *proto.StartVMRequest) (*proto.StartVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	realized, err := realizeVolumes(ctx, req.GetVolumes())
@@ -151,7 +151,7 @@ func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.StartVm(ctx, &qemumanager.StartVmRequest{
+	_, err = qemuManager.StartVM(ctx, &qemumanager.StartVMRequest{
 		Id:      req.VmId,
 		Volumes: volumes,
 	})
@@ -159,10 +159,10 @@ func (s *VmServiceServer) StartVm(ctx context.Context, req *proto.StartVmRequest
 		return nil, err
 	}
 
-	return &proto.StartVmResponse{}, nil
+	return &proto.StartVMResponse{}, nil
 }
 
-func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) (*proto.StopVmResponse, error) {
+func (s *VmServiceServer) StopVM(ctx context.Context, req *proto.StopVMRequest) (*proto.StopVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
@@ -171,17 +171,17 @@ func (s *VmServiceServer) StopVm(ctx context.Context, req *proto.StopVmRequest) 
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.StopVm(ctx, &qemumanager.StopVmRequest{
+	_, err = qemuManager.StopVM(ctx, &qemumanager.StopVMRequest{
 		Id: req.VmId,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &proto.StopVmResponse{}, nil
+	return &proto.StopVMResponse{}, nil
 }
 
-func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmRequest) (*proto.RestartVmResponse, error) {
+func (s *VmServiceServer) RestartVM(ctx context.Context, req *proto.RestartVMRequest) (*proto.RestartVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
@@ -190,17 +190,17 @@ func (s *VmServiceServer) RestartVm(ctx context.Context, req *proto.RestartVmReq
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.RestartVm(ctx, &qemumanager.RestartVmRequest{
+	_, err = qemuManager.RestartVM(ctx, &qemumanager.RestartVMRequest{
 		Id: req.VmId,
 	})
 	if err != nil {
 		return nil, err
 	}
 
-	return &proto.RestartVmResponse{}, nil
+	return &proto.RestartVMResponse{}, nil
 }
 
-func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmRequest) (*proto.DeleteVmResponse, error) {
+func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMRequest) (*proto.DeleteVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
@@ -209,7 +209,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	}
 	defer logging.CloseAndLog(ctx, qemuManagerConn, "qemu manager connection")
 
-	_, err = qemuManager.DeleteVm(ctx, &qemumanager.DeleteVmRequest{
+	_, err = qemuManager.DeleteVM(ctx, &qemumanager.DeleteVMRequest{
 		Id: req.VmId,
 	})
 	if err != nil {
@@ -232,7 +232,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 	vm, err := dbContext.Vms().Find(ctx, vmId)
 	if errors.Is(err, repositories.ErrVmNotFound) {
 		logging.FromContext(ctx).Warnf("vm %s has no agent record, delete is satisfied", req.VmId)
-		return &proto.DeleteVmResponse{}, nil
+		return &proto.DeleteVMResponse{}, nil
 	}
 
 	if err != nil {
@@ -291,7 +291,7 @@ func (s *VmServiceServer) DeleteVm(ctx context.Context, req *proto.DeleteVmReque
 		},
 	})
 
-	return &proto.DeleteVmResponse{}, nil
+	return &proto.DeleteVMResponse{}, nil
 }
 
 func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
@@ -334,7 +334,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	}
 }
 
-func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*proto.GetVmResponse, error) {
+func (s *VmServiceServer) GetVM(ctx context.Context, req *proto.GetVMRequest) (*proto.GetVMResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -365,7 +365,7 @@ func (s *VmServiceServer) GetVm(ctx context.Context, req *proto.GetVmRequest) (*
 		return nil, err
 	}
 
-	return &proto.GetVmResponse{
+	return &proto.GetVMResponse{
 		PlacementStatus: placementStatus,
 		PlacementError:  vm.GetPlacementError(),
 		State:           state,

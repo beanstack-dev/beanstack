@@ -4,40 +4,40 @@ option go_package = "beanstack/api/agent/microvm";
 package microvm;
 
 service MicroVmService {
-  rpc NotifyAboutMicroVmManagerRestart(MicroVmManagerRestartedRequest) returns (MicroVmManagerRestartedResponse);
-  rpc NotifyMicroVmStarted(NotifyMicroVmStartedRequest) returns (NotifyMicroVmStartedResponse);
-  rpc NotifyMicroVmStopped(NotifyMicroVmStoppedRequest) returns (NotifyMicroVmStoppedResponse);
-  rpc NotifyMicroVmRestarted(NotifyMicroVmRestartedRequest) returns (NotifyMicroVmRestartedResponse);
+  rpc NotifyAboutMicroVMManagerRestart(NotifyAboutMicroVMManagerRestartRequest) returns (NotifyAboutMicroVMManagerRestartResponse);
+  rpc NotifyMicroVMStarted(NotifyMicroVMStartedRequest) returns (NotifyMicroVMStartedResponse);
+  rpc NotifyMicroVMStopped(NotifyMicroVMStoppedRequest) returns (NotifyMicroVMStoppedResponse);
+  rpc NotifyMicroVMRestarted(NotifyMicroVMRestartedRequest) returns (NotifyMicroVMRestartedResponse);
 }
 
-message MicroVmManagerRestartedRequest {
+message NotifyAboutMicroVMManagerRestartRequest {
 }
 
-message MicroVmManagerRestartedResponse {
+message NotifyAboutMicroVMManagerRestartResponse {
 }
 
-message NotifyMicroVmStartedRequest {
+message NotifyMicroVMStartedRequest {
   string id = 1;
   uint64 unix_timestamp_ms = 2;
 }
 
-message NotifyMicroVmStartedResponse {
+message NotifyMicroVMStartedResponse {
 }
 
-message NotifyMicroVmStoppedRequest {
-  string id = 1;
-  uint64 unix_timestamp_ms = 2;
-  bool guest = 3;
-}
-
-message NotifyMicroVmStoppedResponse {
-}
-
-message NotifyMicroVmRestartedRequest {
+message NotifyMicroVMStoppedRequest {
   string id = 1;
   uint64 unix_timestamp_ms = 2;
   bool guest = 3;
 }
 
-message NotifyMicroVmRestartedResponse {
+message NotifyMicroVMStoppedResponse {
+}
+
+message NotifyMicroVMRestartedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+  bool guest = 3;
+}
+
+message NotifyMicroVMRestartedResponse {
 }

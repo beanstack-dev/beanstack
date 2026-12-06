@@ -310,9 +310,9 @@ func (s *ImagesServiceServer) makeTempPath(id uuid.UUID) string {
 	return path.Join(s.tempPath, id.String())
 }
 
-func (s *ImagesServiceServer) CreateImageFromUrl(
-	req *northbound.CreateImageFromUrlRequest,
-	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
+func (s *ImagesServiceServer) CreateImageFromURL(
+	req *northbound.CreateImageFromURLRequest,
+	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
 ) error {
 	err := s.ensureReady()
 	if err != nil {
@@ -328,8 +328,8 @@ func (s *ImagesServiceServer) CreateImageFromUrl(
 }
 
 func (s *ImagesServiceServer) createImageFromHttpUrl(
-	req *northbound.CreateImageFromUrlRequest,
-	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
+	req *northbound.CreateImageFromURLRequest,
+	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
 ) error {
 	scope := interceptors.GetScope(resp.Context())
 	dbFactory := ioc.GetDependency[db.Factory](scope)
@@ -390,7 +390,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	reporter := NewHashAndProgressReporter(res.Body, func(progress int64) error {
 		currentBytes = uint64(progress) //nolint:gosec // Progress counts bytes read and is never negative.
 
-		return resp.Send(&northbound.CreateImageFromUrlResponse{
+		return resp.Send(&northbound.CreateImageFromURLResponse{
 			Progress: &northbound.Progress{
 				Name:    "downloading",
 				Current: currentBytes,
@@ -471,7 +471,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 		return err
 	}
 
-	err = resp.Send(&northbound.CreateImageFromUrlResponse{
+	err = resp.Send(&northbound.CreateImageFromURLResponse{
 		Sha256: &hexHash,
 	})
 	if err != nil {
@@ -482,8 +482,8 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 }
 
 func (s *ImagesServiceServer) createImageFromOciUrl(
-	req *northbound.CreateImageFromUrlRequest,
-	resp grpc.ServerStreamingServer[northbound.CreateImageFromUrlResponse],
+	req *northbound.CreateImageFromURLRequest,
+	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
 ) error {
 	switch req.GetMetadata().GetType() {
 	case northbound.ImageType_ContainerImage, northbound.ImageType_MicroVmRootFs:
@@ -667,7 +667,7 @@ func (s *ImagesServiceServer) createImageFromOciUrl(
 		return err
 	}
 
-	err = resp.Send(&northbound.CreateImageFromUrlResponse{
+	err = resp.Send(&northbound.CreateImageFromURLResponse{
 		Sha256: &hexHash,
 	})
 	if err != nil {

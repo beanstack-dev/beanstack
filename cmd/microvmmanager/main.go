@@ -92,7 +92,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 
 		switch event := event.(type) {
 		case manager.VmStartedEvent:
-			_, err := agentClient.NotifyMicroVmStarted(context.TODO(), &microvm.NotifyMicroVmStartedRequest{
+			_, err := agentClient.NotifyMicroVMStarted(context.TODO(), &microvm.NotifyMicroVMStartedRequest{
 				Id:              event.InstanceId.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
@@ -100,7 +100,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VmStoppedEvent:
-			_, err := agentClient.NotifyMicroVmStopped(context.TODO(), &microvm.NotifyMicroVmStoppedRequest{
+			_, err := agentClient.NotifyMicroVMStopped(context.TODO(), &microvm.NotifyMicroVMStoppedRequest{
 				Id:              event.InstanceId.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
@@ -109,7 +109,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VmRestartedEvent:
-			_, err := agentClient.NotifyMicroVmRestarted(context.TODO(), &microvm.NotifyMicroVmRestartedRequest{
+			_, err := agentClient.NotifyMicroVMRestarted(context.TODO(), &microvm.NotifyMicroVMRestartedRequest{
 				Id:              event.InstanceId.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
@@ -130,7 +130,7 @@ func requestCurrentMicroVmStates(ctx context.Context) error {
 
 	agentClient := microvm.NewMicroVmServiceClient(conn)
 
-	_, err = agentClient.NotifyAboutMicroVmManagerRestart(ctx, &microvm.MicroVmManagerRestartedRequest{})
+	_, err = agentClient.NotifyAboutMicroVMManagerRestart(ctx, &microvm.NotifyAboutMicroVMManagerRestartRequest{})
 	if err != nil {
 		return fmt.Errorf("notifying agent about restart: %w", err)
 	}

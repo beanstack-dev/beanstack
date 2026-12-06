@@ -46,7 +46,7 @@ func sqlCmd(ctx context.Context, _ *cli.Command) error {
 
 	client := northbound.NewClusterServiceClient(conn)
 
-	sqlResponse, err := client.ControlPlaneSql(ctx, &northbound.ControlPlaneSqlRequest{
+	sqlResponse, err := client.ControlPlaneSQL(ctx, &northbound.ControlPlaneSQLRequest{
 		Query: &types.SqlQuery{
 			Query: SqlCommandOptions.Query,
 		},

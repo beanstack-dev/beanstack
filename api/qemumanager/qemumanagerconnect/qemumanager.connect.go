@@ -33,23 +33,23 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// QemuServiceCreateVmProcedure is the fully-qualified name of the QemuService's CreateVm RPC.
-	QemuServiceCreateVmProcedure = "/qemumanager.QemuService/CreateVm"
-	// QemuServiceModifyVmProcedure is the fully-qualified name of the QemuService's ModifyVm RPC.
-	QemuServiceModifyVmProcedure = "/qemumanager.QemuService/ModifyVm"
-	// QemuServiceStartVmProcedure is the fully-qualified name of the QemuService's StartVm RPC.
-	QemuServiceStartVmProcedure = "/qemumanager.QemuService/StartVm"
-	// QemuServiceStopVmProcedure is the fully-qualified name of the QemuService's StopVm RPC.
-	QemuServiceStopVmProcedure = "/qemumanager.QemuService/StopVm"
-	// QemuServiceRestartVmProcedure is the fully-qualified name of the QemuService's RestartVm RPC.
-	QemuServiceRestartVmProcedure = "/qemumanager.QemuService/RestartVm"
-	// QemuServiceDeleteVmProcedure is the fully-qualified name of the QemuService's DeleteVm RPC.
-	QemuServiceDeleteVmProcedure = "/qemumanager.QemuService/DeleteVm"
+	// QemuServiceCreateVMProcedure is the fully-qualified name of the QemuService's CreateVM RPC.
+	QemuServiceCreateVMProcedure = "/qemumanager.QemuService/CreateVM"
+	// QemuServiceModifyVMProcedure is the fully-qualified name of the QemuService's ModifyVM RPC.
+	QemuServiceModifyVMProcedure = "/qemumanager.QemuService/ModifyVM"
+	// QemuServiceStartVMProcedure is the fully-qualified name of the QemuService's StartVM RPC.
+	QemuServiceStartVMProcedure = "/qemumanager.QemuService/StartVM"
+	// QemuServiceStopVMProcedure is the fully-qualified name of the QemuService's StopVM RPC.
+	QemuServiceStopVMProcedure = "/qemumanager.QemuService/StopVM"
+	// QemuServiceRestartVMProcedure is the fully-qualified name of the QemuService's RestartVM RPC.
+	QemuServiceRestartVMProcedure = "/qemumanager.QemuService/RestartVM"
+	// QemuServiceDeleteVMProcedure is the fully-qualified name of the QemuService's DeleteVM RPC.
+	QemuServiceDeleteVMProcedure = "/qemumanager.QemuService/DeleteVM"
 	// QemuServiceGetVmsProcedure is the fully-qualified name of the QemuService's GetVms RPC.
 	QemuServiceGetVmsProcedure = "/qemumanager.QemuService/GetVms"
-	// QemuServiceListVmStatesProcedure is the fully-qualified name of the QemuService's ListVmStates
+	// QemuServiceListVMStatesProcedure is the fully-qualified name of the QemuService's ListVMStates
 	// RPC.
-	QemuServiceListVmStatesProcedure = "/qemumanager.QemuService/ListVmStates"
+	QemuServiceListVMStatesProcedure = "/qemumanager.QemuService/ListVMStates"
 	// QemuServiceStartTerminalServerProcedure is the fully-qualified name of the QemuService's
 	// StartTerminalServer RPC.
 	QemuServiceStartTerminalServerProcedure = "/qemumanager.QemuService/StartTerminalServer"
@@ -57,14 +57,14 @@ const (
 
 // QemuServiceClient is a client for the qemumanager.QemuService service.
 type QemuServiceClient interface {
-	CreateVm(context.Context, *connect.Request[qemumanager.CreateVmRequest]) (*connect.Response[qemumanager.CreateVmResponse], error)
-	ModifyVm(context.Context, *connect.Request[qemumanager.ModifyVmRequest]) (*connect.Response[qemumanager.ModifyVmResponse], error)
-	StartVm(context.Context, *connect.Request[qemumanager.StartVmRequest]) (*connect.Response[qemumanager.StartVmResponse], error)
-	StopVm(context.Context, *connect.Request[qemumanager.StopVmRequest]) (*connect.Response[qemumanager.StopVmResponse], error)
-	RestartVm(context.Context, *connect.Request[qemumanager.RestartVmRequest]) (*connect.Response[qemumanager.RestartVmResponse], error)
-	DeleteVm(context.Context, *connect.Request[qemumanager.DeleteVmRequest]) (*connect.Response[qemumanager.DeleteVmResponse], error)
+	CreateVM(context.Context, *connect.Request[qemumanager.CreateVMRequest]) (*connect.Response[qemumanager.CreateVMResponse], error)
+	ModifyVM(context.Context, *connect.Request[qemumanager.ModifyVMRequest]) (*connect.Response[qemumanager.ModifyVMResponse], error)
+	StartVM(context.Context, *connect.Request[qemumanager.StartVMRequest]) (*connect.Response[qemumanager.StartVMResponse], error)
+	StopVM(context.Context, *connect.Request[qemumanager.StopVMRequest]) (*connect.Response[qemumanager.StopVMResponse], error)
+	RestartVM(context.Context, *connect.Request[qemumanager.RestartVMRequest]) (*connect.Response[qemumanager.RestartVMResponse], error)
+	DeleteVM(context.Context, *connect.Request[qemumanager.DeleteVMRequest]) (*connect.Response[qemumanager.DeleteVMResponse], error)
 	GetVms(context.Context, *connect.Request[qemumanager.GetVmsRequest]) (*connect.Response[qemumanager.GetVmsResponse], error)
-	ListVmStates(context.Context, *connect.Request[qemumanager.ListVmStatesRequest]) (*connect.Response[qemumanager.ListVmStatesResponse], error)
+	ListVMStates(context.Context, *connect.Request[qemumanager.ListVMStatesRequest]) (*connect.Response[qemumanager.ListVMStatesResponse], error)
 	StartTerminalServer(context.Context, *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error)
 }
 
@@ -79,40 +79,40 @@ func NewQemuServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	qemuServiceMethods := qemumanager.File_qemumanager_qemumanager_proto.Services().ByName("QemuService").Methods()
 	return &qemuServiceClient{
-		createVm: connect.NewClient[qemumanager.CreateVmRequest, qemumanager.CreateVmResponse](
+		createVM: connect.NewClient[qemumanager.CreateVMRequest, qemumanager.CreateVMResponse](
 			httpClient,
-			baseURL+QemuServiceCreateVmProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("CreateVm")),
+			baseURL+QemuServiceCreateVMProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("CreateVM")),
 			connect.WithClientOptions(opts...),
 		),
-		modifyVm: connect.NewClient[qemumanager.ModifyVmRequest, qemumanager.ModifyVmResponse](
+		modifyVM: connect.NewClient[qemumanager.ModifyVMRequest, qemumanager.ModifyVMResponse](
 			httpClient,
-			baseURL+QemuServiceModifyVmProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("ModifyVm")),
+			baseURL+QemuServiceModifyVMProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("ModifyVM")),
 			connect.WithClientOptions(opts...),
 		),
-		startVm: connect.NewClient[qemumanager.StartVmRequest, qemumanager.StartVmResponse](
+		startVM: connect.NewClient[qemumanager.StartVMRequest, qemumanager.StartVMResponse](
 			httpClient,
-			baseURL+QemuServiceStartVmProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("StartVm")),
+			baseURL+QemuServiceStartVMProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("StartVM")),
 			connect.WithClientOptions(opts...),
 		),
-		stopVm: connect.NewClient[qemumanager.StopVmRequest, qemumanager.StopVmResponse](
+		stopVM: connect.NewClient[qemumanager.StopVMRequest, qemumanager.StopVMResponse](
 			httpClient,
-			baseURL+QemuServiceStopVmProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("StopVm")),
+			baseURL+QemuServiceStopVMProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("StopVM")),
 			connect.WithClientOptions(opts...),
 		),
-		restartVm: connect.NewClient[qemumanager.RestartVmRequest, qemumanager.RestartVmResponse](
+		restartVM: connect.NewClient[qemumanager.RestartVMRequest, qemumanager.RestartVMResponse](
 			httpClient,
-			baseURL+QemuServiceRestartVmProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("RestartVm")),
+			baseURL+QemuServiceRestartVMProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("RestartVM")),
 			connect.WithClientOptions(opts...),
 		),
-		deleteVm: connect.NewClient[qemumanager.DeleteVmRequest, qemumanager.DeleteVmResponse](
+		deleteVM: connect.NewClient[qemumanager.DeleteVMRequest, qemumanager.DeleteVMResponse](
 			httpClient,
-			baseURL+QemuServiceDeleteVmProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("DeleteVm")),
+			baseURL+QemuServiceDeleteVMProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("DeleteVM")),
 			connect.WithClientOptions(opts...),
 		),
 		getVms: connect.NewClient[qemumanager.GetVmsRequest, qemumanager.GetVmsResponse](
@@ -121,10 +121,10 @@ func NewQemuServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 			connect.WithSchema(qemuServiceMethods.ByName("GetVms")),
 			connect.WithClientOptions(opts...),
 		),
-		listVmStates: connect.NewClient[qemumanager.ListVmStatesRequest, qemumanager.ListVmStatesResponse](
+		listVMStates: connect.NewClient[qemumanager.ListVMStatesRequest, qemumanager.ListVMStatesResponse](
 			httpClient,
-			baseURL+QemuServiceListVmStatesProcedure,
-			connect.WithSchema(qemuServiceMethods.ByName("ListVmStates")),
+			baseURL+QemuServiceListVMStatesProcedure,
+			connect.WithSchema(qemuServiceMethods.ByName("ListVMStates")),
 			connect.WithClientOptions(opts...),
 		),
 		startTerminalServer: connect.NewClient[qemumanager.StartTerminalServerRequest, qemumanager.StartTerminalServerResponse](
@@ -138,45 +138,45 @@ func NewQemuServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // qemuServiceClient implements QemuServiceClient.
 type qemuServiceClient struct {
-	createVm            *connect.Client[qemumanager.CreateVmRequest, qemumanager.CreateVmResponse]
-	modifyVm            *connect.Client[qemumanager.ModifyVmRequest, qemumanager.ModifyVmResponse]
-	startVm             *connect.Client[qemumanager.StartVmRequest, qemumanager.StartVmResponse]
-	stopVm              *connect.Client[qemumanager.StopVmRequest, qemumanager.StopVmResponse]
-	restartVm           *connect.Client[qemumanager.RestartVmRequest, qemumanager.RestartVmResponse]
-	deleteVm            *connect.Client[qemumanager.DeleteVmRequest, qemumanager.DeleteVmResponse]
+	createVM            *connect.Client[qemumanager.CreateVMRequest, qemumanager.CreateVMResponse]
+	modifyVM            *connect.Client[qemumanager.ModifyVMRequest, qemumanager.ModifyVMResponse]
+	startVM             *connect.Client[qemumanager.StartVMRequest, qemumanager.StartVMResponse]
+	stopVM              *connect.Client[qemumanager.StopVMRequest, qemumanager.StopVMResponse]
+	restartVM           *connect.Client[qemumanager.RestartVMRequest, qemumanager.RestartVMResponse]
+	deleteVM            *connect.Client[qemumanager.DeleteVMRequest, qemumanager.DeleteVMResponse]
 	getVms              *connect.Client[qemumanager.GetVmsRequest, qemumanager.GetVmsResponse]
-	listVmStates        *connect.Client[qemumanager.ListVmStatesRequest, qemumanager.ListVmStatesResponse]
+	listVMStates        *connect.Client[qemumanager.ListVMStatesRequest, qemumanager.ListVMStatesResponse]
 	startTerminalServer *connect.Client[qemumanager.StartTerminalServerRequest, qemumanager.StartTerminalServerResponse]
 }
 
-// CreateVm calls qemumanager.QemuService.CreateVm.
-func (c *qemuServiceClient) CreateVm(ctx context.Context, req *connect.Request[qemumanager.CreateVmRequest]) (*connect.Response[qemumanager.CreateVmResponse], error) {
-	return c.createVm.CallUnary(ctx, req)
+// CreateVM calls qemumanager.QemuService.CreateVM.
+func (c *qemuServiceClient) CreateVM(ctx context.Context, req *connect.Request[qemumanager.CreateVMRequest]) (*connect.Response[qemumanager.CreateVMResponse], error) {
+	return c.createVM.CallUnary(ctx, req)
 }
 
-// ModifyVm calls qemumanager.QemuService.ModifyVm.
-func (c *qemuServiceClient) ModifyVm(ctx context.Context, req *connect.Request[qemumanager.ModifyVmRequest]) (*connect.Response[qemumanager.ModifyVmResponse], error) {
-	return c.modifyVm.CallUnary(ctx, req)
+// ModifyVM calls qemumanager.QemuService.ModifyVM.
+func (c *qemuServiceClient) ModifyVM(ctx context.Context, req *connect.Request[qemumanager.ModifyVMRequest]) (*connect.Response[qemumanager.ModifyVMResponse], error) {
+	return c.modifyVM.CallUnary(ctx, req)
 }
 
-// StartVm calls qemumanager.QemuService.StartVm.
-func (c *qemuServiceClient) StartVm(ctx context.Context, req *connect.Request[qemumanager.StartVmRequest]) (*connect.Response[qemumanager.StartVmResponse], error) {
-	return c.startVm.CallUnary(ctx, req)
+// StartVM calls qemumanager.QemuService.StartVM.
+func (c *qemuServiceClient) StartVM(ctx context.Context, req *connect.Request[qemumanager.StartVMRequest]) (*connect.Response[qemumanager.StartVMResponse], error) {
+	return c.startVM.CallUnary(ctx, req)
 }
 
-// StopVm calls qemumanager.QemuService.StopVm.
-func (c *qemuServiceClient) StopVm(ctx context.Context, req *connect.Request[qemumanager.StopVmRequest]) (*connect.Response[qemumanager.StopVmResponse], error) {
-	return c.stopVm.CallUnary(ctx, req)
+// StopVM calls qemumanager.QemuService.StopVM.
+func (c *qemuServiceClient) StopVM(ctx context.Context, req *connect.Request[qemumanager.StopVMRequest]) (*connect.Response[qemumanager.StopVMResponse], error) {
+	return c.stopVM.CallUnary(ctx, req)
 }
 
-// RestartVm calls qemumanager.QemuService.RestartVm.
-func (c *qemuServiceClient) RestartVm(ctx context.Context, req *connect.Request[qemumanager.RestartVmRequest]) (*connect.Response[qemumanager.RestartVmResponse], error) {
-	return c.restartVm.CallUnary(ctx, req)
+// RestartVM calls qemumanager.QemuService.RestartVM.
+func (c *qemuServiceClient) RestartVM(ctx context.Context, req *connect.Request[qemumanager.RestartVMRequest]) (*connect.Response[qemumanager.RestartVMResponse], error) {
+	return c.restartVM.CallUnary(ctx, req)
 }
 
-// DeleteVm calls qemumanager.QemuService.DeleteVm.
-func (c *qemuServiceClient) DeleteVm(ctx context.Context, req *connect.Request[qemumanager.DeleteVmRequest]) (*connect.Response[qemumanager.DeleteVmResponse], error) {
-	return c.deleteVm.CallUnary(ctx, req)
+// DeleteVM calls qemumanager.QemuService.DeleteVM.
+func (c *qemuServiceClient) DeleteVM(ctx context.Context, req *connect.Request[qemumanager.DeleteVMRequest]) (*connect.Response[qemumanager.DeleteVMResponse], error) {
+	return c.deleteVM.CallUnary(ctx, req)
 }
 
 // GetVms calls qemumanager.QemuService.GetVms.
@@ -184,9 +184,9 @@ func (c *qemuServiceClient) GetVms(ctx context.Context, req *connect.Request[qem
 	return c.getVms.CallUnary(ctx, req)
 }
 
-// ListVmStates calls qemumanager.QemuService.ListVmStates.
-func (c *qemuServiceClient) ListVmStates(ctx context.Context, req *connect.Request[qemumanager.ListVmStatesRequest]) (*connect.Response[qemumanager.ListVmStatesResponse], error) {
-	return c.listVmStates.CallUnary(ctx, req)
+// ListVMStates calls qemumanager.QemuService.ListVMStates.
+func (c *qemuServiceClient) ListVMStates(ctx context.Context, req *connect.Request[qemumanager.ListVMStatesRequest]) (*connect.Response[qemumanager.ListVMStatesResponse], error) {
+	return c.listVMStates.CallUnary(ctx, req)
 }
 
 // StartTerminalServer calls qemumanager.QemuService.StartTerminalServer.
@@ -196,14 +196,14 @@ func (c *qemuServiceClient) StartTerminalServer(ctx context.Context, req *connec
 
 // QemuServiceHandler is an implementation of the qemumanager.QemuService service.
 type QemuServiceHandler interface {
-	CreateVm(context.Context, *connect.Request[qemumanager.CreateVmRequest]) (*connect.Response[qemumanager.CreateVmResponse], error)
-	ModifyVm(context.Context, *connect.Request[qemumanager.ModifyVmRequest]) (*connect.Response[qemumanager.ModifyVmResponse], error)
-	StartVm(context.Context, *connect.Request[qemumanager.StartVmRequest]) (*connect.Response[qemumanager.StartVmResponse], error)
-	StopVm(context.Context, *connect.Request[qemumanager.StopVmRequest]) (*connect.Response[qemumanager.StopVmResponse], error)
-	RestartVm(context.Context, *connect.Request[qemumanager.RestartVmRequest]) (*connect.Response[qemumanager.RestartVmResponse], error)
-	DeleteVm(context.Context, *connect.Request[qemumanager.DeleteVmRequest]) (*connect.Response[qemumanager.DeleteVmResponse], error)
+	CreateVM(context.Context, *connect.Request[qemumanager.CreateVMRequest]) (*connect.Response[qemumanager.CreateVMResponse], error)
+	ModifyVM(context.Context, *connect.Request[qemumanager.ModifyVMRequest]) (*connect.Response[qemumanager.ModifyVMResponse], error)
+	StartVM(context.Context, *connect.Request[qemumanager.StartVMRequest]) (*connect.Response[qemumanager.StartVMResponse], error)
+	StopVM(context.Context, *connect.Request[qemumanager.StopVMRequest]) (*connect.Response[qemumanager.StopVMResponse], error)
+	RestartVM(context.Context, *connect.Request[qemumanager.RestartVMRequest]) (*connect.Response[qemumanager.RestartVMResponse], error)
+	DeleteVM(context.Context, *connect.Request[qemumanager.DeleteVMRequest]) (*connect.Response[qemumanager.DeleteVMResponse], error)
 	GetVms(context.Context, *connect.Request[qemumanager.GetVmsRequest]) (*connect.Response[qemumanager.GetVmsResponse], error)
-	ListVmStates(context.Context, *connect.Request[qemumanager.ListVmStatesRequest]) (*connect.Response[qemumanager.ListVmStatesResponse], error)
+	ListVMStates(context.Context, *connect.Request[qemumanager.ListVMStatesRequest]) (*connect.Response[qemumanager.ListVMStatesResponse], error)
 	StartTerminalServer(context.Context, *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error)
 }
 
@@ -214,40 +214,40 @@ type QemuServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewQemuServiceHandler(svc QemuServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	qemuServiceMethods := qemumanager.File_qemumanager_qemumanager_proto.Services().ByName("QemuService").Methods()
-	qemuServiceCreateVmHandler := connect.NewUnaryHandler(
-		QemuServiceCreateVmProcedure,
-		svc.CreateVm,
-		connect.WithSchema(qemuServiceMethods.ByName("CreateVm")),
+	qemuServiceCreateVMHandler := connect.NewUnaryHandler(
+		QemuServiceCreateVMProcedure,
+		svc.CreateVM,
+		connect.WithSchema(qemuServiceMethods.ByName("CreateVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceModifyVmHandler := connect.NewUnaryHandler(
-		QemuServiceModifyVmProcedure,
-		svc.ModifyVm,
-		connect.WithSchema(qemuServiceMethods.ByName("ModifyVm")),
+	qemuServiceModifyVMHandler := connect.NewUnaryHandler(
+		QemuServiceModifyVMProcedure,
+		svc.ModifyVM,
+		connect.WithSchema(qemuServiceMethods.ByName("ModifyVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceStartVmHandler := connect.NewUnaryHandler(
-		QemuServiceStartVmProcedure,
-		svc.StartVm,
-		connect.WithSchema(qemuServiceMethods.ByName("StartVm")),
+	qemuServiceStartVMHandler := connect.NewUnaryHandler(
+		QemuServiceStartVMProcedure,
+		svc.StartVM,
+		connect.WithSchema(qemuServiceMethods.ByName("StartVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceStopVmHandler := connect.NewUnaryHandler(
-		QemuServiceStopVmProcedure,
-		svc.StopVm,
-		connect.WithSchema(qemuServiceMethods.ByName("StopVm")),
+	qemuServiceStopVMHandler := connect.NewUnaryHandler(
+		QemuServiceStopVMProcedure,
+		svc.StopVM,
+		connect.WithSchema(qemuServiceMethods.ByName("StopVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceRestartVmHandler := connect.NewUnaryHandler(
-		QemuServiceRestartVmProcedure,
-		svc.RestartVm,
-		connect.WithSchema(qemuServiceMethods.ByName("RestartVm")),
+	qemuServiceRestartVMHandler := connect.NewUnaryHandler(
+		QemuServiceRestartVMProcedure,
+		svc.RestartVM,
+		connect.WithSchema(qemuServiceMethods.ByName("RestartVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceDeleteVmHandler := connect.NewUnaryHandler(
-		QemuServiceDeleteVmProcedure,
-		svc.DeleteVm,
-		connect.WithSchema(qemuServiceMethods.ByName("DeleteVm")),
+	qemuServiceDeleteVMHandler := connect.NewUnaryHandler(
+		QemuServiceDeleteVMProcedure,
+		svc.DeleteVM,
+		connect.WithSchema(qemuServiceMethods.ByName("DeleteVM")),
 		connect.WithHandlerOptions(opts...),
 	)
 	qemuServiceGetVmsHandler := connect.NewUnaryHandler(
@@ -256,10 +256,10 @@ func NewQemuServiceHandler(svc QemuServiceHandler, opts ...connect.HandlerOption
 		connect.WithSchema(qemuServiceMethods.ByName("GetVms")),
 		connect.WithHandlerOptions(opts...),
 	)
-	qemuServiceListVmStatesHandler := connect.NewUnaryHandler(
-		QemuServiceListVmStatesProcedure,
-		svc.ListVmStates,
-		connect.WithSchema(qemuServiceMethods.ByName("ListVmStates")),
+	qemuServiceListVMStatesHandler := connect.NewUnaryHandler(
+		QemuServiceListVMStatesProcedure,
+		svc.ListVMStates,
+		connect.WithSchema(qemuServiceMethods.ByName("ListVMStates")),
 		connect.WithHandlerOptions(opts...),
 	)
 	qemuServiceStartTerminalServerHandler := connect.NewUnaryHandler(
@@ -270,22 +270,22 @@ func NewQemuServiceHandler(svc QemuServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/qemumanager.QemuService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case QemuServiceCreateVmProcedure:
-			qemuServiceCreateVmHandler.ServeHTTP(w, r)
-		case QemuServiceModifyVmProcedure:
-			qemuServiceModifyVmHandler.ServeHTTP(w, r)
-		case QemuServiceStartVmProcedure:
-			qemuServiceStartVmHandler.ServeHTTP(w, r)
-		case QemuServiceStopVmProcedure:
-			qemuServiceStopVmHandler.ServeHTTP(w, r)
-		case QemuServiceRestartVmProcedure:
-			qemuServiceRestartVmHandler.ServeHTTP(w, r)
-		case QemuServiceDeleteVmProcedure:
-			qemuServiceDeleteVmHandler.ServeHTTP(w, r)
+		case QemuServiceCreateVMProcedure:
+			qemuServiceCreateVMHandler.ServeHTTP(w, r)
+		case QemuServiceModifyVMProcedure:
+			qemuServiceModifyVMHandler.ServeHTTP(w, r)
+		case QemuServiceStartVMProcedure:
+			qemuServiceStartVMHandler.ServeHTTP(w, r)
+		case QemuServiceStopVMProcedure:
+			qemuServiceStopVMHandler.ServeHTTP(w, r)
+		case QemuServiceRestartVMProcedure:
+			qemuServiceRestartVMHandler.ServeHTTP(w, r)
+		case QemuServiceDeleteVMProcedure:
+			qemuServiceDeleteVMHandler.ServeHTTP(w, r)
 		case QemuServiceGetVmsProcedure:
 			qemuServiceGetVmsHandler.ServeHTTP(w, r)
-		case QemuServiceListVmStatesProcedure:
-			qemuServiceListVmStatesHandler.ServeHTTP(w, r)
+		case QemuServiceListVMStatesProcedure:
+			qemuServiceListVMStatesHandler.ServeHTTP(w, r)
 		case QemuServiceStartTerminalServerProcedure:
 			qemuServiceStartTerminalServerHandler.ServeHTTP(w, r)
 		default:
@@ -297,36 +297,36 @@ func NewQemuServiceHandler(svc QemuServiceHandler, opts ...connect.HandlerOption
 // UnimplementedQemuServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedQemuServiceHandler struct{}
 
-func (UnimplementedQemuServiceHandler) CreateVm(context.Context, *connect.Request[qemumanager.CreateVmRequest]) (*connect.Response[qemumanager.CreateVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.CreateVm is not implemented"))
+func (UnimplementedQemuServiceHandler) CreateVM(context.Context, *connect.Request[qemumanager.CreateVMRequest]) (*connect.Response[qemumanager.CreateVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.CreateVM is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) ModifyVm(context.Context, *connect.Request[qemumanager.ModifyVmRequest]) (*connect.Response[qemumanager.ModifyVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.ModifyVm is not implemented"))
+func (UnimplementedQemuServiceHandler) ModifyVM(context.Context, *connect.Request[qemumanager.ModifyVMRequest]) (*connect.Response[qemumanager.ModifyVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.ModifyVM is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) StartVm(context.Context, *connect.Request[qemumanager.StartVmRequest]) (*connect.Response[qemumanager.StartVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.StartVm is not implemented"))
+func (UnimplementedQemuServiceHandler) StartVM(context.Context, *connect.Request[qemumanager.StartVMRequest]) (*connect.Response[qemumanager.StartVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.StartVM is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) StopVm(context.Context, *connect.Request[qemumanager.StopVmRequest]) (*connect.Response[qemumanager.StopVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.StopVm is not implemented"))
+func (UnimplementedQemuServiceHandler) StopVM(context.Context, *connect.Request[qemumanager.StopVMRequest]) (*connect.Response[qemumanager.StopVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.StopVM is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) RestartVm(context.Context, *connect.Request[qemumanager.RestartVmRequest]) (*connect.Response[qemumanager.RestartVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.RestartVm is not implemented"))
+func (UnimplementedQemuServiceHandler) RestartVM(context.Context, *connect.Request[qemumanager.RestartVMRequest]) (*connect.Response[qemumanager.RestartVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.RestartVM is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) DeleteVm(context.Context, *connect.Request[qemumanager.DeleteVmRequest]) (*connect.Response[qemumanager.DeleteVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.DeleteVm is not implemented"))
+func (UnimplementedQemuServiceHandler) DeleteVM(context.Context, *connect.Request[qemumanager.DeleteVMRequest]) (*connect.Response[qemumanager.DeleteVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.DeleteVM is not implemented"))
 }
 
 func (UnimplementedQemuServiceHandler) GetVms(context.Context, *connect.Request[qemumanager.GetVmsRequest]) (*connect.Response[qemumanager.GetVmsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.GetVms is not implemented"))
 }
 
-func (UnimplementedQemuServiceHandler) ListVmStates(context.Context, *connect.Request[qemumanager.ListVmStatesRequest]) (*connect.Response[qemumanager.ListVmStatesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.ListVmStates is not implemented"))
+func (UnimplementedQemuServiceHandler) ListVMStates(context.Context, *connect.Request[qemumanager.ListVMStatesRequest]) (*connect.Response[qemumanager.ListVMStatesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("qemumanager.QemuService.ListVMStates is not implemented"))
 }
 
 func (UnimplementedQemuServiceHandler) StartTerminalServer(context.Context, *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error) {

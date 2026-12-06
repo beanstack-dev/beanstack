@@ -12,8 +12,8 @@ service ClusterService {
   rpc ListWorkerNodes(ListWorkerNodesRequest) returns (stream ListWorkerNodesResponse);
   rpc ListNodePools(ListNodePoolsRequest) returns (stream ListNodePoolsResponse);
   rpc NodeHealthCheck(NodeHealthCheckRequest) returns (NodeHealthCheckResponse);
-  rpc NodeSql(NodeSqlRequest) returns (NodeSqlResponse);
-  rpc ControlPlaneSql(ControlPlaneSqlRequest) returns (ControlPlaneSqlResponse);
+  rpc NodeSQL(NodeSQLRequest) returns (NodeSQLResponse);
+  rpc ControlPlaneSQL(ControlPlaneSQLRequest) returns (ControlPlaneSQLResponse);
 }
 
 message JoinWorkerNodeRequest {
@@ -61,19 +61,19 @@ message ServiceHealthResponse {
   string reason = 2;
 }
 
-message NodeSqlRequest {
+message NodeSQLRequest {
   string node_id = 1;
   SqlQuery query = 2;
 }
 
-message NodeSqlResponse {
+message NodeSQLResponse {
   SqlResult result = 1;
 }
 
-message ControlPlaneSqlRequest {
+message ControlPlaneSQLRequest {
   SqlQuery query = 1;
 }
 
-message ControlPlaneSqlResponse {
+message ControlPlaneSQLResponse {
   SqlResult result = 1;
 }

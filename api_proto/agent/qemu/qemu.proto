@@ -5,9 +5,9 @@ package qemu;
 
 service QemuService {
   rpc NotifyAboutQemuManagerRestart(QemuManagerRestartedRequest) returns (QemuManagerRestartedResponse);
-  rpc NotifyVmStarted(NotifyVmStartedRequest) returns (NotifyVmStartedResponse);
-  rpc NotifyVmStopped(NotifyVmStoppedRequest) returns (NotifyVmStoppedResponse);
-  rpc NotifyVmRestarted(NotifyVmRestartedRequest) returns (NotifyVmRestartedResponse);
+  rpc NotifyVMStarted(NotifyVMStartedRequest) returns (NotifyVMStartedResponse);
+  rpc NotifyVMStopped(NotifyVMStoppedRequest) returns (NotifyVMStoppedResponse);
+  rpc NotifyVMRestarted(NotifyVMRestartedRequest) returns (NotifyVMRestartedResponse);
 }
 
 message QemuManagerRestartedRequest {
@@ -17,28 +17,28 @@ message QemuManagerRestartedRequest {
 message QemuManagerRestartedResponse {
 }
 
-message NotifyVmStartedRequest {
+message NotifyVMStartedRequest {
   string id = 1;
   uint64 unix_timestamp_ms = 2;
 }
 
-message NotifyVmStartedResponse {
+message NotifyVMStartedResponse {
 }
 
-message NotifyVmStoppedRequest {
-  string id = 1;
-  uint64 unix_timestamp_ms = 2;
-  bool guest = 3;
-}
-
-message NotifyVmStoppedResponse {
-}
-
-message NotifyVmRestartedRequest {
+message NotifyVMStoppedRequest {
   string id = 1;
   uint64 unix_timestamp_ms = 2;
   bool guest = 3;
 }
 
-message NotifyVmRestartedResponse {
+message NotifyVMStoppedResponse {
+}
+
+message NotifyVMRestartedRequest {
+  string id = 1;
+  uint64 unix_timestamp_ms = 2;
+  bool guest = 3;
+}
+
+message NotifyVMRestartedResponse {
 }

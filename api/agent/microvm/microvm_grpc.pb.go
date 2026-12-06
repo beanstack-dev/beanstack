@@ -16,20 +16,20 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MicroVmService_NotifyAboutMicroVmManagerRestart_FullMethodName = "/microvm.MicroVmService/NotifyAboutMicroVmManagerRestart"
-	MicroVmService_NotifyMicroVmStarted_FullMethodName             = "/microvm.MicroVmService/NotifyMicroVmStarted"
-	MicroVmService_NotifyMicroVmStopped_FullMethodName             = "/microvm.MicroVmService/NotifyMicroVmStopped"
-	MicroVmService_NotifyMicroVmRestarted_FullMethodName           = "/microvm.MicroVmService/NotifyMicroVmRestarted"
+	MicroVmService_NotifyAboutMicroVMManagerRestart_FullMethodName = "/microvm.MicroVmService/NotifyAboutMicroVMManagerRestart"
+	MicroVmService_NotifyMicroVMStarted_FullMethodName             = "/microvm.MicroVmService/NotifyMicroVMStarted"
+	MicroVmService_NotifyMicroVMStopped_FullMethodName             = "/microvm.MicroVmService/NotifyMicroVMStopped"
+	MicroVmService_NotifyMicroVMRestarted_FullMethodName           = "/microvm.MicroVmService/NotifyMicroVMRestarted"
 )
 
 // MicroVmServiceClient is the client API for MicroVmService service.
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MicroVmServiceClient interface {
-	NotifyAboutMicroVmManagerRestart(ctx context.Context, in *MicroVmManagerRestartedRequest, opts ...grpc.CallOption) (*MicroVmManagerRestartedResponse, error)
-	NotifyMicroVmStarted(ctx context.Context, in *NotifyMicroVmStartedRequest, opts ...grpc.CallOption) (*NotifyMicroVmStartedResponse, error)
-	NotifyMicroVmStopped(ctx context.Context, in *NotifyMicroVmStoppedRequest, opts ...grpc.CallOption) (*NotifyMicroVmStoppedResponse, error)
-	NotifyMicroVmRestarted(ctx context.Context, in *NotifyMicroVmRestartedRequest, opts ...grpc.CallOption) (*NotifyMicroVmRestartedResponse, error)
+	NotifyAboutMicroVMManagerRestart(ctx context.Context, in *NotifyAboutMicroVMManagerRestartRequest, opts ...grpc.CallOption) (*NotifyAboutMicroVMManagerRestartResponse, error)
+	NotifyMicroVMStarted(ctx context.Context, in *NotifyMicroVMStartedRequest, opts ...grpc.CallOption) (*NotifyMicroVMStartedResponse, error)
+	NotifyMicroVMStopped(ctx context.Context, in *NotifyMicroVMStoppedRequest, opts ...grpc.CallOption) (*NotifyMicroVMStoppedResponse, error)
+	NotifyMicroVMRestarted(ctx context.Context, in *NotifyMicroVMRestartedRequest, opts ...grpc.CallOption) (*NotifyMicroVMRestartedResponse, error)
 }
 
 type microVmServiceClient struct {
@@ -40,40 +40,40 @@ func NewMicroVmServiceClient(cc grpc.ClientConnInterface) MicroVmServiceClient {
 	return &microVmServiceClient{cc}
 }
 
-func (c *microVmServiceClient) NotifyAboutMicroVmManagerRestart(ctx context.Context, in *MicroVmManagerRestartedRequest, opts ...grpc.CallOption) (*MicroVmManagerRestartedResponse, error) {
+func (c *microVmServiceClient) NotifyAboutMicroVMManagerRestart(ctx context.Context, in *NotifyAboutMicroVMManagerRestartRequest, opts ...grpc.CallOption) (*NotifyAboutMicroVMManagerRestartResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(MicroVmManagerRestartedResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_NotifyAboutMicroVmManagerRestart_FullMethodName, in, out, cOpts...)
+	out := new(NotifyAboutMicroVMManagerRestartResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_NotifyAboutMicroVMManagerRestart_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) NotifyMicroVmStarted(ctx context.Context, in *NotifyMicroVmStartedRequest, opts ...grpc.CallOption) (*NotifyMicroVmStartedResponse, error) {
+func (c *microVmServiceClient) NotifyMicroVMStarted(ctx context.Context, in *NotifyMicroVMStartedRequest, opts ...grpc.CallOption) (*NotifyMicroVMStartedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NotifyMicroVmStartedResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_NotifyMicroVmStarted_FullMethodName, in, out, cOpts...)
+	out := new(NotifyMicroVMStartedResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_NotifyMicroVMStarted_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) NotifyMicroVmStopped(ctx context.Context, in *NotifyMicroVmStoppedRequest, opts ...grpc.CallOption) (*NotifyMicroVmStoppedResponse, error) {
+func (c *microVmServiceClient) NotifyMicroVMStopped(ctx context.Context, in *NotifyMicroVMStoppedRequest, opts ...grpc.CallOption) (*NotifyMicroVMStoppedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NotifyMicroVmStoppedResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_NotifyMicroVmStopped_FullMethodName, in, out, cOpts...)
+	out := new(NotifyMicroVMStoppedResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_NotifyMicroVMStopped_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) NotifyMicroVmRestarted(ctx context.Context, in *NotifyMicroVmRestartedRequest, opts ...grpc.CallOption) (*NotifyMicroVmRestartedResponse, error) {
+func (c *microVmServiceClient) NotifyMicroVMRestarted(ctx context.Context, in *NotifyMicroVMRestartedRequest, opts ...grpc.CallOption) (*NotifyMicroVMRestartedResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(NotifyMicroVmRestartedResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_NotifyMicroVmRestarted_FullMethodName, in, out, cOpts...)
+	out := new(NotifyMicroVMRestartedResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_NotifyMicroVMRestarted_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -84,10 +84,10 @@ func (c *microVmServiceClient) NotifyMicroVmRestarted(ctx context.Context, in *N
 // All implementations must embed UnimplementedMicroVmServiceServer
 // for forward compatibility.
 type MicroVmServiceServer interface {
-	NotifyAboutMicroVmManagerRestart(context.Context, *MicroVmManagerRestartedRequest) (*MicroVmManagerRestartedResponse, error)
-	NotifyMicroVmStarted(context.Context, *NotifyMicroVmStartedRequest) (*NotifyMicroVmStartedResponse, error)
-	NotifyMicroVmStopped(context.Context, *NotifyMicroVmStoppedRequest) (*NotifyMicroVmStoppedResponse, error)
-	NotifyMicroVmRestarted(context.Context, *NotifyMicroVmRestartedRequest) (*NotifyMicroVmRestartedResponse, error)
+	NotifyAboutMicroVMManagerRestart(context.Context, *NotifyAboutMicroVMManagerRestartRequest) (*NotifyAboutMicroVMManagerRestartResponse, error)
+	NotifyMicroVMStarted(context.Context, *NotifyMicroVMStartedRequest) (*NotifyMicroVMStartedResponse, error)
+	NotifyMicroVMStopped(context.Context, *NotifyMicroVMStoppedRequest) (*NotifyMicroVMStoppedResponse, error)
+	NotifyMicroVMRestarted(context.Context, *NotifyMicroVMRestartedRequest) (*NotifyMicroVMRestartedResponse, error)
 	mustEmbedUnimplementedMicroVmServiceServer()
 }
 
@@ -98,17 +98,17 @@ type MicroVmServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMicroVmServiceServer struct{}
 
-func (UnimplementedMicroVmServiceServer) NotifyAboutMicroVmManagerRestart(context.Context, *MicroVmManagerRestartedRequest) (*MicroVmManagerRestartedResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NotifyAboutMicroVmManagerRestart not implemented")
+func (UnimplementedMicroVmServiceServer) NotifyAboutMicroVMManagerRestart(context.Context, *NotifyAboutMicroVMManagerRestartRequest) (*NotifyAboutMicroVMManagerRestartResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyAboutMicroVMManagerRestart not implemented")
 }
-func (UnimplementedMicroVmServiceServer) NotifyMicroVmStarted(context.Context, *NotifyMicroVmStartedRequest) (*NotifyMicroVmStartedResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NotifyMicroVmStarted not implemented")
+func (UnimplementedMicroVmServiceServer) NotifyMicroVMStarted(context.Context, *NotifyMicroVMStartedRequest) (*NotifyMicroVMStartedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyMicroVMStarted not implemented")
 }
-func (UnimplementedMicroVmServiceServer) NotifyMicroVmStopped(context.Context, *NotifyMicroVmStoppedRequest) (*NotifyMicroVmStoppedResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NotifyMicroVmStopped not implemented")
+func (UnimplementedMicroVmServiceServer) NotifyMicroVMStopped(context.Context, *NotifyMicroVMStoppedRequest) (*NotifyMicroVMStoppedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyMicroVMStopped not implemented")
 }
-func (UnimplementedMicroVmServiceServer) NotifyMicroVmRestarted(context.Context, *NotifyMicroVmRestartedRequest) (*NotifyMicroVmRestartedResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method NotifyMicroVmRestarted not implemented")
+func (UnimplementedMicroVmServiceServer) NotifyMicroVMRestarted(context.Context, *NotifyMicroVMRestartedRequest) (*NotifyMicroVMRestartedResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method NotifyMicroVMRestarted not implemented")
 }
 func (UnimplementedMicroVmServiceServer) mustEmbedUnimplementedMicroVmServiceServer() {}
 func (UnimplementedMicroVmServiceServer) testEmbeddedByValue()                        {}
@@ -131,74 +131,74 @@ func RegisterMicroVmServiceServer(s grpc.ServiceRegistrar, srv MicroVmServiceSer
 	s.RegisterService(&MicroVmService_ServiceDesc, srv)
 }
 
-func _MicroVmService_NotifyAboutMicroVmManagerRestart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(MicroVmManagerRestartedRequest)
+func _MicroVmService_NotifyAboutMicroVMManagerRestart_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyAboutMicroVMManagerRestartRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).NotifyAboutMicroVmManagerRestart(ctx, in)
+		return srv.(MicroVmServiceServer).NotifyAboutMicroVMManagerRestart(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_NotifyAboutMicroVmManagerRestart_FullMethodName,
+		FullMethod: MicroVmService_NotifyAboutMicroVMManagerRestart_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).NotifyAboutMicroVmManagerRestart(ctx, req.(*MicroVmManagerRestartedRequest))
+		return srv.(MicroVmServiceServer).NotifyAboutMicroVMManagerRestart(ctx, req.(*NotifyAboutMicroVMManagerRestartRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_NotifyMicroVmStarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NotifyMicroVmStartedRequest)
+func _MicroVmService_NotifyMicroVMStarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyMicroVMStartedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).NotifyMicroVmStarted(ctx, in)
+		return srv.(MicroVmServiceServer).NotifyMicroVMStarted(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_NotifyMicroVmStarted_FullMethodName,
+		FullMethod: MicroVmService_NotifyMicroVMStarted_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).NotifyMicroVmStarted(ctx, req.(*NotifyMicroVmStartedRequest))
+		return srv.(MicroVmServiceServer).NotifyMicroVMStarted(ctx, req.(*NotifyMicroVMStartedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_NotifyMicroVmStopped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NotifyMicroVmStoppedRequest)
+func _MicroVmService_NotifyMicroVMStopped_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyMicroVMStoppedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).NotifyMicroVmStopped(ctx, in)
+		return srv.(MicroVmServiceServer).NotifyMicroVMStopped(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_NotifyMicroVmStopped_FullMethodName,
+		FullMethod: MicroVmService_NotifyMicroVMStopped_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).NotifyMicroVmStopped(ctx, req.(*NotifyMicroVmStoppedRequest))
+		return srv.(MicroVmServiceServer).NotifyMicroVMStopped(ctx, req.(*NotifyMicroVMStoppedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_NotifyMicroVmRestarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(NotifyMicroVmRestartedRequest)
+func _MicroVmService_NotifyMicroVMRestarted_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(NotifyMicroVMRestartedRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).NotifyMicroVmRestarted(ctx, in)
+		return srv.(MicroVmServiceServer).NotifyMicroVMRestarted(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_NotifyMicroVmRestarted_FullMethodName,
+		FullMethod: MicroVmService_NotifyMicroVMRestarted_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).NotifyMicroVmRestarted(ctx, req.(*NotifyMicroVmRestartedRequest))
+		return srv.(MicroVmServiceServer).NotifyMicroVMRestarted(ctx, req.(*NotifyMicroVMRestartedRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -211,20 +211,20 @@ var MicroVmService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*MicroVmServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "NotifyAboutMicroVmManagerRestart",
-			Handler:    _MicroVmService_NotifyAboutMicroVmManagerRestart_Handler,
+			MethodName: "NotifyAboutMicroVMManagerRestart",
+			Handler:    _MicroVmService_NotifyAboutMicroVMManagerRestart_Handler,
 		},
 		{
-			MethodName: "NotifyMicroVmStarted",
-			Handler:    _MicroVmService_NotifyMicroVmStarted_Handler,
+			MethodName: "NotifyMicroVMStarted",
+			Handler:    _MicroVmService_NotifyMicroVMStarted_Handler,
 		},
 		{
-			MethodName: "NotifyMicroVmStopped",
-			Handler:    _MicroVmService_NotifyMicroVmStopped_Handler,
+			MethodName: "NotifyMicroVMStopped",
+			Handler:    _MicroVmService_NotifyMicroVMStopped_Handler,
 		},
 		{
-			MethodName: "NotifyMicroVmRestarted",
-			Handler:    _MicroVmService_NotifyMicroVmRestarted_Handler,
+			MethodName: "NotifyMicroVMRestarted",
+			Handler:    _MicroVmService_NotifyMicroVMRestarted_Handler,
 		},
 	},
 	Streams:  []grpc.StreamDesc{},

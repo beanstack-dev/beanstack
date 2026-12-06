@@ -283,7 +283,7 @@ func (x *CreateImageFromUploadResponse) GetSha256() string {
 	return ""
 }
 
-type CreateImageFromUrlRequest struct {
+type CreateImageFromURLRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Metadata      *ImageMetadata         `protobuf:"bytes,1,opt,name=metadata,proto3" json:"metadata,omitempty"`
 	Source        string                 `protobuf:"bytes,2,opt,name=source,proto3" json:"source,omitempty"`
@@ -291,20 +291,20 @@ type CreateImageFromUrlRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateImageFromUrlRequest) Reset() {
-	*x = CreateImageFromUrlRequest{}
+func (x *CreateImageFromURLRequest) Reset() {
+	*x = CreateImageFromURLRequest{}
 	mi := &file_controlplane_northbound_images_proto_msgTypes[3]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateImageFromUrlRequest) String() string {
+func (x *CreateImageFromURLRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateImageFromUrlRequest) ProtoMessage() {}
+func (*CreateImageFromURLRequest) ProtoMessage() {}
 
-func (x *CreateImageFromUrlRequest) ProtoReflect() protoreflect.Message {
+func (x *CreateImageFromURLRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_images_proto_msgTypes[3]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -316,19 +316,19 @@ func (x *CreateImageFromUrlRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateImageFromUrlRequest.ProtoReflect.Descriptor instead.
-func (*CreateImageFromUrlRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateImageFromURLRequest.ProtoReflect.Descriptor instead.
+func (*CreateImageFromURLRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{3}
 }
 
-func (x *CreateImageFromUrlRequest) GetMetadata() *ImageMetadata {
+func (x *CreateImageFromURLRequest) GetMetadata() *ImageMetadata {
 	if x != nil {
 		return x.Metadata
 	}
 	return nil
 }
 
-func (x *CreateImageFromUrlRequest) GetSource() string {
+func (x *CreateImageFromURLRequest) GetSource() string {
 	if x != nil {
 		return x.Source
 	}
@@ -395,7 +395,7 @@ func (x *Progress) GetTotal() uint64 {
 	return 0
 }
 
-type CreateImageFromUrlResponse struct {
+type CreateImageFromURLResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Sha256        *string                `protobuf:"bytes,1,opt,name=sha256,proto3,oneof" json:"sha256,omitempty"`
 	Progress      *Progress              `protobuf:"bytes,2,opt,name=progress,proto3,oneof" json:"progress,omitempty"`
@@ -403,20 +403,20 @@ type CreateImageFromUrlResponse struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *CreateImageFromUrlResponse) Reset() {
-	*x = CreateImageFromUrlResponse{}
+func (x *CreateImageFromURLResponse) Reset() {
+	*x = CreateImageFromURLResponse{}
 	mi := &file_controlplane_northbound_images_proto_msgTypes[5]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *CreateImageFromUrlResponse) String() string {
+func (x *CreateImageFromURLResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*CreateImageFromUrlResponse) ProtoMessage() {}
+func (*CreateImageFromURLResponse) ProtoMessage() {}
 
-func (x *CreateImageFromUrlResponse) ProtoReflect() protoreflect.Message {
+func (x *CreateImageFromURLResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_images_proto_msgTypes[5]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -428,19 +428,19 @@ func (x *CreateImageFromUrlResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use CreateImageFromUrlResponse.ProtoReflect.Descriptor instead.
-func (*CreateImageFromUrlResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use CreateImageFromURLResponse.ProtoReflect.Descriptor instead.
+func (*CreateImageFromURLResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_images_proto_rawDescGZIP(), []int{5}
 }
 
-func (x *CreateImageFromUrlResponse) GetSha256() string {
+func (x *CreateImageFromURLResponse) GetSha256() string {
 	if x != nil && x.Sha256 != nil {
 		return *x.Sha256
 	}
 	return ""
 }
 
-func (x *CreateImageFromUrlResponse) GetProgress() *Progress {
+func (x *CreateImageFromURLResponse) GetProgress() *Progress {
 	if x != nil {
 		return x.Progress
 	}
@@ -826,7 +826,7 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\x06sha256\x18\x03 \x01(\tH\x01R\x06sha256\x88\x01\x01B\r\n" +
 	"\v_totalBytesB\t\n" +
 	"\a_sha256\"j\n" +
-	"\x19CreateImageFromUrlRequest\x125\n" +
+	"\x19CreateImageFromURLRequest\x125\n" +
 	"\bmetadata\x18\x01 \x01(\v2\x19.northbound.ImageMetadataR\bmetadata\x12\x16\n" +
 	"\x06source\x18\x02 \x01(\tR\x06source\"]\n" +
 	"\bProgress\x12\x12\n" +
@@ -834,7 +834,7 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\acurrent\x18\x02 \x01(\x04R\acurrent\x12\x19\n" +
 	"\x05total\x18\x03 \x01(\x04H\x00R\x05total\x88\x01\x01B\b\n" +
 	"\x06_total\"\x88\x01\n" +
-	"\x1aCreateImageFromUrlResponse\x12\x1b\n" +
+	"\x1aCreateImageFromURLResponse\x12\x1b\n" +
 	"\x06sha256\x18\x01 \x01(\tH\x00R\x06sha256\x88\x01\x01\x125\n" +
 	"\bprogress\x18\x02 \x01(\v2\x14.northbound.ProgressH\x01R\bprogress\x88\x01\x01B\t\n" +
 	"\a_sha256B\v\n" +
@@ -871,7 +871,7 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"\x0eContainerImage\x10\x032\xd5\x03\n" +
 	"\rImagesService\x12p\n" +
 	"\x15CreateImageFromUpload\x12(.northbound.CreateImageFromUploadRequest\x1a).northbound.CreateImageFromUploadResponse(\x010\x01\x12e\n" +
-	"\x12CreateImageFromUrl\x12%.northbound.CreateImageFromUrlRequest\x1a&.northbound.CreateImageFromUrlResponse0\x01\x12K\n" +
+	"\x12CreateImageFromURL\x12%.northbound.CreateImageFromURLRequest\x1a&.northbound.CreateImageFromURLResponse0\x01\x12K\n" +
 	"\n" +
 	"ListImages\x12\x1d.northbound.ListImagesRequest\x1a\x1e.northbound.ListImagesResponse\x12N\n" +
 	"\vRenameImage\x12\x1e.northbound.RenameImageRequest\x1a\x1f.northbound.RenameImageResponse\x12N\n" +
@@ -896,9 +896,9 @@ var file_controlplane_northbound_images_proto_goTypes = []any{
 	(*ImageMetadata)(nil),                 // 1: northbound.ImageMetadata
 	(*CreateImageFromUploadRequest)(nil),  // 2: northbound.CreateImageFromUploadRequest
 	(*CreateImageFromUploadResponse)(nil), // 3: northbound.CreateImageFromUploadResponse
-	(*CreateImageFromUrlRequest)(nil),     // 4: northbound.CreateImageFromUrlRequest
+	(*CreateImageFromURLRequest)(nil),     // 4: northbound.CreateImageFromURLRequest
 	(*Progress)(nil),                      // 5: northbound.Progress
-	(*CreateImageFromUrlResponse)(nil),    // 6: northbound.CreateImageFromUrlResponse
+	(*CreateImageFromURLResponse)(nil),    // 6: northbound.CreateImageFromURLResponse
 	(*ListImagesRequest)(nil),             // 7: northbound.ListImagesRequest
 	(*ImageInfo)(nil),                     // 8: northbound.ImageInfo
 	(*ListImagesResponse)(nil),            // 9: northbound.ListImagesResponse
@@ -912,18 +912,18 @@ var file_controlplane_northbound_images_proto_depIdxs = []int32{
 	0,  // 0: northbound.ImageMetadata.type:type_name -> northbound.ImageType
 	14, // 1: northbound.ImageMetadata.init_mode:type_name -> InitMode
 	1,  // 2: northbound.CreateImageFromUploadRequest.metadata:type_name -> northbound.ImageMetadata
-	1,  // 3: northbound.CreateImageFromUrlRequest.metadata:type_name -> northbound.ImageMetadata
-	5,  // 4: northbound.CreateImageFromUrlResponse.progress:type_name -> northbound.Progress
+	1,  // 3: northbound.CreateImageFromURLRequest.metadata:type_name -> northbound.ImageMetadata
+	5,  // 4: northbound.CreateImageFromURLResponse.progress:type_name -> northbound.Progress
 	0,  // 5: northbound.ImageInfo.type:type_name -> northbound.ImageType
 	14, // 6: northbound.ImageInfo.init_mode:type_name -> InitMode
 	8,  // 7: northbound.ListImagesResponse.images:type_name -> northbound.ImageInfo
 	2,  // 8: northbound.ImagesService.CreateImageFromUpload:input_type -> northbound.CreateImageFromUploadRequest
-	4,  // 9: northbound.ImagesService.CreateImageFromUrl:input_type -> northbound.CreateImageFromUrlRequest
+	4,  // 9: northbound.ImagesService.CreateImageFromURL:input_type -> northbound.CreateImageFromURLRequest
 	7,  // 10: northbound.ImagesService.ListImages:input_type -> northbound.ListImagesRequest
 	12, // 11: northbound.ImagesService.RenameImage:input_type -> northbound.RenameImageRequest
 	10, // 12: northbound.ImagesService.DeleteImage:input_type -> northbound.DeleteImageRequest
 	3,  // 13: northbound.ImagesService.CreateImageFromUpload:output_type -> northbound.CreateImageFromUploadResponse
-	6,  // 14: northbound.ImagesService.CreateImageFromUrl:output_type -> northbound.CreateImageFromUrlResponse
+	6,  // 14: northbound.ImagesService.CreateImageFromURL:output_type -> northbound.CreateImageFromURLResponse
 	9,  // 15: northbound.ImagesService.ListImages:output_type -> northbound.ListImagesResponse
 	13, // 16: northbound.ImagesService.RenameImage:output_type -> northbound.RenameImageResponse
 	11, // 17: northbound.ImagesService.DeleteImage:output_type -> northbound.DeleteImageResponse

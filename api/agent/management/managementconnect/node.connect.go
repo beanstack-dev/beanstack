@@ -33,8 +33,8 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// NodeServiceExecSqlProcedure is the fully-qualified name of the NodeService's ExecSql RPC.
-	NodeServiceExecSqlProcedure = "/agent.NodeService/ExecSql"
+	// NodeServiceExecSQLProcedure is the fully-qualified name of the NodeService's ExecSQL RPC.
+	NodeServiceExecSQLProcedure = "/agent.NodeService/ExecSQL"
 	// NodeServiceListInstanceStatesProcedure is the fully-qualified name of the NodeService's
 	// ListInstanceStates RPC.
 	NodeServiceListInstanceStatesProcedure = "/agent.NodeService/ListInstanceStates"
@@ -42,7 +42,7 @@ const (
 
 // NodeServiceClient is a client for the agent.NodeService service.
 type NodeServiceClient interface {
-	ExecSql(context.Context, *connect.Request[management.ExecSqlRequest]) (*connect.Response[management.ExecSqlResponse], error)
+	ExecSQL(context.Context, *connect.Request[management.ExecSQLRequest]) (*connect.Response[management.ExecSQLResponse], error)
 	ListInstanceStates(context.Context, *connect.Request[management.ListInstanceStatesRequest]) (*connect.Response[management.ListInstanceStatesResponse], error)
 }
 
@@ -57,10 +57,10 @@ func NewNodeServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 	baseURL = strings.TrimRight(baseURL, "/")
 	nodeServiceMethods := management.File_agent_management_node_proto.Services().ByName("NodeService").Methods()
 	return &nodeServiceClient{
-		execSql: connect.NewClient[management.ExecSqlRequest, management.ExecSqlResponse](
+		execSQL: connect.NewClient[management.ExecSQLRequest, management.ExecSQLResponse](
 			httpClient,
-			baseURL+NodeServiceExecSqlProcedure,
-			connect.WithSchema(nodeServiceMethods.ByName("ExecSql")),
+			baseURL+NodeServiceExecSQLProcedure,
+			connect.WithSchema(nodeServiceMethods.ByName("ExecSQL")),
 			connect.WithClientOptions(opts...),
 		),
 		listInstanceStates: connect.NewClient[management.ListInstanceStatesRequest, management.ListInstanceStatesResponse](
@@ -74,13 +74,13 @@ func NewNodeServiceClient(httpClient connect.HTTPClient, baseURL string, opts ..
 
 // nodeServiceClient implements NodeServiceClient.
 type nodeServiceClient struct {
-	execSql            *connect.Client[management.ExecSqlRequest, management.ExecSqlResponse]
+	execSQL            *connect.Client[management.ExecSQLRequest, management.ExecSQLResponse]
 	listInstanceStates *connect.Client[management.ListInstanceStatesRequest, management.ListInstanceStatesResponse]
 }
 
-// ExecSql calls agent.NodeService.ExecSql.
-func (c *nodeServiceClient) ExecSql(ctx context.Context, req *connect.Request[management.ExecSqlRequest]) (*connect.Response[management.ExecSqlResponse], error) {
-	return c.execSql.CallUnary(ctx, req)
+// ExecSQL calls agent.NodeService.ExecSQL.
+func (c *nodeServiceClient) ExecSQL(ctx context.Context, req *connect.Request[management.ExecSQLRequest]) (*connect.Response[management.ExecSQLResponse], error) {
+	return c.execSQL.CallUnary(ctx, req)
 }
 
 // ListInstanceStates calls agent.NodeService.ListInstanceStates.
@@ -90,7 +90,7 @@ func (c *nodeServiceClient) ListInstanceStates(ctx context.Context, req *connect
 
 // NodeServiceHandler is an implementation of the agent.NodeService service.
 type NodeServiceHandler interface {
-	ExecSql(context.Context, *connect.Request[management.ExecSqlRequest]) (*connect.Response[management.ExecSqlResponse], error)
+	ExecSQL(context.Context, *connect.Request[management.ExecSQLRequest]) (*connect.Response[management.ExecSQLResponse], error)
 	ListInstanceStates(context.Context, *connect.Request[management.ListInstanceStatesRequest]) (*connect.Response[management.ListInstanceStatesResponse], error)
 }
 
@@ -101,10 +101,10 @@ type NodeServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewNodeServiceHandler(svc NodeServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	nodeServiceMethods := management.File_agent_management_node_proto.Services().ByName("NodeService").Methods()
-	nodeServiceExecSqlHandler := connect.NewUnaryHandler(
-		NodeServiceExecSqlProcedure,
-		svc.ExecSql,
-		connect.WithSchema(nodeServiceMethods.ByName("ExecSql")),
+	nodeServiceExecSQLHandler := connect.NewUnaryHandler(
+		NodeServiceExecSQLProcedure,
+		svc.ExecSQL,
+		connect.WithSchema(nodeServiceMethods.ByName("ExecSQL")),
 		connect.WithHandlerOptions(opts...),
 	)
 	nodeServiceListInstanceStatesHandler := connect.NewUnaryHandler(
@@ -115,8 +115,8 @@ func NewNodeServiceHandler(svc NodeServiceHandler, opts ...connect.HandlerOption
 	)
 	return "/agent.NodeService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case NodeServiceExecSqlProcedure:
-			nodeServiceExecSqlHandler.ServeHTTP(w, r)
+		case NodeServiceExecSQLProcedure:
+			nodeServiceExecSQLHandler.ServeHTTP(w, r)
 		case NodeServiceListInstanceStatesProcedure:
 			nodeServiceListInstanceStatesHandler.ServeHTTP(w, r)
 		default:
@@ -128,8 +128,8 @@ func NewNodeServiceHandler(svc NodeServiceHandler, opts ...connect.HandlerOption
 // UnimplementedNodeServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedNodeServiceHandler struct{}
 
-func (UnimplementedNodeServiceHandler) ExecSql(context.Context, *connect.Request[management.ExecSqlRequest]) (*connect.Response[management.ExecSqlResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.NodeService.ExecSql is not implemented"))
+func (UnimplementedNodeServiceHandler) ExecSQL(context.Context, *connect.Request[management.ExecSQLRequest]) (*connect.Response[management.ExecSQLResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("agent.NodeService.ExecSQL is not implemented"))
 }
 
 func (UnimplementedNodeServiceHandler) ListInstanceStates(context.Context, *connect.Request[management.ListInstanceStatesRequest]) (*connect.Response[management.ListInstanceStatesResponse], error) {

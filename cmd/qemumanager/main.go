@@ -91,7 +91,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 
 		switch event := event.(type) {
 		case manager.VmStartedEvent:
-			_, err := agentClient.NotifyVmStarted(context.TODO(), &qemu.NotifyVmStartedRequest{
+			_, err := agentClient.NotifyVMStarted(context.TODO(), &qemu.NotifyVMStartedRequest{
 				Id:              event.InstanceId.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
@@ -99,7 +99,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VmStoppedEvent:
-			_, err := agentClient.NotifyVmStopped(context.TODO(), &qemu.NotifyVmStoppedRequest{
+			_, err := agentClient.NotifyVMStopped(context.TODO(), &qemu.NotifyVMStoppedRequest{
 				Id:              event.InstanceId.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
@@ -108,7 +108,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
 		case manager.VmRestartedEvent:
-			_, err := agentClient.NotifyVmRestarted(context.TODO(), &qemu.NotifyVmRestartedRequest{
+			_, err := agentClient.NotifyVMRestarted(context.TODO(), &qemu.NotifyVMRestartedRequest{
 				Id:              event.InstanceId.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,

@@ -86,7 +86,7 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *proto.Lis
 	return response, nil
 }
 
-func (s *NodeServiceServer) ExecSql(ctx context.Context, req *proto.ExecSqlRequest) (*proto.ExecSqlResponse, error) {
+func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *proto.ExecSQLRequest) (*proto.ExecSQLResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -128,7 +128,7 @@ func (s *NodeServiceServer) ExecSql(ctx context.Context, req *proto.ExecSqlReque
 		})
 	}
 
-	return &proto.ExecSqlResponse{
+	return &proto.ExecSQLResponse{
 		Result: &types.SqlResult{
 			Result: &types.SqlResult_Success{
 				Success: response,
@@ -150,8 +150,8 @@ func stringify(v interface{}) string {
 	}
 }
 
-func makeErrorResponse(err error) *proto.ExecSqlResponse {
-	return &proto.ExecSqlResponse{
+func makeErrorResponse(err error) *proto.ExecSQLResponse {
+	return &proto.ExecSQLResponse{
 		Result: &types.SqlResult{
 			Result: &types.SqlResult_Error{
 				Error: &types.SqlResultError{

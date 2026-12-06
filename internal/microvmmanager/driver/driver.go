@@ -470,7 +470,7 @@ func (d *driver) waitForShutdown(timeout time.Duration) {
 }
 
 func (d *driver) Reboot() error {
-	// unused: manager.RestartVm does Stop()+Start() itself, same as qemumanager's RestartVm
+	// unused: manager.RestartVM does Stop()+Start() itself, same as qemumanager's RestartVM
 	// does rather than calling qemu-driver's (also unimplemented) Driver.Reboot().
 	panic("implement me")
 }

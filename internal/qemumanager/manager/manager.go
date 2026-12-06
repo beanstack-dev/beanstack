@@ -18,13 +18,13 @@ import (
 
 type Manager interface {
 	StartTerminalServer(instanceId uuid.UUID) error
-	CreateVm(ctx context.Context, opts CreateVmOptions) error
-	ModifyVm(ctx context.Context, opts ModifyVmOptions) error
-	StartVm(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error
-	StopVm(ctx context.Context, id uuid.UUID) error
-	RestartVm(ctx context.Context, id uuid.UUID) error
-	DeleteVm(ctx context.Context, id uuid.UUID) error
-	ListVmStates(ctx context.Context) []VmStateInfo
+	CreateVM(ctx context.Context, opts CreateVmOptions) error
+	ModifyVM(ctx context.Context, opts ModifyVmOptions) error
+	StartVM(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error
+	StopVM(ctx context.Context, id uuid.UUID) error
+	RestartVM(ctx context.Context, id uuid.UUID) error
+	DeleteVM(ctx context.Context, id uuid.UUID) error
+	ListVMStates(ctx context.Context) []VmStateInfo
 }
 
 type VmStateInfo struct {
@@ -124,7 +124,7 @@ func Init(config config.Config, eventHandler EventHandler) {
 	}
 }
 
-func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
+func (m *manager) CreateVM(ctx context.Context, opts CreateVmOptions) error {
 	d, err := m.getDriver(ctx, opts.Id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
@@ -164,7 +164,7 @@ func (m *manager) CreateVm(ctx context.Context, opts CreateVmOptions) error {
 	return nil
 }
 
-func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
+func (m *manager) ModifyVM(ctx context.Context, opts ModifyVmOptions) error {
 	_, err := m.getDriver(ctx, opts.Id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
@@ -187,7 +187,7 @@ func (m *manager) ModifyVm(ctx context.Context, opts ModifyVmOptions) error {
 	return nil
 }
 
-func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
+func (m *manager) StartVM(ctx context.Context, id uuid.UUID, startVolumes []VolumeOptions) error {
 	m.mu.Lock()
 
 	cfg, ok := m.vms[id]
@@ -249,7 +249,7 @@ func (m *manager) StartVm(ctx context.Context, id uuid.UUID, startVolumes []Volu
 	return nil
 }
 
-func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
+func (m *manager) StopVM(ctx context.Context, id uuid.UUID) error {
 	d, err := m.getDriver(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
@@ -268,7 +268,7 @@ func (m *manager) StopVm(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
+func (m *manager) RestartVM(ctx context.Context, id uuid.UUID) error {
 	m.mu.RLock()
 	cfg, ok := m.vms[id]
 	m.mu.RUnlock()
@@ -330,7 +330,7 @@ func (m *manager) RestartVm(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
+func (m *manager) DeleteVM(ctx context.Context, id uuid.UUID) error {
 	d, err := m.getDriver(ctx, id)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
@@ -364,7 +364,7 @@ func (m *manager) DeleteVm(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (m *manager) ListVmStates(ctx context.Context) []VmStateInfo {
+func (m *manager) ListVMStates(ctx context.Context) []VmStateInfo {
 	m.mu.RLock()
 
 	ids := make([]uuid.UUID, 0, len(m.vms))

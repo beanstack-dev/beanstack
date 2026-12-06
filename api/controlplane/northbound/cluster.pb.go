@@ -487,7 +487,7 @@ func (x *ServiceHealthResponse) GetReason() string {
 	return ""
 }
 
-type NodeSqlRequest struct {
+type NodeSQLRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	NodeId        string                 `protobuf:"bytes,1,opt,name=node_id,json=nodeId,proto3" json:"node_id,omitempty"`
 	Query         *types.SqlQuery        `protobuf:"bytes,2,opt,name=query,proto3" json:"query,omitempty"`
@@ -495,20 +495,20 @@ type NodeSqlRequest struct {
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NodeSqlRequest) Reset() {
-	*x = NodeSqlRequest{}
+func (x *NodeSQLRequest) Reset() {
+	*x = NodeSQLRequest{}
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[9]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NodeSqlRequest) String() string {
+func (x *NodeSQLRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NodeSqlRequest) ProtoMessage() {}
+func (*NodeSQLRequest) ProtoMessage() {}
 
-func (x *NodeSqlRequest) ProtoReflect() protoreflect.Message {
+func (x *NodeSQLRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[9]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -520,46 +520,46 @@ func (x *NodeSqlRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NodeSqlRequest.ProtoReflect.Descriptor instead.
-func (*NodeSqlRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use NodeSQLRequest.ProtoReflect.Descriptor instead.
+func (*NodeSQLRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_cluster_proto_rawDescGZIP(), []int{9}
 }
 
-func (x *NodeSqlRequest) GetNodeId() string {
+func (x *NodeSQLRequest) GetNodeId() string {
 	if x != nil {
 		return x.NodeId
 	}
 	return ""
 }
 
-func (x *NodeSqlRequest) GetQuery() *types.SqlQuery {
+func (x *NodeSQLRequest) GetQuery() *types.SqlQuery {
 	if x != nil {
 		return x.Query
 	}
 	return nil
 }
 
-type NodeSqlResponse struct {
+type NodeSQLResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Result        *types.SqlResult       `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *NodeSqlResponse) Reset() {
-	*x = NodeSqlResponse{}
+func (x *NodeSQLResponse) Reset() {
+	*x = NodeSQLResponse{}
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[10]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *NodeSqlResponse) String() string {
+func (x *NodeSQLResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*NodeSqlResponse) ProtoMessage() {}
+func (*NodeSQLResponse) ProtoMessage() {}
 
-func (x *NodeSqlResponse) ProtoReflect() protoreflect.Message {
+func (x *NodeSQLResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[10]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -571,39 +571,39 @@ func (x *NodeSqlResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use NodeSqlResponse.ProtoReflect.Descriptor instead.
-func (*NodeSqlResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use NodeSQLResponse.ProtoReflect.Descriptor instead.
+func (*NodeSQLResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_cluster_proto_rawDescGZIP(), []int{10}
 }
 
-func (x *NodeSqlResponse) GetResult() *types.SqlResult {
+func (x *NodeSQLResponse) GetResult() *types.SqlResult {
 	if x != nil {
 		return x.Result
 	}
 	return nil
 }
 
-type ControlPlaneSqlRequest struct {
+type ControlPlaneSQLRequest struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Query         *types.SqlQuery        `protobuf:"bytes,1,opt,name=query,proto3" json:"query,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ControlPlaneSqlRequest) Reset() {
-	*x = ControlPlaneSqlRequest{}
+func (x *ControlPlaneSQLRequest) Reset() {
+	*x = ControlPlaneSQLRequest{}
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[11]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ControlPlaneSqlRequest) String() string {
+func (x *ControlPlaneSQLRequest) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ControlPlaneSqlRequest) ProtoMessage() {}
+func (*ControlPlaneSQLRequest) ProtoMessage() {}
 
-func (x *ControlPlaneSqlRequest) ProtoReflect() protoreflect.Message {
+func (x *ControlPlaneSQLRequest) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[11]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -615,39 +615,39 @@ func (x *ControlPlaneSqlRequest) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ControlPlaneSqlRequest.ProtoReflect.Descriptor instead.
-func (*ControlPlaneSqlRequest) Descriptor() ([]byte, []int) {
+// Deprecated: Use ControlPlaneSQLRequest.ProtoReflect.Descriptor instead.
+func (*ControlPlaneSQLRequest) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_cluster_proto_rawDescGZIP(), []int{11}
 }
 
-func (x *ControlPlaneSqlRequest) GetQuery() *types.SqlQuery {
+func (x *ControlPlaneSQLRequest) GetQuery() *types.SqlQuery {
 	if x != nil {
 		return x.Query
 	}
 	return nil
 }
 
-type ControlPlaneSqlResponse struct {
+type ControlPlaneSQLResponse struct {
 	state         protoimpl.MessageState `protogen:"open.v1"`
 	Result        *types.SqlResult       `protobuf:"bytes,1,opt,name=result,proto3" json:"result,omitempty"`
 	unknownFields protoimpl.UnknownFields
 	sizeCache     protoimpl.SizeCache
 }
 
-func (x *ControlPlaneSqlResponse) Reset() {
-	*x = ControlPlaneSqlResponse{}
+func (x *ControlPlaneSQLResponse) Reset() {
+	*x = ControlPlaneSQLResponse{}
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[12]
 	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
 	ms.StoreMessageInfo(mi)
 }
 
-func (x *ControlPlaneSqlResponse) String() string {
+func (x *ControlPlaneSQLResponse) String() string {
 	return protoimpl.X.MessageStringOf(x)
 }
 
-func (*ControlPlaneSqlResponse) ProtoMessage() {}
+func (*ControlPlaneSQLResponse) ProtoMessage() {}
 
-func (x *ControlPlaneSqlResponse) ProtoReflect() protoreflect.Message {
+func (x *ControlPlaneSQLResponse) ProtoReflect() protoreflect.Message {
 	mi := &file_controlplane_northbound_cluster_proto_msgTypes[12]
 	if x != nil {
 		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
@@ -659,12 +659,12 @@ func (x *ControlPlaneSqlResponse) ProtoReflect() protoreflect.Message {
 	return mi.MessageOf(x)
 }
 
-// Deprecated: Use ControlPlaneSqlResponse.ProtoReflect.Descriptor instead.
-func (*ControlPlaneSqlResponse) Descriptor() ([]byte, []int) {
+// Deprecated: Use ControlPlaneSQLResponse.ProtoReflect.Descriptor instead.
+func (*ControlPlaneSQLResponse) Descriptor() ([]byte, []int) {
 	return file_controlplane_northbound_cluster_proto_rawDescGZIP(), []int{12}
 }
 
-func (x *ControlPlaneSqlResponse) GetResult() *types.SqlResult {
+func (x *ControlPlaneSQLResponse) GetResult() *types.SqlResult {
 	if x != nil {
 		return x.Result
 	}
@@ -708,15 +708,15 @@ const file_controlplane_northbound_cluster_proto_rawDesc = "" +
 	"\x15ServiceHealthResponse\x12\x16\n" +
 	"\x06status\x18\x01 \x01(\tR\x06status\x12\x16\n" +
 	"\x06reason\x18\x02 \x01(\tR\x06reason\"J\n" +
-	"\x0eNodeSqlRequest\x12\x17\n" +
+	"\x0eNodeSQLRequest\x12\x17\n" +
 	"\anode_id\x18\x01 \x01(\tR\x06nodeId\x12\x1f\n" +
 	"\x05query\x18\x02 \x01(\v2\t.SqlQueryR\x05query\"5\n" +
-	"\x0fNodeSqlResponse\x12\"\n" +
+	"\x0fNodeSQLResponse\x12\"\n" +
 	"\x06result\x18\x01 \x01(\v2\n" +
 	".SqlResultR\x06result\"9\n" +
-	"\x16ControlPlaneSqlRequest\x12\x1f\n" +
+	"\x16ControlPlaneSQLRequest\x12\x1f\n" +
 	"\x05query\x18\x01 \x01(\v2\t.SqlQueryR\x05query\"=\n" +
-	"\x17ControlPlaneSqlResponse\x12\"\n" +
+	"\x17ControlPlaneSQLResponse\x12\"\n" +
 	"\x06result\x18\x01 \x01(\v2\n" +
 	".SqlResultR\x06result2\x9b\x04\n" +
 	"\x0eClusterService\x12W\n" +
@@ -724,8 +724,8 @@ const file_controlplane_northbound_cluster_proto_rawDesc = "" +
 	"\x0fListWorkerNodes\x12\".northbound.ListWorkerNodesRequest\x1a#.northbound.ListWorkerNodesResponse0\x01\x12V\n" +
 	"\rListNodePools\x12 .northbound.ListNodePoolsRequest\x1a!.northbound.ListNodePoolsResponse0\x01\x12Z\n" +
 	"\x0fNodeHealthCheck\x12\".northbound.NodeHealthCheckRequest\x1a#.northbound.NodeHealthCheckResponse\x12B\n" +
-	"\aNodeSql\x12\x1a.northbound.NodeSqlRequest\x1a\x1b.northbound.NodeSqlResponse\x12Z\n" +
-	"\x0fControlPlaneSql\x12\".northbound.ControlPlaneSqlRequest\x1a#.northbound.ControlPlaneSqlResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
+	"\aNodeSQL\x12\x1a.northbound.NodeSQLRequest\x1a\x1b.northbound.NodeSQLResponse\x12Z\n" +
+	"\x0fControlPlaneSQL\x12\".northbound.ControlPlaneSQLRequest\x1a#.northbound.ControlPlaneSQLResponseB7Z%beanstack/api/controlplane/northbound\xaa\x02\rBeanstack.Apib\x06proto3"
 
 var (
 	file_controlplane_northbound_cluster_proto_rawDescOnce sync.Once
@@ -750,10 +750,10 @@ var file_controlplane_northbound_cluster_proto_goTypes = []any{
 	(*NodeHealthCheckRequest)(nil),  // 6: northbound.NodeHealthCheckRequest
 	(*NodeHealthCheckResponse)(nil), // 7: northbound.NodeHealthCheckResponse
 	(*ServiceHealthResponse)(nil),   // 8: northbound.ServiceHealthResponse
-	(*NodeSqlRequest)(nil),          // 9: northbound.NodeSqlRequest
-	(*NodeSqlResponse)(nil),         // 10: northbound.NodeSqlResponse
-	(*ControlPlaneSqlRequest)(nil),  // 11: northbound.ControlPlaneSqlRequest
-	(*ControlPlaneSqlResponse)(nil), // 12: northbound.ControlPlaneSqlResponse
+	(*NodeSQLRequest)(nil),          // 9: northbound.NodeSQLRequest
+	(*NodeSQLResponse)(nil),         // 10: northbound.NodeSQLResponse
+	(*ControlPlaneSQLRequest)(nil),  // 11: northbound.ControlPlaneSQLRequest
+	(*ControlPlaneSQLResponse)(nil), // 12: northbound.ControlPlaneSQLResponse
 	nil,                             // 13: northbound.NodeHealthCheckResponse.ServicesEntry
 	(*types.MachineSpec)(nil),       // 14: MachineSpec
 	(*types.SqlQuery)(nil),          // 15: SqlQuery
@@ -763,23 +763,23 @@ var file_controlplane_northbound_cluster_proto_depIdxs = []int32{
 	14, // 0: northbound.ListWorkerNodesResponse.resources:type_name -> MachineSpec
 	14, // 1: northbound.ListWorkerNodesResponse.usage:type_name -> MachineSpec
 	13, // 2: northbound.NodeHealthCheckResponse.services:type_name -> northbound.NodeHealthCheckResponse.ServicesEntry
-	15, // 3: northbound.NodeSqlRequest.query:type_name -> SqlQuery
-	16, // 4: northbound.NodeSqlResponse.result:type_name -> SqlResult
-	15, // 5: northbound.ControlPlaneSqlRequest.query:type_name -> SqlQuery
-	16, // 6: northbound.ControlPlaneSqlResponse.result:type_name -> SqlResult
+	15, // 3: northbound.NodeSQLRequest.query:type_name -> SqlQuery
+	16, // 4: northbound.NodeSQLResponse.result:type_name -> SqlResult
+	15, // 5: northbound.ControlPlaneSQLRequest.query:type_name -> SqlQuery
+	16, // 6: northbound.ControlPlaneSQLResponse.result:type_name -> SqlResult
 	8,  // 7: northbound.NodeHealthCheckResponse.ServicesEntry.value:type_name -> northbound.ServiceHealthResponse
 	0,  // 8: northbound.ClusterService.JoinWorkerNode:input_type -> northbound.JoinWorkerNodeRequest
 	2,  // 9: northbound.ClusterService.ListWorkerNodes:input_type -> northbound.ListWorkerNodesRequest
 	4,  // 10: northbound.ClusterService.ListNodePools:input_type -> northbound.ListNodePoolsRequest
 	6,  // 11: northbound.ClusterService.NodeHealthCheck:input_type -> northbound.NodeHealthCheckRequest
-	9,  // 12: northbound.ClusterService.NodeSql:input_type -> northbound.NodeSqlRequest
-	11, // 13: northbound.ClusterService.ControlPlaneSql:input_type -> northbound.ControlPlaneSqlRequest
+	9,  // 12: northbound.ClusterService.NodeSQL:input_type -> northbound.NodeSQLRequest
+	11, // 13: northbound.ClusterService.ControlPlaneSQL:input_type -> northbound.ControlPlaneSQLRequest
 	1,  // 14: northbound.ClusterService.JoinWorkerNode:output_type -> northbound.JoinWorkerNodeResponse
 	3,  // 15: northbound.ClusterService.ListWorkerNodes:output_type -> northbound.ListWorkerNodesResponse
 	5,  // 16: northbound.ClusterService.ListNodePools:output_type -> northbound.ListNodePoolsResponse
 	7,  // 17: northbound.ClusterService.NodeHealthCheck:output_type -> northbound.NodeHealthCheckResponse
-	10, // 18: northbound.ClusterService.NodeSql:output_type -> northbound.NodeSqlResponse
-	12, // 19: northbound.ClusterService.ControlPlaneSql:output_type -> northbound.ControlPlaneSqlResponse
+	10, // 18: northbound.ClusterService.NodeSQL:output_type -> northbound.NodeSQLResponse
+	12, // 19: northbound.ClusterService.ControlPlaneSQL:output_type -> northbound.ControlPlaneSQLResponse
 	14, // [14:20] is the sub-list for method output_type
 	8,  // [8:14] is the sub-list for method input_type
 	8,  // [8:8] is the sub-list for extension type_name

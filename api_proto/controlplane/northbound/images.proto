@@ -8,7 +8,7 @@ import "types/initmode.proto";
 
 service ImagesService {
   rpc CreateImageFromUpload(stream CreateImageFromUploadRequest) returns (stream CreateImageFromUploadResponse);
-  rpc CreateImageFromUrl(CreateImageFromUrlRequest) returns (stream CreateImageFromUrlResponse);
+  rpc CreateImageFromURL(CreateImageFromURLRequest) returns (stream CreateImageFromURLResponse);
   rpc ListImages(ListImagesRequest) returns (ListImagesResponse);
   rpc RenameImage(RenameImageRequest) returns (RenameImageResponse);
   rpc DeleteImage(DeleteImageRequest) returns (DeleteImageResponse);
@@ -43,7 +43,7 @@ message CreateImageFromUploadResponse {
   optional string sha256 = 3;
 }
 
-message CreateImageFromUrlRequest {
+message CreateImageFromURLRequest {
   ImageMetadata metadata = 1;
   string source = 2;
 }
@@ -54,7 +54,7 @@ message Progress {
   optional uint64 total = 3;
 }
 
-message CreateImageFromUrlResponse {
+message CreateImageFromURLResponse {
   optional string sha256 = 1;
   optional Progress progress = 2;
 }

@@ -16,14 +16,14 @@ import (
 const _ = grpc.SupportPackageIsVersion9
 
 const (
-	MicroVmService_CreateVm_FullMethodName            = "/microvmmanager.MicroVmService/CreateVm"
-	MicroVmService_ModifyVm_FullMethodName            = "/microvmmanager.MicroVmService/ModifyVm"
-	MicroVmService_StartVm_FullMethodName             = "/microvmmanager.MicroVmService/StartVm"
-	MicroVmService_StopVm_FullMethodName              = "/microvmmanager.MicroVmService/StopVm"
-	MicroVmService_RestartVm_FullMethodName           = "/microvmmanager.MicroVmService/RestartVm"
-	MicroVmService_DeleteVm_FullMethodName            = "/microvmmanager.MicroVmService/DeleteVm"
+	MicroVmService_CreateVM_FullMethodName            = "/microvmmanager.MicroVmService/CreateVM"
+	MicroVmService_ModifyVM_FullMethodName            = "/microvmmanager.MicroVmService/ModifyVM"
+	MicroVmService_StartVM_FullMethodName             = "/microvmmanager.MicroVmService/StartVM"
+	MicroVmService_StopVM_FullMethodName              = "/microvmmanager.MicroVmService/StopVM"
+	MicroVmService_RestartVM_FullMethodName           = "/microvmmanager.MicroVmService/RestartVM"
+	MicroVmService_DeleteVM_FullMethodName            = "/microvmmanager.MicroVmService/DeleteVM"
 	MicroVmService_GetVms_FullMethodName              = "/microvmmanager.MicroVmService/GetVms"
-	MicroVmService_ListVmStates_FullMethodName        = "/microvmmanager.MicroVmService/ListVmStates"
+	MicroVmService_ListVMStates_FullMethodName        = "/microvmmanager.MicroVmService/ListVMStates"
 	MicroVmService_StartTerminalServer_FullMethodName = "/microvmmanager.MicroVmService/StartTerminalServer"
 )
 
@@ -31,14 +31,14 @@ const (
 //
 // For semantics around ctx use and closing/ending streaming RPCs, please refer to https://pkg.go.dev/google.golang.org/grpc/?tab=doc#ClientConn.NewStream.
 type MicroVmServiceClient interface {
-	CreateVm(ctx context.Context, in *CreateVmRequest, opts ...grpc.CallOption) (*CreateVmResponse, error)
-	ModifyVm(ctx context.Context, in *ModifyVmRequest, opts ...grpc.CallOption) (*ModifyVmResponse, error)
-	StartVm(ctx context.Context, in *StartVmRequest, opts ...grpc.CallOption) (*StartVmResponse, error)
-	StopVm(ctx context.Context, in *StopVmRequest, opts ...grpc.CallOption) (*StopVmResponse, error)
-	RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error)
-	DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error)
+	CreateVM(ctx context.Context, in *CreateVMRequest, opts ...grpc.CallOption) (*CreateVMResponse, error)
+	ModifyVM(ctx context.Context, in *ModifyVMRequest, opts ...grpc.CallOption) (*ModifyVMResponse, error)
+	StartVM(ctx context.Context, in *StartVMRequest, opts ...grpc.CallOption) (*StartVMResponse, error)
+	StopVM(ctx context.Context, in *StopVMRequest, opts ...grpc.CallOption) (*StopVMResponse, error)
+	RestartVM(ctx context.Context, in *RestartVMRequest, opts ...grpc.CallOption) (*RestartVMResponse, error)
+	DeleteVM(ctx context.Context, in *DeleteVMRequest, opts ...grpc.CallOption) (*DeleteVMResponse, error)
 	GetVms(ctx context.Context, in *GetVmsRequest, opts ...grpc.CallOption) (*GetVmsResponse, error)
-	ListVmStates(ctx context.Context, in *ListVmStatesRequest, opts ...grpc.CallOption) (*ListVmStatesResponse, error)
+	ListVMStates(ctx context.Context, in *ListVMStatesRequest, opts ...grpc.CallOption) (*ListVMStatesResponse, error)
 	StartTerminalServer(ctx context.Context, in *StartTerminalServerRequest, opts ...grpc.CallOption) (*StartTerminalServerResponse, error)
 }
 
@@ -50,60 +50,60 @@ func NewMicroVmServiceClient(cc grpc.ClientConnInterface) MicroVmServiceClient {
 	return &microVmServiceClient{cc}
 }
 
-func (c *microVmServiceClient) CreateVm(ctx context.Context, in *CreateVmRequest, opts ...grpc.CallOption) (*CreateVmResponse, error) {
+func (c *microVmServiceClient) CreateVM(ctx context.Context, in *CreateVMRequest, opts ...grpc.CallOption) (*CreateVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(CreateVmResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_CreateVm_FullMethodName, in, out, cOpts...)
+	out := new(CreateVMResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_CreateVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) ModifyVm(ctx context.Context, in *ModifyVmRequest, opts ...grpc.CallOption) (*ModifyVmResponse, error) {
+func (c *microVmServiceClient) ModifyVM(ctx context.Context, in *ModifyVMRequest, opts ...grpc.CallOption) (*ModifyVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ModifyVmResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_ModifyVm_FullMethodName, in, out, cOpts...)
+	out := new(ModifyVMResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_ModifyVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) StartVm(ctx context.Context, in *StartVmRequest, opts ...grpc.CallOption) (*StartVmResponse, error) {
+func (c *microVmServiceClient) StartVM(ctx context.Context, in *StartVMRequest, opts ...grpc.CallOption) (*StartVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StartVmResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_StartVm_FullMethodName, in, out, cOpts...)
+	out := new(StartVMResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_StartVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) StopVm(ctx context.Context, in *StopVmRequest, opts ...grpc.CallOption) (*StopVmResponse, error) {
+func (c *microVmServiceClient) StopVM(ctx context.Context, in *StopVMRequest, opts ...grpc.CallOption) (*StopVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(StopVmResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_StopVm_FullMethodName, in, out, cOpts...)
+	out := new(StopVMResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_StopVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) RestartVm(ctx context.Context, in *RestartVmRequest, opts ...grpc.CallOption) (*RestartVmResponse, error) {
+func (c *microVmServiceClient) RestartVM(ctx context.Context, in *RestartVMRequest, opts ...grpc.CallOption) (*RestartVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(RestartVmResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_RestartVm_FullMethodName, in, out, cOpts...)
+	out := new(RestartVMResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_RestartVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
 	return out, nil
 }
 
-func (c *microVmServiceClient) DeleteVm(ctx context.Context, in *DeleteVmRequest, opts ...grpc.CallOption) (*DeleteVmResponse, error) {
+func (c *microVmServiceClient) DeleteVM(ctx context.Context, in *DeleteVMRequest, opts ...grpc.CallOption) (*DeleteVMResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(DeleteVmResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_DeleteVm_FullMethodName, in, out, cOpts...)
+	out := new(DeleteVMResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_DeleteVM_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -120,10 +120,10 @@ func (c *microVmServiceClient) GetVms(ctx context.Context, in *GetVmsRequest, op
 	return out, nil
 }
 
-func (c *microVmServiceClient) ListVmStates(ctx context.Context, in *ListVmStatesRequest, opts ...grpc.CallOption) (*ListVmStatesResponse, error) {
+func (c *microVmServiceClient) ListVMStates(ctx context.Context, in *ListVMStatesRequest, opts ...grpc.CallOption) (*ListVMStatesResponse, error) {
 	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
-	out := new(ListVmStatesResponse)
-	err := c.cc.Invoke(ctx, MicroVmService_ListVmStates_FullMethodName, in, out, cOpts...)
+	out := new(ListVMStatesResponse)
+	err := c.cc.Invoke(ctx, MicroVmService_ListVMStates_FullMethodName, in, out, cOpts...)
 	if err != nil {
 		return nil, err
 	}
@@ -144,14 +144,14 @@ func (c *microVmServiceClient) StartTerminalServer(ctx context.Context, in *Star
 // All implementations must embed UnimplementedMicroVmServiceServer
 // for forward compatibility.
 type MicroVmServiceServer interface {
-	CreateVm(context.Context, *CreateVmRequest) (*CreateVmResponse, error)
-	ModifyVm(context.Context, *ModifyVmRequest) (*ModifyVmResponse, error)
-	StartVm(context.Context, *StartVmRequest) (*StartVmResponse, error)
-	StopVm(context.Context, *StopVmRequest) (*StopVmResponse, error)
-	RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error)
-	DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error)
+	CreateVM(context.Context, *CreateVMRequest) (*CreateVMResponse, error)
+	ModifyVM(context.Context, *ModifyVMRequest) (*ModifyVMResponse, error)
+	StartVM(context.Context, *StartVMRequest) (*StartVMResponse, error)
+	StopVM(context.Context, *StopVMRequest) (*StopVMResponse, error)
+	RestartVM(context.Context, *RestartVMRequest) (*RestartVMResponse, error)
+	DeleteVM(context.Context, *DeleteVMRequest) (*DeleteVMResponse, error)
 	GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error)
-	ListVmStates(context.Context, *ListVmStatesRequest) (*ListVmStatesResponse, error)
+	ListVMStates(context.Context, *ListVMStatesRequest) (*ListVMStatesResponse, error)
 	StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error)
 	mustEmbedUnimplementedMicroVmServiceServer()
 }
@@ -163,29 +163,29 @@ type MicroVmServiceServer interface {
 // pointer dereference when methods are called.
 type UnimplementedMicroVmServiceServer struct{}
 
-func (UnimplementedMicroVmServiceServer) CreateVm(context.Context, *CreateVmRequest) (*CreateVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method CreateVm not implemented")
+func (UnimplementedMicroVmServiceServer) CreateVM(context.Context, *CreateVMRequest) (*CreateVMResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateVM not implemented")
 }
-func (UnimplementedMicroVmServiceServer) ModifyVm(context.Context, *ModifyVmRequest) (*ModifyVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ModifyVm not implemented")
+func (UnimplementedMicroVmServiceServer) ModifyVM(context.Context, *ModifyVMRequest) (*ModifyVMResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ModifyVM not implemented")
 }
-func (UnimplementedMicroVmServiceServer) StartVm(context.Context, *StartVmRequest) (*StartVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StartVm not implemented")
+func (UnimplementedMicroVmServiceServer) StartVM(context.Context, *StartVMRequest) (*StartVMResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StartVM not implemented")
 }
-func (UnimplementedMicroVmServiceServer) StopVm(context.Context, *StopVmRequest) (*StopVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method StopVm not implemented")
+func (UnimplementedMicroVmServiceServer) StopVM(context.Context, *StopVMRequest) (*StopVMResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method StopVM not implemented")
 }
-func (UnimplementedMicroVmServiceServer) RestartVm(context.Context, *RestartVmRequest) (*RestartVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method RestartVm not implemented")
+func (UnimplementedMicroVmServiceServer) RestartVM(context.Context, *RestartVMRequest) (*RestartVMResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method RestartVM not implemented")
 }
-func (UnimplementedMicroVmServiceServer) DeleteVm(context.Context, *DeleteVmRequest) (*DeleteVmResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method DeleteVm not implemented")
+func (UnimplementedMicroVmServiceServer) DeleteVM(context.Context, *DeleteVMRequest) (*DeleteVMResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteVM not implemented")
 }
 func (UnimplementedMicroVmServiceServer) GetVms(context.Context, *GetVmsRequest) (*GetVmsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetVms not implemented")
 }
-func (UnimplementedMicroVmServiceServer) ListVmStates(context.Context, *ListVmStatesRequest) (*ListVmStatesResponse, error) {
-	return nil, status.Error(codes.Unimplemented, "method ListVmStates not implemented")
+func (UnimplementedMicroVmServiceServer) ListVMStates(context.Context, *ListVMStatesRequest) (*ListVMStatesResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListVMStates not implemented")
 }
 func (UnimplementedMicroVmServiceServer) StartTerminalServer(context.Context, *StartTerminalServerRequest) (*StartTerminalServerResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method StartTerminalServer not implemented")
@@ -211,110 +211,110 @@ func RegisterMicroVmServiceServer(s grpc.ServiceRegistrar, srv MicroVmServiceSer
 	s.RegisterService(&MicroVmService_ServiceDesc, srv)
 }
 
-func _MicroVmService_CreateVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(CreateVmRequest)
+func _MicroVmService_CreateVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).CreateVm(ctx, in)
+		return srv.(MicroVmServiceServer).CreateVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_CreateVm_FullMethodName,
+		FullMethod: MicroVmService_CreateVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).CreateVm(ctx, req.(*CreateVmRequest))
+		return srv.(MicroVmServiceServer).CreateVM(ctx, req.(*CreateVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_ModifyVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ModifyVmRequest)
+func _MicroVmService_ModifyVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ModifyVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).ModifyVm(ctx, in)
+		return srv.(MicroVmServiceServer).ModifyVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_ModifyVm_FullMethodName,
+		FullMethod: MicroVmService_ModifyVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).ModifyVm(ctx, req.(*ModifyVmRequest))
+		return srv.(MicroVmServiceServer).ModifyVM(ctx, req.(*ModifyVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_StartVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StartVmRequest)
+func _MicroVmService_StartVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StartVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).StartVm(ctx, in)
+		return srv.(MicroVmServiceServer).StartVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_StartVm_FullMethodName,
+		FullMethod: MicroVmService_StartVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).StartVm(ctx, req.(*StartVmRequest))
+		return srv.(MicroVmServiceServer).StartVM(ctx, req.(*StartVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_StopVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(StopVmRequest)
+func _MicroVmService_StopVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(StopVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).StopVm(ctx, in)
+		return srv.(MicroVmServiceServer).StopVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_StopVm_FullMethodName,
+		FullMethod: MicroVmService_StopVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).StopVm(ctx, req.(*StopVmRequest))
+		return srv.(MicroVmServiceServer).StopVM(ctx, req.(*StopVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_RestartVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(RestartVmRequest)
+func _MicroVmService_RestartVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(RestartVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).RestartVm(ctx, in)
+		return srv.(MicroVmServiceServer).RestartVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_RestartVm_FullMethodName,
+		FullMethod: MicroVmService_RestartVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).RestartVm(ctx, req.(*RestartVmRequest))
+		return srv.(MicroVmServiceServer).RestartVM(ctx, req.(*RestartVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_DeleteVm_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(DeleteVmRequest)
+func _MicroVmService_DeleteVM_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteVMRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).DeleteVm(ctx, in)
+		return srv.(MicroVmServiceServer).DeleteVM(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_DeleteVm_FullMethodName,
+		FullMethod: MicroVmService_DeleteVM_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).DeleteVm(ctx, req.(*DeleteVmRequest))
+		return srv.(MicroVmServiceServer).DeleteVM(ctx, req.(*DeleteVMRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -337,20 +337,20 @@ func _MicroVmService_GetVms_Handler(srv interface{}, ctx context.Context, dec fu
 	return interceptor(ctx, in, info, handler)
 }
 
-func _MicroVmService_ListVmStates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
-	in := new(ListVmStatesRequest)
+func _MicroVmService_ListVMStates_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListVMStatesRequest)
 	if err := dec(in); err != nil {
 		return nil, err
 	}
 	if interceptor == nil {
-		return srv.(MicroVmServiceServer).ListVmStates(ctx, in)
+		return srv.(MicroVmServiceServer).ListVMStates(ctx, in)
 	}
 	info := &grpc.UnaryServerInfo{
 		Server:     srv,
-		FullMethod: MicroVmService_ListVmStates_FullMethodName,
+		FullMethod: MicroVmService_ListVMStates_FullMethodName,
 	}
 	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
-		return srv.(MicroVmServiceServer).ListVmStates(ctx, req.(*ListVmStatesRequest))
+		return srv.(MicroVmServiceServer).ListVMStates(ctx, req.(*ListVMStatesRequest))
 	}
 	return interceptor(ctx, in, info, handler)
 }
@@ -381,36 +381,36 @@ var MicroVmService_ServiceDesc = grpc.ServiceDesc{
 	HandlerType: (*MicroVmServiceServer)(nil),
 	Methods: []grpc.MethodDesc{
 		{
-			MethodName: "CreateVm",
-			Handler:    _MicroVmService_CreateVm_Handler,
+			MethodName: "CreateVM",
+			Handler:    _MicroVmService_CreateVM_Handler,
 		},
 		{
-			MethodName: "ModifyVm",
-			Handler:    _MicroVmService_ModifyVm_Handler,
+			MethodName: "ModifyVM",
+			Handler:    _MicroVmService_ModifyVM_Handler,
 		},
 		{
-			MethodName: "StartVm",
-			Handler:    _MicroVmService_StartVm_Handler,
+			MethodName: "StartVM",
+			Handler:    _MicroVmService_StartVM_Handler,
 		},
 		{
-			MethodName: "StopVm",
-			Handler:    _MicroVmService_StopVm_Handler,
+			MethodName: "StopVM",
+			Handler:    _MicroVmService_StopVM_Handler,
 		},
 		{
-			MethodName: "RestartVm",
-			Handler:    _MicroVmService_RestartVm_Handler,
+			MethodName: "RestartVM",
+			Handler:    _MicroVmService_RestartVM_Handler,
 		},
 		{
-			MethodName: "DeleteVm",
-			Handler:    _MicroVmService_DeleteVm_Handler,
+			MethodName: "DeleteVM",
+			Handler:    _MicroVmService_DeleteVM_Handler,
 		},
 		{
 			MethodName: "GetVms",
 			Handler:    _MicroVmService_GetVms_Handler,
 		},
 		{
-			MethodName: "ListVmStates",
-			Handler:    _MicroVmService_ListVmStates_Handler,
+			MethodName: "ListVMStates",
+			Handler:    _MicroVmService_ListVMStates_Handler,
 		},
 		{
 			MethodName: "StartTerminalServer",

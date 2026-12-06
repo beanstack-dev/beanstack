@@ -33,24 +33,24 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// MicroVmServiceCreateVmProcedure is the fully-qualified name of the MicroVmService's CreateVm RPC.
-	MicroVmServiceCreateVmProcedure = "/microvmmanager.MicroVmService/CreateVm"
-	// MicroVmServiceModifyVmProcedure is the fully-qualified name of the MicroVmService's ModifyVm RPC.
-	MicroVmServiceModifyVmProcedure = "/microvmmanager.MicroVmService/ModifyVm"
-	// MicroVmServiceStartVmProcedure is the fully-qualified name of the MicroVmService's StartVm RPC.
-	MicroVmServiceStartVmProcedure = "/microvmmanager.MicroVmService/StartVm"
-	// MicroVmServiceStopVmProcedure is the fully-qualified name of the MicroVmService's StopVm RPC.
-	MicroVmServiceStopVmProcedure = "/microvmmanager.MicroVmService/StopVm"
-	// MicroVmServiceRestartVmProcedure is the fully-qualified name of the MicroVmService's RestartVm
+	// MicroVmServiceCreateVMProcedure is the fully-qualified name of the MicroVmService's CreateVM RPC.
+	MicroVmServiceCreateVMProcedure = "/microvmmanager.MicroVmService/CreateVM"
+	// MicroVmServiceModifyVMProcedure is the fully-qualified name of the MicroVmService's ModifyVM RPC.
+	MicroVmServiceModifyVMProcedure = "/microvmmanager.MicroVmService/ModifyVM"
+	// MicroVmServiceStartVMProcedure is the fully-qualified name of the MicroVmService's StartVM RPC.
+	MicroVmServiceStartVMProcedure = "/microvmmanager.MicroVmService/StartVM"
+	// MicroVmServiceStopVMProcedure is the fully-qualified name of the MicroVmService's StopVM RPC.
+	MicroVmServiceStopVMProcedure = "/microvmmanager.MicroVmService/StopVM"
+	// MicroVmServiceRestartVMProcedure is the fully-qualified name of the MicroVmService's RestartVM
 	// RPC.
-	MicroVmServiceRestartVmProcedure = "/microvmmanager.MicroVmService/RestartVm"
-	// MicroVmServiceDeleteVmProcedure is the fully-qualified name of the MicroVmService's DeleteVm RPC.
-	MicroVmServiceDeleteVmProcedure = "/microvmmanager.MicroVmService/DeleteVm"
+	MicroVmServiceRestartVMProcedure = "/microvmmanager.MicroVmService/RestartVM"
+	// MicroVmServiceDeleteVMProcedure is the fully-qualified name of the MicroVmService's DeleteVM RPC.
+	MicroVmServiceDeleteVMProcedure = "/microvmmanager.MicroVmService/DeleteVM"
 	// MicroVmServiceGetVmsProcedure is the fully-qualified name of the MicroVmService's GetVms RPC.
 	MicroVmServiceGetVmsProcedure = "/microvmmanager.MicroVmService/GetVms"
-	// MicroVmServiceListVmStatesProcedure is the fully-qualified name of the MicroVmService's
-	// ListVmStates RPC.
-	MicroVmServiceListVmStatesProcedure = "/microvmmanager.MicroVmService/ListVmStates"
+	// MicroVmServiceListVMStatesProcedure is the fully-qualified name of the MicroVmService's
+	// ListVMStates RPC.
+	MicroVmServiceListVMStatesProcedure = "/microvmmanager.MicroVmService/ListVMStates"
 	// MicroVmServiceStartTerminalServerProcedure is the fully-qualified name of the MicroVmService's
 	// StartTerminalServer RPC.
 	MicroVmServiceStartTerminalServerProcedure = "/microvmmanager.MicroVmService/StartTerminalServer"
@@ -58,14 +58,14 @@ const (
 
 // MicroVmServiceClient is a client for the microvmmanager.MicroVmService service.
 type MicroVmServiceClient interface {
-	CreateVm(context.Context, *connect.Request[microvmmanager.CreateVmRequest]) (*connect.Response[microvmmanager.CreateVmResponse], error)
-	ModifyVm(context.Context, *connect.Request[microvmmanager.ModifyVmRequest]) (*connect.Response[microvmmanager.ModifyVmResponse], error)
-	StartVm(context.Context, *connect.Request[microvmmanager.StartVmRequest]) (*connect.Response[microvmmanager.StartVmResponse], error)
-	StopVm(context.Context, *connect.Request[microvmmanager.StopVmRequest]) (*connect.Response[microvmmanager.StopVmResponse], error)
-	RestartVm(context.Context, *connect.Request[microvmmanager.RestartVmRequest]) (*connect.Response[microvmmanager.RestartVmResponse], error)
-	DeleteVm(context.Context, *connect.Request[microvmmanager.DeleteVmRequest]) (*connect.Response[microvmmanager.DeleteVmResponse], error)
+	CreateVM(context.Context, *connect.Request[microvmmanager.CreateVMRequest]) (*connect.Response[microvmmanager.CreateVMResponse], error)
+	ModifyVM(context.Context, *connect.Request[microvmmanager.ModifyVMRequest]) (*connect.Response[microvmmanager.ModifyVMResponse], error)
+	StartVM(context.Context, *connect.Request[microvmmanager.StartVMRequest]) (*connect.Response[microvmmanager.StartVMResponse], error)
+	StopVM(context.Context, *connect.Request[microvmmanager.StopVMRequest]) (*connect.Response[microvmmanager.StopVMResponse], error)
+	RestartVM(context.Context, *connect.Request[microvmmanager.RestartVMRequest]) (*connect.Response[microvmmanager.RestartVMResponse], error)
+	DeleteVM(context.Context, *connect.Request[microvmmanager.DeleteVMRequest]) (*connect.Response[microvmmanager.DeleteVMResponse], error)
 	GetVms(context.Context, *connect.Request[microvmmanager.GetVmsRequest]) (*connect.Response[microvmmanager.GetVmsResponse], error)
-	ListVmStates(context.Context, *connect.Request[microvmmanager.ListVmStatesRequest]) (*connect.Response[microvmmanager.ListVmStatesResponse], error)
+	ListVMStates(context.Context, *connect.Request[microvmmanager.ListVMStatesRequest]) (*connect.Response[microvmmanager.ListVMStatesResponse], error)
 	StartTerminalServer(context.Context, *connect.Request[microvmmanager.StartTerminalServerRequest]) (*connect.Response[microvmmanager.StartTerminalServerResponse], error)
 }
 
@@ -80,40 +80,40 @@ func NewMicroVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 	baseURL = strings.TrimRight(baseURL, "/")
 	microVmServiceMethods := microvmmanager.File_microvmmanager_microvmmanager_proto.Services().ByName("MicroVmService").Methods()
 	return &microVmServiceClient{
-		createVm: connect.NewClient[microvmmanager.CreateVmRequest, microvmmanager.CreateVmResponse](
+		createVM: connect.NewClient[microvmmanager.CreateVMRequest, microvmmanager.CreateVMResponse](
 			httpClient,
-			baseURL+MicroVmServiceCreateVmProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("CreateVm")),
+			baseURL+MicroVmServiceCreateVMProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("CreateVM")),
 			connect.WithClientOptions(opts...),
 		),
-		modifyVm: connect.NewClient[microvmmanager.ModifyVmRequest, microvmmanager.ModifyVmResponse](
+		modifyVM: connect.NewClient[microvmmanager.ModifyVMRequest, microvmmanager.ModifyVMResponse](
 			httpClient,
-			baseURL+MicroVmServiceModifyVmProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("ModifyVm")),
+			baseURL+MicroVmServiceModifyVMProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("ModifyVM")),
 			connect.WithClientOptions(opts...),
 		),
-		startVm: connect.NewClient[microvmmanager.StartVmRequest, microvmmanager.StartVmResponse](
+		startVM: connect.NewClient[microvmmanager.StartVMRequest, microvmmanager.StartVMResponse](
 			httpClient,
-			baseURL+MicroVmServiceStartVmProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("StartVm")),
+			baseURL+MicroVmServiceStartVMProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("StartVM")),
 			connect.WithClientOptions(opts...),
 		),
-		stopVm: connect.NewClient[microvmmanager.StopVmRequest, microvmmanager.StopVmResponse](
+		stopVM: connect.NewClient[microvmmanager.StopVMRequest, microvmmanager.StopVMResponse](
 			httpClient,
-			baseURL+MicroVmServiceStopVmProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("StopVm")),
+			baseURL+MicroVmServiceStopVMProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("StopVM")),
 			connect.WithClientOptions(opts...),
 		),
-		restartVm: connect.NewClient[microvmmanager.RestartVmRequest, microvmmanager.RestartVmResponse](
+		restartVM: connect.NewClient[microvmmanager.RestartVMRequest, microvmmanager.RestartVMResponse](
 			httpClient,
-			baseURL+MicroVmServiceRestartVmProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("RestartVm")),
+			baseURL+MicroVmServiceRestartVMProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("RestartVM")),
 			connect.WithClientOptions(opts...),
 		),
-		deleteVm: connect.NewClient[microvmmanager.DeleteVmRequest, microvmmanager.DeleteVmResponse](
+		deleteVM: connect.NewClient[microvmmanager.DeleteVMRequest, microvmmanager.DeleteVMResponse](
 			httpClient,
-			baseURL+MicroVmServiceDeleteVmProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("DeleteVm")),
+			baseURL+MicroVmServiceDeleteVMProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("DeleteVM")),
 			connect.WithClientOptions(opts...),
 		),
 		getVms: connect.NewClient[microvmmanager.GetVmsRequest, microvmmanager.GetVmsResponse](
@@ -122,10 +122,10 @@ func NewMicroVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 			connect.WithSchema(microVmServiceMethods.ByName("GetVms")),
 			connect.WithClientOptions(opts...),
 		),
-		listVmStates: connect.NewClient[microvmmanager.ListVmStatesRequest, microvmmanager.ListVmStatesResponse](
+		listVMStates: connect.NewClient[microvmmanager.ListVMStatesRequest, microvmmanager.ListVMStatesResponse](
 			httpClient,
-			baseURL+MicroVmServiceListVmStatesProcedure,
-			connect.WithSchema(microVmServiceMethods.ByName("ListVmStates")),
+			baseURL+MicroVmServiceListVMStatesProcedure,
+			connect.WithSchema(microVmServiceMethods.ByName("ListVMStates")),
 			connect.WithClientOptions(opts...),
 		),
 		startTerminalServer: connect.NewClient[microvmmanager.StartTerminalServerRequest, microvmmanager.StartTerminalServerResponse](
@@ -139,45 +139,45 @@ func NewMicroVmServiceClient(httpClient connect.HTTPClient, baseURL string, opts
 
 // microVmServiceClient implements MicroVmServiceClient.
 type microVmServiceClient struct {
-	createVm            *connect.Client[microvmmanager.CreateVmRequest, microvmmanager.CreateVmResponse]
-	modifyVm            *connect.Client[microvmmanager.ModifyVmRequest, microvmmanager.ModifyVmResponse]
-	startVm             *connect.Client[microvmmanager.StartVmRequest, microvmmanager.StartVmResponse]
-	stopVm              *connect.Client[microvmmanager.StopVmRequest, microvmmanager.StopVmResponse]
-	restartVm           *connect.Client[microvmmanager.RestartVmRequest, microvmmanager.RestartVmResponse]
-	deleteVm            *connect.Client[microvmmanager.DeleteVmRequest, microvmmanager.DeleteVmResponse]
+	createVM            *connect.Client[microvmmanager.CreateVMRequest, microvmmanager.CreateVMResponse]
+	modifyVM            *connect.Client[microvmmanager.ModifyVMRequest, microvmmanager.ModifyVMResponse]
+	startVM             *connect.Client[microvmmanager.StartVMRequest, microvmmanager.StartVMResponse]
+	stopVM              *connect.Client[microvmmanager.StopVMRequest, microvmmanager.StopVMResponse]
+	restartVM           *connect.Client[microvmmanager.RestartVMRequest, microvmmanager.RestartVMResponse]
+	deleteVM            *connect.Client[microvmmanager.DeleteVMRequest, microvmmanager.DeleteVMResponse]
 	getVms              *connect.Client[microvmmanager.GetVmsRequest, microvmmanager.GetVmsResponse]
-	listVmStates        *connect.Client[microvmmanager.ListVmStatesRequest, microvmmanager.ListVmStatesResponse]
+	listVMStates        *connect.Client[microvmmanager.ListVMStatesRequest, microvmmanager.ListVMStatesResponse]
 	startTerminalServer *connect.Client[microvmmanager.StartTerminalServerRequest, microvmmanager.StartTerminalServerResponse]
 }
 
-// CreateVm calls microvmmanager.MicroVmService.CreateVm.
-func (c *microVmServiceClient) CreateVm(ctx context.Context, req *connect.Request[microvmmanager.CreateVmRequest]) (*connect.Response[microvmmanager.CreateVmResponse], error) {
-	return c.createVm.CallUnary(ctx, req)
+// CreateVM calls microvmmanager.MicroVmService.CreateVM.
+func (c *microVmServiceClient) CreateVM(ctx context.Context, req *connect.Request[microvmmanager.CreateVMRequest]) (*connect.Response[microvmmanager.CreateVMResponse], error) {
+	return c.createVM.CallUnary(ctx, req)
 }
 
-// ModifyVm calls microvmmanager.MicroVmService.ModifyVm.
-func (c *microVmServiceClient) ModifyVm(ctx context.Context, req *connect.Request[microvmmanager.ModifyVmRequest]) (*connect.Response[microvmmanager.ModifyVmResponse], error) {
-	return c.modifyVm.CallUnary(ctx, req)
+// ModifyVM calls microvmmanager.MicroVmService.ModifyVM.
+func (c *microVmServiceClient) ModifyVM(ctx context.Context, req *connect.Request[microvmmanager.ModifyVMRequest]) (*connect.Response[microvmmanager.ModifyVMResponse], error) {
+	return c.modifyVM.CallUnary(ctx, req)
 }
 
-// StartVm calls microvmmanager.MicroVmService.StartVm.
-func (c *microVmServiceClient) StartVm(ctx context.Context, req *connect.Request[microvmmanager.StartVmRequest]) (*connect.Response[microvmmanager.StartVmResponse], error) {
-	return c.startVm.CallUnary(ctx, req)
+// StartVM calls microvmmanager.MicroVmService.StartVM.
+func (c *microVmServiceClient) StartVM(ctx context.Context, req *connect.Request[microvmmanager.StartVMRequest]) (*connect.Response[microvmmanager.StartVMResponse], error) {
+	return c.startVM.CallUnary(ctx, req)
 }
 
-// StopVm calls microvmmanager.MicroVmService.StopVm.
-func (c *microVmServiceClient) StopVm(ctx context.Context, req *connect.Request[microvmmanager.StopVmRequest]) (*connect.Response[microvmmanager.StopVmResponse], error) {
-	return c.stopVm.CallUnary(ctx, req)
+// StopVM calls microvmmanager.MicroVmService.StopVM.
+func (c *microVmServiceClient) StopVM(ctx context.Context, req *connect.Request[microvmmanager.StopVMRequest]) (*connect.Response[microvmmanager.StopVMResponse], error) {
+	return c.stopVM.CallUnary(ctx, req)
 }
 
-// RestartVm calls microvmmanager.MicroVmService.RestartVm.
-func (c *microVmServiceClient) RestartVm(ctx context.Context, req *connect.Request[microvmmanager.RestartVmRequest]) (*connect.Response[microvmmanager.RestartVmResponse], error) {
-	return c.restartVm.CallUnary(ctx, req)
+// RestartVM calls microvmmanager.MicroVmService.RestartVM.
+func (c *microVmServiceClient) RestartVM(ctx context.Context, req *connect.Request[microvmmanager.RestartVMRequest]) (*connect.Response[microvmmanager.RestartVMResponse], error) {
+	return c.restartVM.CallUnary(ctx, req)
 }
 
-// DeleteVm calls microvmmanager.MicroVmService.DeleteVm.
-func (c *microVmServiceClient) DeleteVm(ctx context.Context, req *connect.Request[microvmmanager.DeleteVmRequest]) (*connect.Response[microvmmanager.DeleteVmResponse], error) {
-	return c.deleteVm.CallUnary(ctx, req)
+// DeleteVM calls microvmmanager.MicroVmService.DeleteVM.
+func (c *microVmServiceClient) DeleteVM(ctx context.Context, req *connect.Request[microvmmanager.DeleteVMRequest]) (*connect.Response[microvmmanager.DeleteVMResponse], error) {
+	return c.deleteVM.CallUnary(ctx, req)
 }
 
 // GetVms calls microvmmanager.MicroVmService.GetVms.
@@ -185,9 +185,9 @@ func (c *microVmServiceClient) GetVms(ctx context.Context, req *connect.Request[
 	return c.getVms.CallUnary(ctx, req)
 }
 
-// ListVmStates calls microvmmanager.MicroVmService.ListVmStates.
-func (c *microVmServiceClient) ListVmStates(ctx context.Context, req *connect.Request[microvmmanager.ListVmStatesRequest]) (*connect.Response[microvmmanager.ListVmStatesResponse], error) {
-	return c.listVmStates.CallUnary(ctx, req)
+// ListVMStates calls microvmmanager.MicroVmService.ListVMStates.
+func (c *microVmServiceClient) ListVMStates(ctx context.Context, req *connect.Request[microvmmanager.ListVMStatesRequest]) (*connect.Response[microvmmanager.ListVMStatesResponse], error) {
+	return c.listVMStates.CallUnary(ctx, req)
 }
 
 // StartTerminalServer calls microvmmanager.MicroVmService.StartTerminalServer.
@@ -197,14 +197,14 @@ func (c *microVmServiceClient) StartTerminalServer(ctx context.Context, req *con
 
 // MicroVmServiceHandler is an implementation of the microvmmanager.MicroVmService service.
 type MicroVmServiceHandler interface {
-	CreateVm(context.Context, *connect.Request[microvmmanager.CreateVmRequest]) (*connect.Response[microvmmanager.CreateVmResponse], error)
-	ModifyVm(context.Context, *connect.Request[microvmmanager.ModifyVmRequest]) (*connect.Response[microvmmanager.ModifyVmResponse], error)
-	StartVm(context.Context, *connect.Request[microvmmanager.StartVmRequest]) (*connect.Response[microvmmanager.StartVmResponse], error)
-	StopVm(context.Context, *connect.Request[microvmmanager.StopVmRequest]) (*connect.Response[microvmmanager.StopVmResponse], error)
-	RestartVm(context.Context, *connect.Request[microvmmanager.RestartVmRequest]) (*connect.Response[microvmmanager.RestartVmResponse], error)
-	DeleteVm(context.Context, *connect.Request[microvmmanager.DeleteVmRequest]) (*connect.Response[microvmmanager.DeleteVmResponse], error)
+	CreateVM(context.Context, *connect.Request[microvmmanager.CreateVMRequest]) (*connect.Response[microvmmanager.CreateVMResponse], error)
+	ModifyVM(context.Context, *connect.Request[microvmmanager.ModifyVMRequest]) (*connect.Response[microvmmanager.ModifyVMResponse], error)
+	StartVM(context.Context, *connect.Request[microvmmanager.StartVMRequest]) (*connect.Response[microvmmanager.StartVMResponse], error)
+	StopVM(context.Context, *connect.Request[microvmmanager.StopVMRequest]) (*connect.Response[microvmmanager.StopVMResponse], error)
+	RestartVM(context.Context, *connect.Request[microvmmanager.RestartVMRequest]) (*connect.Response[microvmmanager.RestartVMResponse], error)
+	DeleteVM(context.Context, *connect.Request[microvmmanager.DeleteVMRequest]) (*connect.Response[microvmmanager.DeleteVMResponse], error)
 	GetVms(context.Context, *connect.Request[microvmmanager.GetVmsRequest]) (*connect.Response[microvmmanager.GetVmsResponse], error)
-	ListVmStates(context.Context, *connect.Request[microvmmanager.ListVmStatesRequest]) (*connect.Response[microvmmanager.ListVmStatesResponse], error)
+	ListVMStates(context.Context, *connect.Request[microvmmanager.ListVMStatesRequest]) (*connect.Response[microvmmanager.ListVMStatesResponse], error)
 	StartTerminalServer(context.Context, *connect.Request[microvmmanager.StartTerminalServerRequest]) (*connect.Response[microvmmanager.StartTerminalServerResponse], error)
 }
 
@@ -215,40 +215,40 @@ type MicroVmServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewMicroVmServiceHandler(svc MicroVmServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	microVmServiceMethods := microvmmanager.File_microvmmanager_microvmmanager_proto.Services().ByName("MicroVmService").Methods()
-	microVmServiceCreateVmHandler := connect.NewUnaryHandler(
-		MicroVmServiceCreateVmProcedure,
-		svc.CreateVm,
-		connect.WithSchema(microVmServiceMethods.ByName("CreateVm")),
+	microVmServiceCreateVMHandler := connect.NewUnaryHandler(
+		MicroVmServiceCreateVMProcedure,
+		svc.CreateVM,
+		connect.WithSchema(microVmServiceMethods.ByName("CreateVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceModifyVmHandler := connect.NewUnaryHandler(
-		MicroVmServiceModifyVmProcedure,
-		svc.ModifyVm,
-		connect.WithSchema(microVmServiceMethods.ByName("ModifyVm")),
+	microVmServiceModifyVMHandler := connect.NewUnaryHandler(
+		MicroVmServiceModifyVMProcedure,
+		svc.ModifyVM,
+		connect.WithSchema(microVmServiceMethods.ByName("ModifyVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceStartVmHandler := connect.NewUnaryHandler(
-		MicroVmServiceStartVmProcedure,
-		svc.StartVm,
-		connect.WithSchema(microVmServiceMethods.ByName("StartVm")),
+	microVmServiceStartVMHandler := connect.NewUnaryHandler(
+		MicroVmServiceStartVMProcedure,
+		svc.StartVM,
+		connect.WithSchema(microVmServiceMethods.ByName("StartVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceStopVmHandler := connect.NewUnaryHandler(
-		MicroVmServiceStopVmProcedure,
-		svc.StopVm,
-		connect.WithSchema(microVmServiceMethods.ByName("StopVm")),
+	microVmServiceStopVMHandler := connect.NewUnaryHandler(
+		MicroVmServiceStopVMProcedure,
+		svc.StopVM,
+		connect.WithSchema(microVmServiceMethods.ByName("StopVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceRestartVmHandler := connect.NewUnaryHandler(
-		MicroVmServiceRestartVmProcedure,
-		svc.RestartVm,
-		connect.WithSchema(microVmServiceMethods.ByName("RestartVm")),
+	microVmServiceRestartVMHandler := connect.NewUnaryHandler(
+		MicroVmServiceRestartVMProcedure,
+		svc.RestartVM,
+		connect.WithSchema(microVmServiceMethods.ByName("RestartVM")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceDeleteVmHandler := connect.NewUnaryHandler(
-		MicroVmServiceDeleteVmProcedure,
-		svc.DeleteVm,
-		connect.WithSchema(microVmServiceMethods.ByName("DeleteVm")),
+	microVmServiceDeleteVMHandler := connect.NewUnaryHandler(
+		MicroVmServiceDeleteVMProcedure,
+		svc.DeleteVM,
+		connect.WithSchema(microVmServiceMethods.ByName("DeleteVM")),
 		connect.WithHandlerOptions(opts...),
 	)
 	microVmServiceGetVmsHandler := connect.NewUnaryHandler(
@@ -257,10 +257,10 @@ func NewMicroVmServiceHandler(svc MicroVmServiceHandler, opts ...connect.Handler
 		connect.WithSchema(microVmServiceMethods.ByName("GetVms")),
 		connect.WithHandlerOptions(opts...),
 	)
-	microVmServiceListVmStatesHandler := connect.NewUnaryHandler(
-		MicroVmServiceListVmStatesProcedure,
-		svc.ListVmStates,
-		connect.WithSchema(microVmServiceMethods.ByName("ListVmStates")),
+	microVmServiceListVMStatesHandler := connect.NewUnaryHandler(
+		MicroVmServiceListVMStatesProcedure,
+		svc.ListVMStates,
+		connect.WithSchema(microVmServiceMethods.ByName("ListVMStates")),
 		connect.WithHandlerOptions(opts...),
 	)
 	microVmServiceStartTerminalServerHandler := connect.NewUnaryHandler(
@@ -271,22 +271,22 @@ func NewMicroVmServiceHandler(svc MicroVmServiceHandler, opts ...connect.Handler
 	)
 	return "/microvmmanager.MicroVmService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case MicroVmServiceCreateVmProcedure:
-			microVmServiceCreateVmHandler.ServeHTTP(w, r)
-		case MicroVmServiceModifyVmProcedure:
-			microVmServiceModifyVmHandler.ServeHTTP(w, r)
-		case MicroVmServiceStartVmProcedure:
-			microVmServiceStartVmHandler.ServeHTTP(w, r)
-		case MicroVmServiceStopVmProcedure:
-			microVmServiceStopVmHandler.ServeHTTP(w, r)
-		case MicroVmServiceRestartVmProcedure:
-			microVmServiceRestartVmHandler.ServeHTTP(w, r)
-		case MicroVmServiceDeleteVmProcedure:
-			microVmServiceDeleteVmHandler.ServeHTTP(w, r)
+		case MicroVmServiceCreateVMProcedure:
+			microVmServiceCreateVMHandler.ServeHTTP(w, r)
+		case MicroVmServiceModifyVMProcedure:
+			microVmServiceModifyVMHandler.ServeHTTP(w, r)
+		case MicroVmServiceStartVMProcedure:
+			microVmServiceStartVMHandler.ServeHTTP(w, r)
+		case MicroVmServiceStopVMProcedure:
+			microVmServiceStopVMHandler.ServeHTTP(w, r)
+		case MicroVmServiceRestartVMProcedure:
+			microVmServiceRestartVMHandler.ServeHTTP(w, r)
+		case MicroVmServiceDeleteVMProcedure:
+			microVmServiceDeleteVMHandler.ServeHTTP(w, r)
 		case MicroVmServiceGetVmsProcedure:
 			microVmServiceGetVmsHandler.ServeHTTP(w, r)
-		case MicroVmServiceListVmStatesProcedure:
-			microVmServiceListVmStatesHandler.ServeHTTP(w, r)
+		case MicroVmServiceListVMStatesProcedure:
+			microVmServiceListVMStatesHandler.ServeHTTP(w, r)
 		case MicroVmServiceStartTerminalServerProcedure:
 			microVmServiceStartTerminalServerHandler.ServeHTTP(w, r)
 		default:
@@ -298,36 +298,36 @@ func NewMicroVmServiceHandler(svc MicroVmServiceHandler, opts ...connect.Handler
 // UnimplementedMicroVmServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedMicroVmServiceHandler struct{}
 
-func (UnimplementedMicroVmServiceHandler) CreateVm(context.Context, *connect.Request[microvmmanager.CreateVmRequest]) (*connect.Response[microvmmanager.CreateVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.CreateVm is not implemented"))
+func (UnimplementedMicroVmServiceHandler) CreateVM(context.Context, *connect.Request[microvmmanager.CreateVMRequest]) (*connect.Response[microvmmanager.CreateVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.CreateVM is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) ModifyVm(context.Context, *connect.Request[microvmmanager.ModifyVmRequest]) (*connect.Response[microvmmanager.ModifyVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.ModifyVm is not implemented"))
+func (UnimplementedMicroVmServiceHandler) ModifyVM(context.Context, *connect.Request[microvmmanager.ModifyVMRequest]) (*connect.Response[microvmmanager.ModifyVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.ModifyVM is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) StartVm(context.Context, *connect.Request[microvmmanager.StartVmRequest]) (*connect.Response[microvmmanager.StartVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.StartVm is not implemented"))
+func (UnimplementedMicroVmServiceHandler) StartVM(context.Context, *connect.Request[microvmmanager.StartVMRequest]) (*connect.Response[microvmmanager.StartVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.StartVM is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) StopVm(context.Context, *connect.Request[microvmmanager.StopVmRequest]) (*connect.Response[microvmmanager.StopVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.StopVm is not implemented"))
+func (UnimplementedMicroVmServiceHandler) StopVM(context.Context, *connect.Request[microvmmanager.StopVMRequest]) (*connect.Response[microvmmanager.StopVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.StopVM is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) RestartVm(context.Context, *connect.Request[microvmmanager.RestartVmRequest]) (*connect.Response[microvmmanager.RestartVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.RestartVm is not implemented"))
+func (UnimplementedMicroVmServiceHandler) RestartVM(context.Context, *connect.Request[microvmmanager.RestartVMRequest]) (*connect.Response[microvmmanager.RestartVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.RestartVM is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) DeleteVm(context.Context, *connect.Request[microvmmanager.DeleteVmRequest]) (*connect.Response[microvmmanager.DeleteVmResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.DeleteVm is not implemented"))
+func (UnimplementedMicroVmServiceHandler) DeleteVM(context.Context, *connect.Request[microvmmanager.DeleteVMRequest]) (*connect.Response[microvmmanager.DeleteVMResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.DeleteVM is not implemented"))
 }
 
 func (UnimplementedMicroVmServiceHandler) GetVms(context.Context, *connect.Request[microvmmanager.GetVmsRequest]) (*connect.Response[microvmmanager.GetVmsResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.GetVms is not implemented"))
 }
 
-func (UnimplementedMicroVmServiceHandler) ListVmStates(context.Context, *connect.Request[microvmmanager.ListVmStatesRequest]) (*connect.Response[microvmmanager.ListVmStatesResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.ListVmStates is not implemented"))
+func (UnimplementedMicroVmServiceHandler) ListVMStates(context.Context, *connect.Request[microvmmanager.ListVMStatesRequest]) (*connect.Response[microvmmanager.ListVMStatesResponse], error) {
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("microvmmanager.MicroVmService.ListVMStates is not implemented"))
 }
 
 func (UnimplementedMicroVmServiceHandler) StartTerminalServer(context.Context, *connect.Request[microvmmanager.StartTerminalServerRequest]) (*connect.Response[microvmmanager.StartTerminalServerResponse], error) {
