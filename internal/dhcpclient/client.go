@@ -190,6 +190,7 @@ func (c *client) acquire(ctx context.Context) (*nclient4.Lease, error) {
 	if err != nil {
 		return nil, fmt.Errorf("creating dhcp client: %w", err)
 	}
+
 	defer func() {
 		err := client.Close()
 		if err != nil {
@@ -205,6 +206,7 @@ func (c *client) renew(ctx context.Context, lease *nclient4.Lease) (*nclient4.Le
 	if err != nil {
 		return nil, fmt.Errorf("creating dhcp client: %w", err)
 	}
+
 	defer func() {
 		err := client.Close()
 		if err != nil {

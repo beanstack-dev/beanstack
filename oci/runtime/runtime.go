@@ -76,6 +76,7 @@ func (p *ptyIoOption) getExtraArgs(containerID string, cmd *exec.Cmd) ([]string,
 			p.errorChannel <- fmt.Errorf("failed accepting connection: %w", err)
 			return
 		}
+
 		defer func() {
 			err := conn.Close()
 			if err != nil {

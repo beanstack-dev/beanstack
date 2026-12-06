@@ -23,6 +23,7 @@ func idmapMountClone(sourcePath string, targetPath string, uidBase uint32, gidBa
 	if err != nil {
 		return fmt.Errorf("cloning mount tree for %s: %w", sourcePath, err)
 	}
+
 	defer func() {
 		err := unix.Close(treeFd)
 		if err != nil {

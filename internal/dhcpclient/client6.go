@@ -138,6 +138,7 @@ func (c *client6) acquire(ctx context.Context) (net.IP, time.Duration, error) {
 	if err != nil {
 		return nil, 0, fmt.Errorf("creating dhcpv6 client: %w", err)
 	}
+
 	defer func() {
 		err := client.Close()
 		if err != nil {

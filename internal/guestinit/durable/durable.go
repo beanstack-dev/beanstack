@@ -41,6 +41,7 @@ func SyncDirectory(directory string) error {
 	if err != nil {
 		return fmt.Errorf("opening %s: %w", directory, err)
 	}
+
 	err = handle.Sync()
 	if err != nil {
 		return errors.Join(fmt.Errorf("syncing %s: %w", directory, err), handle.Close())

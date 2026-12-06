@@ -94,6 +94,7 @@ func (c *RuncRuntime) Create(id string, bundlePath string, opts *CreateOpts) err
 		if err != nil {
 			return fmt.Errorf("creating stderr capture file for container %s: %w", id, err)
 		}
+
 		defer func() {
 			err := stderrFile.Close()
 			if err != nil {

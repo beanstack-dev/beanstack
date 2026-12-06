@@ -80,6 +80,7 @@ func (n *NetworkServiceServer) startDhcpClient(id uuid.UUID, pid int, interfaceN
 	var dbusErr dbus.Error
 
 	err = conn.ResetFailedUnitContext(ctx, unitName)
+
 	noSuchUnit := errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit"
 	if err != nil && !noSuchUnit {
 		return fmt.Errorf("resetting failed dhcpclient unit: %w", err)

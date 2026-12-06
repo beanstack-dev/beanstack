@@ -93,6 +93,7 @@ func (m *manager) StartTerminalServer(containerID uuid.UUID) error {
 	var dbusErr dbus.Error
 
 	_, err = conn.ReloadUnitContext(ctx, unitName, "replace", resultCh)
+
 	noSuchUnit := errors.As(err, &dbusErr) && dbusErr.Name == "org.freedesktop.systemd1.NoSuchUnit"
 	if err != nil && !noSuchUnit {
 		return fmt.Errorf("reloading terminalserver unit: %w", err)
@@ -254,6 +255,7 @@ func StoreFdInSystemd(name string, fd int) error {
 	if err != nil {
 		return err
 	}
+
 	defer logging.CloseAndLog(context.Background(), conn, "notify socket")
 
 	if _, _, err = conn.WriteMsgUnix([]byte(fmt.Sprintf("FDSTORE=1\nFDNAME=%s", name)), unix.UnixRights(fd), nil); err != nil {
