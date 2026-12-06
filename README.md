@@ -48,6 +48,7 @@ If you don't use Nix, install these tools yourself:
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
 - [Go](https://go.dev/dl/) 1.27.4 or newer
 - [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.15 or newer
+- [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) 1.10 or newer
 - [grant](https://github.com/anchore/grant) 0.7 or newer
 - [jq](https://jqlang.org/download/) 1.8 or newer
 - [just](https://just.systems/)
