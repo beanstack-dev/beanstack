@@ -22,6 +22,20 @@ integration-test:
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
 e2e-test: e2e::test
 
+# Mutation-test the Go code committed since the branch split off from base, in a clean worktree, as .gremlins.yaml says.
+mutate $base="origin/main":
+    #!/usr/bin/env sh
+    set -eu
+    if git diff --quiet --merge-base "$base" HEAD -- '*.go'; then
+        echo "The branch commits no Go code since it split off from $base."
+        exit 0
+    fi
+    worktree=$(mktemp -d)
+    trap 'git worktree remove --force "$worktree"' EXIT
+    git worktree add --quiet --detach "$worktree" HEAD
+    cd "$worktree"
+    go tool gremlins unleash --diff "$base"
+
 # Lint the Go code, as .golangci.yml says.
 lint:
     golangci-lint run ./...
