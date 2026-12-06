@@ -4,6 +4,7 @@ import (
 	proto "beanstack/api/agent/dns"
 	"beanstack/api/agent/dns/dnsconnect"
 	"beanstack/api/controlplane/southbound"
+	"beanstack/api/controlplane/southbound/southboundconnect"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
@@ -15,9 +16,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
-	"google.golang.org/grpc/credentials"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
@@ -46,30 +44,25 @@ func (s *DNSServiceServer) ResolveName(ctx context.Context, req *connect.Request
 	nodeConfig := ioc.GetDependency[node.Config](scope)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	target, err := network.DialTargetForURL(nodeConfig.ControlPlaneAddress)
+	conn, err := network.NewConnectConn(nodeConfig.ControlPlaneAddress, tlsConfigProvider.ClientConfig(""))
 	if err != nil {
-		return nil, fmt.Errorf("parsing control plane address: %w", err)
-	}
-
-	conn, err := grpc.NewClient(target, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(""))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
-	if err != nil {
-		return nil, fmt.Errorf("creating control plane grpc client: %w", err)
+		return nil, fmt.Errorf("creating control plane client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := southbound.NewInstanceServiceClient(conn)
+	client := southboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	resolved, err := client.ResolveInstanceName(ctx, &southbound.ResolveInstanceNameRequest{
+	resolved, err := client.ResolveInstanceName(ctx, connect.NewRequest(&southbound.ResolveInstanceNameRequest{
 		RequestingInstanceId: instanceID.String(),
 		InstanceName:         req.Msg.GetInstanceName(),
 		NetworkName:          req.Msg.GetNetworkName(),
-	})
+	}))
 	if err != nil {
 		return nil, fmt.Errorf("resolving name via control plane: %w", err)
 	}
 
 	response := &proto.ResolveNameResponse{}
-	for _, address := range resolved.GetAddresses() {
+	for _, address := range resolved.Msg.GetAddresses() {
 		response.Addresses = append(response.Addresses, &proto.ResolvedName{
 			Address:     address.GetAddress(),
 			NetworkName: address.GetNetworkName(),

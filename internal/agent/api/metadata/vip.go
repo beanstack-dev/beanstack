@@ -3,6 +3,7 @@ package metadata
 import (
 	proto "beanstack/api/agent/metadata"
 	"beanstack/api/controlplane/southbound"
+	"beanstack/api/controlplane/southbound/southboundconnect"
 	"beanstack/internal/agent/db"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
@@ -14,10 +15,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"go.opentelemetry.io/contrib/instrumentation/google.golang.org/grpc/otelgrpc"
-	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
-	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/status"
 )
 
@@ -47,30 +45,25 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 	nodeConfig := ioc.GetDependency[node.Config](scope)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	target, err := network.DialTargetForURL(nodeConfig.ControlPlaneAddress)
+	conn, err := network.NewConnectConn(nodeConfig.ControlPlaneAddress, tlsConfigProvider.ClientConfig(""))
 	if err != nil {
-		return nil, fmt.Errorf("parsing control plane address: %w", err)
-	}
-
-	conn, err := grpc.NewClient(target, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(""))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
-	if err != nil {
-		return nil, fmt.Errorf("creating control plane grpc client: %w", err)
+		return nil, fmt.Errorf("creating control plane client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
-	client := southbound.NewInstanceServiceClient(conn)
+	client := southboundconnect.NewInstanceServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
-	claimed, err := client.ClaimVip(ctx, &southbound.ClaimVipRequest{
+	claimed, err := client.ClaimVip(ctx, connect.NewRequest(&southbound.ClaimVipRequest{
 		RequestingInstanceId: instance.id.String(),
 		Identifier:           req.Msg.GetIdentifier(),
-	})
+	}))
 	if err != nil {
 		logging.FromContext(ctx).Infof("claiming vip via control plane: %s", err)
 		return nil, err
 	}
 
 	return connect.NewResponse(&proto.ClaimVipResponse{
-		Taken:   claimed.GetTaken(),
-		Address: claimed.GetAddress(),
+		Taken:   claimed.Msg.GetTaken(),
+		Address: claimed.Msg.GetAddress(),
 	}), nil
 }
