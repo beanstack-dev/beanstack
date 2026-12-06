@@ -20,8 +20,8 @@ type volume struct {
 	name   string
 	serial string
 
-	poolId string
-	nodeId *string
+	poolID string
+	nodeID *string
 
 	sizeBytes uint64
 	content   string
@@ -29,7 +29,7 @@ type volume struct {
 	status      string
 	statusError *string
 
-	attachedInstanceId *string
+	attachedInstanceID *string
 	destination        *string
 }
 
@@ -46,13 +46,13 @@ func scanVolume(values []any) (*volume, error) {
 	name := values[idx.Next()].(string)
 	serial := values[idx.Next()].(string)
 
-	poolId := values[idx.Next()].(string)
+	poolID := values[idx.Next()].(string)
 
-	var nodeId *string
+	var nodeID *string
 
 	value := values[idx.Next()]
 	if value != nil {
-		nodeId = pointer.To(value.(string))
+		nodeID = pointer.To(value.(string))
 	}
 
 	sizeBytes, err := parseUint64(values[idx.Next()])
@@ -71,11 +71,11 @@ func scanVolume(values []any) (*volume, error) {
 		statusError = pointer.To(value.(string))
 	}
 
-	var attachedInstanceId *string
+	var attachedInstanceID *string
 
 	value = values[idx.Next()]
 	if value != nil {
-		attachedInstanceId = pointer.To(value.(string))
+		attachedInstanceID = pointer.To(value.(string))
 	}
 
 	var destination *string
@@ -92,64 +92,64 @@ func scanVolume(values []any) (*volume, error) {
 		},
 		name:               name,
 		serial:             serial,
-		poolId:             poolId,
-		nodeId:             nodeId,
+		poolID:             poolID,
+		nodeID:             nodeID,
 		sizeBytes:          sizeBytes,
 		content:            content,
 		status:             status,
 		statusError:        statusError,
-		attachedInstanceId: attachedInstanceId,
+		attachedInstanceID: attachedInstanceID,
 		destination:        destination,
 	}, nil
 }
 
 func mapVolume(v *repositories.Volume) *volume {
-	var nodeId *string
-	if v.GetNodeId() != nil {
-		nodeId = pointer.To(v.GetNodeId().String())
+	var nodeID *string
+	if v.GetNodeID() != nil {
+		nodeID = pointer.To(v.GetNodeID().String())
 	}
 
-	var attachedInstanceId *string
-	if v.GetAttachedInstanceId() != nil {
-		attachedInstanceId = pointer.To(v.GetAttachedInstanceId().String())
+	var attachedInstanceID *string
+	if v.GetAttachedInstanceID() != nil {
+		attachedInstanceID = pointer.To(v.GetAttachedInstanceID().String())
 	}
 
 	return &volume{
 		base:               mapBase(v.Base),
 		name:               v.GetName(),
 		serial:             v.GetSerial(),
-		poolId:             v.GetPoolId().String(),
-		nodeId:             nodeId,
+		poolID:             v.GetPoolID().String(),
+		nodeID:             nodeID,
 		sizeBytes:          v.GetSizeBytes(),
 		content:            string(v.GetContent()),
 		status:             string(v.GetStatus()),
 		statusError:        v.GetStatusError(),
-		attachedInstanceId: attachedInstanceId,
+		attachedInstanceID: attachedInstanceID,
 		destination:        v.GetDestination(),
 	}
 }
 
 func (v *volume) Map() *repositories.Volume {
-	var nodeId *uuid.UUID
-	if v.nodeId != nil {
-		nodeId = pointer.To(uuid.MustParse(*v.nodeId))
+	var nodeID *uuid.UUID
+	if v.nodeID != nil {
+		nodeID = pointer.To(uuid.MustParse(*v.nodeID))
 	}
 
-	var attachedInstanceId *uuid.UUID
-	if v.attachedInstanceId != nil {
-		attachedInstanceId = pointer.To(uuid.MustParse(*v.attachedInstanceId))
+	var attachedInstanceID *uuid.UUID
+	if v.attachedInstanceID != nil {
+		attachedInstanceID = pointer.To(uuid.MustParse(*v.attachedInstanceID))
 	}
 
 	return repositories.NewVolumeFromDB(
 		v.name,
 		v.serial,
-		uuid.MustParse(v.poolId),
-		nodeId,
+		uuid.MustParse(v.poolID),
+		nodeID,
 		v.sizeBytes,
 		repositories.VolumeContent(v.content),
 		repositories.VolumeStatus(v.status),
 		v.statusError,
-		attachedInstanceId,
+		attachedInstanceID,
 		v.destination,
 		v.MapBase(),
 	)
@@ -185,8 +185,8 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 		"destination",
 	).From("volumes")
 
-	if filter.HasIds() {
-		ids := filter.GetIds()
+	if filter.HasIDs() {
+		ids := filter.GetIDs()
 		if len(ids) == 1 {
 			s.Where(s.Equal("id", ids[0]))
 		} else {
@@ -203,12 +203,12 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 		s.Where(s.Equal("name", filter.GetName()))
 	}
 
-	if filter.HasPoolId() {
-		s.Where(s.Equal("pool_id", filter.GetPoolId()))
+	if filter.HasPoolID() {
+		s.Where(s.Equal("pool_id", filter.GetPoolID()))
 	}
 
-	if filter.HasAttachedInstanceId() {
-		s.Where(s.Equal("attached_instance_id", filter.GetAttachedInstanceId()))
+	if filter.HasAttachedInstanceID() {
+		s.Where(s.Equal("attached_instance_id", filter.GetAttachedInstanceID()))
 	}
 
 	if filter.HasStatuses() {
@@ -278,7 +278,7 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 }
 
 func (r *VolumeRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Volume, error) {
-	return r.First(ctx, repositories.NewVolumeFilter().WithId(id))
+	return r.First(ctx, repositories.NewVolumeFilter().WithID(id))
 }
 
 func (r *VolumeRepository) List(ctx context.Context, filter *repositories.VolumeFilter) ([]*repositories.Volume, error) {
@@ -343,13 +343,13 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 		1,
 		mapped.name,
 		mapped.serial,
-		mapped.poolId,
-		mapped.nodeId,
+		mapped.poolID,
+		mapped.nodeID,
 		mapped.sizeBytes,
 		mapped.content,
 		mapped.status,
 		mapped.statusError,
-		mapped.attachedInstanceId,
+		mapped.attachedInstanceID,
 		mapped.destination,
 	)
 
@@ -385,8 +385,8 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 		case repositories.VolumeStatusErrorChange:
 			s.SetMore(s.Assign("status_error", mapped.statusError))
 
-		case repositories.VolumeAttachedInstanceIdChange:
-			s.SetMore(s.Assign("attached_instance_id", mapped.attachedInstanceId))
+		case repositories.VolumeAttachedInstanceIDChange:
+			s.SetMore(s.Assign("attached_instance_id", mapped.attachedInstanceID))
 
 		case repositories.VolumeDestinationChange:
 			s.SetMore(s.Assign("destination", mapped.destination))
@@ -411,7 +411,7 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 
 func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("volumes")
-	s.Where(s.Equal("id", volume.GetId()))
+	s.Where(s.Equal("id", volume.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

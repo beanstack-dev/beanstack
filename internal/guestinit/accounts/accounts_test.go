@@ -25,7 +25,7 @@ func TestParseIdAcceptsThe32BitRange(t *testing.T) {
 			t.Parallel()
 
 			// act
-			id, err := ParseId(c.value)
+			id, err := ParseID(c.value)
 
 			// assert
 			require.NoError(t, err)
@@ -48,7 +48,7 @@ func TestParseIdRefusesValuesOutsideThe32BitRange(t *testing.T) {
 			t.Parallel()
 
 			// act
-			_, err := ParseId(value)
+			_, err := ParseID(value)
 
 			// assert
 			assert.Error(t, err)

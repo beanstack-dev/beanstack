@@ -40,7 +40,7 @@ type Config struct {
 type User struct {
 	Name              string   `yaml:"name"`
 	Shell             string   `yaml:"shell"`
-	SshAuthorizedKeys []string `yaml:"ssh_authorized_keys"`
+	SSHAuthorizedKeys []string `yaml:"ssh_authorized_keys"`
 }
 
 type File struct {
@@ -182,21 +182,21 @@ func ensureUser(log *logging.Logger, user User) error {
 			return err
 		}
 
-		log.Infof("created user %s with uid %d", user.Name, account.Uid)
+		log.Infof("created user %s with uid %d", user.Name, account.UID)
 	} else {
-		log.Infof("user %s already exists with uid %d", user.Name, account.Uid)
+		log.Infof("user %s already exists with uid %d", user.Name, account.UID)
 	}
 
-	if len(user.SshAuthorizedKeys) == 0 {
+	if len(user.SSHAuthorizedKeys) == 0 {
 		return nil
 	}
 
-	err = writeAuthorizedKeys(account.Home, account.Uid, user.SshAuthorizedKeys)
+	err = writeAuthorizedKeys(account.Home, account.UID, user.SSHAuthorizedKeys)
 	if err != nil {
 		return err
 	}
 
-	log.Infof("installed %d key(s) for %s", len(user.SshAuthorizedKeys), user.Name)
+	log.Infof("installed %d key(s) for %s", len(user.SSHAuthorizedKeys), user.Name)
 
 	return nil
 }

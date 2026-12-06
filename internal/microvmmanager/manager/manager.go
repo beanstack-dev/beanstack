@@ -17,18 +17,18 @@ import (
 )
 
 type Manager interface {
-	StartTerminalServer(vmId uuid.UUID) error
-	CreateVM(ctx context.Context, opts CreateVmOptions) error
-	ModifyVM(ctx context.Context, opts ModifyVmOptions) error
+	StartTerminalServer(vmID uuid.UUID) error
+	CreateVM(ctx context.Context, opts CreateVMOptions) error
+	ModifyVM(ctx context.Context, opts ModifyVMOptions) error
 	StartVM(ctx context.Context, id uuid.UUID, volumes []VolumeOptions) error
 	StopVM(ctx context.Context, id uuid.UUID) error
 	RestartVM(ctx context.Context, id uuid.UUID) error
 	DeleteVM(ctx context.Context, id uuid.UUID) error
-	ListVMStates(ctx context.Context) []VmStateInfo
+	ListVMStates(ctx context.Context) []VMStateInfo
 }
 
-type VmStateInfo struct {
-	Id    uuid.UUID
+type VMStateInfo struct {
+	ID    uuid.UUID
 	State driver.Status
 }
 
@@ -46,10 +46,10 @@ const (
 	InitModeBeanstack InitMode = "beanstack"
 )
 
-type CreateVmOptions struct {
-	Id            uuid.UUID
-	CpuCores      uint32
-	RamBytes      uint64
+type CreateVMOptions struct {
+	ID            uuid.UUID
+	CPUCores      uint32
+	RAMBytes      uint64
 	DiskBytes     uint64
 	ReadonlyDisk  bool
 	Kernel        string
@@ -61,10 +61,10 @@ type CreateVmOptions struct {
 	SerialNumber  string
 }
 
-type ModifyVmOptions struct {
-	Id           uuid.UUID
-	CpuCores     uint32
-	RamBytes     uint64
+type ModifyVMOptions struct {
+	ID           uuid.UUID
+	CPUCores     uint32
+	RAMBytes     uint64
 	DiskBytes    uint64
 	ReadonlyDisk bool
 	Networks     []NetworkOptions
@@ -107,7 +107,7 @@ type manager struct {
 	sdWaiter     systemd.Waiter
 	eventHandler EventHandler
 
-	terminalServerAgentApi       string
+	terminalServerAgentAPI       string
 	terminalServerExecutablePath string
 	instanceStorageDirectory     string
 	instanceRuntimeDirectory     string
@@ -126,7 +126,7 @@ func Init(config config.Config, eventHandler EventHandler) {
 	}
 
 	Instance = &manager{
-		terminalServerAgentApi:       config.TerminalServerAgentApi,
+		terminalServerAgentAPI:       config.TerminalServerAgentAPI,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 		instanceStorageDirectory:     config.InstanceStorageDirectory,
 		instanceRuntimeDirectory:     config.InstanceRuntimeDirectory,
@@ -139,8 +139,8 @@ func Init(config config.Config, eventHandler EventHandler) {
 	}
 }
 
-func (m *manager) CreateVM(ctx context.Context, opts CreateVmOptions) error {
-	d, err := m.getDriver(ctx, opts.Id)
+func (m *manager) CreateVM(ctx context.Context, opts CreateVMOptions) error {
+	d, err := m.getDriver(ctx, opts.ID)
 	if err != nil {
 		return fmt.Errorf("getting driver: %w", err)
 	}
@@ -149,7 +149,7 @@ func (m *manager) CreateVM(ctx context.Context, opts CreateVmOptions) error {
 		return fmt.Errorf("vm is already created")
 	}
 
-	err = os.MkdirAll(m.getStorageDirectory(opts.Id), 0o755)
+	err = os.MkdirAll(m.getStorageDirectory(opts.ID), 0o755)
 	if err != nil {
 		return fmt.Errorf("creating instance storage directory: %w", err)
 	}
@@ -165,9 +165,9 @@ func (m *manager) CreateVM(ctx context.Context, opts CreateVmOptions) error {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	m.vms[opts.Id] = vmConfig{
-		cpuCores:      opts.CpuCores,
-		ramBytes:      opts.RamBytes,
+	m.vms[opts.ID] = vmConfig{
+		cpuCores:      opts.CPUCores,
+		ramBytes:      opts.RAMBytes,
 		diskBytes:     opts.DiskBytes,
 		readonlyDisk:  opts.ReadonlyDisk,
 		kernel:        opts.Kernel,
@@ -181,22 +181,22 @@ func (m *manager) CreateVM(ctx context.Context, opts CreateVmOptions) error {
 	return nil
 }
 
-func (m *manager) ModifyVM(ctx context.Context, opts ModifyVmOptions) error {
-	if _, err := m.getDriver(ctx, opts.Id); err != nil {
+func (m *manager) ModifyVM(ctx context.Context, opts ModifyVMOptions) error {
+	if _, err := m.getDriver(ctx, opts.ID); err != nil {
 		return fmt.Errorf("getting driver: %w", err)
 	}
 
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	existing, ok := m.vms[opts.Id]
+	existing, ok := m.vms[opts.ID]
 	if !ok {
-		return fmt.Errorf("unknown VM %s", opts.Id)
+		return fmt.Errorf("unknown VM %s", opts.ID)
 	}
 
-	m.vms[opts.Id] = vmConfig{
-		cpuCores:      opts.CpuCores,
-		ramBytes:      opts.RamBytes,
+	m.vms[opts.ID] = vmConfig{
+		cpuCores:      opts.CPUCores,
+		ramBytes:      opts.RAMBytes,
 		diskBytes:     opts.DiskBytes,
 		readonlyDisk:  opts.ReadonlyDisk,
 		kernel:        existing.kernel,
@@ -255,7 +255,7 @@ func (m *manager) StartVM(ctx context.Context, id uuid.UUID, startVolumes []Volu
 	}
 
 	err = d.Start(driver.StartOptions{
-		CpuCount:     cfg.cpuCores,
+		CPUCount:     cfg.cpuCores,
 		MemorySize:   cfg.ramBytes,
 		DiskSize:     cfg.diskBytes,
 		ReadonlyDisk: cfg.readonlyDisk,
@@ -277,8 +277,8 @@ func (m *manager) StartVM(ctx context.Context, id uuid.UUID, startVolumes []Volu
 		return fmt.Errorf("starting vm: %w", err)
 	}
 
-	m.eventHandler.HandleEvent(VmStartedEvent{
-		InstanceId: id,
+	m.eventHandler.HandleEvent(VMStartedEvent{
+		InstanceID: id,
 		Timestamp:  time.Now(),
 	})
 
@@ -296,8 +296,8 @@ func (m *manager) StopVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("stopping vm: %w", err)
 	}
 
-	m.eventHandler.HandleEvent(VmStoppedEvent{
-		InstanceId: id,
+	m.eventHandler.HandleEvent(VMStoppedEvent{
+		InstanceID: id,
 		Timestamp:  time.Now(),
 	})
 
@@ -323,8 +323,8 @@ func (m *manager) RestartVM(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("starting vm: %w", err)
 	}
 
-	m.eventHandler.HandleEvent(VmRestartedEvent{
-		InstanceId: id,
+	m.eventHandler.HandleEvent(VMRestartedEvent{
+		InstanceID: id,
 		Timestamp:  time.Now(),
 	})
 
@@ -365,7 +365,7 @@ func (m *manager) DeleteVM(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (m *manager) ListVMStates(ctx context.Context) []VmStateInfo {
+func (m *manager) ListVMStates(ctx context.Context) []VMStateInfo {
 	m.mu.RLock()
 
 	ids := make([]uuid.UUID, 0, len(m.vms))
@@ -375,24 +375,24 @@ func (m *manager) ListVMStates(ctx context.Context) []VmStateInfo {
 
 	m.mu.RUnlock()
 
-	states := make([]VmStateInfo, 0, len(ids))
+	states := make([]VMStateInfo, 0, len(ids))
 
 	for _, id := range ids {
 		d, err := m.getDriver(ctx, id)
 		if err != nil {
-			states = append(states, VmStateInfo{Id: id, State: driver.Unknown})
+			states = append(states, VMStateInfo{ID: id, State: driver.Unknown})
 			continue
 		}
 
-		states = append(states, VmStateInfo{Id: id, State: d.GetStatus()})
+		states = append(states, VMStateInfo{ID: id, State: d.GetStatus()})
 	}
 
 	return states
 }
 
-func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Driver, error) {
+func (m *manager) getDriver(_ context.Context, instanceID uuid.UUID) (driver.Driver, error) {
 	m.mu.RLock()
-	d, ok := m.drivers[instanceId]
+	d, ok := m.drivers[instanceID]
 	m.mu.RUnlock()
 
 	if ok {
@@ -402,15 +402,15 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 	m.mu.Lock()
 	defer m.mu.Unlock()
 
-	d, ok = m.drivers[instanceId]
+	d, ok = m.drivers[instanceID]
 	if ok {
 		return d, nil
 	}
 
 	d, err := driver.New(
-		driver.WithSystemId(instanceId),
-		driver.WithStorageDirectory(m.getStorageDirectory(instanceId)),
-		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceId)),
+		driver.WithSystemID(instanceID),
+		driver.WithStorageDirectory(m.getStorageDirectory(instanceID)),
+		driver.WithRuntimeDirectory(m.getRuntimeDirectory(instanceID)),
 		driver.WithCloudHypervisorPath(m.cloudHypervisorPath),
 		driver.WithLogger(&logger{}),
 		driver.WithSystemdStrategy(driver.SystemdStrategyOptions{
@@ -422,17 +422,17 @@ func (m *manager) getDriver(_ context.Context, instanceId uuid.UUID) (driver.Dri
 		return nil, fmt.Errorf("creating driver: %w", err)
 	}
 
-	m.drivers[instanceId] = d
+	m.drivers[instanceID] = d
 
 	return d, nil
 }
 
-func (m *manager) getStorageDirectory(instanceId uuid.UUID) string {
-	return path.Join(m.instanceStorageDirectory, instanceId.String())
+func (m *manager) getStorageDirectory(instanceID uuid.UUID) string {
+	return path.Join(m.instanceStorageDirectory, instanceID.String())
 }
 
-func (m *manager) getRuntimeDirectory(instanceId uuid.UUID) string {
-	return path.Join(m.instanceRuntimeDirectory, instanceId.String())
+func (m *manager) getRuntimeDirectory(instanceID uuid.UUID) string {
+	return path.Join(m.instanceRuntimeDirectory, instanceID.String())
 }
 
 func toDriverVolumes(volumes []VolumeOptions) []driver.VolumeOptions {

@@ -26,7 +26,7 @@ import (
 )
 
 type CreateOutput struct {
-	Id                string `json:"id" yaml:"id"`
+	ID                string `json:"id" yaml:"id"`
 	ReservationStatus string `json:"reservationStatus,omitempty" yaml:"reservationStatus,omitempty"`
 }
 
@@ -37,10 +37,10 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 
 	if c.ReservationStatus == "" {
 		tw.AppendHeader(table.Row{"ID"})
-		tw.AppendRow(table.Row{c.Id})
+		tw.AppendRow(table.Row{c.ID})
 	} else {
 		tw.AppendHeader(table.Row{"ID", "RESERVATION STATUS"})
-		tw.AppendRow(table.Row{c.Id, c.ReservationStatus})
+		tw.AppendRow(table.Row{c.ID, c.ReservationStatus})
 	}
 
 	tw.Render()
@@ -48,7 +48,7 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (c CreateOutput) FormatJson(writer io.Writer) error {
+func (c CreateOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(c)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -234,7 +234,7 @@ func createCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	createOutput := CreateOutput{
-		Id: createResponse.GetId(),
+		ID: createResponse.GetId(),
 	}
 
 	if CreateCommandOptions.wait {
@@ -297,7 +297,7 @@ func flagOverrides(cmd *cli.Command) specs.InstanceSpec {
 	}
 
 	if cmd.IsSet("id") {
-		overrides.Id = pointer.To(CreateCommandOptions.id)
+		overrides.ID = pointer.To(CreateCommandOptions.id)
 	}
 
 	if cmd.IsSet("name") {
@@ -313,7 +313,7 @@ func flagOverrides(cmd *cli.Command) specs.InstanceSpec {
 	}
 
 	if cmd.IsSet("cpu") {
-		overrides.Resources.Cpu = pointer.To(CreateCommandOptions.cpu)
+		overrides.Resources.CPU = pointer.To(CreateCommandOptions.cpu)
 	}
 
 	if cmd.IsSet("memory") {
@@ -353,7 +353,7 @@ func BuildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) 
 	networks := make([]*northbound.NetworkInfo, 0, len(spec.Networks))
 	for _, n := range spec.Networks {
 		networks = append(networks, &northbound.NetworkInfo{
-			Id:         n.Id,
+			Id:         n.ID,
 			Name:       n.Name,
 			MacAddress: randomMacAddress().String(),
 			Addresses:  n.Addresses,
@@ -362,12 +362,12 @@ func BuildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) 
 	}
 
 	req := &northbound.CreateInstanceRequest{
-		Id:    pointer.DerefOrZero(spec.Id),
+		Id:    pointer.DerefOrZero(spec.ID),
 		Name:  pointer.DerefOrZero(spec.Name),
 		Arch:  pointer.DerefOrZero(spec.Arch),
 		Image: *spec.Image,
 		MachineSpec: &types.MachineSpec{
-			CpuCores:  pointer.DerefOrZero(spec.Resources.Cpu),
+			CpuCores:  pointer.DerefOrZero(spec.Resources.CPU),
 			RamBytes:  ramBytes,
 			DiskBytes: diskBytes,
 		},
@@ -382,10 +382,10 @@ func BuildCreateInstanceRequest(spec specs.InstanceSpec, startImmediately bool) 
 
 	switch spec.Kind {
 	case specs.InstanceKindVM:
-		req.Details = buildVmDetails(spec.VmDetails)
+		req.Details = buildVMDetails(spec.VMDetails)
 
 	case specs.InstanceKindMicroVM:
-		req.Details = buildMicroVmDetails(spec.MicroVmDetails)
+		req.Details = buildMicroVMDetails(spec.MicroVMDetails)
 
 	case specs.InstanceKindContainer:
 		req.Details = buildContainerDetails(spec.ContainerDetails)
@@ -408,7 +408,7 @@ func randomMacAddress() net.HardwareAddr {
 	return mac
 }
 
-func buildVmDetails(spec *specs.VmSpec) *northbound.CreateInstanceRequest_VmDetails {
+func buildVMDetails(spec *specs.VMSpec) *northbound.CreateInstanceRequest_VmDetails {
 	var cloudInit *types.CloudInitData
 	if spec != nil && spec.CloudInit != nil {
 		cloudInit = &types.CloudInitData{
@@ -426,7 +426,7 @@ func buildVmDetails(spec *specs.VmSpec) *northbound.CreateInstanceRequest_VmDeta
 	}
 }
 
-func buildMicroVmDetails(spec *specs.MicroVmSpec) *northbound.CreateInstanceRequest_MicroVmDetails {
+func buildMicroVMDetails(spec *specs.MicroVMSpec) *northbound.CreateInstanceRequest_MicroVmDetails {
 	var cloudInit *types.CloudInitData
 	if spec.CloudInit != nil {
 		cloudInit = &types.CloudInitData{

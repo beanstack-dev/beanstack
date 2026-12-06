@@ -28,15 +28,15 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"Field", "Value"})
-	tw.AppendRow(table.Row{"ID", i.Id})
+	tw.AppendRow(table.Row{"ID", i.ID})
 	tw.AppendRow(table.Row{"Name", i.Name})
 	tw.AppendRow(table.Row{"Transport", i.Transport})
 	tw.AppendRow(table.Row{"NAT", i.NatEnabled})
 	tw.AppendRow(table.Row{"Subnet", i.Subnet})
 	tw.AppendRow(table.Row{"IPAM", i.IpamMode})
-	tw.AppendRow(table.Row{"DNS Mode", i.DnsMode})
-	tw.AppendRow(table.Row{"DNS Nameservers", strings.Join(i.DnsNameservers, ",")})
-	tw.AppendRow(table.Row{"Node ID", i.NodeId})
+	tw.AppendRow(table.Row{"DNS Mode", i.DNSMode})
+	tw.AppendRow(table.Row{"DNS Nameservers", strings.Join(i.DNSNameservers, ",")})
+	tw.AppendRow(table.Row{"Node ID", i.NodeID})
 	tw.AppendRow(table.Row{"Status", i.Status})
 
 	statusError := ""
@@ -51,7 +51,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
+func (i InspectCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(i.ListCommandOutputItem)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -103,7 +103,7 @@ func networkItemOfInspectResponse(resp *northbound.InspectNetworkResponse) (List
 		return ListCommandOutputItem{}, err
 	}
 
-	dnsMode, err := formatDnsMode(resp.GetDnsMode())
+	dnsMode, err := formatDNSMode(resp.GetDnsMode())
 	if err != nil {
 		return ListCommandOutputItem{}, err
 	}
@@ -114,15 +114,15 @@ func networkItemOfInspectResponse(resp *northbound.InspectNetworkResponse) (List
 	}
 
 	return ListCommandOutputItem{
-		Id:             resp.GetId(),
+		ID:             resp.GetId(),
 		Name:           resp.GetName(),
 		Transport:      transport,
 		NatEnabled:     resp.GetNatEnabled(),
 		Subnet:         resp.GetSubnet(),
 		IpamMode:       ipamMode,
-		DnsMode:        dnsMode,
-		DnsNameservers: resp.GetDnsNameservers(),
-		NodeId:         resp.GetNodeId(),
+		DNSMode:        dnsMode,
+		DNSNameservers: resp.GetDnsNameservers(),
+		NodeID:         resp.GetNodeId(),
 		Status:         status,
 		StatusError:    resp.StatusError,
 	}, nil

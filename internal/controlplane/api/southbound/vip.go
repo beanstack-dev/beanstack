@@ -26,14 +26,14 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *southbound.Cl
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	requestingId, err := uuid.Parse(req.GetRequestingInstanceId())
+	requestingID, err := uuid.Parse(req.GetRequestingInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId, "vip", req.GetIdentifier()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID, "vip", req.GetIdentifier()))
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(requestingId))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(requestingID))
 	if err != nil {
 		return nil, fmt.Errorf("getting requesting instance: %w", err)
 	}
@@ -63,7 +63,7 @@ func claimError(ctx context.Context, err error) error {
 	)
 
 	switch {
-	case errors.Is(err, repositories.ErrIpAddressNotFound), errors.As(err, &notAttachable):
+	case errors.Is(err, repositories.ErrIPAddressNotFound), errors.As(err, &notAttachable):
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
 		return status.Error(codes.NotFound, "vip not found")
 

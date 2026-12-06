@@ -26,7 +26,7 @@ func scanJoinedNode(values []any) (*joinedNode, error) {
 
 func mapJoinedNode(j *repositories.JoinedNode) *joinedNode {
 	return &joinedNode{
-		id: j.GetId().String(),
+		id: j.GetID().String(),
 	}
 }
 

@@ -9,7 +9,7 @@ import (
 )
 
 type Config struct {
-	OsApi string
+	OsAPI string
 
 	RootCertificatePath string
 	PrivateKeyPath      string
@@ -42,7 +42,7 @@ func setDefaults() error {
 		C.NodeConfigPath = "/etc/beanstack/node.yaml"
 	}
 
-	if C.OsApi == "" {
+	if C.OsAPI == "" {
 		return fmt.Errorf("OsApi must be set")
 	}
 

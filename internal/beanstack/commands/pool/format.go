@@ -12,7 +12,7 @@ type CephDetails struct {
 }
 
 type Item struct {
-	Id          string       `json:"id" yaml:"id"`
+	ID          string       `json:"id" yaml:"id"`
 	Name        string       `json:"name" yaml:"name"`
 	Driver      string       `json:"driver" yaml:"driver"`
 	Ceph        *CephDetails `json:"ceph,omitempty" yaml:"ceph,omitempty"`
@@ -78,7 +78,7 @@ func poolItemOfListResponse(resp *northbound.ListPoolsResponse) (Item, error) {
 	}
 
 	item := Item{
-		Id:          resp.GetId(),
+		ID:          resp.GetId(),
 		Name:        resp.GetName(),
 		Scope:       scope,
 		Status:      status,
@@ -115,7 +115,7 @@ func poolItemOfInspectResponse(resp *northbound.InspectPoolResponse) (Item, erro
 	}
 
 	item := Item{
-		Id:          resp.GetId(),
+		ID:          resp.GetId(),
 		Name:        resp.GetName(),
 		Scope:       scope,
 		Status:      status,

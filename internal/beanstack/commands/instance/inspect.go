@@ -33,10 +33,10 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"KIND", "ID", "NAME", "IMAGE", "CPU", "MEMORY", "DISK", "NODE POOL", "GROUP", "ARCH"})
 	tw.AppendRow(table.Row{
 		o.Spec.Kind,
-		pointer.DerefOrZero(o.Spec.Id),
+		pointer.DerefOrZero(o.Spec.ID),
 		pointer.DerefOrZero(o.Spec.Name),
 		pointer.DerefOrZero(o.Spec.Image),
-		pointer.DerefOrZero(o.Spec.Resources.Cpu),
+		pointer.DerefOrZero(o.Spec.Resources.CPU),
 		pointer.DerefOrZero(o.Spec.Resources.Memory),
 		pointer.DerefOrZero(o.Spec.Resources.Disk),
 		pointer.DerefOrZero(o.Spec.Scheduling.NodePool),
@@ -49,7 +49,7 @@ func (o InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (o InspectCommandOutput) FormatJson(writer io.Writer) error {
+func (o InspectCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o.Spec)
 	if err != nil {
 		return fmt.Errorf("formatting json: %w", err)
@@ -113,7 +113,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	o := InspectCommandOutput{
 		Spec: &specs.InstanceSpec{
-			Id:    pointer.To(response.GetId()),
+			ID:    pointer.To(response.GetId()),
 			Name:  pointer.To(response.GetName()),
 			Arch:  pointer.To(response.GetArch()),
 			Image: pointer.To(response.GetImage()),
@@ -122,7 +122,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 				SchedulingGroup: pointer.To(response.GetSchedulingInfo().GetGroup()),
 			},
 			Resources: specs.Resources{
-				Cpu:    pointer.To(response.GetMachineSpec().GetCpuCores()),
+				CPU:    pointer.To(response.GetMachineSpec().GetCpuCores()),
 				Memory: pointer.To(humanize.Bytes(response.GetMachineSpec().GetRamBytes())),
 				Disk:   pointer.To(humanize.Bytes(response.GetMachineSpec().GetDiskBytes())),
 			},
@@ -134,7 +134,7 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 
 	for _, network := range response.GetNetworks() {
 		o.Spec.Networks = append(o.Spec.Networks, specs.Network{
-			Id:        network.GetId(),
+			ID:        network.GetId(),
 			Name:      network.GetName(),
 			Addresses: network.GetAddresses(),
 			Aliases:   network.GetAliases(),
@@ -144,13 +144,13 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	switch d := response.Details.(type) {
 	case *northbound.InspectInstanceResponse_VmDetails:
 		o.Spec.Kind = specs.InstanceKindVM
-		o.Spec.VmDetails = &specs.VmSpec{
+		o.Spec.VMDetails = &specs.VMSpec{
 			CloudInit: cloudInitSpecOf(d.VmDetails.GetCloudInit()),
 		}
 
 	case *northbound.InspectInstanceResponse_MicroVmDetails:
 		o.Spec.Kind = specs.InstanceKindMicroVM
-		o.Spec.MicroVmDetails = &specs.MicroVmSpec{
+		o.Spec.MicroVMDetails = &specs.MicroVMSpec{
 			Kernel:    d.MicroVmDetails.GetKernel(),
 			CloudInit: cloudInitSpecOf(d.MicroVmDetails.GetCloudInit()),
 		}

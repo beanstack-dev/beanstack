@@ -14,12 +14,12 @@ import (
 )
 
 const (
-	InstanceIdHeader   = "X-Beanstack-Instance-Id"
+	InstanceIDHeader   = "X-Beanstack-Instance-Id"
 	SerialNumberHeader = "X-Beanstack-Serial-Number"
 )
 
-func NewHandler(relaySocketUrl string) (http.Handler, error) {
-	u, err := url.Parse(relaySocketUrl)
+func NewHandler(relaySocketURL string) (http.Handler, error) {
+	u, err := url.Parse(relaySocketURL)
 	if err != nil {
 		return nil, fmt.Errorf("parsing relay socket url: %w", err)
 	}
@@ -71,8 +71,8 @@ func NewHandler(relaySocketUrl string) (http.Handler, error) {
 		}
 
 		r.Header.Del(SerialNumberHeader)
-		r.Header.Del(InstanceIdHeader)
-		r.Header.Set(InstanceIdHeader, resolved.GetInstanceId())
+		r.Header.Del(InstanceIDHeader)
+		r.Header.Set(InstanceIDHeader, resolved.GetInstanceId())
 
 		proxy.ServeHTTP(w, r)
 	}), nil

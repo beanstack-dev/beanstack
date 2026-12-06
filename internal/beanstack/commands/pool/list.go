@@ -29,7 +29,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"ID", "Name", "Driver", "Scope", "Status", "Status Error"})
 
 	for _, pool := range l.Pools {
-		tw.AppendRow(table.Row{pool.Id, pool.Name, pool.DriverCell(), pool.Scope, pool.Status, pool.StatusErrorCell()})
+		tw.AppendRow(table.Row{pool.ID, pool.Name, pool.DriverCell(), pool.Scope, pool.Status, pool.StatusErrorCell()})
 	}
 
 	tw.Render()
@@ -37,7 +37,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+func (l ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

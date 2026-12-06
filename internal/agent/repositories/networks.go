@@ -16,8 +16,8 @@ import (
 type NetworkChange int
 
 const (
-	NetworkDnsModeChange NetworkChange = iota
-	NetworkDnsNameserversChange
+	NetworkDNSModeChange NetworkChange = iota
+	NetworkDNSNameserversChange
 	NetworkConfigVersionChange
 )
 
@@ -29,12 +29,12 @@ const (
 	IpamModeUnmanaged IpamMode = "unmanaged"
 )
 
-type DnsMode string
+type DNSMode string
 
 const (
-	DnsModeDefault DnsMode = "default"
-	DnsModeNone    DnsMode = "none"
-	DnsModeCustom  DnsMode = "custom"
+	DNSModeDefault DNSMode = "default"
+	DNSModeNone    DNSMode = "none"
+	DNSModeCustom  DNSMode = "custom"
 )
 
 type NetworkKind string
@@ -50,12 +50,12 @@ type NetworkDetails interface {
 }
 
 type VlanDetails struct {
-	VlanId uint32 `json:"vlanId"`
+	VlanID uint32 `json:"vlanId"`
 }
 
-func NewVlanDetails(vlanId uint32) *VlanDetails {
+func NewVlanDetails(vlanID uint32) *VlanDetails {
 	return &VlanDetails{
-		VlanId: vlanId,
+		VlanID: vlanID,
 	}
 }
 
@@ -78,12 +78,12 @@ func (d *VxlanDetails) IsDirty() bool {
 }
 
 type LocalDetails struct {
-	SegmentId uint32 `json:"segmentId"`
+	SegmentID uint32 `json:"segmentId"`
 }
 
-func NewLocalDetails(segmentId uint32) *LocalDetails {
+func NewLocalDetails(segmentID uint32) *LocalDetails {
 	return &LocalDetails{
-		SegmentId: segmentId,
+		SegmentID: segmentID,
 	}
 }
 
@@ -102,7 +102,7 @@ type Network struct {
 	subnet     string
 	ipamMode   IpamMode
 
-	dnsMode        DnsMode
+	dnsMode        DNSMode
 	dnsNameservers []string
 
 	configVersion uint64
@@ -122,9 +122,9 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, configVersion uint64) *Network {
+func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DNSMode, dnsNameservers []string, configVersion uint64) *Network {
 	return &Network{
-		Base:           NewBaseWithId(id),
+		Base:           NewBaseWithID(id),
 		List:           change.NewChanges[NetworkChange](),
 		kind:           kindOf(details),
 		details:        details,
@@ -137,7 +137,7 @@ func NewNetwork(id uuid.UUID, details NetworkDetails, natEnabled bool, subnet st
 	}
 }
 
-func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, configVersion uint64, base Base) *Network {
+func NewNetworkFromDB(details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DNSMode, dnsNameservers []string, configVersion uint64, base Base) *Network {
 	return &Network{
 		Base:           base,
 		List:           change.NewChanges[NetworkChange](),
@@ -156,13 +156,13 @@ func (n *Network) GetKind() NetworkKind {
 	return n.kind
 }
 
-func (n *Network) GetSegmentId() (uint32, error) {
+func (n *Network) GetSegmentID() (uint32, error) {
 	switch details := n.details.(type) {
 	case *VlanDetails:
-		return details.VlanId, nil
+		return details.VlanID, nil
 
 	case *LocalDetails:
-		return details.SegmentId, nil
+		return details.SegmentID, nil
 
 	case *VxlanDetails:
 		return 0, fmt.Errorf("vxlan transport is not yet implemented (network vni %d)", details.Vni)
@@ -188,30 +188,30 @@ func (n *Network) GetIpamMode() IpamMode {
 	return n.ipamMode
 }
 
-func (n *Network) GetDnsMode() DnsMode {
+func (n *Network) GetDNSMode() DNSMode {
 	return n.dnsMode
 }
 
-func (n *Network) SetDnsMode(dnsMode DnsMode) {
+func (n *Network) SetDNSMode(dnsMode DNSMode) {
 	if n.dnsMode == dnsMode {
 		return
 	}
 
 	n.dnsMode = dnsMode
-	n.TrackChange(NetworkDnsModeChange)
+	n.TrackChange(NetworkDNSModeChange)
 }
 
-func (n *Network) GetDnsNameservers() []string {
+func (n *Network) GetDNSNameservers() []string {
 	return n.dnsNameservers
 }
 
-func (n *Network) SetDnsNameservers(dnsNameservers []string) {
+func (n *Network) SetDNSNameservers(dnsNameservers []string) {
 	if slices.Equal(n.dnsNameservers, dnsNameservers) {
 		return
 	}
 
 	n.dnsNameservers = dnsNameservers
-	n.TrackChange(NetworkDnsNameserversChange)
+	n.TrackChange(NetworkDNSNameserversChange)
 }
 
 func (n *Network) GetConfigVersion() uint64 {
@@ -240,18 +240,18 @@ func (f *NetworkFilter) clone() *NetworkFilter {
 	return &clone
 }
 
-func (f *NetworkFilter) WithId(id uuid.UUID) *NetworkFilter {
+func (f *NetworkFilter) WithID(id uuid.UUID) *NetworkFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *NetworkFilter) HasId() bool {
+func (f *NetworkFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *NetworkFilter) GetId() uuid.UUID {
+func (f *NetworkFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 

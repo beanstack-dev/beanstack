@@ -68,18 +68,18 @@ func (i *vm) scan(row scan.Row) error {
 	return nil
 }
 
-func mapVm(i *repositories.Vm) *vm {
-	networkOrderIds := make([]string, 0, len(i.GetNetworkOrder()))
+func mapVM(i *repositories.VM) *vm {
+	networkOrderIDs := make([]string, 0, len(i.GetNetworkOrder()))
 	for _, id := range i.GetNetworkOrder() {
-		networkOrderIds = append(networkOrderIds, id.String())
+		networkOrderIDs = append(networkOrderIDs, id.String())
 	}
 
-	networkOrder := strings.Join(networkOrderIds, ",")
+	networkOrder := strings.Join(networkOrderIDs, ",")
 
 	return &vm{
 		sqliteBase:             mapBase(i.Base),
-		cpuCount:               i.GetCpuCount(),
-		ramBytes:               i.GetRamBytes(),
+		cpuCount:               i.GetCPUCount(),
+		ramBytes:               i.GetRAMBytes(),
 		diskBytes:              i.GetDiskBytes(),
 		readonlyDisk:           i.GetReadonlyDisk(),
 		image:                  i.GetImage(),
@@ -95,7 +95,7 @@ func mapVm(i *repositories.Vm) *vm {
 	}
 }
 
-func (i *vm) Map() *repositories.Vm {
+func (i *vm) Map() *repositories.VM {
 	networkOrderParts := strings.Split(i.networkOrder, ",")
 
 	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
@@ -107,7 +107,7 @@ func (i *vm) Map() *repositories.Vm {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
-	return repositories.NewVmFromDB(
+	return repositories.NewVMFromDB(
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
@@ -118,29 +118,29 @@ func (i *vm) Map() *repositories.Vm {
 		i.cloudInitVendorData,
 		i.cloudInitUserData,
 		i.cloudInitNetworkConfig,
-		types.VmState(i.state),
-		repositories.VmPlacementStatus(i.placementStatus),
+		types.VMState(i.state),
+		repositories.VMPlacementStatus(i.placementStatus),
 		i.placementError,
 		i.serialNumber,
 		i.MapBase(),
 	)
 }
 
-type VmRepository struct {
+type VMRepository struct {
 	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteVmRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *VmRepository {
-	return &VmRepository{
+func NewSqliteVMRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *VMRepository {
+	return &VMRepository{
 		dbFacade:      dbFacade,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
 }
 
-func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.SelectBuilder {
+func (r *VMRepository) selectQuery(filter *repositories.VMFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 		"version",
@@ -160,32 +160,32 @@ func (r *VmRepository) selectQuery(filter *repositories.VmFilter) *sqlbuilder.Se
 		"serial_number",
 	).From("vms")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
 	return s
 }
 
-func (r *VmRepository) Any(ctx context.Context, filter *repositories.VmFilter) (bool, error) {
+func (r *VMRepository) Any(ctx context.Context, filter *repositories.VMFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVmNotFound) {
+	if errors.Is(err, repositories.ErrVMNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *VmRepository) FirstOrNil(ctx context.Context, filter *repositories.VmFilter) (*repositories.Vm, error) {
+func (r *VMRepository) FirstOrNil(ctx context.Context, filter *repositories.VMFilter) (*repositories.VM, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVmNotFound) {
+	if errors.Is(err, repositories.ErrVMNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *VmRepository) First(ctx context.Context, filter *repositories.VmFilter) (*repositories.Vm, error) {
+func (r *VMRepository) First(ctx context.Context, filter *repositories.VMFilter) (*repositories.VM, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -198,7 +198,7 @@ func (r *VmRepository) First(ctx context.Context, filter *repositories.VmFilter)
 	err := i.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrVmNotFound
+		return nil, repositories.ErrVMNotFound
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
@@ -206,11 +206,11 @@ func (r *VmRepository) First(ctx context.Context, filter *repositories.VmFilter)
 	return i.Map(), nil
 }
 
-func (r *VmRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Vm, error) {
-	return r.First(ctx, repositories.NewVmFilter().WithId(id))
+func (r *VMRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.VM, error) {
+	return r.First(ctx, repositories.NewVMFilter().WithID(id))
 }
 
-func (r *VmRepository) List(ctx context.Context, filter *repositories.VmFilter) ([]*repositories.Vm, error) {
+func (r *VMRepository) List(ctx context.Context, filter *repositories.VMFilter) ([]*repositories.VM, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -221,7 +221,7 @@ func (r *VmRepository) List(ctx context.Context, filter *repositories.VmFilter) 
 	}
 	defer logging.CloseAndLog(ctx, rows, "query rows")
 
-	vms := make([]*repositories.Vm, 0)
+	vms := make([]*repositories.VM, 0)
 
 	for rows.Next() {
 		i := &vm{}
@@ -237,12 +237,12 @@ func (r *VmRepository) List(ctx context.Context, filter *repositories.VmFilter) 
 	return vms, nil
 }
 
-func (r *VmRepository) Insert(vm *repositories.Vm) {
+func (r *VMRepository) Insert(vm *repositories.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vm))
 }
 
-func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
-	mapped := mapVm(i)
+func (r *VMRepository) ExecuteInsert(tx *sql.Tx, i *repositories.VM) error {
+	mapped := mapVM(i)
 
 	s := sqlbuilder.InsertInto("vms")
 	s.Cols(
@@ -295,27 +295,27 @@ func (r *VmRepository) ExecuteInsert(tx *sql.Tx, i *repositories.Vm) error {
 	return nil
 }
 
-func (r *VmRepository) Update(vm *repositories.Vm) {
+func (r *VMRepository) Update(vm *repositories.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vm))
 }
 
-func (r *VmRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.Vm) error {
+func (r *VMRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.VM) error {
 	if !vm.HasChanges() {
 		return nil
 	}
 
 	newVersion := vm.GetVersion().(int) + 1
-	mapped := mapVm(vm)
+	mapped := mapVM(vm)
 
 	s := sqlbuilder.Update("vms")
 	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range vm.GetChanges() {
 		switch field {
-		case repositories.VmStateChange:
+		case repositories.VMStateChange:
 			s.SetMore(s.Assign("state", mapped.state))
 
-		case repositories.VmPlacementStatusChange:
+		case repositories.VMPlacementStatusChange:
 			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
 			s.SetMore(s.Assign("placement_error", mapped.placementError))
 
@@ -349,13 +349,13 @@ func (r *VmRepository) ExecuteUpdate(tx *sql.Tx, vm *repositories.Vm) error {
 	return nil
 }
 
-func (r *VmRepository) Delete(vm *repositories.Vm) {
+func (r *VMRepository) Delete(vm *repositories.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
 }
 
-func (r *VmRepository) ExecuteDelete(tx *sql.Tx, vm *repositories.Vm) error {
+func (r *VMRepository) ExecuteDelete(tx *sql.Tx, vm *repositories.VM) error {
 	s := sqlbuilder.DeleteFrom("vms")
-	s.Where(s.Equal("id", vm.GetId().String()))
+	s.Where(s.Equal("id", vm.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

@@ -17,15 +17,15 @@ type Config struct {
 	ConvertedOciImageDirectory string
 	OciStorageDirectory        string
 
-	ContainerManagerApi string
-	QemuManagerApi      string
-	MicroVmManagerApi   string
-	NetworkManagerApi   string
-	VolumeServiceApi    string
-	StorageManagerApi   string
+	ContainerManagerAPI string
+	QemuManagerAPI      string
+	MicroVMManagerAPI   string
+	NetworkManagerAPI   string
+	VolumeServiceAPI    string
+	StorageManagerAPI   string
 
 	Server ServerConfig
-	Tls    TlsConfig
+	TLS    TLSConfig
 
 	Db         DbConfig
 	Monitoring struct {
@@ -34,17 +34,17 @@ type Config struct {
 }
 
 type ServerConfig struct {
-	ManagementApi string
-	MicroVmApi    string
-	ContainerApi  string
-	QemuApi       string
-	MetadataApi   string
-	DhcpApi       string
-	DnsApi        string
-	TerminalApi   string
+	ManagementAPI string
+	MicroVMAPI    string
+	ContainerAPI  string
+	QemuAPI       string
+	MetadataAPI   string
+	DhcpAPI       string
+	DNSAPI        string
+	TerminalAPI   string
 }
 
-type TlsConfig struct {
+type TLSConfig struct {
 	CertificatePath    string
 	PrivateKeyPath     string
 	NoPeerVerification bool
@@ -121,27 +121,27 @@ func setDefaults() error {
 		}
 	}
 
-	if C.NetworkManagerApi == "" {
+	if C.NetworkManagerAPI == "" {
 		return fmt.Errorf("NetworkManagerApi must be set")
 	}
 
-	if C.QemuManagerApi == "" {
+	if C.QemuManagerAPI == "" {
 		return fmt.Errorf("QemuManagerApi must be set")
 	}
 
-	if C.MicroVmManagerApi == "" {
+	if C.MicroVMManagerAPI == "" {
 		return fmt.Errorf("MicroVmManagerApi must be set")
 	}
 
-	if C.ContainerManagerApi == "" {
+	if C.ContainerManagerAPI == "" {
 		return fmt.Errorf("ContainerManagerApi must be set")
 	}
 
-	if C.VolumeServiceApi == "" {
+	if C.VolumeServiceAPI == "" {
 		return fmt.Errorf("VolumeServiceApi must be set")
 	}
 
-	if C.StorageManagerApi == "" {
+	if C.StorageManagerAPI == "" {
 		return fmt.Errorf("StorageManagerApi must be set")
 	}
 
@@ -155,7 +155,7 @@ func setDefaults() error {
 		return fmt.Errorf("failed to set db defaults: %w", err)
 	}
 
-	err = setTlsDefaults()
+	err = setTLSDefaults()
 	if err != nil {
 		return fmt.Errorf("failed to set tls defaults: %w", err)
 	}
@@ -164,35 +164,35 @@ func setDefaults() error {
 }
 
 func setServerDefaults() error {
-	if C.Server.ManagementApi == "" {
+	if C.Server.ManagementAPI == "" {
 		return fmt.Errorf("ManagementApi must be set")
 	}
 
-	if C.Server.MicroVmApi == "" {
+	if C.Server.MicroVMAPI == "" {
 		return fmt.Errorf("MicroVmApi must be set")
 	}
 
-	if C.Server.ContainerApi == "" {
+	if C.Server.ContainerAPI == "" {
 		return fmt.Errorf("ContainerApi must be set")
 	}
 
-	if C.Server.QemuApi == "" {
+	if C.Server.QemuAPI == "" {
 		return fmt.Errorf("QemuApi must be set")
 	}
 
-	if C.Server.DhcpApi == "" {
+	if C.Server.DhcpAPI == "" {
 		return fmt.Errorf("DhcpApi must be set")
 	}
 
-	if C.Server.DnsApi == "" {
+	if C.Server.DNSAPI == "" {
 		return fmt.Errorf("DnsApi must be set")
 	}
 
-	if C.Server.MetadataApi == "" {
+	if C.Server.MetadataAPI == "" {
 		return fmt.Errorf("MetadataApi must be set")
 	}
 
-	if C.Server.TerminalApi == "" {
+	if C.Server.TerminalAPI == "" {
 		return fmt.Errorf("TerminalApi must be set")
 	}
 
@@ -217,24 +217,24 @@ func setSqliteDefaults() error {
 	return nil
 }
 
-func setTlsDefaults() error {
-	if C.Tls.PrivateKeyPath == "" {
+func setTLSDefaults() error {
+	if C.TLS.PrivateKeyPath == "" {
 		if args.IsProduction() {
 			return fmt.Errorf("Tls.PrivateKeyPath must be set in production")
 		}
 
-		C.Tls.PrivateKeyPath = "/etc/beanstack/agent.crt.key"
+		C.TLS.PrivateKeyPath = "/etc/beanstack/agent.crt.key"
 	}
 
-	if C.Tls.CertificatePath == "" {
+	if C.TLS.CertificatePath == "" {
 		if args.IsProduction() {
 			return fmt.Errorf("Tls.CertificatePath must be set in production")
 		}
 
-		C.Tls.CertificatePath = "/etc/beanstack/agent.crt"
+		C.TLS.CertificatePath = "/etc/beanstack/agent.crt"
 	}
 
-	if C.Tls.NoPeerVerification && args.IsProduction() {
+	if C.TLS.NoPeerVerification && args.IsProduction() {
 		return fmt.Errorf("Tls.NoPeerVerification must not be set in production")
 	}
 

@@ -18,15 +18,15 @@ import (
 )
 
 //goland:noinspection GoNameStartsWithPackageName
-type MicroVmServiceServer struct {
+type MicroVMServiceServer struct {
 	proto.UnimplementedMicroVmServiceServer
 }
 
-func NewMicroVmServiceServer() *MicroVmServiceServer {
-	return &MicroVmServiceServer{}
+func NewMicroVMServiceServer() *MicroVMServiceServer {
+	return &MicroVMServiceServer{}
 }
 
-func (s *MicroVmServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *proto.NotifyAboutMicroVMManagerRestartRequest) (*proto.NotifyAboutMicroVMManagerRestartResponse, error) {
+func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *proto.NotifyAboutMicroVMManagerRestartRequest) (*proto.NotifyAboutMicroVMManagerRestartResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -35,21 +35,21 @@ func (s *MicroVmServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Cont
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVmFilter())
+	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVMFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting microvms: %w", err)
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
-	for _, microVm := range microVms {
-		r.CreateMicroVM(microVm.GetId(), false)
+	for _, microVM := range microVms {
+		r.CreateMicroVM(microVM.GetID(), false)
 	}
 
 	return &proto.NotifyAboutMicroVMManagerRestartResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) NotifyMicroVMStarted(ctx context.Context, req *proto.NotifyMicroVMStartedRequest) (*proto.NotifyMicroVMStartedResponse, error) {
+func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *proto.NotifyMicroVMStartedRequest) (*proto.NotifyMicroVMStartedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -79,13 +79,13 @@ func (s *MicroVmServiceServer) NotifyMicroVMStarted(ctx context.Context, req *pr
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	microVM, err := dbContext.MicroVms().Find(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("finding microvm: %w", err)
 	}
 
-	microVm.SetState(types.MicroVmStateRunning)
-	dbContext.MicroVms().Update(microVm)
+	microVM.SetState(types.MicroVMStateRunning)
+	dbContext.MicroVms().Update(microVM)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -95,7 +95,7 @@ func (s *MicroVmServiceServer) NotifyMicroVMStarted(ctx context.Context, req *pr
 	return nil, nil
 }
 
-func (s *MicroVmServiceServer) NotifyMicroVMStopped(ctx context.Context, req *proto.NotifyMicroVMStoppedRequest) (*proto.NotifyMicroVMStoppedResponse, error) {
+func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *proto.NotifyMicroVMStoppedRequest) (*proto.NotifyMicroVMStoppedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -127,13 +127,13 @@ func (s *MicroVmServiceServer) NotifyMicroVMStopped(ctx context.Context, req *pr
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	microVM, err := dbContext.MicroVms().Find(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("finding microvm: %w", err)
 	}
 
-	microVm.SetState(types.MicroVmStateStopped)
-	dbContext.MicroVms().Update(microVm)
+	microVM.SetState(types.MicroVMStateStopped)
+	dbContext.MicroVms().Update(microVM)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
@@ -143,7 +143,7 @@ func (s *MicroVmServiceServer) NotifyMicroVMStopped(ctx context.Context, req *pr
 	return nil, nil
 }
 
-func (s *MicroVmServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *proto.NotifyMicroVMRestartedRequest) (*proto.NotifyMicroVMRestartedResponse, error) {
+func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *proto.NotifyMicroVMRestartedRequest) (*proto.NotifyMicroVMRestartedResponse, error) {
 	id, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
@@ -175,13 +175,13 @@ func (s *MicroVmServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVm, err := dbContext.MicroVms().Find(ctx, id)
+	microVM, err := dbContext.MicroVms().Find(ctx, id)
 	if err != nil {
 		return nil, fmt.Errorf("finding microvm: %w", err)
 	}
 
-	microVm.SetState(types.MicroVmStateRunning)
-	dbContext.MicroVms().Update(microVm)
+	microVM.SetState(types.MicroVMStateRunning)
+	dbContext.MicroVms().Update(microVM)
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {

@@ -52,17 +52,17 @@ func (n *network) scan(row scan.Row) error {
 }
 
 func mapNetwork(n *repositories.Network) *network {
-	detailsJson, err := json.Marshal(n.GetDetails())
+	detailsJSON, err := json.Marshal(n.GetDetails())
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network details: %s", err)
 	}
 
-	nameservers := n.GetDnsNameservers()
+	nameservers := n.GetDNSNameservers()
 	if nameservers == nil {
 		nameservers = []string{}
 	}
 
-	nameserversJson, err := json.Marshal(nameservers)
+	nameserversJSON, err := json.Marshal(nameservers)
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
 	}
@@ -70,12 +70,12 @@ func mapNetwork(n *repositories.Network) *network {
 	return &network{
 		sqliteBase:     mapBase(n.Base),
 		kind:           string(n.GetKind()),
-		details:        string(detailsJson),
+		details:        string(detailsJSON),
 		natEnabled:     n.GetNatEnabled(),
 		subnet:         n.GetSubnet(),
 		ipamMode:       string(n.GetIpamMode()),
-		dnsMode:        string(n.GetDnsMode()),
-		dnsNameservers: string(nameserversJson),
+		dnsMode:        string(n.GetDNSMode()),
+		dnsNameservers: string(nameserversJSON),
 		configVersion:  n.GetConfigVersion(),
 	}
 }
@@ -130,7 +130,7 @@ func (n *network) Map() *repositories.Network {
 		n.natEnabled,
 		n.subnet,
 		repositories.IpamMode(n.ipamMode),
-		repositories.DnsMode(n.dnsMode),
+		repositories.DNSMode(n.dnsMode),
 		dnsNameservers,
 		n.configVersion,
 		n.MapBase(),
@@ -165,8 +165,8 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"config_version",
 	).From("networks")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
 	return s
@@ -213,7 +213,7 @@ func (r *NetworkRepository) First(ctx context.Context, filter *repositories.Netw
 }
 
 func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Network, error) {
-	return r.First(ctx, repositories.NewNetworkFilter().WithId(id))
+	return r.First(ctx, repositories.NewNetworkFilter().WithID(id))
 }
 
 func (r *NetworkRepository) Insert(n *repositories.Network) {
@@ -237,10 +237,10 @@ func (r *NetworkRepository) ExecuteUpdate(tx *sql.Tx, n *repositories.Network) e
 
 	for _, field := range n.GetChanges() {
 		switch field {
-		case repositories.NetworkDnsModeChange:
+		case repositories.NetworkDNSModeChange:
 			s.SetMore(s.Assign("dns_mode", mapped.dnsMode))
 
-		case repositories.NetworkDnsNameserversChange:
+		case repositories.NetworkDNSNameserversChange:
 			s.SetMore(s.Assign("dns_nameservers", mapped.dnsNameservers))
 
 		case repositories.NetworkConfigVersionChange:
@@ -282,7 +282,7 @@ func (r *NetworkRepository) Delete(n *repositories.Network) {
 
 func (r *NetworkRepository) ExecuteDelete(tx *sql.Tx, n *repositories.Network) error {
 	s := sqlbuilder.DeleteFrom("networks")
-	s.Where(s.Equal("id", n.GetId().String()))
+	s.Where(s.Equal("id", n.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

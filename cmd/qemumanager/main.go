@@ -50,7 +50,7 @@ func (a *QemuManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) e
 
 	manager.Init(config.C, &eventHandler{})
 
-	listener, err := network.ListenerForUrl(config.C.SocketPath)
+	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
@@ -79,9 +79,9 @@ func main() {
 
 type eventHandler struct{}
 
-func (e *eventHandler) HandleEvent(event manager.VmEvent) {
+func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 	go func() {
-		conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+		conn, err := grpc.NewClient(config.C.QemuServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 		}
@@ -90,26 +90,26 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 		agentClient := qemu.NewQemuServiceClient(conn)
 
 		switch event := event.(type) {
-		case manager.VmStartedEvent:
+		case manager.VMStartedEvent:
 			_, err := agentClient.NotifyVMStarted(context.TODO(), &qemu.NotifyVMStartedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
-		case manager.VmStoppedEvent:
+		case manager.VMStoppedEvent:
 			_, err := agentClient.NotifyVMStopped(context.TODO(), &qemu.NotifyVMStoppedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
 			})
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
-		case manager.VmRestartedEvent:
+		case manager.VMRestartedEvent:
 			_, err := agentClient.NotifyVMRestarted(context.TODO(), &qemu.NotifyVMRestartedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
 			})
@@ -121,7 +121,7 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 }
 
 func requestCurrentInstanceStates(ctx context.Context) error {
-	conn, err := grpc.NewClient(config.C.QemuServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.QemuServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

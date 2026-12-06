@@ -10,8 +10,8 @@ import (
 
 type terminalServerArgs struct {
 	args.Environment
-	instanceId         string
-	agentTerminalApi   string
+	instanceID         string
+	agentTerminalAPI   string
 	terminalSocketPath string
 	socketPassing      bool
 	idleTimeout        int
@@ -19,8 +19,8 @@ type terminalServerArgs struct {
 
 func (c *terminalServerArgs) Register(fs *flag.FlagSet) {
 	c.Environment.Register(fs)
-	fs.StringVar(&c.instanceId, "instance-id", "", "The id of the instance.")
-	fs.StringVar(&c.agentTerminalApi, "agent-terminal-api", "", "The url of the agent terminal api.")
+	fs.StringVar(&c.instanceID, "instance-id", "", "The id of the instance.")
+	fs.StringVar(&c.agentTerminalAPI, "agent-terminal-api", "", "The url of the agent terminal api.")
 	fs.StringVar(&c.terminalSocketPath, "terminal-socket-path", "", "The path to the unix socket for the terminal.")
 	fs.IntVar(&c.idleTimeout, "idle-timeout", 5, "Timeout in seconds after which the program is closed, if no connection was accepted and after the connection was closed. Set to 0 to disable.")
 	fs.BoolVar(&c.socketPassing, "socket-passing", false, "If enabled, the terminal server will read the a fd from the socket path instead of using the socket path as the pty socket.")
@@ -30,12 +30,12 @@ var flags terminalServerArgs
 
 var IsProduction = flags.IsProduction
 
-func GetInstanceId() string {
-	return flags.instanceId
+func GetInstanceID() string {
+	return flags.instanceID
 }
 
-func GetAgentTerminalApi() string {
-	return flags.agentTerminalApi
+func GetAgentTerminalAPI() string {
+	return flags.agentTerminalAPI
 }
 
 func GetTerminalSocketPath() string {
@@ -58,11 +58,11 @@ func Parse() error {
 }
 
 func validate() error {
-	if flags.instanceId == "" {
+	if flags.instanceID == "" {
 		return fmt.Errorf("instanceId must be set")
 	}
 
-	if flags.agentTerminalApi == "" {
+	if flags.agentTerminalAPI == "" {
 		return fmt.Errorf("agentTerminalApi must be set")
 	}
 

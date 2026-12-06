@@ -32,7 +32,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	)
 	reflection.Register(grpcServer)
 
-	proto.RegisterMicroVmServiceServer(grpcServer, NewMicroVmServiceServer())
+	proto.RegisterMicroVmServiceServer(grpcServer, NewMicroVMServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "container", listener)
 

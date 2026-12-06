@@ -32,7 +32,7 @@ func (i InfoCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (i InfoCommandOutput) FormatJson(writer io.Writer) error {
+func (i InfoCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(i)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

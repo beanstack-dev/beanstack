@@ -7,32 +7,32 @@ import (
 )
 
 type EventHandler interface {
-	HandleEvent(VmEvent)
+	HandleEvent(VMEvent)
 }
 
-type VmEvent interface {
-	__eventMarker()
+type VMEvent interface {
+	eventMarker()
 }
 
-type VmStartedEvent struct {
-	InstanceId uuid.UUID
+type VMStartedEvent struct {
+	InstanceID uuid.UUID
 	Timestamp  time.Time
 }
 
-func (VmStartedEvent) __eventMarker() {}
+func (VMStartedEvent) eventMarker() {}
 
-type VmStoppedEvent struct {
-	InstanceId     uuid.UUID
+type VMStoppedEvent struct {
+	InstanceID     uuid.UUID
 	Timestamp      time.Time
 	GuestInitiated bool
 }
 
-func (VmStoppedEvent) __eventMarker() {}
+func (VMStoppedEvent) eventMarker() {}
 
-type VmRestartedEvent struct {
-	InstanceId     uuid.UUID
+type VMRestartedEvent struct {
+	InstanceID     uuid.UUID
 	Timestamp      time.Time
 	GuestInitiated bool
 }
 
-func (VmRestartedEvent) __eventMarker() {}
+func (VMRestartedEvent) eventMarker() {}

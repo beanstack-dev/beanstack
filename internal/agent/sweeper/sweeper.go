@@ -33,24 +33,24 @@ type Sweeper interface {
 type sweeper struct {
 	dbFactory           db.Factory
 	eventFanout         fanout.Fanout[*protoTypes.Event]
-	qemuManagerApi      string
-	microVmManagerApi   string
-	containerManagerApi string
+	qemuManagerAPI      string
+	microVMManagerAPI   string
+	containerManagerAPI string
 }
 
 func New(
 	dbFactory db.Factory,
 	eventFanout fanout.Fanout[*protoTypes.Event],
-	qemuManagerApi string,
-	microVmManagerApi string,
-	containerManagerApi string,
+	qemuManagerAPI string,
+	microVMManagerAPI string,
+	containerManagerAPI string,
 ) Sweeper {
 	return &sweeper{
 		dbFactory:           dbFactory,
 		eventFanout:         eventFanout,
-		qemuManagerApi:      qemuManagerApi,
-		microVmManagerApi:   microVmManagerApi,
-		containerManagerApi: containerManagerApi,
+		qemuManagerAPI:      qemuManagerAPI,
+		microVMManagerAPI:   microVMManagerAPI,
+		containerManagerAPI: containerManagerAPI,
 	}
 }
 
@@ -89,7 +89,7 @@ func (s *sweeper) sweep(ctx context.Context) {
 }
 
 func (s *sweeper) sweepVms(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.qemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(s.qemuManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating qemu manager grpc client: %w", err)
 	}
@@ -103,7 +103,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 		return fmt.Errorf("listing vm states: %w", err)
 	}
 
-	reported := make(map[uuid.UUID]types.VmState, len(response.GetStates()))
+	reported := make(map[uuid.UUID]types.VMState, len(response.GetStates()))
 
 	for _, entry := range response.GetStates() {
 		id, err := uuid.Parse(entry.GetId())
@@ -128,7 +128,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	vms, err := dbContext.Vms().List(ctx, repositories.NewVmFilter())
+	vms, err := dbContext.Vms().List(ctx, repositories.NewVMFilter())
 	if err != nil {
 		return fmt.Errorf("listing vms: %w", err)
 	}
@@ -136,7 +136,7 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 	logger := logging.FromContext(ctx)
 
 	for _, vm := range vms {
-		state, ok := reported[vm.GetId()]
+		state, ok := reported[vm.GetID()]
 		if !ok {
 			continue
 		}
@@ -145,17 +145,17 @@ func (s *sweeper) sweepVms(ctx context.Context) error {
 			continue
 		}
 
-		logger.Warnf("repairing vm %s state %s -> %s", vm.GetId(), vm.GetState(), state)
+		logger.Warnf("repairing vm %s state %s -> %s", vm.GetID(), vm.GetState(), state)
 		vm.SetState(state)
 		dbContext.Vms().Update(vm)
-		s.publishStateEvent(vm.GetId(), state == types.VmStateRunning)
+		s.publishStateEvent(vm.GetID(), state == types.VMStateRunning)
 	}
 
 	return s.save(ctx, dbContext)
 }
 
 func (s *sweeper) sweepMicroVms(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.microVmManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(s.microVMManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating microvm manager grpc client: %w", err)
 	}
@@ -169,7 +169,7 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 		return fmt.Errorf("listing microvm states: %w", err)
 	}
 
-	reported := make(map[uuid.UUID]types.MicroVmState, len(response.GetStates()))
+	reported := make(map[uuid.UUID]types.MicroVMState, len(response.GetStates()))
 
 	for _, entry := range response.GetStates() {
 		id, err := uuid.Parse(entry.GetId())
@@ -177,7 +177,7 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 			return fmt.Errorf("parsing microvm id %q: %w", entry.GetId(), err)
 		}
 
-		state, known, err := microVmRowState(entry.GetState())
+		state, known, err := microVMRowState(entry.GetState())
 		if err != nil {
 			return err
 		}
@@ -194,34 +194,34 @@ func (s *sweeper) sweepMicroVms(ctx context.Context) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVmFilter())
+	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVMFilter())
 	if err != nil {
 		return fmt.Errorf("listing microvms: %w", err)
 	}
 
 	logger := logging.FromContext(ctx)
 
-	for _, microVm := range microVms {
-		state, ok := reported[microVm.GetId()]
+	for _, microVM := range microVms {
+		state, ok := reported[microVM.GetID()]
 		if !ok {
 			continue
 		}
 
-		if microVm.GetState() == state {
+		if microVM.GetState() == state {
 			continue
 		}
 
-		logger.Warnf("repairing microvm %s state %s -> %s", microVm.GetId(), microVm.GetState(), state)
-		microVm.SetState(state)
-		dbContext.MicroVms().Update(microVm)
-		s.publishStateEvent(microVm.GetId(), state == types.MicroVmStateRunning)
+		logger.Warnf("repairing microvm %s state %s -> %s", microVM.GetID(), microVM.GetState(), state)
+		microVM.SetState(state)
+		dbContext.MicroVms().Update(microVM)
+		s.publishStateEvent(microVM.GetID(), state == types.MicroVMStateRunning)
 	}
 
 	return s.save(ctx, dbContext)
 }
 
 func (s *sweeper) sweepContainers(ctx context.Context) error {
-	conn, err := grpc.NewClient(s.containerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(s.containerManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating container manager grpc client: %w", err)
 	}
@@ -272,7 +272,7 @@ func (s *sweeper) sweepContainers(ctx context.Context) error {
 			continue
 		}
 
-		state, ok := reported[container.GetId()]
+		state, ok := reported[container.GetID()]
 		if !ok {
 			continue
 		}
@@ -281,10 +281,10 @@ func (s *sweeper) sweepContainers(ctx context.Context) error {
 			continue
 		}
 
-		logger.Warnf("repairing container %s state %s -> %s", container.GetId(), container.GetState(), state)
+		logger.Warnf("repairing container %s state %s -> %s", container.GetID(), container.GetState(), state)
 		container.SetState(state)
 		dbContext.Containers().Update(container)
-		s.publishStateEvent(container.GetId(), state == types.ContainerStateRunning)
+		s.publishStateEvent(container.GetID(), state == types.ContainerStateRunning)
 	}
 
 	return s.save(ctx, dbContext)
@@ -330,27 +330,27 @@ func (s *sweeper) save(ctx context.Context, dbContext db.Context) error {
 	return nil
 }
 
-func vmRowState(state qemu.VmPowerState) (types.VmState, bool, error) {
+func vmRowState(state qemu.VmPowerState) (types.VMState, bool, error) {
 	switch state {
 	case qemu.VmPowerState_Unknown:
 		return "", false, nil
 	case qemu.VmPowerState_Running, qemu.VmPowerState_Paused:
-		return types.VmStateRunning, true, nil
+		return types.VMStateRunning, true, nil
 	case qemu.VmPowerState_Stopped, qemu.VmPowerState_Uninitialized:
-		return types.VmStateStopped, true, nil
+		return types.VMStateStopped, true, nil
 	default:
 		return "", false, fmt.Errorf("unknown vm power state: %s", state)
 	}
 }
 
-func microVmRowState(state microvmmanager.VmPowerState) (types.MicroVmState, bool, error) {
+func microVMRowState(state microvmmanager.VmPowerState) (types.MicroVMState, bool, error) {
 	switch state {
 	case microvmmanager.VmPowerState_Unknown:
 		return "", false, nil
 	case microvmmanager.VmPowerState_Running, microvmmanager.VmPowerState_Paused:
-		return types.MicroVmStateRunning, true, nil
+		return types.MicroVMStateRunning, true, nil
 	case microvmmanager.VmPowerState_Stopped, microvmmanager.VmPowerState_Uninitialized:
-		return types.MicroVmStateStopped, true, nil
+		return types.MicroVMStateStopped, true, nil
 	default:
 		return "", false, fmt.Errorf("unknown microvm power state: %s", state)
 	}

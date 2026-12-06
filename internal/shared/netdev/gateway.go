@@ -2,12 +2,12 @@ package netdev
 
 import "net"
 
-func GatewayMacAddress(segmentId int) net.HardwareAddr {
-	return net.HardwareAddr{0x02, 0xbe, 0xef, 0x00, byte(segmentId >> 8), byte(segmentId)} //nolint:gosec // The MAC carries the low 16 bits of the segment id.
+func GatewayMacAddress(segmentID int) net.HardwareAddr {
+	return net.HardwareAddr{0x02, 0xbe, 0xef, 0x00, byte(segmentID >> 8), byte(segmentID)} //nolint:gosec // The MAC carries the low 16 bits of the segment id.
 }
 
-func GatewayLinkLocalAddress(segmentId int) net.IP {
-	return LinkLocalFromMac(GatewayMacAddress(segmentId))
+func GatewayLinkLocalAddress(segmentID int) net.IP {
+	return LinkLocalFromMac(GatewayMacAddress(segmentID))
 }
 
 func LinkLocalFromMac(mac net.HardwareAddr) net.IP {

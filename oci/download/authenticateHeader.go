@@ -17,7 +17,7 @@ func (h AuthenticateHeader) String() string {
 	return fmt.Sprintf("Bearer realm=\"%s\",service=\"%s\",scope=\"%s\"", h.realm, h.service, h.scope)
 }
 
-func (h AuthenticateHeader) TokenUrl() (string, error) {
+func (h AuthenticateHeader) TokenURL() (string, error) {
 	u, err := url.Parse(h.realm)
 	if err != nil {
 		return "", fmt.Errorf("parsing realm url: %w", err)

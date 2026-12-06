@@ -42,12 +42,12 @@ func releaseDriverOptionsOf(driver any) (storagemgr.VolumeDriverOptions, error) 
 }
 
 func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *storagemanager.RealizeVolumeRequest) (*storagemanager.RealizeVolumeResponse, error) {
-	volumeId, err := uuid.Parse(req.GetVolumeId())
+	volumeID, err := uuid.Parse(req.GetVolumeId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
 	}
 
-	poolId, err := uuid.Parse(req.GetPoolId())
+	poolID, err := uuid.Parse(req.GetPoolId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
@@ -57,7 +57,7 @@ func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *storagema
 		return nil, err
 	}
 
-	path, err := s.manager.RealizeVolume(ctx, poolId, volumeId, options)
+	path, err := s.manager.RealizeVolume(ctx, poolID, volumeID, options)
 	if err != nil {
 		return nil, fmt.Errorf("realizing volume: %w", err)
 	}
@@ -68,12 +68,12 @@ func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *storagema
 }
 
 func (s *StorageServiceServer) ReleaseVolume(ctx context.Context, req *storagemanager.ReleaseVolumeRequest) (*storagemanager.ReleaseVolumeResponse, error) {
-	volumeId, err := uuid.Parse(req.GetVolumeId())
+	volumeID, err := uuid.Parse(req.GetVolumeId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
 	}
 
-	poolId, err := uuid.Parse(req.GetPoolId())
+	poolID, err := uuid.Parse(req.GetPoolId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
@@ -83,7 +83,7 @@ func (s *StorageServiceServer) ReleaseVolume(ctx context.Context, req *storagema
 		return nil, err
 	}
 
-	err = s.manager.ReleaseVolume(ctx, poolId, volumeId, options)
+	err = s.manager.ReleaseVolume(ctx, poolID, volumeID, options)
 	if err != nil {
 		return nil, fmt.Errorf("releasing volume: %w", err)
 	}

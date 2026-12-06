@@ -12,7 +12,7 @@ import (
 type VniChange int
 
 const (
-	VniNetworkIdChange VniChange = iota
+	VniNetworkIDChange VniChange = iota
 )
 
 type Vni struct {
@@ -21,7 +21,7 @@ type Vni struct {
 
 	vni uint32
 
-	networkId *uuid.UUID
+	networkID *uuid.UUID
 }
 
 func NewVni(vni uint32) *Vni {
@@ -32,12 +32,12 @@ func NewVni(vni uint32) *Vni {
 	}
 }
 
-func NewVniFromDB(vni uint32, networkId *uuid.UUID, base Base) *Vni {
+func NewVniFromDB(vni uint32, networkID *uuid.UUID, base Base) *Vni {
 	return &Vni{
 		Base:      base,
 		List:      change.NewChanges[VniChange](),
 		vni:       vni,
-		networkId: networkId,
+		networkID: networkID,
 	}
 }
 
@@ -45,17 +45,17 @@ func (v *Vni) GetVni() uint32 {
 	return v.vni
 }
 
-func (v *Vni) GetNetworkId() *uuid.UUID {
-	return v.networkId
+func (v *Vni) GetNetworkID() *uuid.UUID {
+	return v.networkID
 }
 
-func (v *Vni) SetNetworkId(networkId *uuid.UUID) {
-	if v.networkId == networkId {
+func (v *Vni) SetNetworkID(networkID *uuid.UUID) {
+	if v.networkID == networkID {
 		return
 	}
 
-	v.networkId = networkId
-	v.TrackChange(VniNetworkIdChange)
+	v.networkID = networkID
+	v.TrackChange(VniNetworkIDChange)
 }
 
 type VniFilter struct {
@@ -71,18 +71,18 @@ func (f *VniFilter) clone() *VniFilter {
 	return &clone
 }
 
-func (f *VniFilter) WithId(id uuid.UUID) *VniFilter {
+func (f *VniFilter) WithID(id uuid.UUID) *VniFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *VniFilter) HasId() bool {
+func (f *VniFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *VniFilter) GetId() uuid.UUID {
+func (f *VniFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 

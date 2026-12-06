@@ -34,8 +34,8 @@ func wireVolumeContentOf(content repositories.VolumeContent) (types.VolumeConten
 }
 
 func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume) (*grpc.ClientConn, error) {
-	if volume.GetNodeId() == nil {
-		return nil, fmt.Errorf("volume %s is in a nodelocal pool but has no node", volume.GetId())
+	if volume.GetNodeID() == nil {
+		return nil, fmt.Errorf("volume %s is in a nodelocal pool but has no node", volume.GetID())
 	}
 
 	dbFactory := ioc.GetDependency[db.Factory](d.dp)
@@ -45,7 +45,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(*volume.GetNodeId()))
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithID(*volume.GetNodeID()))
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
@@ -54,7 +54,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -77,8 +77,8 @@ func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, p
 	client := agent.NewVolumeServiceClient(conn)
 
 	_, err = client.CreateVolume(ctx, &agent.CreateVolumeRequest{
-		Id:        volume.GetId().String(),
-		PoolId:    pool.GetId().String(),
+		Id:        volume.GetID().String(),
+		PoolId:    pool.GetID().String(),
 		SizeBytes: volume.GetSizeBytes(),
 		Content:   content,
 	})
@@ -99,8 +99,8 @@ func (d *localDriver) Delete(ctx context.Context, volume *repositories.Volume, p
 	client := agent.NewVolumeServiceClient(conn)
 
 	_, err = client.DeleteVolume(ctx, &agent.DeleteVolumeRequest{
-		Id:     volume.GetId().String(),
-		PoolId: pool.GetId().String(),
+		Id:     volume.GetID().String(),
+		PoolId: pool.GetID().String(),
 	})
 	if err != nil {
 		return fmt.Errorf("calling agent to delete volume: %w", err)

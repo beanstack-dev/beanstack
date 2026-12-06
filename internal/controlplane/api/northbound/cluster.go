@@ -87,7 +87,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 	}
 
 	nodeFilter := repositories.NewNodeFilter().
-		WithMachineId(bootstrapBeanstackResponse.MachineId)
+		WithMachineID(bootstrapBeanstackResponse.MachineId)
 
 	node, err := dbContext.Nodes().FirstOrNil(ctx, nodeFilter)
 	if err != nil {
@@ -114,7 +114,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		)
 
 		dbContext.Nodes().Insert(node)
-		dbContext.JoinedNodes().Upsert(repositories.NewJoinedNode(node.GetId()))
+		dbContext.JoinedNodes().Upsert(repositories.NewJoinedNode(node.GetID()))
 
 		err = dbContext.SaveChanges(ctx)
 		if err != nil {
@@ -122,7 +122,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *northbou
 		}
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetID()))
 
 	_, err = bootstrapClient.ConfirmBootstrap(ctx, &supervisor.ConfirmBootstrapRequest{})
 	if err != nil {
@@ -184,20 +184,20 @@ func (s *ClusterServiceServer) ListWorkerNodes(req *northbound.ListWorkerNodesRe
 			NodeHost: node.GetAddress(),
 			NodePool: node.GetNodePool(),
 			Resources: &types.MachineSpec{
-				CpuCores:  node.GetCpuCount(),
-				RamBytes:  node.GetRamBytes(),
+				CpuCores:  node.GetCPUCount(),
+				RamBytes:  node.GetRAMBytes(),
 				DiskBytes: node.GetDiskBytes(),
 			},
 			Usage: &types.MachineSpec{
-				CpuCores:  node.GetCpuCountReserved(),
-				RamBytes:  node.GetRamBytesReserved(),
+				CpuCores:  node.GetCPUCountReserved(),
+				RamBytes:  node.GetRAMBytesReserved(),
 				DiskBytes: node.GetDiskBytesReserved(),
 			},
 			Arch:      node.GetArch(),
-			NodeId:    node.GetId().String(),
-			MachineId: node.GetMachineId(),
+			NodeId:    node.GetID().String(),
+			MachineId: node.GetMachineID(),
 		})
-		node.GetMachineId()
+		node.GetMachineID()
 
 		if err != nil {
 			return fmt.Errorf("sending node: %w", err)
@@ -218,11 +218,11 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *northbo
 
 	nodeFilter := repositories.NewNodeFilter()
 
-	nodeId, err := uuid.Parse(req.NodeId)
+	nodeID, err := uuid.Parse(req.NodeId)
 	if err != nil {
-		nodeFilter.WithMachineId(req.NodeId)
+		nodeFilter.WithMachineID(req.NodeId)
 	} else {
-		nodeFilter.WithId(nodeId)
+		nodeFilter.WithID(nodeID)
 	}
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
@@ -262,7 +262,7 @@ func (s *ClusterServiceServer) ControlPlaneSQL(ctx context.Context, req *northbo
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	sqlResult, err := dbFactory.GetDatabase().RawSql(ctx, req.Query.Query)
+	sqlResult, err := dbFactory.GetDatabase().RawSQL(ctx, req.Query.Query)
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
@@ -283,11 +283,11 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *northbound.Node
 
 	nodeFilter := repositories.NewNodeFilter()
 
-	nodeId, err := uuid.Parse(req.NodeId)
+	nodeID, err := uuid.Parse(req.NodeId)
 	if err != nil {
-		nodeFilter.WithMachineId(req.NodeId)
+		nodeFilter.WithMachineID(req.NodeId)
 	} else {
-		nodeFilter.WithId(nodeId)
+		nodeFilter.WithID(nodeID)
 	}
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
@@ -295,13 +295,13 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *northbound.Node
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetId()))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetID()))
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}

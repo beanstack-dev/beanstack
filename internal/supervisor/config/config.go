@@ -9,8 +9,8 @@ import (
 )
 
 type Config struct {
-	HealthApi     string
-	SupervisorApi string
+	HealthAPI     string
+	SupervisorAPI string
 
 	HealthEndpointPort int
 	MgmtEndpointPort   int
@@ -59,7 +59,7 @@ func setDefaults() error {
 		C.NodeConfigPath = "/etc/beanstack/node.yaml"
 	}
 
-	if C.HealthApi == "" {
+	if C.HealthAPI == "" {
 		return fmt.Errorf("HealthApi must be set")
 	}
 
@@ -71,7 +71,7 @@ func setDefaults() error {
 		return fmt.Errorf("MgmtEndpointPort must be between 1 and 65535")
 	}
 
-	if C.SupervisorApi == "" {
+	if C.SupervisorAPI == "" {
 		return fmt.Errorf("SupervisorApi must be set")
 	}
 

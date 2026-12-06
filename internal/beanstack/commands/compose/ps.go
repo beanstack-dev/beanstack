@@ -47,7 +47,7 @@ func (p PsOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (p PsOutput) FormatJson(writer io.Writer) error {
+func (p PsOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(p)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

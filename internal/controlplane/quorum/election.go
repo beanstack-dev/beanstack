@@ -29,7 +29,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 	isLeader := false
 
 	go func() {
-		instanceId := uuid.New().String()
+		instanceID := uuid.New().String()
 
 		time.Sleep(time.Second * 1) // waiting a second before starting leader-election makes the process more stable
 
@@ -41,7 +41,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 			if isLeader {
 				logging.FromContext(ctx).Debugf("extending leader lock")
 
-				remainedLeader, err := database.TryRemainLeader(ctx, instanceId)
+				remainedLeader, err := database.TryRemainLeader(ctx, instanceID)
 				if err != nil {
 					logging.FromContext(ctx).Panicf("extending leader lock: %s", err)
 				}
@@ -56,7 +56,7 @@ func RunLeaderElector(ctx context.Context, database db.Database, singleNode bool
 			} else {
 				logging.FromContext(ctx).Debugf("trying to acquire leader lock")
 
-				becameLeader, err := database.TryBecomeLeader(ctx, instanceId)
+				becameLeader, err := database.TryBecomeLeader(ctx, instanceID)
 				if err != nil {
 					logging.FromContext(ctx).Panicf("initializing leader lock: %s", err)
 				}

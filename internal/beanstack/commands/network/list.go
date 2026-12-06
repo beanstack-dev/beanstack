@@ -31,12 +31,12 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"ID", "Name", "Transport", "NAT", "Subnet", "IPAM", "DNS", "Status"})
 
 	for _, network := range l.Networks {
-		dns := network.DnsMode
-		if len(network.DnsNameservers) > 0 {
-			dns = fmt.Sprintf("%s(%s)", network.DnsMode, strings.Join(network.DnsNameservers, ","))
+		dns := network.DNSMode
+		if len(network.DNSNameservers) > 0 {
+			dns = fmt.Sprintf("%s(%s)", network.DNSMode, strings.Join(network.DNSNameservers, ","))
 		}
 
-		tw.AppendRow(table.Row{network.Id, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode, dns, network.Status})
+		tw.AppendRow(table.Row{network.ID, network.Name, network.Transport, network.NatEnabled, network.Subnet, network.IpamMode, dns, network.Status})
 	}
 
 	tw.Render()
@@ -44,7 +44,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+func (l ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -63,15 +63,15 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id             string   `json:"id" yaml:"id"`
+	ID             string   `json:"id" yaml:"id"`
 	Name           string   `json:"name" yaml:"name"`
 	Transport      string   `json:"transport" yaml:"transport"`
 	NatEnabled     bool     `json:"nat_enabled" yaml:"nat_enabled"`
 	Subnet         string   `json:"subnet" yaml:"subnet"`
 	IpamMode       string   `json:"ipam_mode" yaml:"ipam_mode"`
-	DnsMode        string   `json:"dns_mode" yaml:"dns_mode"`
-	DnsNameservers []string `json:"dns_nameservers" yaml:"dns_nameservers"`
-	NodeId         string   `json:"node_id,omitempty" yaml:"node_id,omitempty"`
+	DNSMode        string   `json:"dns_mode" yaml:"dns_mode"`
+	DNSNameservers []string `json:"dns_nameservers" yaml:"dns_nameservers"`
+	NodeID         string   `json:"node_id,omitempty" yaml:"node_id,omitempty"`
 	Status         string   `json:"status" yaml:"status"`
 	StatusError    *string  `json:"status_error,omitempty" yaml:"status_error,omitempty"`
 }
@@ -89,7 +89,7 @@ func formatIpamMode(mode types.IpamMode) (string, error) {
 	}
 }
 
-func formatDnsMode(mode types.DnsMode) (string, error) {
+func formatDNSMode(mode types.DnsMode) (string, error) {
 	switch mode {
 	case types.DnsMode_DnsDefault:
 		return "default", nil
@@ -176,7 +176,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 			return err
 		}
 
-		dnsMode, err := formatDnsMode(resp.GetDnsMode())
+		dnsMode, err := formatDNSMode(resp.GetDnsMode())
 		if err != nil {
 			return err
 		}
@@ -192,15 +192,15 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Networks = append(listOutput.Networks, ListCommandOutputItem{
-			Id:             resp.GetId(),
+			ID:             resp.GetId(),
 			Name:           resp.GetName(),
 			Transport:      transport,
 			NatEnabled:     resp.GetNatEnabled(),
 			Subnet:         resp.GetSubnet(),
 			IpamMode:       ipamMode,
-			DnsMode:        dnsMode,
-			DnsNameservers: resp.GetDnsNameservers(),
-			NodeId:         resp.GetNodeId(),
+			DNSMode:        dnsMode,
+			DNSNameservers: resp.GetDnsNameservers(),
+			NodeID:         resp.GetNodeId(),
 			Status:         status,
 			StatusError:    resp.StatusError,
 		})

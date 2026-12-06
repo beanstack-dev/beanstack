@@ -37,7 +37,7 @@ func (l ListProfilesOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListProfilesOutput) FormatJson(writer io.Writer) error {
+func (l ListProfilesOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

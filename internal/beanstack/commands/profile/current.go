@@ -28,7 +28,7 @@ func (c CurrentProfileOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (c CurrentProfileOutput) FormatJson(writer io.Writer) error {
+func (c CurrentProfileOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(c)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

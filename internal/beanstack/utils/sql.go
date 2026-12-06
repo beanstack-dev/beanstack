@@ -12,7 +12,7 @@ import (
 	"gopkg.in/yaml.v3"
 )
 
-func PreformatSql(columns []string, rows [][]string) []map[string]any {
+func PreformatSQL(columns []string, rows [][]string) []map[string]any {
 	out := make([]map[string]any, len(rows))
 	for i, r := range rows {
 		out[i] = make(map[string]any)
@@ -29,12 +29,12 @@ func PreformatSql(columns []string, rows [][]string) []map[string]any {
 	return out
 }
 
-type SqlOutput struct {
+type SQLOutput struct {
 	Columns []string   `json:"columns" yaml:"columns"`
 	Rows    [][]string `json:"rows" yaml:"rows"`
 }
 
-func (s SqlOutput) FormatPlain(writer io.Writer) error {
+func (s SQLOutput) FormatPlain(writer io.Writer) error {
 	tw := table.NewWriter()
 	tw.SetStyle(commands.GlobalFlags.GetTableStyle())
 	tw.SetOutputMirror(writer)
@@ -60,8 +60,8 @@ func (s SqlOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (s SqlOutput) FormatJson(writer io.Writer) error {
-	preformatted := PreformatSql(s.Columns, s.Rows)
+func (s SQLOutput) FormatJSON(writer io.Writer) error {
+	preformatted := PreformatSQL(s.Columns, s.Rows)
 
 	err := json.NewEncoder(writer).Encode(preformatted)
 	if err != nil {
@@ -71,8 +71,8 @@ func (s SqlOutput) FormatJson(writer io.Writer) error {
 	return nil
 }
 
-func (s SqlOutput) FormatYaml(writer io.Writer) error {
-	preformatted := PreformatSql(s.Columns, s.Rows)
+func (s SQLOutput) FormatYaml(writer io.Writer) error {
+	preformatted := PreformatSQL(s.Columns, s.Rows)
 
 	err := yaml.NewEncoder(writer).Encode(preformatted)
 	if err != nil {
@@ -82,13 +82,13 @@ func (s SqlOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
-func WriteSqlResult(result *types.SqlResult) error {
+func WriteSQLResult(result *types.SqlResult) error {
 	switch resp := result.GetResult().(type) {
 	case *types.SqlResult_Error:
 		return fmt.Errorf("error executing sql: %s", resp.Error.GetMessage())
 
 	case *types.SqlResult_Success:
-		s := SqlOutput{
+		s := SQLOutput{
 			Columns: resp.Success.GetColumns(),
 		}
 

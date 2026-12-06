@@ -25,12 +25,12 @@ type lease struct {
 }
 
 func leaseNameservers(network *repositories.Network) ([]string, error) {
-	switch network.GetDnsMode() {
-	case repositories.DnsModeDefault, repositories.DnsModeNone:
+	switch network.GetDNSMode() {
+	case repositories.DNSModeDefault, repositories.DNSModeNone:
 		return nil, nil
 
-	case repositories.DnsModeCustom:
-		for _, nameserver := range network.GetDnsNameservers() {
+	case repositories.DNSModeCustom:
+		for _, nameserver := range network.GetDNSNameservers() {
 			address, err := netip.ParseAddr(nameserver)
 			if err != nil {
 				return nil, fmt.Errorf("parsing nameserver %q: %w", nameserver, err)
@@ -41,10 +41,10 @@ func leaseNameservers(network *repositories.Network) ([]string, error) {
 			}
 		}
 
-		return network.GetDnsNameservers(), nil
+		return network.GetDNSNameservers(), nil
 
 	default:
-		return nil, fmt.Errorf("unknown dns mode: %s", network.GetDnsMode())
+		return nil, fmt.Errorf("unknown dns mode: %s", network.GetDNSMode())
 	}
 }
 
@@ -78,7 +78,7 @@ func resolveAdapter(ctx context.Context, dbContext db.Context, interfaceIndex ui
 		return nil, nil, fmt.Errorf("presented mac address does not belong to this adapter")
 	}
 
-	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkID())
 	if err != nil {
 		return nil, nil, fmt.Errorf("getting network: %w", err)
 	}
@@ -216,7 +216,7 @@ func advertisedPrefix(network *repositories.Network) (netip.Prefix, bool, error)
 }
 
 func advertisesTo(adapter *repositories.NetworkAdapter, network *repositories.Network) (netip.Prefix, bool, error) {
-	if adapter.GetContainerId() != nil {
+	if adapter.GetContainerID() != nil {
 		return netip.Prefix{}, false, nil
 	}
 
@@ -224,7 +224,7 @@ func advertisesTo(adapter *repositories.NetworkAdapter, network *repositories.Ne
 }
 
 func buildRouter(interfaceIndex uint32, adapter *repositories.NetworkAdapter, network *repositories.Network, prefix netip.Prefix) (*router6, error) {
-	segmentId, err := network.GetSegmentId()
+	segmentID, err := network.GetSegmentID()
 	if err != nil {
 		return nil, err
 	}
@@ -234,7 +234,7 @@ func buildRouter(interfaceIndex uint32, adapter *repositories.NetworkAdapter, ne
 		macAddress:       adapter.GetMacAddress(),
 		prefix:           prefix.String(),
 		natEnabled:       network.GetNatEnabled(),
-		routerMacAddress: netdev.GatewayMacAddress(int(segmentId)).String(),
+		routerMacAddress: netdev.GatewayMacAddress(int(segmentID)).String(),
 	}, nil
 }
 
@@ -268,14 +268,14 @@ func listRouters6(ctx context.Context, dbContext db.Context) ([]*router6, error)
 	routers := []*router6{}
 
 	for _, adapter := range adapters {
-		network, loaded := networks[adapter.GetNetworkId()]
+		network, loaded := networks[adapter.GetNetworkID()]
 		if !loaded {
-			network, err = dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+			network, err = dbContext.Networks().Find(ctx, adapter.GetNetworkID())
 			if err != nil {
-				return nil, fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+				return nil, fmt.Errorf("getting network %s: %w", adapter.GetNetworkID(), err)
 			}
 
-			networks[adapter.GetNetworkId()] = network
+			networks[adapter.GetNetworkID()] = network
 		}
 
 		prefix, advertised, err := advertisesTo(adapter, network)

@@ -16,17 +16,17 @@ func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service"
 }
 
-func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
+func (m *manager) StartTerminalServer(instanceID uuid.UUID) error {
 	m.mu.RLock()
-	d, ok := m.drivers[instanceId]
+	d, ok := m.drivers[instanceID]
 	m.mu.RUnlock()
 
 	if !ok || d.GetStatus() != driver.Running {
 		return errors.New("instance is not running")
 	}
 
-	unitName := m.terminalServerUnitName(instanceId)
-	instanceSocketPath := path.Join(m.instanceRuntimeDirectory, instanceId.String(), string(driver.ConsoleSocketFileName))
+	unitName := m.terminalServerUnitName(instanceID)
+	instanceSocketPath := path.Join(m.instanceRuntimeDirectory, instanceID.String(), string(driver.ConsoleSocketFileName))
 
 	ctx := context.TODO()
 
@@ -62,13 +62,13 @@ func (m *manager) StartTerminalServer(instanceId uuid.UUID) error {
 	}
 
 	_, err = conn.StartTransientUnitContext(ctx, unitName, "replace", []sd.Property{
-		sd.PropDescription(fmt.Sprintf("Beanstack terminal server for microvm %s", instanceId)),
+		sd.PropDescription(fmt.Sprintf("Beanstack terminal server for microvm %s", instanceID)),
 		sd.PropType("notify-reload"),
 		sd.PropExecStart([]string{
 			m.terminalServerExecutablePath,
 			"--environment=DEVELOPMENT",
-			fmt.Sprintf("--instance-id=%s", instanceId),
-			"--agent-terminal-api=" + m.terminalServerAgentApi,
+			fmt.Sprintf("--instance-id=%s", instanceID),
+			"--agent-terminal-api=" + m.terminalServerAgentAPI,
 			"--terminal-socket-path=" + instanceSocketPath,
 			"--idle-timeout=0",
 		}, false),

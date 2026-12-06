@@ -20,7 +20,7 @@ type ListCommandOutput struct {
 }
 
 type ListCommandOutputItem struct {
-	SocketId     uint32 `json:"socketId" yaml:"socketId"`
+	SocketID     uint32 `json:"socketId" yaml:"socketId"`
 	Model        string `json:"model" yaml:"model"`
 	TotalCores   uint32 `json:"totalCores" yaml:"totalCores"`
 	TotalThreads uint32 `json:"totalThreads" yaml:"totalThreads"`
@@ -34,7 +34,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"SOCKET_ID", "MODEL", "TOTAL_CORES", "TOTAL_THREADS"})
 
 	for _, cpu := range o.Cpus {
-		tw.AppendRow(table.Row{cpu.SocketId, cpu.Model, cpu.TotalCores, cpu.TotalThreads})
+		tw.AppendRow(table.Row{cpu.SocketID, cpu.Model, cpu.TotalCores, cpu.TotalThreads})
 	}
 
 	tw.Render()
@@ -42,7 +42,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (o ListCommandOutput) FormatJson(writer io.Writer) error {
+func (o ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -88,7 +88,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 
 	for _, cpu := range cpusResponse.Cpus {
 		o.Cpus = append(o.Cpus, ListCommandOutputItem{
-			SocketId:     cpu.SocketId,
+			SocketID:     cpu.SocketId,
 			Model:        cpu.Model,
 			TotalCores:   cpu.TotalCores,
 			TotalThreads: cpu.TotalThreads,

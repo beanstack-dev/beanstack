@@ -19,15 +19,15 @@ import (
 )
 
 //goland:noinspection GoNameStartsWithPackageName
-type DnsServiceServer struct {
+type DNSServiceServer struct {
 	proto.UnimplementedDnsServiceServer
 }
 
-func NewDnsServiceServer() *DnsServiceServer {
-	return &DnsServiceServer{}
+func NewDNSServiceServer() *DNSServiceServer {
+	return &DNSServiceServer{}
 }
 
-func (s *DnsServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNameRequest) (*proto.ResolveNameResponse, error) {
+func (s *DNSServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNameRequest) (*proto.ResolveNameResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -36,7 +36,7 @@ func (s *DnsServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instanceId, err := resolveRequestingInstance(ctx, dbContext, req.GetInterfaceIndex())
+	instanceID, err := resolveRequestingInstance(ctx, dbContext, req.GetInterfaceIndex())
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +44,7 @@ func (s *DnsServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 	nodeConfig := ioc.GetDependency[node.Config](scope)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	target, err := network.DialTargetForUrl(nodeConfig.ControlPlaneAddress)
+	target, err := network.DialTargetForURL(nodeConfig.ControlPlaneAddress)
 	if err != nil {
 		return nil, fmt.Errorf("parsing control plane address: %w", err)
 	}
@@ -58,7 +58,7 @@ func (s *DnsServiceServer) ResolveName(ctx context.Context, req *proto.ResolveNa
 	client := southbound.NewInstanceServiceClient(conn)
 
 	resolved, err := client.ResolveInstanceName(ctx, &southbound.ResolveInstanceNameRequest{
-		RequestingInstanceId: instanceId.String(),
+		RequestingInstanceId: instanceID.String(),
 		InstanceName:         req.GetInstanceName(),
 		NetworkName:          req.GetNetworkName(),
 	})

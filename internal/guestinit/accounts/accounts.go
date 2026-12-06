@@ -18,15 +18,15 @@ const (
 	groupPath  = "/etc/group"
 	shadowPath = "/etc/shadow"
 
-	firstUnreservedUid = 1000
-	lastUnreservedUid  = 60000
+	firstUnreservedUID = 1000
+	lastUnreservedUID  = 60000
 
 	homeDirectoryMode = 0o755
 )
 
 type User struct {
 	Name  string
-	Uid   uint32
+	UID   uint32
 	Gid   uint32
 	Home  string
 	Shell string
@@ -40,7 +40,7 @@ func (u *User) LoginShell() string {
 	return u.Shell
 }
 
-func ParseId(value string) (uint32, error) {
+func ParseID(value string) (uint32, error) {
 	id, err := strconv.ParseUint(value, 10, 32)
 	if err != nil {
 		return 0, err
@@ -61,12 +61,12 @@ func Lookup(name string) (*User, error) {
 			continue
 		}
 
-		uid, err := ParseId(fields[2])
+		uid, err := ParseID(fields[2])
 		if err != nil {
 			return nil, fmt.Errorf("parsing uid for %s: %w", name, err)
 		}
 
-		gid, err := ParseId(fields[3])
+		gid, err := ParseID(fields[3])
 		if err != nil {
 			return nil, fmt.Errorf("parsing gid for %s: %w", name, err)
 		}
@@ -76,14 +76,14 @@ func Lookup(name string) (*User, error) {
 			shell = fields[6]
 		}
 
-		return &User{Name: name, Uid: uid, Gid: gid, Home: fields[5], Shell: shell}, nil
+		return &User{Name: name, UID: uid, Gid: gid, Home: fields[5], Shell: shell}, nil
 	}
 
 	return nil, nil
 }
 
 func Create(name string, shell string) (*User, error) {
-	uid, err := nextFreeUid()
+	uid, err := nextFreeUID()
 	if err != nil {
 		return nil, err
 	}
@@ -115,16 +115,16 @@ func Create(name string, shell string) (*User, error) {
 		return nil, err
 	}
 
-	return &User{Name: name, Uid: uid, Gid: uid, Home: home, Shell: shell}, nil
+	return &User{Name: name, UID: uid, Gid: uid, Home: home, Shell: shell}, nil
 }
 
-func nextFreeUid() (uint32, error) {
+func nextFreeUID() (uint32, error) {
 	raw, err := os.ReadFile(passwdPath)
 	if err != nil {
 		return 0, fmt.Errorf("reading %s: %w", passwdPath, err)
 	}
 
-	highest := uint32(firstUnreservedUid - 1)
+	highest := uint32(firstUnreservedUID - 1)
 
 	for _, line := range strings.Split(string(raw), "\n") {
 		fields := strings.Split(line, ":")
@@ -132,12 +132,12 @@ func nextFreeUid() (uint32, error) {
 			continue
 		}
 
-		uid, err := ParseId(fields[2])
+		uid, err := ParseID(fields[2])
 		if err != nil {
 			continue
 		}
 
-		if uid >= firstUnreservedUid && uid < lastUnreservedUid && uid > highest {
+		if uid >= firstUnreservedUID && uid < lastUnreservedUID && uid > highest {
 			highest = uid
 		}
 	}

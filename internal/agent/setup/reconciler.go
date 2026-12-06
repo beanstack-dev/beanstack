@@ -19,10 +19,10 @@ func Reconciler(dc *ioc.DependencyCollection, c config.Config) {
 			dbFactory,
 			eventFanout,
 			c.ImageStorageDirectory,
-			c.QemuManagerApi,
-			c.MicroVmManagerApi,
-			c.ContainerManagerApi,
-			c.NetworkManagerApi,
+			c.QemuManagerAPI,
+			c.MicroVMManagerAPI,
+			c.ContainerManagerAPI,
+			c.NetworkManagerAPI,
 		)
 	})
 }

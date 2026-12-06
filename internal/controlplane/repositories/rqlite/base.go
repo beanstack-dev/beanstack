@@ -26,7 +26,7 @@ func mapVersion(version any) int {
 
 func mapBase(b repositories.Base) base {
 	return base{
-		id:      b.GetId().String(),
+		id:      b.GetID().String(),
 		version: mapVersion(b.GetVersion()),
 	}
 }

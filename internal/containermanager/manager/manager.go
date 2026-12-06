@@ -17,7 +17,7 @@ type Manager interface {
 	StopContainer(id uuid.UUID) error
 	RestartContainer(id uuid.UUID) error
 	DeleteContainer(id uuid.UUID) error
-	StartTerminalServer(containerId uuid.UUID) error
+	StartTerminalServer(containerID uuid.UUID) error
 	ListContainerStates() []ContainerStateInfo
 }
 
@@ -31,7 +31,7 @@ const (
 )
 
 type ContainerStateInfo struct {
-	Id    uuid.UUID
+	ID    uuid.UUID
 	State ContainerPowerState
 }
 
@@ -42,10 +42,10 @@ type ContainerConfig struct {
 	ContainerSpec  *rpcTypes.ContainerSpec
 	Hostname       string
 	Process        *rpcTypes.ContainerProcess
-	UidGidMapBase  uint32
+	UIDGidMapBase  uint32
 	SerialNumber   string
 	Mounts         []VolumeMount
-	DnsNameservers []string
+	DNSNameservers []string
 }
 
 type VolumeMount struct {
@@ -84,7 +84,7 @@ type manager struct {
 	ociRuntimeStorageDirectory   string
 
 	terminalServerExecutablePath string
-	terminalServerAgentApi       string
+	terminalServerAgentAPI       string
 
 	sdNotifier *sdnotify.Notifier
 
@@ -112,7 +112,7 @@ func Init(config config.Config, sdNotifier *sdnotify.Notifier, eventHandler Even
 
 		ociRuntimeExecutable: config.OciRuntimeExecutable,
 
-		terminalServerAgentApi:       config.TerminalServerAgentApi,
+		terminalServerAgentAPI:       config.TerminalServerAgentAPI,
 		terminalServerExecutablePath: config.TerminalServerExecutablePath,
 
 		sdNotifier: sdNotifier,

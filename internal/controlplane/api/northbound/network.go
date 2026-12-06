@@ -19,7 +19,7 @@ import (
 	"github.com/google/uuid"
 )
 
-const localSegmentIdOffset = uint32(4095)
+const localSegmentIDOffset = uint32(4095)
 
 type NetworkServiceServer struct {
 	northbound.UnimplementedNetworkServiceServer
@@ -38,7 +38,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	id, name, err := ParseIdAndName(req.Id, req.Name)
+	id, name, err := ParseIDAndName(req.Id, req.Name)
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
@@ -60,7 +60,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		return nil, err
 	}
 
-	nodeId, err := resolveNetworkNode(ctx, scope, dbContext, details, req.GetNode())
+	nodeID, err := resolveNetworkNode(ctx, scope, dbContext, details, req.GetNode())
 	if err != nil {
 		return nil, err
 	}
@@ -74,7 +74,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 		ipamMode,
 		dnsMode,
 		req.GetDnsNameservers(),
-		nodeId,
+		nodeID,
 	)
 	dbContext.Networks().Insert(network)
 
@@ -86,7 +86,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *northboun
 	}
 
 	return &northbound.CreateNetworkResponse{
-		Id: network.GetId().String(),
+		Id: network.GetID().String(),
 	}, nil
 }
 
@@ -119,29 +119,29 @@ func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 	}
 }
 
-func dnsModeOf(mode types.DnsMode) (repositories.DnsMode, error) {
+func dnsModeOf(mode types.DnsMode) (repositories.DNSMode, error) {
 	switch mode {
 	case types.DnsMode_DnsDefault:
-		return repositories.DnsModeDefault, nil
+		return repositories.DNSModeDefault, nil
 
 	case types.DnsMode_DnsNone:
-		return repositories.DnsModeNone, nil
+		return repositories.DNSModeNone, nil
 
 	case types.DnsMode_DnsCustom:
-		return repositories.DnsModeCustom, nil
+		return repositories.DNSModeCustom, nil
 
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)
 	}
 }
 
-func dnsModeProtoOf(mode repositories.DnsMode) (types.DnsMode, error) {
+func dnsModeProtoOf(mode repositories.DNSMode) (types.DnsMode, error) {
 	switch mode {
-	case repositories.DnsModeDefault:
+	case repositories.DNSModeDefault:
 		return types.DnsMode_DnsDefault, nil
-	case repositories.DnsModeNone:
+	case repositories.DNSModeNone:
 		return types.DnsMode_DnsNone, nil
-	case repositories.DnsModeCustom:
+	case repositories.DNSModeCustom:
 		return types.DnsMode_DnsCustom, nil
 	default:
 		return 0, fmt.Errorf("unknown dns mode: %s", mode)
@@ -168,12 +168,12 @@ func resolveNetworkNode(
 	if nodeIdentifier != "" {
 		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-		nodeId, err := identifierCache.NodeId(ctx, nodeIdentifier)
+		nodeID, err := identifierCache.NodeID(ctx, nodeIdentifier)
 		if err != nil {
 			return nil, fmt.Errorf("getting node id: %w", err)
 		}
 
-		return pointer.To(nodeId), nil
+		return pointer.To(nodeID), nil
 	}
 
 	nodes, err := dbContext.Nodes().List(ctx, repositories.NewNodeFilter())
@@ -185,14 +185,14 @@ func resolveNetworkNode(
 		return nil, errors.New("a local transport network needs an explicit --node when the cluster has more than one node")
 	}
 
-	return pointer.To(nodes[0].GetId()), nil
+	return pointer.To(nodes[0].GetID()), nil
 }
 
 func (s *NetworkServiceServer) buildNetworkDetails(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
 	dbContext db.Context,
-	networkId uuid.UUID,
+	networkID uuid.UUID,
 	req *northbound.CreateNetworkRequest,
 ) (repositories.NetworkDetails, func(), error) {
 	switch transport := req.GetTransport().(type) {
@@ -206,11 +206,11 @@ func (s *NetworkServiceServer) buildNetworkDetails(
 		}
 
 		confirm := func() {
-			vni.SetNetworkId(pointer.To(networkId))
+			vni.SetNetworkID(pointer.To(networkID))
 			dbContext.Vnis().Update(vni)
 		}
 
-		return repositories.NewLocalDetails(localSegmentIdOffset + vni.GetVni()), confirm, nil
+		return repositories.NewLocalDetails(localSegmentIDOffset + vni.GetVni()), confirm, nil
 
 	case *northbound.CreateNetworkRequest_Vxlan:
 		vni, err := s.reserveVni(ctx, scope)
@@ -219,7 +219,7 @@ func (s *NetworkServiceServer) buildNetworkDetails(
 		}
 
 		confirm := func() {
-			vni.SetNetworkId(pointer.To(networkId))
+			vni.SetNetworkID(pointer.To(networkID))
 			dbContext.Vnis().Update(vni)
 		}
 
@@ -284,7 +284,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.NetworkId(ctx, req.GetIdentifier())
+	id, err := identifierCache.NetworkID(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
@@ -297,7 +297,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 	}
 
 	if req.Name != nil && *req.Name != network.GetName() {
-		hasAdapters, err := dbContext.NetworkAdapters().Any(ctx, repositories.NewNetworkAdapterFilter().WithNetworkId(id))
+		hasAdapters, err := dbContext.NetworkAdapters().Any(ctx, repositories.NewNetworkAdapterFilter().WithNetworkID(id))
 		if err != nil {
 			return nil, fmt.Errorf("listing network adapters: %w", err)
 		}
@@ -315,18 +315,18 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 			return nil, err
 		}
 
-		if network.GetIpamMode() == repositories.IpamModeUnmanaged && dnsMode != repositories.DnsModeDefault {
+		if network.GetIpamMode() == repositories.IpamModeUnmanaged && dnsMode != repositories.DNSModeDefault {
 			return nil, fmt.Errorf("dns_mode must be default on an unmanaged network, beanstack owns no addressing there")
 		}
 
-		if dnsMode == repositories.DnsModeCustom && network.GetSubnet() == "" {
+		if dnsMode == repositories.DNSModeCustom && network.GetSubnet() == "" {
 			return nil, fmt.Errorf("dns_mode cannot be custom on a network without a subnet, nameservers are delivered via dhcp which needs a subnet")
 		}
 
-		dnsChanged := network.GetDnsMode() != dnsMode || !slices.Equal(network.GetDnsNameservers(), req.GetDns().GetDnsNameservers())
+		dnsChanged := network.GetDNSMode() != dnsMode || !slices.Equal(network.GetDNSNameservers(), req.GetDns().GetDnsNameservers())
 
-		network.SetDnsMode(dnsMode)
-		network.SetDnsNameservers(req.GetDns().GetDnsNameservers())
+		network.SetDNSMode(dnsMode)
+		network.SetDNSNameservers(req.GetDns().GetDnsNameservers())
 
 		if dnsChanged {
 			network.SetStatus(repositories.NetworkStatusPending)
@@ -343,7 +343,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *northboun
 
 	if network.GetStatus() == repositories.NetworkStatusPending {
 		r := ioc.GetDependency[reconciler.Reconciler](scope)
-		r.ReconcileNetwork(network.GetId())
+		r.ReconcileNetwork(network.GetID())
 	}
 
 	return &northbound.ModifyNetworkResponse{}, nil
@@ -373,7 +373,7 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *northboun
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.NetworkId(ctx, req.Identifier)
+	id, err := identifierCache.NetworkID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
@@ -416,7 +416,7 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			return err
 		}
 
-		dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+		dnsMode, err := dnsModeProtoOf(network.GetDNSMode())
 		if err != nil {
 			return err
 		}
@@ -426,20 +426,20 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			return err
 		}
 
-		nodeId := ""
-		if network.GetNodeId() != nil {
-			nodeId = network.GetNodeId().String()
+		nodeID := ""
+		if network.GetNodeID() != nil {
+			nodeID = network.GetNodeID().String()
 		}
 
 		resp := &northbound.ListNetworksResponse{
-			Id:             network.GetId().String(),
+			Id:             network.GetID().String(),
 			Name:           network.GetName(),
 			NatEnabled:     network.GetNatEnabled(),
 			Subnet:         network.GetSubnet(),
 			IpamMode:       ipamMode,
 			DnsMode:        dnsMode,
-			DnsNameservers: network.GetDnsNameservers(),
-			NodeId:         nodeId,
+			DnsNameservers: network.GetDNSNameservers(),
+			NodeId:         nodeID,
 			Status:         status,
 			StatusError:    network.GetStatusError(),
 		}
@@ -447,7 +447,7 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 		switch details := network.GetDetails().(type) {
 		case *repositories.VlanDetails:
 			resp.Transport = &northbound.ListNetworksResponse_Vlan{
-				Vlan: &northbound.VlanTransport{VlanId: details.VlanId},
+				Vlan: &northbound.VlanTransport{VlanId: details.VlanID},
 			}
 
 		case *repositories.VxlanVtepDetails:
@@ -470,7 +470,7 @@ func (s *NetworkServiceServer) ListNetworks(_ *northbound.ListNetworksRequest, s
 			}
 
 		default:
-			return fmt.Errorf("unknown network details type for network %s", network.GetId())
+			return fmt.Errorf("unknown network details type for network %s", network.GetID())
 		}
 
 		err = stream.Send(resp)
@@ -493,7 +493,7 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	id, err := identifierCache.NetworkId(ctx, req.GetIdentifier())
+	id, err := identifierCache.NetworkID(ctx, req.GetIdentifier())
 	if err != nil {
 		return nil, fmt.Errorf("getting network id: %w", err)
 	}
@@ -510,7 +510,7 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 		return nil, err
 	}
 
-	dnsMode, err := dnsModeProtoOf(network.GetDnsMode())
+	dnsMode, err := dnsModeProtoOf(network.GetDNSMode())
 	if err != nil {
 		return nil, err
 	}
@@ -520,20 +520,20 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 		return nil, err
 	}
 
-	nodeId := ""
-	if network.GetNodeId() != nil {
-		nodeId = network.GetNodeId().String()
+	nodeID := ""
+	if network.GetNodeID() != nil {
+		nodeID = network.GetNodeID().String()
 	}
 
 	resp := &northbound.InspectNetworkResponse{
-		Id:             network.GetId().String(),
+		Id:             network.GetID().String(),
 		Name:           network.GetName(),
 		NatEnabled:     network.GetNatEnabled(),
 		Subnet:         network.GetSubnet(),
 		IpamMode:       ipamMode,
 		DnsMode:        dnsMode,
-		DnsNameservers: network.GetDnsNameservers(),
-		NodeId:         nodeId,
+		DnsNameservers: network.GetDNSNameservers(),
+		NodeId:         nodeID,
 		Status:         status,
 		StatusError:    network.GetStatusError(),
 	}
@@ -541,7 +541,7 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 	switch details := network.GetDetails().(type) {
 	case *repositories.VlanDetails:
 		resp.Transport = &northbound.InspectNetworkResponse_Vlan{
-			Vlan: &northbound.VlanTransport{VlanId: details.VlanId},
+			Vlan: &northbound.VlanTransport{VlanId: details.VlanID},
 		}
 
 	case *repositories.VxlanVtepDetails:
@@ -564,7 +564,7 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *northbou
 		}
 
 	default:
-		return nil, fmt.Errorf("unknown network details type for network %s", network.GetId())
+		return nil, fmt.Errorf("unknown network details type for network %s", network.GetID())
 	}
 
 	return resp, nil

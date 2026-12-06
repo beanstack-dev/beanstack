@@ -7,58 +7,58 @@ import (
 	"github.com/google/uuid"
 )
 
-type ContainerUidRangeChange int
+type ContainerUIDRangeChange int
 
 const (
-	ContainerUidRangeContainerIdChange ContainerUidRangeChange = iota
+	ContainerUIDRangeContainerIDChange ContainerUIDRangeChange = iota
 )
 
-type ContainerUidRange struct {
+type ContainerUIDRange struct {
 	Base
-	change.List[ContainerUidRangeChange]
+	change.List[ContainerUIDRangeChange]
 
 	block uint32
 
-	containerId *uuid.UUID
+	containerID *uuid.UUID
 }
 
-func NewContainerUidRange(block uint32) *ContainerUidRange {
-	return &ContainerUidRange{
+func NewContainerUIDRange(block uint32) *ContainerUIDRange {
+	return &ContainerUIDRange{
 		Base:  NewBase(),
-		List:  change.NewChanges[ContainerUidRangeChange](),
+		List:  change.NewChanges[ContainerUIDRangeChange](),
 		block: block,
 	}
 }
 
-func NewContainerUidRangeFromDB(block uint32, containerId *uuid.UUID, base Base) *ContainerUidRange {
-	return &ContainerUidRange{
+func NewContainerUIDRangeFromDB(block uint32, containerID *uuid.UUID, base Base) *ContainerUIDRange {
+	return &ContainerUIDRange{
 		Base:        base,
-		List:        change.NewChanges[ContainerUidRangeChange](),
+		List:        change.NewChanges[ContainerUIDRangeChange](),
 		block:       block,
-		containerId: containerId,
+		containerID: containerID,
 	}
 }
 
-func (r *ContainerUidRange) GetBlock() uint32 {
+func (r *ContainerUIDRange) GetBlock() uint32 {
 	return r.block
 }
 
-func (r *ContainerUidRange) GetContainerId() *uuid.UUID {
-	return r.containerId
+func (r *ContainerUIDRange) GetContainerID() *uuid.UUID {
+	return r.containerID
 }
 
-func (r *ContainerUidRange) SetContainerId(containerId *uuid.UUID) {
-	if r.containerId == containerId {
+func (r *ContainerUIDRange) SetContainerID(containerID *uuid.UUID) {
+	if r.containerID == containerID {
 		return
 	}
 
-	r.containerId = containerId
-	r.TrackChange(ContainerUidRangeContainerIdChange)
+	r.containerID = containerID
+	r.TrackChange(ContainerUIDRangeContainerIDChange)
 }
 
-type ContainerUidRangeRepository interface {
-	FindFree(ctx context.Context) (*ContainerUidRange, error)
+type ContainerUIDRangeRepository interface {
+	FindFree(ctx context.Context) (*ContainerUIDRange, error)
 	GetNextBlock(ctx context.Context) (uint32, error)
-	Insert(uidRange *ContainerUidRange)
-	Update(uidRange *ContainerUidRange)
+	Insert(uidRange *ContainerUIDRange)
+	Update(uidRange *ContainerUIDRange)
 }

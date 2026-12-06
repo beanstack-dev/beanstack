@@ -55,9 +55,9 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 		fingerprintCache := caching.NewMemoryCache[string, []byte]()
 
 		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
-			CertificateChainPath: config.C.SouthboundTls.CertificatePath,
-			PrivateKeyPath:       config.C.SouthboundTls.PrivateKeyPath,
-			InsecureSkipVerify:   config.C.SouthboundTls.NoPeerVerification && !args.IsProduction(),
+			CertificateChainPath: config.C.SouthboundTLS.CertificatePath,
+			PrivateKeyPath:       config.C.SouthboundTLS.PrivateKeyPath,
+			InsecureSkipVerify:   config.C.SouthboundTLS.NoPeerVerification && !args.IsProduction(),
 			ValidatePeerFingerprint: func(peerName string, fingerprint []byte) error {
 				peerFingerprint, err := fingerprintCache.Get(peerName, func() ([]byte, error) {
 					dbFactory := ioc.GetDependency[db.Factory](dp)
@@ -67,7 +67,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 						return nil, fmt.Errorf("making db context: %w", err)
 					}
 
-					node, err := dbContext.Nodes().First(context.TODO(), repositories.NewNodeFilter().WithMachineId(peerName))
+					node, err := dbContext.Nodes().First(context.TODO(), repositories.NewNodeFilter().WithMachineID(peerName))
 					if err != nil {
 						return nil, fmt.Errorf("querying node from db: %w", err)
 					}
@@ -175,7 +175,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		}
 	})
 
-	northboundListener, err := network.ListenerForUrl(config.C.Server.Northbound)
+	northboundListener, err := network.ListenerForURL(config.C.Server.Northbound)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create northbound listener: %s", err)
 	}
@@ -185,7 +185,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		logging.FromContext(ctx).Panicf("failed to start northbound grpc server: %s", err)
 	}
 
-	southboundListener, err := network.ListenerForUrl(config.C.Server.Southbound)
+	southboundListener, err := network.ListenerForURL(config.C.Server.Southbound)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create southbound listener: %s", err)
 	}

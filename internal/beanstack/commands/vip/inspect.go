@@ -32,11 +32,11 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	}
 
 	tw.AppendHeader(table.Row{"Field", "Value"})
-	tw.AppendRow(table.Row{"ID", i.Id})
+	tw.AppendRow(table.Row{"ID", i.ID})
 	tw.AppendRow(table.Row{"Name", i.Name})
 	tw.AppendRow(table.Row{"Address", i.Address})
-	tw.AppendRow(table.Row{"Network ID", i.NetworkId})
-	tw.AppendRow(table.Row{"Holder", i.HolderInstanceId})
+	tw.AppendRow(table.Row{"Network ID", i.NetworkID})
+	tw.AppendRow(table.Row{"Holder", i.HolderInstanceID})
 	tw.AppendRow(table.Row{"Status", i.Status})
 	tw.AppendRow(table.Row{"Status Error", statusError})
 
@@ -45,7 +45,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
+func (i InspectCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(i.ListCommandOutputItem)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -112,13 +112,13 @@ func inspectCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	item := ListCommandOutputItem{
-		Id:               resp.GetId(),
+		ID:               resp.GetId(),
 		Name:             resp.GetName(),
-		NetworkId:        resp.GetNetworkId(),
+		NetworkID:        resp.GetNetworkId(),
 		Address:          resp.GetAddress(),
 		Status:           status,
 		StatusError:      resp.StatusError,
-		HolderInstanceId: resp.GetHolderInstanceId(),
+		HolderInstanceID: resp.GetHolderInstanceId(),
 	}
 
 	output.WriteOutput(InspectCommandOutput{ListCommandOutputItem: item}, commands.GlobalFlags.OutputFormat)

@@ -21,16 +21,16 @@ type ipAddress struct {
 	kind string
 	name *string
 
-	networkId *string
+	networkID *string
 	address   string
 
 	statusError *string
 
-	networkAdapterId        *string
-	desiredNetworkAdapterId *string
+	networkAdapterID        *string
+	desiredNetworkAdapterID *string
 }
 
-func scanIpAddress(values []any) (*ipAddress, error) {
+func scanIPAddress(values []any) (*ipAddress, error) {
 	idx := utils.NewCounter()
 
 	id := values[idx.Next()].(string)
@@ -47,23 +47,23 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 		name = pointer.To(raw.(string))
 	}
 
-	var networkId *string
+	var networkID *string
 	if raw := values[idx.Next()]; raw != nil {
-		networkId = pointer.To(raw.(string))
+		networkID = pointer.To(raw.(string))
 	}
 
 	adapterValue := values[idx.Next()]
 
-	var networkAdapterId *string
+	var networkAdapterID *string
 	if adapterValue != nil {
-		networkAdapterId = pointer.To(adapterValue.(string))
+		networkAdapterID = pointer.To(adapterValue.(string))
 	}
 
 	desiredAdapterValue := values[idx.Next()]
 
-	var desiredNetworkAdapterId *string
+	var desiredNetworkAdapterID *string
 	if desiredAdapterValue != nil {
-		desiredNetworkAdapterId = pointer.To(desiredAdapterValue.(string))
+		desiredNetworkAdapterID = pointer.To(desiredAdapterValue.(string))
 	}
 
 	address := values[idx.Next()].(string)
@@ -80,85 +80,85 @@ func scanIpAddress(values []any) (*ipAddress, error) {
 		},
 		kind:                    kind,
 		name:                    name,
-		networkId:               networkId,
-		networkAdapterId:        networkAdapterId,
-		desiredNetworkAdapterId: desiredNetworkAdapterId,
+		networkID:               networkID,
+		networkAdapterID:        networkAdapterID,
+		desiredNetworkAdapterID: desiredNetworkAdapterID,
 		address:                 address,
 		statusError:             statusError,
 	}, nil
 }
 
-func mapIpAddress(a *repositories.IpAddress) *ipAddress {
-	var networkAdapterId *string
-	if a.GetNetworkAdapterId() != nil {
-		networkAdapterId = pointer.To(a.GetNetworkAdapterId().String())
+func mapIPAddress(a *repositories.IPAddress) *ipAddress {
+	var networkAdapterID *string
+	if a.GetNetworkAdapterID() != nil {
+		networkAdapterID = pointer.To(a.GetNetworkAdapterID().String())
 	}
 
-	var desiredNetworkAdapterId *string
-	if a.GetDesiredNetworkAdapterId() != nil {
-		desiredNetworkAdapterId = pointer.To(a.GetDesiredNetworkAdapterId().String())
+	var desiredNetworkAdapterID *string
+	if a.GetDesiredNetworkAdapterID() != nil {
+		desiredNetworkAdapterID = pointer.To(a.GetDesiredNetworkAdapterID().String())
 	}
 
-	var networkId *string
-	if a.GetNetworkId() != nil {
-		networkId = pointer.To(a.GetNetworkId().String())
+	var networkID *string
+	if a.GetNetworkID() != nil {
+		networkID = pointer.To(a.GetNetworkID().String())
 	}
 
 	return &ipAddress{
 		base:                    mapBase(a.Base),
 		kind:                    string(a.GetKind()),
 		name:                    a.GetName(),
-		networkId:               networkId,
-		networkAdapterId:        networkAdapterId,
-		desiredNetworkAdapterId: desiredNetworkAdapterId,
+		networkID:               networkID,
+		networkAdapterID:        networkAdapterID,
+		desiredNetworkAdapterID: desiredNetworkAdapterID,
 		address:                 a.GetAddress(),
 		statusError:             a.GetStatusError(),
 	}
 }
 
-func (a *ipAddress) Map() *repositories.IpAddress {
-	var networkAdapterId *uuid.UUID
-	if a.networkAdapterId != nil {
-		networkAdapterId = pointer.To(uuid.MustParse(*a.networkAdapterId))
+func (a *ipAddress) Map() *repositories.IPAddress {
+	var networkAdapterID *uuid.UUID
+	if a.networkAdapterID != nil {
+		networkAdapterID = pointer.To(uuid.MustParse(*a.networkAdapterID))
 	}
 
-	var desiredNetworkAdapterId *uuid.UUID
-	if a.desiredNetworkAdapterId != nil {
-		desiredNetworkAdapterId = pointer.To(uuid.MustParse(*a.desiredNetworkAdapterId))
+	var desiredNetworkAdapterID *uuid.UUID
+	if a.desiredNetworkAdapterID != nil {
+		desiredNetworkAdapterID = pointer.To(uuid.MustParse(*a.desiredNetworkAdapterID))
 	}
 
-	var networkId *uuid.UUID
-	if a.networkId != nil {
-		networkId = pointer.To(uuid.MustParse(*a.networkId))
+	var networkID *uuid.UUID
+	if a.networkID != nil {
+		networkID = pointer.To(uuid.MustParse(*a.networkID))
 	}
 
-	return repositories.NewIpAddressFromDB(
-		repositories.IpAddressKind(a.kind),
+	return repositories.NewIPAddressFromDB(
+		repositories.IPAddressKind(a.kind),
 		a.name,
-		networkId,
+		networkID,
 		a.address,
 		a.statusError,
-		networkAdapterId,
-		desiredNetworkAdapterId,
+		networkAdapterID,
+		desiredNetworkAdapterID,
 		a.MapBase(),
 	)
 }
 
-type IpAddressRepository struct {
+type IPAddressRepository struct {
 	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewRqliteIpAddressRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *IpAddressRepository {
-	return &IpAddressRepository{
+func NewRqliteIPAddressRepository(dbFacade DbFacade, tracker *change.Tracker, itemType int) *IPAddressRepository {
+	return &IPAddressRepository{
 		dbFacade:      dbFacade,
 		changeTracker: tracker,
 		itemType:      itemType,
 	}
 }
 
-func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) *sqlbuilder.SelectBuilder {
+func (r *IPAddressRepository) selectQuery(filter *repositories.IPAddressFilter) *sqlbuilder.SelectBuilder {
 	s := sqlbuilder.Select(
 		"id",
 		"version",
@@ -171,20 +171,20 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 		"status_error",
 	).From("ip_addresses")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
-	if filter.HasNetworkId() {
-		s.Where(s.Equal("network_id", filter.GetNetworkId()))
+	if filter.HasNetworkID() {
+		s.Where(s.Equal("network_id", filter.GetNetworkID()))
 	}
 
-	if filter.HasNetworkAdapterId() {
-		s.Where(s.Equal("network_adapter_id", filter.GetNetworkAdapterId()))
+	if filter.HasNetworkAdapterID() {
+		s.Where(s.Equal("network_adapter_id", filter.GetNetworkAdapterID()))
 	}
 
-	if filter.HasDesiredNetworkAdapterId() {
-		s.Where(s.Equal("desired_network_adapter_id", filter.GetDesiredNetworkAdapterId()))
+	if filter.HasDesiredNetworkAdapterID() {
+		s.Where(s.Equal("desired_network_adapter_id", filter.GetDesiredNetworkAdapterID()))
 	}
 
 	if filter.HasAddress() {
@@ -210,25 +210,25 @@ func (r *IpAddressRepository) selectQuery(filter *repositories.IpAddressFilter) 
 	return s
 }
 
-func (r *IpAddressRepository) Any(ctx context.Context, filter *repositories.IpAddressFilter) (bool, error) {
+func (r *IPAddressRepository) Any(ctx context.Context, filter *repositories.IPAddressFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrIpAddressNotFound) {
+	if errors.Is(err, repositories.ErrIPAddressNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *IpAddressRepository) FirstOrNil(ctx context.Context, filter *repositories.IpAddressFilter) (*repositories.IpAddress, error) {
+func (r *IPAddressRepository) FirstOrNil(ctx context.Context, filter *repositories.IPAddressFilter) (*repositories.IPAddress, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrIpAddressNotFound) {
+	if errors.Is(err, repositories.ErrIPAddressNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *IpAddressRepository) First(ctx context.Context, filter *repositories.IpAddressFilter) (*repositories.IpAddress, error) {
+func (r *IPAddressRepository) First(ctx context.Context, filter *repositories.IPAddressFilter) (*repositories.IPAddress, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -246,15 +246,15 @@ func (r *IpAddressRepository) First(ctx context.Context, filter *repositories.Ip
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrIpAddressNotFound
+		return nil, repositories.ErrIPAddressNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrIpAddressNotFound
+		return nil, repositories.ErrIPAddressNotFound
 	}
 
-	a, err := scanIpAddress(result.Values[0])
+	a, err := scanIPAddress(result.Values[0])
 	if err != nil {
 		return nil, fmt.Errorf("scanning ip address: %w", err)
 	}
@@ -262,11 +262,11 @@ func (r *IpAddressRepository) First(ctx context.Context, filter *repositories.Ip
 	return a.Map(), nil
 }
 
-func (r *IpAddressRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.IpAddress, error) {
-	return r.First(ctx, repositories.NewIpAddressFilter().WithId(id))
+func (r *IPAddressRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.IPAddress, error) {
+	return r.First(ctx, repositories.NewIPAddressFilter().WithID(id))
 }
 
-func (r *IpAddressRepository) List(ctx context.Context, filter *repositories.IpAddressFilter) ([]*repositories.IpAddress, error) {
+func (r *IPAddressRepository) List(ctx context.Context, filter *repositories.IPAddressFilter) ([]*repositories.IPAddress, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -288,9 +288,9 @@ func (r *IpAddressRepository) List(ctx context.Context, filter *repositories.IpA
 
 	result := results[0]
 
-	addresses := make([]*repositories.IpAddress, 0, len(result.Values))
+	addresses := make([]*repositories.IPAddress, 0, len(result.Values))
 	for _, row := range result.Values {
-		a, err := scanIpAddress(row)
+		a, err := scanIPAddress(row)
 		if err != nil {
 			return nil, fmt.Errorf("scanning ip address: %w", err)
 		}
@@ -301,12 +301,12 @@ func (r *IpAddressRepository) List(ctx context.Context, filter *repositories.IpA
 	return addresses, nil
 }
 
-func (r *IpAddressRepository) Insert(address *repositories.IpAddress) {
+func (r *IPAddressRepository) Insert(address *repositories.IPAddress) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, address))
 }
 
-func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddress) *rqlitehttp.SQLStatement {
-	mapped := mapIpAddress(address)
+func (r *IPAddressRepository) CreateInsertStatement(address *repositories.IPAddress) *rqlitehttp.SQLStatement {
+	mapped := mapIPAddress(address)
 
 	s := sqlbuilder.InsertInto("ip_addresses")
 	s.Cols(
@@ -325,9 +325,9 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 		1,
 		mapped.kind,
 		mapped.name,
-		mapped.networkId,
-		mapped.networkAdapterId,
-		mapped.desiredNetworkAdapterId,
+		mapped.networkID,
+		mapped.networkAdapterID,
+		mapped.desiredNetworkAdapterID,
 		mapped.address,
 		mapped.statusError,
 	)
@@ -343,35 +343,35 @@ func (r *IpAddressRepository) CreateInsertStatement(address *repositories.IpAddr
 	}
 }
 
-func (r *IpAddressRepository) Update(address *repositories.IpAddress) {
+func (r *IPAddressRepository) Update(address *repositories.IPAddress) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, address))
 }
 
-func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddress) (*rqlitehttp.SQLStatement, error) {
+func (r *IPAddressRepository) CreateUpdateStatement(address *repositories.IPAddress) (*rqlitehttp.SQLStatement, error) {
 	if !address.HasChanges() {
 		return nil, nil
 	}
 
-	mapped := mapIpAddress(address)
+	mapped := mapIPAddress(address)
 
 	s := sqlbuilder.Update("ip_addresses")
 	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range address.GetChanges() {
 		switch field {
-		case repositories.IpAddressNetworkAdapterIdChange:
-			s.SetMore(s.Assign("network_adapter_id", mapped.networkAdapterId))
+		case repositories.IPAddressNetworkAdapterIDChange:
+			s.SetMore(s.Assign("network_adapter_id", mapped.networkAdapterID))
 
-		case repositories.IpAddressDesiredNetworkAdapterIdChange:
-			s.SetMore(s.Assign("desired_network_adapter_id", mapped.desiredNetworkAdapterId))
+		case repositories.IPAddressDesiredNetworkAdapterIDChange:
+			s.SetMore(s.Assign("desired_network_adapter_id", mapped.desiredNetworkAdapterID))
 
-		case repositories.IpAddressStatusErrorChange:
+		case repositories.IPAddressStatusErrorChange:
 			s.SetMore(s.Assign("status_error", mapped.statusError))
 
-		case repositories.IpAddressKindChange:
+		case repositories.IPAddressKindChange:
 			s.SetMore(s.Assign("kind", mapped.kind))
 
-		case repositories.IpAddressNameChange:
+		case repositories.IPAddressNameChange:
 			s.SetMore(s.Assign("name", mapped.name))
 
 		default:
@@ -392,13 +392,13 @@ func (r *IpAddressRepository) CreateUpdateStatement(address *repositories.IpAddr
 	}, nil
 }
 
-func (r *IpAddressRepository) Delete(address *repositories.IpAddress) {
+func (r *IPAddressRepository) Delete(address *repositories.IPAddress) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, address))
 }
 
-func (r *IpAddressRepository) CreateDeleteStatement(address *repositories.IpAddress) *rqlitehttp.SQLStatement {
+func (r *IPAddressRepository) CreateDeleteStatement(address *repositories.IPAddress) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("ip_addresses")
-	s.Where(s.Equal("id", address.GetId()))
+	s.Where(s.Equal("id", address.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

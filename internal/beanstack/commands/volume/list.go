@@ -31,7 +31,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 
 	for _, volume := range l.Volumes {
 		tw.AppendRow(table.Row{
-			volume.Id,
+			volume.ID,
 			volume.Name,
 			volume.Pool,
 			volume.Size,
@@ -46,7 +46,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+func (l ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -76,7 +76,7 @@ func volumeItemOfListResponse(resp *northbound.ListVolumesResponse) (Item, error
 	}
 
 	return Item{
-		Id:               resp.GetId(),
+		ID:               resp.GetId(),
 		Name:             resp.GetName(),
 		Pool:             resp.GetPool(),
 		Size:             humanize.IBytes(resp.GetSizeBytes()),

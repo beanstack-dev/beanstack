@@ -74,7 +74,7 @@ func (a *NetworkManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 		logging.FromContext(ctx).Panicf("failed to configure metadata interface in ebpf map: %v", err)
 	}
 
-	listener, err := network.ListenerForUrl(config.C.SocketPath)
+	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}

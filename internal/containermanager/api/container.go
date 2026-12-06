@@ -30,9 +30,9 @@ func (s *ContainerServiceServer) CreateContainer(_ context.Context, req *contain
 		ContainerSpec:  req.GetContainerSpec(),
 		Hostname:       req.GetHostname(),
 		Process:        req.GetProcess(),
-		UidGidMapBase:  req.GetUidGidMapBase(),
+		UIDGidMapBase:  req.GetUidGidMapBase(),
 		SerialNumber:   req.GetSerialNumber(),
-		DnsNameservers: req.GetDnsNameservers(),
+		DNSNameservers: req.GetDnsNameservers(),
 	})
 	if err != nil {
 		return nil, fmt.Errorf("creating container: %w", err)
@@ -120,12 +120,12 @@ func (s *ContainerServiceServer) DeleteContainer(_ context.Context, req *contain
 }
 
 func (s *ContainerServiceServer) StartTerminalServer(_ context.Context, req *containermanager.StartTerminalServerRequest) (*containermanager.StartTerminalServerResponse, error) {
-	containerId, err := uuid.Parse(req.ContainerId)
+	containerID, err := uuid.Parse(req.ContainerId)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.ContainerId, err)
 	}
 
-	err = manager.Instance.StartTerminalServer(containerId)
+	err = manager.Instance.StartTerminalServer(containerID)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}
@@ -143,7 +143,7 @@ func (s *ContainerServiceServer) ListContainerStates(_ context.Context, _ *conta
 		}
 
 		response.States = append(response.States, &containermanager.ContainerStateEntry{
-			Id:    info.Id.String(),
+			Id:    info.ID.String(),
 			State: state,
 		})
 	}

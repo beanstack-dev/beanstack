@@ -57,7 +57,7 @@ func (a *ContainerManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvi
 		logging.FromContext(ctx).Panicf("failed to initialize container manager: %s", err)
 	}
 
-	listener, err := network.ListenerForUrl(config.C.SocketPath)
+	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
@@ -81,7 +81,7 @@ func (a *ContainerManagerApp) Run(ctx context.Context, cancel context.CancelFunc
 }
 
 func main() {
-	if len(os.Args) > 1 && os.Args[1] == manager.IdMapHelperArg {
+	if len(os.Args) > 1 && os.Args[1] == manager.IDMapHelperArg {
 		select {}
 	}
 
@@ -92,7 +92,7 @@ type eventHandler struct{}
 
 func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 	go func() {
-		conn, err := grpc.NewClient(config.C.ContainerServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+		conn, err := grpc.NewClient(config.C.ContainerServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 		}
@@ -103,7 +103,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 		switch event := event.(type) {
 		case manager.ContainerStartedEvent:
 			_, err := agentClient.NotifyContainerStarted(context.TODO(), &container.NotifyContainerStartedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
 			if err != nil {
@@ -111,7 +111,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 			}
 		case manager.ContainerStoppedEvent:
 			_, err := agentClient.NotifyContainerStopped(context.TODO(), &container.NotifyContainerStoppedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
 			if err != nil {
@@ -119,7 +119,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 			}
 		case manager.ContainerRestartedEvent:
 			_, err := agentClient.NotifyContainerRestarted(context.TODO(), &container.NotifyContainerRestartedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
 			if err != nil {
@@ -130,7 +130,7 @@ func (e *eventHandler) HandleEvent(event manager.ContainerEvent) {
 }
 
 func requestCurrentContainerStates(ctx context.Context) error {
-	conn, err := grpc.NewClient(config.C.ContainerServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.ContainerServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

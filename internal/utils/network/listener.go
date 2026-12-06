@@ -10,13 +10,13 @@ import (
 	"github.com/mdlayher/vsock"
 )
 
-func ListenerForUrl(rawUrl string) (net.Listener, error) {
+func ListenerForURL(rawURL string) (net.Listener, error) {
 	var (
 		err      error
 		listener net.Listener
 	)
 
-	u, err := url.Parse(rawUrl)
+	u, err := url.Parse(rawURL)
 	if err != nil {
 		return nil, fmt.Errorf("parsing url: %w", err)
 	}
@@ -43,15 +43,15 @@ func ListenerForUrl(rawUrl string) (net.Listener, error) {
 	case "vsock":
 		port, err := strconv.ParseUint(u.Port(), 10, 32)
 		if err != nil {
-			return nil, fmt.Errorf("parsing vsock port in %q: %w", rawUrl, err)
+			return nil, fmt.Errorf("parsing vsock port in %q: %w", rawURL, err)
 		}
 
-		contextId, err := vsockContextId(u.Hostname())
+		contextID, err := vsockContextID(u.Hostname())
 		if err != nil {
-			return nil, fmt.Errorf("resolving vsock context id in %q: %w", rawUrl, err)
+			return nil, fmt.Errorf("resolving vsock context id in %q: %w", rawURL, err)
 		}
 
-		listener, err = vsock.ListenContextID(contextId, uint32(port), nil)
+		listener, err = vsock.ListenContextID(contextID, uint32(port), nil)
 		if err != nil {
 			return nil, fmt.Errorf("creating vsock listener: %w", err)
 		}
@@ -63,20 +63,20 @@ func ListenerForUrl(rawUrl string) (net.Listener, error) {
 	return listener, nil
 }
 
-func vsockContextId(host string) (uint32, error) {
+func vsockContextID(host string) (uint32, error) {
 	if host == "" {
-		contextId, err := vsock.ContextID()
+		contextID, err := vsock.ContextID()
 		if err != nil {
 			return 0, fmt.Errorf("getting local context id: %w", err)
 		}
 
-		return contextId, nil
+		return contextID, nil
 	}
 
-	contextId, err := strconv.ParseUint(host, 10, 32)
+	contextID, err := strconv.ParseUint(host, 10, 32)
 	if err != nil {
 		return 0, fmt.Errorf("parsing context id: %w", err)
 	}
 
-	return uint32(contextId), nil
+	return uint32(contextID), nil
 }

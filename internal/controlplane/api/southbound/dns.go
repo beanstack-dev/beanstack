@@ -25,21 +25,21 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	requestingId, err := uuid.Parse(req.GetRequestingInstanceId())
+	requestingID, err := uuid.Parse(req.GetRequestingInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetRequestingInstanceId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID))
 
-	requesterAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(requestingId))
+	requesterAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(requestingID))
 	if err != nil {
 		return nil, fmt.Errorf("getting adapters of requesting instance: %w", err)
 	}
 
 	requesterNetworks := make(map[uuid.UUID]bool, len(requesterAdapters))
 	for _, adapter := range requesterAdapters {
-		requesterNetworks[adapter.GetNetworkId()] = true
+		requesterNetworks[adapter.GetNetworkID()] = true
 	}
 
 	var restrictTo *uuid.UUID
@@ -50,11 +50,11 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 			return nil, fmt.Errorf("getting network %q: %w", req.GetNetworkName(), err)
 		}
 
-		if network == nil || !requesterNetworks[network.GetId()] {
+		if network == nil || !requesterNetworks[network.GetID()] {
 			return nil, status.Error(codes.NotFound, "the requesting instance is not on a network with this name")
 		}
 
-		id := network.GetId()
+		id := network.GetID()
 		restrictTo = &id
 	}
 
@@ -71,20 +71,20 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 	appendAdapter := func(adapter *repositories.NetworkAdapter) error {
 		matched++
 
-		name, ok := networkNames[adapter.GetNetworkId()]
+		name, ok := networkNames[adapter.GetNetworkID()]
 		if !ok {
-			network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+			network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkID())
 			if err != nil {
-				return fmt.Errorf("getting network %s: %w", adapter.GetNetworkId(), err)
+				return fmt.Errorf("getting network %s: %w", adapter.GetNetworkID(), err)
 			}
 
 			name = network.GetName()
-			networkNames[adapter.GetNetworkId()] = name
+			networkNames[adapter.GetNetworkID()] = name
 		}
 
-		addresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(adapter.GetId()))
+		addresses, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithNetworkAdapterID(adapter.GetID()))
 		if err != nil {
-			return fmt.Errorf("getting addresses of adapter %s: %w", adapter.GetId(), err)
+			return fmt.Errorf("getting addresses of adapter %s: %w", adapter.GetID(), err)
 		}
 
 		for _, address := range addresses {
@@ -98,17 +98,17 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 	}
 
 	if target != nil {
-		targetAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(target.GetId()))
+		targetAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(target.GetID()))
 		if err != nil {
 			return nil, fmt.Errorf("getting adapters of instance %q: %w", req.GetInstanceName(), err)
 		}
 
 		for _, adapter := range targetAdapters {
-			if !requesterNetworks[adapter.GetNetworkId()] {
+			if !requesterNetworks[adapter.GetNetworkID()] {
 				continue
 			}
 
-			if restrictTo != nil && *restrictTo != adapter.GetNetworkId() {
+			if restrictTo != nil && *restrictTo != adapter.GetNetworkID() {
 				continue
 			}
 
@@ -123,13 +123,13 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 	if restrictTo != nil {
 		searchNetworks = append(searchNetworks, *restrictTo)
 	} else {
-		for networkId := range requesterNetworks {
-			searchNetworks = append(searchNetworks, networkId)
+		for networkID := range requesterNetworks {
+			searchNetworks = append(searchNetworks, networkID)
 		}
 	}
 
 	if len(searchNetworks) > 0 {
-		candidates, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithNetworkIds(searchNetworks))
+		candidates, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithNetworkIDs(searchNetworks))
 		if err != nil {
 			return nil, fmt.Errorf("getting adapters on the requester's networks: %w", err)
 		}
@@ -139,7 +139,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *so
 				continue
 			}
 
-			if target != nil && adapter.GetInstanceId() == target.GetId() {
+			if target != nil && adapter.GetInstanceID() == target.GetID() {
 				continue
 			}
 

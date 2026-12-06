@@ -6,16 +6,16 @@ import (
 	"github.com/google/uuid"
 )
 
-func ParseIdAndName(id string, name string) (uuid.UUID, string, error) {
+func ParseIDAndName(id string, name string) (uuid.UUID, string, error) {
 	var (
-		resultId uuid.UUID
+		resultID uuid.UUID
 		err      error
 	)
 
 	if id == "" {
-		resultId = uuid.New()
+		resultID = uuid.New()
 	} else {
-		resultId, err = uuid.Parse(id)
+		resultID, err = uuid.Parse(id)
 		if err != nil {
 			return uuid.Nil, "", fmt.Errorf("invalid UUID format for id: %s", id)
 		}
@@ -31,8 +31,8 @@ func ParseIdAndName(id string, name string) (uuid.UUID, string, error) {
 	}
 
 	if resultName == "" {
-		resultName = resultId.String()
+		resultName = resultID.String()
 	}
 
-	return resultId, resultName, nil
+	return resultID, resultName, nil
 }

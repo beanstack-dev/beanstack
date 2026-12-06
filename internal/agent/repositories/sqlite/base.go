@@ -18,7 +18,7 @@ func mapBase(entity repositories.Base) sqliteBase {
 	}
 
 	return sqliteBase{
-		id:      entity.GetId().String(),
+		id:      entity.GetID().String(),
 		version: version,
 	}
 }

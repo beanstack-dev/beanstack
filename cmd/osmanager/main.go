@@ -92,7 +92,7 @@ func (a *OsManagerApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) 
 }
 
 func (a *OsManagerApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	apiListener, err := network.ListenerForUrl(config.C.OsApi)
+	apiListener, err := network.ListenerForURL(config.C.OsAPI)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}

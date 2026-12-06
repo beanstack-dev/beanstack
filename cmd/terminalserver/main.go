@@ -162,7 +162,7 @@ func handleSocketPassing(socketPath string) (io.ReadWriteCloser, error) {
 }
 
 func notifyAgent(ctx context.Context, port int) {
-	conn, err := grpc.NewClient(args.GetAgentTerminalApi(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(args.GetAgentTerminalAPI(), grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create agent terminal client: %s", err)
 	}
@@ -171,7 +171,7 @@ func notifyAgent(ctx context.Context, port int) {
 	terminalServiceClient := terminal.NewTerminalServiceClient(conn)
 
 	_, err = terminalServiceClient.NotifyTerminalServerStarted(ctx, &terminal.TerminalServerStartedRequest{
-		InstanceId: args.GetInstanceId(),
+		InstanceId: args.GetInstanceID(),
 		Port:       int32(port), //nolint:gosec // TCP ports from a bound listener are at most 65535.
 	})
 	if err != nil {

@@ -26,40 +26,40 @@ func initModeOf(mode types.InitMode) (manager.InitMode, error) {
 	}
 }
 
-type MicroVmServiceServer struct {
+type MicroVMServiceServer struct {
 	microvmmanager.UnimplementedMicroVmServiceServer
 
 	manager manager.Manager
 }
 
-func NewMicroVmServiceServer() *MicroVmServiceServer {
-	return &MicroVmServiceServer{
+func NewMicroVMServiceServer() *MicroVMServiceServer {
+	return &MicroVMServiceServer{
 		manager: manager.Instance,
 	}
 }
 
-func (s *MicroVmServiceServer) CreateVM(ctx context.Context, req *microvmmanager.CreateVMRequest) (*microvmmanager.CreateVMResponse, error) {
+func (s *MicroVMServiceServer) CreateVM(ctx context.Context, req *microvmmanager.CreateVMRequest) (*microvmmanager.CreateVMResponse, error) {
 	networks, err := toNetworkOptions(req.Networks)
 	if err != nil {
 		return nil, err
 	}
 
-	vmId, err := uuid.Parse(req.Id)
+	vmID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
 	initMode, err := initModeOf(req.GetInitMode())
 	if err != nil {
 		return nil, err
 	}
 
-	err = s.manager.CreateVM(ctx, manager.CreateVmOptions{
-		Id:           vmId,
-		CpuCores:     req.Spec.CpuCores,
-		RamBytes:     req.Spec.RamBytes,
+	err = s.manager.CreateVM(ctx, manager.CreateVMOptions{
+		ID:           vmID,
+		CPUCores:     req.Spec.CpuCores,
+		RAMBytes:     req.Spec.RamBytes,
 		DiskBytes:    req.Spec.DiskBytes,
 		ReadonlyDisk: req.ReadonlyDisk,
 		Kernel:       req.Kernel,
@@ -82,23 +82,23 @@ func (s *MicroVmServiceServer) CreateVM(ctx context.Context, req *microvmmanager
 	return &microvmmanager.CreateVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) ModifyVM(ctx context.Context, req *microvmmanager.ModifyVMRequest) (*microvmmanager.ModifyVMResponse, error) {
+func (s *MicroVMServiceServer) ModifyVM(ctx context.Context, req *microvmmanager.ModifyVMRequest) (*microvmmanager.ModifyVMResponse, error) {
 	networks, err := toNetworkOptions(req.Networks)
 	if err != nil {
 		return nil, err
 	}
 
-	vmId, err := uuid.Parse(req.Id)
+	vmID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	err = s.manager.ModifyVM(ctx, manager.ModifyVmOptions{
-		Id:           vmId,
-		CpuCores:     req.Spec.CpuCores,
-		RamBytes:     req.Spec.RamBytes,
+	err = s.manager.ModifyVM(ctx, manager.ModifyVMOptions{
+		ID:           vmID,
+		CPUCores:     req.Spec.CpuCores,
+		RAMBytes:     req.Spec.RamBytes,
 		DiskBytes:    req.Spec.DiskBytes,
 		ReadonlyDisk: req.ReadonlyDisk,
 		Networks:     networks,
@@ -110,13 +110,13 @@ func (s *MicroVmServiceServer) ModifyVM(ctx context.Context, req *microvmmanager
 	return &microvmmanager.ModifyVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) StartVM(ctx context.Context, req *microvmmanager.StartVMRequest) (*microvmmanager.StartVMResponse, error) {
-	vmId, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) StartVM(ctx context.Context, req *microvmmanager.StartVMRequest) (*microvmmanager.StartVMResponse, error) {
+	vmID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
 	volumes := make([]manager.VolumeOptions, 0, len(req.Volumes))
 	for _, volume := range req.Volumes {
@@ -126,7 +126,7 @@ func (s *MicroVmServiceServer) StartVM(ctx context.Context, req *microvmmanager.
 		})
 	}
 
-	err = s.manager.StartVM(ctx, vmId, volumes)
+	err = s.manager.StartVM(ctx, vmID, volumes)
 	if err != nil {
 		return nil, fmt.Errorf("starting vm: %w", err)
 	}
@@ -134,15 +134,15 @@ func (s *MicroVmServiceServer) StartVM(ctx context.Context, req *microvmmanager.
 	return &microvmmanager.StartVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) StopVM(ctx context.Context, req *microvmmanager.StopVMRequest) (*microvmmanager.StopVMResponse, error) {
-	vmId, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) StopVM(ctx context.Context, req *microvmmanager.StopVMRequest) (*microvmmanager.StopVMResponse, error) {
+	vmID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	err = s.manager.StopVM(ctx, vmId)
+	err = s.manager.StopVM(ctx, vmID)
 	if err != nil {
 		return nil, fmt.Errorf("stopping vm: %w", err)
 	}
@@ -150,15 +150,15 @@ func (s *MicroVmServiceServer) StopVM(ctx context.Context, req *microvmmanager.S
 	return &microvmmanager.StopVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) RestartVM(ctx context.Context, req *microvmmanager.RestartVMRequest) (*microvmmanager.RestartVMResponse, error) {
-	vmId, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) RestartVM(ctx context.Context, req *microvmmanager.RestartVMRequest) (*microvmmanager.RestartVMResponse, error) {
+	vmID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	err = s.manager.RestartVM(ctx, vmId)
+	err = s.manager.RestartVM(ctx, vmID)
 	if err != nil {
 		return nil, fmt.Errorf("restarting vm: %w", err)
 	}
@@ -166,15 +166,15 @@ func (s *MicroVmServiceServer) RestartVM(ctx context.Context, req *microvmmanage
 	return &microvmmanager.RestartVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) DeleteVM(ctx context.Context, req *microvmmanager.DeleteVMRequest) (*microvmmanager.DeleteVMResponse, error) {
-	vmId, err := uuid.Parse(req.Id)
+func (s *MicroVMServiceServer) DeleteVM(ctx context.Context, req *microvmmanager.DeleteVMRequest) (*microvmmanager.DeleteVMResponse, error) {
+	vmID, err := uuid.Parse(req.Id)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Id, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	err = s.manager.DeleteVM(ctx, vmId)
+	err = s.manager.DeleteVM(ctx, vmID)
 	if err != nil {
 		return nil, fmt.Errorf("deleting vm: %w", err)
 	}
@@ -182,18 +182,18 @@ func (s *MicroVmServiceServer) DeleteVM(ctx context.Context, req *microvmmanager
 	return &microvmmanager.DeleteVMResponse{}, nil
 }
 
-func (s *MicroVmServiceServer) GetVms(_ context.Context, _ *microvmmanager.GetVmsRequest) (*microvmmanager.GetVmsResponse, error) {
+func (s *MicroVMServiceServer) GetVms(_ context.Context, _ *microvmmanager.GetVmsRequest) (*microvmmanager.GetVmsResponse, error) {
 	// TODO implement me
 	panic("implement me")
 }
 
-func (s *MicroVmServiceServer) StartTerminalServer(_ context.Context, req *microvmmanager.StartTerminalServerRequest) (*microvmmanager.StartTerminalServerResponse, error) {
-	vmId, err := uuid.Parse(req.GetVmId())
+func (s *MicroVMServiceServer) StartTerminalServer(_ context.Context, req *microvmmanager.StartTerminalServerRequest) (*microvmmanager.StartTerminalServerResponse, error) {
+	vmID, err := uuid.Parse(req.GetVmId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
 	}
 
-	err = s.manager.StartTerminalServer(vmId)
+	err = s.manager.StartTerminalServer(vmID)
 	if err != nil {
 		return nil, fmt.Errorf("starting terminal server: %w", err)
 	}
@@ -218,7 +218,7 @@ func toNetworkOptions(networks []*microvmmanager.NetworkAdapterInfo) ([]manager.
 	return options, nil
 }
 
-func (s *MicroVmServiceServer) ListVMStates(ctx context.Context, _ *microvmmanager.ListVMStatesRequest) (*microvmmanager.ListVMStatesResponse, error) {
+func (s *MicroVMServiceServer) ListVMStates(ctx context.Context, _ *microvmmanager.ListVMStatesRequest) (*microvmmanager.ListVMStatesResponse, error) {
 	response := &microvmmanager.ListVMStatesResponse{}
 
 	for _, info := range s.manager.ListVMStates(ctx) {
@@ -228,7 +228,7 @@ func (s *MicroVmServiceServer) ListVMStates(ctx context.Context, _ *microvmmanag
 		}
 
 		response.States = append(response.States, &microvmmanager.VmStateEntry{
-			Id:    info.Id.String(),
+			Id:    info.ID.String(),
 			State: state,
 		})
 	}

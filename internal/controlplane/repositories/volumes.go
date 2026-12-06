@@ -29,7 +29,7 @@ type VolumeChange int
 const (
 	VolumeStatusChange VolumeChange = iota
 	VolumeStatusErrorChange
-	VolumeAttachedInstanceIdChange
+	VolumeAttachedInstanceIDChange
 	VolumeDestinationChange
 )
 
@@ -40,8 +40,8 @@ type Volume struct {
 	name   string
 	serial string
 
-	poolId uuid.UUID
-	nodeId *uuid.UUID
+	poolID uuid.UUID
+	nodeID *uuid.UUID
 
 	sizeBytes uint64
 	content   VolumeContent
@@ -49,7 +49,7 @@ type Volume struct {
 	status      VolumeStatus
 	statusError *string
 
-	attachedInstanceId *uuid.UUID
+	attachedInstanceID *uuid.UUID
 	destination        *string
 }
 
@@ -57,18 +57,18 @@ func NewVolume(
 	id uuid.UUID,
 	name string,
 	serial string,
-	poolId uuid.UUID,
-	nodeId *uuid.UUID,
+	poolID uuid.UUID,
+	nodeID *uuid.UUID,
 	sizeBytes uint64,
 	content VolumeContent,
 ) *Volume {
 	return &Volume{
-		Base:      NewBaseWithId(id),
+		Base:      NewBaseWithID(id),
 		List:      change.NewChanges[VolumeChange](),
 		name:      name,
 		serial:    serial,
-		poolId:    poolId,
-		nodeId:    nodeId,
+		poolID:    poolID,
+		nodeID:    nodeID,
 		sizeBytes: sizeBytes,
 		content:   content,
 		status:    VolumeStatusPending,
@@ -78,13 +78,13 @@ func NewVolume(
 func NewVolumeFromDB(
 	name string,
 	serial string,
-	poolId uuid.UUID,
-	nodeId *uuid.UUID,
+	poolID uuid.UUID,
+	nodeID *uuid.UUID,
 	sizeBytes uint64,
 	content VolumeContent,
 	status VolumeStatus,
 	statusError *string,
-	attachedInstanceId *uuid.UUID,
+	attachedInstanceID *uuid.UUID,
 	destination *string,
 	base Base,
 ) *Volume {
@@ -93,13 +93,13 @@ func NewVolumeFromDB(
 		List:               change.NewChanges[VolumeChange](),
 		name:               name,
 		serial:             serial,
-		poolId:             poolId,
-		nodeId:             nodeId,
+		poolID:             poolID,
+		nodeID:             nodeID,
 		sizeBytes:          sizeBytes,
 		content:            content,
 		status:             status,
 		statusError:        statusError,
-		attachedInstanceId: attachedInstanceId,
+		attachedInstanceID: attachedInstanceID,
 		destination:        destination,
 	}
 }
@@ -112,12 +112,12 @@ func (v *Volume) GetSerial() string {
 	return v.serial
 }
 
-func (v *Volume) GetPoolId() uuid.UUID {
-	return v.poolId
+func (v *Volume) GetPoolID() uuid.UUID {
+	return v.poolID
 }
 
-func (v *Volume) GetNodeId() *uuid.UUID {
-	return v.nodeId
+func (v *Volume) GetNodeID() *uuid.UUID {
+	return v.nodeID
 }
 
 func (v *Volume) GetSizeBytes() uint64 {
@@ -145,17 +145,17 @@ func (v *Volume) GetStatusError() *string {
 	return v.statusError
 }
 
-func (v *Volume) GetAttachedInstanceId() *uuid.UUID {
-	return v.attachedInstanceId
+func (v *Volume) GetAttachedInstanceID() *uuid.UUID {
+	return v.attachedInstanceID
 }
 
-func (v *Volume) SetAttachedInstanceId(attachedInstanceId *uuid.UUID) {
-	if v.attachedInstanceId == attachedInstanceId {
+func (v *Volume) SetAttachedInstanceID(attachedInstanceID *uuid.UUID) {
+	if v.attachedInstanceID == attachedInstanceID {
 		return
 	}
 
-	v.attachedInstanceId = attachedInstanceId
-	v.TrackChange(VolumeAttachedInstanceIdChange)
+	v.attachedInstanceID = attachedInstanceID
+	v.TrackChange(VolumeAttachedInstanceIDChange)
 }
 
 func (v *Volume) GetDestination() *string {
@@ -183,9 +183,9 @@ func (v *Volume) SetStatusError(statusError *string) {
 type VolumeFilter struct {
 	ids                *[]uuid.UUID
 	name               *string
-	poolId             *uuid.UUID
+	poolID             *uuid.UUID
 	statuses           *[]VolumeStatus
-	attachedInstanceId *uuid.UUID
+	attachedInstanceID *uuid.UUID
 }
 
 func NewVolumeFilter() *VolumeFilter {
@@ -197,25 +197,25 @@ func (f *VolumeFilter) Clone() *VolumeFilter {
 	return &clone
 }
 
-func (f *VolumeFilter) WithId(id uuid.UUID) *VolumeFilter {
+func (f *VolumeFilter) WithID(id uuid.UUID) *VolumeFilter {
 	result := f.Clone()
 	result.ids = &[]uuid.UUID{id}
 
 	return result
 }
 
-func (f *VolumeFilter) WithIds(ids []uuid.UUID) *VolumeFilter {
+func (f *VolumeFilter) WithIDs(ids []uuid.UUID) *VolumeFilter {
 	result := f.Clone()
 	result.ids = &ids
 
 	return result
 }
 
-func (f *VolumeFilter) HasIds() bool {
+func (f *VolumeFilter) HasIDs() bool {
 	return f.ids != nil
 }
 
-func (f *VolumeFilter) GetIds() []uuid.UUID {
+func (f *VolumeFilter) GetIDs() []uuid.UUID {
 	return pointer.DerefOrZero(f.ids)
 }
 
@@ -234,34 +234,34 @@ func (f *VolumeFilter) GetName() string {
 	return pointer.DerefOrZero(f.name)
 }
 
-func (f *VolumeFilter) WithPoolId(poolId uuid.UUID) *VolumeFilter {
+func (f *VolumeFilter) WithPoolID(poolID uuid.UUID) *VolumeFilter {
 	result := f.Clone()
-	result.poolId = &poolId
+	result.poolID = &poolID
 
 	return result
 }
 
-func (f *VolumeFilter) HasPoolId() bool {
-	return f.poolId != nil
+func (f *VolumeFilter) HasPoolID() bool {
+	return f.poolID != nil
 }
 
-func (f *VolumeFilter) GetPoolId() uuid.UUID {
-	return pointer.DerefOrZero(f.poolId)
+func (f *VolumeFilter) GetPoolID() uuid.UUID {
+	return pointer.DerefOrZero(f.poolID)
 }
 
-func (f *VolumeFilter) WithAttachedInstanceId(attachedInstanceId uuid.UUID) *VolumeFilter {
+func (f *VolumeFilter) WithAttachedInstanceID(attachedInstanceID uuid.UUID) *VolumeFilter {
 	result := f.Clone()
-	result.attachedInstanceId = &attachedInstanceId
+	result.attachedInstanceID = &attachedInstanceID
 
 	return result
 }
 
-func (f *VolumeFilter) HasAttachedInstanceId() bool {
-	return f.attachedInstanceId != nil
+func (f *VolumeFilter) HasAttachedInstanceID() bool {
+	return f.attachedInstanceID != nil
 }
 
-func (f *VolumeFilter) GetAttachedInstanceId() uuid.UUID {
-	return pointer.DerefOrZero(f.attachedInstanceId)
+func (f *VolumeFilter) GetAttachedInstanceID() uuid.UUID {
+	return pointer.DerefOrZero(f.attachedInstanceID)
 }
 
 func (f *VolumeFilter) WithStatuses(statuses []VolumeStatus) *VolumeFilter {

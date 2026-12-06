@@ -15,7 +15,7 @@ func NewJoinedNode(id uuid.UUID) *JoinedNode {
 	return &JoinedNode{id: id}
 }
 
-func (j JoinedNode) GetId() uuid.UUID {
+func (j JoinedNode) GetID() uuid.UUID {
 	return j.id
 }
 

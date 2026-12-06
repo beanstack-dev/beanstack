@@ -10,13 +10,13 @@ import (
 )
 
 type Config struct {
-	ContainerServerAgentApi      string
+	ContainerServerAgentAPI      string
 	OciRuntimeExecutable         string
 	SocketPath                   string
 	OciContainerStorageDirectory string
 	OciRuntimeStorageDirectory   string
 	TerminalServerExecutablePath string
-	TerminalServerAgentApi       string
+	TerminalServerAgentAPI       string
 	HealthSocketPath             string
 }
 
@@ -56,7 +56,7 @@ func setDefaults() error {
 		return fmt.Errorf("socket path %s exists already", C.SocketPath)
 	}
 
-	if C.ContainerServerAgentApi == "" {
+	if C.ContainerServerAgentAPI == "" {
 		return fmt.Errorf("ContainerServerAgentApi must be set")
 	}
 
@@ -68,7 +68,7 @@ func setDefaults() error {
 		return fmt.Errorf("TerminalServerExecutablePath must be set")
 	}
 
-	if C.TerminalServerAgentApi == "" {
+	if C.TerminalServerAgentAPI == "" {
 		return fmt.Errorf("TerminalServerAgentApi must be set")
 	}
 

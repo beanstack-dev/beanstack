@@ -31,18 +31,18 @@ func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *proto.Upd
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	adapterId, err := uuid.Parse(req.GetAdapterId())
+	adapterID, err := uuid.Parse(req.GetAdapterId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing adapter id %q: %w", req.GetAdapterId(), err)
 	}
 
-	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithId(adapterId))
+	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithID(adapterID))
 	if err != nil {
-		return nil, fmt.Errorf("getting network adapter %s from database: %w", adapterId, err)
+		return nil, fmt.Errorf("getting network adapter %s from database: %w", adapterID, err)
 	}
 
 	if req.GetConfigVersion() < adapter.GetConfigVersion() {
-		logging.FromContext(ctx).Infof("adapter %s already has config version %d, ignoring update at version %d", adapterId, adapter.GetConfigVersion(), req.GetConfigVersion())
+		logging.FromContext(ctx).Infof("adapter %s already has config version %d, ignoring update at version %d", adapterID, adapter.GetConfigVersion(), req.GetConfigVersion())
 		return &proto.UpdateAdapterResponse{}, nil
 	}
 
@@ -58,9 +58,9 @@ func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *proto.Upd
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
-	err = r.EnsureAdapter(ctx, adapterId)
+	err = r.EnsureAdapter(ctx, adapterID)
 	if err != nil {
-		return nil, fmt.Errorf("ensuring adapter %s: %w", adapterId, err)
+		return nil, fmt.Errorf("ensuring adapter %s: %w", adapterID, err)
 	}
 
 	return &proto.UpdateAdapterResponse{}, nil
@@ -75,23 +75,23 @@ func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *proto.Upd
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	networkId, err := uuid.Parse(req.GetNetworkId())
+	networkID, err := uuid.Parse(req.GetNetworkId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing network id %q: %w", req.GetNetworkId(), err)
 	}
 
-	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithId(networkId))
+	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithID(networkID))
 	if err != nil {
-		return nil, fmt.Errorf("getting network %s from database: %w", networkId, err)
+		return nil, fmt.Errorf("getting network %s from database: %w", networkID, err)
 	}
 
 	if network == nil {
-		logging.FromContext(ctx).Infof("network %s is not realized on this node, nothing to update", networkId)
+		logging.FromContext(ctx).Infof("network %s is not realized on this node, nothing to update", networkID)
 		return &proto.UpdateNetworkResponse{}, nil
 	}
 
 	if req.GetConfigVersion() < network.GetConfigVersion() {
-		logging.FromContext(ctx).Infof("network %s already has config version %d, ignoring update at version %d", networkId, network.GetConfigVersion(), req.GetConfigVersion())
+		logging.FromContext(ctx).Infof("network %s already has config version %d, ignoring update at version %d", networkID, network.GetConfigVersion(), req.GetConfigVersion())
 		return &proto.UpdateNetworkResponse{}, nil
 	}
 
@@ -100,8 +100,8 @@ func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *proto.Upd
 		return nil, err
 	}
 
-	network.SetDnsMode(dnsMode)
-	network.SetDnsNameservers(req.GetDnsNameservers())
+	network.SetDNSMode(dnsMode)
+	network.SetDNSNameservers(req.GetDnsNameservers())
 	network.SetConfigVersion(req.GetConfigVersion())
 	dbContext.Networks().Update(network)
 

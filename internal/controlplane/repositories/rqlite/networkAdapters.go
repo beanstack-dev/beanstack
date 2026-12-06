@@ -17,8 +17,8 @@ import (
 
 type networkAdapter struct {
 	base
-	networkId     string
-	instanceId    string
+	networkID     string
+	instanceID    string
 	macAddress    string
 	aliases       string
 	configVersion int
@@ -34,8 +34,8 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	instanceId := values[idx.Next()].(string)
-	networkId := values[idx.Next()].(string)
+	instanceID := values[idx.Next()].(string)
+	networkID := values[idx.Next()].(string)
 	macAddress := values[idx.Next()].(string)
 	aliases := values[idx.Next()].(string)
 
@@ -49,8 +49,8 @@ func scanNetworkAdapter(values []any) (*networkAdapter, error) {
 			id:      id,
 			version: int(version),
 		},
-		networkId:     networkId,
-		instanceId:    instanceId,
+		networkID:     networkID,
+		instanceID:    instanceID,
 		macAddress:    macAddress,
 		aliases:       aliases,
 		configVersion: int(configVersion),
@@ -63,17 +63,17 @@ func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
 		aliases = []string{}
 	}
 
-	aliasesJson, err := json.Marshal(aliases)
+	aliasesJSON, err := json.Marshal(aliases)
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network adapter aliases: %s", err)
 	}
 
 	return &networkAdapter{
 		base:          mapBase(a.Base),
-		networkId:     a.GetNetworkId().String(),
-		instanceId:    a.GetInstanceId().String(),
+		networkID:     a.GetNetworkID().String(),
+		instanceID:    a.GetInstanceID().String(),
 		macAddress:    a.GetMacAddress(),
-		aliases:       string(aliasesJson),
+		aliases:       string(aliasesJSON),
 		configVersion: a.GetConfigVersion(),
 	}
 }
@@ -88,8 +88,8 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 
 	return repositories.NewNetworkAdapterFromDB(
 		a.MapBase(),
-		uuid.MustParse(a.instanceId),
-		uuid.MustParse(a.networkId),
+		uuid.MustParse(a.instanceID),
+		uuid.MustParse(a.networkID),
 		a.macAddress,
 		aliases,
 		a.configVersion,
@@ -121,20 +121,20 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"config_version",
 	).From("network_adapters")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
-	if filter.HasInstanceId() {
-		s.Where(s.Equal("instance_id", filter.GetInstanceId()))
+	if filter.HasInstanceID() {
+		s.Where(s.Equal("instance_id", filter.GetInstanceID()))
 	}
 
-	if filter.HasNetworkId() {
-		s.Where(s.Equal("network_id", filter.GetNetworkId()))
+	if filter.HasNetworkID() {
+		s.Where(s.Equal("network_id", filter.GetNetworkID()))
 	}
 
-	if filter.HasNetworkIds() {
-		ids := filter.GetNetworkIds()
+	if filter.HasNetworkIDs() {
+		ids := filter.GetNetworkIDs()
 		if len(ids) == 0 {
 			s.Where("1 = 0")
 		} else {
@@ -203,7 +203,7 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 }
 
 func (r *NetworkAdapterRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.NetworkAdapter, error) {
-	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithId(id))
+	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithID(id))
 }
 
 func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositories.NetworkAdapterFilter) ([]*repositories.NetworkAdapter, error) {
@@ -262,8 +262,8 @@ func (r *NetworkAdapterRepository) CreateInsertStatement(networkAdapter *reposit
 	s.Values(
 		mapped.id,
 		mapped.version,
-		mapped.instanceId,
-		mapped.networkId,
+		mapped.instanceID,
+		mapped.networkID,
 		mapped.macAddress,
 		mapped.aliases,
 		mapped.configVersion,
@@ -323,7 +323,7 @@ func (r *NetworkAdapterRepository) Delete(networkAdapter *repositories.NetworkAd
 
 func (r *NetworkAdapterRepository) CreateDeleteStatement(networkAdapter *repositories.NetworkAdapter) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("network_adapters")
-	s.Where(s.Equal("id", networkAdapter.GetId()))
+	s.Where(s.Equal("id", networkAdapter.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

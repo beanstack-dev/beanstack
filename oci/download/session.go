@@ -82,12 +82,12 @@ func NewSession(imageRef OciImageRef, logger Logger, opts ...SessionOption) (*Se
 
 		authHeader.scope = fmt.Sprintf("repository:%s:pull", imageRef.GetRepository())
 
-		tokenUrl, err := authHeader.TokenUrl()
+		tokenURL, err := authHeader.TokenURL()
 		if err != nil {
 			return nil, fmt.Errorf("generating token url: %w", err)
 		}
 
-		tokenRequest, err := http.NewRequest("GET", tokenUrl, nil)
+		tokenRequest, err := http.NewRequest("GET", tokenURL, nil)
 		if err != nil {
 			return nil, fmt.Errorf("creating token request: %w", err)
 		}
@@ -150,9 +150,9 @@ func (s *Session) do(req *http.Request) (*http.Response, error) {
 }
 
 func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadCloser, error) {
-	layerUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
+	layerURL := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
 
-	req, err := http.NewRequest("GET", layerUrl, nil)
+	req, err := http.NewRequest("GET", layerURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating layer request: %w", err)
 	}
@@ -174,9 +174,9 @@ func (s *Session) FetchLayer(digest digest.Digest, mediaType string) (io.ReadClo
 }
 
 func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
-	configUrl := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
+	configURL := fmt.Sprintf("%s://%s/v2/%s/blobs/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), digest.String())
 
-	req, err := http.NewRequest("GET", configUrl, nil)
+	req, err := http.NewRequest("GET", configURL, nil)
 	if err != nil {
 		return nil, fmt.Errorf("creating config request: %w", err)
 	}
@@ -196,12 +196,12 @@ func (s *Session) FetchConfig(digest digest.Digest) (*ociSpecs.Image, error) {
 }
 
 func (s *Session) FetchManifest() (*ociSpecs.Manifest, []byte, error) {
-	manifestUrl := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), s.imageRef.GetTag())
-	return s.fetchManifestInternal(manifestUrl)
+	manifestURL := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), s.imageRef.GetTag())
+	return s.fetchManifestInternal(manifestURL)
 }
 
-func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest, []byte, error) {
-	req, err := http.NewRequest("GET", manifestUrl, nil)
+func (s *Session) fetchManifestInternal(manifestURL string) (*ociSpecs.Manifest, []byte, error) {
+	req, err := http.NewRequest("GET", manifestURL, nil)
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating manifest request: %w", err)
 	}
@@ -256,9 +256,9 @@ func (s *Session) fetchManifestInternal(manifestUrl string) (*ociSpecs.Manifest,
 					return nil, nil, fmt.Errorf("invalid manifest digest %q in index: %w", manifest.Digest, err)
 				}
 
-				subManifestUrl := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), manifest.Digest.String())
+				subManifestURL := fmt.Sprintf("%s://%s/v2/%s/manifests/%s", s.imageRef.GetScheme(), s.imageRef.GetRegistry(), s.imageRef.GetRepository(), manifest.Digest.String())
 
-				return s.fetchManifestInternal(subManifestUrl)
+				return s.fetchManifestInternal(subManifestURL)
 			}
 		}
 

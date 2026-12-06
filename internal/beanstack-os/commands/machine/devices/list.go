@@ -23,13 +23,13 @@ type ListCommandOutput struct {
 type ListCommandPcieDevice struct {
 	Address string `json:"address,omitempty" yaml:"address,omitempty"`
 
-	DeviceId   string `json:"deviceId,omitempty" yaml:"deviceId,omitempty"`
+	DeviceID   string `json:"deviceId,omitempty" yaml:"deviceId,omitempty"`
 	DeviceName string `json:"deviceName,omitempty" yaml:"deviceName,omitempty"`
 
-	VendorId   string `json:"vendorId,omitempty" yaml:"vendorId,omitempty"`
+	VendorID   string `json:"vendorId,omitempty" yaml:"vendorId,omitempty"`
 	VendorName string `json:"vendorName,omitempty" yaml:"vendorName,omitempty"`
 
-	ClassId   string `json:"classId,omitempty" yaml:"classId,omitempty"`
+	ClassID   string `json:"classId,omitempty" yaml:"classId,omitempty"`
 	ClassName string `json:"className,omitempty" yaml:"className,omitempty"`
 }
 
@@ -55,9 +55,9 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 
 		for _, device := range o.PcieDevices {
 			if ListCommandOptions.ResolvePcieDevices {
-				pcieTw.AppendRow(table.Row{device.Address, device.DeviceId, device.DeviceName, device.VendorId, device.VendorName, device.ClassId, device.ClassName})
+				pcieTw.AppendRow(table.Row{device.Address, device.DeviceID, device.DeviceName, device.VendorID, device.VendorName, device.ClassID, device.ClassName})
 			} else {
-				pcieTw.AppendRow(table.Row{device.Address, device.DeviceId, device.VendorId, device.ClassId})
+				pcieTw.AppendRow(table.Row{device.Address, device.DeviceID, device.VendorID, device.ClassID})
 			}
 		}
 
@@ -67,7 +67,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (o ListCommandOutput) FormatJson(writer io.Writer) error {
+func (o ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := o.preFormat()
 	if err != nil {
 		return fmt.Errorf("preparing output: %w", err)
@@ -105,23 +105,23 @@ func (o ListCommandOutput) preFormat() error {
 		for i := range o.PcieDevices {
 			device := &o.PcieDevices[i]
 
-			vendor, ok := pci.Vendors[device.VendorId]
+			vendor, ok := pci.Vendors[device.VendorID]
 			if !ok {
-				vendor = &pcidb.Vendor{Name: fmt.Sprintf("Unknown Vendor (0x%s)", device.VendorId)}
+				vendor = &pcidb.Vendor{Name: fmt.Sprintf("Unknown Vendor (0x%s)", device.VendorID)}
 			}
 
 			device.VendorName = vendor.Name
 
-			class, ok := pci.Classes[device.ClassId[0:2]]
+			class, ok := pci.Classes[device.ClassID[0:2]]
 			if !ok {
-				class = &pcidb.Class{Name: fmt.Sprintf("Unknown Class (0x%s)", device.ClassId)}
+				class = &pcidb.Class{Name: fmt.Sprintf("Unknown Class (0x%s)", device.ClassID)}
 			} else {
 				device.ClassName = class.Name
 
 				var foundSubClass *pcidb.Subclass
 
 				for _, subClass := range class.Subclasses {
-					if subClass.ID == device.ClassId[2:4] {
+					if subClass.ID == device.ClassID[2:4] {
 						foundSubClass = subClass
 						break
 					}
@@ -133,7 +133,7 @@ func (o ListCommandOutput) preFormat() error {
 					var foundProgIf *pcidb.ProgrammingInterface
 
 					for _, progIf := range foundSubClass.ProgrammingInterfaces {
-						if progIf.ID == device.ClassId[4:6] {
+						if progIf.ID == device.ClassID[4:6] {
 							foundProgIf = progIf
 							break
 						}
@@ -145,9 +145,9 @@ func (o ListCommandOutput) preFormat() error {
 				}
 			}
 
-			product, ok := pci.Products[fmt.Sprintf("%s%s", device.VendorId, device.DeviceId)]
+			product, ok := pci.Products[fmt.Sprintf("%s%s", device.VendorID, device.DeviceID)]
 			if !ok {
-				product = &pcidb.Product{Name: fmt.Sprintf("Unknown Device (0x%s)", device.DeviceId)}
+				product = &pcidb.Product{Name: fmt.Sprintf("Unknown Device (0x%s)", device.DeviceID)}
 			}
 
 			device.DeviceName = product.Name
@@ -199,9 +199,9 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		case *osmanager.Device_Pcie:
 			o.PcieDevices = append(o.PcieDevices, ListCommandPcieDevice{
 				Address:  d.Pcie.Address,
-				DeviceId: strip0xPrefix(d.Pcie.DeviceId),
-				VendorId: strip0xPrefix(d.Pcie.VendorId),
-				ClassId:  strip0xPrefix(d.Pcie.ClassId),
+				DeviceID: strip0xPrefix(d.Pcie.DeviceId),
+				VendorID: strip0xPrefix(d.Pcie.VendorId),
+				ClassID:  strip0xPrefix(d.Pcie.ClassId),
 			})
 		default:
 			return fmt.Errorf("unknown device type: %T", device)

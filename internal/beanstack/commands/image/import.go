@@ -169,8 +169,8 @@ func importCmd(ctx context.Context, cmd *cli.Command) error {
 
 	client := northbound.NewImagesServiceClient(conn)
 
-	if isUrl(ImportCommandOptions.Source) {
-		return importFromUrl(ctx, client, imageType, initMode)
+	if isURL(ImportCommandOptions.Source) {
+		return importFromURL(ctx, client, imageType, initMode)
 	}
 
 	return importFromPath(ctx, client, imageType, initMode)
@@ -209,7 +209,7 @@ func (i ImportCommandOutput) FormatPlain(writer io.Writer) error {
 	return err
 }
 
-func (i ImportCommandOutput) FormatJson(writer io.Writer) error {
+func (i ImportCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(i)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -227,7 +227,7 @@ func (i ImportCommandOutput) FormatYaml(writer io.Writer) error {
 	return nil
 }
 
-func isUrl(source string) bool {
+func isURL(source string) bool {
 	for _, prefix := range []string{"http://", "https://", "oci://"} {
 		if strings.HasPrefix(source, prefix) {
 			return true
@@ -237,7 +237,7 @@ func isUrl(source string) bool {
 	return false
 }
 
-func importFromUrl(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
+func importFromURL(ctx context.Context, client northbound.ImagesServiceClient, imageType northbound.ImageType, initMode types.InitMode) error {
 	metadata := &northbound.ImageMetadata{
 		Type:     imageType,
 		InitMode: initMode,

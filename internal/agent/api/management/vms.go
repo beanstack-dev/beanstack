@@ -29,15 +29,15 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-type VmServiceServer struct {
+type VMServiceServer struct {
 	proto.UnimplementedVmServiceServer
 }
 
-func NewVmServiceServer() *VmServiceServer {
-	return &VmServiceServer{}
+func NewVMServiceServer() *VMServiceServer {
+	return &VMServiceServer{}
 }
 
-func (s *VmServiceServer) CreateVM(ctx context.Context, req *proto.CreateVMRequest) (*proto.CreateVMResponse, error) {
+func (s *VMServiceServer) CreateVM(ctx context.Context, req *proto.CreateVMRequest) (*proto.CreateVMResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -46,14 +46,14 @@ func (s *VmServiceServer) CreateVM(ctx context.Context, req *proto.CreateVMReque
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vmId, err := uuid.Parse(req.GetVmId())
+	vmID, err := uuid.Parse(req.GetVmId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+	networkAdapterIDs := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
 	for _, networkInfo := range req.GetNetworks() {
 		network, err := resolveNetwork(ctx, dbContext, networkInfo)
@@ -61,31 +61,31 @@ func (s *VmServiceServer) CreateVM(ctx context.Context, req *proto.CreateVMReque
 			return nil, fmt.Errorf("resolving network: %w", err)
 		}
 
-		adapterId, err := uuid.Parse(networkInfo.GetAdapterId())
+		adapterID, err := uuid.Parse(networkInfo.GetAdapterId())
 		if err != nil {
 			return nil, fmt.Errorf("invalid adapter id %q: %w", networkInfo.GetAdapterId(), err)
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewVmNetworkAdapter(adapterId, vmId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetFixedAddresses(), networkInfo.GetFloatingAddresses(), networkInfo.GetAdapterConfigVersion())
+		networkAdapter := repositories.NewVMNetworkAdapter(adapterID, vmID, network.GetID(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetFixedAddresses(), networkInfo.GetFloatingAddresses(), networkInfo.GetAdapterConfigVersion())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
-		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
+		networkAdapterIDs = append(networkAdapterIDs, networkAdapter.GetID())
 	}
 
-	vm := repositories.NewVm(
-		vmId,
+	vm := repositories.NewVM(
+		vmID,
 		req.GetMachineSpec().GetCpuCores(),
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
 		req.GetReadonlyDisk(),
 		req.GetImage(),
-		networkAdapterIds,
+		networkAdapterIDs,
 		req.GetCloudInit().GetMeta(),
 		req.GetCloudInit().GetVendor(),
 		req.GetCloudInit().GetUser(),
 		req.GetCloudInit().GetNetwork(),
-		types.VmStateStopped,
+		types.VMStateStopped,
 		req.GetSerialNumber(),
 	)
 
@@ -98,17 +98,17 @@ func (s *VmServiceServer) CreateVM(ctx context.Context, req *proto.CreateVMReque
 
 	// TODO: whatever we need
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateVM(vmId, req.StartImmediately)
+	r.CreateVM(vmID, req.StartImmediately)
 
 	return &proto.CreateVMResponse{}, nil
 }
 
-func (s *VmServiceServer) ModifyVM(_ context.Context, _ *proto.ModifyVMRequest) (*proto.ModifyVMResponse, error) {
+func (s *VMServiceServer) ModifyVM(_ context.Context, _ *proto.ModifyVMRequest) (*proto.ModifyVMResponse, error) {
 	panic("implement me")
 }
 
-func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.QemuManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *VMServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.ClientConn, error) {
+	conn, err := grpc.NewClient(config.C.QemuManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -116,8 +116,8 @@ func (s *VmServiceServer) qemuManager() (qemumanager.QemuServiceClient, *grpc.Cl
 	return qemumanager.NewQemuServiceClient(conn), conn, nil
 }
 
-func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (s *VMServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
+	conn, err := grpc.NewClient(config.C.NetworkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -125,7 +125,7 @@ func (s *VmServiceServer) networkManager() (networkmanager.NetworkServiceClient,
 	return networkmanager.NewNetworkServiceClient(conn), conn, nil
 }
 
-func (s *VmServiceServer) StartVM(ctx context.Context, req *proto.StartVMRequest) (*proto.StartVMResponse, error) {
+func (s *VMServiceServer) StartVM(ctx context.Context, req *proto.StartVMRequest) (*proto.StartVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	realized, err := realizeVolumes(ctx, req.GetVolumes())
@@ -162,7 +162,7 @@ func (s *VmServiceServer) StartVM(ctx context.Context, req *proto.StartVMRequest
 	return &proto.StartVMResponse{}, nil
 }
 
-func (s *VmServiceServer) StopVM(ctx context.Context, req *proto.StopVMRequest) (*proto.StopVMResponse, error) {
+func (s *VMServiceServer) StopVM(ctx context.Context, req *proto.StopVMRequest) (*proto.StopVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
@@ -181,7 +181,7 @@ func (s *VmServiceServer) StopVM(ctx context.Context, req *proto.StopVMRequest) 
 	return &proto.StopVMResponse{}, nil
 }
 
-func (s *VmServiceServer) RestartVM(ctx context.Context, req *proto.RestartVMRequest) (*proto.RestartVMResponse, error) {
+func (s *VMServiceServer) RestartVM(ctx context.Context, req *proto.RestartVMRequest) (*proto.RestartVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
@@ -200,7 +200,7 @@ func (s *VmServiceServer) RestartVM(ctx context.Context, req *proto.RestartVMReq
 	return &proto.RestartVMResponse{}, nil
 }
 
-func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMRequest) (*proto.DeleteVMResponse, error) {
+func (s *VMServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMRequest) (*proto.DeleteVMResponse, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", req.VmId))
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
@@ -224,13 +224,13 @@ func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMReque
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vmId, err := uuid.Parse(req.VmId)
+	vmID, err := uuid.Parse(req.VmId)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.VmId, err)
 	}
 
-	vm, err := dbContext.Vms().Find(ctx, vmId)
-	if errors.Is(err, repositories.ErrVmNotFound) {
+	vm, err := dbContext.Vms().Find(ctx, vmID)
+	if errors.Is(err, repositories.ErrVMNotFound) {
 		logging.FromContext(ctx).Warnf("vm %s has no agent record, delete is satisfied", req.VmId)
 		return &proto.DeleteVMResponse{}, nil
 	}
@@ -239,7 +239,7 @@ func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMReque
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
 
-	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithVmId(vm.GetId()))
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithVMID(vm.GetID()))
 	if err != nil {
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
@@ -250,10 +250,10 @@ func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMReque
 	}
 	defer logging.CloseAndLog(ctx, networkManagerConn, "network manager connection")
 
-	networkIds := make([]uuid.UUID, 0, len(adapters))
+	networkIDs := make([]uuid.UUID, 0, len(adapters))
 
 	for _, adapter := range adapters {
-		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkID())
 		if err != nil {
 			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
@@ -263,7 +263,7 @@ func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMReque
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
 
-		networkIds = append(networkIds, adapter.GetNetworkId())
+		networkIDs = append(networkIDs, adapter.GetNetworkID())
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 
@@ -275,7 +275,7 @@ func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMReque
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.RemoveUnusedNetworks(networkIds)
+	r.RemoveUnusedNetworks(networkIDs)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{
@@ -294,18 +294,18 @@ func (s *VmServiceServer) DeleteVM(ctx context.Context, req *proto.DeleteVMReque
 	return &proto.DeleteVMResponse{}, nil
 }
 
-func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
+func (s *VMServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenVmSerialConsoleRequest) (*proto.OpenVmSerialConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
-	instanceId, err := uuid.Parse(req.GetInstanceId())
+	instanceID, err := uuid.Parse(req.GetInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
-	waitChannel := terminalService.WaitForTerminalReady(instanceId)
+	waitChannel := terminalService.WaitForTerminalReady(instanceID)
 
 	qemuManager, qemuManagerConn, err := s.qemuManager()
 	if err != nil {
@@ -334,7 +334,7 @@ func (s *VmServiceServer) OpenSerialConsole(ctx context.Context, req *proto.Open
 	}
 }
 
-func (s *VmServiceServer) GetVM(ctx context.Context, req *proto.GetVMRequest) (*proto.GetVMResponse, error) {
+func (s *VMServiceServer) GetVM(ctx context.Context, req *proto.GetVMRequest) (*proto.GetVMResponse, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -343,14 +343,14 @@ func (s *VmServiceServer) GetVM(ctx context.Context, req *proto.GetVMRequest) (*
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vmId, err := uuid.Parse(req.GetVmId())
+	vmID, err := uuid.Parse(req.GetVmId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetVmId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", vmID))
 
-	vm, err := dbContext.Vms().Find(ctx, vmId)
+	vm, err := dbContext.Vms().Find(ctx, vmID)
 	if err != nil {
 		return nil, fmt.Errorf("getting vm: %w", err)
 	}
@@ -360,7 +360,7 @@ func (s *VmServiceServer) GetVM(ctx context.Context, req *proto.GetVMRequest) (*
 		return nil, err
 	}
 
-	state, err := mapVmState(vm.GetState())
+	state, err := mapVMState(vm.GetState())
 	if err != nil {
 		return nil, err
 	}
@@ -372,24 +372,24 @@ func (s *VmServiceServer) GetVM(ctx context.Context, req *proto.GetVMRequest) (*
 	}, nil
 }
 
-func mapVmState(state types.VmState) (proto.InstanceState, error) {
+func mapVMState(state types.VMState) (proto.InstanceState, error) {
 	switch state {
-	case types.VmStateRunning:
+	case types.VMStateRunning:
 		return proto.InstanceState_Running, nil
-	case types.VmStateStopped:
+	case types.VMStateStopped:
 		return proto.InstanceState_Stopped, nil
 	default:
 		return 0, fmt.Errorf("unknown vm state: %s", state)
 	}
 }
 
-func mapPlacementStatus(status repositories.VmPlacementStatus) (proto.VmPlacementStatus, error) {
+func mapPlacementStatus(status repositories.VMPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
-	case repositories.VmPlacementStatusPending:
+	case repositories.VMPlacementStatusPending:
 		return proto.VmPlacementStatus_Pending, nil
-	case repositories.VmPlacementStatusPlaced:
+	case repositories.VMPlacementStatusPlaced:
 		return proto.VmPlacementStatus_Placed, nil
-	case repositories.VmPlacementStatusFailed:
+	case repositories.VMPlacementStatusFailed:
 		return proto.VmPlacementStatus_Failed, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)

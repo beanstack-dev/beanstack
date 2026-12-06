@@ -15,8 +15,8 @@ import (
 var ModifyCommandOptions struct {
 	Identifier     string
 	Name           string
-	DnsMode        string
-	DnsNameservers []string
+	DNSMode        string
+	DNSNameservers []string
 }
 
 func ModifyCommand() *cli.Command {
@@ -47,20 +47,20 @@ func ModifyCommand() *cli.Command {
 				Name:        "dns-mode",
 				Usage:       "which dns servers instances on this network are told about: default (the platform default, currently none), none (never advertise any) or custom (advertise exactly --dns-nameservers)",
 				DefaultText: "custom when --dns-nameservers is set",
-				Destination: &ModifyCommandOptions.DnsMode,
+				Destination: &ModifyCommandOptions.DNSMode,
 				OnlyOnce:    true,
 			},
 			&cli.StringSliceFlag{
 				Name:        "dns-nameservers",
 				Usage:       "comma-separated IPv4 dns server addresses to advertise, requires --dns-mode=custom",
-				Destination: &ModifyCommandOptions.DnsNameservers,
+				Destination: &ModifyCommandOptions.DNSNameservers,
 			},
 		},
 	}
 }
 
-func buildModifyDnsMode() (types.DnsMode, error) {
-	switch ModifyCommandOptions.DnsMode {
+func buildModifyDNSMode() (types.DnsMode, error) {
+	switch ModifyCommandOptions.DNSMode {
 	case "default":
 		return types.DnsMode_DnsDefault, nil
 	case "none":
@@ -68,13 +68,13 @@ func buildModifyDnsMode() (types.DnsMode, error) {
 	case "custom":
 		return types.DnsMode_DnsCustom, nil
 	case "":
-		if len(ModifyCommandOptions.DnsNameservers) > 0 {
+		if len(ModifyCommandOptions.DNSNameservers) > 0 {
 			return types.DnsMode_DnsCustom, nil
 		}
 
 		return types.DnsMode_DnsDefault, nil
 	default:
-		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", ModifyCommandOptions.DnsMode)
+		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", ModifyCommandOptions.DNSMode)
 	}
 }
 
@@ -92,14 +92,14 @@ func modifyCmd(ctx context.Context, cmd *cli.Command) error {
 	}
 
 	if cmd.IsSet("dns-mode") || cmd.IsSet("dns-nameservers") {
-		dnsMode, err := buildModifyDnsMode()
+		dnsMode, err := buildModifyDNSMode()
 		if err != nil {
 			return cliError.NewUsageError(cmd, err.Error())
 		}
 
 		req.Dns = &northbound.DnsConfig{
 			DnsMode:        dnsMode,
-			DnsNameservers: ModifyCommandOptions.DnsNameservers,
+			DnsNameservers: ModifyCommandOptions.DNSNameservers,
 		}
 	}
 

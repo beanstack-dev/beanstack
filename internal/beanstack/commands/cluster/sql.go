@@ -12,11 +12,11 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var SqlCommandOptions struct {
+var SQLCommandOptions struct {
 	Query string
 }
 
-func SqlCommand() *cli.Command {
+func SQLCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "sql",
 		Usage: "Execute sql on the control plane",
@@ -24,7 +24,7 @@ func SqlCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "query",
 				Usage:       "sql query to execute",
-				Destination: &SqlCommandOptions.Query,
+				Destination: &SQLCommandOptions.Query,
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -48,12 +48,12 @@ func sqlCmd(ctx context.Context, _ *cli.Command) error {
 
 	sqlResponse, err := client.ControlPlaneSQL(ctx, &northbound.ControlPlaneSQLRequest{
 		Query: &types.SqlQuery{
-			Query: SqlCommandOptions.Query,
+			Query: SQLCommandOptions.Query,
 		},
 	})
 	if err != nil {
 		return fmt.Errorf("executing sql: %w", err)
 	}
 
-	return utils.WriteSqlResult(sqlResponse.GetResult())
+	return utils.WriteSQLResult(sqlResponse.GetResult())
 }

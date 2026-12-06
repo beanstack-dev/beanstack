@@ -13,7 +13,7 @@ import (
 	"google.golang.org/grpc/status"
 )
 
-const answerTtl = 30
+const answerTTL = 30
 
 func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint32) []byte {
 	logger := logging.FromContext(ctx)
@@ -84,7 +84,7 @@ func (s *Server) buildReply(ctx context.Context, raw []byte, interfaceIndex uint
 		header := dns.RR_Header{
 			Name:  question.Name,
 			Class: dns.ClassINET,
-			Ttl:   answerTtl,
+			Ttl:   answerTTL,
 		}
 
 		if v4 := ip.To4(); v4 != nil {

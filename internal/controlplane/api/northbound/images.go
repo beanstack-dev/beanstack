@@ -257,11 +257,11 @@ func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 func mapImageTypeFromProto(imageType northbound.ImageType) repositories.ImageType {
 	switch imageType {
 	case northbound.ImageType_VmImage:
-		return repositories.ImageTypeVmImage
+		return repositories.ImageTypeVMImage
 	case northbound.ImageType_MicroVmRootFs:
-		return repositories.ImageTypeMicroVmRootFs
+		return repositories.ImageTypeMicroVMRootFs
 	case northbound.ImageType_MicroVmKernel:
-		return repositories.ImageTypeMicroVmKernel
+		return repositories.ImageTypeMicroVMKernel
 	case northbound.ImageType_ContainerImage:
 		return repositories.ImageTypeContainerImage
 	default:
@@ -271,11 +271,11 @@ func mapImageTypeFromProto(imageType northbound.ImageType) repositories.ImageTyp
 
 func mapImageTypeToProto(imageType repositories.ImageType) northbound.ImageType {
 	switch imageType {
-	case repositories.ImageTypeVmImage:
+	case repositories.ImageTypeVMImage:
 		return northbound.ImageType_VmImage
-	case repositories.ImageTypeMicroVmRootFs:
+	case repositories.ImageTypeMicroVMRootFs:
 		return northbound.ImageType_MicroVmRootFs
-	case repositories.ImageTypeMicroVmKernel:
+	case repositories.ImageTypeMicroVMKernel:
 		return northbound.ImageType_MicroVmKernel
 	case repositories.ImageTypeContainerImage:
 		return northbound.ImageType_ContainerImage
@@ -286,11 +286,11 @@ func mapImageTypeToProto(imageType repositories.ImageType) northbound.ImageType 
 
 func imageStorageFormatDir(imageType repositories.ImageType) string {
 	switch imageType {
-	case repositories.ImageTypeVmImage:
+	case repositories.ImageTypeVMImage:
 		return "qcow2"
-	case repositories.ImageTypeMicroVmRootFs:
+	case repositories.ImageTypeMicroVMRootFs:
 		return "ext4"
-	case repositories.ImageTypeMicroVmKernel:
+	case repositories.ImageTypeMicroVMKernel:
 		return "kernel"
 	case repositories.ImageTypeContainerImage:
 		return "erofs"
@@ -321,13 +321,13 @@ func (s *ImagesServiceServer) CreateImageFromURL(
 
 	switch {
 	case strings.HasPrefix(req.Source, "oci://"):
-		return s.createImageFromOciUrl(req, resp)
+		return s.createImageFromOciURL(req, resp)
 	default:
-		return s.createImageFromHttpUrl(req, resp)
+		return s.createImageFromHTTPURL(req, resp)
 	}
 }
 
-func (s *ImagesServiceServer) createImageFromHttpUrl(
+func (s *ImagesServiceServer) createImageFromHTTPURL(
 	req *northbound.CreateImageFromURLRequest,
 	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
 ) error {
@@ -481,7 +481,7 @@ func (s *ImagesServiceServer) createImageFromHttpUrl(
 	return nil
 }
 
-func (s *ImagesServiceServer) createImageFromOciUrl(
+func (s *ImagesServiceServer) createImageFromOciURL(
 	req *northbound.CreateImageFromURLRequest,
 	resp grpc.ServerStreamingServer[northbound.CreateImageFromURLResponse],
 ) error {

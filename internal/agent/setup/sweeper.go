@@ -18,9 +18,9 @@ func Sweeper(dc *ioc.DependencyCollection, c config.Config) {
 		return sweeper.New(
 			dbFactory,
 			eventFanout,
-			c.QemuManagerApi,
-			c.MicroVmManagerApi,
-			c.ContainerManagerApi,
+			c.QemuManagerAPI,
+			c.MicroVMManagerAPI,
+			c.ContainerManagerAPI,
 		)
 	})
 }

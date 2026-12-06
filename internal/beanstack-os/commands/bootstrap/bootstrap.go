@@ -16,7 +16,7 @@ import (
 )
 
 type CommandOutput struct {
-	MachineId               string `json:"machineId" yaml:"machineId"`
+	MachineID               string `json:"machineId" yaml:"machineId"`
 	NodeRootCertFingerprint string `json:"nodeRootCertFingerprint" yaml:"nodeRootCertFingerprint"`
 }
 
@@ -26,14 +26,14 @@ func (b CommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"MACHINE_ID", "NODE_ROOT_CERT_FINGERPRINT"})
-	tw.AppendRow([]interface{}{b.MachineId, b.NodeRootCertFingerprint})
+	tw.AppendRow([]interface{}{b.MachineID, b.NodeRootCertFingerprint})
 
 	tw.Render()
 
 	return nil
 }
 
-func (b CommandOutput) FormatJson(writer io.Writer) error {
+func (b CommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(b)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -93,7 +93,7 @@ func bootstrapCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	o := CommandOutput{
-		MachineId:               bootstrapResponse.MachineId,
+		MachineID:               bootstrapResponse.MachineId,
 		NodeRootCertFingerprint: bootstrapResponse.NodeRootCertFingerprint,
 	}
 

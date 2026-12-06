@@ -34,7 +34,7 @@ func (s StatusOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (s StatusOutput) FormatJson(writer io.Writer) error {
+func (s StatusOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(s)
 	if err != nil {
 		return fmt.Errorf("failed to encode status output to JSON: %w", err)

@@ -39,7 +39,7 @@ type Context struct {
 	instanceReconciliationStates *rqlite.InstanceReconciliationStateRespository
 	joinedNodes                  *rqlite.JoinedNodeRepository
 	images                       *rqlite.ImageRepository
-	ipAddresses                  *rqlite.IpAddressRepository
+	ipAddresses                  *rqlite.IPAddressRepository
 	pools                        *rqlite.PoolRepository
 }
 
@@ -115,9 +115,9 @@ func (t *Context) NetworkAdapters() repositories.NetworkAdapterRepository {
 	return t.networkAdapters
 }
 
-func (t *Context) IpAddresses() repositories.IpAddressRepository {
+func (t *Context) IPAddresses() repositories.IPAddressRepository {
 	if t.ipAddresses == nil {
-		t.ipAddresses = rqlite.NewRqliteIpAddressRepository(t.dbFacade, t.changeTracker, ipAddressesType)
+		t.ipAddresses = rqlite.NewRqliteIPAddressRepository(t.dbFacade, t.changeTracker, ipAddressesType)
 	}
 
 	return t.ipAddresses
@@ -190,7 +190,7 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 		Violation: db.ParseConstraintViolation(message),
 	}
 	if errorIndex >= 0 {
-		saveErr.Sql = statements[errorIndex].SQL
+		saveErr.SQL = statements[errorIndex].SQL
 		saveErr.Table = tables[errorIndex]
 	}
 
@@ -261,7 +261,7 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 		return t.getImageChange(c)
 
 	case ipAddressesType:
-		return t.getIpAddressChange(c)
+		return t.getIPAddressChange(c)
 
 	case poolsType:
 		return t.getPoolChange(c)
@@ -361,16 +361,16 @@ func (t *Context) getVniChange(c *change.Entry) (*rqlitehttp.SQLStatement, error
 	}
 }
 
-func (t *Context) getIpAddressChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
+func (t *Context) getIPAddressChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.ipAddresses.CreateInsertStatement(c.GetItem().(*repositories.IpAddress)), nil
+		return t.ipAddresses.CreateInsertStatement(c.GetItem().(*repositories.IPAddress)), nil
 
 	case change.Updated:
-		return t.ipAddresses.CreateUpdateStatement(c.GetItem().(*repositories.IpAddress))
+		return t.ipAddresses.CreateUpdateStatement(c.GetItem().(*repositories.IPAddress))
 
 	case change.Deleted:
-		return t.ipAddresses.CreateDeleteStatement(c.GetItem().(*repositories.IpAddress)), nil
+		return t.ipAddresses.CreateDeleteStatement(c.GetItem().(*repositories.IPAddress)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

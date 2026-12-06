@@ -22,7 +22,7 @@ import (
 )
 
 const (
-	defaultCpu        = uint32(1)
+	defaultCPU        = uint32(1)
 	defaultMemory     = "512M"
 	defaultDisk       = "1G"
 	defaultVolumeSize = "1Gi"
@@ -438,7 +438,7 @@ func ensureService(ctx context.Context, conn *grpc.ClientConn, project *Project,
 func buildServiceSpec(project *Project, serviceName string, service Service, networkNames map[string]string) specs.InstanceSpec {
 	cpu := service.Cpus
 	if cpu == 0 {
-		cpu = defaultCpu
+		cpu = defaultCPU
 	}
 
 	memory := service.Memory
@@ -474,7 +474,7 @@ func buildServiceSpec(project *Project, serviceName string, service Service, net
 		Arch:  pointer.To("x86_64"),
 		Image: pointer.To(service.Image),
 		Resources: specs.Resources{
-			Cpu:    pointer.To(cpu),
+			CPU:    pointer.To(cpu),
 			Memory: pointer.To(memory),
 			Disk:   pointer.To(defaultDisk),
 		},

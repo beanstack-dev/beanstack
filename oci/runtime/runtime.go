@@ -16,7 +16,7 @@ type Logger interface {
 }
 
 type IoOption interface {
-	getExtraArgs(containerId string, cmd *exec.Cmd) ([]string, error)
+	getExtraArgs(containerID string, cmd *exec.Cmd) ([]string, error)
 }
 
 type pipeIoOption struct {
@@ -49,8 +49,8 @@ type ptyIoOption struct {
 	errorChannel chan error
 }
 
-func (p *ptyIoOption) getExtraArgs(containerId string, cmd *exec.Cmd) ([]string, error) {
-	socketPath := "/tmp/container-pty-" + containerId + ".sock"
+func (p *ptyIoOption) getExtraArgs(containerID string, cmd *exec.Cmd) ([]string, error) {
+	socketPath := "/tmp/container-pty-" + containerID + ".sock"
 	_ = os.Remove(socketPath)
 
 	cmd.Stdout = os.Stdout

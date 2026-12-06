@@ -26,11 +26,11 @@ const (
 )
 
 type instanceMetadata struct {
-	InstanceId    string `yaml:"instance-id"`
+	InstanceID    string `yaml:"instance-id"`
 	LocalHostname string `yaml:"local-hostname"`
 }
 
-func readInstanceId(s *seed.Seed) (string, error) {
+func readInstanceID(s *seed.Seed) (string, error) {
 	raw, err := s.ReadFile("meta-data")
 	if err != nil {
 		return "", err
@@ -43,11 +43,11 @@ func readInstanceId(s *seed.Seed) (string, error) {
 		return "", fmt.Errorf("parsing meta-data: %w", err)
 	}
 
-	if metadata.InstanceId == "" {
+	if metadata.InstanceID == "" {
 		return "", fmt.Errorf("meta-data carries no instance-id")
 	}
 
-	return metadata.InstanceId, nil
+	return metadata.InstanceID, nil
 }
 
 func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
@@ -57,13 +57,13 @@ func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
 		return
 	}
 
-	instanceId, err := readInstanceId(s)
+	instanceID, err := readInstanceID(s)
 	if err != nil {
 		log.Warnf("%v, cannot run once per instance", err)
 		return
 	}
 
-	done, err := alreadyRan(instanceId)
+	done, err := alreadyRan(instanceID)
 	if err != nil {
 		log.Errorf("%v", err)
 		return
@@ -81,7 +81,7 @@ func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
 		log.Errorf("%v", err)
 	}
 
-	err = markRan(instanceId)
+	err = markRan(instanceID)
 	if err != nil {
 		log.Errorf("%v", err)
 		return
@@ -90,7 +90,7 @@ func RunCommands(base *logging.Logger, s *seed.Seed, commands []string) {
 	log.Infof("done")
 }
 
-func alreadyRan(instanceId string) (bool, error) {
+func alreadyRan(instanceID string) (bool, error) {
 	raw, err := os.ReadFile(runCmdMarkerPath)
 	if os.IsNotExist(err) {
 		return false, nil
@@ -100,16 +100,16 @@ func alreadyRan(instanceId string) (bool, error) {
 		return false, fmt.Errorf("reading %s: %w", runCmdMarkerPath, err)
 	}
 
-	return strings.TrimSpace(string(raw)) == instanceId, nil
+	return strings.TrimSpace(string(raw)) == instanceID, nil
 }
 
-func markRan(instanceId string) error {
+func markRan(instanceID string) error {
 	err := os.MkdirAll(path.Dir(runCmdMarkerPath), 0o755)
 	if err != nil {
 		return fmt.Errorf("creating %s: %w", path.Dir(runCmdMarkerPath), err)
 	}
 
-	return durable.WriteFile(runCmdMarkerPath, []byte(instanceId+"\n"), 0o644)
+	return durable.WriteFile(runCmdMarkerPath, []byte(instanceID+"\n"), 0o644)
 }
 
 func runScript(log *logging.Logger, commands []string) error {

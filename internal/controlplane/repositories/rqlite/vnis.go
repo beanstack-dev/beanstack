@@ -20,7 +20,7 @@ type vni struct {
 
 	vni uint32
 
-	networkId *string
+	networkID *string
 }
 
 func scanVni(values []any) (*vni, error) {
@@ -40,9 +40,9 @@ func scanVni(values []any) (*vni, error) {
 
 	networkValue := values[idx.Next()]
 
-	var networkId *string
+	var networkID *string
 	if networkValue != nil {
-		networkId = pointer.To(networkValue.(string))
+		networkID = pointer.To(networkValue.(string))
 	}
 
 	return &vni{
@@ -51,32 +51,32 @@ func scanVni(values []any) (*vni, error) {
 			version: int(version),
 		},
 		vni:       vniValue,
-		networkId: networkId,
+		networkID: networkID,
 	}, nil
 }
 
 func mapVni(v *repositories.Vni) *vni {
-	var networkId *string
-	if v.GetNetworkId() != nil {
-		networkId = pointer.To(v.GetNetworkId().String())
+	var networkID *string
+	if v.GetNetworkID() != nil {
+		networkID = pointer.To(v.GetNetworkID().String())
 	}
 
 	return &vni{
 		base:      mapBase(v.Base),
 		vni:       v.GetVni(),
-		networkId: networkId,
+		networkID: networkID,
 	}
 }
 
 func (v *vni) Map() *repositories.Vni {
-	var networkId *uuid.UUID
-	if v.networkId != nil {
-		networkId = pointer.To(uuid.MustParse(*v.networkId))
+	var networkID *uuid.UUID
+	if v.networkID != nil {
+		networkID = pointer.To(uuid.MustParse(*v.networkID))
 	}
 
 	return repositories.NewVniFromDB(
 		v.vni,
-		networkId,
+		networkID,
 		v.MapBase(),
 	)
 }
@@ -103,8 +103,8 @@ func (r *VniRepository) selectQuery(filter *repositories.VniFilter) *sqlbuilder.
 		"network_id",
 	).From("vnis")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
 	return s
@@ -163,7 +163,7 @@ func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilte
 }
 
 func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Vni, error) {
-	return r.First(ctx, repositories.NewVniFilter().WithId(id))
+	return r.First(ctx, repositories.NewVniFilter().WithID(id))
 }
 
 func (r *VniRepository) FindFree(ctx context.Context) (*repositories.Vni, error) {
@@ -259,7 +259,7 @@ func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp
 		mapped.id,
 		1,
 		mapped.vni,
-		mapped.networkId,
+		mapped.networkID,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -289,8 +289,8 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 
 	for _, field := range vni.GetChanges() {
 		switch field {
-		case repositories.VniNetworkIdChange:
-			s.SetMore(s.Assign("network_id", mapped.networkId))
+		case repositories.VniNetworkIDChange:
+			s.SetMore(s.Assign("network_id", mapped.networkID))
 
 		default:
 			return nil, fmt.Errorf("unsupported change: %v", field)

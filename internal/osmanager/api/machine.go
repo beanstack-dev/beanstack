@@ -46,7 +46,7 @@ func mapDisk(device lsblk.Device) *osmanager.Disk {
 	}
 
 	return &osmanager.Disk{
-		Id:         device.Id,
+		Id:         device.ID,
 		Serial:     device.Serial,
 		Name:       device.Name,
 		FsType:     device.FSType,
@@ -71,26 +71,26 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 		return nil, fmt.Errorf("reading cpu info: %w", err)
 	}
 
-	type CpuCoreInfo struct {
-		CoreId  int64
+	type CPUCoreInfo struct {
+		CoreID  int64
 		Threads uint64
 	}
 
-	type CpuInfo struct {
-		PhysicalId int64
+	type CPUInfo struct {
+		PhysicalID int64
 		Model      string
-		Cores      map[int64]*CpuCoreInfo
+		Cores      map[int64]*CPUCoreInfo
 	}
 
-	cpus := make(map[int64]CpuInfo)
+	cpus := make(map[int64]CPUInfo)
 
 	for _, processor := range cpuInfo.Processors {
 		cpu, ok := cpus[processor.PhysicalId]
 		if !ok {
-			cpu = CpuInfo{
-				PhysicalId: processor.PhysicalId,
+			cpu = CPUInfo{
+				PhysicalID: processor.PhysicalId,
 				Model:      processor.ModelName,
-				Cores:      make(map[int64]*CpuCoreInfo),
+				Cores:      make(map[int64]*CPUCoreInfo),
 			}
 
 			cpus[processor.PhysicalId] = cpu
@@ -98,8 +98,8 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 
 		core, ok := cpu.Cores[processor.CoreId]
 		if !ok {
-			core = &CpuCoreInfo{
-				CoreId: processor.CoreId,
+			core = &CPUCoreInfo{
+				CoreID: processor.CoreId,
 			}
 			cpu.Cores[processor.CoreId] = core
 		}
@@ -112,7 +112,7 @@ func (s *MachineServiceServer) GetCpus(_ context.Context, _ *osmanager.GetCpusRe
 	response.Cpus = make([]*osmanager.Cpu, 0, len(cpus))
 	for _, cpu := range cpus {
 		cpuResponse := &osmanager.Cpu{
-			SocketId: uint32(cpu.PhysicalId), //nolint:gosec // Socket ids are small non-negative kernel numbers.
+			SocketId: uint32(cpu.PhysicalID), //nolint:gosec // Socket ids are small non-negative kernel numbers.
 			Model:    cpu.Model,
 		}
 
@@ -154,7 +154,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 		}
 
 		numaNodeMemInfoPath := fmt.Sprintf("/sys/devices/system/node/%s/meminfo", entry.Name())
-		numaCpuListPath := fmt.Sprintf("/sys/devices/system/node/%s/cpulist", entry.Name())
+		numaCPUListPath := fmt.Sprintf("/sys/devices/system/node/%s/cpulist", entry.Name())
 
 		numaMemInfo, err := os.ReadFile(numaNodeMemInfoPath) //nolint:gosec // The path is a sysfs file of an enumerated numa node.
 		if err != nil {
@@ -200,7 +200,7 @@ func (s *MachineServiceServer) GetMemory(context.Context, *osmanager.GetMemoryRe
 			}
 		}
 
-		cpuListBytes, err := os.ReadFile(numaCpuListPath) //nolint:gosec // The path is a sysfs file of an enumerated numa node.
+		cpuListBytes, err := os.ReadFile(numaCPUListPath) //nolint:gosec // The path is a sysfs file of an enumerated numa node.
 		if err != nil {
 			return nil, fmt.Errorf("reading numa node %s cpulist: %w", entry.Name(), err)
 		}
@@ -298,32 +298,32 @@ func (s *MachineServiceServer) getPcieDevices() ([]*osmanager.Device, error) {
 	for _, dirEntry := range dirEntries {
 		address := dirEntry.Name()
 
-		vendorId, err := os.ReadFile(fmt.Sprintf("%s/%s/vendor", pciDeviceDirPath, address))
+		vendorID, err := os.ReadFile(fmt.Sprintf("%s/%s/vendor", pciDeviceDirPath, address))
 		if err != nil {
 			return nil, fmt.Errorf("reading %s/vendor: %w", pciDeviceDirPath, err)
 		}
 
-		deviceId, err := os.ReadFile(fmt.Sprintf("%s/%s/device", pciDeviceDirPath, address))
+		deviceID, err := os.ReadFile(fmt.Sprintf("%s/%s/device", pciDeviceDirPath, address))
 		if err != nil {
 			return nil, fmt.Errorf("reading %s/device: %w", pciDeviceDirPath, err)
 		}
 
-		classId, err := os.ReadFile(fmt.Sprintf("%s/%s/class", pciDeviceDirPath, address))
+		classID, err := os.ReadFile(fmt.Sprintf("%s/%s/class", pciDeviceDirPath, address))
 		if err != nil {
 			return nil, fmt.Errorf("reading %s/class: %w", pciDeviceDirPath, err)
 		}
 
-		vendorIdStr := strings.TrimSpace(string(vendorId))
-		deviceIdStr := strings.TrimSpace(string(deviceId))
-		classIdStr := strings.TrimSpace(string(classId))
+		vendorIDStr := strings.TrimSpace(string(vendorID))
+		deviceIDStr := strings.TrimSpace(string(deviceID))
+		classIDStr := strings.TrimSpace(string(classID))
 
 		device := &osmanager.Device{
 			Device: &osmanager.Device_Pcie{
 				Pcie: &osmanager.PcieDevice{
 					Address:  address,
-					VendorId: vendorIdStr,
-					DeviceId: deviceIdStr,
-					ClassId:  classIdStr,
+					VendorId: vendorIDStr,
+					DeviceId: deviceIDStr,
+					ClassId:  classIDStr,
 				},
 			},
 		}

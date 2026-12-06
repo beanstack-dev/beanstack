@@ -27,7 +27,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"Field", "Value"})
-	tw.AppendRow(table.Row{"ID", i.Id})
+	tw.AppendRow(table.Row{"ID", i.ID})
 	tw.AppendRow(table.Row{"Name", i.Name})
 	tw.AppendRow(table.Row{"Driver", i.DriverCell()})
 
@@ -44,7 +44,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
+func (i InspectCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(i.Item)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

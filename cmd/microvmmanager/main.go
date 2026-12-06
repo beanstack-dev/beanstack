@@ -20,13 +20,13 @@ import (
 	"google.golang.org/grpc/credentials/insecure"
 )
 
-type MicroVmManagerApp struct{}
+type MicroVMManagerApp struct{}
 
-func (a *MicroVmManagerApp) Name() string {
+func (a *MicroVMManagerApp) Name() string {
 	return "MicroVmManager"
 }
 
-func (a *MicroVmManagerApp) Init() error {
+func (a *MicroVMManagerApp) Init() error {
 	args.Parse()
 	logging.Init(args.IsProduction())
 
@@ -38,11 +38,11 @@ func (a *MicroVmManagerApp) Init() error {
 	return nil
 }
 
-func (a *MicroVmManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
+func (a *MicroVMManagerApp) Setup(_ context.Context, _ *ioc.DependencyCollection) error {
 	return nil
 }
 
-func (a *MicroVmManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
+func (a *MicroVMManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider) error {
 	err := healthCheck.RunHealthServer(config.C.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
@@ -50,7 +50,7 @@ func (a *MicroVmManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 
 	manager.Init(config.C, &eventHandler{})
 
-	listener, err := network.ListenerForUrl(config.C.SocketPath)
+	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
@@ -60,7 +60,7 @@ func (a *MicroVmManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}
 
-	err = requestCurrentMicroVmStates(ctx)
+	err = requestCurrentMicroVMStates(ctx)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to request current micro vm states: %s", err)
 	}
@@ -68,20 +68,20 @@ func (a *MicroVmManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 	return nil
 }
 
-func (a *MicroVmManagerApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
+func (a *MicroVMManagerApp) Run(ctx context.Context, cancel context.CancelFunc, _ *ioc.DependencyProvider) error {
 	shutdown.Wait(ctx, cancel)
 	return nil
 }
 
 func main() {
-	app.Exec(&MicroVmManagerApp{})
+	app.Exec(&MicroVMManagerApp{})
 }
 
 type eventHandler struct{}
 
-func (e *eventHandler) HandleEvent(event manager.VmEvent) {
+func (e *eventHandler) HandleEvent(event manager.VMEvent) {
 	go func() {
-		conn, err := grpc.NewClient(config.C.MicroVmServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+		conn, err := grpc.NewClient(config.C.MicroVMServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 		if err != nil {
 			logging.Logger.With("error", err).Error("creating grpc client")
 			return
@@ -91,26 +91,26 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 		agentClient := microvm.NewMicroVmServiceClient(conn)
 
 		switch event := event.(type) {
-		case manager.VmStartedEvent:
+		case manager.VMStartedEvent:
 			_, err := agentClient.NotifyMicroVMStarted(context.TODO(), &microvm.NotifyMicroVMStartedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 			})
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
-		case manager.VmStoppedEvent:
+		case manager.VMStoppedEvent:
 			_, err := agentClient.NotifyMicroVMStopped(context.TODO(), &microvm.NotifyMicroVMStoppedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
 			})
 			if err != nil {
 				logging.Logger.With("error", err).Error("calling agent")
 			}
-		case manager.VmRestartedEvent:
+		case manager.VMRestartedEvent:
 			_, err := agentClient.NotifyMicroVMRestarted(context.TODO(), &microvm.NotifyMicroVMRestartedRequest{
-				Id:              event.InstanceId.String(),
+				Id:              event.InstanceID.String(),
 				UnixTimestampMs: uint64(event.Timestamp.UnixMilli()),
 				Guest:           event.GuestInitiated,
 			})
@@ -121,8 +121,8 @@ func (e *eventHandler) HandleEvent(event manager.VmEvent) {
 	}()
 }
 
-func requestCurrentMicroVmStates(ctx context.Context) error {
-	conn, err := grpc.NewClient(config.C.MicroVmServerAgentApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func requestCurrentMicroVMStates(ctx context.Context) error {
+	conn, err := grpc.NewClient(config.C.MicroVMServerAgentAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

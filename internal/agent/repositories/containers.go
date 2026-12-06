@@ -84,7 +84,7 @@ func NewContainer(
 	serialNumber string,
 ) *Container {
 	return &Container{
-		Base:             NewBaseWithId(id),
+		Base:             NewBaseWithID(id),
 		List:             change.NewChanges[ContainerChange](),
 		cpuQuotaUs:       cpuQuotaUs,
 		cpuPeriodUs:      cpuPeriodUs,
@@ -136,11 +136,11 @@ func NewContainerFromDB(
 	}
 }
 
-func (c *Container) GetCpuQuotaUs() uint32 {
+func (c *Container) GetCPUQuotaUs() uint32 {
 	return c.cpuQuotaUs
 }
 
-func (c *Container) GetCpuPeriodUs() uint32 {
+func (c *Container) GetCPUPeriodUs() uint32 {
 	return c.cpuPeriodUs
 }
 
@@ -216,18 +216,18 @@ func (f *ContainerFilter) clone() *ContainerFilter {
 	return &clone
 }
 
-func (f *ContainerFilter) WithId(id uuid.UUID) *ContainerFilter {
+func (f *ContainerFilter) WithID(id uuid.UUID) *ContainerFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *ContainerFilter) HasId() bool {
+func (f *ContainerFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *ContainerFilter) GetId() uuid.UUID {
+func (f *ContainerFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 

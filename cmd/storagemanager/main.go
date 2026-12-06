@@ -44,12 +44,12 @@ func (a *StorageManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
 
-	listener, err := network.ListenerForUrl(config.C.SocketPath)
+	listener, err := network.ListenerForURL(config.C.SocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = api.StartGrpc(ctx, listener, manager.New(config.C.VolumeServiceApi))
+	err = api.StartGrpc(ctx, listener, manager.New(config.C.VolumeServiceAPI))
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start grpc server: %s", err)
 	}

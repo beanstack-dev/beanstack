@@ -30,14 +30,14 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 		return nil, err
 	}
 
-	instanceId, err := uuid.Parse(req.InstanceId)
+	instanceID, err := uuid.Parse(req.InstanceId)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.InstanceId, err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().FirstOrNil(ctx, instanceFilter)
 	if err != nil {
@@ -48,15 +48,15 @@ func (s *InstanceServiceServer) NotifyInstanceDeleted(ctx context.Context, req *
 		return &southbound.NotifyInstanceDeletedResponse{}, nil
 	}
 
-	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	node.SetCpuCountReserved(node.GetCpuCountReserved() - instance.GetCpuCount())
-	node.SetRamBytesReserved(node.GetRamBytesReserved() - instance.GetRamBytes())
+	node.SetCPUCountReserved(node.GetCPUCountReserved() - instance.GetCPUCount())
+	node.SetRAMBytesReserved(node.GetRAMBytesReserved() - instance.GetRAMBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() - instance.GetDiskBytes())
 
 	dbContext.Nodes().Update(node)

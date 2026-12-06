@@ -25,7 +25,7 @@ type ListCommandOutput struct {
 }
 
 type NumaNode struct {
-	Id   uint32   `json:"id" yaml:"id"`
+	ID   uint32   `json:"id" yaml:"id"`
 	Size uint64   `json:"size" yaml:"size"`
 	Cpus []uint32 `json:"cpus" yaml:"cpus"`
 }
@@ -40,7 +40,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	for _, node := range o.NumaNodes {
 		cpuSegments := findSegments(node.Cpus)
 		formattedCpus := formatSegments(cpuSegments)
-		tw.AppendRow(table.Row{node.Id, humanize.Bytes(node.Size), formattedCpus})
+		tw.AppendRow(table.Row{node.ID, humanize.Bytes(node.Size), formattedCpus})
 	}
 
 	tw.AppendFooter(table.Row{"TOTAL", humanize.Bytes(o.TotalMemory), ""})
@@ -98,7 +98,7 @@ func formatSegments(segments []cpuSegment) string {
 	return fmt.Sprintf("[%s]", strings.Join(formattedSegments, ", "))
 }
 
-func (o ListCommandOutput) FormatJson(writer io.Writer) error {
+func (o ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -149,7 +149,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 
 	for _, numaNode := range memoryResponse.NumaNodes {
 		o.NumaNodes = append(o.NumaNodes, NumaNode{
-			Id:   numaNode.Id,
+			ID:   numaNode.Id,
 			Size: numaNode.TotalBytes,
 			Cpus: numaNode.Cpus,
 		})

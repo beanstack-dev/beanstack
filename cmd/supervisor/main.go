@@ -100,7 +100,7 @@ func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) e
 
 		a.bootstrapDone = make(chan struct{})
 
-		apiListener, err := network.ListenerForUrl(config.C.SupervisorApi)
+		apiListener, err := network.ListenerForURL(config.C.SupervisorAPI)
 		if err != nil {
 			logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 		}
@@ -113,7 +113,7 @@ func (a *SupervisorApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) e
 		}
 	} else {
 		logging.FromContext(ctx).Info("starting as node")
-		health.StartHealthServer(config.C.HealthApi)
+		health.StartHealthServer(config.C.HealthAPI)
 	}
 
 	return nil

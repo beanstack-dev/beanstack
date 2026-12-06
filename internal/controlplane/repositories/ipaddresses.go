@@ -9,296 +9,296 @@ import (
 	"github.com/google/uuid"
 )
 
-type IpAddressChange int
+type IPAddressChange int
 
 const (
-	IpAddressNetworkAdapterIdChange IpAddressChange = iota
-	IpAddressDesiredNetworkAdapterIdChange
-	IpAddressStatusErrorChange
-	IpAddressKindChange
-	IpAddressNameChange
+	IPAddressNetworkAdapterIDChange IPAddressChange = iota
+	IPAddressDesiredNetworkAdapterIDChange
+	IPAddressStatusErrorChange
+	IPAddressKindChange
+	IPAddressNameChange
 )
 
-type IpAddressKind string
+type IPAddressKind string
 
 const (
-	IpAddressKindFixed    IpAddressKind = "fixed"
-	IpAddressKindFloating IpAddressKind = "floating"
+	IPAddressKindFixed    IPAddressKind = "fixed"
+	IPAddressKindFloating IPAddressKind = "floating"
 )
 
-type IpAddress struct {
+type IPAddress struct {
 	Base
-	change.List[IpAddressChange]
+	change.List[IPAddressChange]
 
-	kind IpAddressKind
+	kind IPAddressKind
 	name *string
 
-	networkId *uuid.UUID
+	networkID *uuid.UUID
 	address   string
 
 	statusError *string
 
-	networkAdapterId        *uuid.UUID
-	desiredNetworkAdapterId *uuid.UUID
+	networkAdapterID        *uuid.UUID
+	desiredNetworkAdapterID *uuid.UUID
 }
 
-func NewIpAddress(networkId uuid.UUID, address string) *IpAddress {
-	return &IpAddress{
+func NewIPAddress(networkID uuid.UUID, address string) *IPAddress {
+	return &IPAddress{
 		Base:      NewBase(),
-		List:      change.NewChanges[IpAddressChange](),
-		kind:      IpAddressKindFixed,
-		networkId: &networkId,
+		List:      change.NewChanges[IPAddressChange](),
+		kind:      IPAddressKindFixed,
+		networkID: &networkID,
 		address:   address,
 	}
 }
 
-func NewFloatingIpAddress(name string, networkId *uuid.UUID, address string) *IpAddress {
-	return &IpAddress{
+func NewFloatingIPAddress(name string, networkID *uuid.UUID, address string) *IPAddress {
+	return &IPAddress{
 		Base:      NewBase(),
-		List:      change.NewChanges[IpAddressChange](),
-		kind:      IpAddressKindFloating,
+		List:      change.NewChanges[IPAddressChange](),
+		kind:      IPAddressKindFloating,
 		name:      &name,
-		networkId: networkId,
+		networkID: networkID,
 		address:   address,
 	}
 }
 
-func NewIpAddressFromDB(kind IpAddressKind, name *string, networkId *uuid.UUID, address string, statusError *string, networkAdapterId *uuid.UUID, desiredNetworkAdapterId *uuid.UUID, base Base) *IpAddress {
-	return &IpAddress{
+func NewIPAddressFromDB(kind IPAddressKind, name *string, networkID *uuid.UUID, address string, statusError *string, networkAdapterID *uuid.UUID, desiredNetworkAdapterID *uuid.UUID, base Base) *IPAddress {
+	return &IPAddress{
 		Base:                    base,
-		List:                    change.NewChanges[IpAddressChange](),
+		List:                    change.NewChanges[IPAddressChange](),
 		kind:                    kind,
 		name:                    name,
-		networkId:               networkId,
+		networkID:               networkID,
 		address:                 address,
 		statusError:             statusError,
-		networkAdapterId:        networkAdapterId,
-		desiredNetworkAdapterId: desiredNetworkAdapterId,
+		networkAdapterID:        networkAdapterID,
+		desiredNetworkAdapterID: desiredNetworkAdapterID,
 	}
 }
 
-func (a *IpAddress) GetKind() IpAddressKind {
+func (a *IPAddress) GetKind() IPAddressKind {
 	return a.kind
 }
 
-func (a *IpAddress) ConvertToFloating(name string) {
-	a.kind = IpAddressKindFloating
-	a.TrackChange(IpAddressKindChange)
+func (a *IPAddress) ConvertToFloating(name string) {
+	a.kind = IPAddressKindFloating
+	a.TrackChange(IPAddressKindChange)
 
 	a.name = &name
-	a.TrackChange(IpAddressNameChange)
+	a.TrackChange(IPAddressNameChange)
 }
 
-func (a *IpAddress) GetName() *string {
+func (a *IPAddress) GetName() *string {
 	return a.name
 }
 
-func (a *IpAddress) GetNetworkId() *uuid.UUID {
-	return a.networkId
+func (a *IPAddress) GetNetworkID() *uuid.UUID {
+	return a.networkID
 }
 
-func (a *IpAddress) GetStatusError() *string {
+func (a *IPAddress) GetStatusError() *string {
 	return a.statusError
 }
 
-func (a *IpAddress) SetStatusError(statusError *string) {
+func (a *IPAddress) SetStatusError(statusError *string) {
 	if pointer.DerefOrZero(a.statusError) == pointer.DerefOrZero(statusError) {
 		return
 	}
 
 	a.statusError = statusError
-	a.TrackChange(IpAddressStatusErrorChange)
+	a.TrackChange(IPAddressStatusErrorChange)
 }
 
-func (a *IpAddress) GetAddress() string {
+func (a *IPAddress) GetAddress() string {
 	return a.address
 }
 
-func (a *IpAddress) GetNetworkAdapterId() *uuid.UUID {
-	return a.networkAdapterId
+func (a *IPAddress) GetNetworkAdapterID() *uuid.UUID {
+	return a.networkAdapterID
 }
 
-func (a *IpAddress) SetNetworkAdapterId(networkAdapterId *uuid.UUID) {
-	if pointer.DerefOrZero(a.networkAdapterId) == pointer.DerefOrZero(networkAdapterId) {
+func (a *IPAddress) SetNetworkAdapterID(networkAdapterID *uuid.UUID) {
+	if pointer.DerefOrZero(a.networkAdapterID) == pointer.DerefOrZero(networkAdapterID) {
 		return
 	}
 
-	a.networkAdapterId = networkAdapterId
-	a.TrackChange(IpAddressNetworkAdapterIdChange)
+	a.networkAdapterID = networkAdapterID
+	a.TrackChange(IPAddressNetworkAdapterIDChange)
 }
 
-func (a *IpAddress) GetDesiredNetworkAdapterId() *uuid.UUID {
-	return a.desiredNetworkAdapterId
+func (a *IPAddress) GetDesiredNetworkAdapterID() *uuid.UUID {
+	return a.desiredNetworkAdapterID
 }
 
-func (a *IpAddress) SetDesiredNetworkAdapterId(desiredNetworkAdapterId *uuid.UUID) {
-	if pointer.DerefOrZero(a.desiredNetworkAdapterId) == pointer.DerefOrZero(desiredNetworkAdapterId) {
+func (a *IPAddress) SetDesiredNetworkAdapterID(desiredNetworkAdapterID *uuid.UUID) {
+	if pointer.DerefOrZero(a.desiredNetworkAdapterID) == pointer.DerefOrZero(desiredNetworkAdapterID) {
 		return
 	}
 
-	a.desiredNetworkAdapterId = desiredNetworkAdapterId
-	a.TrackChange(IpAddressDesiredNetworkAdapterIdChange)
+	a.desiredNetworkAdapterID = desiredNetworkAdapterID
+	a.TrackChange(IPAddressDesiredNetworkAdapterIDChange)
 }
 
-type IpAddressFilter struct {
+type IPAddressFilter struct {
 	id                      *uuid.UUID
-	networkId               *uuid.UUID
-	networkAdapterId        *uuid.UUID
-	desiredNetworkAdapterId *uuid.UUID
+	networkID               *uuid.UUID
+	networkAdapterID        *uuid.UUID
+	desiredNetworkAdapterID *uuid.UUID
 	address                 *string
 	free                    bool
-	kind                    *IpAddressKind
+	kind                    *IPAddressKind
 	name                    *string
 	diverged                bool
 }
 
-func NewIpAddressFilter() *IpAddressFilter {
-	return &IpAddressFilter{}
+func NewIPAddressFilter() *IPAddressFilter {
+	return &IPAddressFilter{}
 }
 
-func (f *IpAddressFilter) clone() *IpAddressFilter {
+func (f *IPAddressFilter) clone() *IPAddressFilter {
 	clone := *f
 	return &clone
 }
 
-func (f *IpAddressFilter) WithId(id uuid.UUID) *IpAddressFilter {
+func (f *IPAddressFilter) WithID(id uuid.UUID) *IPAddressFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *IpAddressFilter) HasId() bool {
+func (f *IPAddressFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *IpAddressFilter) GetId() uuid.UUID {
+func (f *IPAddressFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-func (f *IpAddressFilter) WithNetworkId(networkId uuid.UUID) *IpAddressFilter {
+func (f *IPAddressFilter) WithNetworkID(networkID uuid.UUID) *IPAddressFilter {
 	result := f.clone()
-	result.networkId = &networkId
+	result.networkID = &networkID
 
 	return result
 }
 
-func (f *IpAddressFilter) HasNetworkId() bool {
-	return f.networkId != nil
+func (f *IPAddressFilter) HasNetworkID() bool {
+	return f.networkID != nil
 }
 
-func (f *IpAddressFilter) GetNetworkId() uuid.UUID {
-	return pointer.DerefOrZero(f.networkId)
+func (f *IPAddressFilter) GetNetworkID() uuid.UUID {
+	return pointer.DerefOrZero(f.networkID)
 }
 
-func (f *IpAddressFilter) WithNetworkAdapterId(networkAdapterId uuid.UUID) *IpAddressFilter {
+func (f *IPAddressFilter) WithNetworkAdapterID(networkAdapterID uuid.UUID) *IPAddressFilter {
 	result := f.clone()
-	result.networkAdapterId = &networkAdapterId
+	result.networkAdapterID = &networkAdapterID
 
 	return result
 }
 
-func (f *IpAddressFilter) HasNetworkAdapterId() bool {
-	return f.networkAdapterId != nil
+func (f *IPAddressFilter) HasNetworkAdapterID() bool {
+	return f.networkAdapterID != nil
 }
 
-func (f *IpAddressFilter) GetNetworkAdapterId() uuid.UUID {
-	return pointer.DerefOrZero(f.networkAdapterId)
+func (f *IPAddressFilter) GetNetworkAdapterID() uuid.UUID {
+	return pointer.DerefOrZero(f.networkAdapterID)
 }
 
-func (f *IpAddressFilter) WithDesiredNetworkAdapterId(desiredNetworkAdapterId uuid.UUID) *IpAddressFilter {
+func (f *IPAddressFilter) WithDesiredNetworkAdapterID(desiredNetworkAdapterID uuid.UUID) *IPAddressFilter {
 	result := f.clone()
-	result.desiredNetworkAdapterId = &desiredNetworkAdapterId
+	result.desiredNetworkAdapterID = &desiredNetworkAdapterID
 
 	return result
 }
 
-func (f *IpAddressFilter) HasDesiredNetworkAdapterId() bool {
-	return f.desiredNetworkAdapterId != nil
+func (f *IPAddressFilter) HasDesiredNetworkAdapterID() bool {
+	return f.desiredNetworkAdapterID != nil
 }
 
-func (f *IpAddressFilter) GetDesiredNetworkAdapterId() uuid.UUID {
-	return pointer.DerefOrZero(f.desiredNetworkAdapterId)
+func (f *IPAddressFilter) GetDesiredNetworkAdapterID() uuid.UUID {
+	return pointer.DerefOrZero(f.desiredNetworkAdapterID)
 }
 
-func (f *IpAddressFilter) WithAddress(address string) *IpAddressFilter {
+func (f *IPAddressFilter) WithAddress(address string) *IPAddressFilter {
 	result := f.clone()
 	result.address = &address
 
 	return result
 }
 
-func (f *IpAddressFilter) HasAddress() bool {
+func (f *IPAddressFilter) HasAddress() bool {
 	return f.address != nil
 }
 
-func (f *IpAddressFilter) GetAddress() string {
+func (f *IPAddressFilter) GetAddress() string {
 	return pointer.DerefOrZero(f.address)
 }
 
-func (f *IpAddressFilter) WithFree() *IpAddressFilter {
+func (f *IPAddressFilter) WithFree() *IPAddressFilter {
 	result := f.clone()
 	result.free = true
 
 	return result
 }
 
-func (f *IpAddressFilter) IsFree() bool {
+func (f *IPAddressFilter) IsFree() bool {
 	return f.free
 }
 
-func (f *IpAddressFilter) WithKind(kind IpAddressKind) *IpAddressFilter {
+func (f *IPAddressFilter) WithKind(kind IPAddressKind) *IPAddressFilter {
 	result := f.clone()
 	result.kind = &kind
 
 	return result
 }
 
-func (f *IpAddressFilter) HasKind() bool {
+func (f *IPAddressFilter) HasKind() bool {
 	return f.kind != nil
 }
 
-func (f *IpAddressFilter) GetKind() IpAddressKind {
+func (f *IPAddressFilter) GetKind() IPAddressKind {
 	return pointer.DerefOrZero(f.kind)
 }
 
-func (f *IpAddressFilter) WithDiverged() *IpAddressFilter {
+func (f *IPAddressFilter) WithDiverged() *IPAddressFilter {
 	result := f.clone()
 	result.diverged = true
 
 	return result
 }
 
-func (f *IpAddressFilter) IsDiverged() bool {
+func (f *IPAddressFilter) IsDiverged() bool {
 	return f.diverged
 }
 
-func (f *IpAddressFilter) WithName(name string) *IpAddressFilter {
+func (f *IPAddressFilter) WithName(name string) *IPAddressFilter {
 	result := f.clone()
 	result.name = &name
 
 	return result
 }
 
-func (f *IpAddressFilter) HasName() bool {
+func (f *IPAddressFilter) HasName() bool {
 	return f.name != nil
 }
 
-func (f *IpAddressFilter) GetName() string {
+func (f *IPAddressFilter) GetName() string {
 	return pointer.DerefOrZero(f.name)
 }
 
-var ErrIpAddressNotFound = errors.New("ip address not found")
+var ErrIPAddressNotFound = errors.New("ip address not found")
 
-var ErrIpAddressContended = errors.New("address contended")
+var ErrIPAddressContended = errors.New("address contended")
 
-type IpAddressRepository interface {
-	Any(ctx context.Context, filter *IpAddressFilter) (bool, error)
-	FirstOrNil(ctx context.Context, filter *IpAddressFilter) (*IpAddress, error)
-	First(ctx context.Context, filter *IpAddressFilter) (*IpAddress, error)
-	Find(ctx context.Context, id uuid.UUID) (*IpAddress, error)
-	List(ctx context.Context, filter *IpAddressFilter) ([]*IpAddress, error)
-	Insert(address *IpAddress)
-	Update(address *IpAddress)
-	Delete(address *IpAddress)
+type IPAddressRepository interface {
+	Any(ctx context.Context, filter *IPAddressFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *IPAddressFilter) (*IPAddress, error)
+	First(ctx context.Context, filter *IPAddressFilter) (*IPAddress, error)
+	Find(ctx context.Context, id uuid.UUID) (*IPAddress, error)
+	List(ctx context.Context, filter *IPAddressFilter) ([]*IPAddress, error)
+	Insert(address *IPAddress)
+	Update(address *IPAddress)
+	Delete(address *IPAddress)
 }

@@ -13,47 +13,47 @@ import (
 )
 
 type InstanceStartedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 }
 
 type InstanceStoppedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 }
 
 type InstanceRestartedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 }
 
 type InstancePlacedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 }
 
 type InstancePlacementFailedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 	Error      string
 }
 
 func handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateRunning)
+	return nil, updateInstanceState(ctx, event.InstanceID, repositories.InstanceStateRunning)
 }
 
 func handleInstanceStopped(ctx context.Context, event InstanceStoppedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateStopped)
+	return nil, updateInstanceState(ctx, event.InstanceID, repositories.InstanceStateStopped)
 }
 
 func handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceId, repositories.InstanceStateRunning)
+	return nil, updateInstanceState(ctx, event.InstanceID, repositories.InstanceStateRunning)
 }
 
 func handleInstancePlaced(ctx context.Context, event InstancePlacedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceId, repositories.ReservationStatusPlaced, nil)
+	return nil, applyPlacementResult(ctx, event.InstanceID, repositories.ReservationStatusPlaced, nil)
 }
 
 func handleInstancePlacementFailed(ctx context.Context, event InstancePlacementFailedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceId, repositories.ReservationStatusFailed, &event.Error)
+	return nil, applyPlacementResult(ctx, event.InstanceID, repositories.ReservationStatusFailed, &event.Error)
 }
 
-func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repositories.ReservationStatus, placementError *string) error {
+func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status repositories.ReservationStatus, placementError *string) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -62,7 +62,7 @@ func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repo
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(instanceId))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
 	if err != nil {
 		return fmt.Errorf("retrieving instance: %w", err)
 	}
@@ -85,7 +85,7 @@ func applyPlacementResult(ctx context.Context, instanceId uuid.UUID, status repo
 	return r.UpdateReconciliationState(ctx, instance)
 }
 
-func updateInstanceState(ctx context.Context, instanceId uuid.UUID, state repositories.InstanceState) error {
+func updateInstanceState(ctx context.Context, instanceID uuid.UUID, state repositories.InstanceState) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -94,7 +94,7 @@ func updateInstanceState(ctx context.Context, instanceId uuid.UUID, state reposi
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(instanceId))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
 	if err != nil {
 		return fmt.Errorf("retrieving instance: %w", err)
 	}

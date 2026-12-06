@@ -43,7 +43,7 @@ func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
 	for _, container := range containers {
-		r.CreateContainer(container.GetId(), false)
+		r.CreateContainer(container.GetID(), false)
 	}
 
 	return &proto.ContainerManagerRestartedResponse{}, nil

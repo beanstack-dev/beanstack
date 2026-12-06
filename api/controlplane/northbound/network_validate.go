@@ -68,8 +68,8 @@ func (req *CreateNetworkRequest) Validate() error {
 
 	switch transport := req.GetTransport().(type) {
 	case *CreateNetworkRequest_Vlan:
-		vlanId := transport.Vlan.GetVlanId()
-		if vlanId < 1 || vlanId > 4094 {
+		vlanID := transport.Vlan.GetVlanId()
+		if vlanID < 1 || vlanID > 4094 {
 			v.Add("transport.vlan.vlan_id", "must be between 1 and 4094")
 		}
 

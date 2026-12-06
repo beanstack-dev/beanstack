@@ -17,12 +17,12 @@ type Context struct {
 	dbFacade      sqlite.DbFacade
 	changeTracker *change.Tracker
 
-	vms                *sqlite.VmRepository
+	vms                *sqlite.VMRepository
 	networks           *sqlite.NetworkRepository
 	networkAdapters    *sqlite.NetworkAdapterRepository
 	containers         *sqlite.ContainerRepository
-	microVms           *sqlite.MicroVmRepository
-	containerUidRanges *sqlite.ContainerUidRangeRepository
+	microVms           *sqlite.MicroVMRepository
+	containerUIDRanges *sqlite.ContainerUIDRangeRepository
 }
 
 func newContext(db *sql.DB) db.Context {
@@ -33,9 +33,9 @@ func newContext(db *sql.DB) db.Context {
 	}
 }
 
-func (c *Context) Vms() repositories.VmRepository {
+func (c *Context) Vms() repositories.VMRepository {
 	if c.vms == nil {
-		c.vms = sqlite.NewSqliteVmRepository(c.dbFacade, c.changeTracker, db.VmType)
+		c.vms = sqlite.NewSqliteVMRepository(c.dbFacade, c.changeTracker, db.VMType)
 	}
 
 	return c.vms
@@ -65,20 +65,20 @@ func (c *Context) Containers() repositories.ContainerRepository {
 	return c.containers
 }
 
-func (c *Context) MicroVms() repositories.MicroVmRepository {
+func (c *Context) MicroVms() repositories.MicroVMRepository {
 	if c.microVms == nil {
-		c.microVms = sqlite.NewSqliteMicroVmRepository(c.dbFacade, c.changeTracker, db.MicroVmType)
+		c.microVms = sqlite.NewSqliteMicroVMRepository(c.dbFacade, c.changeTracker, db.MicroVMType)
 	}
 
 	return c.microVms
 }
 
-func (c *Context) ContainerUidRanges() repositories.ContainerUidRangeRepository {
-	if c.containerUidRanges == nil {
-		c.containerUidRanges = sqlite.NewSqliteContainerUidRangeRepository(c.dbFacade, c.changeTracker, db.ContainerUidRangeType)
+func (c *Context) ContainerUIDRanges() repositories.ContainerUIDRangeRepository {
+	if c.containerUIDRanges == nil {
+		c.containerUIDRanges = sqlite.NewSqliteContainerUIDRangeRepository(c.dbFacade, c.changeTracker, db.ContainerUIDRangeType)
 	}
 
-	return c.containerUidRanges
+	return c.containerUIDRanges
 }
 
 func (c *Context) SaveChanges(ctx context.Context) error {
@@ -119,8 +119,8 @@ func (c *Context) SaveChanges(ctx context.Context) error {
 
 func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetItemType() {
-	case db.VmType:
-		return c.applyVmChange(tx, ch)
+	case db.VMType:
+		return c.applyVMChange(tx, ch)
 
 	case db.NetworkType:
 		return c.applyNetworkChange(tx, ch)
@@ -131,27 +131,27 @@ func (c *Context) applyChange(tx *sql.Tx, ch *change.Entry) error {
 	case db.ContainerType:
 		return c.applyContainerChange(tx, ch)
 
-	case db.MicroVmType:
-		return c.applyMicroVmChange(tx, ch)
+	case db.MicroVMType:
+		return c.applyMicroVMChange(tx, ch)
 
-	case db.ContainerUidRangeType:
-		return c.applyContainerUidRangeChange(tx, ch)
+	case db.ContainerUIDRangeType:
+		return c.applyContainerUIDRangeChange(tx, ch)
 
 	default:
 		return fmt.Errorf("unknown change type: %d", ch.GetItemType())
 	}
 }
 
-func (c *Context) applyVmChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyVMChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.vms.ExecuteInsert(tx, ch.GetItem().(*repositories.Vm))
+		return c.vms.ExecuteInsert(tx, ch.GetItem().(*repositories.VM))
 
 	case change.Updated:
-		return c.vms.ExecuteUpdate(tx, ch.GetItem().(*repositories.Vm))
+		return c.vms.ExecuteUpdate(tx, ch.GetItem().(*repositories.VM))
 
 	case change.Deleted:
-		return c.vms.ExecuteDelete(tx, ch.GetItem().(*repositories.Vm))
+		return c.vms.ExecuteDelete(tx, ch.GetItem().(*repositories.VM))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
@@ -206,29 +206,29 @@ func (c *Context) applyContainerChange(tx *sql.Tx, ch *change.Entry) error {
 	}
 }
 
-func (c *Context) applyContainerUidRangeChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyContainerUIDRangeChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.containerUidRanges.ExecuteInsert(tx, ch.GetItem().(*repositories.ContainerUidRange))
+		return c.containerUIDRanges.ExecuteInsert(tx, ch.GetItem().(*repositories.ContainerUIDRange))
 
 	case change.Updated:
-		return c.containerUidRanges.ExecuteUpdate(tx, ch.GetItem().(*repositories.ContainerUidRange))
+		return c.containerUIDRanges.ExecuteUpdate(tx, ch.GetItem().(*repositories.ContainerUIDRange))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
 	}
 }
 
-func (c *Context) applyMicroVmChange(tx *sql.Tx, ch *change.Entry) error {
+func (c *Context) applyMicroVMChange(tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.microVms.ExecuteInsert(tx, ch.GetItem().(*repositories.MicroVm))
+		return c.microVms.ExecuteInsert(tx, ch.GetItem().(*repositories.MicroVM))
 
 	case change.Updated:
-		return c.microVms.ExecuteUpdate(tx, ch.GetItem().(*repositories.MicroVm))
+		return c.microVms.ExecuteUpdate(tx, ch.GetItem().(*repositories.MicroVM))
 
 	case change.Deleted:
-		return c.microVms.ExecuteDelete(tx, ch.GetItem().(*repositories.MicroVm))
+		return c.microVms.ExecuteDelete(tx, ch.GetItem().(*repositories.MicroVM))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

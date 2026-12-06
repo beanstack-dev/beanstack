@@ -28,14 +28,14 @@ func resolveRequestingInstance(ctx context.Context, dbContext db.Context, interf
 	}
 
 	switch {
-	case adapter.GetVmId() != nil:
-		return adapter.GetVmId(), nil
+	case adapter.GetVMID() != nil:
+		return adapter.GetVMID(), nil
 
-	case adapter.GetMicroVmId() != nil:
-		return adapter.GetMicroVmId(), nil
+	case adapter.GetMicroVMID() != nil:
+		return adapter.GetMicroVMID(), nil
 
-	case adapter.GetContainerId() != nil:
-		return adapter.GetContainerId(), nil
+	case adapter.GetContainerID() != nil:
+		return adapter.GetContainerID(), nil
 
 	default:
 		return nil, fmt.Errorf("adapter %s belongs to no instance", adapter.GetAdapterKey())

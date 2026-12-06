@@ -1,8 +1,8 @@
 package types
 
-type MicroVmState string
+type MicroVMState string
 
 const (
-	MicroVmStateRunning MicroVmState = "running"
-	MicroVmStateStopped MicroVmState = "stopped"
+	MicroVMStateRunning MicroVMState = "running"
+	MicroVMStateStopped MicroVMState = "stopped"
 )

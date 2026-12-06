@@ -19,7 +19,7 @@ import (
 )
 
 type CreateOutput struct {
-	Id string `json:"id" yaml:"id"`
+	ID string `json:"id" yaml:"id"`
 }
 
 func (c CreateOutput) FormatPlain(writer io.Writer) error {
@@ -28,14 +28,14 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID"})
-	tw.AppendRow(table.Row{c.Id})
+	tw.AppendRow(table.Row{c.ID})
 
 	tw.Render()
 
 	return nil
 }
 
-func (c CreateOutput) FormatJson(writer io.Writer) error {
+func (c CreateOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(c)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -54,16 +54,16 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
-	Id             string
+	ID             string
 	Name           string
 	Transport      string
 	Fdb            string
-	VlanId         uint32
+	VlanID         uint32
 	Nat            bool
 	Subnet         string
 	Ipam           string
-	DnsMode        string
-	DnsNameservers []string
+	DNSMode        string
+	DNSNameservers []string
 	Node           string
 }
 
@@ -75,7 +75,7 @@ func CreateCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "id",
 				Usage:       "id of the network to create (uuid format)",
-				Destination: &CreateCommandOptions.Id,
+				Destination: &CreateCommandOptions.ID,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
@@ -115,7 +115,7 @@ func CreateCommand() *cli.Command {
 			&cli.Uint32Flag{
 				Name:        "vlan-id",
 				Usage:       "vlan only: the existing, operator-trunked vlan id this network maps to",
-				Destination: &CreateCommandOptions.VlanId,
+				Destination: &CreateCommandOptions.VlanID,
 				OnlyOnce:    true,
 			},
 			&cli.BoolFlag{
@@ -141,13 +141,13 @@ func CreateCommand() *cli.Command {
 				Name:        "dns-mode",
 				Usage:       "which dns servers instances on this network are told about: default (the platform default, currently none), none (never advertise any) or custom (advertise exactly --dns-nameservers)",
 				DefaultText: "custom when --dns-nameservers is set, otherwise default",
-				Destination: &CreateCommandOptions.DnsMode,
+				Destination: &CreateCommandOptions.DNSMode,
 				OnlyOnce:    true,
 			},
 			&cli.StringSliceFlag{
 				Name:        "dns-nameservers",
 				Usage:       "comma-separated IPv4 dns server addresses to advertise, requires --dns-mode=custom",
-				Destination: &CreateCommandOptions.DnsNameservers,
+				Destination: &CreateCommandOptions.DNSNameservers,
 				Validator: func(values []string) error {
 					for _, value := range values {
 						address, err := netip.ParseAddr(value)
@@ -172,13 +172,13 @@ type transport interface {
 type vlanTransport struct{}
 
 func (vlanTransport) request() (*northbound.CreateNetworkRequest, error) {
-	if CreateCommandOptions.VlanId == 0 {
+	if CreateCommandOptions.VlanID == 0 {
 		return nil, fmt.Errorf("--vlan-id is required when --transport=vlan")
 	}
 
 	return &northbound.CreateNetworkRequest{
 		Transport: &northbound.CreateNetworkRequest_Vlan{
-			Vlan: &northbound.VlanTransport{VlanId: CreateCommandOptions.VlanId},
+			Vlan: &northbound.VlanTransport{VlanId: CreateCommandOptions.VlanID},
 		},
 	}, nil
 }
@@ -186,7 +186,7 @@ func (vlanTransport) request() (*northbound.CreateNetworkRequest, error) {
 type localTransport struct{}
 
 func (localTransport) request() (*northbound.CreateNetworkRequest, error) {
-	if CreateCommandOptions.VlanId != 0 {
+	if CreateCommandOptions.VlanID != 0 {
 		return nil, fmt.Errorf("--vlan-id only applies to --transport vlan")
 	}
 
@@ -229,8 +229,8 @@ func getTransport(name string) (transport, error) {
 	}
 }
 
-func buildDnsMode() (types.DnsMode, error) {
-	switch CreateCommandOptions.DnsMode {
+func buildDNSMode() (types.DnsMode, error) {
+	switch CreateCommandOptions.DNSMode {
 	case "default":
 		return types.DnsMode_DnsDefault, nil
 	case "none":
@@ -238,13 +238,13 @@ func buildDnsMode() (types.DnsMode, error) {
 	case "custom":
 		return types.DnsMode_DnsCustom, nil
 	case "":
-		if len(CreateCommandOptions.DnsNameservers) > 0 {
+		if len(CreateCommandOptions.DNSNameservers) > 0 {
 			return types.DnsMode_DnsCustom, nil
 		}
 
 		return types.DnsMode_DnsDefault, nil
 	default:
-		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", CreateCommandOptions.DnsMode)
+		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", CreateCommandOptions.DNSMode)
 	}
 }
 
@@ -283,7 +283,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		return err
 	}
 
-	dnsMode, err := buildDnsMode()
+	dnsMode, err := buildDNSMode()
 	if err != nil {
 		return err
 	}
@@ -292,13 +292,13 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		return fmt.Errorf("--subnet is required when --nat is set")
 	}
 
-	req.Id = CreateCommandOptions.Id
+	req.Id = CreateCommandOptions.ID
 	req.Name = CreateCommandOptions.Name
 	req.NatEnabled = CreateCommandOptions.Nat
 	req.Subnet = CreateCommandOptions.Subnet
 	req.IpamMode = ipamMode
 	req.DnsMode = dnsMode
-	req.DnsNameservers = CreateCommandOptions.DnsNameservers
+	req.DnsNameservers = CreateCommandOptions.DNSNameservers
 	req.Node = CreateCommandOptions.Node
 
 	conn, err := config.Dial()
@@ -315,7 +315,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	createOutput := CreateOutput{
-		Id: createResponse.GetId(),
+		ID: createResponse.GetId(),
 	}
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 

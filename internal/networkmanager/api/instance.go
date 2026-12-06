@@ -19,7 +19,7 @@ func (n *NetworkServiceServer) AttachInstanceAdapters(
 	ctx context.Context,
 	request *networkmanager.AttachInstanceAdaptersRequest,
 ) (*networkmanager.AttachInstanceAdaptersResponse, error) {
-	instanceId, err := uuid.Parse(request.GetInstanceId())
+	instanceID, err := uuid.Parse(request.GetInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid instance id %q: %w", request.GetInstanceId(), err)
 	}
@@ -29,7 +29,7 @@ func (n *NetworkServiceServer) AttachInstanceAdapters(
 		return nil, fmt.Errorf("invalid pid %d", pid)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId, "pid", pid))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID, "pid", pid))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -53,7 +53,7 @@ func (n *NetworkServiceServer) AttachInstanceAdapters(
 		}
 	}
 
-	err = n.ensureDhcpClient(instanceId, pid, dhcpInterfaceNames(request.GetAdapters()))
+	err = n.ensureDhcpClient(instanceID, pid, dhcpInterfaceNames(request.GetAdapters()))
 	if err != nil {
 		return nil, fmt.Errorf("ensuring dhcp client: %w", err)
 	}
@@ -275,7 +275,7 @@ func (n *NetworkServiceServer) DetachInstanceAdapters(
 	_ context.Context,
 	request *networkmanager.DetachInstanceAdaptersRequest,
 ) (*networkmanager.DetachInstanceAdaptersResponse, error) {
-	instanceId, err := uuid.Parse(request.GetInstanceId())
+	instanceID, err := uuid.Parse(request.GetInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid instance id %q: %w", request.GetInstanceId(), err)
 	}
@@ -283,7 +283,7 @@ func (n *NetworkServiceServer) DetachInstanceAdapters(
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err = n.stopDhcpClient(instanceId)
+	err = n.stopDhcpClient(instanceID)
 	if err != nil {
 		return nil, fmt.Errorf("stopping dhcp client: %w", err)
 	}

@@ -14,7 +14,7 @@ import (
 type InstanceKind string
 
 const (
-	InstanceKindVm        InstanceKind = "vm"
+	InstanceKindVM        InstanceKind = "vm"
 	InstanceKindMicroVM   InstanceKind = "microvm"
 	InstanceKindContainer InstanceKind = "container"
 )
@@ -32,20 +32,20 @@ type InstanceDetails interface {
 	IsDirty() bool
 }
 
-type VmDetails struct {
+type VMDetails struct {
 	CloudInitMetaData      string `json:"cloudInitMetaData"`
 	CloudInitVendorData    string `json:"cloudInitVendorData"`
 	CloudInitUserData      string `json:"cloudInitUserData"`
 	CloudInitNetworkConfig string `json:"cloudInitNetworkConfig"`
 }
 
-func NewVmDetails(
+func NewVMDetails(
 	cloudInitMetaData string,
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-) *VmDetails {
-	return &VmDetails{
+) *VMDetails {
+	return &VMDetails{
 		CloudInitMetaData:      cloudInitMetaData,
 		CloudInitVendorData:    cloudInitVendorData,
 		CloudInitUserData:      cloudInitUserData,
@@ -53,27 +53,27 @@ func NewVmDetails(
 	}
 }
 
-func (d *VmDetails) IsDirty() bool {
+func (d *VMDetails) IsDirty() bool {
 	return false
 }
 
-type MicoVmDetails struct {
-	KernelImageId          uuid.UUID `json:"kernelImageId"`
+type MicoVMDetails struct {
+	KernelImageID          uuid.UUID `json:"kernelImageId"`
 	CloudInitMetaData      string    `json:"cloudInitMetaData"`
 	CloudInitVendorData    string    `json:"cloudInitVendorData"`
 	CloudInitUserData      string    `json:"cloudInitUserData"`
 	CloudInitNetworkConfig string    `json:"cloudInitNetworkConfig"`
 }
 
-func NewMicoVmDetails(
-	kernelImageId uuid.UUID,
+func NewMicoVMDetails(
+	kernelImageID uuid.UUID,
 	cloudInitMetaData string,
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-) *MicoVmDetails {
-	return &MicoVmDetails{
-		KernelImageId:          kernelImageId,
+) *MicoVMDetails {
+	return &MicoVMDetails{
+		KernelImageID:          kernelImageID,
 		CloudInitMetaData:      cloudInitMetaData,
 		CloudInitVendorData:    cloudInitVendorData,
 		CloudInitUserData:      cloudInitUserData,
@@ -81,7 +81,7 @@ func NewMicoVmDetails(
 	}
 }
 
-func (d *MicoVmDetails) IsDirty() bool {
+func (d *MicoVMDetails) IsDirty() bool {
 	return false
 }
 
@@ -138,11 +138,11 @@ type Instance struct {
 	desiredState InstanceState
 	currentState InstanceState
 
-	nodeId            uuid.UUID
+	nodeID            uuid.UUID
 	reservationStatus ReservationStatus
 	reservationError  *string
 
-	imageId *uuid.UUID
+	imageID *uuid.UUID
 
 	nodePool        string
 	arch            string
@@ -165,8 +165,8 @@ func NewInstance(
 	id uuid.UUID,
 	name string,
 	desiredState InstanceState,
-	nodeId uuid.UUID,
-	imageId uuid.UUID,
+	nodeID uuid.UUID,
+	imageID uuid.UUID,
 	nodePool string,
 	arch string,
 	schedulingGroup string,
@@ -181,9 +181,9 @@ func NewInstance(
 	var kind InstanceKind
 
 	switch details.(type) {
-	case *VmDetails:
-		kind = InstanceKindVm
-	case *MicoVmDetails:
+	case *VMDetails:
+		kind = InstanceKindVM
+	case *MicoVMDetails:
 		kind = InstanceKindMicroVM
 	case *ContainerDetails:
 		kind = InstanceKindContainer
@@ -192,15 +192,15 @@ func NewInstance(
 	}
 
 	return &Instance{
-		Base:              NewBaseWithId(id),
+		Base:              NewBaseWithID(id),
 		List:              change.NewChanges[InstanceChange](),
 		kind:              kind,
 		name:              name,
 		desiredState:      desiredState,
 		currentState:      InstanceStateUnknown,
-		nodeId:            nodeId,
+		nodeID:            nodeID,
 		reservationStatus: ReservationStatusPending,
-		imageId:           &imageId,
+		imageID:           &imageID,
 		nodePool:          nodePool,
 		arch:              arch,
 		schedulingGroup:   schedulingGroup,
@@ -218,10 +218,10 @@ func NewInstanceFromDb(
 	name string,
 	desiredState InstanceState,
 	currentState InstanceState,
-	nodeId uuid.UUID,
+	nodeID uuid.UUID,
 	reservationStatus ReservationStatus,
 	reservationError *string,
-	imageId *uuid.UUID,
+	imageID *uuid.UUID,
 	nodePool string,
 	arch string,
 	schedulingGroup string,
@@ -237,9 +237,9 @@ func NewInstanceFromDb(
 	var kind InstanceKind
 
 	switch details.(type) {
-	case *VmDetails:
-		kind = InstanceKindVm
-	case *MicoVmDetails:
+	case *VMDetails:
+		kind = InstanceKindVM
+	case *MicoVMDetails:
 		kind = InstanceKindMicroVM
 	case *ContainerDetails:
 		kind = InstanceKindContainer
@@ -254,10 +254,10 @@ func NewInstanceFromDb(
 		name:              name,
 		desiredState:      desiredState,
 		currentState:      currentState,
-		nodeId:            nodeId,
+		nodeID:            nodeID,
 		reservationStatus: reservationStatus,
 		reservationError:  reservationError,
-		imageId:           imageId,
+		imageID:           imageID,
 		nodePool:          nodePool,
 		arch:              arch,
 		schedulingGroup:   schedulingGroup,
@@ -305,8 +305,8 @@ func (i *Instance) SetCurrentState(currentState InstanceState) {
 	i.TrackChange(InstanceCurrentStateChange)
 }
 
-func (i *Instance) GetNodeId() uuid.UUID {
-	return i.nodeId
+func (i *Instance) GetNodeID() uuid.UUID {
+	return i.nodeID
 }
 
 func (i *Instance) GetReservationStatus() ReservationStatus {
@@ -331,8 +331,8 @@ func (i *Instance) SetReservationError(reservationError *string) {
 	i.TrackChange(InstanceReservationErrorChange)
 }
 
-func (i *Instance) GetImageId() *uuid.UUID {
-	return i.imageId
+func (i *Instance) GetImageID() *uuid.UUID {
+	return i.imageID
 }
 
 func (i *Instance) GetNodePool() string {
@@ -347,11 +347,11 @@ func (i *Instance) GetSchedulingGroup() string {
 	return i.schedulingGroup
 }
 
-func (i *Instance) GetCpuCount() uint32 {
+func (i *Instance) GetCPUCount() uint32 {
 	return i.cpuCount
 }
 
-func (i *Instance) GetRamBytes() uint64 {
+func (i *Instance) GetRAMBytes() uint64 {
 	return i.ramBytes
 }
 
@@ -378,7 +378,7 @@ func (i *Instance) GetDetails() InstanceDetails {
 type InstanceFilter struct {
 	id                *uuid.UUID
 	name              *string
-	nodeId            *uuid.UUID
+	nodeID            *uuid.UUID
 	reservationStatus *ReservationStatus
 }
 
@@ -391,18 +391,18 @@ func (f *InstanceFilter) Clone() *InstanceFilter {
 	return &clone
 }
 
-func (f *InstanceFilter) WithId(id uuid.UUID) *InstanceFilter {
+func (f *InstanceFilter) WithID(id uuid.UUID) *InstanceFilter {
 	result := f.Clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *InstanceFilter) HasId() bool {
+func (f *InstanceFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *InstanceFilter) GetId() uuid.UUID {
+func (f *InstanceFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
@@ -421,19 +421,19 @@ func (f *InstanceFilter) GetName() string {
 	return pointer.DerefOrZero(f.name)
 }
 
-func (f *InstanceFilter) WithNodeId(nodeId uuid.UUID) *InstanceFilter {
+func (f *InstanceFilter) WithNodeID(nodeID uuid.UUID) *InstanceFilter {
 	result := f.Clone()
-	result.nodeId = &nodeId
+	result.nodeID = &nodeID
 
 	return result
 }
 
-func (f *InstanceFilter) HasNodeId() bool {
-	return f.nodeId != nil
+func (f *InstanceFilter) HasNodeID() bool {
+	return f.nodeID != nil
 }
 
-func (f *InstanceFilter) GetNodeId() uuid.UUID {
-	return pointer.DerefOrZero(f.nodeId)
+func (f *InstanceFilter) GetNodeID() uuid.UUID {
+	return pointer.DerefOrZero(f.nodeID)
 }
 
 func (f *InstanceFilter) WithReservationStatus(reservationStatus ReservationStatus) *InstanceFilter {

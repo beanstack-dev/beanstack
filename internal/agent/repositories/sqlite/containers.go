@@ -69,31 +69,31 @@ func (c *container) scan(row scan.Row) error {
 }
 
 func mapContainer(c *repositories.Container) *container {
-	networkOrderIds := make([]string, 0, len(c.GetNetworkOrder()))
+	networkOrderIDs := make([]string, 0, len(c.GetNetworkOrder()))
 	for _, id := range c.GetNetworkOrder() {
-		networkOrderIds = append(networkOrderIds, id.String())
+		networkOrderIDs = append(networkOrderIDs, id.String())
 	}
 
-	networkOrder := strings.Join(networkOrderIds, ",")
+	networkOrder := strings.Join(networkOrderIDs, ",")
 
-	var processJson *string
+	var processJSON *string
 
 	if c.GetProcess() != nil {
-		processJsonBytes, _ := json.Marshal(c.GetProcess())
-		processJson = pointer.To(string(processJsonBytes))
+		processJSONBytes, _ := json.Marshal(c.GetProcess())
+		processJSON = pointer.To(string(processJSONBytes))
 	}
 
 	return &container{
 		sqliteBase:       mapBase(c.Base),
-		cpuQuotaUs:       c.GetCpuQuotaUs(),
-		cpuPeriodUs:      c.GetCpuPeriodUs(),
+		cpuQuotaUs:       c.GetCPUQuotaUs(),
+		cpuPeriodUs:      c.GetCPUPeriodUs(),
 		memoryLimitBytes: c.GetMemoryLimitBytes(),
 		readonlyRoot:     c.GetReadonlyRoot(),
 		image:            c.GetImage(),
 		imageMetadata:    c.GetImageMetadata(),
 		networkOrder:     networkOrder,
 		hostname:         c.GetHostName(),
-		process:          processJson,
+		process:          processJSON,
 		state:            string(c.GetState()),
 		placementStatus:  string(c.GetPlacementStatus()),
 		placementError:   c.GetPlacementError(),
@@ -169,8 +169,8 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 		"serial_number",
 	).From("containers")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
 	return s
@@ -216,7 +216,7 @@ func (r *ContainerRepository) First(ctx context.Context, filter *repositories.Co
 }
 
 func (r *ContainerRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Container, error) {
-	return r.First(ctx, repositories.NewContainerFilter().WithId(id))
+	return r.First(ctx, repositories.NewContainerFilter().WithID(id))
 }
 
 func (r *ContainerRepository) List(ctx context.Context, filter *repositories.ContainerFilter) ([]*repositories.Container, error) {
@@ -362,7 +362,7 @@ func (r *ContainerRepository) Delete(c *repositories.Container) {
 
 func (r *ContainerRepository) ExecuteDelete(tx *sql.Tx, c *repositories.Container) error {
 	s := sqlbuilder.DeleteFrom("containers")
-	s.Where(s.Equal("id", c.GetId().String()))
+	s.Where(s.Equal("id", c.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

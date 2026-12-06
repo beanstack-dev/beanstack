@@ -16,7 +16,7 @@ func NewBase() Base {
 	}
 }
 
-func NewBaseWithId(id uuid.UUID) Base {
+func NewBaseWithID(id uuid.UUID) Base {
 	return Base{
 		id:      id,
 		version: nil,
@@ -30,7 +30,7 @@ func NewBaseFromDB(id uuid.UUID, version any) Base {
 	}
 }
 
-func (b *Base) GetId() uuid.UUID {
+func (b *Base) GetID() uuid.UUID {
 	return b.id
 }
 

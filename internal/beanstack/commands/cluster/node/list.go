@@ -32,13 +32,13 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 
 	for _, node := range l.Nodes {
 		tw.AppendRow(table.Row{
-			node.Id,
-			node.MachineId,
+			node.ID,
+			node.MachineID,
 			node.Address,
 			node.NodePool,
 			node.Arch,
-			fmt.Sprintf("%d / %d", node.Usage.CpuCount, node.Resources.CpuCount),
-			fmt.Sprintf("%s / %s", humanize.Bytes(node.Usage.RamBytes), humanize.Bytes(node.Resources.RamBytes)),
+			fmt.Sprintf("%d / %d", node.Usage.CPUCount, node.Resources.CPUCount),
+			fmt.Sprintf("%s / %s", humanize.Bytes(node.Usage.RAMBytes), humanize.Bytes(node.Resources.RAMBytes)),
 			fmt.Sprintf("%s / %s", humanize.Bytes(node.Usage.DiskBytes), humanize.Bytes(node.Resources.DiskBytes)),
 		})
 	}
@@ -48,7 +48,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+func (l ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -67,8 +67,8 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id        string    `json:"id" yaml:"id"`
-	MachineId string    `json:"machineId" yaml:"machineId"`
+	ID        string    `json:"id" yaml:"id"`
+	MachineID string    `json:"machineId" yaml:"machineId"`
 	Address   string    `json:"address" yaml:"address"`
 	NodePool  string    `json:"nodePool" yaml:"nodePool"`
 	Arch      string    `json:"arch" yaml:"arch"`
@@ -77,8 +77,8 @@ type ListCommandOutputItem struct {
 }
 
 type Resources struct {
-	CpuCount  uint32 `json:"cpuCount" yaml:"cpuCount"`
-	RamBytes  uint64 `json:"ramBytes" yaml:"ramBytes"`
+	CPUCount  uint32 `json:"cpuCount" yaml:"cpuCount"`
+	RAMBytes  uint64 `json:"ramBytes" yaml:"ramBytes"`
 	DiskBytes uint64 `json:"diskBytes" yaml:"diskBytes"`
 }
 
@@ -135,19 +135,19 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Nodes = append(listOutput.Nodes, &ListCommandOutputItem{
-			Id:        resp.GetNodeId(),
-			MachineId: resp.GetMachineId(),
+			ID:        resp.GetNodeId(),
+			MachineID: resp.GetMachineId(),
 			Address:   resp.GetNodeHost(),
 			NodePool:  resp.GetNodePool(),
 			Arch:      resp.GetArch(),
 			Usage: Resources{
-				CpuCount:  resp.GetUsage().GetCpuCores(),
-				RamBytes:  resp.GetUsage().GetRamBytes(),
+				CPUCount:  resp.GetUsage().GetCpuCores(),
+				RAMBytes:  resp.GetUsage().GetRamBytes(),
 				DiskBytes: resp.GetUsage().GetDiskBytes(),
 			},
 			Resources: Resources{
-				CpuCount:  resp.GetResources().GetCpuCores(),
-				RamBytes:  resp.GetResources().GetRamBytes(),
+				CPUCount:  resp.GetResources().GetCpuCores(),
+				RAMBytes:  resp.GetResources().GetRamBytes(),
 				DiskBytes: resp.GetResources().GetDiskBytes(),
 			},
 		})

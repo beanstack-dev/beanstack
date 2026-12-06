@@ -1,7 +1,7 @@
 package driver
 
 type StartOptions struct {
-	CpuCount   uint32
+	CPUCount   uint32
 	MemorySize uint64
 
 	// DiskSize, if non-zero, resizes the root disk file and runs resize2fs on it before boot

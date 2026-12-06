@@ -14,20 +14,20 @@ import (
 	"github.com/huandu/go-sqlbuilder"
 )
 
-type containerUidRange struct {
+type containerUIDRange struct {
 	sqliteBase
 
 	block uint32
 
-	containerId *string
+	containerID *string
 }
 
-func (r *containerUidRange) scan(row scan.Row) error {
+func (r *containerUIDRange) scan(row scan.Row) error {
 	err := row.Scan(
 		&r.id,
 		&r.version,
 		&r.block,
-		&r.containerId,
+		&r.containerID,
 	)
 	if err != nil {
 		return fmt.Errorf("scanning row: %w", err)
@@ -36,47 +36,47 @@ func (r *containerUidRange) scan(row scan.Row) error {
 	return nil
 }
 
-func mapContainerUidRange(r *repositories.ContainerUidRange) *containerUidRange {
-	var containerId *string
-	if r.GetContainerId() != nil {
-		containerId = pointer.To(r.GetContainerId().String())
+func mapContainerUIDRange(r *repositories.ContainerUIDRange) *containerUIDRange {
+	var containerID *string
+	if r.GetContainerID() != nil {
+		containerID = pointer.To(r.GetContainerID().String())
 	}
 
-	return &containerUidRange{
+	return &containerUIDRange{
 		sqliteBase:  mapBase(r.Base),
 		block:       r.GetBlock(),
-		containerId: containerId,
+		containerID: containerID,
 	}
 }
 
-func (r *containerUidRange) Map() *repositories.ContainerUidRange {
-	var containerId *uuid.UUID
-	if r.containerId != nil {
-		containerId = pointer.To(uuid.MustParse(*r.containerId))
+func (r *containerUIDRange) Map() *repositories.ContainerUIDRange {
+	var containerID *uuid.UUID
+	if r.containerID != nil {
+		containerID = pointer.To(uuid.MustParse(*r.containerID))
 	}
 
-	return repositories.NewContainerUidRangeFromDB(
+	return repositories.NewContainerUIDRangeFromDB(
 		r.block,
-		containerId,
+		containerID,
 		r.MapBase(),
 	)
 }
 
-type ContainerUidRangeRepository struct {
+type ContainerUIDRangeRepository struct {
 	dbFacade      DbFacade
 	changeTracker *change.Tracker
 	itemType      int
 }
 
-func NewSqliteContainerUidRangeRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *ContainerUidRangeRepository {
-	return &ContainerUidRangeRepository{
+func NewSqliteContainerUIDRangeRepository(dbFacade DbFacade, changeTracker *change.Tracker, itemType int) *ContainerUIDRangeRepository {
+	return &ContainerUIDRangeRepository{
 		dbFacade:      dbFacade,
 		changeTracker: changeTracker,
 		itemType:      itemType,
 	}
 }
 
-func (r *ContainerUidRangeRepository) selectQuery() *sqlbuilder.SelectBuilder {
+func (r *ContainerUIDRangeRepository) selectQuery() *sqlbuilder.SelectBuilder {
 	return sqlbuilder.Select(
 		"id",
 		"version",
@@ -85,7 +85,7 @@ func (r *ContainerUidRangeRepository) selectQuery() *sqlbuilder.SelectBuilder {
 	).From("container_uid_ranges")
 }
 
-func (r *ContainerUidRangeRepository) FindFree(ctx context.Context) (*repositories.ContainerUidRange, error) {
+func (r *ContainerUIDRangeRepository) FindFree(ctx context.Context) (*repositories.ContainerUIDRange, error) {
 	s := r.selectQuery()
 	s.Where(s.IsNull("container_id"))
 	s.Limit(1)
@@ -94,7 +94,7 @@ func (r *ContainerUidRangeRepository) FindFree(ctx context.Context) (*repositori
 
 	row := r.dbFacade.QueryRowContext(ctx, query, args...)
 
-	item := &containerUidRange{}
+	item := &containerUIDRange{}
 
 	err := item.scan(row)
 	switch {
@@ -107,7 +107,7 @@ func (r *ContainerUidRangeRepository) FindFree(ctx context.Context) (*repositori
 	return item.Map(), nil
 }
 
-func (r *ContainerUidRangeRepository) GetNextBlock(ctx context.Context) (uint32, error) {
+func (r *ContainerUIDRangeRepository) GetNextBlock(ctx context.Context) (uint32, error) {
 	s := sqlbuilder.Select("coalesce(max(block) + 1, 0)")
 	s.From("container_uid_ranges")
 
@@ -123,12 +123,12 @@ func (r *ContainerUidRangeRepository) GetNextBlock(ctx context.Context) (uint32,
 	return next, nil
 }
 
-func (r *ContainerUidRangeRepository) Insert(uidRange *repositories.ContainerUidRange) {
+func (r *ContainerUIDRangeRepository) Insert(uidRange *repositories.ContainerUIDRange) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, uidRange))
 }
 
-func (r *ContainerUidRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *repositories.ContainerUidRange) error {
-	mapped := mapContainerUidRange(uidRange)
+func (r *ContainerUIDRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
+	mapped := mapContainerUIDRange(uidRange)
 
 	s := sqlbuilder.InsertInto("container_uid_ranges")
 	s.Cols(
@@ -141,7 +141,7 @@ func (r *ContainerUidRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *reposi
 		mapped.id,
 		1,
 		mapped.block,
-		mapped.containerId,
+		mapped.containerID,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -157,25 +157,25 @@ func (r *ContainerUidRangeRepository) ExecuteInsert(tx *sql.Tx, uidRange *reposi
 	return nil
 }
 
-func (r *ContainerUidRangeRepository) Update(uidRange *repositories.ContainerUidRange) {
+func (r *ContainerUIDRangeRepository) Update(uidRange *repositories.ContainerUIDRange) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, uidRange))
 }
 
-func (r *ContainerUidRangeRepository) ExecuteUpdate(tx *sql.Tx, uidRange *repositories.ContainerUidRange) error {
+func (r *ContainerUIDRangeRepository) ExecuteUpdate(tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
 	if !uidRange.HasChanges() {
 		return nil
 	}
 
 	newVersion := uidRange.GetVersion().(int) + 1
-	mapped := mapContainerUidRange(uidRange)
+	mapped := mapContainerUIDRange(uidRange)
 
 	s := sqlbuilder.Update("container_uid_ranges")
 	s.Where(s.Equal("id", mapped.id))
 
 	for _, field := range uidRange.GetChanges() {
 		switch field {
-		case repositories.ContainerUidRangeContainerIdChange:
-			s.SetMore(s.Assign("container_id", mapped.containerId))
+		case repositories.ContainerUIDRangeContainerIDChange:
+			s.SetMore(s.Assign("container_id", mapped.containerID))
 
 		default:
 			return fmt.Errorf("unsupported change: %v", field)

@@ -11,7 +11,7 @@ import (
 )
 
 func StartRelayServer(socketPath string, extensionServerAddress string, sharedSecret string) error {
-	listener, err := network.ListenerForUrl(socketPath)
+	listener, err := network.ListenerForURL(socketPath)
 	if err != nil {
 		return fmt.Errorf("creating listener: %w", err)
 	}

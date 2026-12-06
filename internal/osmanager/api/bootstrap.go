@@ -22,12 +22,12 @@ type BootstrapServiceServer struct {
 }
 
 func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.BootstrapRequest) (*osmanager.BootstrapResponse, error) {
-	machineIdBytes, err := os.ReadFile("/etc/machine-id")
+	machineIDBytes, err := os.ReadFile("/etc/machine-id")
 	if err != nil {
 		return nil, fmt.Errorf("reading machine id: %w", err)
 	}
 
-	machineId := strings.TrimSpace(string(machineIdBytes))
+	machineID := strings.TrimSpace(string(machineIDBytes))
 
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](interceptors.GetScope(ctx))
 
@@ -54,7 +54,7 @@ func (s *BootstrapServiceServer) Bootstrap(ctx context.Context, req *osmanager.B
 	}
 
 	return &osmanager.BootstrapResponse{
-		MachineId:               machineId,
+		MachineId:               machineID,
 		NodeRootCertFingerprint: hex.EncodeToString(fingerprint[:]),
 	}, nil
 }

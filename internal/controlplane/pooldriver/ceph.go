@@ -42,7 +42,7 @@ func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
 			return err
 		}
 
-		if marker == pool.GetId().String() {
+		if marker == pool.GetID().String() {
 			return nil
 		}
 
@@ -59,7 +59,7 @@ func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
 		return err
 	}
 
-	err = setOwnershipMarker(conn, details.Pool, pool.GetId().String())
+	err = setOwnershipMarker(conn, details.Pool, pool.GetID().String())
 	if err != nil {
 		return err
 	}
@@ -97,7 +97,7 @@ func (d *cephDriver) Delete(_ context.Context, pool *repositories.Pool) error {
 		return err
 	}
 
-	if marker != pool.GetId().String() {
+	if marker != pool.GetID().String() {
 		return fmt.Errorf("rbd pool %q does not carry this pool's ownership marker, refusing to delete it", details.Pool)
 	}
 
@@ -112,7 +112,7 @@ func (d *cephDriver) Delete(_ context.Context, pool *repositories.Pool) error {
 func cephDetailsOf(pool *repositories.Pool) (*repositories.CephPoolDetails, error) {
 	details, ok := pool.GetDetails().(*repositories.CephPoolDetails)
 	if !ok {
-		return nil, fmt.Errorf("pool %s has driver ceph but details of type %T", pool.GetId(), pool.GetDetails())
+		return nil, fmt.Errorf("pool %s has driver ceph but details of type %T", pool.GetID(), pool.GetDetails())
 	}
 
 	return details, nil
@@ -169,13 +169,13 @@ func enableRbdApplication(conn *rados.Conn, name string) error {
 	return nil
 }
 
-func setOwnershipMarker(conn *rados.Conn, name string, poolId string) error {
+func setOwnershipMarker(conn *rados.Conn, name string, poolID string) error {
 	command, err := json.Marshal(map[string]string{
 		"prefix": "osd pool application set",
 		"pool":   name,
 		"app":    "rbd",
 		"key":    ownershipMarkerKey,
-		"value":  poolId,
+		"value":  poolID,
 	})
 	if err != nil {
 		return fmt.Errorf("marshaling mon command: %w", err)

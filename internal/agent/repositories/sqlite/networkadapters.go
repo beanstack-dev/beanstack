@@ -19,11 +19,11 @@ import (
 type networkAdapter struct {
 	sqliteBase
 
-	vmId        *string
-	microVmId   *string
-	containerId *string
+	vmID        *string
+	microVMID   *string
+	containerID *string
 
-	networkId string
+	networkID string
 
 	adapterKey        string
 	macAddress        string
@@ -36,10 +36,10 @@ func (a *networkAdapter) scan(row scan.Row) error {
 	err := row.Scan(
 		&a.id,
 		&a.version,
-		&a.vmId,
-		&a.microVmId,
-		&a.containerId,
-		&a.networkId,
+		&a.vmID,
+		&a.microVMID,
+		&a.containerID,
+		&a.networkID,
 		&a.adapterKey,
 		&a.macAddress,
 		&a.fixedAddresses,
@@ -54,34 +54,34 @@ func (a *networkAdapter) scan(row scan.Row) error {
 }
 
 func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
-	var vmId *string
-	if a.GetVmId() != nil {
-		vmId = pointer.To(a.GetVmId().String())
+	var vmID *string
+	if a.GetVMID() != nil {
+		vmID = pointer.To(a.GetVMID().String())
 	}
 
-	var microVmId *string
-	if a.GetMicroVmId() != nil {
-		microVmId = pointer.To(a.GetMicroVmId().String())
+	var microVMID *string
+	if a.GetMicroVMID() != nil {
+		microVMID = pointer.To(a.GetMicroVMID().String())
 	}
 
-	var containerId *string
-	if a.GetContainerId() != nil {
-		containerId = pointer.To(a.GetContainerId().String())
+	var containerID *string
+	if a.GetContainerID() != nil {
+		containerID = pointer.To(a.GetContainerID().String())
 	}
 
-	fixedAddressesJson := marshalAddresses(a.GetFixedAddresses(), "fixed")
-	floatingAddressesJson := marshalAddresses(a.GetFloatingAddresses(), "floating")
+	fixedAddressesJSON := marshalAddresses(a.GetFixedAddresses(), "fixed")
+	floatingAddressesJSON := marshalAddresses(a.GetFloatingAddresses(), "floating")
 
 	return &networkAdapter{
 		sqliteBase:        mapBase(a.Base),
-		vmId:              vmId,
-		microVmId:         microVmId,
-		containerId:       containerId,
-		networkId:         a.GetNetworkId().String(),
+		vmID:              vmID,
+		microVMID:         microVMID,
+		containerID:       containerID,
+		networkID:         a.GetNetworkID().String(),
 		adapterKey:        a.GetAdapterKey(),
 		macAddress:        a.GetMacAddress(),
-		fixedAddresses:    fixedAddressesJson,
-		floatingAddresses: floatingAddressesJson,
+		fixedAddresses:    fixedAddressesJSON,
+		floatingAddresses: floatingAddressesJSON,
 		configVersion:     a.GetConfigVersion(),
 	}
 }
@@ -111,29 +111,29 @@ func unmarshalAddresses(addresses string, kind string) []string {
 }
 
 func (a *networkAdapter) Map() *repositories.NetworkAdapter {
-	var vmId *uuid.UUID
-	if a.vmId != nil {
-		vmId = pointer.To(uuid.MustParse(*a.vmId))
+	var vmID *uuid.UUID
+	if a.vmID != nil {
+		vmID = pointer.To(uuid.MustParse(*a.vmID))
 	}
 
-	var microVmId *uuid.UUID
-	if a.microVmId != nil {
-		microVmId = pointer.To(uuid.MustParse(*a.microVmId))
+	var microVMID *uuid.UUID
+	if a.microVMID != nil {
+		microVMID = pointer.To(uuid.MustParse(*a.microVMID))
 	}
 
-	var containerId *uuid.UUID
-	if a.containerId != nil {
-		containerId = pointer.To(uuid.MustParse(*a.containerId))
+	var containerID *uuid.UUID
+	if a.containerID != nil {
+		containerID = pointer.To(uuid.MustParse(*a.containerID))
 	}
 
 	fixedAddresses := unmarshalAddresses(a.fixedAddresses, "fixed")
 	floatingAddresses := unmarshalAddresses(a.floatingAddresses, "floating")
 
 	return repositories.NewNetworkAdapterFromDB(
-		vmId,
-		microVmId,
-		containerId,
-		uuid.MustParse(a.networkId),
+		vmID,
+		microVMID,
+		containerID,
+		uuid.MustParse(a.networkID),
 		a.adapterKey,
 		a.macAddress,
 		fixedAddresses,
@@ -172,24 +172,24 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 		"config_version",
 	).From("network_adapters")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
-	if filter.HasVmId() {
-		s.Where(s.Equal("vm_id", filter.GetVmId()))
+	if filter.HasVMID() {
+		s.Where(s.Equal("vm_id", filter.GetVMID()))
 	}
 
-	if filter.HasMicroVmId() {
-		s.Where(s.Equal("microvm_id", filter.GetMicroVmId()))
+	if filter.HasMicroVMID() {
+		s.Where(s.Equal("microvm_id", filter.GetMicroVMID()))
 	}
 
-	if filter.HasContainerId() {
-		s.Where(s.Equal("container_id", filter.GetContainerId()))
+	if filter.HasContainerID() {
+		s.Where(s.Equal("container_id", filter.GetContainerID()))
 	}
 
-	if filter.HasNetworkId() {
-		s.Where(s.Equal("network_id", filter.GetNetworkId()))
+	if filter.HasNetworkID() {
+		s.Where(s.Equal("network_id", filter.GetNetworkID()))
 	}
 
 	if filter.HasAdapterKey() {
@@ -240,7 +240,7 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 }
 
 func (r *NetworkAdapterRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.NetworkAdapter, error) {
-	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithId(id))
+	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithID(id))
 }
 
 func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositories.NetworkAdapterFilter) ([]*repositories.NetworkAdapter, error) {
@@ -336,7 +336,7 @@ func (r *NetworkAdapterRepository) Delete(a *repositories.NetworkAdapter) {
 
 func (r *NetworkAdapterRepository) ExecuteDelete(tx *sql.Tx, a *repositories.NetworkAdapter) error {
 	s := sqlbuilder.DeleteFrom("network_adapters")
-	s.Where(s.Equal("id", a.GetId().String()))
+	s.Where(s.Equal("id", a.GetID().String()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 
@@ -368,10 +368,10 @@ func (r *NetworkAdapterRepository) ExecuteInsert(tx *sql.Tx, a *repositories.Net
 	s.Values(
 		mapped.id,
 		1,
-		mapped.vmId,
-		mapped.microVmId,
-		mapped.containerId,
-		mapped.networkId,
+		mapped.vmID,
+		mapped.microVMID,
+		mapped.containerID,
+		mapped.networkID,
 		mapped.adapterKey,
 		mapped.macAddress,
 		mapped.fixedAddresses,

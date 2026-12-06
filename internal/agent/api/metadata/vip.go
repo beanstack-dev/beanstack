@@ -46,7 +46,7 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *proto.ClaimVi
 	nodeConfig := ioc.GetDependency[node.Config](scope)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
-	target, err := network.DialTargetForUrl(nodeConfig.ControlPlaneAddress)
+	target, err := network.DialTargetForURL(nodeConfig.ControlPlaneAddress)
 	if err != nil {
 		return nil, fmt.Errorf("parsing control plane address: %w", err)
 	}

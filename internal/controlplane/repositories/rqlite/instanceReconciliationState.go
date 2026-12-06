@@ -15,14 +15,14 @@ import (
 )
 
 type instanceReconciliationState struct {
-	instanceId            string
+	instanceID            string
 	lastReconciledVersion int
 }
 
 func scanInstanceReconciliationState(values []any) (*instanceReconciliationState, error) {
 	counter := utils.NewCounter()
 
-	instanceId := values[counter.Next()].(string)
+	instanceID := values[counter.Next()].(string)
 
 	lastReconciledVersion, err := values[counter.Next()].(json.Number).Int64()
 	if err != nil {
@@ -30,21 +30,21 @@ func scanInstanceReconciliationState(values []any) (*instanceReconciliationState
 	}
 
 	return &instanceReconciliationState{
-		instanceId:            instanceId,
+		instanceID:            instanceID,
 		lastReconciledVersion: int(lastReconciledVersion),
 	}, nil
 }
 
 func mapInstanceReconciliationState(s *repositories.InstanceReconciliationState) *instanceReconciliationState {
 	return &instanceReconciliationState{
-		instanceId:            s.GetInstanceId().String(),
+		instanceID:            s.GetInstanceID().String(),
 		lastReconciledVersion: mapVersion(s.GetLastReconciledVersion()),
 	}
 }
 
 func (s *instanceReconciliationState) Map() *repositories.InstanceReconciliationState {
 	return repositories.NewInstanceReconciliationStateFromDB(
-		uuid.MustParse(s.instanceId),
+		uuid.MustParse(s.instanceID),
 		s.lastReconciledVersion,
 	)
 }
@@ -69,8 +69,8 @@ func (r *InstanceReconciliationStateRespository) selectQuery(filter *repositorie
 		"last_reconciled_version",
 	).From("instance_reconciliation_states")
 
-	if filter.HasInstanceId() {
-		s.Where(s.Equal("instance_id", filter.GetInstanceId().String()))
+	if filter.HasInstanceID() {
+		s.Where(s.Equal("instance_id", filter.GetInstanceID().String()))
 	}
 
 	return s
@@ -181,7 +181,7 @@ func (r *InstanceReconciliationStateRespository) CreateUpsertStatement(state *re
 			"last_reconciled_version",
 		)
 	s.Values(
-		mapped.instanceId,
+		mapped.instanceID,
 		mapped.lastReconciledVersion,
 	)
 

@@ -16,8 +16,8 @@ type NetworkChange int
 
 const (
 	NetworkNameChange NetworkChange = iota
-	NetworkDnsModeChange
-	NetworkDnsNameserversChange
+	NetworkDNSModeChange
+	NetworkDNSNameserversChange
 	NetworkStatusChange
 	NetworkStatusErrorChange
 )
@@ -46,12 +46,12 @@ const (
 	IpamModeUnmanaged IpamMode = "unmanaged"
 )
 
-type DnsMode string
+type DNSMode string
 
 const (
-	DnsModeDefault DnsMode = "default"
-	DnsModeNone    DnsMode = "none"
-	DnsModeCustom  DnsMode = "custom"
+	DNSModeDefault DNSMode = "default"
+	DNSModeNone    DNSMode = "none"
+	DNSModeCustom  DNSMode = "custom"
 )
 
 type NetworkDetails interface {
@@ -59,12 +59,12 @@ type NetworkDetails interface {
 }
 
 type VlanDetails struct {
-	VlanId uint32 `json:"vlanId"`
+	VlanID uint32 `json:"vlanId"`
 }
 
-func NewVlanDetails(vlanId uint32) *VlanDetails {
+func NewVlanDetails(vlanID uint32) *VlanDetails {
 	return &VlanDetails{
-		VlanId: vlanId,
+		VlanID: vlanID,
 	}
 }
 
@@ -101,12 +101,12 @@ func (d *VxlanEvpnDetails) IsDirty() bool {
 }
 
 type LocalDetails struct {
-	SegmentId uint32 `json:"segmentId"`
+	SegmentID uint32 `json:"segmentId"`
 }
 
-func NewLocalDetails(segmentId uint32) *LocalDetails {
+func NewLocalDetails(segmentID uint32) *LocalDetails {
 	return &LocalDetails{
-		SegmentId: segmentId,
+		SegmentID: segmentID,
 	}
 }
 
@@ -127,13 +127,13 @@ type Network struct {
 	subnet     string
 	ipamMode   IpamMode
 
-	dnsMode        DnsMode
+	dnsMode        DNSMode
 	dnsNameservers []string
 
 	status      NetworkStatus
 	statusError *string
 
-	nodeId *uuid.UUID
+	nodeID *uuid.UUID
 }
 
 func kindOf(details NetworkDetails) NetworkKind {
@@ -152,9 +152,9 @@ func kindOf(details NetworkDetails) NetworkKind {
 	}
 }
 
-func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, nodeId *uuid.UUID) *Network {
+func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DNSMode, dnsNameservers []string, nodeID *uuid.UUID) *Network {
 	return &Network{
-		Base:           NewBaseWithId(id),
+		Base:           NewBaseWithID(id),
 		List:           change.NewChanges[NetworkChange](),
 		name:           name,
 		kind:           kindOf(details),
@@ -165,11 +165,11 @@ func NewNetwork(id uuid.UUID, name string, details NetworkDetails, natEnabled bo
 		dnsMode:        dnsMode,
 		dnsNameservers: dnsNameservers,
 		status:         NetworkStatusReady,
-		nodeId:         nodeId,
+		nodeID:         nodeID,
 	}
 }
 
-func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DnsMode, dnsNameservers []string, status NetworkStatus, statusError *string, nodeId *uuid.UUID, base Base) *Network {
+func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subnet string, ipamMode IpamMode, dnsMode DNSMode, dnsNameservers []string, status NetworkStatus, statusError *string, nodeID *uuid.UUID, base Base) *Network {
 	return &Network{
 		Base:           base,
 		List:           change.NewChanges[NetworkChange](),
@@ -183,7 +183,7 @@ func NewNetworkFromDB(name string, details NetworkDetails, natEnabled bool, subn
 		dnsNameservers: dnsNameservers,
 		status:         status,
 		statusError:    statusError,
-		nodeId:         nodeId,
+		nodeID:         nodeID,
 	}
 }
 
@@ -220,30 +220,30 @@ func (n *Network) GetIpamMode() IpamMode {
 	return n.ipamMode
 }
 
-func (n *Network) GetDnsMode() DnsMode {
+func (n *Network) GetDNSMode() DNSMode {
 	return n.dnsMode
 }
 
-func (n *Network) SetDnsMode(dnsMode DnsMode) {
+func (n *Network) SetDNSMode(dnsMode DNSMode) {
 	if n.dnsMode == dnsMode {
 		return
 	}
 
 	n.dnsMode = dnsMode
-	n.TrackChange(NetworkDnsModeChange)
+	n.TrackChange(NetworkDNSModeChange)
 }
 
-func (n *Network) GetDnsNameservers() []string {
+func (n *Network) GetDNSNameservers() []string {
 	return n.dnsNameservers
 }
 
-func (n *Network) SetDnsNameservers(dnsNameservers []string) {
+func (n *Network) SetDNSNameservers(dnsNameservers []string) {
 	if slices.Equal(n.dnsNameservers, dnsNameservers) {
 		return
 	}
 
 	n.dnsNameservers = dnsNameservers
-	n.TrackChange(NetworkDnsNameserversChange)
+	n.TrackChange(NetworkDNSNameserversChange)
 }
 
 func (n *Network) GetStatus() NetworkStatus {
@@ -272,8 +272,8 @@ func (n *Network) SetStatusError(statusError *string) {
 	n.TrackChange(NetworkStatusErrorChange)
 }
 
-func (n *Network) GetNodeId() *uuid.UUID {
-	return n.nodeId
+func (n *Network) GetNodeID() *uuid.UUID {
+	return n.nodeID
 }
 
 type NetworkFilter struct {
@@ -291,25 +291,25 @@ func (f *NetworkFilter) Clone() *NetworkFilter {
 	return &clone
 }
 
-func (f *NetworkFilter) WithId(id uuid.UUID) *NetworkFilter {
+func (f *NetworkFilter) WithID(id uuid.UUID) *NetworkFilter {
 	result := f.Clone()
 	result.ids = &[]uuid.UUID{id}
 
 	return result
 }
 
-func (f *NetworkFilter) WithIds(ids []uuid.UUID) *NetworkFilter {
+func (f *NetworkFilter) WithIDs(ids []uuid.UUID) *NetworkFilter {
 	result := f.Clone()
 	result.ids = &ids
 
 	return result
 }
 
-func (f *NetworkFilter) HasIds() bool {
+func (f *NetworkFilter) HasIDs() bool {
 	return f.ids != nil
 }
 
-func (f *NetworkFilter) GetIds() []uuid.UUID {
+func (f *NetworkFilter) GetIDs() []uuid.UUID {
 	return pointer.DerefOrZero(f.ids)
 }
 

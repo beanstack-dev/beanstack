@@ -17,7 +17,7 @@ import (
 )
 
 type CreateOutput struct {
-	Id      string `json:"id" yaml:"id"`
+	ID      string `json:"id" yaml:"id"`
 	Address string `json:"address" yaml:"address"`
 }
 
@@ -27,14 +27,14 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID", "Address"})
-	tw.AppendRow(table.Row{c.Id, c.Address})
+	tw.AppendRow(table.Row{c.ID, c.Address})
 
 	tw.Render()
 
 	return nil
 }
 
-func (c CreateOutput) FormatJson(writer io.Writer) error {
+func (c CreateOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(c)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -105,7 +105,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 		return fmt.Errorf("calling northbound create vip endpoint: %w", err)
 	}
 
-	output.WriteOutput(CreateOutput{Id: resp.GetId(), Address: resp.GetAddress()}, commands.GlobalFlags.OutputFormat)
+	output.WriteOutput(CreateOutput{ID: resp.GetId(), Address: resp.GetAddress()}, commands.GlobalFlags.OutputFormat)
 
 	return nil
 }

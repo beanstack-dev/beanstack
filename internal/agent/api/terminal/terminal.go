@@ -24,12 +24,12 @@ func (s *TerminalServiceServer) NotifyTerminalServerStarted(ctx context.Context,
 	scope := interceptors.GetScope(ctx)
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
 
-	instanceId, err := uuid.Parse(req.GetInstanceId())
+	instanceID, err := uuid.Parse(req.GetInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
 
-	terminalService.NotifyTerminalReady(instanceId, int(req.Port))
+	terminalService.NotifyTerminalReady(instanceID, int(req.Port))
 
 	return &proto.TerminalServerStartedResponse{}, nil
 }

@@ -17,7 +17,7 @@ import (
 type node struct {
 	base
 
-	machineId              string
+	machineID              string
 	certificateFingerprint string
 	address                string
 	mgmtPort               int
@@ -45,7 +45,7 @@ func scanNode(values []any) (*node, error) {
 		return nil, fmt.Errorf("parsing version: %w", err)
 	}
 
-	machineId := values[idx.Next()].(string)
+	machineID := values[idx.Next()].(string)
 	certificateFingerprint := values[idx.Next()].(string)
 	address := values[idx.Next()].(string)
 
@@ -98,7 +98,7 @@ func scanNode(values []any) (*node, error) {
 			version: int(version),
 		},
 
-		machineId:              machineId,
+		machineID:              machineID,
 		certificateFingerprint: certificateFingerprint,
 		address:                address,
 		mgmtPort:               int(mgmtPort),
@@ -121,7 +121,7 @@ func mapNode(n *repositories.Node) *node {
 	return &node{
 		base: mapBase(n.Base),
 
-		machineId:              n.GetMachineId(),
+		machineID:              n.GetMachineID(),
 		certificateFingerprint: hex.EncodeToString(n.GetCertificateFingerprint()),
 		address:                n.GetAddress(),
 		mgmtPort:               n.GetMgmtPort(),
@@ -130,12 +130,12 @@ func mapNode(n *repositories.Node) *node {
 		nodePool: n.GetNodePool(),
 		arch:     n.GetArch(),
 
-		cpuCount:  n.GetCpuCount(),
-		ramBytes:  n.GetRamBytes(),
+		cpuCount:  n.GetCPUCount(),
+		ramBytes:  n.GetRAMBytes(),
 		diskBytes: n.GetDiskBytes(),
 
-		cpuCountReserved:  n.GetCpuCountReserved(),
-		ramBytesReserved:  n.GetRamBytesReserved(),
+		cpuCountReserved:  n.GetCPUCountReserved(),
+		ramBytesReserved:  n.GetRAMBytesReserved(),
 		diskBytesReserved: n.GetDiskBytesReserved(),
 	}
 }
@@ -152,7 +152,7 @@ func (n *node) Map() (*repositories.Node, error) {
 	}
 
 	return repositories.NewNodeFromDb(
-		n.machineId,
+		n.machineID,
 		certificateFingerprint,
 		n.address,
 		n.mgmtPort,
@@ -206,12 +206,12 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 		"disk_bytes_reserved",
 	).From("nodes")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
-	if filter.HasMachineId() {
-		s.Where(s.Equal("machine_id", filter.GetMachineId()))
+	if filter.HasMachineID() {
+		s.Where(s.Equal("machine_id", filter.GetMachineID()))
 	}
 
 	if filter.HasNodePool() {
@@ -295,12 +295,12 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 		))
 	}
 
-	s.Where(s.GreaterEqualThan("(cpu_count - cpu_count_reserved)", filter.CpuCount))
-	s.Where(s.GreaterEqualThan("(ram_bytes - ram_bytes_reserved)", filter.RamBytes))
+	s.Where(s.GreaterEqualThan("(cpu_count - cpu_count_reserved)", filter.CPUCount))
+	s.Where(s.GreaterEqualThan("(ram_bytes - ram_bytes_reserved)", filter.RAMBytes))
 	s.Where(s.GreaterEqualThan("(disk_bytes - disk_bytes_reserved)", filter.DiskBytes))
 
-	if filter.NodeId != nil {
-		s.Where(s.Equal("id", *filter.NodeId))
+	if filter.NodeID != nil {
+		s.Where(s.Equal("id", *filter.NodeID))
 	}
 
 	if filter.SchedulingGroup != "" {
@@ -442,7 +442,7 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	s.Values(
 		mapped.id,
 		1,
-		mapped.machineId,
+		mapped.machineID,
 		mapped.certificateFingerprint,
 		mapped.address,
 		mapped.mgmtPort,
@@ -484,19 +484,19 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 		case repositories.NodeNodePoolChange:
 			s.SetMore(s.Assign("node_pool", mapped.nodePool))
 
-		case repositories.NodeRamBytesChange:
+		case repositories.NodeRAMBytesChange:
 			s.SetMore(s.Assign("ram_bytes", mapped.ramBytes))
 
 		case repositories.NodeDiskBytesChange:
 			s.SetMore(s.Assign("disk_bytes", mapped.diskBytes))
 
-		case repositories.NodeCpuCountChange:
+		case repositories.NodeCPUCountChange:
 			s.SetMore(s.Assign("cpu_count", mapped.cpuCount))
 
-		case repositories.NodeCpuCountReservedChange:
+		case repositories.NodeCPUCountReservedChange:
 			s.SetMore(s.Assign("cpu_count_reserved", mapped.cpuCountReserved))
 
-		case repositories.NodeRamBytesReservedChange:
+		case repositories.NodeRAMBytesReservedChange:
 			s.SetMore(s.Assign("ram_bytes_reserved", mapped.ramBytesReserved))
 
 		case repositories.NodeDiskBytesReservedChange:

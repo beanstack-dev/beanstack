@@ -96,7 +96,7 @@ func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
 			continue
 		}
 
-		err := ac.HandleNewNode(ac.ctx, joinedNode.GetId())
+		err := ac.HandleNewNode(ac.ctx, joinedNode.GetID())
 		if err != nil {
 			logging.Logger.Errorf("handling new node: %s", err)
 			return
@@ -112,8 +112,8 @@ func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
 	}
 }
 
-func (ac *NodeConnectorImpl) HandleNewNode(ctx context.Context, agentId uuid.UUID) error {
-	node, err := ac.getNode(ctx, agentId)
+func (ac *NodeConnectorImpl) HandleNewNode(ctx context.Context, agentID uuid.UUID) error {
+	node, err := ac.getNode(ctx, agentID)
 	if err != nil {
 		return fmt.Errorf("getting node: %w", err)
 	}
@@ -153,7 +153,7 @@ func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node
 	return nodes, nil
 }
 
-func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeId uuid.UUID) (*repositories.Node, error) {
+func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*repositories.Node, error) {
 	innerScope := ac.dp.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -164,7 +164,7 @@ func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeId uuid.UUID) (*re
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithId(nodeId))
+	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithID(nodeID))
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
@@ -178,7 +178,7 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return fmt.Errorf("creating grpc client: %w", err)
 	}

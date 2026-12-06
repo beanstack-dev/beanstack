@@ -111,7 +111,7 @@ func NewPool(id uuid.UUID, name string, details PoolDetails) *Pool {
 	driver := driverOf(details)
 
 	return &Pool{
-		Base:    NewBaseWithId(id),
+		Base:    NewBaseWithID(id),
 		List:    change.NewChanges[PoolChange](),
 		name:    name,
 		driver:  driver,
@@ -192,25 +192,25 @@ func (f *PoolFilter) Clone() *PoolFilter {
 	return &clone
 }
 
-func (f *PoolFilter) WithId(id uuid.UUID) *PoolFilter {
+func (f *PoolFilter) WithID(id uuid.UUID) *PoolFilter {
 	result := f.Clone()
 	result.ids = &[]uuid.UUID{id}
 
 	return result
 }
 
-func (f *PoolFilter) WithIds(ids []uuid.UUID) *PoolFilter {
+func (f *PoolFilter) WithIDs(ids []uuid.UUID) *PoolFilter {
 	result := f.Clone()
 	result.ids = &ids
 
 	return result
 }
 
-func (f *PoolFilter) HasIds() bool {
+func (f *PoolFilter) HasIDs() bool {
 	return f.ids != nil
 }
 
-func (f *PoolFilter) GetIds() []uuid.UUID {
+func (f *PoolFilter) GetIDs() []uuid.UUID {
 	return pointer.DerefOrZero(f.ids)
 }
 

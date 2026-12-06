@@ -1,8 +1,8 @@
 package types
 
-type VmState string
+type VMState string
 
 const (
-	VmStateRunning VmState = "running"
-	VmStateStopped VmState = "stopped"
+	VMStateRunning VMState = "running"
+	VMStateStopped VMState = "stopped"
 )

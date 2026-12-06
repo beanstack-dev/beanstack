@@ -47,14 +47,14 @@ func (s SchedulingInfo) Merge(other SchedulingInfo) SchedulingInfo {
 }
 
 type Resources struct {
-	Cpu    *uint32 `yaml:"cpu,omitempty" json:"cpu,omitempty"`
+	CPU    *uint32 `yaml:"cpu,omitempty" json:"cpu,omitempty"`
 	Memory *string `yaml:"memory,omitempty" json:"memory,omitempty"`
 	Disk   *string `yaml:"disk,omitempty" json:"disk,omitempty"`
 }
 
 func (r Resources) Merge(other Resources) Resources {
-	if other.Cpu != nil {
-		r.Cpu = other.Cpu
+	if other.CPU != nil {
+		r.CPU = other.CPU
 	}
 
 	if other.Memory != nil {
@@ -69,13 +69,13 @@ func (r Resources) Merge(other Resources) Resources {
 }
 
 type ImageInfo struct {
-	Url  string  `yaml:"url" json:"url"`
+	URL  string  `yaml:"url" json:"url"`
 	Hash *string `yaml:"hash,omitempty" json:"hash,omitempty"`
 }
 
 func (i ImageInfo) Merge(other ImageInfo) ImageInfo {
-	if other.Url != "" {
-		i.Url = other.Url
+	if other.URL != "" {
+		i.URL = other.URL
 	}
 
 	if other.Hash != nil {
@@ -98,14 +98,14 @@ func (r RootFs) Merge(other RootFs) RootFs {
 }
 
 type Network struct {
-	Id        string   `yaml:"id,omitempty" json:"id,omitempty"`
+	ID        string   `yaml:"id,omitempty" json:"id,omitempty"`
 	Name      string   `yaml:"name,omitempty" json:"name,omitempty"`
 	Addresses []string `yaml:"addresses,omitempty" json:"addresses,omitempty"`
 	Aliases   []string `yaml:"aliases,omitempty" json:"aliases,omitempty"`
 }
 
 type InstanceSpec struct {
-	Id   *string      `yaml:"id,omitempty" json:"id,omitempty"`
+	ID   *string      `yaml:"id,omitempty" json:"id,omitempty"`
 	Name *string      `yaml:"name,omitempty" json:"name,omitempty"`
 	Kind InstanceKind `yaml:"kind" json:"kind"`
 	Arch *string      `yaml:"arch" json:"arch"`
@@ -118,14 +118,14 @@ type InstanceSpec struct {
 
 	Networks []Network `yaml:"networks" json:"networks"`
 
-	VmDetails        *VmSpec        `yaml:"vm,omitempty" json:"vm,omitempty"`
-	MicroVmDetails   *MicroVmSpec   `yaml:"microvm,omitempty" json:"microvm,omitempty"`
+	VMDetails        *VMSpec        `yaml:"vm,omitempty" json:"vm,omitempty"`
+	MicroVMDetails   *MicroVMSpec   `yaml:"microvm,omitempty" json:"microvm,omitempty"`
 	ContainerDetails *ContainerSpec `yaml:"container,omitempty" json:"container,omitempty"`
 }
 
 func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
-	if other.Id != nil {
-		i.Id = other.Id
+	if other.ID != nil {
+		i.ID = other.ID
 	}
 
 	if other.Name != nil {
@@ -157,13 +157,13 @@ func (i InstanceSpec) Merge(other InstanceSpec) (InstanceSpec, error) {
 
 	switch i.Kind {
 	case InstanceKindVM:
-		i.VmDetails = i.VmDetails.Merge(other.VmDetails)
+		i.VMDetails = i.VMDetails.Merge(other.VMDetails)
 
 	case InstanceKindContainer:
 		i.ContainerDetails = i.ContainerDetails.Merge(other.ContainerDetails)
 
 	case InstanceKindMicroVM:
-		i.MicroVmDetails = i.MicroVmDetails.Merge(other.MicroVmDetails)
+		i.MicroVMDetails = i.MicroVMDetails.Merge(other.MicroVMDetails)
 	}
 
 	return i, nil
@@ -202,7 +202,7 @@ func (i InstanceSpec) Validate() error {
 		v.add("image is required")
 	}
 
-	if i.Resources.Cpu == nil || *i.Resources.Cpu == 0 {
+	if i.Resources.CPU == nil || *i.Resources.CPU == 0 {
 		v.add("resources.cpu must be greater than 0")
 	}
 
@@ -220,14 +220,14 @@ func (i InstanceSpec) Validate() error {
 
 	for index, network := range i.Networks {
 		switch {
-		case network.Id != "" && network.Name != "":
+		case network.ID != "" && network.Name != "":
 			v.add("networks[%d]: must specify only one of id or name", index)
-		case network.Id == "" && network.Name == "":
+		case network.ID == "" && network.Name == "":
 			v.add("networks[%d]: must specify id or name", index)
 		}
 
 		for aliasIndex, alias := range network.Aliases {
-			if !validDnsLabel(alias) {
+			if !validDNSLabel(alias) {
 				v.add("networks[%d].aliases[%d]: must be a dns label: lowercase letters, digits and hyphens, not at the edges, at most 63 characters", index, aliasIndex)
 			}
 		}
@@ -240,16 +240,16 @@ func (i InstanceSpec) Validate() error {
 		}
 
 	case InstanceKindMicroVM:
-		if i.MicroVmDetails == nil || i.MicroVmDetails.Kernel == "" {
+		if i.MicroVMDetails == nil || i.MicroVMDetails.Kernel == "" {
 			v.add("microvm.kernel is required for kind %q", i.Kind)
 		}
 
-		if i.MicroVmDetails != nil && !cloudInitMetaIsMapping(i.MicroVmDetails.CloudInit) {
+		if i.MicroVMDetails != nil && !cloudInitMetaIsMapping(i.MicroVMDetails.CloudInit) {
 			v.add("microvm.cloudInit.metadata must be a yaml mapping, cloud-init meta-data is a set of keys")
 		}
 
 	case InstanceKindVM:
-		if i.VmDetails != nil && !cloudInitMetaIsMapping(i.VmDetails.CloudInit) {
+		if i.VMDetails != nil && !cloudInitMetaIsMapping(i.VMDetails.CloudInit) {
 			v.add("vm.cloudInit.metadata must be a yaml mapping, cloud-init meta-data is a set of keys")
 		}
 	}
@@ -257,7 +257,7 @@ func (i InstanceSpec) Validate() error {
 	return v.err()
 }
 
-func validDnsLabel(label string) bool {
+func validDNSLabel(label string) bool {
 	if label == "" || len(label) > 63 {
 		return false
 	}
@@ -279,11 +279,11 @@ func validDnsLabel(label string) bool {
 	return true
 }
 
-type VmSpec struct {
+type VMSpec struct {
 	CloudInit *CloudInit `yaml:"cloudInit,omitempty" json:"cloudInit,omitempty"`
 }
 
-func (v *VmSpec) Merge(other *VmSpec) *VmSpec {
+func (v *VMSpec) Merge(other *VMSpec) *VMSpec {
 	if v == nil {
 		return other
 	}
@@ -332,12 +332,12 @@ func (c *CloudInit) Merge(other *CloudInit) *CloudInit {
 	return c
 }
 
-type MicroVmSpec struct {
+type MicroVMSpec struct {
 	Kernel    string     `yaml:"kernel" json:"kernel"`
 	CloudInit *CloudInit `yaml:"cloudInit,omitempty" json:"cloudInit,omitempty"`
 }
 
-func (m *MicroVmSpec) Merge(other *MicroVmSpec) *MicroVmSpec {
+func (m *MicroVMSpec) Merge(other *MicroVMSpec) *MicroVMSpec {
 	if m == nil {
 		return other
 	}

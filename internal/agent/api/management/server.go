@@ -39,8 +39,8 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	reflection.Register(grpcServer)
 
 	proto.RegisterContainerServiceServer(grpcServer, NewContainerServiceServer())
-	proto.RegisterMicroVmServiceServer(grpcServer, NewMicroVmServiceServer())
-	proto.RegisterVmServiceServer(grpcServer, NewVmServiceServer())
+	proto.RegisterMicroVmServiceServer(grpcServer, NewMicroVMServiceServer())
+	proto.RegisterVmServiceServer(grpcServer, NewVMServiceServer())
 	proto.RegisterNodeServiceServer(grpcServer, NewNodeServiceServer())
 	proto.RegisterNetworkServiceServer(grpcServer, NewNetworkServiceServer())
 	proto.RegisterVolumeServiceServer(grpcServer, NewVolumeServiceServer())

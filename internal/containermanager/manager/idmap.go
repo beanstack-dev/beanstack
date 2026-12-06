@@ -10,10 +10,10 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-const IdMapHelperArg = "__idmap-helper"
+const IDMapHelperArg = "__idmap-helper"
 
 func idmapMountClone(sourcePath string, targetPath string, uidBase uint32, gidBase uint32) error {
-	nsFd, cleanup, err := createIdMappingNamespace(uidBase, gidBase)
+	nsFd, cleanup, err := createIDMappingNamespace(uidBase, gidBase)
 	if err != nil {
 		return fmt.Errorf("creating id-mapping namespace: %w", err)
 	}
@@ -51,8 +51,8 @@ func idmapMountClone(sourcePath string, targetPath string, uidBase uint32, gidBa
 	return nil
 }
 
-func createIdMappingNamespace(uidBase uint32, gidBase uint32) (int, func(), error) {
-	cmd := exec.Command("/proc/self/exe", IdMapHelperArg)
+func createIDMappingNamespace(uidBase uint32, gidBase uint32) (int, func(), error) {
+	cmd := exec.Command("/proc/self/exe", IDMapHelperArg)
 	cmd.SysProcAttr = &syscall.SysProcAttr{
 		Cloneflags: syscall.CLONE_NEWUSER,
 		UidMappings: []syscall.SysProcIDMap{

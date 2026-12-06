@@ -10,7 +10,7 @@ import (
 )
 
 type Config struct {
-	AgentDnsSocket      string
+	AgentDNSSocket      string
 	MetadataBaseAddress net.IP
 	HealthSocketPath    string
 }
@@ -30,7 +30,7 @@ func Init() error {
 }
 
 func setDefaults() error {
-	if C.AgentDnsSocket == "" {
+	if C.AgentDNSSocket == "" {
 		return fmt.Errorf("AgentDnsSocket must be set")
 	}
 

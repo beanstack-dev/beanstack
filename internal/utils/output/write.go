@@ -9,7 +9,7 @@ import (
 
 type Formattable interface {
 	FormatPlain(writer io.Writer) error
-	FormatJson(writer io.Writer) error
+	FormatJSON(writer io.Writer) error
 	FormatYaml(writer io.Writer) error
 }
 
@@ -36,7 +36,7 @@ func WriteOutput(output Formattable, format string) {
 		err = output.FormatPlain(stdout)
 
 	case "json":
-		err = output.FormatJson(stdout)
+		err = output.FormatJSON(stdout)
 
 	case "yaml":
 		err = output.FormatYaml(stdout)

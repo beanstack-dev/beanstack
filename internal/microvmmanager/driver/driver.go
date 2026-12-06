@@ -55,7 +55,7 @@ const (
 type driver struct {
 	logger              Logger
 	cloudHypervisorPath string
-	systemId            uuid.UUID
+	systemID            uuid.UUID
 	storageDirectory    string
 	runtimeDirectory    string
 
@@ -257,7 +257,7 @@ func (d *driver) Start(opts StartOptions) error {
 		return fmt.Errorf("creating api client: %w", err)
 	}
 
-	cpuCount := opts.CpuCount
+	cpuCount := opts.CPUCount
 	if cpuCount == 0 {
 		cpuCount = 1
 	}
@@ -461,7 +461,7 @@ func (d *driver) waitForShutdown(timeout time.Duration) {
 
 		cancel()
 
-		if err == nil && resp.JSON200 != nil && mapVmState(string(resp.JSON200.State)) == Stopped {
+		if err == nil && resp.JSON200 != nil && mapVMState(string(resp.JSON200.State)) == Stopped {
 			return
 		}
 
@@ -521,7 +521,7 @@ func (d *driver) getStatus() Status {
 		return Unknown
 	}
 
-	return mapVmState(string(resp.JSON200.State))
+	return mapVMState(string(resp.JSON200.State))
 }
 
 func (d *driver) GetStatus() Status {

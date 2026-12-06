@@ -110,9 +110,9 @@ func TestLeaseNameserversRideOptionSix(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	withDns := lease()
-	withDns.DnsNameservers = []string{"1.1.1.1", "9.9.9.9"}
-	s := serverFor(&fakeAgent{response: withDns})
+	withDNS := lease()
+	withDNS.DnsNameservers = []string{"1.1.1.1", "9.9.9.9"}
+	s := serverFor(&fakeAgent{response: withDNS})
 
 	// act
 	reply, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))
@@ -142,9 +142,9 @@ func TestUnparsableNameserverIsAnError(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	withDns := lease()
-	withDns.DnsNameservers = []string{"not-an-ip"}
-	s := serverFor(&fakeAgent{response: withDns})
+	withDNS := lease()
+	withDNS.DnsNameservers = []string{"not-an-ip"}
+	s := serverFor(&fakeAgent{response: withDNS})
 
 	// act
 	_, err := s.buildReply(context.Background(), request(t, dhcpv4.MessageTypeDiscover, ifindexIP(173)))

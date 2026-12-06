@@ -24,7 +24,7 @@ func Dial() (*grpc.ClientConn, error) {
 		return conn, nil
 
 	case "vsock":
-		contextId, err := strconv.ParseUint(GlobalFlags.NodeAddress, 10, 32)
+		contextID, err := strconv.ParseUint(GlobalFlags.NodeAddress, 10, 32)
 		if err != nil {
 			return nil, fmt.Errorf("parsing vsock context id %q: %w", GlobalFlags.NodeAddress, err)
 		}
@@ -36,12 +36,12 @@ func Dial() (*grpc.ClientConn, error) {
 		port := uint32(GlobalFlags.NodePort)
 
 		conn, err := grpc.NewClient(
-			fmt.Sprintf("passthrough:///vsock:%d:%d", contextId, port),
+			fmt.Sprintf("passthrough:///vsock:%d:%d", contextID, port),
 			grpc.WithTransportCredentials(insecure.NewCredentials()),
 			grpc.WithContextDialer(func(_ context.Context, _ string) (net.Conn, error) {
-				vsockConn, err := vsock.Dial(uint32(contextId), port, nil) //nolint:gosec // The context id was parsed with bit size 32.
+				vsockConn, err := vsock.Dial(uint32(contextID), port, nil) //nolint:gosec // The context id was parsed with bit size 32.
 				if err != nil {
-					return nil, fmt.Errorf("dialing vsock %d:%d: %w", contextId, port, err)
+					return nil, fmt.Errorf("dialing vsock %d:%d: %w", contextID, port, err)
 				}
 
 				return vsockConn, nil

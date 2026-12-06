@@ -54,7 +54,7 @@ func (o HealthCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (o HealthCommandOutput) FormatJson(writer io.Writer) error {
+func (o HealthCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -73,7 +73,7 @@ func (o HealthCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 var HealthCommandOptions struct {
-	NodeId string
+	NodeID string
 }
 
 func HealthCommand() *cli.Command {
@@ -85,7 +85,7 @@ func HealthCommand() *cli.Command {
 		Arguments: []cli.Argument{
 			&cli.StringArg{
 				Name:        "node-id",
-				Destination: &HealthCommandOptions.NodeId,
+				Destination: &HealthCommandOptions.NodeID,
 				UsageText:   "node id or machine id",
 				Config: cli.StringConfig{
 					TrimSpace: true,
@@ -97,7 +97,7 @@ func HealthCommand() *cli.Command {
 }
 
 func healthCmd(ctx context.Context, cmd *cli.Command) error {
-	if HealthCommandOptions.NodeId == "" {
+	if HealthCommandOptions.NodeID == "" {
 		return cliError.NewUsageError(cmd, "node-id is required")
 	}
 
@@ -110,7 +110,7 @@ func healthCmd(ctx context.Context, cmd *cli.Command) error {
 	client := northbound.NewClusterServiceClient(conn)
 
 	healthCheckResponse, err := client.NodeHealthCheck(ctx, &northbound.NodeHealthCheckRequest{
-		NodeId: HealthCommandOptions.NodeId,
+		NodeId: HealthCommandOptions.NodeID,
 	})
 	if err != nil {
 		return fmt.Errorf("calling northbound node health check endpoint: %w", err)

@@ -42,22 +42,22 @@ func (d *database) Migrate(ctx context.Context) error {
 	logging.FromContext(ctx).Infof("applying migrations...")
 
 	n := 0
-	createMigrationsTableSql := `
+	createMigrationsTableSQL := `
 		create table if not exists migrations (
 		    name text not null primary key
 		);
 	`
 
-	_, err := d.client.ExecuteSingle(ctx, createMigrationsTableSql)
+	_, err := d.client.ExecuteSingle(ctx, createMigrationsTableSQL)
 	if err != nil {
 		return fmt.Errorf("failed to create migrations table: %w", err)
 	}
 
-	selectExistingMigrationsSql := `
+	selectExistingMigrationsSQL := `
 		select name from migrations;
 	`
 
-	existingMigrations, err := d.client.QuerySingle(ctx, selectExistingMigrationsSql)
+	existingMigrations, err := d.client.QuerySingle(ctx, selectExistingMigrationsSQL)
 	if err != nil {
 		return fmt.Errorf("failed to query existing migrations: %w", err)
 	}
@@ -87,14 +87,14 @@ func (d *database) Migrate(ctx context.Context) error {
 			continue
 		}
 
-		migrationSql, err := fs.ReadFile(migrations, fmt.Sprintf("migrations/%s", dirEntry.Name()))
+		migrationSQL, err := fs.ReadFile(migrations, fmt.Sprintf("migrations/%s", dirEntry.Name()))
 		if err != nil {
 			return fmt.Errorf("failed to read migration file: %w", err)
 		}
 
 		migrationScripts = append(migrationScripts, migrationScript{
 			path: dirEntry.Name(),
-			sql:  string(migrationSql),
+			sql:  string(migrationSQL),
 		})
 	}
 
@@ -236,7 +236,7 @@ func (d *database) TryRemainLeader(ctx context.Context, id string) (bool, error)
 	return true, nil
 }
 
-func (d *database) RawSql(ctx context.Context, query string, args ...interface{}) (*types.SqlResult, error) {
+func (d *database) RawSQL(ctx context.Context, query string, args ...interface{}) (*types.SqlResult, error) {
 	response, err := d.client.QuerySingle(ctx, query, args...)
 	if err != nil {
 		return nil, fmt.Errorf("executing sql statement: %w", err)

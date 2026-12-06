@@ -13,7 +13,7 @@ import (
 
 // Device represents a block device as returned by the lsblk command.
 type Device struct {
-	Id         string   `json:"id-link,omitempty"`
+	ID         string   `json:"id-link,omitempty"`
 	Serial     string   `json:"serial,omitempty"`
 	Name       string   `json:"name,omitempty"`
 	Type       string   `json:"type,omitempty"`

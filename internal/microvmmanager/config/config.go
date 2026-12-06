@@ -10,8 +10,8 @@ import (
 )
 
 type Config struct {
-	TerminalServerAgentApi       string
-	MicroVmServerAgentApi        string
+	TerminalServerAgentAPI       string
+	MicroVMServerAgentAPI        string
 	TerminalServerExecutablePath string
 	CloudHypervisorPath          string
 	GuestInitramfsPath           string
@@ -69,11 +69,11 @@ func setDefaults() error {
 		return fmt.Errorf("TerminalServerExecutablePath must be set")
 	}
 
-	if C.TerminalServerAgentApi == "" {
+	if C.TerminalServerAgentAPI == "" {
 		return fmt.Errorf("TerminalServerAgentApi must be set")
 	}
 
-	if C.MicroVmServerAgentApi == "" {
+	if C.MicroVMServerAgentAPI == "" {
 		return fmt.Errorf("MicroVmServerAgentApi must be set")
 	}
 

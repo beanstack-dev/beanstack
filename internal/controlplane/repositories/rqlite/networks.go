@@ -32,7 +32,7 @@ type network struct {
 	status      string
 	statusError *string
 
-	nodeId *string
+	nodeID *string
 }
 
 func scanNetwork(values []any) (*network, error) {
@@ -67,11 +67,11 @@ func scanNetwork(values []any) (*network, error) {
 		statusError = &value
 	}
 
-	var nodeId *string
+	var nodeID *string
 
 	if raw := values[idx.Next()]; raw != nil {
 		value := raw.(string)
-		nodeId = &value
+		nodeID = &value
 	}
 
 	return &network{
@@ -89,46 +89,46 @@ func scanNetwork(values []any) (*network, error) {
 		dnsNameservers: dnsNameservers,
 		status:         status,
 		statusError:    statusError,
-		nodeId:         nodeId,
+		nodeID:         nodeID,
 	}, nil
 }
 
 func mapNetwork(n *repositories.Network) *network {
-	detailsJson, err := json.Marshal(n.GetDetails())
+	detailsJSON, err := json.Marshal(n.GetDetails())
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network details: %s", err)
 	}
 
-	nameservers := n.GetDnsNameservers()
+	nameservers := n.GetDNSNameservers()
 	if nameservers == nil {
 		nameservers = []string{}
 	}
 
-	nameserversJson, err := json.Marshal(nameservers)
+	nameserversJSON, err := json.Marshal(nameservers)
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network dns nameservers: %s", err)
 	}
 
-	var nodeId *string
+	var nodeID *string
 
-	if n.GetNodeId() != nil {
-		value := n.GetNodeId().String()
-		nodeId = &value
+	if n.GetNodeID() != nil {
+		value := n.GetNodeID().String()
+		nodeID = &value
 	}
 
 	return &network{
 		base:           mapBase(n.Base),
 		name:           n.GetName(),
 		kind:           string(n.GetKind()),
-		details:        string(detailsJson),
+		details:        string(detailsJSON),
 		natEnabled:     n.GetNatEnabled(),
 		subnet:         n.GetSubnet(),
 		ipamMode:       string(n.GetIpamMode()),
-		dnsMode:        string(n.GetDnsMode()),
-		dnsNameservers: string(nameserversJson),
+		dnsMode:        string(n.GetDNSMode()),
+		dnsNameservers: string(nameserversJSON),
 		status:         string(n.GetStatus()),
 		statusError:    n.GetStatusError(),
-		nodeId:         nodeId,
+		nodeID:         nodeID,
 	}
 }
 
@@ -187,10 +187,10 @@ func (n *network) Map() *repositories.Network {
 		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
 	}
 
-	var nodeId *uuid.UUID
-	if n.nodeId != nil {
-		value := uuid.MustParse(*n.nodeId)
-		nodeId = &value
+	var nodeID *uuid.UUID
+	if n.nodeID != nil {
+		value := uuid.MustParse(*n.nodeID)
+		nodeID = &value
 	}
 
 	return repositories.NewNetworkFromDB(
@@ -199,11 +199,11 @@ func (n *network) Map() *repositories.Network {
 		n.natEnabled,
 		n.subnet,
 		repositories.IpamMode(n.ipamMode),
-		repositories.DnsMode(n.dnsMode),
+		repositories.DNSMode(n.dnsMode),
 		dnsNameservers,
 		repositories.NetworkStatus(n.status),
 		n.statusError,
-		nodeId,
+		nodeID,
 		n.MapBase(),
 	)
 }
@@ -239,8 +239,8 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 		"node_id",
 	).From("networks")
 
-	if filter.HasIds() {
-		ids := filter.GetIds()
+	if filter.HasIDs() {
+		ids := filter.GetIDs()
 		if len(ids) == 1 {
 			s.Where(s.Equal("id", ids[0]))
 		} else {
@@ -324,7 +324,7 @@ func (r *NetworkRepository) First(ctx context.Context, filter *repositories.Netw
 }
 
 func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Network, error) {
-	return r.First(ctx, repositories.NewNetworkFilter().WithId(id))
+	return r.First(ctx, repositories.NewNetworkFilter().WithID(id))
 }
 
 func (r *NetworkRepository) List(ctx context.Context, filter *repositories.NetworkFilter) ([]*repositories.Network, error) {
@@ -398,7 +398,7 @@ func (r *NetworkRepository) CreateInsertStatement(network *repositories.Network)
 		mapped.dnsNameservers,
 		mapped.status,
 		mapped.statusError,
-		mapped.nodeId,
+		mapped.nodeID,
 	)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -430,10 +430,10 @@ func (r *NetworkRepository) CreateUpdateStatement(network *repositories.Network)
 		case repositories.NetworkNameChange:
 			s.SetMore(s.Assign("name", mapped.name))
 
-		case repositories.NetworkDnsModeChange:
+		case repositories.NetworkDNSModeChange:
 			s.SetMore(s.Assign("dns_mode", mapped.dnsMode))
 
-		case repositories.NetworkDnsNameserversChange:
+		case repositories.NetworkDNSNameserversChange:
 			s.SetMore(s.Assign("dns_nameservers", mapped.dnsNameservers))
 
 		case repositories.NetworkStatusChange:
@@ -462,7 +462,7 @@ func (r *NetworkRepository) CreateUpdateStatement(network *repositories.Network)
 
 func (r *NetworkRepository) CreateDeleteStatement(network *repositories.Network) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("networks")
-	s.Where(s.Equal("id", network.GetId()))
+	s.Where(s.Equal("id", network.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

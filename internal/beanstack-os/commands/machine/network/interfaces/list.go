@@ -44,7 +44,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (o ListCommandOutput) FormatJson(writer io.Writer) error {
+func (o ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

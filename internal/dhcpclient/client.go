@@ -26,7 +26,7 @@ type Logger interface {
 	Errorf(format string, args ...any)
 }
 
-type DnsSink interface {
+type DNSSink interface {
 	SetNameservers(interfaceName string, addresses []net.IP)
 }
 
@@ -34,14 +34,14 @@ type client struct {
 	logger         Logger
 	interfaceName  string
 	requestTimeout time.Duration
-	dnsSink        DnsSink
+	dnsSink        DNSSink
 
 	link    netlink.Link
 	address *net.IPNet
 	gateway net.IP
 }
 
-func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTimeout time.Duration, dnsSink DnsSink) error {
+func Run(ctx context.Context, logger Logger, interfaceNames []string, requestTimeout time.Duration, dnsSink DNSSink) error {
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
 

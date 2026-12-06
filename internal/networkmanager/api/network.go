@@ -47,13 +47,13 @@ func (n *NetworkServiceServer) ConfigureNetwork(
 	ctx context.Context,
 	request *networkmanager.ConfigureNetworkRequest,
 ) (*networkmanager.ConfigureNetworkResponse, error) {
-	vlanId := int(request.GetVlanId())
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId))
+	vlanID := int(request.GetVlanId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.configureNetwork(ctx, request.GetTransport(), vlanId, request.GetNatEnabled(), request.GetSubnet())
+	err := n.configureNetwork(ctx, request.GetTransport(), vlanID, request.GetNatEnabled(), request.GetSubnet())
 	if err != nil {
 		return nil, err
 	}
@@ -65,13 +65,13 @@ func (n *NetworkServiceServer) RemoveNetwork(
 	ctx context.Context,
 	request *networkmanager.RemoveNetworkRequest,
 ) (*networkmanager.RemoveNetworkResponse, error) {
-	vlanId := int(request.GetVlanId())
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId))
+	vlanID := int(request.GetVlanId())
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
 
-	err := n.removeNetwork(ctx, request.GetTransport(), vlanId)
+	err := n.removeNetwork(ctx, request.GetTransport(), vlanID)
 	if err != nil {
 		return nil, err
 	}
@@ -80,7 +80,7 @@ func (n *NetworkServiceServer) RemoveNetwork(
 }
 
 func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *networkmanager.ConfigureAdapterRequest) (*networkmanager.ConfigureAdapterResponse, error) {
-	vlanId := int(request.GetVlanId())
+	vlanID := int(request.GetVlanId())
 	adapterKey := request.GetAdapterKey()
 
 	macAddr, err := net.ParseMAC(request.GetMacAddr())
@@ -88,7 +88,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 		return nil, fmt.Errorf("invalid MAC address %q: %w", request.GetMacAddr(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_key", adapterKey))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID, "adapter_key", adapterKey))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -98,7 +98,7 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 		return nil, err
 	}
 
-	err = n.configureAdapter(ctx, request.GetTransport(), adapterKey, vlanId, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode(), addresses)
+	err = n.configureAdapter(ctx, request.GetTransport(), adapterKey, vlanID, macAddr, request.GetNatEnabled(), request.GetSubnet(), request.GetAdapterType(), request.GetIpamMode(), addresses)
 	if err != nil {
 		return nil, err
 	}
@@ -107,9 +107,9 @@ func (n *NetworkServiceServer) ConfigureAdapter(ctx context.Context, request *ne
 }
 
 func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *networkmanager.RemoveAdapterRequest) (*networkmanager.RemoveAdapterResponse, error) {
-	vlanId := int(request.GetVlanId())
+	vlanID := int(request.GetVlanId())
 	adapterKey := request.GetAdapterKey()
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanId, "adapter_key", adapterKey))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vlan_id", vlanID, "adapter_key", adapterKey))
 
 	n.mu.Lock()
 	defer n.mu.Unlock()
@@ -119,7 +119,7 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 		return nil, err
 	}
 
-	err = n.removeAdapter(ctx, adapterKey, vlanId, request.GetSubnet(), request.GetAdapterType(), addresses)
+	err = n.removeAdapter(ctx, adapterKey, vlanID, request.GetSubnet(), request.GetAdapterType(), addresses)
 	if err != nil {
 		return nil, err
 	}
@@ -127,15 +127,15 @@ func (n *NetworkServiceServer) RemoveAdapter(ctx context.Context, request *netwo
 	return &networkmanager.RemoveAdapterResponse{}, nil
 }
 
-func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentId int, natEnabled bool, subnet string) error {
-	logging.FromContext(ctx).Infof("configuring %s segment %d", transport, segmentId)
+func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentID int, natEnabled bool, subnet string) error {
+	logging.FromContext(ctx).Infof("configuring %s segment %d", transport, segmentID)
 
-	segment, err := n.configureSegment(transport, segmentId)
+	segment, err := n.configureSegment(transport, segmentID)
 	if err != nil {
 		return err
 	}
 
-	name, err := n.segmentName(transport, segmentId)
+	name, err := n.segmentName(transport, segmentID)
 	if err != nil {
 		return err
 	}
@@ -147,11 +147,11 @@ func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport n
 
 	err = netlink.LinkSetUp(segment)
 	if err != nil {
-		return fmt.Errorf("bringing up segment %d: %w", segmentId, err)
+		return fmt.Errorf("bringing up segment %d: %w", segmentID, err)
 	}
 
 	if natEnabled {
-		err = n.configureNat(ctx, segmentId, segment.Attrs().Index, subnet)
+		err = n.configureNat(ctx, segmentID, segment.Attrs().Index, subnet)
 		if err != nil {
 			return fmt.Errorf("configuring nat: %w", err)
 		}
@@ -160,34 +160,34 @@ func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport n
 	return nil
 }
 
-func (n *NetworkServiceServer) segmentName(transport networkmanager.SegmentTransport, segmentId int) (string, error) {
+func (n *NetworkServiceServer) segmentName(transport networkmanager.SegmentTransport, segmentID int) (string, error) {
 	switch transport {
 	case networkmanager.SegmentTransport_SegmentVlan:
-		return n.vlanName(segmentId), nil
+		return n.vlanName(segmentID), nil
 
 	case networkmanager.SegmentTransport_SegmentLocal:
-		return fmt.Sprintf("bslo%d", segmentId), nil
+		return fmt.Sprintf("bslo%d", segmentID), nil
 
 	default:
 		return "", fmt.Errorf("unknown segment transport: %s", transport)
 	}
 }
 
-func (n *NetworkServiceServer) configureSegment(transport networkmanager.SegmentTransport, segmentId int) (netlink.Link, error) {
+func (n *NetworkServiceServer) configureSegment(transport networkmanager.SegmentTransport, segmentID int) (netlink.Link, error) {
 	switch transport {
 	case networkmanager.SegmentTransport_SegmentVlan:
-		return n.configureVlan(segmentId)
+		return n.configureVlan(segmentID)
 
 	case networkmanager.SegmentTransport_SegmentLocal:
-		return n.configureLocalSegment(segmentId)
+		return n.configureLocalSegment(segmentID)
 
 	default:
 		return nil, fmt.Errorf("unknown segment transport: %s", transport)
 	}
 }
 
-func (n *NetworkServiceServer) configureLocalSegment(segmentId int) (netlink.Link, error) {
-	name, err := n.segmentName(networkmanager.SegmentTransport_SegmentLocal, segmentId)
+func (n *NetworkServiceServer) configureLocalSegment(segmentID int) (netlink.Link, error) {
+	name, err := n.segmentName(networkmanager.SegmentTransport_SegmentLocal, segmentID)
 	if err != nil {
 		return nil, err
 	}
@@ -237,13 +237,13 @@ func ensureParentInterface(name string) error {
 	return nil
 }
 
-func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
+func (n *NetworkServiceServer) configureVlan(vlanID int) (netlink.Link, error) {
 	parent, err := netlink.LinkByName(n.opts.Parent)
 	if err != nil {
 		return nil, fmt.Errorf("getting parent interface %q: %w", n.opts.Parent, err)
 	}
 
-	name := n.vlanName(vlanId)
+	name := n.vlanName(vlanID)
 
 	vlan, err := netlink.LinkByName(name)
 	if err == nil {
@@ -260,7 +260,7 @@ func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
 
 	vlan = &netlink.Vlan{
 		LinkAttrs:    linkAttrs,
-		VlanId:       vlanId,
+		VlanId:       vlanID,
 		VlanProtocol: netlink.VLAN_PROTOCOL_8021Q,
 	}
 
@@ -272,13 +272,13 @@ func (n *NetworkServiceServer) configureVlan(vlanId int) (netlink.Link, error) {
 	return vlan, nil
 }
 
-func (n *NetworkServiceServer) removeNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentId int) error {
-	err := n.removeNat(ctx, segmentId)
+func (n *NetworkServiceServer) removeNetwork(ctx context.Context, transport networkmanager.SegmentTransport, segmentID int) error {
+	err := n.removeNat(ctx, segmentID)
 	if err != nil {
 		return fmt.Errorf("removing nat: %w", err)
 	}
 
-	name, err := n.segmentName(transport, segmentId)
+	name, err := n.segmentName(transport, segmentID)
 	if err != nil {
 		return err
 	}
@@ -309,8 +309,8 @@ func (n *NetworkServiceServer) removeLink(name string) error {
 	return nil
 }
 
-func (n *NetworkServiceServer) vlanName(vlanId int) string {
-	return fmt.Sprintf("%s.%d", n.opts.Parent, vlanId)
+func (n *NetworkServiceServer) vlanName(vlanID int) string {
+	return fmt.Sprintf("%s.%d", n.opts.Parent, vlanID)
 }
 
 func (n *NetworkServiceServer) configureMacvtap(name string, macAddr net.HardwareAddr, parentIndex int) (netlink.Link, error) {
@@ -515,10 +515,10 @@ func parseAddresses(addresses []string) ([]netip.Addr, error) {
 	return parsed, nil
 }
 
-func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport networkmanager.SegmentTransport, adapterKey string, vlanId int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses addressSet) error {
+func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport networkmanager.SegmentTransport, adapterKey string, vlanID int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses addressSet) error {
 	managed := ipamMode != types.IpamMode_IpamUnmanaged
 
-	segmentName, err := n.segmentName(transport, vlanId)
+	segmentName, err := n.segmentName(transport, vlanID)
 	if err != nil {
 		return err
 	}
@@ -656,7 +656,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 			return fmt.Errorf("attaching dhcp relay on %s: %w", name, err)
 		}
 
-		err = n.configureRaSource(nicIndex, vlanId, subnet, adapterType)
+		err = n.configureRaSource(nicIndex, vlanID, subnet, adapterType)
 		if err != nil {
 			return fmt.Errorf("configuring router advertisement source on %s: %w", name, err)
 		}
@@ -678,12 +678,12 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	}
 
 	if natEnabled {
-		err = n.configureGatewayRedirect(nicIndex, ingressIndex, vlanId, subnet)
+		err = n.configureGatewayRedirect(nicIndex, ingressIndex, vlanID, subnet)
 		if err != nil {
 			return fmt.Errorf("configuring gateway redirect on %s: %w", name, err)
 		}
 
-		err = n.configureGatewayNeighbours(vlanId, macAddr, addresses.all())
+		err = n.configureGatewayNeighbours(vlanID, macAddr, addresses.all())
 		if err != nil {
 			return fmt.Errorf("configuring gateway neighbours for %s: %w", name, err)
 		}
@@ -692,7 +692,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	return nil
 }
 
-func (n *NetworkServiceServer) configureRaSource(nicIndex int, vlanId int, subnet string, adapterType networkmanager.AdapterType) error {
+func (n *NetworkServiceServer) configureRaSource(nicIndex int, vlanID int, subnet string, adapterType networkmanager.AdapterType) error {
 	advertised := false
 
 	if adapterType != networkmanager.AdapterType_MACVLAN && subnet != "" {
@@ -708,7 +708,7 @@ func (n *NetworkServiceServer) configureRaSource(nicIndex int, vlanId int, subne
 		return n.ebpf.RemoveRaSource(nicIndex)
 	}
 
-	return n.ebpf.SetRaSource(nicIndex, netdev.GatewayLinkLocalAddress(vlanId))
+	return n.ebpf.SetRaSource(nicIndex, netdev.GatewayLinkLocalAddress(vlanID))
 }
 
 func linkIndex(name string) (int, error) {
@@ -724,7 +724,7 @@ func linkIndex(name string) (int, error) {
 	return link.Attrs().Index, nil
 }
 
-func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string, vlanId int, subnet string, adapterType networkmanager.AdapterType, addresses addressSet) error {
+func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey string, vlanID int, subnet string, adapterType networkmanager.AdapterType, addresses addressSet) error {
 	nicName := netdev.NicName(adapterKey)
 	hostName := netdev.VethHostName(adapterKey)
 
@@ -830,12 +830,12 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 		}
 	}
 
-	err = n.removeGatewayRedirect(nicIndex, ingressIndex, vlanId, subnet)
+	err = n.removeGatewayRedirect(nicIndex, ingressIndex, vlanID, subnet)
 	if err != nil {
 		return fmt.Errorf("removing gateway redirect for %s: %w", nicName, err)
 	}
 
-	err = n.removeGatewayNeighbours(vlanId, addresses.all())
+	err = n.removeGatewayNeighbours(vlanID, addresses.all())
 	if err != nil {
 		return fmt.Errorf("removing gateway neighbours for %s: %w", nicName, err)
 	}

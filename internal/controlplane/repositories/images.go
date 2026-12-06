@@ -12,9 +12,9 @@ import (
 type ImageType string
 
 const (
-	ImageTypeVmImage        ImageType = "vm-image"
-	ImageTypeMicroVmRootFs  ImageType = "microvm-rootfs"
-	ImageTypeMicroVmKernel  ImageType = "microvm-kernel"
+	ImageTypeVMImage        ImageType = "vm-image"
+	ImageTypeMicroVMRootFs  ImageType = "microvm-rootfs"
+	ImageTypeMicroVMKernel  ImageType = "microvm-kernel"
 	ImageTypeContainerImage ImageType = "container-image"
 )
 
@@ -63,7 +63,7 @@ func NewImage(
 	size uint64,
 ) *Image {
 	return &Image{
-		Base:        NewBaseWithId(id),
+		Base:        NewBaseWithID(id),
 		List:        change.NewChanges[ImageChange](),
 		sha256:      sha256,
 		typ:         typ,
@@ -167,18 +167,18 @@ func (f *ImageFilter) Clone() *ImageFilter {
 	return &clone
 }
 
-func (f *ImageFilter) WithId(id uuid.UUID) *ImageFilter {
+func (f *ImageFilter) WithID(id uuid.UUID) *ImageFilter {
 	result := f.Clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *ImageFilter) HasId() bool {
+func (f *ImageFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *ImageFilter) GetId() uuid.UUID {
+func (f *ImageFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 

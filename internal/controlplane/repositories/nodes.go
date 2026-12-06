@@ -13,11 +13,11 @@ type NodeChange int
 
 const (
 	NodeNodePoolChange NodeChange = iota
-	NodeCpuCountChange
-	NodeRamBytesChange
+	NodeCPUCountChange
+	NodeRAMBytesChange
 	NodeDiskBytesChange
-	NodeCpuCountReservedChange
-	NodeRamBytesReservedChange
+	NodeCPUCountReservedChange
+	NodeRAMBytesReservedChange
 	NodeDiskBytesReservedChange
 )
 
@@ -25,7 +25,7 @@ type Node struct {
 	Base
 	change.List[NodeChange]
 
-	machineId              string
+	machineID              string
 	certificateFingerprint []byte
 	address                string
 	mgmtPort               int
@@ -44,7 +44,7 @@ type Node struct {
 }
 
 func NewNode(
-	machineId string,
+	machineID string,
 	certificateFingerprint []byte,
 	address string,
 	mgmtPort int,
@@ -58,7 +58,7 @@ func NewNode(
 	return &Node{
 		Base:                   NewBase(),
 		List:                   change.NewChanges[NodeChange](),
-		machineId:              machineId,
+		machineID:              machineID,
 		certificateFingerprint: certificateFingerprint,
 		address:                address,
 		mgmtPort:               mgmtPort,
@@ -72,7 +72,7 @@ func NewNode(
 }
 
 func NewNodeFromDb(
-	machineId string,
+	machineID string,
 	certificateFingerprint []byte,
 	address string,
 	mgmtPort int,
@@ -91,7 +91,7 @@ func NewNodeFromDb(
 		Base: base,
 		List: change.NewChanges[NodeChange](),
 
-		machineId:              machineId,
+		machineID:              machineID,
 		certificateFingerprint: certificateFingerprint,
 		address:                address,
 		mgmtPort:               mgmtPort,
@@ -110,8 +110,8 @@ func NewNodeFromDb(
 	}
 }
 
-func (n *Node) GetMachineId() string {
-	return n.machineId
+func (n *Node) GetMachineID() string {
+	return n.machineID
 }
 
 func (n *Node) GetCertificateFingerprint() []byte {
@@ -147,30 +147,30 @@ func (n *Node) GetArch() string {
 	return n.arch
 }
 
-func (n *Node) GetCpuCount() uint32 {
+func (n *Node) GetCPUCount() uint32 {
 	return n.cpuCount
 }
 
-func (n *Node) SetCpuCount(cpuCount uint32) {
+func (n *Node) SetCPUCount(cpuCount uint32) {
 	if cpuCount == n.cpuCount {
 		return
 	}
 
 	n.cpuCount = cpuCount
-	n.TrackChange(NodeCpuCountChange)
+	n.TrackChange(NodeCPUCountChange)
 }
 
-func (n *Node) GetRamBytes() uint64 {
+func (n *Node) GetRAMBytes() uint64 {
 	return n.ramBytes
 }
 
-func (n *Node) SetRamBytes(ramBytes uint64) {
+func (n *Node) SetRAMBytes(ramBytes uint64) {
 	if ramBytes == n.ramBytes {
 		return
 	}
 
 	n.ramBytes = ramBytes
-	n.TrackChange(NodeRamBytesChange)
+	n.TrackChange(NodeRAMBytesChange)
 }
 
 func (n *Node) GetDiskBytes() uint64 {
@@ -186,30 +186,30 @@ func (n *Node) SetDiskBytes(diskBytes uint64) {
 	n.TrackChange(NodeDiskBytesChange)
 }
 
-func (n *Node) GetCpuCountReserved() uint32 {
+func (n *Node) GetCPUCountReserved() uint32 {
 	return n.cpuCountReserved
 }
 
-func (n *Node) SetCpuCountReserved(cpuCountReserved uint32) {
+func (n *Node) SetCPUCountReserved(cpuCountReserved uint32) {
 	if cpuCountReserved == n.cpuCountReserved {
 		return
 	}
 
 	n.cpuCountReserved = cpuCountReserved
-	n.TrackChange(NodeCpuCountReservedChange)
+	n.TrackChange(NodeCPUCountReservedChange)
 }
 
-func (n *Node) GetRamBytesReserved() uint64 {
+func (n *Node) GetRAMBytesReserved() uint64 {
 	return n.ramBytesReserved
 }
 
-func (n *Node) SetRamBytesReserved(ramBytesReserved uint64) {
+func (n *Node) SetRAMBytesReserved(ramBytesReserved uint64) {
 	if ramBytesReserved == n.ramBytesReserved {
 		return
 	}
 
 	n.ramBytesReserved = ramBytesReserved
-	n.TrackChange(NodeRamBytesReservedChange)
+	n.TrackChange(NodeRAMBytesReservedChange)
 }
 
 func (n *Node) GetDiskBytesReserved() uint64 {
@@ -227,7 +227,7 @@ func (n *Node) SetDiskBytesReserved(diskBytesReserved uint64) {
 
 type NodeFilter struct {
 	id        *uuid.UUID
-	machineId *string
+	machineID *string
 	arch      *string
 	nodePool  *string
 }
@@ -241,34 +241,34 @@ func (f *NodeFilter) clone() *NodeFilter {
 	return &clone
 }
 
-func (f *NodeFilter) WithId(id uuid.UUID) *NodeFilter {
+func (f *NodeFilter) WithID(id uuid.UUID) *NodeFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *NodeFilter) HasId() bool {
+func (f *NodeFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *NodeFilter) GetId() uuid.UUID {
+func (f *NodeFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-func (f *NodeFilter) WithMachineId(machineId string) *NodeFilter {
+func (f *NodeFilter) WithMachineID(machineID string) *NodeFilter {
 	result := f.clone()
-	result.machineId = &machineId
+	result.machineID = &machineID
 
 	return result
 }
 
-func (f *NodeFilter) HasMachineId() bool {
-	return f.machineId != nil
+func (f *NodeFilter) HasMachineID() bool {
+	return f.machineID != nil
 }
 
-func (f *NodeFilter) GetMachineId() string {
-	return pointer.DerefOrZero(f.machineId)
+func (f *NodeFilter) GetMachineID() string {
+	return pointer.DerefOrZero(f.machineID)
 }
 
 func (f *NodeFilter) WithArch(arch string) *NodeFilter {
@@ -310,10 +310,10 @@ type SchedulingFilter struct {
 	NodePool        string
 	SchedulingGroup string
 	Arch            string
-	CpuCount        uint32
-	RamBytes        uint64
+	CPUCount        uint32
+	RAMBytes        uint64
 	DiskBytes       uint64
-	NodeId          *uuid.UUID
+	NodeID          *uuid.UUID
 }
 
 type NodeRepository interface {

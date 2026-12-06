@@ -11,26 +11,26 @@ type EventHandler interface {
 }
 
 type ContainerEvent interface {
-	__eventMarker()
+	eventMarker()
 }
 
 type ContainerStartedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 	Timestamp  time.Time
 }
 
-func (ContainerStartedEvent) __eventMarker() {}
+func (ContainerStartedEvent) eventMarker() {}
 
 type ContainerStoppedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 	Timestamp  time.Time
 }
 
-func (ContainerStoppedEvent) __eventMarker() {}
+func (ContainerStoppedEvent) eventMarker() {}
 
 type ContainerRestartedEvent struct {
-	InstanceId uuid.UUID
+	InstanceID uuid.UUID
 	Timestamp  time.Time
 }
 
-func (ContainerRestartedEvent) __eventMarker() {}
+func (ContainerRestartedEvent) eventMarker() {}

@@ -10,7 +10,7 @@ const (
 	Unknown       Status = "unknown"
 )
 
-func mapVmState(state string) Status {
+func mapVMState(state string) Status {
 	switch state {
 	case "Created", "Shutdown":
 		return Stopped

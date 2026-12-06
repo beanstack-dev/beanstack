@@ -17,24 +17,24 @@ const (
 	InitModeBeanstack InitMode = "beanstack"
 )
 
-type MicroVmChange int
+type MicroVMChange int
 
 const (
-	MicroVmStateChange MicroVmChange = iota
-	MicroVmPlacementStatusChange
+	MicroVMStateChange MicroVMChange = iota
+	MicroVMPlacementStatusChange
 )
 
-type MicroVmPlacementStatus string
+type MicroVMPlacementStatus string
 
 const (
-	MicroVmPlacementStatusPending MicroVmPlacementStatus = "pending"
-	MicroVmPlacementStatusPlaced  MicroVmPlacementStatus = "placed"
-	MicroVmPlacementStatusFailed  MicroVmPlacementStatus = "failed"
+	MicroVMPlacementStatusPending MicroVMPlacementStatus = "pending"
+	MicroVMPlacementStatusPlaced  MicroVMPlacementStatus = "placed"
+	MicroVMPlacementStatusFailed  MicroVMPlacementStatus = "failed"
 )
 
-type MicroVm struct {
+type MicroVM struct {
 	Base
-	change.List[MicroVmChange]
+	change.List[MicroVMChange]
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -57,15 +57,15 @@ type MicroVm struct {
 
 	imageMetadata string
 
-	state types.MicroVmState
+	state types.MicroVMState
 
-	placementStatus MicroVmPlacementStatus
+	placementStatus MicroVMPlacementStatus
 	placementError  *string
 
 	serialNumber string
 }
 
-func NewMicroVm(
+func NewMicroVM(
 	id uuid.UUID,
 	cpuCount uint32,
 	ramBytes uint64,
@@ -80,12 +80,12 @@ func NewMicroVm(
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
 	imageMetadata string,
-	state types.MicroVmState,
+	state types.MicroVMState,
 	serialNumber string,
-) *MicroVm {
-	return &MicroVm{
-		Base:         NewBaseWithId(id),
-		List:         change.NewChanges[MicroVmChange](),
+) *MicroVM {
+	return &MicroVM{
+		Base:         NewBaseWithID(id),
+		List:         change.NewChanges[MicroVMChange](),
 		cpuCount:     cpuCount,
 		ramBytes:     ramBytes,
 		diskBytes:    diskBytes,
@@ -103,12 +103,12 @@ func NewMicroVm(
 		imageMetadata: imageMetadata,
 
 		state:           state,
-		placementStatus: MicroVmPlacementStatusPending,
+		placementStatus: MicroVMPlacementStatusPending,
 		serialNumber:    serialNumber,
 	}
 }
 
-func NewMicroVmFromDB(
+func NewMicroVMFromDB(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
@@ -122,15 +122,15 @@ func NewMicroVmFromDB(
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
 	imageMetadata string,
-	state types.MicroVmState,
-	placementStatus MicroVmPlacementStatus,
+	state types.MicroVMState,
+	placementStatus MicroVMPlacementStatus,
 	placementError *string,
 	serialNumber string,
 	base Base,
-) *MicroVm {
-	return &MicroVm{
+) *MicroVM {
+	return &MicroVM{
 		Base:         base,
-		List:         change.NewChanges[MicroVmChange](),
+		List:         change.NewChanges[MicroVMChange](),
 		cpuCount:     cpuCount,
 		ramBytes:     ramBytes,
 		diskBytes:    diskBytes,
@@ -154,126 +154,126 @@ func NewMicroVmFromDB(
 	}
 }
 
-func (v *MicroVm) GetCpuCount() uint32 {
+func (v *MicroVM) GetCPUCount() uint32 {
 	return v.cpuCount
 }
 
-func (v *MicroVm) GetSerialNumber() string {
+func (v *MicroVM) GetSerialNumber() string {
 	return v.serialNumber
 }
 
-func (v *MicroVm) GetRamBytes() uint64 {
+func (v *MicroVM) GetRAMBytes() uint64 {
 	return v.ramBytes
 }
 
-func (v *MicroVm) GetDiskBytes() uint64 {
+func (v *MicroVM) GetDiskBytes() uint64 {
 	return v.diskBytes
 }
 
-func (v *MicroVm) GetReadonlyDisk() bool {
+func (v *MicroVM) GetReadonlyDisk() bool {
 	return v.readonlyDisk
 }
 
-func (v *MicroVm) GetImage() string {
+func (v *MicroVM) GetImage() string {
 	return v.image
 }
 
-func (v *MicroVm) GetNetworkOrder() []uuid.UUID {
+func (v *MicroVM) GetNetworkOrder() []uuid.UUID {
 	return v.networkOrder
 }
 
-func (v *MicroVm) GetKernel() string {
+func (v *MicroVM) GetKernel() string {
 	return v.kernel
 }
 
-func (v *MicroVm) GetInitMode() InitMode {
+func (v *MicroVM) GetInitMode() InitMode {
 	return v.initMode
 }
 
-func (v *MicroVm) GetCloudInitMetaData() string {
+func (v *MicroVM) GetCloudInitMetaData() string {
 	return v.cloudInitMetaData
 }
 
-func (v *MicroVm) GetCloudInitVendorData() string {
+func (v *MicroVM) GetCloudInitVendorData() string {
 	return v.cloudInitVendorData
 }
 
-func (v *MicroVm) GetCloudInitUserData() string {
+func (v *MicroVM) GetCloudInitUserData() string {
 	return v.cloudInitUserData
 }
 
-func (v *MicroVm) GetCloudInitNetworkConfig() string {
+func (v *MicroVM) GetCloudInitNetworkConfig() string {
 	return v.cloudInitNetworkConfig
 }
 
-func (v *MicroVm) GetImageMetadata() string {
+func (v *MicroVM) GetImageMetadata() string {
 	return v.imageMetadata
 }
 
-func (v *MicroVm) GetState() types.MicroVmState {
+func (v *MicroVM) GetState() types.MicroVMState {
 	return v.state
 }
 
-func (v *MicroVm) SetState(state types.MicroVmState) {
+func (v *MicroVM) SetState(state types.MicroVMState) {
 	if state == v.state {
 		return
 	}
 
 	v.state = state
-	v.TrackChange(MicroVmStateChange)
+	v.TrackChange(MicroVMStateChange)
 }
 
-func (v *MicroVm) GetPlacementStatus() MicroVmPlacementStatus {
+func (v *MicroVM) GetPlacementStatus() MicroVMPlacementStatus {
 	return v.placementStatus
 }
 
-func (v *MicroVm) GetPlacementError() *string {
+func (v *MicroVM) GetPlacementError() *string {
 	return v.placementError
 }
 
-func (v *MicroVm) SetPlacementStatus(status MicroVmPlacementStatus, placementError *string) {
+func (v *MicroVM) SetPlacementStatus(status MicroVMPlacementStatus, placementError *string) {
 	v.placementStatus = status
 	v.placementError = placementError
-	v.TrackChange(MicroVmPlacementStatusChange)
+	v.TrackChange(MicroVMPlacementStatusChange)
 }
 
-type MicroVmFilter struct {
+type MicroVMFilter struct {
 	id *uuid.UUID
 }
 
-func NewMicroVmFilter() *MicroVmFilter {
-	return &MicroVmFilter{}
+func NewMicroVMFilter() *MicroVMFilter {
+	return &MicroVMFilter{}
 }
 
-func (f *MicroVmFilter) clone() *MicroVmFilter {
+func (f *MicroVMFilter) clone() *MicroVMFilter {
 	clone := *f
 	return &clone
 }
 
-func (f *MicroVmFilter) WithId(id uuid.UUID) *MicroVmFilter {
+func (f *MicroVMFilter) WithID(id uuid.UUID) *MicroVMFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *MicroVmFilter) HasId() bool {
+func (f *MicroVMFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *MicroVmFilter) GetId() uuid.UUID {
+func (f *MicroVMFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-var ErrMicroVmNotFound = errors.New("microvm not found")
+var ErrMicroVMNotFound = errors.New("microvm not found")
 
-type MicroVmRepository interface {
-	Any(ctx context.Context, filter *MicroVmFilter) (bool, error)
-	FirstOrNil(ctx context.Context, filter *MicroVmFilter) (*MicroVm, error)
-	First(ctx context.Context, filter *MicroVmFilter) (*MicroVm, error)
-	Find(ctx context.Context, id uuid.UUID) (*MicroVm, error)
-	List(ctx context.Context, filter *MicroVmFilter) ([]*MicroVm, error)
-	Insert(microVm *MicroVm)
-	Update(microVm *MicroVm)
-	Delete(microVm *MicroVm)
+type MicroVMRepository interface {
+	Any(ctx context.Context, filter *MicroVMFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *MicroVMFilter) (*MicroVM, error)
+	First(ctx context.Context, filter *MicroVMFilter) (*MicroVM, error)
+	Find(ctx context.Context, id uuid.UUID) (*MicroVM, error)
+	List(ctx context.Context, filter *MicroVMFilter) ([]*MicroVM, error)
+	Insert(microVM *MicroVM)
+	Update(microVM *MicroVM)
+	Delete(microVM *MicroVM)
 }

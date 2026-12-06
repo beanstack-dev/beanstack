@@ -126,7 +126,7 @@ func (m *manager) StartContainer(id uuid.UUID, mounts []VolumeMount) error {
 	}
 
 	m.eventHandler.HandleEvent(ContainerStartedEvent{
-		InstanceId: id,
+		InstanceID: id,
 		Timestamp:  time.Now(),
 	})
 
@@ -154,7 +154,7 @@ func (m *manager) StopContainer(id uuid.UUID) error {
 	}
 
 	m.eventHandler.HandleEvent(ContainerStoppedEvent{
-		InstanceId: id,
+		InstanceID: id,
 		Timestamp:  time.Now(),
 	})
 
@@ -184,7 +184,7 @@ func (m *manager) RestartContainer(id uuid.UUID) error {
 	}
 
 	m.eventHandler.HandleEvent(ContainerRestartedEvent{
-		InstanceId: id,
+		InstanceID: id,
 		Timestamp:  time.Now(),
 	})
 
@@ -225,11 +225,11 @@ func (m *manager) ListContainerStates() []ContainerStateInfo {
 	for _, id := range ids {
 		state, err := ociRuntime.State(id.String())
 		if err != nil {
-			states = append(states, ContainerStateInfo{Id: id, State: ContainerPowerUnknown})
+			states = append(states, ContainerStateInfo{ID: id, State: ContainerPowerUnknown})
 			continue
 		}
 
-		states = append(states, ContainerStateInfo{Id: id, State: mapOciState(state.Status)})
+		states = append(states, ContainerStateInfo{ID: id, State: mapOciState(state.Status)})
 	}
 
 	return states
@@ -249,9 +249,9 @@ func mapOciState(status specs.ContainerState) ContainerPowerState {
 }
 
 func (m *manager) ensureExists(ociRuntime runtime.Runtime, id uuid.UUID, cfg ContainerConfig) error {
-	containerId := id.String()
+	containerID := id.String()
 
-	if _, err := ociRuntime.State(containerId); err == nil {
+	if _, err := ociRuntime.State(containerID); err == nil {
 		return nil
 	}
 
@@ -309,7 +309,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	if !cfg.ReadonlyRootFs {
 		idMappedLowerPath := path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped")
 
-		err = idmapMountClone(lowerPath, idMappedLowerPath, cfg.UidGidMapBase, cfg.UidGidMapBase)
+		err = idmapMountClone(lowerPath, idMappedLowerPath, cfg.UIDGidMapBase, cfg.UIDGidMapBase)
 		if err != nil {
 			return fmt.Errorf("id-mapping container image: %w", err)
 		}
@@ -344,11 +344,11 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 		rootPath = path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged")
 	}
 
-	if len(cfg.DnsNameservers) > 0 {
+	if len(cfg.DNSNameservers) > 0 {
 		if cfg.ReadonlyRootFs {
 			logging.Logger.Warnf("container %s has dns nameservers but a readonly rootfs, not writing resolv.conf", name)
 		} else {
-			err = writeResolvConf(rootPath, cfg.DnsNameservers, cfg.UidGidMapBase)
+			err = writeResolvConf(rootPath, cfg.DNSNameservers, cfg.UIDGidMapBase)
 			if err != nil {
 				return fmt.Errorf("writing resolv.conf: %w", err)
 			}
@@ -410,10 +410,10 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 			},
 
 			UIDMappings: []specs.LinuxIDMapping{
-				{ContainerID: 0, HostID: cfg.UidGidMapBase, Size: 65536},
+				{ContainerID: 0, HostID: cfg.UIDGidMapBase, Size: 65536},
 			},
 			GIDMappings: []specs.LinuxIDMapping{
-				{ContainerID: 0, HostID: cfg.UidGidMapBase, Size: 65536},
+				{ContainerID: 0, HostID: cfg.UIDGidMapBase, Size: 65536},
 			},
 		},
 
@@ -427,7 +427,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 	for index, mount := range cfg.Mounts {
 		idmappedPath := m.volumeMountPath(name, index)
 
-		err = idmapMountClone(mount.SourcePath, idmappedPath, cfg.UidGidMapBase, cfg.UidGidMapBase)
+		err = idmapMountClone(mount.SourcePath, idmappedPath, cfg.UIDGidMapBase, cfg.UIDGidMapBase)
 		if err != nil {
 			return fmt.Errorf("id-mapping volume mount %q: %w", mount.SourcePath, err)
 		}
@@ -475,7 +475,7 @@ func (m *manager) createContainer(crun runtime.Runtime, id uuid.UUID, cfg Contai
 			return fmt.Errorf("creating container log file: %w", err)
 		}
 
-		err = logFile.Chown(int(cfg.UidGidMapBase), int(cfg.UidGidMapBase))
+		err = logFile.Chown(int(cfg.UIDGidMapBase), int(cfg.UIDGidMapBase))
 		if err != nil {
 			return fmt.Errorf("chowning container log file: %w", err)
 		}
@@ -600,9 +600,9 @@ func (m *manager) applyBundleOverrides(spec *specs.Spec, cfg ContainerConfig) {
 }
 
 func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) error {
-	containerId := id.String()
+	containerID := id.String()
 
-	state, err := runtime.State(containerId)
+	state, err := runtime.State(containerID)
 	if err != nil {
 		return fmt.Errorf("getting container state: %w", err)
 	}
@@ -612,7 +612,7 @@ func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) 
 		return nil
 
 	case specs.StateCreated, specs.StateStopped:
-		err := runtime.Start(containerId)
+		err := runtime.Start(containerID)
 		if err != nil {
 			return fmt.Errorf("starting container: %w", err)
 		}
@@ -625,9 +625,9 @@ func (m *manager) ensureContainerRunning(runtime runtime.Runtime, id uuid.UUID) 
 }
 
 func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) error {
-	containerId := id.String()
+	containerID := id.String()
 
-	state, err := runtime.State(containerId)
+	state, err := runtime.State(containerID)
 	if err != nil {
 		return fmt.Errorf("getting container state: %w", err)
 	}
@@ -637,7 +637,7 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) 
 		return nil
 
 	case specs.StateRunning:
-		err := runtime.Kill(containerId, unix.SIGKILL)
+		err := runtime.Kill(containerID, unix.SIGKILL)
 		if err != nil {
 			return fmt.Errorf("stopping container: %w", err)
 		}
@@ -650,20 +650,20 @@ func (m *manager) ensureContainerStopped(runtime runtime.Runtime, id uuid.UUID) 
 }
 
 func (m *manager) ensureContainerDeleted(runtime runtime.Runtime, id uuid.UUID) error {
-	containerId := id.String()
+	containerID := id.String()
 
-	if state, err := runtime.State(containerId); err == nil {
+	if state, err := runtime.State(containerID); err == nil {
 		if state.Status == specs.StateRunning {
 			return fmt.Errorf("container is not stopped")
 		}
 
-		err = runtime.Delete(containerId, true)
+		err = runtime.Delete(containerID, true)
 		if err != nil {
 			return fmt.Errorf("deleting container: %w", err)
 		}
 	}
 
-	name := containerId
+	name := containerID
 	m.unmountVolumeMounts(name)
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "merged"), 0)
 	_ = unix.Unmount(path.Join(m.ociRuntimeStorageDirectory, name, "rootfs", "lower-idmapped"), 0)

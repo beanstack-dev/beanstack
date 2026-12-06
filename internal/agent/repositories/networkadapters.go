@@ -22,10 +22,10 @@ type NetworkAdapter struct {
 	Base
 	change.List[NetworkAdapterChange]
 
-	vmId        *uuid.UUID
-	microVmId   *uuid.UUID
-	containerId *uuid.UUID
-	networkId   uuid.UUID
+	vmID        *uuid.UUID
+	microVMID   *uuid.UUID
+	containerID *uuid.UUID
+	networkID   uuid.UUID
 
 	adapterKey        string
 	macAddress        string
@@ -34,10 +34,10 @@ type NetworkAdapter struct {
 	configVersion     uint64
 }
 
-func NewVmNetworkAdapter(
+func NewVMNetworkAdapter(
 	id uuid.UUID,
-	vmId uuid.UUID,
-	networkId uuid.UUID,
+	vmID uuid.UUID,
+	networkID uuid.UUID,
 	adapterKey string,
 	macAddress string,
 	fixedAddresses []string,
@@ -45,10 +45,10 @@ func NewVmNetworkAdapter(
 	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:              NewBaseWithId(id),
+		Base:              NewBaseWithID(id),
 		List:              change.NewChanges[NetworkAdapterChange](),
-		vmId:              &vmId,
-		networkId:         networkId,
+		vmID:              &vmID,
+		networkID:         networkID,
 		adapterKey:        adapterKey,
 		macAddress:        macAddress,
 		fixedAddresses:    fixedAddresses,
@@ -57,10 +57,10 @@ func NewVmNetworkAdapter(
 	}
 }
 
-func NewMicroVmNetworkAdapter(
+func NewMicroVMNetworkAdapter(
 	id uuid.UUID,
-	microVmId uuid.UUID,
-	networkId uuid.UUID,
+	microVMID uuid.UUID,
+	networkID uuid.UUID,
 	adapterKey string,
 	macAddress string,
 	fixedAddresses []string,
@@ -68,10 +68,10 @@ func NewMicroVmNetworkAdapter(
 	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:              NewBaseWithId(id),
+		Base:              NewBaseWithID(id),
 		List:              change.NewChanges[NetworkAdapterChange](),
-		microVmId:         &microVmId,
-		networkId:         networkId,
+		microVMID:         &microVMID,
+		networkID:         networkID,
 		adapterKey:        adapterKey,
 		macAddress:        macAddress,
 		fixedAddresses:    fixedAddresses,
@@ -82,8 +82,8 @@ func NewMicroVmNetworkAdapter(
 
 func NewContainerNetworkAdapter(
 	id uuid.UUID,
-	containerId uuid.UUID,
-	networkId uuid.UUID,
+	containerID uuid.UUID,
+	networkID uuid.UUID,
 	adapterKey string,
 	macAddress string,
 	fixedAddresses []string,
@@ -91,10 +91,10 @@ func NewContainerNetworkAdapter(
 	configVersion uint64,
 ) *NetworkAdapter {
 	return &NetworkAdapter{
-		Base:              NewBaseWithId(id),
+		Base:              NewBaseWithID(id),
 		List:              change.NewChanges[NetworkAdapterChange](),
-		containerId:       &containerId,
-		networkId:         networkId,
+		containerID:       &containerID,
+		networkID:         networkID,
 		adapterKey:        adapterKey,
 		macAddress:        macAddress,
 		fixedAddresses:    fixedAddresses,
@@ -104,10 +104,10 @@ func NewContainerNetworkAdapter(
 }
 
 func NewNetworkAdapterFromDB(
-	vmId *uuid.UUID,
-	microVmId *uuid.UUID,
-	containerId *uuid.UUID,
-	networkId uuid.UUID,
+	vmID *uuid.UUID,
+	microVMID *uuid.UUID,
+	containerID *uuid.UUID,
+	networkID uuid.UUID,
 	adapterKey string,
 	macAddress string,
 	fixedAddresses []string,
@@ -118,10 +118,10 @@ func NewNetworkAdapterFromDB(
 	return &NetworkAdapter{
 		Base:              base,
 		List:              change.NewChanges[NetworkAdapterChange](),
-		vmId:              vmId,
-		microVmId:         microVmId,
-		containerId:       containerId,
-		networkId:         networkId,
+		vmID:              vmID,
+		microVMID:         microVMID,
+		containerID:       containerID,
+		networkID:         networkID,
 		adapterKey:        adapterKey,
 		macAddress:        macAddress,
 		fixedAddresses:    fixedAddresses,
@@ -130,20 +130,20 @@ func NewNetworkAdapterFromDB(
 	}
 }
 
-func (a *NetworkAdapter) GetVmId() *uuid.UUID {
-	return a.vmId
+func (a *NetworkAdapter) GetVMID() *uuid.UUID {
+	return a.vmID
 }
 
-func (a *NetworkAdapter) GetMicroVmId() *uuid.UUID {
-	return a.microVmId
+func (a *NetworkAdapter) GetMicroVMID() *uuid.UUID {
+	return a.microVMID
 }
 
-func (a *NetworkAdapter) GetContainerId() *uuid.UUID {
-	return a.containerId
+func (a *NetworkAdapter) GetContainerID() *uuid.UUID {
+	return a.containerID
 }
 
-func (a *NetworkAdapter) GetNetworkId() uuid.UUID {
-	return a.networkId
+func (a *NetworkAdapter) GetNetworkID() uuid.UUID {
+	return a.networkID
 }
 
 func (a *NetworkAdapter) GetAdapterKey() string {
@@ -195,10 +195,10 @@ func (a *NetworkAdapter) SetConfigVersion(configVersion uint64) {
 
 type NetworkAdapterFilter struct {
 	id          *uuid.UUID
-	vmId        *uuid.UUID
-	microVmId   *uuid.UUID
-	containerId *uuid.UUID
-	networkId   *uuid.UUID
+	vmID        *uuid.UUID
+	microVMID   *uuid.UUID
+	containerID *uuid.UUID
+	networkID   *uuid.UUID
 	adapterKey  *string
 }
 
@@ -211,79 +211,79 @@ func (f *NetworkAdapterFilter) clone() *NetworkAdapterFilter {
 	return &clone
 }
 
-func (f *NetworkAdapterFilter) WithId(id uuid.UUID) *NetworkAdapterFilter {
+func (f *NetworkAdapterFilter) WithID(id uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *NetworkAdapterFilter) HasId() bool {
+func (f *NetworkAdapterFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *NetworkAdapterFilter) GetId() uuid.UUID {
+func (f *NetworkAdapterFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-func (f *NetworkAdapterFilter) WithVmId(vmId uuid.UUID) *NetworkAdapterFilter {
+func (f *NetworkAdapterFilter) WithVMID(vmID uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
-	result.vmId = &vmId
+	result.vmID = &vmID
 
 	return result
 }
 
-func (f *NetworkAdapterFilter) HasVmId() bool {
-	return f.vmId != nil
+func (f *NetworkAdapterFilter) HasVMID() bool {
+	return f.vmID != nil
 }
 
-func (f *NetworkAdapterFilter) GetVmId() uuid.UUID {
-	return pointer.DerefOrZero(f.vmId)
+func (f *NetworkAdapterFilter) GetVMID() uuid.UUID {
+	return pointer.DerefOrZero(f.vmID)
 }
 
-func (f *NetworkAdapterFilter) WithMicroVmId(microVmId uuid.UUID) *NetworkAdapterFilter {
+func (f *NetworkAdapterFilter) WithMicroVMID(microVMID uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
-	result.microVmId = &microVmId
+	result.microVMID = &microVMID
 
 	return result
 }
 
-func (f *NetworkAdapterFilter) HasMicroVmId() bool {
-	return f.microVmId != nil
+func (f *NetworkAdapterFilter) HasMicroVMID() bool {
+	return f.microVMID != nil
 }
 
-func (f *NetworkAdapterFilter) GetMicroVmId() uuid.UUID {
-	return pointer.DerefOrZero(f.microVmId)
+func (f *NetworkAdapterFilter) GetMicroVMID() uuid.UUID {
+	return pointer.DerefOrZero(f.microVMID)
 }
 
-func (f *NetworkAdapterFilter) WithContainerId(containerId uuid.UUID) *NetworkAdapterFilter {
+func (f *NetworkAdapterFilter) WithContainerID(containerID uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
-	result.containerId = &containerId
+	result.containerID = &containerID
 
 	return result
 }
 
-func (f *NetworkAdapterFilter) HasContainerId() bool {
-	return f.containerId != nil
+func (f *NetworkAdapterFilter) HasContainerID() bool {
+	return f.containerID != nil
 }
 
-func (f *NetworkAdapterFilter) GetContainerId() uuid.UUID {
-	return pointer.DerefOrZero(f.containerId)
+func (f *NetworkAdapterFilter) GetContainerID() uuid.UUID {
+	return pointer.DerefOrZero(f.containerID)
 }
 
-func (f *NetworkAdapterFilter) WithNetworkId(networkId uuid.UUID) *NetworkAdapterFilter {
+func (f *NetworkAdapterFilter) WithNetworkID(networkID uuid.UUID) *NetworkAdapterFilter {
 	result := f.clone()
-	result.networkId = &networkId
+	result.networkID = &networkID
 
 	return result
 }
 
-func (f *NetworkAdapterFilter) HasNetworkId() bool {
-	return f.networkId != nil
+func (f *NetworkAdapterFilter) HasNetworkID() bool {
+	return f.networkID != nil
 }
 
-func (f *NetworkAdapterFilter) GetNetworkId() uuid.UUID {
-	return pointer.DerefOrZero(f.networkId)
+func (f *NetworkAdapterFilter) GetNetworkID() uuid.UUID {
+	return pointer.DerefOrZero(f.networkID)
 }
 
 func (f *NetworkAdapterFilter) WithAdapterKey(adapterKey string) *NetworkAdapterFilter {

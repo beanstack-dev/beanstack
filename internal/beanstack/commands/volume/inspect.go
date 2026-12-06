@@ -28,18 +28,18 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"Field", "Value"})
-	tw.AppendRow(table.Row{"ID", i.Id})
+	tw.AppendRow(table.Row{"ID", i.ID})
 	tw.AppendRow(table.Row{"Name", i.Name})
 	tw.AppendRow(table.Row{"Serial", i.Serial})
 	tw.AppendRow(table.Row{"Pool", i.Pool})
-	tw.AppendRow(table.Row{"Pool ID", i.PoolId})
-	tw.AppendRow(table.Row{"Node ID", i.NodeIdCell()})
+	tw.AppendRow(table.Row{"Pool ID", i.PoolID})
+	tw.AppendRow(table.Row{"Node ID", i.NodeIDCell()})
 	tw.AppendRow(table.Row{"Size", i.Size})
 	tw.AppendRow(table.Row{"Content", i.Content})
 	tw.AppendRow(table.Row{"Status", i.Status})
 	tw.AppendRow(table.Row{"Status Error", i.StatusErrorCell()})
 	tw.AppendRow(table.Row{"Attached To", i.AttachedInstanceCell()})
-	tw.AppendRow(table.Row{"Attached Instance ID", i.AttachedInstanceIdCell()})
+	tw.AppendRow(table.Row{"Attached Instance ID", i.AttachedInstanceIDCell()})
 	tw.AppendRow(table.Row{"Destination", i.DestinationCell()})
 
 	tw.Render()
@@ -47,7 +47,7 @@ func (i InspectCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (i InspectCommandOutput) FormatJson(writer io.Writer) error {
+func (i InspectCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(i.Item)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -77,18 +77,18 @@ func volumeItemOfInspectResponse(resp *northbound.InspectVolumeResponse) (Item, 
 	}
 
 	return Item{
-		Id:                 resp.GetId(),
+		ID:                 resp.GetId(),
 		Name:               resp.GetName(),
 		Serial:             resp.GetSerial(),
-		PoolId:             resp.GetPoolId(),
+		PoolID:             resp.GetPoolId(),
 		Pool:               resp.GetPool(),
-		NodeId:             resp.NodeId,
+		NodeID:             resp.NodeId,
 		Size:               humanize.IBytes(resp.GetSizeBytes()),
 		SizeBytes:          resp.GetSizeBytes(),
 		Content:            content,
 		Status:             status,
 		StatusError:        resp.StatusError,
-		AttachedInstanceId: resp.AttachedInstanceId,
+		AttachedInstanceID: resp.AttachedInstanceId,
 		AttachedInstance:   resp.AttachedInstance,
 		Destination:        resp.Destination,
 	}, nil

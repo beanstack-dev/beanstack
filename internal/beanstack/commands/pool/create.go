@@ -17,7 +17,7 @@ import (
 )
 
 type CreateOutput struct {
-	Id string `json:"id" yaml:"id"`
+	ID string `json:"id" yaml:"id"`
 }
 
 func (c CreateOutput) FormatPlain(writer io.Writer) error {
@@ -26,14 +26,14 @@ func (c CreateOutput) FormatPlain(writer io.Writer) error {
 	tw.SetOutputMirror(writer)
 
 	tw.AppendHeader(table.Row{"ID"})
-	tw.AppendRow(table.Row{c.Id})
+	tw.AppendRow(table.Row{c.ID})
 
 	tw.Render()
 
 	return nil
 }
 
-func (c CreateOutput) FormatJson(writer io.Writer) error {
+func (c CreateOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(c)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -52,7 +52,7 @@ func (c CreateOutput) FormatYaml(writer io.Writer) error {
 }
 
 var CreateCommandOptions struct {
-	Id       string
+	ID       string
 	Name     string
 	Driver   string
 	CephPool string
@@ -66,7 +66,7 @@ func CreateCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "id",
 				Usage:       "id of the pool to create (uuid format)",
-				Destination: &CreateCommandOptions.Id,
+				Destination: &CreateCommandOptions.ID,
 				OnlyOnce:    true,
 			},
 			&cli.StringFlag{
@@ -111,7 +111,7 @@ type cephDriver struct{}
 
 func (cephDriver) request() (*northbound.CreatePoolRequest, error) {
 	return &northbound.CreatePoolRequest{
-		Id:   CreateCommandOptions.Id,
+		Id:   CreateCommandOptions.ID,
 		Name: CreateCommandOptions.Name,
 		Driver: &northbound.CreatePoolRequest_Ceph{
 			Ceph: &northbound.CephDriver{Pool: CreateCommandOptions.CephPool},
@@ -127,7 +127,7 @@ func (localDriver) request() (*northbound.CreatePoolRequest, error) {
 	}
 
 	return &northbound.CreatePoolRequest{
-		Id:   CreateCommandOptions.Id,
+		Id:   CreateCommandOptions.ID,
 		Name: CreateCommandOptions.Name,
 		Driver: &northbound.CreatePoolRequest_Local{
 			Local: &northbound.LocalDriver{},
@@ -171,7 +171,7 @@ func createCmd(ctx context.Context, _ *cli.Command) error {
 	}
 
 	createOutput := CreateOutput{
-		Id: createResponse.GetId(),
+		ID: createResponse.GetId(),
 	}
 	output.WriteOutput(createOutput, commands.GlobalFlags.OutputFormat)
 

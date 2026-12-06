@@ -51,12 +51,12 @@ func (s *BootstrapServiceServer) ConfirmBootstrap(_ context.Context, _ *supervis
 }
 
 func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *supervisor.BootstrapBeanstackRequest) (*supervisor.BootstrapBeanstackResponse, error) {
-	machineIdBytes, err := os.ReadFile("/etc/machine-id")
+	machineIDBytes, err := os.ReadFile("/etc/machine-id")
 	if err != nil {
 		return nil, fmt.Errorf("reading machine id: %w", err)
 	}
 
-	machineId := strings.TrimSpace(string(machineIdBytes))
+	machineID := strings.TrimSpace(string(machineIDBytes))
 
 	mi := &syscall.Sysinfo_t{}
 
@@ -114,7 +114,7 @@ func (s *BootstrapServiceServer) BootstrapBeanstack(ctx context.Context, req *su
 	// respond
 	return &supervisor.BootstrapBeanstackResponse{
 		NodeRootCertFingerprint: hex.EncodeToString(fingerprint[:]),
-		MachineId:               machineId,
+		MachineId:               machineID,
 		Arch:                    arch,
 		MachineSpec: &types.MachineSpec{
 			CpuCores:  uint32(runtime.NumCPU()), //nolint:gosec // Cpu counts fit in 32 bits.

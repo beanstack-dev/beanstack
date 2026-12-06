@@ -10,8 +10,8 @@ import (
 )
 
 type Config struct {
-	TerminalServerAgentApi       string
-	QemuServerAgentApi           string
+	TerminalServerAgentAPI       string
+	QemuServerAgentAPI           string
 	TerminalServerExecutablePath string
 	QemuPath                     string
 	SocketPath                   string
@@ -74,11 +74,11 @@ func setDefaults() error {
 		return fmt.Errorf("TerminalServerExecutablePath must be set")
 	}
 
-	if C.TerminalServerAgentApi == "" {
+	if C.TerminalServerAgentAPI == "" {
 		return fmt.Errorf("TerminalServerAgentApi must be set")
 	}
 
-	if C.QemuServerAgentApi == "" {
+	if C.QemuServerAgentAPI == "" {
 		return fmt.Errorf("QemuServerAgentApi must be set")
 	}
 

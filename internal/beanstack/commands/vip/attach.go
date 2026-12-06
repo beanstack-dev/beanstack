@@ -33,7 +33,7 @@ func (a AttachOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (a AttachOutput) FormatJson(writer io.Writer) error {
+func (a AttachOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(a)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)

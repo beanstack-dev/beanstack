@@ -10,24 +10,24 @@ import (
 	"github.com/google/uuid"
 )
 
-type VmChange int
+type VMChange int
 
 const (
-	VmStateChange VmChange = iota
-	VmPlacementStatusChange
+	VMStateChange VMChange = iota
+	VMPlacementStatusChange
 )
 
-type VmPlacementStatus string
+type VMPlacementStatus string
 
 const (
-	VmPlacementStatusPending VmPlacementStatus = "pending"
-	VmPlacementStatusPlaced  VmPlacementStatus = "placed"
-	VmPlacementStatusFailed  VmPlacementStatus = "failed"
+	VMPlacementStatusPending VMPlacementStatus = "pending"
+	VMPlacementStatusPlaced  VMPlacementStatus = "placed"
+	VMPlacementStatusFailed  VMPlacementStatus = "failed"
 )
 
-type Vm struct {
+type VM struct {
 	Base
-	change.List[VmChange]
+	change.List[VMChange]
 
 	cpuCount  uint32
 	ramBytes  uint64
@@ -44,15 +44,15 @@ type Vm struct {
 	cloudInitUserData      string
 	cloudInitNetworkConfig string
 
-	state types.VmState
+	state types.VMState
 
-	placementStatus VmPlacementStatus
+	placementStatus VMPlacementStatus
 	placementError  *string
 
 	serialNumber string
 }
 
-func NewVm(
+func NewVM(
 	id uuid.UUID,
 	cpuCount uint32,
 	ramBytes uint64,
@@ -64,12 +64,12 @@ func NewVm(
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-	state types.VmState,
+	state types.VMState,
 	serialNumber string,
-) *Vm {
-	return &Vm{
-		Base:                   NewBaseWithId(id),
-		List:                   change.NewChanges[VmChange](),
+) *VM {
+	return &VM{
+		Base:                   NewBaseWithID(id),
+		List:                   change.NewChanges[VMChange](),
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
@@ -81,12 +81,12 @@ func NewVm(
 		cloudInitUserData:      cloudInitUserData,
 		cloudInitNetworkConfig: cloudInitNetworkConfig,
 		state:                  state,
-		placementStatus:        VmPlacementStatusPending,
+		placementStatus:        VMPlacementStatusPending,
 		serialNumber:           serialNumber,
 	}
 }
 
-func NewVmFromDB(
+func NewVMFromDB(
 	cpuCount uint32,
 	ramBytes uint64,
 	diskBytes uint64,
@@ -97,15 +97,15 @@ func NewVmFromDB(
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-	state types.VmState,
-	placementStatus VmPlacementStatus,
+	state types.VMState,
+	placementStatus VMPlacementStatus,
 	placementError *string,
 	serialNumber string,
 	base Base,
-) *Vm {
-	return &Vm{
+) *VM {
+	return &VM{
 		Base:                   base,
-		List:                   change.NewChanges[VmChange](),
+		List:                   change.NewChanges[VMChange](),
 		cpuCount:               cpuCount,
 		ramBytes:               ramBytes,
 		diskBytes:              diskBytes,
@@ -123,114 +123,114 @@ func NewVmFromDB(
 	}
 }
 
-func (v *Vm) GetCpuCount() uint32 {
+func (v *VM) GetCPUCount() uint32 {
 	return v.cpuCount
 }
 
-func (v *Vm) GetSerialNumber() string {
+func (v *VM) GetSerialNumber() string {
 	return v.serialNumber
 }
 
-func (v *Vm) GetRamBytes() uint64 {
+func (v *VM) GetRAMBytes() uint64 {
 	return v.ramBytes
 }
 
-func (v *Vm) GetDiskBytes() uint64 {
+func (v *VM) GetDiskBytes() uint64 {
 	return v.diskBytes
 }
 
-func (v *Vm) GetReadonlyDisk() bool {
+func (v *VM) GetReadonlyDisk() bool {
 	return v.readonlyDisk
 }
 
-func (v *Vm) GetImage() string {
+func (v *VM) GetImage() string {
 	return v.image
 }
 
-func (v *Vm) GetNetworkOrder() []uuid.UUID {
+func (v *VM) GetNetworkOrder() []uuid.UUID {
 	return v.networkOrder
 }
 
-func (v *Vm) GetCloudInitMetaData() string {
+func (v *VM) GetCloudInitMetaData() string {
 	return v.cloudInitMetaData
 }
 
-func (v *Vm) GetCloudInitVendorData() string {
+func (v *VM) GetCloudInitVendorData() string {
 	return v.cloudInitVendorData
 }
 
-func (v *Vm) GetCloudInitUserData() string {
+func (v *VM) GetCloudInitUserData() string {
 	return v.cloudInitUserData
 }
 
-func (v *Vm) GetCloudInitNetworkConfig() string {
+func (v *VM) GetCloudInitNetworkConfig() string {
 	return v.cloudInitNetworkConfig
 }
 
-func (v *Vm) GetState() types.VmState {
+func (v *VM) GetState() types.VMState {
 	return v.state
 }
 
-func (v *Vm) SetState(state types.VmState) {
+func (v *VM) SetState(state types.VMState) {
 	if state == v.state {
 		return
 	}
 
 	v.state = state
-	v.TrackChange(VmStateChange)
+	v.TrackChange(VMStateChange)
 }
 
-func (v *Vm) GetPlacementStatus() VmPlacementStatus {
+func (v *VM) GetPlacementStatus() VMPlacementStatus {
 	return v.placementStatus
 }
 
-func (v *Vm) GetPlacementError() *string {
+func (v *VM) GetPlacementError() *string {
 	return v.placementError
 }
 
-func (v *Vm) SetPlacementStatus(status VmPlacementStatus, placementError *string) {
+func (v *VM) SetPlacementStatus(status VMPlacementStatus, placementError *string) {
 	v.placementStatus = status
 	v.placementError = placementError
-	v.TrackChange(VmPlacementStatusChange)
+	v.TrackChange(VMPlacementStatusChange)
 }
 
-type VmFilter struct {
+type VMFilter struct {
 	id *uuid.UUID
 }
 
-func NewVmFilter() *VmFilter {
-	return &VmFilter{}
+func NewVMFilter() *VMFilter {
+	return &VMFilter{}
 }
 
-func (f *VmFilter) clone() *VmFilter {
+func (f *VMFilter) clone() *VMFilter {
 	clone := *f
 	return &clone
 }
 
-func (f *VmFilter) WithId(id uuid.UUID) *VmFilter {
+func (f *VMFilter) WithID(id uuid.UUID) *VMFilter {
 	result := f.clone()
 	result.id = &id
 
 	return result
 }
 
-func (f *VmFilter) HasId() bool {
+func (f *VMFilter) HasID() bool {
 	return f.id != nil
 }
 
-func (f *VmFilter) GetId() uuid.UUID {
+func (f *VMFilter) GetID() uuid.UUID {
 	return pointer.DerefOrZero(f.id)
 }
 
-var ErrVmNotFound = errors.New("vm not found")
+var ErrVMNotFound = errors.New("vm not found")
 
-type VmRepository interface {
-	Any(ctx context.Context, filter *VmFilter) (bool, error)
-	FirstOrNil(ctx context.Context, filter *VmFilter) (*Vm, error)
-	First(ctx context.Context, filter *VmFilter) (*Vm, error)
-	Find(ctx context.Context, id uuid.UUID) (*Vm, error)
-	List(ctx context.Context, filter *VmFilter) ([]*Vm, error)
-	Insert(vm *Vm)
-	Update(vm *Vm)
-	Delete(vm *Vm)
+type VMRepository interface {
+	Any(ctx context.Context, filter *VMFilter) (bool, error)
+	FirstOrNil(ctx context.Context, filter *VMFilter) (*VM, error)
+	First(ctx context.Context, filter *VMFilter) (*VM, error)
+	Find(ctx context.Context, id uuid.UUID) (*VM, error)
+	List(ctx context.Context, filter *VMFilter) ([]*VM, error)
+	Insert(vm *VM)
+	Update(vm *VM)
+	Delete(vm *VM)
 }

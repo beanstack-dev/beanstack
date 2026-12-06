@@ -28,7 +28,7 @@ func realizeVolumes(ctx context.Context, volumes []*protoTypes.VmVolumeInfo) ([]
 		return nil, nil
 	}
 
-	conn, err := grpc.NewClient(config.C.StorageManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.StorageManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating storage manager grpc client: %w", err)
 	}
@@ -76,14 +76,14 @@ func NewVolumeServiceServer() *VolumeServiceServer {
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.CreateVolumeRequest) (*proto.CreateVolumeResponse, error) {
-	volumeId, err := uuid.Parse(req.GetId())
+	volumeID, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
 
-	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.VolumeServiceAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
 	}
@@ -105,14 +105,14 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *proto.Creat
 }
 
 func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *proto.DeleteVolumeRequest) (*proto.DeleteVolumeResponse, error) {
-	volumeId, err := uuid.Parse(req.GetId())
+	volumeID, err := uuid.Parse(req.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", volumeID))
 
-	conn, err := grpc.NewClient(config.C.VolumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.VolumeServiceAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating volume service grpc client: %w", err)
 	}

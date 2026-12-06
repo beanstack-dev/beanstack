@@ -9,13 +9,13 @@ import (
 
 type SaveChangesError struct {
 	Msg       string
-	Sql       string
+	SQL       string
 	Table     string
 	Violation ConstraintViolation
 }
 
 func (e SaveChangesError) Error() string {
-	return fmt.Sprintf("%s in %q", e.Msg, e.Sql)
+	return fmt.Sprintf("%s in %q", e.Msg, e.SQL)
 }
 
 type ConstraintKind string
@@ -116,7 +116,7 @@ type Context interface {
 	Networks() repositories.NetworkRepository
 	Vnis() repositories.VniRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository
-	IpAddresses() repositories.IpAddressRepository
+	IPAddresses() repositories.IPAddressRepository
 	InstanceReconciliationStates() repositories.InstanceReconciliationStateRepository
 	JoinedNodes() repositories.JoinedNodeRepository
 	Images() repositories.ImageRepository

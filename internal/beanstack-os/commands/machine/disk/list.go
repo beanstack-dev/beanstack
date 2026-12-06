@@ -21,7 +21,7 @@ type ListCommandOutput struct {
 }
 
 type ListCommandDiskItem struct {
-	Id       string                `json:"id" yaml:"id"`
+	ID       string                `json:"id" yaml:"id"`
 	Name     string                `json:"name" yaml:"name"`
 	Type     string                `json:"type" yaml:"type"`
 	Size     uint64                `json:"size" yaml:"size"`
@@ -43,7 +43,7 @@ func (o ListCommandOutput) FormatPlain(writer io.Writer) error {
 }
 
 func (i ListCommandDiskItem) FormatPlain(writer list.Writer) {
-	text := fmt.Sprintf("%s id=%s type=%s size=%s", i.Id, i.Name, i.Type, humanize.Bytes(i.Size))
+	text := fmt.Sprintf("%s id=%s type=%s size=%s", i.ID, i.Name, i.Type, humanize.Bytes(i.Size))
 	writer.AppendItem(text)
 
 	if i.Children != nil {
@@ -57,7 +57,7 @@ func (i ListCommandDiskItem) FormatPlain(writer list.Writer) {
 	}
 }
 
-func (o ListCommandOutput) FormatJson(writer io.Writer) error {
+func (o ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(o)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -112,7 +112,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 
 func mapDisk(disk *osmanager.Disk) ListCommandDiskItem {
 	result := ListCommandDiskItem{
-		Id:   disk.Id,
+		ID:   disk.Id,
 		Name: disk.Name,
 		Type: disk.Type,
 		Size: disk.SizeBytes,

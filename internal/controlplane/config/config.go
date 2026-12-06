@@ -10,7 +10,7 @@ import (
 
 type Config struct {
 	Server         ServerConfig
-	SouthboundTls  SouthboundTlsConfig
+	SouthboundTLS  SouthboundTLSConfig
 	Cluster        ClusterConfig
 	Nats           NatsConfig
 	Db             DbConfig
@@ -18,7 +18,7 @@ type Config struct {
 	CephConfigPath string
 }
 
-type SouthboundTlsConfig struct {
+type SouthboundTLSConfig struct {
 	CertificatePath    string
 	PrivateKeyPath     string
 	NoPeerVerification bool
@@ -87,7 +87,7 @@ func setDefaults() error {
 		return fmt.Errorf("setting database defaults: %w", err)
 	}
 
-	err = setSouthboundTlsDefaults()
+	err = setSouthboundTLSDefaults()
 	if err != nil {
 		return fmt.Errorf("setting southbound tls defaults: %w", err)
 	}
@@ -196,24 +196,24 @@ func setRqliteDefaults() error {
 	return nil
 }
 
-func setSouthboundTlsDefaults() error {
-	if C.SouthboundTls.PrivateKeyPath == "" {
+func setSouthboundTLSDefaults() error {
+	if C.SouthboundTLS.PrivateKeyPath == "" {
 		if args.IsProduction() {
 			return fmt.Errorf("SouthboundTls.PrivateKeyPath must be set in production")
 		}
 
-		C.SouthboundTls.PrivateKeyPath = "/etc/beanstack/controlplane-southbound.crt.key"
+		C.SouthboundTLS.PrivateKeyPath = "/etc/beanstack/controlplane-southbound.crt.key"
 	}
 
-	if C.SouthboundTls.CertificatePath == "" {
+	if C.SouthboundTLS.CertificatePath == "" {
 		if args.IsProduction() {
 			return fmt.Errorf("SouthboundTls.CertificatePath must be set in production")
 		}
 
-		C.SouthboundTls.CertificatePath = "/etc/beanstack/controlplane-southbound.crt"
+		C.SouthboundTLS.CertificatePath = "/etc/beanstack/controlplane-southbound.crt"
 	}
 
-	if C.SouthboundTls.NoPeerVerification && args.IsProduction() {
+	if C.SouthboundTLS.NoPeerVerification && args.IsProduction() {
 		return fmt.Errorf("SouthboundTls.NoPeerVerification must not be set in production")
 	}
 

@@ -16,22 +16,22 @@ type LocalVolumeDriverOptions struct{}
 func (LocalVolumeDriverOptions) isVolumeDriverOptions() {}
 
 type Driver interface {
-	Realize(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) (string, error)
-	Release(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) error
+	Realize(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID) (string, error)
+	Release(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID) error
 }
 
 type Manager interface {
-	RealizeVolume(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID, options VolumeDriverOptions) (string, error)
-	ReleaseVolume(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID, options VolumeDriverOptions) error
+	RealizeVolume(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID, options VolumeDriverOptions) (string, error)
+	ReleaseVolume(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID, options VolumeDriverOptions) error
 }
 
 type manager struct {
-	volumeServiceApi string
+	volumeServiceAPI string
 }
 
-func New(volumeServiceApi string) Manager {
+func New(volumeServiceAPI string) Manager {
 	return &manager{
-		volumeServiceApi: volumeServiceApi,
+		volumeServiceAPI: volumeServiceAPI,
 	}
 }
 
@@ -39,7 +39,7 @@ func (m *manager) getDriver(options VolumeDriverOptions) (Driver, error) {
 	switch options.(type) {
 	case LocalVolumeDriverOptions:
 		return &localDriver{
-			volumeServiceApi: m.volumeServiceApi,
+			volumeServiceAPI: m.volumeServiceAPI,
 		}, nil
 
 	default:
@@ -47,20 +47,20 @@ func (m *manager) getDriver(options VolumeDriverOptions) (Driver, error) {
 	}
 }
 
-func (m *manager) RealizeVolume(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID, options VolumeDriverOptions) (string, error) {
+func (m *manager) RealizeVolume(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID, options VolumeDriverOptions) (string, error) {
 	driver, err := m.getDriver(options)
 	if err != nil {
 		return "", err
 	}
 
-	return driver.Realize(ctx, poolId, volumeId)
+	return driver.Realize(ctx, poolID, volumeID)
 }
 
-func (m *manager) ReleaseVolume(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID, options VolumeDriverOptions) error {
+func (m *manager) ReleaseVolume(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID, options VolumeDriverOptions) error {
 	driver, err := m.getDriver(options)
 	if err != nil {
 		return err
 	}
 
-	return driver.Release(ctx, poolId, volumeId)
+	return driver.Release(ctx, poolID, volumeID)
 }

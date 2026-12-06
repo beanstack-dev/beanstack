@@ -10,7 +10,7 @@ import (
 
 type Config struct {
 	SocketPath       string
-	VolumeServiceApi string
+	VolumeServiceAPI string
 	HealthSocketPath string
 }
 
@@ -33,7 +33,7 @@ func setDefaults() error {
 		return fmt.Errorf("SocketPath must be set")
 	}
 
-	if C.VolumeServiceApi == "" {
+	if C.VolumeServiceAPI == "" {
 		return fmt.Errorf("VolumeServiceApi must be set")
 	}
 

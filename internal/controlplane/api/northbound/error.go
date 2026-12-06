@@ -53,7 +53,7 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrImageNotFound):
 		return status.Errorf(codes.NotFound, "image not found")
 
-	case errors.Is(err, repositories.ErrIpAddressNotFound):
+	case errors.Is(err, repositories.ErrIPAddressNotFound):
 		return status.Errorf(codes.NotFound, "ip address not found")
 
 	case errors.Is(err, repositories.ErrJoinedNodeNotFound):
@@ -68,7 +68,7 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrVolumeNotFound):
 		return status.Errorf(codes.NotFound, "volume not found")
 
-	case errors.Is(err, repositories.ErrIpAddressContended):
+	case errors.Is(err, repositories.ErrIPAddressContended):
 		return status.Errorf(codes.Aborted, "%s", err.Error())
 
 	case errors.Is(err, ErrAddressTaken):

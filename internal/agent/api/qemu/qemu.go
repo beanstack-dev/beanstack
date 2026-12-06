@@ -35,7 +35,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vms, err := dbContext.Vms().List(ctx, repositories.NewVmFilter())
+	vms, err := dbContext.Vms().List(ctx, repositories.NewVMFilter())
 	if err != nil {
 		return nil, fmt.Errorf("getting vms: %w", err)
 	}
@@ -54,7 +54,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	}
 
 	for _, vm := range vms {
-		id := vm.GetId()
+		id := vm.GetID()
 		if _, exists := knownMap[id]; exists {
 			r.ModifyVM(id)
 		} else {
@@ -107,7 +107,7 @@ func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *proto.Noti
 		return nil, fmt.Errorf("finding vm: %w", err)
 	}
 
-	vm.SetState(types.VmStateRunning)
+	vm.SetState(types.VMStateRunning)
 	dbContext.Vms().Update(vm)
 
 	err = dbContext.SaveChanges(ctx)
@@ -155,7 +155,7 @@ func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *proto.Noti
 		return nil, fmt.Errorf("finding vm: %w", err)
 	}
 
-	vm.SetState(types.VmStateStopped)
+	vm.SetState(types.VMStateStopped)
 	dbContext.Vms().Update(vm)
 
 	err = dbContext.SaveChanges(ctx)
@@ -203,7 +203,7 @@ func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *proto.No
 		return nil, fmt.Errorf("finding vm: %w", err)
 	}
 
-	vm.SetState(types.VmStateRunning)
+	vm.SetState(types.VMStateRunning)
 	dbContext.Vms().Update(vm)
 
 	err = dbContext.SaveChanges(ctx)

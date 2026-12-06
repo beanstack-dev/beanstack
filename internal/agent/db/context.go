@@ -6,21 +6,21 @@ import (
 )
 
 const (
-	VmType = iota
+	VMType = iota
 	NetworkType
 	NetworkAdapterType
 	ContainerType
-	MicroVmType
-	ContainerUidRangeType
+	MicroVMType
+	ContainerUIDRangeType
 )
 
 type Context interface {
-	Vms() repositories.VmRepository
+	Vms() repositories.VMRepository
 	Networks() repositories.NetworkRepository
 	NetworkAdapters() repositories.NetworkAdapterRepository
 	Containers() repositories.ContainerRepository
-	MicroVms() repositories.MicroVmRepository
-	ContainerUidRanges() repositories.ContainerUidRangeRepository
+	MicroVms() repositories.MicroVMRepository
+	ContainerUIDRanges() repositories.ContainerUIDRangeRepository
 
 	SaveChanges(ctx context.Context) error
 }

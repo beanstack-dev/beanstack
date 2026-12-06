@@ -19,21 +19,21 @@ func (m *manager) terminalServerUnitName(id uuid.UUID) string {
 	return "beanstack-terminalserver-" + id.String() + ".service" // TODO: prefix from config
 }
 
-func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
+func (m *manager) StartTerminalServer(containerID uuid.UUID) error {
 	m.mu.RLock()
-	container, ok := m.knownContainers[containerId]
+	container, ok := m.knownContainers[containerID]
 	m.mu.RUnlock()
 
 	if !ok {
-		return fmt.Errorf("container %s not found", containerId)
+		return fmt.Errorf("container %s not found", containerID)
 	}
 
 	if container.ptmx == nil {
-		return fmt.Errorf("container %s does not have a terminal", containerId)
+		return fmt.Errorf("container %s does not have a terminal", containerID)
 	}
 
-	unitName := m.terminalServerUnitName(containerId)
-	instanceSocketPath := path.Join("/tmp/beanstack", containerId.String()+"-terminal-fdpass.sock")
+	unitName := m.terminalServerUnitName(containerID)
+	instanceSocketPath := path.Join("/tmp/beanstack", containerID.String()+"-terminal-fdpass.sock")
 	_ = os.Remove(instanceSocketPath)
 
 	file, err := os.Create(instanceSocketPath) //nolint:gosec // The path is the runtime directory and a container uuid.
@@ -113,13 +113,13 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	}
 
 	_, err = conn.StartTransientUnitContext(ctx, unitName, "replace", []sd.Property{
-		sd.PropDescription(fmt.Sprintf("Beanstack terminal server for instance %s", containerId)),
+		sd.PropDescription(fmt.Sprintf("Beanstack terminal server for instance %s", containerID)),
 		sd.PropType("notify-reload"),
 		sd.PropExecStart([]string{
 			m.terminalServerExecutablePath,
 			"--environment=DEVELOPMENT",
-			fmt.Sprintf("--instance-id=%s", containerId),
-			"--agent-terminal-api=" + m.terminalServerAgentApi,
+			fmt.Sprintf("--instance-id=%s", containerID),
+			"--agent-terminal-api=" + m.terminalServerAgentAPI,
 			"--terminal-socket-path=" + instanceSocketPath,
 			"--socket-passing",
 			"--idle-timeout=0",
@@ -199,8 +199,8 @@ func (m *manager) StartTerminalServer(containerId uuid.UUID) error {
 	return nil
 }
 
-func (m *manager) StopTerminalServer(instanceId uuid.UUID) error {
-	unitName := m.terminalServerUnitName(instanceId)
+func (m *manager) StopTerminalServer(instanceID uuid.UUID) error {
+	unitName := m.terminalServerUnitName(instanceID)
 
 	ctx := context.TODO()
 

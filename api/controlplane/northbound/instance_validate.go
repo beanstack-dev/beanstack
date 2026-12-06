@@ -120,7 +120,7 @@ func (req *CreateInstanceRequest) Validate() error {
 		seenAliases := make(map[string]bool, len(n.GetAliases()))
 		for j, alias := range n.GetAliases() {
 			field := fmt.Sprintf("networks[%d].aliases[%d]", i, j)
-			if !validDnsLabel(alias) {
+			if !validDNSLabel(alias) {
 				v.Add(field, "must be a dns label: lowercase letters, digits and hyphens, not at the edges, at most 63 characters")
 				continue
 			}
@@ -136,7 +136,7 @@ func (req *CreateInstanceRequest) Validate() error {
 	return v.Err()
 }
 
-func validDnsLabel(label string) bool {
+func validDNSLabel(label string) bool {
 	if label == "" || len(label) > 63 {
 		return false
 	}

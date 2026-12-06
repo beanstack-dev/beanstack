@@ -148,7 +148,7 @@ func (s *session) run(arguments []string) {
 		"TERM=" + term,
 	}
 	command.SysProcAttr = &syscall.SysProcAttr{
-		Credential: &syscall.Credential{Uid: account.Uid, Gid: account.Gid},
+		Credential: &syscall.Credential{Uid: account.UID, Gid: account.Gid},
 	}
 
 	var (

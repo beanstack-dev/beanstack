@@ -26,11 +26,11 @@ type instance struct {
 	desiredState string
 	currentState string
 
-	nodeId            string
+	nodeID            string
 	reservationStatus string
 	reservationError  *string
 
-	imageId *string
+	imageID *string
 
 	nodePool        string
 	arch            string
@@ -66,11 +66,11 @@ func scanInstance(values []any) (*instance, error) {
 	desiredState := values[idx.Next()].(string)
 	currentState := values[idx.Next()].(string)
 
-	nodeId := values[idx.Next()].(string)
+	nodeID := values[idx.Next()].(string)
 	reservationStatus := values[idx.Next()].(string)
 	reservationError := scanNullable[string](values[idx.Next()])
 
-	imageId := scanNullable[string](values[idx.Next()])
+	imageID := scanNullable[string](values[idx.Next()])
 
 	nodePool := values[idx.Next()].(string)
 	arch := values[idx.Next()].(string)
@@ -108,8 +108,8 @@ func scanInstance(values []any) (*instance, error) {
 		name:              name,
 		desiredState:      desiredState,
 		currentState:      currentState,
-		imageId:           imageId,
-		nodeId:            nodeId,
+		imageID:           imageID,
+		nodeID:            nodeID,
 		reservationStatus: reservationStatus,
 		reservationError:  reservationError,
 		nodePool:          nodePool,
@@ -126,21 +126,21 @@ func scanInstance(values []any) (*instance, error) {
 }
 
 func mapInstance(i *repositories.Instance) *instance {
-	networkOrderIds := make([]string, 0, len(i.GetNetworkOrder()))
+	networkOrderIDs := make([]string, 0, len(i.GetNetworkOrder()))
 	for _, id := range i.GetNetworkOrder() {
-		networkOrderIds = append(networkOrderIds, id.String())
+		networkOrderIDs = append(networkOrderIDs, id.String())
 	}
 
-	networkOrder := strings.Join(networkOrderIds, ",")
+	networkOrder := strings.Join(networkOrderIDs, ",")
 
-	detailsJson, err := json.Marshal(i.GetDetails())
+	detailsJSON, err := json.Marshal(i.GetDetails())
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal instance details: %s", err)
 	}
 
-	var imageId *string
-	if i.GetImageId() != nil {
-		imageId = pointer.To(i.GetImageId().String())
+	var imageID *string
+	if i.GetImageID() != nil {
+		imageID = pointer.To(i.GetImageID().String())
 	}
 
 	return &instance{
@@ -149,19 +149,19 @@ func mapInstance(i *repositories.Instance) *instance {
 		name:              i.GetName(),
 		desiredState:      string(i.GetDesiredState()),
 		currentState:      string(i.GetCurrentState()),
-		nodeId:            i.GetNodeId().String(),
+		nodeID:            i.GetNodeID().String(),
 		reservationStatus: string(i.GetReservationStatus()),
 		reservationError:  i.GetReservationError(),
-		imageId:           imageId,
+		imageID:           imageID,
 		nodePool:          i.GetNodePool(),
 		arch:              i.GetArch(),
 		schedulingGroup:   i.GetSchedulingGroup(),
-		cpuCount:          i.GetCpuCount(),
-		ramBytes:          i.GetRamBytes(),
+		cpuCount:          i.GetCPUCount(),
+		ramBytes:          i.GetRAMBytes(),
 		diskBytes:         i.GetDiskBytes(),
 		readonlyDisk:      i.GetReadonlyDisk(),
 		networkOrder:      networkOrder,
-		details:           string(detailsJson),
+		details:           string(detailsJSON),
 		serialNumber:      i.GetSerialNumber(),
 	}
 }
@@ -181,8 +181,8 @@ func (i *instance) Map() *repositories.Instance {
 	var details repositories.InstanceDetails
 
 	switch repositories.InstanceKind(i.kind) {
-	case repositories.InstanceKindVm:
-		var vmDetails repositories.VmDetails
+	case repositories.InstanceKindVM:
+		var vmDetails repositories.VMDetails
 
 		err := json.Unmarshal([]byte(i.details), &vmDetails)
 		if err != nil {
@@ -192,14 +192,14 @@ func (i *instance) Map() *repositories.Instance {
 		details = &vmDetails
 
 	case repositories.InstanceKindMicroVM:
-		var micoVmDetails repositories.MicoVmDetails
+		var micoVMDetails repositories.MicoVMDetails
 
-		err := json.Unmarshal([]byte(i.details), &micoVmDetails)
+		err := json.Unmarshal([]byte(i.details), &micoVMDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal microvm details: %s", err)
 		}
 
-		details = &micoVmDetails
+		details = &micoVMDetails
 
 	case repositories.InstanceKindContainer:
 		var containerDetails repositories.ContainerDetails
@@ -215,19 +215,19 @@ func (i *instance) Map() *repositories.Instance {
 		logging.Logger.Panicf("unknown instance kind: %s", i.kind)
 	}
 
-	var imageId *uuid.UUID
-	if i.imageId != nil {
-		imageId = pointer.To(uuid.MustParse(*i.imageId))
+	var imageID *uuid.UUID
+	if i.imageID != nil {
+		imageID = pointer.To(uuid.MustParse(*i.imageID))
 	}
 
 	return repositories.NewInstanceFromDb(
 		i.name,
 		repositories.InstanceState(i.desiredState),
 		repositories.InstanceState(i.currentState),
-		uuid.MustParse(i.nodeId),
+		uuid.MustParse(i.nodeID),
 		repositories.ReservationStatus(i.reservationStatus),
 		i.reservationError,
-		imageId,
+		imageID,
 		i.nodePool,
 		i.arch,
 		i.schedulingGroup,
@@ -280,12 +280,12 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 		"serial_number",
 	).From("instances")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
-	if filter.HasNodeId() {
-		s.Where(s.Equal("node_id", filter.GetNodeId().String()))
+	if filter.HasNodeID() {
+		s.Where(s.Equal("node_id", filter.GetNodeID().String()))
 	}
 
 	if filter.HasName() {
@@ -426,10 +426,10 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 		mapped.name,
 		mapped.desiredState,
 		mapped.currentState,
-		mapped.nodeId,
+		mapped.nodeID,
 		mapped.reservationStatus,
 		mapped.reservationError,
-		mapped.imageId,
+		mapped.imageID,
 		mapped.nodePool,
 		mapped.arch,
 		mapped.schedulingGroup,
@@ -505,7 +505,7 @@ func (r *InstanceRepository) Delete(instance *repositories.Instance) {
 
 func (r *InstanceRepository) CreateDeleteStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
 	s := sqlbuilder.DeleteFrom("instances")
-	s.Where(s.Equal("id", instance.GetId()))
+	s.Where(s.Equal("id", instance.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

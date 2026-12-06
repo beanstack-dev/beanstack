@@ -6,18 +6,18 @@ import (
 )
 
 type Item struct {
-	Id                 string  `json:"id" yaml:"id"`
+	ID                 string  `json:"id" yaml:"id"`
 	Name               string  `json:"name" yaml:"name"`
 	Serial             string  `json:"serial,omitempty" yaml:"serial,omitempty"`
-	PoolId             string  `json:"poolId,omitempty" yaml:"poolId,omitempty"`
+	PoolID             string  `json:"poolId,omitempty" yaml:"poolId,omitempty"`
 	Pool               string  `json:"pool" yaml:"pool"`
-	NodeId             *string `json:"nodeId,omitempty" yaml:"nodeId,omitempty"`
+	NodeID             *string `json:"nodeId,omitempty" yaml:"nodeId,omitempty"`
 	Size               string  `json:"size" yaml:"size"`
 	SizeBytes          uint64  `json:"sizeBytes" yaml:"sizeBytes"`
 	Content            string  `json:"content" yaml:"content"`
 	Status             string  `json:"status" yaml:"status"`
 	StatusError        *string `json:"statusError" yaml:"statusError"`
-	AttachedInstanceId *string `json:"attachedInstanceId,omitempty" yaml:"attachedInstanceId,omitempty"`
+	AttachedInstanceID *string `json:"attachedInstanceId,omitempty" yaml:"attachedInstanceId,omitempty"`
 	AttachedInstance   *string `json:"attachedInstance" yaml:"attachedInstance"`
 	Destination        *string `json:"destination,omitempty" yaml:"destination,omitempty"`
 }
@@ -42,12 +42,12 @@ func (v Item) DestinationCell() string {
 	return cell(v.Destination)
 }
 
-func (v Item) NodeIdCell() string {
-	return cell(v.NodeId)
+func (v Item) NodeIDCell() string {
+	return cell(v.NodeID)
 }
 
-func (v Item) AttachedInstanceIdCell() string {
-	return cell(v.AttachedInstanceId)
+func (v Item) AttachedInstanceIDCell() string {
+	return cell(v.AttachedInstanceID)
 }
 
 func formatVolumeContent(content types.VolumeContent) (string, error) {

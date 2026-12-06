@@ -68,7 +68,7 @@ func scanPool(values []any) (*pool, error) {
 }
 
 func mapPool(p *repositories.Pool) *pool {
-	detailsJson, err := json.Marshal(p.GetDetails())
+	detailsJSON, err := json.Marshal(p.GetDetails())
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal pool details: %s", err)
 	}
@@ -78,7 +78,7 @@ func mapPool(p *repositories.Pool) *pool {
 		name:        p.GetName(),
 		driver:      string(p.GetDriver()),
 		scope:       string(p.GetScope()),
-		details:     string(detailsJson),
+		details:     string(detailsJSON),
 		status:      string(p.GetStatus()),
 		statusError: p.GetStatusError(),
 	}
@@ -148,8 +148,8 @@ func (r *PoolRepository) selectQuery(filter *repositories.PoolFilter) *sqlbuilde
 		"status_error",
 	).From("pools")
 
-	if filter.HasIds() {
-		ids := filter.GetIds()
+	if filter.HasIDs() {
+		ids := filter.GetIDs()
 		if len(ids) == 1 {
 			s.Where(s.Equal("id", ids[0]))
 		} else {
@@ -237,7 +237,7 @@ func (r *PoolRepository) First(ctx context.Context, filter *repositories.PoolFil
 }
 
 func (r *PoolRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Pool, error) {
-	return r.First(ctx, repositories.NewPoolFilter().WithId(id))
+	return r.First(ctx, repositories.NewPoolFilter().WithID(id))
 }
 
 func (r *PoolRepository) List(ctx context.Context, filter *repositories.PoolFilter) ([]*repositories.Pool, error) {
@@ -356,7 +356,7 @@ func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlite
 
 func (r *PoolRepository) CreateDeleteStatement(pool *repositories.Pool) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("pools")
-	s.Where(s.Equal("id", pool.GetId()))
+	s.Where(s.Equal("id", pool.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

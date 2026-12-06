@@ -13,12 +13,12 @@ import (
 	"github.com/urfave/cli/v3"
 )
 
-var SqlCommandOptions struct {
-	NodeId string
+var SQLCommandOptions struct {
+	NodeID string
 	Query  string
 }
 
-func SqlCommand() *cli.Command {
+func SQLCommand() *cli.Command {
 	return &cli.Command{
 		Name:  "sql",
 		Usage: "Execute sql on a node",
@@ -26,7 +26,7 @@ func SqlCommand() *cli.Command {
 			&cli.StringFlag{
 				Name:        "query",
 				Usage:       "sql query to execute",
-				Destination: &SqlCommandOptions.Query,
+				Destination: &SQLCommandOptions.Query,
 				Config: cli.StringConfig{
 					TrimSpace: true,
 				},
@@ -39,7 +39,7 @@ func SqlCommand() *cli.Command {
 		Arguments: []cli.Argument{
 			&cli.StringArg{
 				Name:        "node-id",
-				Destination: &SqlCommandOptions.NodeId,
+				Destination: &SQLCommandOptions.NodeID,
 				UsageText:   "node id or machine id",
 				Config: cli.StringConfig{
 					TrimSpace: true,
@@ -51,7 +51,7 @@ func SqlCommand() *cli.Command {
 }
 
 func sqlCmd(ctx context.Context, cmd *cli.Command) error {
-	if SqlCommandOptions.NodeId == "" {
+	if SQLCommandOptions.NodeID == "" {
 		return cliError.NewUsageError(cmd, "node-id is required")
 	}
 
@@ -64,14 +64,14 @@ func sqlCmd(ctx context.Context, cmd *cli.Command) error {
 	client := northbound.NewClusterServiceClient(conn)
 
 	sqlResponse, err := client.NodeSQL(ctx, &northbound.NodeSQLRequest{
-		NodeId: SqlCommandOptions.NodeId,
+		NodeId: SQLCommandOptions.NodeID,
 		Query: &types.SqlQuery{
-			Query: SqlCommandOptions.Query,
+			Query: SQLCommandOptions.Query,
 		},
 	})
 	if err != nil {
 		return fmt.Errorf("executing sql: %w", err)
 	}
 
-	return utils.WriteSqlResult(sqlResponse.GetResult())
+	return utils.WriteSQLResult(sqlResponse.GetResult())
 }

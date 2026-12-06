@@ -30,7 +30,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"ID", "Name", "Address", "Network", "Holder", "Status"})
 
 	for _, vip := range l.Vips {
-		tw.AppendRow(table.Row{vip.Id, vip.Name, vip.Address, vip.NetworkId, vip.HolderInstanceId, vip.Status})
+		tw.AppendRow(table.Row{vip.ID, vip.Name, vip.Address, vip.NetworkID, vip.HolderInstanceID, vip.Status})
 	}
 
 	tw.Render()
@@ -38,7 +38,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+func (l ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -57,13 +57,13 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id               string  `json:"id" yaml:"id"`
+	ID               string  `json:"id" yaml:"id"`
 	Name             string  `json:"name" yaml:"name"`
-	NetworkId        string  `json:"network_id,omitempty" yaml:"network_id,omitempty"`
+	NetworkID        string  `json:"network_id,omitempty" yaml:"network_id,omitempty"`
 	Address          string  `json:"address" yaml:"address"`
 	Status           string  `json:"status" yaml:"status"`
 	StatusError      *string `json:"status_error,omitempty" yaml:"status_error,omitempty"`
-	HolderInstanceId string  `json:"holder_instance_id,omitempty" yaml:"holder_instance_id,omitempty"`
+	HolderInstanceID string  `json:"holder_instance_id,omitempty" yaml:"holder_instance_id,omitempty"`
 }
 
 func formatVipStatus(status types.VipStatus) (string, error) {
@@ -118,13 +118,13 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Vips = append(listOutput.Vips, ListCommandOutputItem{
-			Id:               resp.GetId(),
+			ID:               resp.GetId(),
 			Name:             resp.GetName(),
-			NetworkId:        resp.GetNetworkId(),
+			NetworkID:        resp.GetNetworkId(),
 			Address:          resp.GetAddress(),
 			Status:           status,
 			StatusError:      resp.StatusError,
-			HolderInstanceId: resp.GetHolderInstanceId(),
+			HolderInstanceID: resp.GetHolderInstanceId(),
 		})
 	}
 

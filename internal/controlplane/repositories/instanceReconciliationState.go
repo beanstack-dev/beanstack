@@ -9,26 +9,26 @@ import (
 )
 
 type InstanceReconciliationState struct {
-	instanceId            uuid.UUID
+	instanceID            uuid.UUID
 	lastReconciledVersion any
 }
 
-func NewInstanceReconciliationState(instanceId uuid.UUID, lastReconciledVersion any) *InstanceReconciliationState {
+func NewInstanceReconciliationState(instanceID uuid.UUID, lastReconciledVersion any) *InstanceReconciliationState {
 	return &InstanceReconciliationState{
-		instanceId:            instanceId,
+		instanceID:            instanceID,
 		lastReconciledVersion: lastReconciledVersion,
 	}
 }
 
-func NewInstanceReconciliationStateFromDB(instanceId uuid.UUID, lastReconciledVersion any) *InstanceReconciliationState {
+func NewInstanceReconciliationStateFromDB(instanceID uuid.UUID, lastReconciledVersion any) *InstanceReconciliationState {
 	return &InstanceReconciliationState{
-		instanceId:            instanceId,
+		instanceID:            instanceID,
 		lastReconciledVersion: lastReconciledVersion,
 	}
 }
 
-func (i *InstanceReconciliationState) GetInstanceId() uuid.UUID {
-	return i.instanceId
+func (i *InstanceReconciliationState) GetInstanceID() uuid.UUID {
+	return i.instanceID
 }
 
 func (i *InstanceReconciliationState) GetLastReconciledVersion() any {
@@ -40,7 +40,7 @@ func (i *InstanceReconciliationState) SetLastReconciledVersion(lastReconciledVer
 }
 
 type InstanceReconciliationStateFilter struct {
-	instanceId *uuid.UUID
+	instanceID *uuid.UUID
 }
 
 func NewInstanceReconciliationStateFilter() *InstanceReconciliationStateFilter {
@@ -52,19 +52,19 @@ func (f *InstanceReconciliationStateFilter) clone() *InstanceReconciliationState
 	return &clone
 }
 
-func (f *InstanceReconciliationStateFilter) WithInstanceId(instanceId uuid.UUID) *InstanceReconciliationStateFilter {
+func (f *InstanceReconciliationStateFilter) WithInstanceID(instanceID uuid.UUID) *InstanceReconciliationStateFilter {
 	result := f.clone()
-	result.instanceId = &instanceId
+	result.instanceID = &instanceID
 
 	return result
 }
 
-func (f *InstanceReconciliationStateFilter) HasInstanceId() bool {
-	return f.instanceId != nil
+func (f *InstanceReconciliationStateFilter) HasInstanceID() bool {
+	return f.instanceID != nil
 }
 
-func (f *InstanceReconciliationStateFilter) GetInstanceId() uuid.UUID {
-	return pointer.DerefOrZero(f.instanceId)
+func (f *InstanceReconciliationStateFilter) GetInstanceID() uuid.UUID {
+	return pointer.DerefOrZero(f.instanceID)
 }
 
 var ErrInstanceReconciliationStateNotFound = errors.New("instance reconciliation state not found")

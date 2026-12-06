@@ -42,21 +42,21 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
@@ -67,19 +67,19 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVm:
+	case repositories.InstanceKindVM:
 		agentClient := agent.NewVmServiceClient(conn)
 
 		if req.GetForce() {
 			_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
-				VmId: instanceId.String(),
+				VmId: instanceID.String(),
 			})
 			if err != nil {
 				return nil, fmt.Errorf("calling agent to stop vm: %w", err)
@@ -87,7 +87,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		}
 
 		_, err = agentClient.DeleteVM(ctx, &agent.DeleteVMRequest{
-			VmId: instanceId.String(),
+			VmId: instanceID.String(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to delete vm: %w", err)
@@ -98,7 +98,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 		if req.GetForce() {
 			_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
-				MicroVmId: instanceId.String(),
+				MicroVmId: instanceID.String(),
 			})
 			if err != nil {
 				return nil, fmt.Errorf("calling agent to stop microvm: %w", err)
@@ -106,7 +106,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		}
 
 		_, err = agentClient.DeleteMicroVM(ctx, &agent.DeleteMicroVMRequest{
-			MicroVmId: instanceId.String(),
+			MicroVmId: instanceID.String(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to delete microvm: %w", err)
@@ -117,7 +117,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 
 		if req.GetForce() {
 			_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
-				ContainerId: instanceId.String(),
+				ContainerId: instanceID.String(),
 			})
 			if err != nil {
 				return nil, fmt.Errorf("calling agent to stop container: %w", err)
@@ -125,7 +125,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		}
 
 		_, err = agentClient.DeleteContainer(ctx, &agent.DeleteContainerRequest{
-			ContainerId: instanceId.String(),
+			ContainerId: instanceID.String(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to delete container: %w", err)
@@ -135,7 +135,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		return nil, fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
-	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId))
+	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(instanceID))
 	if err != nil {
 		return nil, fmt.Errorf("listing network adapters: %w", err)
 	}
@@ -144,8 +144,8 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *northbo
 		dbContext.NetworkAdapters().Delete(networkAdapter)
 	}
 
-	node.SetCpuCountReserved(node.GetCpuCountReserved() - instance.GetCpuCount())
-	node.SetRamBytesReserved(node.GetRamBytesReserved() - instance.GetRamBytes())
+	node.SetCPUCountReserved(node.GetCPUCountReserved() - instance.GetCPUCount())
+	node.SetRAMBytesReserved(node.GetRAMBytesReserved() - instance.GetRAMBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() - instance.GetDiskBytes())
 	dbContext.Nodes().Update(node)
 
@@ -181,10 +181,10 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 		Arch:            req.GetArch(),
 		NodePool:        req.GetSchedulingInfo().GetNodePool(),
 		SchedulingGroup: req.GetSchedulingInfo().GetGroup(),
-		CpuCount:        req.GetMachineSpec().GetCpuCores(),
-		RamBytes:        req.GetMachineSpec().GetRamBytes(),
+		CPUCount:        req.GetMachineSpec().GetCpuCores(),
+		RAMBytes:        req.GetMachineSpec().GetRamBytes(),
 		DiskBytes:       req.GetMachineSpec().GetDiskBytes(),
-		NodeId:          pinnedNode,
+		NodeID:          pinnedNode,
 	}
 
 	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
@@ -201,7 +201,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", id))
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithId(id))
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(id))
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
@@ -214,10 +214,10 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *northbo
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateInstance(instance.GetId())
+	r.CreateInstance(instance.GetID())
 
 	return &northbound.CreateInstanceResponse{
-		Id: instance.GetId().String(),
+		Id: instance.GetID().String(),
 	}, nil
 }
 
@@ -226,7 +226,7 @@ func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *northbound.
 }
 
 type nodePin struct {
-	nodeId uuid.UUID
+	nodeID uuid.UUID
 	source string
 }
 
@@ -246,22 +246,22 @@ func networkNodePins(
 			networkIdentifier = networkInfo.GetName()
 		}
 
-		networkId, err := identifierCache.NetworkId(ctx, networkIdentifier)
+		networkID, err := identifierCache.NetworkID(ctx, networkIdentifier)
 		if err != nil {
 			return nil, fmt.Errorf("getting network id: %w", err)
 		}
 
-		network, err := dbContext.Networks().Find(ctx, networkId)
+		network, err := dbContext.Networks().Find(ctx, networkID)
 		if err != nil {
 			return nil, fmt.Errorf("getting network %q: %w", networkIdentifier, err)
 		}
 
-		if network.GetNodeId() == nil {
+		if network.GetNodeID() == nil {
 			continue
 		}
 
 		pins = append(pins, nodePin{
-			nodeId: *network.GetNodeId(),
+			nodeID: *network.GetNodeID(),
 			source: fmt.Sprintf("network %q", network.GetName()),
 		})
 	}
@@ -276,12 +276,12 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 
 	first := pins[0]
 	for _, pin := range pins[1:] {
-		if pin.nodeId != first.nodeId {
+		if pin.nodeID != first.nodeID {
 			return nil, fmt.Errorf("%s and %s are pinned to different nodes, the instance cannot use both", first.source, pin.source)
 		}
 	}
 
-	return &first.nodeId, nil
+	return &first.nodeID, nil
 }
 
 func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *ioc.DependencyProvider, req *northbound.CreateInstanceRequest, node *repositories.Node) (uuid.UUID, error) {
@@ -297,42 +297,42 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
 
-	imageId, err := identifierCache.ImageId(ctx, req.GetImage())
+	imageID, err := identifierCache.ImageID(ctx, req.GetImage())
 	if err != nil {
 		return uuid.UUID{}, fmt.Errorf("looking up image id: %w", err)
 	}
 
-	networkIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+	networkIDs := make([]uuid.UUID, 0, len(req.GetNetworks()))
 	for _, networkInfo := range req.GetNetworks() {
 		networkIdentifier := networkInfo.GetId()
 		if networkIdentifier == "" {
 			networkIdentifier = networkInfo.GetName()
 		}
 
-		networkId, err := identifierCache.NetworkId(ctx, networkIdentifier)
+		networkID, err := identifierCache.NetworkID(ctx, networkIdentifier)
 		if err != nil {
 			return uuid.UUID{}, fmt.Errorf("getting network id: %w", err)
 		}
 
-		networkIds = append(networkIds, networkId)
+		networkIDs = append(networkIDs, networkID)
 	}
 
-	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIds(networkIds))
+	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIDs(networkIDs))
 	if err != nil {
 		return uuid.UUID{}, fmt.Errorf("getting networks: %w", err)
 	}
 
-	if len(networks) != len(networkIds) {
+	if len(networks) != len(networkIDs) {
 		return uuid.UUID{}, fmt.Errorf("not all networks exist")
 	}
 
-	node.SetCpuCountReserved(node.GetCpuCountReserved() + req.GetMachineSpec().GetCpuCores())
-	node.SetRamBytesReserved(node.GetRamBytesReserved() + req.GetMachineSpec().GetRamBytes())
+	node.SetCPUCountReserved(node.GetCPUCountReserved() + req.GetMachineSpec().GetCpuCores())
+	node.SetRAMBytesReserved(node.GetRAMBytesReserved() + req.GetMachineSpec().GetRamBytes())
 	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + req.GetMachineSpec().GetDiskBytes())
 
 	dbContext.Nodes().Update(node)
 
-	id, name, err := ParseIdAndName(req.Id, req.Name)
+	id, name, err := ParseIDAndName(req.Id, req.Name)
 	if err != nil {
 		return uuid.UUID{}, fmt.Errorf("parsing id and name: %w", err)
 	}
@@ -341,7 +341,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 
 	switch d := req.GetDetails().(type) {
 	case *northbound.CreateInstanceRequest_VmDetails:
-		details = repositories.NewVmDetails(
+		details = repositories.NewVMDetails(
 			d.VmDetails.GetCloudInit().GetMeta(),
 			d.VmDetails.GetCloudInit().GetVendor(),
 			d.VmDetails.GetCloudInit().GetUser(),
@@ -349,13 +349,13 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		)
 
 	case *northbound.CreateInstanceRequest_MicroVmDetails:
-		kernelImageId, err := identifierCache.ImageId(ctx, d.MicroVmDetails.Kernel)
+		kernelImageID, err := identifierCache.ImageID(ctx, d.MicroVmDetails.Kernel)
 		if err != nil {
 			return uuid.UUID{}, fmt.Errorf("looking up kernel image id: %w", err)
 		}
 
-		details = repositories.NewMicoVmDetails(
-			kernelImageId,
+		details = repositories.NewMicoVMDetails(
+			kernelImageID,
 			d.MicroVmDetails.GetCloudInit().GetMeta(),
 			d.MicroVmDetails.GetCloudInit().GetVendor(),
 			d.MicroVmDetails.GetCloudInit().GetUser(),
@@ -401,8 +401,8 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		id,
 		name,
 		desiredState,
-		node.GetId(),
-		imageId,
+		node.GetID(),
+		imageID,
 		req.GetSchedulingInfo().GetNodePool(),
 		req.GetArch(),
 		req.GetSchedulingInfo().GetGroup(),
@@ -410,45 +410,45 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 		req.GetMachineSpec().GetRamBytes(),
 		req.GetMachineSpec().GetDiskBytes(),
 		req.GetReadonlyDisk(),
-		networkIds,
+		networkIDs,
 		details,
 		uuid.New().String(),
 	)
 	dbContext.Instances().Insert(instance)
 
-	networksById := make(map[uuid.UUID]*repositories.Network, len(networks))
+	networksByID := make(map[uuid.UUID]*repositories.Network, len(networks))
 	for _, network := range networks {
-		networksById[network.GetId()] = network
+		networksByID[network.GetID()] = network
 	}
 
-	for i, networkId := range networkIds {
-		network, ok := networksById[networkId]
+	for i, networkID := range networkIDs {
+		network, ok := networksByID[networkID]
 		if !ok {
-			return uuid.UUID{}, fmt.Errorf("network %s not found", networkId)
+			return uuid.UUID{}, fmt.Errorf("network %s not found", networkID)
 		}
 
-		addresses, err := reserveIpAddresses(ctx, scope, network, req.GetNetworks()[i].GetAddresses())
+		addresses, err := reserveIPAddresses(ctx, scope, network, req.GetNetworks()[i].GetAddresses())
 		if err != nil {
 			return uuid.UUID{}, fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
 		}
 
 		networkAdapter := repositories.NewNetworkAdapter(
-			instance.GetId(),
-			networkId,
+			instance.GetID(),
+			networkID,
 			req.GetNetworks()[i].GetMacAddress(),
 			req.GetNetworks()[i].GetAliases(),
 		)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		for _, address := range addresses {
-			address.SetNetworkAdapterId(pointer.To(networkAdapter.GetId()))
-			dbContext.IpAddresses().Update(address)
+			address.SetNetworkAdapterID(pointer.To(networkAdapter.GetID()))
+			dbContext.IPAddresses().Update(address)
 		}
 	}
 
 	// seeded below the instance's initial version (0) so a never-yet-reconciled
 	// instance is immediately visible to ListMissedReconciliations
-	reconciliationState := repositories.NewInstanceReconciliationState(instance.GetId(), -1)
+	reconciliationState := repositories.NewInstanceReconciliationState(instance.GetID(), -1)
 	dbContext.InstanceReconciliationStates().Upsert(reconciliationState)
 
 	err = dbContext.SaveChanges(ctx)
@@ -476,7 +476,7 @@ func (s *InstanceServiceServer) ListInstances(_ *northbound.ListInstanceRequest,
 
 	for _, instance := range instances {
 		err = stream.Send(&northbound.ListInstanceResponse{
-			InstanceId: instance.GetId().String(),
+			InstanceId: instance.GetID().String(),
 			Name:       instance.GetName(),
 			Kind:       string(instance.GetKind()),
 		})
@@ -499,21 +499,21 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
@@ -524,7 +524,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -533,11 +533,11 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 	var port int32
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVm:
+	case repositories.InstanceKindVM:
 		vmClient := agent.NewVmServiceClient(conn)
 
 		agentResponse, err := vmClient.OpenSerialConsole(ctx, &agent.OpenVmSerialConsoleRequest{
-			InstanceId: instanceId.String(),
+			InstanceId: instanceID.String(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
@@ -546,10 +546,10 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		port = agentResponse.GetPort()
 
 	case repositories.InstanceKindMicroVM:
-		microVmClient := agent.NewMicroVmServiceClient(conn)
+		microVMClient := agent.NewMicroVmServiceClient(conn)
 
-		agentResponse, err := microVmClient.OpenSerialConsole(ctx, &agent.OpenMicrovmSerialConsoleRequest{
-			InstanceId: instanceId.String(),
+		agentResponse, err := microVMClient.OpenSerialConsole(ctx, &agent.OpenMicrovmSerialConsoleRequest{
+			InstanceId: instanceID.String(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
@@ -561,7 +561,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *nort
 		containerClient := agent.NewContainerServiceClient(conn)
 
 		agentResponse, err := containerClient.OpenSerialConsole(ctx, &agent.OpenContainerConsoleRequest{
-			InstanceId: instanceId.String(),
+			InstanceId: instanceID.String(),
 		})
 		if err != nil {
 			return nil, fmt.Errorf("calling agent to open serial terminal: %w", err)
@@ -590,14 +590,14 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
@@ -611,7 +611,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
@@ -622,29 +622,29 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *northboun
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVm:
+	case repositories.InstanceKindVM:
 		agentClient := agent.NewVmServiceClient(conn)
 		_, err = agentClient.StopVM(ctx, &agent.StopVMRequest{
-			VmId: instanceId.String(),
+			VmId: instanceID.String(),
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
 		_, err = agentClient.StopMicroVM(ctx, &agent.StopMicroVMRequest{
-			MicroVmId: instanceId.String(),
+			MicroVmId: instanceID.String(),
 		})
 
 	case repositories.InstanceKindContainer:
 		agentClient := agent.NewContainerServiceClient(conn)
 		_, err = agentClient.StopContainer(ctx, &agent.StopContainerRequest{
-			ContainerId: instanceId.String(),
+			ContainerId: instanceID.String(),
 		})
 
 	default:
@@ -669,21 +669,21 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	volumeInfos, err := buildVmVolumeInfos(ctx, dbContext, instanceId)
+	volumeInfos, err := buildVMVolumeInfos(ctx, dbContext, instanceID)
 	if err != nil {
 		return nil, fmt.Errorf("building volume infos: %w", err)
 	}
@@ -695,7 +695,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
@@ -706,31 +706,31 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *northbou
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVm:
+	case repositories.InstanceKindVM:
 		agentClient := agent.NewVmServiceClient(conn)
 		_, err = agentClient.StartVM(ctx, &agent.StartVMRequest{
-			VmId:    instanceId.String(),
+			VmId:    instanceID.String(),
 			Volumes: volumeInfos,
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
 		_, err = agentClient.StartMicroVM(ctx, &agent.StartMicroVMRequest{
-			MicroVmId: instanceId.String(),
+			MicroVmId: instanceID.String(),
 			Volumes:   volumeInfos,
 		})
 
 	case repositories.InstanceKindContainer:
 		agentClient := agent.NewContainerServiceClient(conn)
 		_, err = agentClient.StartContainer(ctx, &agent.StartContainerRequest{
-			ContainerId: instanceId.String(),
+			ContainerId: instanceID.String(),
 			Volumes:     volumeInfos,
 		})
 
@@ -756,21 +756,21 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	nodeFilter := repositories.NewNodeFilter().WithId(instance.GetNodeId())
+	nodeFilter := repositories.NewNodeFilter().WithID(instance.GetNodeID())
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
 	if err != nil {
@@ -781,29 +781,29 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineId()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(nodeEndpoint, grpc.WithTransportCredentials(credentials.NewTLS(tlsConfigProvider.ClientConfig(node.GetMachineID()))), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, fmt.Errorf("creating grpc client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVm:
+	case repositories.InstanceKindVM:
 		agentClient := agent.NewVmServiceClient(conn)
 		_, err = agentClient.RestartVM(ctx, &agent.RestartVMRequest{
-			VmId: instanceId.String(),
+			VmId: instanceID.String(),
 		})
 
 	case repositories.InstanceKindMicroVM:
 		agentClient := agent.NewMicroVmServiceClient(conn)
 		_, err = agentClient.RestartMicroVM(ctx, &agent.RestartMicroVMRequest{
-			MicroVmId: instanceId.String(),
+			MicroVmId: instanceID.String(),
 		})
 
 	case repositories.InstanceKindContainer:
 		agentClient := agent.NewContainerServiceClient(conn)
 		_, err = agentClient.RestartContainer(ctx, &agent.RestartContainerRequest{
-			ContainerId: instanceId.String(),
+			ContainerId: instanceID.String(),
 		})
 
 	default:
@@ -817,14 +817,14 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *northb
 	return &northbound.RestartInstanceResponse{}, nil
 }
 
-func imageIdentifier(ctx context.Context, dbContext db.Context, imageId *uuid.UUID) (string, error) {
-	if imageId == nil {
+func imageIdentifier(ctx context.Context, dbContext db.Context, imageID *uuid.UUID) (string, error) {
+	if imageID == nil {
 		return "", nil
 	}
 
-	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithId(*imageId))
+	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*imageID))
 	if err != nil {
-		return "", fmt.Errorf("getting image %s: %w", imageId, err)
+		return "", fmt.Errorf("getting image %s: %w", imageID, err)
 	}
 
 	if image.GetName() != nil {
@@ -845,26 +845,26 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instanceNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIds(instance.GetNetworkOrder()))
+	instanceNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIDs(instance.GetNetworkOrder()))
 	if err != nil {
 		return nil, fmt.Errorf("getting networks: %w", err)
 	}
 
-	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceId(instanceId))
+	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(instanceID))
 	if err != nil {
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
@@ -875,19 +875,19 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		var networkAdapter *repositories.NetworkAdapter
 
 		for _, adapter := range networkAdapters {
-			if adapter.GetNetworkId().String() == instanceNetwork.GetId().String() {
+			if adapter.GetNetworkID().String() == instanceNetwork.GetID().String() {
 				networkAdapter = adapter
 				break
 			}
 		}
 
 		if networkAdapter == nil {
-			return nil, fmt.Errorf("network adapter not found for network %s", instanceNetwork.GetId().String())
+			return nil, fmt.Errorf("network adapter not found for network %s", instanceNetwork.GetID().String())
 		}
 
-		ipAddresses, err := dbContext.IpAddresses().List(ctx, repositories.NewIpAddressFilter().WithNetworkAdapterId(networkAdapter.GetId()))
+		ipAddresses, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithNetworkAdapterID(networkAdapter.GetID()))
 		if err != nil {
-			return nil, fmt.Errorf("getting addresses of network adapter %s: %w", networkAdapter.GetId(), err)
+			return nil, fmt.Errorf("getting addresses of network adapter %s: %w", networkAdapter.GetID(), err)
 		}
 
 		addresses := make([]string, 0, len(ipAddresses))
@@ -896,7 +896,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		}
 
 		networkInfos = append(networkInfos, &northbound.NetworkInfo{
-			Id:         instanceNetwork.GetId().String(),
+			Id:         instanceNetwork.GetID().String(),
 			Name:       instanceNetwork.GetName(),
 			MacAddress: networkAdapter.GetMacAddress(),
 			Addresses:  addresses,
@@ -904,7 +904,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 		})
 	}
 
-	image, err := imageIdentifier(ctx, dbContext, instance.GetImageId())
+	image, err := imageIdentifier(ctx, dbContext, instance.GetImageID())
 	if err != nil {
 		return nil, err
 	}
@@ -925,12 +925,12 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	response := &northbound.InspectInstanceResponse{
-		Id:    instance.GetId().String(),
+		Id:    instance.GetID().String(),
 		Arch:  instance.GetArch(),
 		Image: image,
 		MachineSpec: &types.MachineSpec{
-			CpuCores:  instance.GetCpuCount(),
-			RamBytes:  instance.GetRamBytes(),
+			CpuCores:  instance.GetCPUCount(),
+			RamBytes:  instance.GetRAMBytes(),
 			DiskBytes: instance.GetDiskBytes(),
 		},
 		ReadonlyDisk: instance.GetReadonlyDisk(),
@@ -947,7 +947,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 	}
 
 	switch d := instance.GetDetails().(type) {
-	case *repositories.VmDetails:
+	case *repositories.VMDetails:
 		response.Details = &northbound.InspectInstanceResponse_VmDetails{
 			VmDetails: &northbound.VmDetails{
 				CloudInit: &types.CloudInitData{
@@ -959,8 +959,8 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *northb
 			},
 		}
 
-	case *repositories.MicoVmDetails:
-		kernel, err := imageIdentifier(ctx, dbContext, &d.KernelImageId)
+	case *repositories.MicoVMDetails:
+		kernel, err := imageIdentifier(ctx, dbContext, &d.KernelImageID)
 		if err != nil {
 			return nil, err
 		}
@@ -1065,14 +1065,14 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *northbound.G
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	instanceId, err := identifierCache.InstanceId(ctx, req.Identifier)
+	instanceID, err := identifierCache.InstanceID(ctx, req.Identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instanceFilter := repositories.NewInstanceFilter().WithId(instanceId)
+	instanceFilter := repositories.NewInstanceFilter().WithID(instanceID)
 
 	instance, err := dbContext.Instances().First(ctx, instanceFilter)
 	if err != nil {

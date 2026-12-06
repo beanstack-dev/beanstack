@@ -26,10 +26,10 @@ func (o *driverOption) priority() int {
 	return o.prio
 }
 
-func WithSystemId(id uuid.UUID) Option {
+func WithSystemID(id uuid.UUID) Option {
 	return &driverOption{
 		fn: func(d *driver) error {
-			d.systemId = id
+			d.systemID = id
 			return nil
 		},
 		prio: 0,

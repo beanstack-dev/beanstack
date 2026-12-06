@@ -105,7 +105,7 @@ func resolveWorkloadUser(user string) (*syscall.Credential, error) {
 	}
 
 	if hasGroup {
-		gid, err = accounts.ParseId(group)
+		gid, err = accounts.ParseID(group)
 		if err != nil {
 			return nil, fmt.Errorf("oci config group %q is not numeric", group)
 		}
@@ -115,7 +115,7 @@ func resolveWorkloadUser(user string) (*syscall.Credential, error) {
 }
 
 func resolveUser(name string) (uint32, uint32, error) {
-	numeric, err := accounts.ParseId(name)
+	numeric, err := accounts.ParseID(name)
 	if err == nil {
 		return numeric, numeric, nil
 	}
@@ -129,5 +129,5 @@ func resolveUser(name string) (uint32, uint32, error) {
 		return 0, 0, fmt.Errorf("oci config user %q does not exist in the guest", name)
 	}
 
-	return account.Uid, account.Gid, nil
+	return account.UID, account.Gid, nil
 }

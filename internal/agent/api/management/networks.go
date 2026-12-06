@@ -12,14 +12,14 @@ import (
 )
 
 func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *protoTypes.VmNetworkInfo) (*repositories.Network, error) {
-	networkId, err := uuid.Parse(networkInfo.GetNetworkId())
+	networkID, err := uuid.Parse(networkInfo.GetNetworkId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing network id %q: %w", networkInfo.GetNetworkId(), err)
 	}
 
-	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithId(networkId))
+	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithID(networkID))
 	if err != nil {
-		return nil, fmt.Errorf("getting network %s from database: %w", networkId, err)
+		return nil, fmt.Errorf("getting network %s from database: %w", networkID, err)
 	}
 
 	if network != nil {
@@ -32,8 +32,8 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 			return nil, err
 		}
 
-		network.SetDnsMode(dnsMode)
-		network.SetDnsNameservers(networkInfo.GetDnsNameservers())
+		network.SetDNSMode(dnsMode)
+		network.SetDNSNameservers(networkInfo.GetDnsNameservers())
 		network.SetConfigVersion(networkInfo.GetConfigVersion())
 		dbContext.Networks().Update(network)
 
@@ -55,7 +55,7 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 		return nil, err
 	}
 
-	network = repositories.NewNetwork(networkId, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode, dnsMode, networkInfo.GetDnsNameservers(), networkInfo.GetConfigVersion())
+	network = repositories.NewNetwork(networkID, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode, dnsMode, networkInfo.GetDnsNameservers(), networkInfo.GetConfigVersion())
 	dbContext.Networks().Insert(network)
 
 	return network, nil
@@ -77,16 +77,16 @@ func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
 	}
 }
 
-func dnsModeFromWire(mode protoTypes.DnsMode) (repositories.DnsMode, error) {
+func dnsModeFromWire(mode protoTypes.DnsMode) (repositories.DNSMode, error) {
 	switch mode {
 	case protoTypes.DnsMode_DnsDefault:
-		return repositories.DnsModeDefault, nil
+		return repositories.DNSModeDefault, nil
 
 	case protoTypes.DnsMode_DnsNone:
-		return repositories.DnsModeNone, nil
+		return repositories.DNSModeNone, nil
 
 	case protoTypes.DnsMode_DnsCustom:
-		return repositories.DnsModeCustom, nil
+		return repositories.DNSModeCustom, nil
 
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)

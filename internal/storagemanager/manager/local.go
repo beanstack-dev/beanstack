@@ -13,11 +13,11 @@ import (
 )
 
 type localDriver struct {
-	volumeServiceApi string
+	volumeServiceAPI string
 }
 
-func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uuid.UUID) (string, error) {
-	conn, err := grpc.NewClient(d.volumeServiceApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+func (d *localDriver) Realize(ctx context.Context, poolID uuid.UUID, volumeID uuid.UUID) (string, error) {
+	conn, err := grpc.NewClient(d.volumeServiceAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return "", fmt.Errorf("creating volume service grpc client: %w", err)
 	}
@@ -26,8 +26,8 @@ func (d *localDriver) Realize(ctx context.Context, poolId uuid.UUID, volumeId uu
 	client := volumeservice.NewVolumeServiceClient(conn)
 
 	response, err := client.GetVolume(ctx, &volumeservice.GetVolumeRequest{
-		Id:     volumeId.String(),
-		PoolId: poolId.String(),
+		Id:     volumeID.String(),
+		PoolId: poolID.String(),
 	})
 	if err != nil {
 		return "", fmt.Errorf("calling volume service to get volume: %w", err)

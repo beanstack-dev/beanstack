@@ -32,36 +32,36 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *proto.Lis
 
 	response := &proto.ListInstanceStatesResponse{}
 
-	vms, err := dbContext.Vms().List(ctx, repositories.NewVmFilter())
+	vms, err := dbContext.Vms().List(ctx, repositories.NewVMFilter())
 	if err != nil {
 		return nil, fmt.Errorf("listing vms: %w", err)
 	}
 
 	for _, vm := range vms {
-		state, err := mapVmState(vm.GetState())
+		state, err := mapVMState(vm.GetState())
 		if err != nil {
 			return nil, err
 		}
 
 		response.States = append(response.States, &proto.InstanceStateEntry{
-			InstanceId: vm.GetId().String(),
+			InstanceId: vm.GetID().String(),
 			State:      state,
 		})
 	}
 
-	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVmFilter())
+	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVMFilter())
 	if err != nil {
 		return nil, fmt.Errorf("listing microvms: %w", err)
 	}
 
-	for _, microVm := range microVms {
-		state, err := mapMicroVmState(microVm.GetState())
+	for _, microVM := range microVms {
+		state, err := mapMicroVMState(microVM.GetState())
 		if err != nil {
 			return nil, err
 		}
 
 		response.States = append(response.States, &proto.InstanceStateEntry{
-			InstanceId: microVm.GetId().String(),
+			InstanceId: microVM.GetID().String(),
 			State:      state,
 		})
 	}
@@ -78,7 +78,7 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *proto.Lis
 		}
 
 		response.States = append(response.States, &proto.InstanceStateEntry{
-			InstanceId: container.GetId().String(),
+			InstanceId: container.GetID().String(),
 			State:      state,
 		})
 	}

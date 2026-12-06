@@ -32,7 +32,7 @@ func StartGrpc(ctx context.Context, dp *ioc.DependencyProvider, listener net.Lis
 	)
 	reflection.Register(grpcServer)
 
-	proto.RegisterDnsServiceServer(grpcServer, NewDnsServiceServer())
+	proto.RegisterDnsServiceServer(grpcServer, NewDNSServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "dns", listener)
 

@@ -18,12 +18,12 @@ import (
 
 const natTableName = "beanstack"
 
-func natChainName(vlanId int) string {
-	return fmt.Sprintf("bsnat%d", vlanId)
+func natChainName(vlanID int) string {
+	return fmt.Sprintf("bsnat%d", vlanID)
 }
 
-func gatewayAdapterName(vlanId int) string {
-	return fmt.Sprintf("bsgw%d", vlanId)
+func gatewayAdapterName(vlanID int) string {
+	return fmt.Sprintf("bsgw%d", vlanID)
 }
 
 func parseGatewaySubnet(subnet string) (netip.Prefix, netip.Addr, error) {
@@ -37,7 +37,7 @@ func parseGatewaySubnet(subnet string) (netip.Prefix, netip.Addr, error) {
 	return prefix, prefix.Addr().Next(), nil
 }
 
-func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vlanIndex int, subnet string) error {
+func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanID int, vlanIndex int, subnet string) error {
 	logger := logging.FromContext(ctx)
 
 	prefix, gatewayAddr, err := parseGatewaySubnet(subnet)
@@ -45,9 +45,9 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 		return err
 	}
 
-	logger.Infof("configuring nat gateway adapter for vlan %d with address %s/%d", vlanId, gatewayAddr, prefix.Bits())
+	logger.Infof("configuring nat gateway adapter for vlan %d with address %s/%d", vlanID, gatewayAddr, prefix.Bits())
 
-	gateway, err := n.configureMacvlan(gatewayAdapterName(vlanId), netdev.GatewayMacAddress(vlanId), vlanIndex)
+	gateway, err := n.configureMacvlan(gatewayAdapterName(vlanID), netdev.GatewayMacAddress(vlanID), vlanIndex)
 	if err != nil {
 		return fmt.Errorf("configuring gateway adapter: %w", err)
 	}
@@ -74,7 +74,7 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 
 	if gatewayAddr.Is6() {
 		linkLocal := &netlink.Addr{IPNet: &net.IPNet{
-			IP:   netdev.GatewayLinkLocalAddress(vlanId),
+			IP:   netdev.GatewayLinkLocalAddress(vlanID),
 			Mask: net.CIDRMask(64, 128),
 		}}
 
@@ -83,7 +83,7 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 			return fmt.Errorf("assigning gateway link local address: %w", err)
 		}
 
-		logger.Infof("gateway for vlan %d holds link local %s", vlanId, linkLocal.IP)
+		logger.Infof("gateway for vlan %d holds link local %s", vlanID, linkLocal.IP)
 	}
 
 	err = enableForwarding(prefix.Addr())
@@ -91,7 +91,7 @@ func (n *NetworkServiceServer) configureNat(ctx context.Context, vlanId int, vla
 		return fmt.Errorf("enabling ip forwarding: %w", err)
 	}
 
-	err = n.ensureMasqueradeRule(vlanId, prefix)
+	err = n.ensureMasqueradeRule(vlanID, prefix)
 	if err != nil {
 		return fmt.Errorf("configuring masquerade rule: %w", err)
 	}
@@ -116,7 +116,7 @@ func natFamily(addr netip.Addr) nftables.TableFamily {
 	return nftables.TableFamilyIPv4
 }
 
-func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Prefix) error {
+func (n *NetworkServiceServer) ensureMasqueradeRule(vlanID int, subnet netip.Prefix) error {
 	conn, err := nftables.New()
 	if err != nil {
 		return fmt.Errorf("connecting to nftables: %w", err)
@@ -124,7 +124,7 @@ func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Pre
 
 	table := &nftables.Table{Name: natTableName, Family: natFamily(subnet.Addr())}
 
-	chainName := natChainName(vlanId)
+	chainName := natChainName(vlanID)
 
 	_, err = conn.ListChain(table, chainName)
 	if err == nil {
@@ -185,19 +185,19 @@ func (n *NetworkServiceServer) ensureMasqueradeRule(vlanId int, subnet netip.Pre
 	return nil
 }
 
-func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressIndex int, vlanId int, subnet string) error {
+func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressIndex int, vlanID int, subnet string) error {
 	_, gatewayAddr, err := parseGatewaySubnet(subnet)
 	if err != nil {
 		return err
 	}
 
-	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanId))
+	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanID))
 	if err != nil {
 		return fmt.Errorf("getting gateway adapter: %w", err)
 	}
 
 	addr := net.IP(gatewayAddr.AsSlice())
-	mac := netdev.GatewayMacAddress(vlanId)
+	mac := netdev.GatewayMacAddress(vlanID)
 
 	err = n.ebpf.SetGatewayConfig(nicIndex, addr, gateway.Attrs().Index, mac)
 	if err != nil {
@@ -218,7 +218,7 @@ func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressInd
 		return fmt.Errorf("setting gateway ndp response: %w", err)
 	}
 
-	err = n.ebpf.SetNdpResponse(ingressIndex, netdev.GatewayLinkLocalAddress(vlanId), mac, true)
+	err = n.ebpf.SetNdpResponse(ingressIndex, netdev.GatewayLinkLocalAddress(vlanID), mac, true)
 	if err != nil {
 		return fmt.Errorf("setting gateway link local ndp response: %w", err)
 	}
@@ -226,15 +226,15 @@ func (n *NetworkServiceServer) configureGatewayRedirect(nicIndex int, ingressInd
 	return nil
 }
 
-func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
+func (n *NetworkServiceServer) removeNat(_ context.Context, vlanID int) error {
 	for _, family := range []nftables.TableFamily{nftables.TableFamilyIPv4, nftables.TableFamilyIPv6} {
-		err := n.removeMasqueradeRule(vlanId, family)
+		err := n.removeMasqueradeRule(vlanID, family)
 		if err != nil {
 			return fmt.Errorf("removing masquerade rule: %w", err)
 		}
 	}
 
-	err := n.removeLink(gatewayAdapterName(vlanId))
+	err := n.removeLink(gatewayAdapterName(vlanID))
 	if err != nil {
 		return fmt.Errorf("removing gateway adapter: %w", err)
 	}
@@ -242,7 +242,7 @@ func (n *NetworkServiceServer) removeNat(_ context.Context, vlanId int) error {
 	return nil
 }
 
-func (n *NetworkServiceServer) removeMasqueradeRule(vlanId int, family nftables.TableFamily) error {
+func (n *NetworkServiceServer) removeMasqueradeRule(vlanID int, family nftables.TableFamily) error {
 	conn, err := nftables.New()
 	if err != nil {
 		return fmt.Errorf("connecting to nftables: %w", err)
@@ -250,7 +250,7 @@ func (n *NetworkServiceServer) removeMasqueradeRule(vlanId int, family nftables.
 
 	table := &nftables.Table{Name: natTableName, Family: family}
 
-	chain, err := conn.ListChain(table, natChainName(vlanId))
+	chain, err := conn.ListChain(table, natChainName(vlanID))
 	if err != nil {
 		return nil
 	}
@@ -265,8 +265,8 @@ func (n *NetworkServiceServer) removeMasqueradeRule(vlanId int, family nftables.
 	return nil
 }
 
-func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr net.HardwareAddr, addresses []netip.Addr) error {
-	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanId))
+func (n *NetworkServiceServer) configureGatewayNeighbours(vlanID int, macAddr net.HardwareAddr, addresses []netip.Addr) error {
+	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanID))
 	if err != nil {
 		return fmt.Errorf("getting gateway adapter: %w", err)
 	}
@@ -317,7 +317,7 @@ func (n *NetworkServiceServer) configureGatewayNeighbours(vlanId int, macAddr ne
 	return nil
 }
 
-func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex int, vlanId int, subnet string) error {
+func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex int, vlanID int, subnet string) error {
 	if subnet == "" {
 		return nil
 	}
@@ -352,7 +352,7 @@ func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex 
 		return fmt.Errorf("removing gateway ndp response: %w", err)
 	}
 
-	err = n.ebpf.RemoveNdpResponse(ingressIndex, netdev.GatewayLinkLocalAddress(vlanId))
+	err = n.ebpf.RemoveNdpResponse(ingressIndex, netdev.GatewayLinkLocalAddress(vlanID))
 	if err != nil {
 		return fmt.Errorf("removing gateway link local ndp response: %w", err)
 	}
@@ -360,8 +360,8 @@ func (n *NetworkServiceServer) removeGatewayRedirect(nicIndex int, ingressIndex 
 	return nil
 }
 
-func (n *NetworkServiceServer) removeGatewayNeighbours(vlanId int, addresses []netip.Addr) error {
-	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanId))
+func (n *NetworkServiceServer) removeGatewayNeighbours(vlanID int, addresses []netip.Addr) error {
+	gateway, err := netlink.LinkByName(gatewayAdapterName(vlanID))
 	if errIsLinkNotFound(err) {
 		return nil
 	}

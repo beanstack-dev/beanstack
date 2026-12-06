@@ -28,7 +28,7 @@ func StartGrpc(ctx context.Context, listener net.Listener) error {
 	)
 	reflection.Register(grpcServer)
 
-	microvm.RegisterMicroVmServiceServer(grpcServer, NewMicroVmServiceServer())
+	microvm.RegisterMicroVmServiceServer(grpcServer, NewMicroVMServiceServer())
 
 	network.GrpcServe(ctx, grpcServer, "microvm", listener)
 

@@ -131,8 +131,8 @@ func (r *ImageRepository) selectQuery(filter *repositories.ImageFilter) *sqlbuil
 		"size",
 	).From("images")
 
-	if filter.HasId() {
-		s.Where(s.Equal("id", filter.GetId()))
+	if filter.HasID() {
+		s.Where(s.Equal("id", filter.GetID()))
 	}
 
 	if filter.HasIdentifier() {
@@ -327,7 +327,7 @@ func (r *ImageRepository) Delete(image *repositories.Image) {
 
 func (r *ImageRepository) CreateDeleteStatement(image *repositories.Image) (*rqlitehttp.SQLStatement, error) {
 	s := sqlbuilder.DeleteFrom("images")
-	s.Where(s.Equal("id", image.GetId()))
+	s.Where(s.Equal("id", image.GetID()))
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
 

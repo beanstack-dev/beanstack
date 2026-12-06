@@ -53,7 +53,7 @@ func foreignKeyError(name string) error {
 func uniqueError(name string) error {
 	switch name {
 	case "uq_ip_addresses_network_id_address":
-		return repositories.ErrIpAddressContended
+		return repositories.ErrIPAddressContended
 
 	case "uq_nodes_machine_id", "uq_nodes_address", "uq_instances_name", "uq_networks_name", "uq_images_type_name",
 		"uq_vnis_vni", "uq_ip_addresses_name", "uq_ip_addresses_address", "uq_pools_name", "uq_volumes_name":

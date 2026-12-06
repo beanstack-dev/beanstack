@@ -45,12 +45,12 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	containerId, err := uuid.Parse(req.GetContainerId())
+	containerID, err := uuid.Parse(req.GetContainerId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetContainerId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerID))
 
 	var process *repositories.ContainerProcess
 
@@ -74,7 +74,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 		)
 	}
 
-	networkAdapterIds := make([]uuid.UUID, 0, len(req.GetNetworks()))
+	networkAdapterIDs := make([]uuid.UUID, 0, len(req.GetNetworks()))
 
 	for _, networkInfo := range req.GetNetworks() {
 		network, err := resolveNetwork(ctx, dbContext, networkInfo)
@@ -82,27 +82,27 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 			return nil, fmt.Errorf("resolving network: %w", err)
 		}
 
-		adapterId, err := uuid.Parse(networkInfo.GetAdapterId())
+		adapterID, err := uuid.Parse(networkInfo.GetAdapterId())
 		if err != nil {
 			return nil, fmt.Errorf("invalid adapter id %q: %w", networkInfo.GetAdapterId(), err)
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewContainerNetworkAdapter(adapterId, containerId, network.GetId(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetFixedAddresses(), networkInfo.GetFloatingAddresses(), networkInfo.GetAdapterConfigVersion())
+		networkAdapter := repositories.NewContainerNetworkAdapter(adapterID, containerID, network.GetID(), adapterKey, networkInfo.GetMacAddress(), networkInfo.GetFixedAddresses(), networkInfo.GetFloatingAddresses(), networkInfo.GetAdapterConfigVersion())
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
-		networkAdapterIds = append(networkAdapterIds, networkAdapter.GetId())
+		networkAdapterIDs = append(networkAdapterIDs, networkAdapter.GetID())
 	}
 
 	container := repositories.NewContainer(
-		containerId,
+		containerID,
 		req.GetContainerSpec().GetCpuQuotaUs(),
 		req.GetContainerSpec().GetCpuPeriodUs(),
 		req.GetContainerSpec().GetMemoryLimitBytes(),
 		req.GetReadonlyRootfs(),
 		req.GetImage(),
 		req.GetImageMetadata(),
-		networkAdapterIds,
+		networkAdapterIDs,
 		req.GetHostname(),
 		process,
 		types.ContainerStateStopped,
@@ -117,7 +117,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *proto
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateContainer(containerId, req.GetStartImmediately())
+	r.CreateContainer(containerID, req.GetStartImmediately())
 
 	return &proto.CreateContainerResponse{}, nil
 }
@@ -127,7 +127,7 @@ func (s *ContainerServiceServer) ModifyContainer(_ context.Context, _ *proto.Mod
 }
 
 func (s *ContainerServiceServer) containerManager() (containermanager.ContainerServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.ContainerManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.ContainerManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -136,7 +136,7 @@ func (s *ContainerServiceServer) containerManager() (containermanager.ContainerS
 }
 
 func (s *ContainerServiceServer) networkManager() (networkmanager.NetworkServiceClient, *grpc.ClientConn, error) {
-	conn, err := grpc.NewClient(config.C.NetworkManagerApi, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
+	conn, err := grpc.NewClient(config.C.NetworkManagerAPI, grpc.WithTransportCredentials(insecure.NewCredentials()), grpc.WithStatsHandler(otelgrpc.NewClientHandler()))
 	if err != nil {
 		return nil, nil, fmt.Errorf("creating grpc client: %w", err)
 	}
@@ -260,12 +260,12 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	containerId, err := uuid.Parse(req.ContainerId)
+	containerID, err := uuid.Parse(req.ContainerId)
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.ContainerId, err)
 	}
 
-	container, err := dbContext.Containers().Find(ctx, containerId)
+	container, err := dbContext.Containers().Find(ctx, containerID)
 	if errors.Is(err, repositories.ErrContainerNotFound) {
 		logging.FromContext(ctx).Warnf("container %s has no agent record, delete is satisfied", req.ContainerId)
 		return &proto.DeleteContainerResponse{}, nil
@@ -275,15 +275,15 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 		return nil, fmt.Errorf("getting container: %w", err)
 	}
 
-	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithContainerId(container.GetId()))
+	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithContainerID(container.GetID()))
 	if err != nil {
 		return nil, fmt.Errorf("getting network adapters: %w", err)
 	}
 
-	networkIds := make([]uuid.UUID, 0, len(adapters))
+	networkIDs := make([]uuid.UUID, 0, len(adapters))
 
 	for _, adapter := range adapters {
-		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkId())
+		network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkID())
 		if err != nil {
 			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
@@ -293,7 +293,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
 
-		networkIds = append(networkIds, adapter.GetNetworkId())
+		networkIDs = append(networkIDs, adapter.GetNetworkID())
 		dbContext.NetworkAdapters().Delete(adapter)
 	}
 
@@ -305,7 +305,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 	}
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.RemoveUnusedNetworks(networkIds)
+	r.RemoveUnusedNetworks(networkIDs)
 
 	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
 	events.Publish(&protoTypes.Event{
@@ -327,15 +327,15 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *proto
 func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *proto.OpenContainerConsoleRequest) (*proto.OpenContainerConsoleResponse, error) {
 	scope := interceptors.GetScope(ctx)
 
-	instanceId, err := uuid.Parse(req.GetInstanceId())
+	instanceID, err := uuid.Parse(req.GetInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetInstanceId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
 	terminalService := ioc.GetDependency[services.TerminalService](scope)
-	waitChannel := terminalService.WaitForTerminalReady(instanceId)
+	waitChannel := terminalService.WaitForTerminalReady(instanceID)
 
 	containerManager, containerManagerConn, err := s.containerManager()
 	if err != nil {
@@ -373,14 +373,14 @@ func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *proto.Ge
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	containerId, err := uuid.Parse(req.GetContainerId())
+	containerID, err := uuid.Parse(req.GetContainerId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.GetContainerId(), err)
 	}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerId))
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", containerID))
 
-	container, err := dbContext.Containers().Find(ctx, containerId)
+	container, err := dbContext.Containers().Find(ctx, containerID)
 	if err != nil {
 		return nil, fmt.Errorf("getting container: %w", err)
 	}

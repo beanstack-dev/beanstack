@@ -122,7 +122,7 @@ func (p *Peer) DisconnectLeader() error {
 }
 
 type ForwardCreateInstanceToLeaderMessage struct {
-	Id uuid.UUID
+	ID uuid.UUID
 }
 
 type ForwardCreateInstanceToLeaderResponse struct{}
@@ -132,7 +132,7 @@ func (p *Peer) ForwardCreateInstanceToLeader(ctx context.Context, msg ForwardCre
 }
 
 type ForwardModifyInstanceToLeaderMessage struct {
-	Id uuid.UUID
+	ID uuid.UUID
 }
 
 type ForwardModifyInstanceToLeaderResponse struct{}
@@ -142,7 +142,7 @@ func (p *Peer) ForwardModifyInstanceToLeader(ctx context.Context, msg ForwardMod
 }
 
 type ForwardReconcilePoolToLeaderMessage struct {
-	Id uuid.UUID
+	ID uuid.UUID
 }
 
 type ForwardReconcilePoolToLeaderResponse struct{}
@@ -152,7 +152,7 @@ func (p *Peer) ForwardReconcilePoolToLeader(ctx context.Context, msg ForwardReco
 }
 
 type ForwardReconcileVolumeToLeaderMessage struct {
-	Id uuid.UUID
+	ID uuid.UUID
 }
 
 type ForwardReconcileVolumeToLeaderResponse struct{}
@@ -162,7 +162,7 @@ func (p *Peer) ForwardReconcileVolumeToLeader(ctx context.Context, msg ForwardRe
 }
 
 type ForwardReconcileNetworkToLeaderMessage struct {
-	Id uuid.UUID
+	ID uuid.UUID
 }
 
 type ForwardReconcileNetworkToLeaderResponse struct{}

@@ -29,7 +29,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	tw.AppendHeader(table.Row{"ID", "NAME", "KIND"})
 
 	for _, instance := range l.Instances {
-		tw.AppendRow(table.Row{instance.Id, instance.Name, instance.Kind})
+		tw.AppendRow(table.Row{instance.ID, instance.Name, instance.Kind})
 	}
 
 	tw.Render()
@@ -37,7 +37,7 @@ func (l ListCommandOutput) FormatPlain(writer io.Writer) error {
 	return nil
 }
 
-func (l ListCommandOutput) FormatJson(writer io.Writer) error {
+func (l ListCommandOutput) FormatJSON(writer io.Writer) error {
 	err := json.NewEncoder(writer).Encode(l)
 	if err != nil {
 		return fmt.Errorf("encoding output: %w", err)
@@ -56,7 +56,7 @@ func (l ListCommandOutput) FormatYaml(writer io.Writer) error {
 }
 
 type ListCommandOutputItem struct {
-	Id   string `json:"id" yaml:"id"`
+	ID   string `json:"id" yaml:"id"`
 	Name string `json:"name" yaml:"name"`
 	Kind string `json:"kind" yaml:"kind"`
 }
@@ -124,7 +124,7 @@ func listCmd(ctx context.Context, _ *cli.Command) error {
 		}
 
 		listOutput.Instances = append(listOutput.Instances, &ListCommandOutputItem{
-			Id:   resp.GetInstanceId(),
+			ID:   resp.GetInstanceId(),
 			Name: resp.GetName(),
 			Kind: resp.GetKind(),
 		})

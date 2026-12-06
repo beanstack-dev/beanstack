@@ -19,9 +19,9 @@ const (
 )
 
 type Manager interface {
-	CreateVolume(poolId uuid.UUID, volumeId uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error)
-	DeleteVolume(poolId uuid.UUID, volumeId uuid.UUID) error
-	GetVolume(poolId uuid.UUID, volumeId uuid.UUID) (string, error)
+	CreateVolume(poolID uuid.UUID, volumeID uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error)
+	DeleteVolume(poolID uuid.UUID, volumeID uuid.UUID) error
+	GetVolume(poolID uuid.UUID, volumeID uuid.UUID) (string, error)
 }
 
 var ErrVolumeNotFound = errors.New("volume not found")
@@ -36,12 +36,12 @@ func New(volumeStorageDirectory string) Manager {
 	}
 }
 
-func (m *manager) volumePath(poolId uuid.UUID, volumeId uuid.UUID) string {
-	return filepath.Join(m.volumeStorageDirectory, poolId.String(), volumeId.String())
+func (m *manager) volumePath(poolID uuid.UUID, volumeID uuid.UUID) string {
+	return filepath.Join(m.volumeStorageDirectory, poolID.String(), volumeID.String())
 }
 
-func (m *manager) CreateVolume(poolId uuid.UUID, volumeId uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error) {
-	path := m.volumePath(poolId, volumeId)
+func (m *manager) CreateVolume(poolID uuid.UUID, volumeID uuid.UUID, sizeBytes uint64, content VolumeContent) (string, error) {
+	path := m.volumePath(poolID, volumeID)
 
 	err := os.MkdirAll(filepath.Dir(path), 0o750)
 	if err != nil {
@@ -125,12 +125,12 @@ func (m *manager) createFilesystemVolume(path string) error {
 	return nil
 }
 
-func (m *manager) GetVolume(poolId uuid.UUID, volumeId uuid.UUID) (string, error) {
-	path := m.volumePath(poolId, volumeId)
+func (m *manager) GetVolume(poolID uuid.UUID, volumeID uuid.UUID) (string, error) {
+	path := m.volumePath(poolID, volumeID)
 
 	_, err := os.Stat(path)
 	if os.IsNotExist(err) {
-		return "", fmt.Errorf("%w: %s", ErrVolumeNotFound, volumeId)
+		return "", fmt.Errorf("%w: %s", ErrVolumeNotFound, volumeID)
 	}
 
 	if err != nil {
@@ -140,8 +140,8 @@ func (m *manager) GetVolume(poolId uuid.UUID, volumeId uuid.UUID) (string, error
 	return path, nil
 }
 
-func (m *manager) DeleteVolume(poolId uuid.UUID, volumeId uuid.UUID) error {
-	path := m.volumePath(poolId, volumeId)
+func (m *manager) DeleteVolume(poolID uuid.UUID, volumeID uuid.UUID) error {
+	path := m.volumePath(poolID, volumeID)
 
 	err := os.RemoveAll(path)
 	if err != nil {
