@@ -24,7 +24,7 @@ type Endpoints struct {
 func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener, endpoints Endpoints) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 
-	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	options, err := interceptors.ScopedConnectHandlerOptions(dp, interceptors.InternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}

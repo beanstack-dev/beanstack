@@ -19,7 +19,7 @@ type Settings struct {
 }
 
 func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener, settings Settings) error {
-	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	options, err := interceptors.ScopedConnectHandlerOptions(dp, interceptors.ExternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}

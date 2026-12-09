@@ -14,23 +14,48 @@ import (
 	"github.com/google/uuid"
 )
 
-func ConnectHandlerOptions() (connect.HandlerOption, error) {
+type Callers int
+
+const (
+	InternalCallers Callers = iota
+	ExternalCallers
+)
+
+func ConnectHandlerOptions(callers Callers) (connect.HandlerOption, error) {
 	return connectHandlerOptions(
+		callers,
 		connectLoggingInterceptor{},
 		connectValidationInterceptor{},
 	)
 }
 
-func ScopedConnectHandlerOptions(dp *ioc.DependencyProvider) (connect.HandlerOption, error) {
+func ScopedConnectHandlerOptions(dp *ioc.DependencyProvider, callers Callers) (connect.HandlerOption, error) {
 	return connectHandlerOptions(
+		callers,
 		connectLoggingInterceptor{},
 		connectScopeInterceptor{dp: dp},
 		connectValidationInterceptor{},
 	)
 }
 
-func connectHandlerOptions(inner ...connect.Interceptor) (connect.HandlerOption, error) {
-	telemetry, err := otelconnect.NewInterceptor()
+func telemetryOptions(callers Callers) ([]otelconnect.Option, error) {
+	switch callers {
+	case InternalCallers:
+		return []otelconnect.Option{otelconnect.WithTrustRemote()}, nil
+	case ExternalCallers:
+		return nil, nil
+	default:
+		return nil, fmt.Errorf("unknown callers: %d", callers)
+	}
+}
+
+func connectHandlerOptions(callers Callers, inner ...connect.Interceptor) (connect.HandlerOption, error) {
+	traceOptions, err := telemetryOptions(callers)
+	if err != nil {
+		return nil, err
+	}
+
+	telemetry, err := otelconnect.NewInterceptor(traceOptions...)
 	if err != nil {
 		return nil, fmt.Errorf("creating opentelemetry interceptor: %w", err)
 	}
