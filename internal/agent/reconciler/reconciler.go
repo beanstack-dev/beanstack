@@ -561,11 +561,14 @@ func (r *reconciler) modifyMicroVM(ctx context.Context, id uuid.UUID) error {
 
 func (r *reconciler) CreateContainer(ctx context.Context, id uuid.UUID, startImmediately bool) {
 	go func() {
+		logger := logging.FromContext(ctx).With("container", id)
+
 		ctx := context.WithoutCancel(ctx)
+		ctx = logging.WithLogger(ctx, logger)
 
 		err := r.createContainer(ctx, id, startImmediately)
 		if err != nil {
-			logging.FromContext(ctx).Errorf("creating container: %v", err)
+			logger.Errorf("creating container: %v", err)
 		}
 	}()
 }
