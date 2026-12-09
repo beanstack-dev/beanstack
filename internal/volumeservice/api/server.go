@@ -11,7 +11,7 @@ import (
 )
 
 func StartConnect(ctx context.Context, listener net.Listener, manager volumemgr.Manager) error {
-	options, err := interceptors.ConnectHandlerOptions()
+	options, err := interceptors.ConnectHandlerOptions(interceptors.InternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}

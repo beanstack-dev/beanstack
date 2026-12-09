@@ -15,7 +15,7 @@ import (
 func StartConnect(ctx context.Context, listener net.Listener, dp *ioc.DependencyProvider, bootstrapDone chan struct{}, settings Settings) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
 
-	options, err := interceptors.ScopedConnectHandlerOptions(dp)
+	options, err := interceptors.ScopedConnectHandlerOptions(dp, interceptors.InternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}
