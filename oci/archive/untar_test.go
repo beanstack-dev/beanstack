@@ -175,6 +175,36 @@ func TestUntarAppliesWhiteouts(t *testing.T) {
 	assert.DirExists(t, filepath.Join(destination, "var", "cache"))
 }
 
+func TestUntarRefusesWhiteoutsThatNameNoEntry(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]string{
+		"a whiteout of the directory it is in":     "etc/.wh..",
+		"a whiteout of the directory above":        "etc/.wh...",
+		"a whiteout with an empty name":            "etc/.wh.",
+		"a whiteout of the destination at the top": ".wh..",
+	}
+
+	for description, name := range cases {
+		t.Run(description, func(t *testing.T) {
+			t.Parallel()
+
+			// arrange
+			destination := filepath.Join(t.TempDir(), "rootfs")
+			lower := buildTar(t, []entry{file("etc/hostname", "guest\n")})
+			upper := buildTar(t, []entry{file(name, "")})
+			require.NoError(t, Untar(destination, lower, &recordingLogger{}))
+
+			// act
+			err := Untar(destination, upper, &recordingLogger{})
+
+			// assert
+			require.ErrorContains(t, err, "whiteout names no entry")
+			assert.Equal(t, "guest\n", readFile(t, filepath.Join(destination, "etc", "hostname")))
+		})
+	}
+}
+
 func TestUntarSkipsUnsupportedEntryTypesWithAWarning(t *testing.T) {
 	t.Parallel()
 

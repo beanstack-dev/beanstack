@@ -67,7 +67,12 @@ func extractEntry(root *os.Root, tr *tar.Reader, hdr *tar.Header, logger Logger)
 	}
 
 	if strings.HasPrefix(base, ".wh.") {
-		return removeExisting(root, filepath.Join(filepath.Dir(name), strings.TrimPrefix(base, ".wh.")))
+		target := strings.TrimPrefix(base, ".wh.")
+		if target == "" || target == "." || target == ".." {
+			return fmt.Errorf("whiteout names no entry: %q", target)
+		}
+
+		return removeExisting(root, filepath.Join(filepath.Dir(name), target))
 	}
 
 	err := root.MkdirAll(filepath.Dir(name), 0o755)
