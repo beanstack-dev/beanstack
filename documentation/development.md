@@ -6,7 +6,7 @@ This page is for people who work on beanstack. It explains how to run beanstack 
 
 The [README](../README.md#development) lists the tools you need and how to get them with Nix. Once you have them, run `just` in the repository to see the recipes.
 
-Before you push, run `just ci`. It runs every check that CI runs, except mutation testing, which is described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
+Before you push, run `just ci`. It runs every check that CI runs. Fuzzing and mutation testing are run by hand and are described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
 
 The Nix shell installs a pre-commit hook. It runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint`, and checks the staged changes for secrets with gitleaks. If it refuses a commit, fix the cause and commit again. Don't skip it with `--no-verify`.
 
@@ -153,6 +153,18 @@ just mutate
 [gremlins](https://gremlins.dev) makes small changes to the lines your commits changed since they split off from `origin/main`, like `>` to `>=`, and runs the tests after each change. `LIVED` marks a change that no test caught, and `NOT COVERED` a line that no test of its package runs. To compare with another branch or commit, name it, like `just mutate HEAD~3`.
 
 gremlins runs in a clean copy of your last commit, so it doesn't see uncommitted changes. `.gremlins.yaml` sets which kinds of changes it makes and which files it leaves out, like generated code.
+
+### Fuzzing
+
+Code that reads input from outside beanstack, like an image layer from a registry or a packet from a guest, should have fuzz tests; today only the image layer extraction has one. They are native Go fuzz tests, like `func FuzzUntarNeverTouchesAnythingOutsideTheDestination(f *testing.F)`, and their name is a sentence that says the property they check, not only that nothing panics. `just test` runs only their seed inputs. To fuzz one locally, run:
+
+```sh
+go test -run '^$' -fuzz=FuzzUntarNeverTouchesAnythingOutsideTheDestination ./oci/archive
+```
+
+When it finds an input that breaks the property, Go saves it under `testdata/fuzz/` in the package. Commit it with the fix, so the test keeps running it as a seed.
+
+Put fuzz tests in a test file of the package itself, not of a `_test` package, and without a `//go:build` line. Unlike unit tests, a fuzz test calls no `t.Parallel()` and carries no `// arrange`, `// act` and `// assert` markers.
 
 ## Other checks
 
