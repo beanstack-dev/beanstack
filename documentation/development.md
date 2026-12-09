@@ -156,7 +156,7 @@ gremlins runs in a clean copy of your last commit, so it doesn't see uncommitted
 
 ### Fuzzing
 
-Code that reads input from outside beanstack, like an image layer from a registry or a packet from a guest, should have fuzz tests; today only the image layer extraction has one. They are native Go fuzz tests, like `func FuzzUntarNeverTouchesAnythingOutsideTheDestination(f *testing.F)`, and their name is a sentence that says the property they check, not only that nothing panics. `just test` runs only their seed inputs. To fuzz one locally, run:
+Code that reads input from outside beanstack, like an image layer from a registry or a packet from a guest, should have fuzz tests; today the image layer extraction and the DHCP and DHCPv6 responders have them. They are native Go fuzz tests, like `func FuzzUntarNeverTouchesAnythingOutsideTheDestination(f *testing.F)`, and their name is a sentence that says the property they check, not only that nothing panics. `just test` runs only their seed inputs. To fuzz one locally, run:
 
 ```sh
 go test -run '^$' -fuzz=FuzzUntarNeverTouchesAnythingOutsideTheDestination ./oci/archive
