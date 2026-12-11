@@ -73,10 +73,6 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, connect.NewRequest(&supervisor.BootstrapBeanstackRequest{
 		ControlPlaneAddress:             s.southboundAddress,
 		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
-		/*NodeConfig: &agent.NodeConfig{
-			VxlanSourceAddress: "192.168.2.183", // TODO: set this
-			VxlanPort:          4789,            // TODO set this
-		},*/
 	}))
 	if err != nil {
 		return nil, fmt.Errorf("making node join cluster: %w", err)
