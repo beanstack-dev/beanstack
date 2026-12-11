@@ -5,10 +5,6 @@ set -eux
 # only run in build image
 [[ "$1" != "build" ]] && exit 0
 
-mkdir -p "$BUILDROOT/usr/local/share/ca-certificates/"
-curl -o "$BUILDROOT/usr/local/share/ca-certificates/RaccoonCloud.pem" https://step-ca.internal.raccoon-cloud.home.arpa/roots.pem
-mkosi-chroot update-ca-certificates
-
 tempdir="$(mktemp -d)"
 
 curl -L "https://go.dev/dl/go${GO_VERSION}.linux-amd64.tar.gz" -o "$tempdir/golang.tar.gz"
