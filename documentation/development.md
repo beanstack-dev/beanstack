@@ -142,6 +142,8 @@ just terraform::test-acc
 go tool cover -html=coverage/unit.out
 ```
 
+CI uploads both files to [Codecov](https://codecov.io/gh/beanstack-dev/beanstack). Codecov shows the coverage on each pull request, and low coverage doesn't fail CI. It leaves out generated code: the `.pb.go`, `.connect.go` and `_bpfel.go` files.
+
 ### Mutation testing
 
 Coverage shows which lines the tests run, not whether they'd notice a mistake in them. To check that, run:
