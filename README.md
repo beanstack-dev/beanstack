@@ -46,7 +46,7 @@ If you don't use Nix, install these tools yourself:
 - [buf](https://buf.build/docs/cli/installation/) 1.75 or newer
 - the Ceph client headers and library (librados), which the control plane links against
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
-- [Go](https://go.dev/dl/) 1.27.4 or newer
+- [Go](https://go.dev/dl/) 1.27.5 or newer
 - [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.15 or newer
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) 1.10 or newer
 - [grant](https://github.com/anchore/grant) 0.7 or newer
