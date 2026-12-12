@@ -19,6 +19,7 @@ Wants=beanstack-supervisor.service
 
 [Service]
 Type=notify
+Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ExecStart=/usr/local/bin/beanstack-supervisor --environment=DEVELOPMENT
 Restart=always
 StateDirectory=beanstack
