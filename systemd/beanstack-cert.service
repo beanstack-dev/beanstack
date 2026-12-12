@@ -7,6 +7,7 @@ ConditionPathExists=|!/etc/beanstack/controlplane-southbound.crt
 ConditionPathExists=|!/etc/beanstack/controlplane-southbound.crt.key
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=oneshot
 ExecStart=/usr/local/bin/beanstack-certutil certificate generate -f -O "beanstack" -c "agent root cert" -u 3000-01-01 -o /etc/beanstack/agent-root.crt
 ExecStart=/usr/local/bin/beanstack-certutil certificate generate -f -O "beanstack" -c "%m" -u 3000-01-01 -o /etc/beanstack/agent.crt -r /etc/beanstack/agent-root.crt

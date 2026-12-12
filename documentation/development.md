@@ -126,6 +126,8 @@ just test-e2e
 
 The tests are in `test/e2e/`. Each test creates its own network and instance; only the fixture images are shared. A test that needs a Ceph cluster carries the tag `# bats test_tags=ceph`. `just test-e2e` leaves those out, and `just e2e::ceph` runs only them.
 
+CI runs them too, in the `e2e` job of `.github/workflows/ci.yaml`: it installs QEMU, crun and cloud-hypervisor on the runner and runs the same four recipes as you do, with `just dev::build cover`.
+
 To read the state of the cluster in a test, use the CLI's `inspect -o json` and `jq`, not the database. For state that the CLI doesn't show, `beanstack cluster node sql <node-id>` queries a node's agent database.
 
 The Terraform provider's acceptance tests are end-to-end tests too. They run OpenTofu against the development cluster:
@@ -141,6 +143,15 @@ just terraform::test-acc
 ```sh
 go tool cover -html=coverage/unit.out
 ```
+
+The end-to-end tests measure coverage too, if the binaries were built with `just dev::build cover`. The services write it to `/var/lib/beanstack/coverage` when they stop, and the CLI writes it there during the tests. After the tests, stop the services and convert it:
+
+```sh
+just dev::stop
+just e2e::coverage
+```
+
+This writes `coverage/e2e.out`. `just dev::down` deletes the measured coverage with the rest of the node's state. The terminal server and the DHCP client of containers are started by beanstack itself and don't measure coverage.
 
 CI uploads both files to [Codecov](https://codecov.io/gh/beanstack-dev/beanstack). Codecov shows the coverage on each pull request, and low coverage doesn't fail CI. It leaves out generated code: the `.pb.go`, `.connect.go` and `_bpfel.go` files.
 

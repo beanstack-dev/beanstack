@@ -41,3 +41,59 @@ jobs:
             nix develop --command just mutate "origin/$BASE_REF"
             echo '```'
           } | tee -a "$GITHUB_STEP_SUMMARY"
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      PODMAN_COMPOSE_PROVIDER: podman-compose
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          submodules: true
+          persist-credentials: false
+      - uses: cachix/install-nix-action@382a9ed9481c7c1f94f68b72ef105b3417c73877 # v32.1.0
+      - name: Install what the node runs instances with
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends qemu-system-x86 qemu-utils ovmf crun librados2 podman-compose erofs-utils
+          sudo curl -fsSL -o /usr/local/bin/cloud-hypervisor https://github.com/cloud-hypervisor/cloud-hypervisor/releases/download/v53.0/cloud-hypervisor-static
+          echo "448af3d4e59b22c2987f7df94c213ad40fb53a10d437e42b5ee6c4fce7c29ecc  /usr/local/bin/cloud-hypervisor" | sha256sum -c -
+          sudo chmod 0755 /usr/local/bin/cloud-hypervisor
+          sudo mkdir -p /usr/share/edk2/ovmf
+          sudo ln -sf /usr/share/OVMF/OVMF_CODE_4M.fd /usr/share/edk2/ovmf/OVMF_CODE.fd
+          sudo ln -sf /usr/share/OVMF/OVMF_VARS_4M.fd /usr/share/edk2/ovmf/OVMF_VARS.fd
+          sudo ln -sf /usr/bin/qemu-system-x86_64 /usr/sbin/qemu-system-x86_64
+      - name: Build, install and start the node
+        run: nix develop --command bash -c 'just dev::build cover && just dev::down && just dev::install && just dev::start'
+      - name: Run the end-to-end tests
+        run: nix develop --command just test-e2e
+      - name: Show the cluster's nodes and instances
+        if: failure()
+        run: |
+          beanstack cluster sql --query 'select id, cpu_count, cpu_count_reserved, ram_bytes, ram_bytes_reserved, disk_bytes, disk_bytes_reserved, arch from nodes'
+          beanstack cluster sql --query 'select kind, name, reservation_status, desired_state, current_state from instances'
+      - name: Stop the node
+        if: always()
+        run: nix develop --command just dev::stop
+      - name: Write the coverage
+        if: always()
+        run: nix develop --command just e2e::coverage
+      - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
+        if: always()
+        with:
+          files: coverage/e2e.out
+          flags: e2e
+          disable_search: true
+          use_oidc: ${{ !github.event.pull_request.head.repo.fork }}
+      - name: Collect the node's journal
+        if: failure()
+        run: sudo journalctl --no-pager --unit 'beanstack*' | tee journal.txt > /dev/null
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        if: failure()
+        with:
+          name: journal
+          path: journal.txt

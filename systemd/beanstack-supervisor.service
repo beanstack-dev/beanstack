@@ -18,6 +18,7 @@ Wants=beanstack-volumeservice.service
 Wants=beanstack-supervisor.service
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=notify
 Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ExecStart=/usr/local/bin/beanstack-supervisor --environment=DEVELOPMENT

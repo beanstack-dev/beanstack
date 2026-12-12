@@ -6,6 +6,7 @@ After=beanstack-metadata-net.service
 ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=notify
 # shares the metadata service namespace: nothing collides, metadata binds :80
 # and this binds :67, and the namespace already has no egress of its own. the

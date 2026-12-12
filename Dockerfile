@@ -10,9 +10,10 @@ RUN --mount=type=cache,target=/go/pkg/mod \
     go mod download
 
 COPY . /src
+ARG GO_BUILD_FLAGS=""
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go build -o .  \
+    go build $GO_BUILD_FLAGS -o .  \
     "./cmd/osmanager"  \
     "./cmd/networkmanager"  \
     "./cmd/qemumanager"  \

@@ -6,6 +6,7 @@ After=beanstack-metadata-net.service
 ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=notify
 ExecStartPre=!/bin/sh -c 'sysctl -w net.ipv6.conf.vnet.addr_gen_mode=1'
 ExecStartPre=!/bin/sh -c 'ip link set dev lo up'
