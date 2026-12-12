@@ -71,6 +71,10 @@ Then run `just` to see the recipes. A development cluster on the local machine r
 
 Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
 
+## Security
+
+Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+
 ## License
 
 beanstack is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). The eBPF programs in `internal/networkmanager/bpf` are dual-licensed under [MIT](LICENSES/MIT.txt) and [GPL-2.0](LICENSES/GPL-2.0-only.txt), because the kernel only gives programs with a GPL-compatible license access to some of its functions.
