@@ -67,6 +67,10 @@ The Nix shell doesn't provide these; install them from the distribution:
 
 Then run `just` to see the recipes. A development cluster on the local machine runs through four of them, in this order: `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`. `just test-e2e` runs the end-to-end tests against it. The [development docs](documentation/development.md) explain how to run beanstack locally, which rules the code follows and how to test a change.
 
+## Contributing
+
+Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 beanstack is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). The eBPF programs in `internal/networkmanager/bpf` are dual-licensed under [MIT](LICENSES/MIT.txt) and [GPL-2.0](LICENSES/GPL-2.0-only.txt), because the kernel only gives programs with a GPL-compatible license access to some of its functions.
