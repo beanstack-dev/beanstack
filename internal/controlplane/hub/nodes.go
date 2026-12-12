@@ -45,10 +45,7 @@ func (ac *NodeConnectorImpl) Start(ctx context.Context) error {
 	}
 
 	for _, node := range node {
-		err := ac.connectToNode(ctx, node)
-		if err != nil {
-			return fmt.Errorf("connecting to node: %w", err)
-		}
+		ac.connectToNode(ctx, node)
 	}
 
 	go ac.joinedNodesPickerUpper()
@@ -116,10 +113,7 @@ func (ac *NodeConnectorImpl) HandleNewNode(ctx context.Context, agentID uuid.UUI
 		return fmt.Errorf("getting node: %w", err)
 	}
 
-	err = ac.connectToNode(ctx, node)
-	if err != nil {
-		return fmt.Errorf("connecting to node: %w", err)
-	}
+	ac.connectToNode(ctx, node)
 
 	return nil
 }
@@ -170,9 +164,34 @@ func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*re
 	return node, nil
 }
 
-func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositories.Node) error {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](ac.dp)
+func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositories.Node) {
 	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](ac.dp)
+
+	watcher := &nodeWatcher{
+		logger: logging.FromContext(ctx).With("node_id", node.GetID()),
+		stream: func(ctx context.Context, publish func(*types.Event)) error {
+			return ac.streamEvents(ctx, node, publish)
+		},
+		publish:    eventFanout.Publish,
+		wait:       waitFor,
+		firstDelay: time.Second,
+		maxDelay:   30 * time.Second,
+	}
+
+	go watcher.run(ctx)
+}
+
+func waitFor(ctx context.Context, delay time.Duration) bool {
+	select {
+	case <-ctx.Done():
+		return false
+	case <-time.After(delay):
+		return true
+	}
+}
+
+func (ac *NodeConnectorImpl) streamEvents(ctx context.Context, node *repositories.Node, publish func(*types.Event)) error {
+	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](ac.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
@@ -180,6 +199,7 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 	if err != nil {
 		return fmt.Errorf("creating client: %w", err)
 	}
+	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	eventClient := managementconnect.NewEventServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
@@ -187,28 +207,21 @@ func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositori
 
 	err = events.Send(nil)
 	if err != nil {
-		logging.CloseAndLog(ctx, conn, "agent connection")
 		return fmt.Errorf("subscribing to events: %w", err)
 	}
 
-	go func() {
-		defer logging.CloseAndLog(ctx, conn, "agent connection")
-
-		for {
-			event, err := events.Receive()
-			if err != nil {
-				if !errors.Is(err, io.EOF) {
-					logging.FromContext(ctx).Errorf("error receiving event: %s", err)
-				}
-
-				return
-			}
-
-			logging.FromContext(ctx).Debugf("received event: %+v", event.Event)
-
-			eventFanout.Publish(event.Event)
+	for {
+		event, err := events.Receive()
+		if errors.Is(err, io.EOF) {
+			return errors.New("the node closed the stream")
 		}
-	}()
 
-	return nil
+		if err != nil {
+			return fmt.Errorf("receiving event: %w", err)
+		}
+
+		logging.FromContext(ctx).Debugf("received event: %+v", event.Event)
+
+		publish(event.Event)
+	}
 }
