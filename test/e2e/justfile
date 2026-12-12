@@ -1,6 +1,11 @@
-# Run the bats suite against the running dev cluster, except the tests tagged ceph.
+# Run the bats suite against the running dev cluster, except the tests tagged ceph. A CLI built with dev::build cover writes its coverage next to the services'.
 test:
-    bats --filter-tags '!ceph' *.bats
+    GOCOVERDIR=/var/lib/beanstack/coverage bats --filter-tags '!ceph' *.bats
+
+# Write the coverage of the end-to-end tests to coverage/e2e.out. Needs a dev::build cover, and the services stopped with dev::stop, since they write their coverage when they exit.
+coverage:
+    mkdir -p ../../coverage
+    go tool covdata textfmt -i=/var/lib/beanstack/coverage -o ../../coverage/e2e.out
 
 # Run only the bats tests tagged ceph; needs a reachable ceph cluster.
 ceph:
