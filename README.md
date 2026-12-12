@@ -1,5 +1,8 @@
 # beanstack
 
+[![CI](https://github.com/beanstack-dev/beanstack/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/beanstack-dev/beanstack/actions/workflows/ci.yaml?query=branch%3Amain)
+[![Coverage](https://codecov.io/gh/beanstack-dev/beanstack/graph/badge.svg)](https://codecov.io/gh/beanstack-dev/beanstack)
+
 A virtualization platform for virtual machines, microVMs and containers, with their networks and volumes.
 
 The documentation is in [documentation/](documentation/beanstack/README.md), and the image beanstack nodes can run is described in [documentation/beanstack-os](documentation/beanstack-os/README.md).

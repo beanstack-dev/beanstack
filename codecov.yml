@@ -1,0 +1,16 @@
+coverage:
+  status:
+    project:
+      default:
+        informational: true
+    patch:
+      default:
+        informational: true
+
+fixes:
+  - "beanstack/::"
+
+ignore:
+  - "**/*.pb.go"
+  - "**/*.connect.go"
+  - "**/*_bpfel.go"
