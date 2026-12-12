@@ -3,6 +3,7 @@ Description=The controlplane of the beanstack virtualization platform
 
 [Service]
 Type=notify
+Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ExecStart=/usr/local/bin/beanstack-controlplane --environment=DEVELOPMENT --single-node
 Restart=on-failure
 RuntimeDirectory=beanstack/controlplane

@@ -6,6 +6,7 @@ ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
 Type=notify
+Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ExecStart=/usr/local/bin/beanstack-microvmmanager --environment=DEVELOPMENT
 Restart=on-failure
 RuntimeDirectory=beanstack/microvmmanager
