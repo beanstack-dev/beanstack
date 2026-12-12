@@ -6,7 +6,7 @@ This page is for people who work on beanstack. It explains how to run beanstack 
 
 The [README](../README.md#development) lists the tools you need and how to get them with Nix. Once you have them, run `just` in the repository to see the recipes.
 
-Before you push, run `just ci`. It runs every check that CI runs: the GitHub workflow in `.github/workflows/ci.yaml` runs exactly `just ci` in the Nix shell. Fuzzing and mutation testing are run by hand and are described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
+Before you push, run `just ci`. It runs every check that CI runs: the GitHub workflow in `.github/workflows/ci.yaml` runs exactly `just ci` in the Nix shell. On a pull request, CI also runs mutation testing and lists the result in the run's summary. Fuzzing is run by hand. Both are described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
 
 The Nix shell installs a pre-commit hook. It runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint`, and checks the staged changes for secrets with gitleaks. If it refuses a commit, fix the cause and commit again. Don't skip it with `--no-verify`.
 
@@ -153,6 +153,8 @@ just mutate
 ```
 
 [gremlins](https://gremlins.dev) makes small changes to the lines your commits changed since they split off from `origin/main`, like `>` to `>=`, and runs the tests after each change. `LIVED` marks a change that no test caught, and `NOT COVERED` a line that no test of its package runs. To compare with another branch or commit, name it, like `just mutate HEAD~3`.
+
+On a pull request, CI runs `just mutate` against the target branch and lists the result under "Changes no test catches" in the run's summary. It doesn't fail CI.
 
 gremlins runs in a clean copy of your last commit, so it doesn't see uncommitted changes. `.gremlins.yaml` sets which kinds of changes it makes and which files it leaves out, like generated code.
 
