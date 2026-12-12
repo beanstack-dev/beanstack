@@ -11,6 +11,7 @@ After=beanstack-metadata.service
 ConditionPathExists=/etc/beanstack/node.yaml
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=notify
 ExecStart=/usr/local/bin/beanstack-dns --environment=DEVELOPMENT
 Restart=on-failure

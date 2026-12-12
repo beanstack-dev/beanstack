@@ -2,6 +2,7 @@
 Description=The controlplane of the beanstack virtualization platform
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=notify
 Environment=OTEL_EXPORTER_OTLP_ENDPOINT=http://localhost:4318
 ExecStart=/usr/local/bin/beanstack-controlplane --environment=DEVELOPMENT --single-node
