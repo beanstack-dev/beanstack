@@ -19,6 +19,7 @@
       forEachSystem = f: nixpkgs.lib.genAttrs systems (system: f nixpkgs.legacyPackages.${system});
 
       tools = pkgs: [
+        pkgs.actionlint
         pkgs.go_1_27
         pkgs.golangci-lint
         pkgs.just

@@ -6,7 +6,7 @@ This page is for people who work on beanstack. It explains how to run beanstack 
 
 The [README](../README.md#development) lists the tools you need and how to get them with Nix. Once you have them, run `just` in the repository to see the recipes.
 
-Before you push, run `just ci`. It runs every check that CI runs. Fuzzing and mutation testing are run by hand and are described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
+Before you push, run `just ci`. It runs every check that CI runs: the GitHub workflow in `.github/workflows/ci.yaml` runs exactly `just ci` in the Nix shell. Fuzzing and mutation testing are run by hand and are described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
 
 The Nix shell installs a pre-commit hook. It runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint`, and checks the staged changes for secrets with gitleaks. If it refuses a commit, fix the cause and commit again. Don't skip it with `--no-verify`.
 
@@ -171,6 +171,7 @@ Put fuzz tests in a test file of the package itself, not of a `_test` package, a
 `just ci` runs these too, and you can run each on its own:
 
 - `just vet` builds the code and runs `go vet`.
+- `just workflows` checks the GitHub workflows in `.github/workflows/` with actionlint. `just lint` runs it too.
 - `just fmt` formats the code in place.
 - `just secrets` checks every commit for secrets, like private keys.
 - `just reuse` checks that every file has license information, as `REUSE.toml` says. Don't add license or copyright headers to files.
