@@ -31,6 +31,22 @@ type(scope): description
 
 It's lowercase and has no full stop. The scope is the package the change is in, like `fix(networkmanager): keep the gateway neighbours on reconfigure`. A change that spans packages lists them: `feat(api, agent): …`.
 
+The type is one of these:
+
+- `feat`: a new feature
+- `fix`: a bug fix
+- `refactor`: a change to the code that changes no behaviour
+- `perf`: a change that makes something faster
+- `test`: tests only
+- `docs`: documentation only
+- `style`: formatting only
+- `build`: the build, the dev shell or dependencies
+- `ci`: the GitHub workflows
+- `chore`: anything else, like routine dependency updates
+- `revert`: reverts an earlier commit
+
+A `!` after the scope marks a breaking change: `feat(api)!: …`. A check on every pull request refuses a title that doesn't follow this format.
+
 A commit message is one line without a body. If something about your change is worth keeping, like why it has its shape or what you didn't verify, write it in the pull request description. The pull request title matters on its own too: the changelog will be made from the titles.
 
 Before your pull request is merged, clean up its commits. A commit that fixes an earlier commit on the branch belongs in that commit, so squash it in. Keep the branch up to date by rebasing it onto `main`, not by merging `main` into it: `main` only takes a linear history.
