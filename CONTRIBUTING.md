@@ -8,6 +8,8 @@ For bug fixes and small changes, open a pull request directly. For larger change
 
 beanstack is in early development. Interfaces, the database schema and the configuration change without notice, and nothing is kept compatible with older versions yet.
 
+To report a vulnerability, don't open an issue or a pull request. Follow [SECURITY.md](SECURITY.md) instead.
+
 ## Making a change
 
 1. Fork the repository and create a branch for your change.
