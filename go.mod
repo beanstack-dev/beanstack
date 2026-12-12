@@ -1,6 +1,6 @@
 module beanstack
 
-go 1.26.0
+go 1.27.5
 
 require (
 	codeberg.org/gwenya/go-fanout v0.1.0
