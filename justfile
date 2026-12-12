@@ -41,8 +41,12 @@ vet:
     go build ./...
     go vet ./...
 
-# Lint the Go code, as .golangci.yml says.
-lint:
+# Check the GitHub workflows for mistakes.
+workflows:
+    actionlint
+
+# Lint the Go code, as .golangci.yml says, and the GitHub workflows.
+lint: workflows
     golangci-lint run ./...
 
 # Format the Go code in place.
