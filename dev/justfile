@@ -1,13 +1,13 @@
 set working-directory := '..'
 
-# Vet the terraform provider, then build every binary and the guest initramfs into build/ with podman.
-build:
+# Vet the terraform provider, then build every binary and the guest initramfs into build/ with podman. With cover, the binaries measure coverage for the end-to-end tests.
+build mode="":
     {{just_executable()}} terraform::vet
     rm -rf build
     mkdir -p build
-    podman build . -o build
+    podman build . -o build {{ if mode == "cover" { "--build-arg GO_BUILD_FLAGS='-cover -coverpkg=beanstack/...'" } else if mode == "" { "" } else { error("dev::build takes no argument or cover") } }}
 
-# Stop the dev node and delete its state: agent database, node.yaml, instances, images, volumes.
+# Stop the dev node and delete its state: agent database, node.yaml, instances, images, volumes, coverage.
 down: stop
     sudo pkill qemu 2> /dev/null || true
     podman compose down 2> /dev/null || true
@@ -17,6 +17,7 @@ down: stop
     sudo rm -rf /var/lib/beanstack/images 2> /dev/null || true
     sudo rm -rf /var/lib/beanstack/volumes 2> /dev/null || true
     sudo rm -rf /run/beanstack 2> /dev/null || true
+    sudo rm -rf /var/lib/beanstack/coverage 2> /dev/null || true
 
 # Install build/, the systemd units and the dev configs into /usr/local and /etc/beanstack.
 install:
@@ -60,13 +61,14 @@ start:
     sudo systemctl start beanstack-controlplane
     sleep 2
     beanstack profile discover local --force
+    beanstack profile use local
     if [ ! -f /etc/beanstack/node.yaml ]; then
         beanstack cluster node join localhost --node-fingerprint $(/usr/local/bin/beanstack-certutil certificate fingerprint -n -c /etc/beanstack/agent-root.crt)
     fi
 
-# Stop the dev node's services, keeping its state.
+# Stop the dev node's services, keeping its state. Units that aren't installed count as stopped.
 stop:
-    sudo systemctl stop beanstack.target beanstack-controlplane
+    sudo systemctl stop beanstack.target beanstack-controlplane || [ $? -eq 5 ]
     sudo pkill beanstack-term 2> /dev/null || true
     podman compose stop 2> /dev/null || true
 

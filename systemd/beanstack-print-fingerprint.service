@@ -6,6 +6,7 @@ ConditionPathExists=/etc/beanstack/agent-root.crt
 After=beanstack-cert.service
 
 [Service]
+Environment=GOCOVERDIR=/var/lib/beanstack/coverage
 Type=oneshot
 StandardOutput=journal+console
 ExecStart=/usr/bin/bash -c 'echo "The fingerprint of this node is: $(/usr/local/bin/beanstack-certutil certificate fingerprint -n -c /etc/beanstack/agent-root.crt)"'
