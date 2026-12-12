@@ -21,17 +21,19 @@ The [development docs](documentation/development.md) explain how to set up the t
 
 `just ci` needs no running cluster, so it doesn't run the end-to-end tests. Much of beanstack only shows whether it works on a real node: the eBPF datapath, the guests, networking between instances. If your change touches those, run the end-to-end tests that cover it against your development cluster, and say in the pull request which ones you ran. If you couldn't run something, say that too. A change that was not tried on a node is fine, as long as the pull request doesn't suggest it was.
 
-## Pull request titles
+## Commits and pull request titles
 
-Pull requests are squash merged, so the title becomes the commit message on `main`. It follows the same format as every commit in the repository:
+Pull requests are rebased onto `main`, so every commit of your branch lands on `main` as it is. Every commit message follows this format, and so does the pull request title:
 
 ```
 type(scope): description
 ```
 
-The title is lowercase and has no full stop. The scope is the package the change is in, like `fix(networkmanager): keep the gateway neighbours on reconfigure`. A change that spans packages lists them: `feat(api, agent): …`.
+It's lowercase and has no full stop. The scope is the package the change is in, like `fix(networkmanager): keep the gateway neighbours on reconfigure`. A change that spans packages lists them: `feat(api, agent): …`.
 
-Commit messages on `main` are one line without a body. If something about your change is worth keeping, like why it has its shape or what you didn't verify, write it in the pull request description.
+A commit message is one line without a body. If something about your change is worth keeping, like why it has its shape or what you didn't verify, write it in the pull request description. The pull request title matters on its own too: the changelog will be made from the titles.
+
+Before your pull request is merged, clean up its commits. A commit that fixes an earlier commit on the branch belongs in that commit, so squash it in. Keep the branch up to date by rebasing it onto `main`, not by merging `main` into it: `main` only takes a linear history.
 
 ## License
 
