@@ -126,6 +126,8 @@ just test-e2e
 
 The tests are in `test/e2e/`. Each test creates its own network and instance; only the fixture images are shared. A test that needs a Ceph cluster carries the tag `# bats test_tags=ceph`. `just test-e2e` leaves those out, and `just e2e::ceph` runs only them.
 
+`just test-e2e` imports the fixture images first, then runs the tests tagged `parallel` four at a time (`just e2e::test 2` runs two), then the others one at a time. A test is tagged `parallel` (`# bats test_tags=parallel`, or `# bats file_tags=parallel` when the whole file is) only if it runs at most one instance with 1 CPU and at most 512M of memory, and doesn't look at or change anything the whole node shares, like every device on the host or every connection to the agent. Every instance reserves its CPUs on the node, so four such tests fit on a node with four CPUs, the size of a GitHub runner; a test that runs more would see `no node with sufficient capacity` next to the others. A test without the tag always works, just slower.
+
 CI runs them too, in the `e2e` job of `.github/workflows/ci.yaml`: it installs QEMU, crun and cloud-hypervisor on the runner and runs the same four recipes as you do, with `just dev::build cover`.
 
 To read the state of the cluster in a test, use the CLI's `inspect -o json` and `jq`, not the database. For state that the CLI doesn't show, `beanstack cluster node sql <node-id>` queries a node's agent database.

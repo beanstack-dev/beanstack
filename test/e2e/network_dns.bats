@@ -54,6 +54,7 @@ wait_for_agent_nameserver() {
   done
 }
 
+# bats test_tags=parallel
 @test "a dead-end failed instance does not block dns convergence" {
   run beanstack network create --name "$(unique_name it-dns-deadend)" \
     --subnet 10.231.0.0/24 --dns-nameservers 198.51.100.53 -o json
@@ -116,6 +117,7 @@ container:
   assert_equal "$(network_field "$NETWORK_ID" status)" "ready"
 }
 
+# bats test_tags=parallel
 @test "the version guard rejects an older config push" {
   run beanstack network create --name "$(unique_name it-dns-guard)" --transport vlan --vlan-id "$(unique_vlan_id)" \
     --subnet 10.233.0.0/24 --dns-nameservers 198.51.100.53 -o json
