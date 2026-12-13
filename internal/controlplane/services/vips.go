@@ -70,7 +70,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 
 	taken := oldDesired != nil && *oldDesired != targetID
 	if taken && !take {
-		return false, fmt.Errorf("vip %q is attached to another instance, use take to move it", *vip.GetName())
+		return false, VipNotAttachableError{Reason: fmt.Sprintf("vip %q is attached to another instance, use take to move it", *vip.GetName())}
 	}
 
 	if oldDesired == nil || *oldDesired != targetID {

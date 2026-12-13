@@ -53,7 +53,7 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *connect.Request[n
 		}
 
 		if network.GetIpamMode() == repositories.IpamModeUnmanaged {
-			return nil, fmt.Errorf("network %q uses unmanaged ipam, vips cannot be created on it", network.GetName())
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("vips cannot be created on a network with IPAM_MODE_UNMANAGED"))
 		}
 	}
 
@@ -80,7 +80,7 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *connect.Request[n
 	}
 
 	if vip.GetNetworkID() != nil && req.Msg.GetNetwork() != "" {
-		return nil, fmt.Errorf("network is only for external vips, vip %q is bound to its network", *vip.GetName())
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("network applies only to external vips, this vip is bound to its network"))
 	}
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
@@ -152,7 +152,7 @@ func (s *VipServiceServer) DeleteVip(ctx context.Context, req *connect.Request[n
 	}
 
 	if vip.GetDesiredNetworkAdapterID() != nil || vip.GetNetworkAdapterID() != nil {
-		return nil, fmt.Errorf("vip %q is attached, detach it first", *vip.GetName())
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("vip %q is attached, detach it first", *vip.GetName()))
 	}
 
 	dbContext.IPAddresses().Delete(vip)

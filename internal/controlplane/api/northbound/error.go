@@ -3,10 +3,10 @@ package northbound
 import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
-	"fmt"
 
 	"connectrpc.com/connect"
 )
@@ -34,7 +34,10 @@ func (errorInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) 
 }
 
 func mapErr(err error) error {
-	var saveChangesError db.SaveChangesError
+	var (
+		saveChangesError db.SaveChangesError
+		notAttachable    services.VipNotAttachableError
+	)
 	switch {
 	case errors.Is(err, repositories.ErrInstanceReconciliationStateNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("instance reconciliation state not found"))
@@ -114,8 +117,8 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrVniContended):
 		return connect.NewError(connect.CodeAborted, repositories.ErrVniContended)
 
-	case errors.Is(err, ErrAddressTaken):
-		return connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("%s", err.Error()))
+	case errors.As(err, &notAttachable):
+		return connect.NewError(connect.CodeFailedPrecondition, errors.New(notAttachable.Reason))
 
 	case errors.As(err, &saveChangesError):
 		return mapSaveChangesError(err, saveChangesError)
