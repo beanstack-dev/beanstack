@@ -72,6 +72,8 @@ Request shape is checked in a `Validate()` method in a hand-written `<message>_v
 
 Enum values are named `<ENUM>_<VALUE>`, e.g. `POOL_SCOPE_NODE_LOCAL`, with `<ENUM>_UNSPECIFIED` as the zero value, so an omitted field is distinguishable from a set one. `Validate()` refuses an unspecified value with `must be specified` and an undefined number with `must be a known <thing>`. Messages spell enum values the way clients send them.
 
+Connect servers reject JSON requests with unknown fields as `invalid_argument`, naming the field (`strictJSONCodec`, registered in the shared handler options in `internal/shared/interceptors`). Binary protobuf requests are unaffected.
+
 `Aborted` means nothing was changed and the call can be repeated. Clients retry it in their dial options. Never return `Aborted` after a side effect.
 
 ### Database
