@@ -94,7 +94,7 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyContainerStartedResponse{}), nil
 }
 
 func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req *connect.Request[proto.NotifyContainerStoppedRequest]) (*connect.Response[proto.NotifyContainerStoppedResponse], error) {
@@ -140,7 +140,7 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyContainerStoppedResponse{}), nil
 }
 
 func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, req *connect.Request[proto.NotifyContainerRestartedRequest]) (*connect.Response[proto.NotifyContainerRestartedResponse], error) {
@@ -186,5 +186,5 @@ func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, r
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyContainerRestartedResponse{}), nil
 }

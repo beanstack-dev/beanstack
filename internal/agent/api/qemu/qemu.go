@@ -117,7 +117,7 @@ func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *connect.Re
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyVMStartedResponse{}), nil
 }
 
 func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *connect.Request[proto.NotifyVMStoppedRequest]) (*connect.Response[proto.NotifyVMStoppedResponse], error) {
@@ -165,7 +165,7 @@ func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *connect.Re
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyVMStoppedResponse{}), nil
 }
 
 func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *connect.Request[proto.NotifyVMRestartedRequest]) (*connect.Response[proto.NotifyVMRestartedResponse], error) {
@@ -213,5 +213,5 @@ func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *connect.
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyVMRestartedResponse{}), nil
 }
