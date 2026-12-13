@@ -13,6 +13,10 @@ import (
 func (req *ModifyNetworkRequest) Validate() error {
 	var v violations.List
 
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
 	if req.Name == nil && req.GetDns() == nil {
 		v.Add("name", "at least one of name or dns must be set")
 	}
@@ -144,6 +148,26 @@ func (req *CreateNetworkRequest) Validate() error {
 		if req.GetDnsMode() != types.DnsMode_DNS_MODE_DEFAULT {
 			v.Add("dns_mode", "must be DNS_MODE_DEFAULT when ipam_mode is IPAM_MODE_UNMANAGED, beanstack owns no addressing on an unmanaged network")
 		}
+	}
+
+	return v.Err()
+}
+
+func (req *DeleteNetworkRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *InspectNetworkRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
 	}
 
 	return v.Err()
