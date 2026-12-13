@@ -44,9 +44,10 @@ A type needed by two components goes in `internal/shared/`, or each component de
 
 ### Comments
 
-No comments in code; decisions that need explanation go in the documentation. Two exceptions:
+No comments in code; decisions that need explanation go in the documentation. Three exceptions:
 
 - `// arrange`, `// act` and `// assert` in unit tests.
+- One `#` comment above each request in a Hurl file, naming the test. Hurl has no other way to name an entry.
 - `//nolint:<linter> // <reason>` on the flagged line, for a finding that is correct by design: one linter, a one-clause reason. Real findings are fixed.
 
 ### Time and randomness
@@ -116,7 +117,7 @@ Also runs the unit tests.
 
 ### API tests
 
-[Hurl](https://hurl.dev) requests against a running service. They assert the API contract: status codes, error codes, error messages, field violations, response fields and enum spellings. Business logic is tested in Go. The services use [ConnectRPC](https://connectrpc.com): a call is a `POST` to `/<package>.<Service>/<Method>` with a JSON body, and an error is `{"code": …, "message": …, "details": […]}` with the matching HTTP status. Each service keeps its API tests in `api-tests/` in its package directory, e.g. `internal/controlplane/api-tests/`.
+[Hurl](https://hurl.dev) requests against a running service. They assert the API contract: status codes, error codes, error messages, field violations, response fields and enum spellings. Business logic is tested in Go. The services use [ConnectRPC](https://connectrpc.com): a call is a `POST` to `/<package>.<Service>/<Method>` with a JSON body, and an error is `{"code": …, "message": …, "details": […]}` with the matching HTTP status. Each service keeps its API tests in `api-tests/` in its package directory, e.g. `internal/controlplane/api-tests/`. Each request is preceded by a `#` comment that names the test as a lowercase sentence stating the behaviour, e.g. `# creating a pool with a taken name answers already exists`.
 
 ```sh
 just test-api

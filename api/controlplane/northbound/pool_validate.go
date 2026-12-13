@@ -7,8 +7,18 @@ import (
 func (req *CreatePoolRequest) Validate() error {
 	var v violations.List
 
+	err := validateID(req.GetId())
+	if err != nil {
+		v.Add("id", err.Error())
+	}
+
+	err = validateName(req.GetName(), req.GetId())
+	if err != nil {
+		v.Add("name", err.Error())
+	}
+
 	if req.GetDriver() == nil {
-		v.Add("driver", "must be set")
+		v.Add("driver", "must be specified")
 	}
 
 	return v.Err()

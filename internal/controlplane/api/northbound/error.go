@@ -78,6 +78,9 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrPoolNameTaken):
 		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrPoolNameTaken)
 
+	case errors.Is(err, repositories.ErrPoolIDTaken):
+		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrPoolIDTaken)
+
 	case errors.Is(err, repositories.ErrVolumeNameTaken):
 		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrVolumeNameTaken)
 

@@ -1,3 +1,4 @@
+# inspecting an unknown vip answers vip not found
 POST {{northbound}}/northbound.VipService/InspectVip
 Content-Type: application/json
 {"identifier": "api-tests-no-such-vip"}
