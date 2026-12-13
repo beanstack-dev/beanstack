@@ -4,12 +4,14 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum PoolScope {
-  PoolScopeDistributed = 0;
-  PoolScopeNodeLocal = 1;
+  POOL_SCOPE_UNSPECIFIED = 0;
+  POOL_SCOPE_DISTRIBUTED = 1;
+  POOL_SCOPE_NODE_LOCAL = 2;
 }
 
 enum PoolStatus {
-  PoolStatusPending = 0;
-  PoolStatusReady = 1;
-  PoolStatusDeleting = 2;
+  POOL_STATUS_UNSPECIFIED = 0;
+  POOL_STATUS_PENDING = 1;
+  POOL_STATUS_READY = 2;
+  POOL_STATUS_DELETING = 3;
 }

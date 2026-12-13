@@ -21,19 +21,22 @@ const (
 type PoolScope int32
 
 const (
-	PoolScope_PoolScopeDistributed PoolScope = 0
-	PoolScope_PoolScopeNodeLocal   PoolScope = 1
+	PoolScope_POOL_SCOPE_UNSPECIFIED PoolScope = 0
+	PoolScope_POOL_SCOPE_DISTRIBUTED PoolScope = 1
+	PoolScope_POOL_SCOPE_NODE_LOCAL  PoolScope = 2
 )
 
 // Enum value maps for PoolScope.
 var (
 	PoolScope_name = map[int32]string{
-		0: "PoolScopeDistributed",
-		1: "PoolScopeNodeLocal",
+		0: "POOL_SCOPE_UNSPECIFIED",
+		1: "POOL_SCOPE_DISTRIBUTED",
+		2: "POOL_SCOPE_NODE_LOCAL",
 	}
 	PoolScope_value = map[string]int32{
-		"PoolScopeDistributed": 0,
-		"PoolScopeNodeLocal":   1,
+		"POOL_SCOPE_UNSPECIFIED": 0,
+		"POOL_SCOPE_DISTRIBUTED": 1,
+		"POOL_SCOPE_NODE_LOCAL":  2,
 	}
 )
 
@@ -67,22 +70,25 @@ func (PoolScope) EnumDescriptor() ([]byte, []int) {
 type PoolStatus int32
 
 const (
-	PoolStatus_PoolStatusPending  PoolStatus = 0
-	PoolStatus_PoolStatusReady    PoolStatus = 1
-	PoolStatus_PoolStatusDeleting PoolStatus = 2
+	PoolStatus_POOL_STATUS_UNSPECIFIED PoolStatus = 0
+	PoolStatus_POOL_STATUS_PENDING     PoolStatus = 1
+	PoolStatus_POOL_STATUS_READY       PoolStatus = 2
+	PoolStatus_POOL_STATUS_DELETING    PoolStatus = 3
 )
 
 // Enum value maps for PoolStatus.
 var (
 	PoolStatus_name = map[int32]string{
-		0: "PoolStatusPending",
-		1: "PoolStatusReady",
-		2: "PoolStatusDeleting",
+		0: "POOL_STATUS_UNSPECIFIED",
+		1: "POOL_STATUS_PENDING",
+		2: "POOL_STATUS_READY",
+		3: "POOL_STATUS_DELETING",
 	}
 	PoolStatus_value = map[string]int32{
-		"PoolStatusPending":  0,
-		"PoolStatusReady":    1,
-		"PoolStatusDeleting": 2,
+		"POOL_STATUS_UNSPECIFIED": 0,
+		"POOL_STATUS_PENDING":     1,
+		"POOL_STATUS_READY":       2,
+		"POOL_STATUS_DELETING":    3,
 	}
 )
 
@@ -117,15 +123,17 @@ var File_types_pool_proto protoreflect.FileDescriptor
 
 const file_types_pool_proto_rawDesc = "" +
 	"\n" +
-	"\x10types/pool.proto*=\n" +
-	"\tPoolScope\x12\x18\n" +
-	"\x14PoolScopeDistributed\x10\x00\x12\x16\n" +
-	"\x12PoolScopeNodeLocal\x10\x01*P\n" +
+	"\x10types/pool.proto*^\n" +
+	"\tPoolScope\x12\x1a\n" +
+	"\x16POOL_SCOPE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16POOL_SCOPE_DISTRIBUTED\x10\x01\x12\x19\n" +
+	"\x15POOL_SCOPE_NODE_LOCAL\x10\x02*s\n" +
 	"\n" +
-	"PoolStatus\x12\x15\n" +
-	"\x11PoolStatusPending\x10\x00\x12\x13\n" +
-	"\x0fPoolStatusReady\x10\x01\x12\x16\n" +
-	"\x12PoolStatusDeleting\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"PoolStatus\x12\x1b\n" +
+	"\x17POOL_STATUS_UNSPECIFIED\x10\x00\x12\x17\n" +
+	"\x13POOL_STATUS_PENDING\x10\x01\x12\x15\n" +
+	"\x11POOL_STATUS_READY\x10\x02\x12\x18\n" +
+	"\x14POOL_STATUS_DELETING\x10\x03B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_pool_proto_rawDescOnce sync.Once

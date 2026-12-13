@@ -17,10 +17,10 @@ import (
 
 func initModeOf(mode types.InitMode) (manager.InitMode, error) {
 	switch mode {
-	case types.InitMode_InitImage:
+	case types.InitMode_INIT_MODE_IMAGE:
 		return manager.InitModeImage, nil
 
-	case types.InitMode_InitBeanstack:
+	case types.InitMode_INIT_MODE_BEANSTACK:
 		return manager.InitModeBeanstack, nil
 
 	default:
@@ -241,15 +241,15 @@ func (s *MicroVMServiceServer) ListVMStates(ctx context.Context, _ *connect.Requ
 func mapPowerState(status driver.Status) (microvmmanager.VmPowerState, error) {
 	switch status {
 	case driver.Unknown:
-		return microvmmanager.VmPowerState_Unknown, nil
+		return microvmmanager.VmPowerState_VM_POWER_STATE_UNKNOWN, nil
 	case driver.Uninitialized:
-		return microvmmanager.VmPowerState_Uninitialized, nil
+		return microvmmanager.VmPowerState_VM_POWER_STATE_UNINITIALIZED, nil
 	case driver.Stopped:
-		return microvmmanager.VmPowerState_Stopped, nil
+		return microvmmanager.VmPowerState_VM_POWER_STATE_STOPPED, nil
 	case driver.Running:
-		return microvmmanager.VmPowerState_Running, nil
+		return microvmmanager.VmPowerState_VM_POWER_STATE_RUNNING, nil
 	case driver.Paused:
-		return microvmmanager.VmPowerState_Paused, nil
+		return microvmmanager.VmPowerState_VM_POWER_STATE_PAUSED, nil
 	default:
 		return 0, fmt.Errorf("unknown driver status: %s", status)
 	}

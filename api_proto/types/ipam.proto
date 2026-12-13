@@ -4,7 +4,8 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum IpamMode {
-  IpamAuto = 0;
-  IpamManual = 1;
-  IpamUnmanaged = 2;
+  IPAM_MODE_UNSPECIFIED = 0;
+  IPAM_MODE_AUTO = 1;
+  IPAM_MODE_MANUAL = 2;
+  IPAM_MODE_UNMANAGED = 3;
 }

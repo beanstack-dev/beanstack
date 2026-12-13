@@ -164,10 +164,10 @@ func (n *NetworkServiceServer) configureNetwork(ctx context.Context, transport n
 
 func (n *NetworkServiceServer) segmentName(transport networkmanager.SegmentTransport, segmentID int) (string, error) {
 	switch transport {
-	case networkmanager.SegmentTransport_SegmentVlan:
+	case networkmanager.SegmentTransport_SEGMENT_TRANSPORT_VLAN:
 		return n.vlanName(segmentID), nil
 
-	case networkmanager.SegmentTransport_SegmentLocal:
+	case networkmanager.SegmentTransport_SEGMENT_TRANSPORT_LOCAL:
 		return fmt.Sprintf("bslo%d", segmentID), nil
 
 	default:
@@ -177,10 +177,10 @@ func (n *NetworkServiceServer) segmentName(transport networkmanager.SegmentTrans
 
 func (n *NetworkServiceServer) configureSegment(transport networkmanager.SegmentTransport, segmentID int) (netlink.Link, error) {
 	switch transport {
-	case networkmanager.SegmentTransport_SegmentVlan:
+	case networkmanager.SegmentTransport_SEGMENT_TRANSPORT_VLAN:
 		return n.configureVlan(segmentID)
 
-	case networkmanager.SegmentTransport_SegmentLocal:
+	case networkmanager.SegmentTransport_SEGMENT_TRANSPORT_LOCAL:
 		return n.configureLocalSegment(segmentID)
 
 	default:
@@ -189,7 +189,7 @@ func (n *NetworkServiceServer) configureSegment(transport networkmanager.Segment
 }
 
 func (n *NetworkServiceServer) configureLocalSegment(segmentID int) (netlink.Link, error) {
-	name, err := n.segmentName(networkmanager.SegmentTransport_SegmentLocal, segmentID)
+	name, err := n.segmentName(networkmanager.SegmentTransport_SEGMENT_TRANSPORT_LOCAL, segmentID)
 	if err != nil {
 		return nil, err
 	}
@@ -518,7 +518,7 @@ func parseAddresses(addresses []string) ([]netip.Addr, error) {
 }
 
 func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport networkmanager.SegmentTransport, adapterKey string, vlanID int, macAddr net.HardwareAddr, natEnabled bool, subnet string, adapterType networkmanager.AdapterType, ipamMode types.IpamMode, addresses addressSet) error {
-	managed := ipamMode != types.IpamMode_IpamUnmanaged
+	managed := ipamMode != types.IpamMode_IPAM_MODE_UNMANAGED
 
 	segmentName, err := n.segmentName(transport, vlanID)
 	if err != nil {
@@ -535,9 +535,9 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	var nic netlink.Link
 
 	switch adapterType {
-	case networkmanager.AdapterType_MACVLAN:
+	case networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN:
 		nic, err = n.configureMacvlan(name, macAddr, vlan.Attrs().Index)
-	case networkmanager.AdapterType_MACVTAP:
+	case networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP:
 		nic, err = n.configureMacvtap(name, macAddr, vlan.Attrs().Index)
 	default:
 		return fmt.Errorf("unknown adapter type: %s", adapterType)
@@ -555,7 +555,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	nicIndex := nic.Attrs().Index
 	ingressIndex := nicIndex
 
-	if adapterType == networkmanager.AdapterType_MACVLAN {
+	if adapterType == networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN {
 		host, err := n.configureVethPair(adapterKey, macAddr)
 		if err != nil {
 			return fmt.Errorf("configuring veth pair for %s: %w", name, err)
@@ -602,7 +602,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	// through its macvtap, so the guards have to follow the instance rather
 	// than the device.
 	guardIndex, guardEgress := ingressIndex, false
-	if adapterType != networkmanager.AdapterType_MACVLAN {
+	if adapterType != networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN {
 		guardIndex, guardEgress = nicIndex, true
 	}
 
@@ -631,7 +631,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 	}
 
 	if managed || natEnabled {
-		if adapterType == networkmanager.AdapterType_MACVLAN {
+		if adapterType == networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN {
 			err = n.ebpf.AttachArpResponder(ingressIndex)
 		} else {
 			err = n.ebpf.AttachArpResponderEgress(nicIndex)
@@ -641,7 +641,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 			return fmt.Errorf("attaching arp responder for %s: %w", name, err)
 		}
 
-		if adapterType == networkmanager.AdapterType_MACVLAN {
+		if adapterType == networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN {
 			err = n.ebpf.AttachNdpResponder(ingressIndex)
 		} else {
 			err = n.ebpf.AttachNdpResponderEgress(nicIndex)
@@ -697,7 +697,7 @@ func (n *NetworkServiceServer) configureAdapter(_ context.Context, transport net
 func (n *NetworkServiceServer) configureRaSource(nicIndex int, vlanID int, subnet string, adapterType networkmanager.AdapterType) error {
 	advertised := false
 
-	if adapterType != networkmanager.AdapterType_MACVLAN && subnet != "" {
+	if adapterType != networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN && subnet != "" {
 		prefix, err := netip.ParsePrefix(subnet)
 		if err != nil {
 			return fmt.Errorf("parsing subnet %q: %w", subnet, err)
@@ -737,7 +737,7 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 
 	ingressIndex := nicIndex
 
-	if adapterType == networkmanager.AdapterType_MACVLAN {
+	if adapterType == networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN {
 		hostIndex, err := linkIndex(hostName)
 		if err != nil {
 			return err
@@ -767,7 +767,7 @@ func (n *NetworkServiceServer) removeAdapter(_ context.Context, adapterKey strin
 	}
 
 	guardIndex := ingressIndex
-	if adapterType != networkmanager.AdapterType_MACVLAN {
+	if adapterType != networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN {
 		guardIndex = nicIndex
 	}
 

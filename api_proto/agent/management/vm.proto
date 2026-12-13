@@ -80,15 +80,17 @@ message OpenVmSerialConsoleResponse {
 }
 
 enum VmPlacementStatus {
-  Pending = 0;
-  Placed = 1;
-  Failed = 2;
+  VM_PLACEMENT_STATUS_UNSPECIFIED = 0;
+  VM_PLACEMENT_STATUS_PENDING = 1;
+  VM_PLACEMENT_STATUS_PLACED = 2;
+  VM_PLACEMENT_STATUS_FAILED = 3;
 }
 
 enum InstanceState {
-  Unknown = 0;
-  Running = 1;
-  Stopped = 2;
+  INSTANCE_STATE_UNSPECIFIED = 0;
+  INSTANCE_STATE_UNKNOWN = 1;
+  INSTANCE_STATE_RUNNING = 2;
+  INSTANCE_STATE_STOPPED = 3;
 }
 
 message GetVMRequest {

@@ -285,10 +285,10 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 	switch mode {
 	case repositories.InitModeImage:
-		return types.InitMode_InitImage, nil
+		return types.InitMode_INIT_MODE_IMAGE, nil
 
 	case repositories.InitModeBeanstack:
-		return types.InitMode_InitBeanstack, nil
+		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	default:
 		return 0, fmt.Errorf("unknown init mode: %s", mode)
@@ -362,7 +362,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	}
 
 	switch placementStatus {
-	case agent.VmPlacementStatus_Placed:
+	case agent.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED:
 		err = r.PushInstanceNetworks(ctx, instance)
 		if err != nil {
 			return fmt.Errorf("pushing network config to the instance's node: %w", err)
@@ -370,12 +370,15 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 
 		instance.SetReservationStatus(repositories.ReservationStatusPlaced)
 
-	case agent.VmPlacementStatus_Failed:
+	case agent.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED:
 		instance.SetReservationStatus(repositories.ReservationStatusFailed)
 		instance.SetReservationError(placementError)
 
-	default:
+	case agent.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING:
 		return nil
+
+	default:
+		return fmt.Errorf("unknown placement status: %s", placementStatus)
 	}
 
 	return r.UpdateReconciliationState(ctx, instance)
@@ -645,11 +648,11 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 
 func mapAgentInstanceState(state agent.InstanceState) (repositories.InstanceState, error) {
 	switch state {
-	case agent.InstanceState_Unknown:
+	case agent.InstanceState_INSTANCE_STATE_UNKNOWN:
 		return repositories.InstanceStateUnknown, nil
-	case agent.InstanceState_Running:
+	case agent.InstanceState_INSTANCE_STATE_RUNNING:
 		return repositories.InstanceStateRunning, nil
-	case agent.InstanceState_Stopped:
+	case agent.InstanceState_INSTANCE_STATE_STOPPED:
 		return repositories.InstanceStateStopped, nil
 	default:
 		return "", fmt.Errorf("unknown instance state: %s", state)
@@ -1103,13 +1106,13 @@ func (r *reconciler) forwardReconcilePoolToLeader(ctx context.Context, id uuid.U
 func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 	switch mode {
 	case repositories.IpamModeAuto:
-		return types.IpamMode_IpamAuto, nil
+		return types.IpamMode_IPAM_MODE_AUTO, nil
 
 	case repositories.IpamModeManual:
-		return types.IpamMode_IpamManual, nil
+		return types.IpamMode_IPAM_MODE_MANUAL, nil
 
 	case repositories.IpamModeUnmanaged:
-		return types.IpamMode_IpamUnmanaged, nil
+		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
@@ -1150,13 +1153,13 @@ func cloudInitIsEmpty(vendor string, meta string, user string, network string) b
 func dnsModeProtoOf(mode repositories.DNSMode) (types.DnsMode, error) {
 	switch mode {
 	case repositories.DNSModeDefault:
-		return types.DnsMode_DnsDefault, nil
+		return types.DnsMode_DNS_MODE_DEFAULT, nil
 
 	case repositories.DNSModeNone:
-		return types.DnsMode_DnsNone, nil
+		return types.DnsMode_DNS_MODE_NONE, nil
 
 	case repositories.DNSModeCustom:
-		return types.DnsMode_DnsCustom, nil
+		return types.DnsMode_DNS_MODE_CUSTOM, nil
 
 	default:
 		return 0, fmt.Errorf("unknown dns mode: %s", mode)

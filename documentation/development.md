@@ -70,6 +70,8 @@ The API is defined in `.proto` files in `api_proto/`. After you change one, run 
 
 Check the shape of a request in a `Validate()` method in a hand-written `<message>_validate.go` file next to the generated code. It builds a `violations.List` with the path of each bad field and a description. The CLI prints both to the user, so write the description for someone who fixes their spec. Checks that need state, like whether a name is taken, stay in the handler.
 
+An enum's values are named `<ENUM>_<VALUE>`, like `POOL_SCOPE_NODE_LOCAL`, and its zero value is `<ENUM>_UNSPECIFIED`, so a field the client left out can be told apart from a real value. `Validate()` refuses an unspecified value with `must be specified` and a number the enum doesn't have with `must be a known <thing>`. A message that names an enum value uses the same spelling a client sends.
+
 An RPC that answers `Aborted` has changed nothing, so the call is safe to repeat. The clients retry it at the point where they dial. Don't return `Aborted` after a side effect.
 
 ### Database

@@ -4,7 +4,8 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum DnsMode {
-  DnsDefault = 0;
-  DnsNone = 1;
-  DnsCustom = 2;
+  DNS_MODE_UNSPECIFIED = 0;
+  DNS_MODE_DEFAULT = 1;
+  DNS_MODE_NONE = 2;
+  DNS_MODE_CUSTOM = 3;
 }

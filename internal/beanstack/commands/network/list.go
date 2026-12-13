@@ -79,11 +79,11 @@ type ListCommandOutputItem struct {
 
 func formatIpamMode(mode types.IpamMode) (string, error) {
 	switch mode {
-	case types.IpamMode_IpamAuto:
+	case types.IpamMode_IPAM_MODE_AUTO:
 		return "auto", nil
-	case types.IpamMode_IpamManual:
+	case types.IpamMode_IPAM_MODE_MANUAL:
 		return "manual", nil
-	case types.IpamMode_IpamUnmanaged:
+	case types.IpamMode_IPAM_MODE_UNMANAGED:
 		return "unmanaged", nil
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
@@ -92,11 +92,11 @@ func formatIpamMode(mode types.IpamMode) (string, error) {
 
 func formatDNSMode(mode types.DnsMode) (string, error) {
 	switch mode {
-	case types.DnsMode_DnsDefault:
+	case types.DnsMode_DNS_MODE_DEFAULT:
 		return "default", nil
-	case types.DnsMode_DnsNone:
+	case types.DnsMode_DNS_MODE_NONE:
 		return "none", nil
-	case types.DnsMode_DnsCustom:
+	case types.DnsMode_DNS_MODE_CUSTOM:
 		return "custom", nil
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)
@@ -105,9 +105,9 @@ func formatDNSMode(mode types.DnsMode) (string, error) {
 
 func formatNetworkStatus(status types.NetworkStatus) (string, error) {
 	switch status {
-	case types.NetworkStatus_NetworkStatusReady:
+	case types.NetworkStatus_NETWORK_STATUS_READY:
 		return "ready", nil
-	case types.NetworkStatus_NetworkStatusPending:
+	case types.NetworkStatus_NETWORK_STATUS_PENDING:
 		return "pending", nil
 	default:
 		return "", fmt.Errorf("unknown network status: %s", status)

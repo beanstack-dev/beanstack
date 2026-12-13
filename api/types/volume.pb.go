@@ -21,19 +21,22 @@ const (
 type VolumeContent int32
 
 const (
-	VolumeContent_VolumeContentBlock      VolumeContent = 0
-	VolumeContent_VolumeContentFilesystem VolumeContent = 1
+	VolumeContent_VOLUME_CONTENT_UNSPECIFIED VolumeContent = 0
+	VolumeContent_VOLUME_CONTENT_BLOCK       VolumeContent = 1
+	VolumeContent_VOLUME_CONTENT_FILESYSTEM  VolumeContent = 2
 )
 
 // Enum value maps for VolumeContent.
 var (
 	VolumeContent_name = map[int32]string{
-		0: "VolumeContentBlock",
-		1: "VolumeContentFilesystem",
+		0: "VOLUME_CONTENT_UNSPECIFIED",
+		1: "VOLUME_CONTENT_BLOCK",
+		2: "VOLUME_CONTENT_FILESYSTEM",
 	}
 	VolumeContent_value = map[string]int32{
-		"VolumeContentBlock":      0,
-		"VolumeContentFilesystem": 1,
+		"VOLUME_CONTENT_UNSPECIFIED": 0,
+		"VOLUME_CONTENT_BLOCK":       1,
+		"VOLUME_CONTENT_FILESYSTEM":  2,
 	}
 )
 
@@ -67,22 +70,25 @@ func (VolumeContent) EnumDescriptor() ([]byte, []int) {
 type VolumeStatus int32
 
 const (
-	VolumeStatus_VolumeStatusPending  VolumeStatus = 0
-	VolumeStatus_VolumeStatusReady    VolumeStatus = 1
-	VolumeStatus_VolumeStatusDeleting VolumeStatus = 2
+	VolumeStatus_VOLUME_STATUS_UNSPECIFIED VolumeStatus = 0
+	VolumeStatus_VOLUME_STATUS_PENDING     VolumeStatus = 1
+	VolumeStatus_VOLUME_STATUS_READY       VolumeStatus = 2
+	VolumeStatus_VOLUME_STATUS_DELETING    VolumeStatus = 3
 )
 
 // Enum value maps for VolumeStatus.
 var (
 	VolumeStatus_name = map[int32]string{
-		0: "VolumeStatusPending",
-		1: "VolumeStatusReady",
-		2: "VolumeStatusDeleting",
+		0: "VOLUME_STATUS_UNSPECIFIED",
+		1: "VOLUME_STATUS_PENDING",
+		2: "VOLUME_STATUS_READY",
+		3: "VOLUME_STATUS_DELETING",
 	}
 	VolumeStatus_value = map[string]int32{
-		"VolumeStatusPending":  0,
-		"VolumeStatusReady":    1,
-		"VolumeStatusDeleting": 2,
+		"VOLUME_STATUS_UNSPECIFIED": 0,
+		"VOLUME_STATUS_PENDING":     1,
+		"VOLUME_STATUS_READY":       2,
+		"VOLUME_STATUS_DELETING":    3,
 	}
 )
 
@@ -219,7 +225,7 @@ func (x *VmVolumeInfo) GetContent() VolumeContent {
 	if x != nil {
 		return x.Content
 	}
-	return VolumeContent_VolumeContentBlock
+	return VolumeContent_VOLUME_CONTENT_UNSPECIFIED
 }
 
 func (x *VmVolumeInfo) GetDestination() string {
@@ -268,14 +274,16 @@ const file_types_volume_proto_rawDesc = "" +
 	"\acontent\x18\x04 \x01(\x0e2\x0e.VolumeContentR\acontent\x12 \n" +
 	"\vdestination\x18\x05 \x01(\tR\vdestination\x12*\n" +
 	"\x05local\x18\x06 \x01(\v2\x12.LocalVolumeDriverH\x00R\x05localB\b\n" +
-	"\x06driver*D\n" +
-	"\rVolumeContent\x12\x16\n" +
-	"\x12VolumeContentBlock\x10\x00\x12\x1b\n" +
-	"\x17VolumeContentFilesystem\x10\x01*X\n" +
-	"\fVolumeStatus\x12\x17\n" +
-	"\x13VolumeStatusPending\x10\x00\x12\x15\n" +
-	"\x11VolumeStatusReady\x10\x01\x12\x18\n" +
-	"\x14VolumeStatusDeleting\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x06driver*h\n" +
+	"\rVolumeContent\x12\x1e\n" +
+	"\x1aVOLUME_CONTENT_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14VOLUME_CONTENT_BLOCK\x10\x01\x12\x1d\n" +
+	"\x19VOLUME_CONTENT_FILESYSTEM\x10\x02*}\n" +
+	"\fVolumeStatus\x12\x1d\n" +
+	"\x19VOLUME_STATUS_UNSPECIFIED\x10\x00\x12\x19\n" +
+	"\x15VOLUME_STATUS_PENDING\x10\x01\x12\x17\n" +
+	"\x13VOLUME_STATUS_READY\x10\x02\x12\x1a\n" +
+	"\x16VOLUME_STATUS_DELETING\x10\x03B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_volume_proto_rawDescOnce sync.Once

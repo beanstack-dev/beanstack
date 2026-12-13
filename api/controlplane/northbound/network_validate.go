@@ -26,16 +26,17 @@ func (req *ModifyNetworkRequest) Validate() error {
 	}
 
 	if dns := req.GetDns(); dns != nil {
-		if _, ok := types.DnsMode_name[int32(dns.GetDnsMode())]; !ok {
-			v.Add("dns.dns_mode", "must be a known dns mode")
+		err := validateEnumValue(int32(dns.GetDnsMode()), types.DnsMode_name, "dns mode")
+		if err != nil {
+			v.Add("dns.dns_mode", err.Error())
 		}
 
-		if dns.GetDnsMode() == types.DnsMode_DnsCustom {
+		if dns.GetDnsMode() == types.DnsMode_DNS_MODE_CUSTOM {
 			if len(dns.GetDnsNameservers()) == 0 {
-				v.Add("dns.dns_nameservers", "must not be empty when dns_mode is DnsCustom")
+				v.Add("dns.dns_nameservers", "must not be empty when dns_mode is DNS_MODE_CUSTOM")
 			}
 		} else if len(dns.GetDnsNameservers()) > 0 {
-			v.Add("dns.dns_nameservers", "must be empty unless dns_mode is DnsCustom")
+			v.Add("dns.dns_nameservers", "must be empty unless dns_mode is DNS_MODE_CUSTOM")
 		}
 
 		seenNameservers := make(map[string]bool, len(dns.GetDnsNameservers()))
@@ -62,8 +63,9 @@ func (req *ModifyNetworkRequest) Validate() error {
 func (req *CreateNetworkRequest) Validate() error {
 	var v violations.List
 
-	if _, ok := types.IpamMode_name[int32(req.GetIpamMode())]; !ok {
-		v.Add("ipam_mode", "must be a known ipam mode")
+	err := validateEnumValue(int32(req.GetIpamMode()), types.IpamMode_name, "ipam mode")
+	if err != nil {
+		v.Add("ipam_mode", err.Error())
 	}
 
 	switch transport := req.GetTransport().(type) {
@@ -84,20 +86,21 @@ func (req *CreateNetworkRequest) Validate() error {
 		v.Add("transport", "must be a known transport")
 	}
 
-	if _, ok := types.DnsMode_name[int32(req.GetDnsMode())]; !ok {
-		v.Add("dns_mode", "must be a known dns mode")
+	err = validateEnumValue(int32(req.GetDnsMode()), types.DnsMode_name, "dns mode")
+	if err != nil {
+		v.Add("dns_mode", err.Error())
 	}
 
-	if req.GetDnsMode() == types.DnsMode_DnsCustom {
+	if req.GetDnsMode() == types.DnsMode_DNS_MODE_CUSTOM {
 		if len(req.GetDnsNameservers()) == 0 {
-			v.Add("dns_nameservers", "must not be empty when dns_mode is DnsCustom")
+			v.Add("dns_nameservers", "must not be empty when dns_mode is DNS_MODE_CUSTOM")
 		}
 
 		if req.GetSubnet() == "" {
-			v.Add("dns_mode", "must not be DnsCustom when subnet is empty, nameservers are delivered via dhcp which needs a subnet")
+			v.Add("dns_mode", "must not be DNS_MODE_CUSTOM when subnet is empty, nameservers are delivered via dhcp which needs a subnet")
 		}
 	} else if len(req.GetDnsNameservers()) > 0 {
-		v.Add("dns_nameservers", "must be empty unless dns_mode is DnsCustom")
+		v.Add("dns_nameservers", "must be empty unless dns_mode is DNS_MODE_CUSTOM")
 	}
 
 	seenNameservers := make(map[string]bool, len(req.GetDnsNameservers()))
@@ -122,24 +125,24 @@ func (req *CreateNetworkRequest) Validate() error {
 			v.Add("subnet", "must not be empty when nat_enabled is true")
 		}
 
-		if req.GetIpamMode() == types.IpamMode_IpamAuto {
-			v.Add("subnet", "must not be empty when ipam_mode is IpamAuto")
+		if req.GetIpamMode() == types.IpamMode_IPAM_MODE_AUTO {
+			v.Add("subnet", "must not be empty when ipam_mode is IPAM_MODE_AUTO")
 		}
 	} else if _, _, err := net.ParseCIDR(req.GetSubnet()); err != nil {
 		v.Add("subnet", "must be a valid CIDR")
 	}
 
-	if req.GetIpamMode() == types.IpamMode_IpamUnmanaged {
+	if req.GetIpamMode() == types.IpamMode_IPAM_MODE_UNMANAGED {
 		if req.GetSubnet() != "" {
-			v.Add("subnet", "must be empty when ipam_mode is IpamUnmanaged")
+			v.Add("subnet", "must be empty when ipam_mode is IPAM_MODE_UNMANAGED")
 		}
 
 		if req.GetNatEnabled() {
-			v.Add("nat_enabled", "must be false when ipam_mode is IpamUnmanaged")
+			v.Add("nat_enabled", "must be false when ipam_mode is IPAM_MODE_UNMANAGED")
 		}
 
-		if req.GetDnsMode() != types.DnsMode_DnsDefault {
-			v.Add("dns_mode", "must be DnsDefault when ipam_mode is IpamUnmanaged, beanstack owns no addressing on an unmanaged network")
+		if req.GetDnsMode() != types.DnsMode_DNS_MODE_DEFAULT {
+			v.Add("dns_mode", "must be DNS_MODE_DEFAULT when ipam_mode is IPAM_MODE_UNMANAGED, beanstack owns no addressing on an unmanaged network")
 		}
 	}
 

@@ -21,22 +21,25 @@ const (
 type IpamMode int32
 
 const (
-	IpamMode_IpamAuto      IpamMode = 0
-	IpamMode_IpamManual    IpamMode = 1
-	IpamMode_IpamUnmanaged IpamMode = 2
+	IpamMode_IPAM_MODE_UNSPECIFIED IpamMode = 0
+	IpamMode_IPAM_MODE_AUTO        IpamMode = 1
+	IpamMode_IPAM_MODE_MANUAL      IpamMode = 2
+	IpamMode_IPAM_MODE_UNMANAGED   IpamMode = 3
 )
 
 // Enum value maps for IpamMode.
 var (
 	IpamMode_name = map[int32]string{
-		0: "IpamAuto",
-		1: "IpamManual",
-		2: "IpamUnmanaged",
+		0: "IPAM_MODE_UNSPECIFIED",
+		1: "IPAM_MODE_AUTO",
+		2: "IPAM_MODE_MANUAL",
+		3: "IPAM_MODE_UNMANAGED",
 	}
 	IpamMode_value = map[string]int32{
-		"IpamAuto":      0,
-		"IpamManual":    1,
-		"IpamUnmanaged": 2,
+		"IPAM_MODE_UNSPECIFIED": 0,
+		"IPAM_MODE_AUTO":        1,
+		"IPAM_MODE_MANUAL":      2,
+		"IPAM_MODE_UNMANAGED":   3,
 	}
 )
 
@@ -71,12 +74,12 @@ var File_types_ipam_proto protoreflect.FileDescriptor
 
 const file_types_ipam_proto_rawDesc = "" +
 	"\n" +
-	"\x10types/ipam.proto*;\n" +
-	"\bIpamMode\x12\f\n" +
-	"\bIpamAuto\x10\x00\x12\x0e\n" +
-	"\n" +
-	"IpamManual\x10\x01\x12\x11\n" +
-	"\rIpamUnmanaged\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x10types/ipam.proto*h\n" +
+	"\bIpamMode\x12\x19\n" +
+	"\x15IPAM_MODE_UNSPECIFIED\x10\x00\x12\x12\n" +
+	"\x0eIPAM_MODE_AUTO\x10\x01\x12\x14\n" +
+	"\x10IPAM_MODE_MANUAL\x10\x02\x12\x17\n" +
+	"\x13IPAM_MODE_UNMANAGED\x10\x03B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_ipam_proto_rawDescOnce sync.Once

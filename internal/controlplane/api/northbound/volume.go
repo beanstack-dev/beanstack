@@ -100,10 +100,10 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 
 func volumeContentOf(content types.VolumeContent) (repositories.VolumeContent, error) {
 	switch content {
-	case types.VolumeContent_VolumeContentBlock:
+	case types.VolumeContent_VOLUME_CONTENT_BLOCK:
 		return repositories.VolumeContentBlock, nil
 
-	case types.VolumeContent_VolumeContentFilesystem:
+	case types.VolumeContent_VOLUME_CONTENT_FILESYSTEM:
 		return repositories.VolumeContentFilesystem, nil
 
 	default:
@@ -159,10 +159,10 @@ func deriveVolumeSerial(id uuid.UUID) string {
 func volumeContentProtoOf(content repositories.VolumeContent) (types.VolumeContent, error) {
 	switch content {
 	case repositories.VolumeContentBlock:
-		return types.VolumeContent_VolumeContentBlock, nil
+		return types.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 
 	case repositories.VolumeContentFilesystem:
-		return types.VolumeContent_VolumeContentFilesystem, nil
+		return types.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 
 	default:
 		return 0, fmt.Errorf("unknown volume content: %s", content)
@@ -425,13 +425,13 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Req
 func volumeStatusProtoOf(status repositories.VolumeStatus) (types.VolumeStatus, error) {
 	switch status {
 	case repositories.VolumeStatusPending:
-		return types.VolumeStatus_VolumeStatusPending, nil
+		return types.VolumeStatus_VOLUME_STATUS_PENDING, nil
 
 	case repositories.VolumeStatusReady:
-		return types.VolumeStatus_VolumeStatusReady, nil
+		return types.VolumeStatus_VOLUME_STATUS_READY, nil
 
 	case repositories.VolumeStatusDeleting:
-		return types.VolumeStatus_VolumeStatusDeleting, nil
+		return types.VolumeStatus_VOLUME_STATUS_DELETING, nil
 
 	default:
 		return 0, fmt.Errorf("unknown volume status: %s", status)

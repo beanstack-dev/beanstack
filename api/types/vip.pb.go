@@ -21,19 +21,22 @@ const (
 type VipStatus int32
 
 const (
-	VipStatus_VipStatusReady   VipStatus = 0
-	VipStatus_VipStatusPending VipStatus = 1
+	VipStatus_VIP_STATUS_UNSPECIFIED VipStatus = 0
+	VipStatus_VIP_STATUS_READY       VipStatus = 1
+	VipStatus_VIP_STATUS_PENDING     VipStatus = 2
 )
 
 // Enum value maps for VipStatus.
 var (
 	VipStatus_name = map[int32]string{
-		0: "VipStatusReady",
-		1: "VipStatusPending",
+		0: "VIP_STATUS_UNSPECIFIED",
+		1: "VIP_STATUS_READY",
+		2: "VIP_STATUS_PENDING",
 	}
 	VipStatus_value = map[string]int32{
-		"VipStatusReady":   0,
-		"VipStatusPending": 1,
+		"VIP_STATUS_UNSPECIFIED": 0,
+		"VIP_STATUS_READY":       1,
+		"VIP_STATUS_PENDING":     2,
 	}
 )
 
@@ -68,10 +71,11 @@ var File_types_vip_proto protoreflect.FileDescriptor
 
 const file_types_vip_proto_rawDesc = "" +
 	"\n" +
-	"\x0ftypes/vip.proto*5\n" +
-	"\tVipStatus\x12\x12\n" +
-	"\x0eVipStatusReady\x10\x00\x12\x14\n" +
-	"\x10VipStatusPending\x10\x01B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x0ftypes/vip.proto*U\n" +
+	"\tVipStatus\x12\x1a\n" +
+	"\x16VIP_STATUS_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10VIP_STATUS_READY\x10\x01\x12\x16\n" +
+	"\x12VIP_STATUS_PENDING\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_vip_proto_rawDescOnce sync.Once

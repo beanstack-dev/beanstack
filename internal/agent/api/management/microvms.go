@@ -112,10 +112,10 @@ func (s *MicroVMServiceServer) CreateMicroVM(ctx context.Context, req *connect.R
 
 func initModeOf(mode protoTypes.InitMode) (repositories.InitMode, error) {
 	switch mode {
-	case protoTypes.InitMode_InitImage:
+	case protoTypes.InitMode_INIT_MODE_IMAGE:
 		return repositories.InitModeImage, nil
 
-	case protoTypes.InitMode_InitBeanstack:
+	case protoTypes.InitMode_INIT_MODE_BEANSTACK:
 		return repositories.InitModeBeanstack, nil
 
 	default:
@@ -155,7 +155,7 @@ func (s *MicroVMServiceServer) StartMicroVM(ctx context.Context, req *connect.Re
 
 	volumes := make([]*microvmmanager.VolumeInfo, 0, len(realized))
 	for _, volume := range realized {
-		if volume.Content != protoTypes.VolumeContent_VolumeContentBlock {
+		if volume.Content != protoTypes.VolumeContent_VOLUME_CONTENT_BLOCK {
 			return nil, fmt.Errorf("a microvm can only consume block volumes, got %s", volume.Content)
 		}
 
@@ -278,7 +278,7 @@ func (s *MicroVMServiceServer) DeleteMicroVM(ctx context.Context, req *connect.R
 			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
 
-		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP)
 		if err != nil {
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
@@ -395,9 +395,9 @@ func (s *MicroVMServiceServer) GetMicroVM(ctx context.Context, req *connect.Requ
 func mapMicroVMState(state types.MicroVMState) (proto.InstanceState, error) {
 	switch state {
 	case types.MicroVMStateRunning:
-		return proto.InstanceState_Running, nil
+		return proto.InstanceState_INSTANCE_STATE_RUNNING, nil
 	case types.MicroVMStateStopped:
-		return proto.InstanceState_Stopped, nil
+		return proto.InstanceState_INSTANCE_STATE_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown microvm state: %s", state)
 	}
@@ -406,11 +406,11 @@ func mapMicroVMState(state types.MicroVMState) (proto.InstanceState, error) {
 func mapMicroVMPlacementStatus(status repositories.MicroVMPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
 	case repositories.MicroVMPlacementStatusPending:
-		return proto.VmPlacementStatus_Pending, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING, nil
 	case repositories.MicroVMPlacementStatusPlaced:
-		return proto.VmPlacementStatus_Placed, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED, nil
 	case repositories.MicroVMPlacementStatusFailed:
-		return proto.VmPlacementStatus_Failed, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)
 	}

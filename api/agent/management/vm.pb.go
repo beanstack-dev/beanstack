@@ -22,22 +22,25 @@ const (
 type VmPlacementStatus int32
 
 const (
-	VmPlacementStatus_Pending VmPlacementStatus = 0
-	VmPlacementStatus_Placed  VmPlacementStatus = 1
-	VmPlacementStatus_Failed  VmPlacementStatus = 2
+	VmPlacementStatus_VM_PLACEMENT_STATUS_UNSPECIFIED VmPlacementStatus = 0
+	VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING     VmPlacementStatus = 1
+	VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED      VmPlacementStatus = 2
+	VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED      VmPlacementStatus = 3
 )
 
 // Enum value maps for VmPlacementStatus.
 var (
 	VmPlacementStatus_name = map[int32]string{
-		0: "Pending",
-		1: "Placed",
-		2: "Failed",
+		0: "VM_PLACEMENT_STATUS_UNSPECIFIED",
+		1: "VM_PLACEMENT_STATUS_PENDING",
+		2: "VM_PLACEMENT_STATUS_PLACED",
+		3: "VM_PLACEMENT_STATUS_FAILED",
 	}
 	VmPlacementStatus_value = map[string]int32{
-		"Pending": 0,
-		"Placed":  1,
-		"Failed":  2,
+		"VM_PLACEMENT_STATUS_UNSPECIFIED": 0,
+		"VM_PLACEMENT_STATUS_PENDING":     1,
+		"VM_PLACEMENT_STATUS_PLACED":      2,
+		"VM_PLACEMENT_STATUS_FAILED":      3,
 	}
 )
 
@@ -71,22 +74,25 @@ func (VmPlacementStatus) EnumDescriptor() ([]byte, []int) {
 type InstanceState int32
 
 const (
-	InstanceState_Unknown InstanceState = 0
-	InstanceState_Running InstanceState = 1
-	InstanceState_Stopped InstanceState = 2
+	InstanceState_INSTANCE_STATE_UNSPECIFIED InstanceState = 0
+	InstanceState_INSTANCE_STATE_UNKNOWN     InstanceState = 1
+	InstanceState_INSTANCE_STATE_RUNNING     InstanceState = 2
+	InstanceState_INSTANCE_STATE_STOPPED     InstanceState = 3
 )
 
 // Enum value maps for InstanceState.
 var (
 	InstanceState_name = map[int32]string{
-		0: "Unknown",
-		1: "Running",
-		2: "Stopped",
+		0: "INSTANCE_STATE_UNSPECIFIED",
+		1: "INSTANCE_STATE_UNKNOWN",
+		2: "INSTANCE_STATE_RUNNING",
+		3: "INSTANCE_STATE_STOPPED",
 	}
 	InstanceState_value = map[string]int32{
-		"Unknown": 0,
-		"Running": 1,
-		"Stopped": 2,
+		"INSTANCE_STATE_UNSPECIFIED": 0,
+		"INSTANCE_STATE_UNKNOWN":     1,
+		"INSTANCE_STATE_RUNNING":     2,
+		"INSTANCE_STATE_STOPPED":     3,
 	}
 )
 
@@ -876,7 +882,7 @@ func (x *GetVMResponse) GetPlacementStatus() VmPlacementStatus {
 	if x != nil {
 		return x.PlacementStatus
 	}
-	return VmPlacementStatus_Pending
+	return VmPlacementStatus_VM_PLACEMENT_STATUS_UNSPECIFIED
 }
 
 func (x *GetVMResponse) GetPlacementError() string {
@@ -890,7 +896,7 @@ func (x *GetVMResponse) GetState() InstanceState {
 	if x != nil {
 		return x.State
 	}
-	return InstanceState_Unknown
+	return InstanceState_INSTANCE_STATE_UNSPECIFIED
 }
 
 var File_agent_management_vm_proto protoreflect.FileDescriptor
@@ -942,17 +948,17 @@ const file_agent_management_vm_proto_rawDesc = "" +
 	"\x10placement_status\x18\x01 \x01(\x0e2\x18.agent.VmPlacementStatusR\x0fplacementStatus\x12,\n" +
 	"\x0fplacement_error\x18\x02 \x01(\tH\x00R\x0eplacementError\x88\x01\x01\x12*\n" +
 	"\x05state\x18\x03 \x01(\x0e2\x14.agent.InstanceStateR\x05stateB\x12\n" +
-	"\x10_placement_error*8\n" +
-	"\x11VmPlacementStatus\x12\v\n" +
-	"\aPending\x10\x00\x12\n" +
-	"\n" +
-	"\x06Placed\x10\x01\x12\n" +
-	"\n" +
-	"\x06Failed\x10\x02*6\n" +
-	"\rInstanceState\x12\v\n" +
-	"\aUnknown\x10\x00\x12\v\n" +
-	"\aRunning\x10\x01\x12\v\n" +
-	"\aStopped\x10\x022\x83\x04\n" +
+	"\x10_placement_error*\x99\x01\n" +
+	"\x11VmPlacementStatus\x12#\n" +
+	"\x1fVM_PLACEMENT_STATUS_UNSPECIFIED\x10\x00\x12\x1f\n" +
+	"\x1bVM_PLACEMENT_STATUS_PENDING\x10\x01\x12\x1e\n" +
+	"\x1aVM_PLACEMENT_STATUS_PLACED\x10\x02\x12\x1e\n" +
+	"\x1aVM_PLACEMENT_STATUS_FAILED\x10\x03*\x83\x01\n" +
+	"\rInstanceState\x12\x1e\n" +
+	"\x1aINSTANCE_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16INSTANCE_STATE_UNKNOWN\x10\x01\x12\x1a\n" +
+	"\x16INSTANCE_STATE_RUNNING\x10\x02\x12\x1a\n" +
+	"\x16INSTANCE_STATE_STOPPED\x10\x032\x83\x04\n" +
 	"\tVmService\x12;\n" +
 	"\bCreateVM\x12\x16.agent.CreateVMRequest\x1a\x17.agent.CreateVMResponse\x12;\n" +
 	"\bModifyVM\x12\x16.agent.ModifyVMRequest\x1a\x17.agent.ModifyVMResponse\x128\n" +

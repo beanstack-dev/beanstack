@@ -156,13 +156,13 @@ func (s *ContainerServiceServer) ListContainerStates(_ context.Context, _ *conne
 func mapContainerPowerState(state manager.ContainerPowerState) (containermanager.ContainerPowerState, error) {
 	switch state {
 	case manager.ContainerPowerUnknown:
-		return containermanager.ContainerPowerState_Unknown, nil
+		return containermanager.ContainerPowerState_CONTAINER_POWER_STATE_UNKNOWN, nil
 	case manager.ContainerPowerStopped:
-		return containermanager.ContainerPowerState_Stopped, nil
+		return containermanager.ContainerPowerState_CONTAINER_POWER_STATE_STOPPED, nil
 	case manager.ContainerPowerRunning:
-		return containermanager.ContainerPowerState_Running, nil
+		return containermanager.ContainerPowerState_CONTAINER_POWER_STATE_RUNNING, nil
 	case manager.ContainerPowerPaused:
-		return containermanager.ContainerPowerState_Paused, nil
+		return containermanager.ContainerPowerState_CONTAINER_POWER_STATE_PAUSED, nil
 	default:
 		return 0, fmt.Errorf("unknown container power state: %s", state)
 	}

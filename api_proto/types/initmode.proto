@@ -4,6 +4,7 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum InitMode {
-  InitImage = 0;
-  InitBeanstack = 1;
+  INIT_MODE_UNSPECIFIED = 0;
+  INIT_MODE_IMAGE = 1;
+  INIT_MODE_BEANSTACK = 2;
 }

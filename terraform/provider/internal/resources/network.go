@@ -324,11 +324,11 @@ func (r *NetworkResource) ValidateConfig(ctx context.Context, req resource.Valid
 func ipamModeToProto(mode string) (beanstackTypes.IpamMode, error) {
 	switch mode {
 	case "auto":
-		return beanstackTypes.IpamMode_IpamAuto, nil
+		return beanstackTypes.IpamMode_IPAM_MODE_AUTO, nil
 	case "manual":
-		return beanstackTypes.IpamMode_IpamManual, nil
+		return beanstackTypes.IpamMode_IPAM_MODE_MANUAL, nil
 	case "unmanaged":
-		return beanstackTypes.IpamMode_IpamUnmanaged, nil
+		return beanstackTypes.IpamMode_IPAM_MODE_UNMANAGED, nil
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
 	}
@@ -336,11 +336,11 @@ func ipamModeToProto(mode string) (beanstackTypes.IpamMode, error) {
 
 func ipamModeFromProto(mode beanstackTypes.IpamMode) (string, error) {
 	switch mode {
-	case beanstackTypes.IpamMode_IpamAuto:
+	case beanstackTypes.IpamMode_IPAM_MODE_AUTO:
 		return "auto", nil
-	case beanstackTypes.IpamMode_IpamManual:
+	case beanstackTypes.IpamMode_IPAM_MODE_MANUAL:
 		return "manual", nil
-	case beanstackTypes.IpamMode_IpamUnmanaged:
+	case beanstackTypes.IpamMode_IPAM_MODE_UNMANAGED:
 		return "unmanaged", nil
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
@@ -350,11 +350,11 @@ func ipamModeFromProto(mode beanstackTypes.IpamMode) (string, error) {
 func dnsModeToProto(mode string) (beanstackTypes.DnsMode, error) {
 	switch mode {
 	case "default":
-		return beanstackTypes.DnsMode_DnsDefault, nil
+		return beanstackTypes.DnsMode_DNS_MODE_DEFAULT, nil
 	case "none":
-		return beanstackTypes.DnsMode_DnsNone, nil
+		return beanstackTypes.DnsMode_DNS_MODE_NONE, nil
 	case "custom":
-		return beanstackTypes.DnsMode_DnsCustom, nil
+		return beanstackTypes.DnsMode_DNS_MODE_CUSTOM, nil
 	default:
 		return 0, fmt.Errorf("unknown dns mode: %s", mode)
 	}
@@ -362,11 +362,11 @@ func dnsModeToProto(mode string) (beanstackTypes.DnsMode, error) {
 
 func dnsModeFromProto(mode beanstackTypes.DnsMode) (string, error) {
 	switch mode {
-	case beanstackTypes.DnsMode_DnsDefault:
+	case beanstackTypes.DnsMode_DNS_MODE_DEFAULT:
 		return "default", nil
-	case beanstackTypes.DnsMode_DnsNone:
+	case beanstackTypes.DnsMode_DNS_MODE_NONE:
 		return "none", nil
-	case beanstackTypes.DnsMode_DnsCustom:
+	case beanstackTypes.DnsMode_DNS_MODE_CUSTOM:
 		return "custom", nil
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)
@@ -375,9 +375,9 @@ func dnsModeFromProto(mode beanstackTypes.DnsMode) (string, error) {
 
 func networkStatusFromProto(status beanstackTypes.NetworkStatus) (string, error) {
 	switch status {
-	case beanstackTypes.NetworkStatus_NetworkStatusReady:
+	case beanstackTypes.NetworkStatus_NETWORK_STATUS_READY:
 		return networkStatusReady, nil
-	case beanstackTypes.NetworkStatus_NetworkStatusPending:
+	case beanstackTypes.NetworkStatus_NETWORK_STATUS_PENDING:
 		return networkStatusPending, nil
 	default:
 		return "", fmt.Errorf("unknown network status: %s", status)

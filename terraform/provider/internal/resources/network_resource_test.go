@@ -391,34 +391,34 @@ func TestAccNetworkServerRejections(t *testing.T) {
 			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "unmanaged"
 				subnet = "10.215.0.0/24"`,
-				`subnet:\s+must\s+be\s+empty\s+when\s+ipam_mode\s+is\s+IpamUnmanaged`),
+				`subnet:\s+must\s+be\s+empty\s+when\s+ipam_mode\s+is\s+IPAM_MODE_UNMANAGED`),
 			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode   = "unmanaged"
 				nat_enabled = true
 				subnet      = "10.215.0.0/24"`,
-				`nat_enabled:\s+must\s+be\s+false\s+when\s+ipam_mode\s+is\s+IpamUnmanaged`),
+				`nat_enabled:\s+must\s+be\s+false\s+when\s+ipam_mode\s+is\s+IPAM_MODE_UNMANAGED`),
 			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "unmanaged"
 				dns_mode = "none"`,
-				`dns_mode:\s+must\s+be\s+DnsDefault\s+when\s+ipam_mode\s+is\s+IpamUnmanaged`),
+				`dns_mode:\s+must\s+be\s+DNS_MODE_DEFAULT\s+when\s+ipam_mode\s+is\s+IPAM_MODE_UNMANAGED`),
 			testAccNetworkErrorStep(`vxlan {}
 				ipam_mode = "auto"`,
-				`subnet:\s+must\s+not\s+be\s+empty\s+when\s+ipam_mode\s+is\s+IpamAuto`),
+				`subnet:\s+must\s+not\s+be\s+empty\s+when\s+ipam_mode\s+is\s+IPAM_MODE_AUTO`),
 			testAccNetworkErrorStep(`vxlan {}
 				subnet = "not-a-cidr"`,
 				`subnet:\s+must\s+be\s+a\s+valid\s+CIDR`),
 			testAccNetworkErrorStep(`vxlan {}
 				dns_mode = "custom"
 				subnet = "10.215.0.0/24"`,
-				`dns_nameservers:\s+must\s+not\s+be\s+empty\s+when\s+dns_mode\s+is\s+DnsCustom`),
+				`dns_nameservers:\s+must\s+not\s+be\s+empty\s+when\s+dns_mode\s+is\s+DNS_MODE_CUSTOM`),
 			testAccNetworkErrorStep(`vxlan {}
 				dns_mode = "default"
 				dns_nameservers = ["9.9.9.9"]
 				subnet = "10.215.0.0/24"`,
-				`dns_nameservers:\s+must\s+be\s+empty\s+unless\s+dns_mode\s+is\s+DnsCustom`),
+				`dns_nameservers:\s+must\s+be\s+empty\s+unless\s+dns_mode\s+is\s+DNS_MODE_CUSTOM`),
 			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = ["9.9.9.9"]`,
-				`dns_mode:\s+must\s+not\s+be\s+DnsCustom\s+when\s+subnet\s+is\s+empty`),
+				`dns_mode:\s+must\s+not\s+be\s+DNS_MODE_CUSTOM\s+when\s+subnet\s+is\s+empty`),
 			testAccNetworkErrorStep(`vxlan {}
 				dns_nameservers = ["not-an-ip"]
 				subnet = "10.215.0.0/24"`,

@@ -786,7 +786,7 @@ func (x *GetContainerResponse) GetPlacementStatus() VmPlacementStatus {
 	if x != nil {
 		return x.PlacementStatus
 	}
-	return VmPlacementStatus_Pending
+	return VmPlacementStatus_VM_PLACEMENT_STATUS_UNSPECIFIED
 }
 
 func (x *GetContainerResponse) GetPlacementError() string {
@@ -800,7 +800,7 @@ func (x *GetContainerResponse) GetState() InstanceState {
 	if x != nil {
 		return x.State
 	}
-	return InstanceState_Unknown
+	return InstanceState_INSTANCE_STATE_UNSPECIFIED
 }
 
 var File_agent_management_container_proto protoreflect.FileDescriptor
