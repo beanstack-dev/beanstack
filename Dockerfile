@@ -12,7 +12,7 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 COPY . /src
 RUN --mount=type=cache,target=/go/pkg/mod \
     --mount=type=cache,target=/root/.cache/go-build \
-    go build -o .  \
+    go build -o /out/  \
     "./cmd/osmanager"  \
     "./cmd/networkmanager"  \
     "./cmd/qemumanager"  \
@@ -40,27 +40,16 @@ RUN --mount=type=cache,target=/go/pkg/mod \
 RUN mkdir /initramfs && \
     cp guestinit /initramfs/init && \
     cd /initramfs && \
-    find . | cpio -o -H newc | gzip > /src/beanstack-guest-initramfs.img
+    find . | cpio -o -H newc | gzip > /out/beanstack-guest-initramfs.img
+
+RUN cd /out && \
+    for f in *; do \
+        case "$f" in \
+            beanstack|beanstack-*) ;; \
+            *) mv "$f" "beanstack-$f" ;; \
+        esac; \
+    done
 
 FROM scratch
 
-COPY --from=builder /src/osmanager /beanstack-osmanager
-COPY --from=builder /src/controlplane /beanstack-controlplane
-COPY --from=builder /src/agent /beanstack-agent
-COPY --from=builder /src/supervisor /beanstack-supervisor
-COPY --from=builder /src/qemumanager /beanstack-qemumanager
-COPY --from=builder /src/containermanager /beanstack-containermanager
-COPY --from=builder /src/microvmmanager /beanstack-microvmmanager
-COPY --from=builder /src/volumeservice /beanstack-volumeservice
-COPY --from=builder /src/storagemanager /beanstack-storagemanager
-COPY --from=builder /src/networkmanager /beanstack-networkmanager
-COPY --from=builder /src/metadata /beanstack-metadata
-COPY --from=builder /src/dhcp /beanstack-dhcp
-COPY --from=builder /src/dns /beanstack-dns
-COPY --from=builder /src/dhcp6 /beanstack-dhcp6
-COPY --from=builder /src/metadata-relay /beanstack-metadata-relay
-COPY --from=builder /src/terminalserver /beanstack-terminalserver
-COPY --from=builder /src/dhcpclient /beanstack-dhcpclient
-COPY --from=builder /src/certutil /beanstack-certutil
-COPY --from=builder /src/beanstack-guest-initramfs.img /beanstack-guest-initramfs.img
-COPY --from=builder /src/beanstack /beanstack
+COPY --from=builder /out/ /
