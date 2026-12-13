@@ -244,7 +244,13 @@ func (d *database) RawSQL(ctx context.Context, query string, args ...interface{}
 
 	hasError, _, s := response.HasError()
 	if hasError {
-		return nil, fmt.Errorf("executing sql statement: %s", s)
+		return &types.SqlResult{
+			Result: &types.SqlResult_Error{
+				Error: &types.SqlResultError{
+					Message: s,
+				},
+			},
+		}, nil
 	}
 
 	queryResults := response.GetQueryResults()

@@ -257,7 +257,7 @@ func (s *ClusterServiceServer) ControlPlaneSQL(ctx context.Context, req *connect
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
-	sqlResult, err := dbFactory.GetDatabase().RawSQL(ctx, req.Msg.Query.Query)
+	sqlResult, err := dbFactory.GetDatabase().RawSQL(ctx, req.Msg.GetQuery().GetQuery())
 	if err != nil {
 		return nil, fmt.Errorf("executing sql query: %w", err)
 	}
