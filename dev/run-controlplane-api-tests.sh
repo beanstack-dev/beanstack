@@ -68,7 +68,7 @@ for _ in $(seq 100); do
 done
 listening || fail
 
-hurl --test --continue-on-error --variable northbound=http://127.0.0.1:14546 "$root"/internal/controlplane/api-tests/*.hurl || fail
+hurl --test --continue-on-error --error-format long --variable northbound=http://127.0.0.1:14546 "$root"/internal/controlplane/api-tests/*.hurl || fail
 
 kill "$controlplane"
 wait "$controlplane" || fail

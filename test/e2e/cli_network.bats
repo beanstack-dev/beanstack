@@ -272,7 +272,7 @@ SPEC
 @test "--node is rejected for fabric transports" {
   run beanstack network create --name "$(unique_name it-cli-net)" --transport vlan --vlan-id "$(unique_vlan_id)" --node whatever
   assert_failure
-  assert_output --partial "only valid for local transport"
+  assert_output --partial "must be empty unless transport is local"
 }
 
 @test "a created network is born ready" {
@@ -347,7 +347,7 @@ SPEC
 
   run beanstack network modify "$NETWORK_ID" --dns-nameservers 1.1.1.1
   assert_failure
-  assert_output --partial "without a subnet"
+  assert_output --partial "needs a network with a subnet"
 }
 
 @test "dns changes are refused on an unmanaged network" {

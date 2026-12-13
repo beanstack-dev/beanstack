@@ -181,11 +181,16 @@ func resolveNetworkNode(
 		return nil, fmt.Errorf("listing nodes: %w", err)
 	}
 
-	if len(nodes) != 1 {
-		return nil, errors.New("a local transport network needs an explicit --node when the cluster has more than one node")
-	}
+	switch len(nodes) {
+	case 0:
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has no node to place a local network on"))
 
-	return pointer.To(nodes[0].GetID()), nil
+	case 1:
+		return pointer.To(nodes[0].GetID()), nil
+
+	default:
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has more than one node, a local network needs a node"))
+	}
 }
 
 func (s *NetworkServiceServer) buildNetworkDetails(
@@ -303,7 +308,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.R
 		}
 
 		if hasAdapters {
-			return nil, fmt.Errorf("network %q has attached instances, renaming requires an empty network", network.GetName())
+			return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("network %q has attached instances, renaming requires an empty network", network.GetName()))
 		}
 
 		network.SetName(*req.Msg.Name)
@@ -316,11 +321,11 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.R
 		}
 
 		if network.GetIpamMode() == repositories.IpamModeUnmanaged && dnsMode != repositories.DNSModeDefault {
-			return nil, fmt.Errorf("dns_mode must be default on an unmanaged network, beanstack owns no addressing there")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("dns_mode must be DNS_MODE_DEFAULT on an unmanaged network, beanstack owns no addressing there"))
 		}
 
 		if dnsMode == repositories.DNSModeCustom && network.GetSubnet() == "" {
-			return nil, fmt.Errorf("dns_mode cannot be custom on a network without a subnet, nameservers are delivered via dhcp which needs a subnet")
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("dns_mode DNS_MODE_CUSTOM needs a network with a subnet"))
 		}
 
 		dnsChanged := network.GetDNSMode() != dnsMode || !slices.Equal(network.GetDNSNameservers(), req.Msg.GetDns().GetDnsNameservers())

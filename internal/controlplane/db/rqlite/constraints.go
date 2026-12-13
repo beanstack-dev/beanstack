@@ -70,6 +70,9 @@ func uniqueError(name string) error {
 	case "uq_networks_name":
 		return repositories.ErrNetworkNameTaken
 
+	case "uq_networks_id":
+		return repositories.ErrNetworkIDTaken
+
 	case "uq_images_type_name":
 		return repositories.ErrImageNameTaken
 
