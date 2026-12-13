@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"context"
+	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
@@ -64,6 +65,10 @@ func (n *dbIdentifierLookup) VipID(ctx context.Context, identifier string) (uuid
 	}
 
 	vip, err := n.dbContext.IPAddresses().First(ctx, repositories.NewIPAddressFilter().WithKind(repositories.IPAddressKindFloating).WithName(identifier))
+	if errors.Is(err, repositories.ErrIPAddressNotFound) {
+		return uuid.Nil, repositories.ErrVipNotFound
+	}
+
 	if err != nil {
 		return uuid.Nil, fmt.Errorf("getting vip: %w", err)
 	}

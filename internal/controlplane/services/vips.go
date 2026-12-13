@@ -28,12 +28,16 @@ func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Co
 	}
 
 	vip, err := dbContext.IPAddresses().Find(ctx, id)
+	if errors.Is(err, repositories.ErrIPAddressNotFound) {
+		return nil, repositories.ErrVipNotFound
+	}
+
 	if err != nil {
-		return nil, fmt.Errorf("vip not found: %w", err)
+		return nil, fmt.Errorf("getting vip: %w", err)
 	}
 
 	if vip.GetKind() != repositories.IPAddressKindFloating {
-		return nil, fmt.Errorf("vip not found: %w", repositories.ErrIPAddressNotFound)
+		return nil, repositories.ErrVipNotFound
 	}
 
 	return vip, nil

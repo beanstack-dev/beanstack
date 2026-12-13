@@ -62,7 +62,7 @@ func claimError(ctx context.Context, err error) error {
 	)
 
 	switch {
-	case errors.Is(err, repositories.ErrIPAddressNotFound), errors.As(err, &notAttachable):
+	case errors.Is(err, repositories.ErrVipNotFound), errors.Is(err, repositories.ErrIPAddressNotFound), errors.As(err, &notAttachable):
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
 		return connect.NewError(connect.CodeNotFound, errors.New("vip not found"))
 
