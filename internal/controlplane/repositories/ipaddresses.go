@@ -290,6 +290,8 @@ func (f *IPAddressFilter) GetName() string {
 
 var ErrIPAddressNotFound = errors.New("ip address not found")
 
+var ErrVipNotFound = errors.New("vip not found")
+
 var ErrIPAddressContended = errors.New("address contended")
 
 var (

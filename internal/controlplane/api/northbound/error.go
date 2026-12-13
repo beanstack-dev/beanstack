@@ -57,6 +57,9 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrImageNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("image not found"))
 
+	case errors.Is(err, repositories.ErrVipNotFound):
+		return connect.NewError(connect.CodeNotFound, repositories.ErrVipNotFound)
+
 	case errors.Is(err, repositories.ErrIPAddressNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("ip address not found"))
 
