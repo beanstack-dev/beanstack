@@ -88,6 +88,8 @@ func (f *VniFilter) GetID() uuid.UUID {
 
 var ErrVniNotFound = errors.New("VNI not found")
 
+var ErrVniContended = errors.New("vni contended")
+
 type VniRepository interface {
 	Any(ctx context.Context, filter *VniFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *VniFilter) (*Vni, error)

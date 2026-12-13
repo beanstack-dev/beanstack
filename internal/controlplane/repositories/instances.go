@@ -453,6 +453,8 @@ func (f *InstanceFilter) GetReservationStatus() ReservationStatus {
 
 var ErrInstanceNotFound = errors.New("instance not found")
 
+var ErrInstanceNameTaken = errors.New("an instance with this name already exists")
+
 type InstanceRepository interface {
 	Any(ctx context.Context, filter *InstanceFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *InstanceFilter) (*Instance, error)

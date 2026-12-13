@@ -281,6 +281,8 @@ func (f *VolumeFilter) GetStatuses() []VolumeStatus {
 
 var ErrVolumeNotFound = errors.New("volume not found")
 
+var ErrVolumeNameTaken = errors.New("a volume with this name already exists")
+
 type VolumeRepository interface {
 	Any(ctx context.Context, filter *VolumeFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *VolumeFilter) (*Volume, error)

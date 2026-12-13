@@ -20,6 +20,7 @@ Content-Type: application/json
 HTTP 409
 [Asserts]
 jsonpath "$.code" == "already_exists"
+jsonpath "$.message" == "a pool with this name already exists"
 
 POST {{northbound}}/northbound.PoolService/InspectPool
 Content-Type: application/json
@@ -28,3 +29,4 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 jsonpath "$.message" == "pool not found"
+

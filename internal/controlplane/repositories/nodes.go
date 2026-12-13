@@ -303,6 +303,8 @@ func (f *NodeFilter) GetNodePool() string {
 
 var (
 	ErrNodeNotFound         = errors.New("node not found")
+	ErrNodeMachineIDTaken   = errors.New("a node with this machine id has already joined")
+	ErrNodeAddressTaken     = errors.New("a node with this address has already joined")
 	ErrInsufficientCapacity = errors.New("no node with sufficient capacity")
 )
 
