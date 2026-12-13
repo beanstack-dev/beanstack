@@ -14,6 +14,7 @@ import (
 	"github.com/stretchr/testify/assert"
 	"github.com/stretchr/testify/require"
 	"google.golang.org/genproto/googleapis/rpc/errdetails"
+	"google.golang.org/protobuf/types/known/apipb"
 )
 
 func TestMain(m *testing.M) {
@@ -218,4 +219,46 @@ func TestScopeInterceptorGivesEachStreamItsOwnScope(t *testing.T) {
 	require.NoError(t, err)
 	assert.NotNil(t, scope)
 	assert.NotSame(t, root, scope)
+}
+
+func TestJSONCodecRefusesAnUnknownField(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var method apipb.Method
+
+	// act
+	err := strictJSONCodec{name: "json"}.Unmarshal([]byte(`{"name": "x", "nmae": "y"}`), &method)
+
+	// assert
+	require.Error(t, err)
+	assert.Contains(t, err.Error(), `unknown field "nmae"`)
+}
+
+func TestJSONCodecDecodesKnownFields(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	var method apipb.Method
+
+	// act
+	err := strictJSONCodec{name: "json"}.Unmarshal([]byte(`{"name": "x", "requestTypeUrl": "y"}`), &method)
+
+	// assert
+	require.NoError(t, err)
+	assert.Equal(t, "x", method.GetName())
+	assert.Equal(t, "y", method.GetRequestTypeUrl())
+}
+
+func TestJSONCodecReplacesBothOfConnectsJSONCodecs(t *testing.T) {
+	t.Parallel()
+
+	// act
+	names := []string{}
+	for _, codec := range strictJSONCodecs() {
+		names = append(names, codec.Name())
+	}
+
+	// assert
+	assert.ElementsMatch(t, []string{"json", "json; charset=utf-8"}, names)
 }

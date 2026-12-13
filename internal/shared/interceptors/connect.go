@@ -60,10 +60,15 @@ func connectHandlerOptions(callers Callers, inner ...connect.Interceptor) (conne
 		return nil, fmt.Errorf("creating opentelemetry interceptor: %w", err)
 	}
 
-	options := connect.WithHandlerOptions(
+	handlerOptions := []connect.HandlerOption{
 		connect.WithRecover(recoverPanic),
 		connect.WithInterceptors(append([]connect.Interceptor{telemetry}, inner...)...),
-	)
+	}
+	for _, codec := range strictJSONCodecs() {
+		handlerOptions = append(handlerOptions, connect.WithCodec(codec))
+	}
+
+	options := connect.WithHandlerOptions(handlerOptions...)
 
 	return options, nil
 }

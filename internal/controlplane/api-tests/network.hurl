@@ -17,3 +17,11 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 jsonpath "$.message" == "network not found"
+
+POST {{northbound}}/northbound.NetworkService/InspectNetwork
+Content-Type: application/json
+{"id": "api-tests-no-such-network"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" contains "unknown field \"id\""
