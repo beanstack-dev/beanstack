@@ -290,6 +290,17 @@ HTTP 400
 jsonpath "$.code" == "invalid_argument"
 jsonpath "$.details[0].debug.fieldViolations[?@.field == 'identifier'].description" == "must not be empty"
 
+# the network is ready before it is renamed
+POST {{northbound}}/northbound.NetworkService/InspectNetwork
+Content-Type: application/json
+[Options]
+retry: 20
+retry-interval: 250ms
+{"identifier": "{{network_id}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "NETWORK_STATUS_READY"
+
 # renaming a network succeeds
 POST {{northbound}}/northbound.NetworkService/ModifyNetwork
 Content-Type: application/json
@@ -303,6 +314,17 @@ Content-Type: application/json
 HTTP 200
 [Asserts]
 jsonpath "$.name" == "api-tests-network-renamed"
+
+# the network is ready before it is switched to custom dns
+POST {{northbound}}/northbound.NetworkService/InspectNetwork
+Content-Type: application/json
+[Options]
+retry: 20
+retry-interval: 250ms
+{"identifier": "{{network_id}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "NETWORK_STATUS_READY"
 
 # switching a network with a subnet to custom dns succeeds
 POST {{northbound}}/northbound.NetworkService/ModifyNetwork
@@ -354,6 +376,17 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
 jsonpath "$.details[0].debug.fieldViolations[?@.field == 'name'].description" == "must not be a uuid"
+
+# the network is ready before it is renamed to a taken name
+POST {{northbound}}/northbound.NetworkService/InspectNetwork
+Content-Type: application/json
+[Options]
+retry: 20
+retry-interval: 250ms
+{"identifier": "{{network_id}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "NETWORK_STATUS_READY"
 
 # renaming a network to a taken name answers already exists
 POST {{northbound}}/northbound.NetworkService/ModifyNetwork
@@ -420,6 +453,17 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
 jsonpath "$.details[0].debug.fieldViolations[?@.field == 'identifier'].description" == "must not be empty"
+
+# the network is ready before it is deleted
+POST {{northbound}}/northbound.NetworkService/InspectNetwork
+Content-Type: application/json
+[Options]
+retry: 20
+retry-interval: 250ms
+{"identifier": "{{network_id}}"}
+HTTP 200
+[Asserts]
+jsonpath "$.status" == "NETWORK_STATUS_READY"
 
 # deleting a network succeeds
 POST {{northbound}}/northbound.NetworkService/DeleteNetwork
