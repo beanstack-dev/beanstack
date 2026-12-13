@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
+	"errors"
 	"fmt"
 	"strings"
 
@@ -57,7 +58,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 	}
 
 	if pool.GetStatus() != repositories.PoolStatusReady {
-		return nil, fmt.Errorf("pool %q is not ready (status: %s)", pool.GetName(), pool.GetStatus())
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("pool %q is not ready", pool.GetName()))
 	}
 
 	content, err := volumeContentOf(req.Msg.GetContent())
@@ -121,7 +122,7 @@ func resolveVolumeNode(
 	switch pool.GetScope() {
 	case repositories.PoolScopeDistributed:
 		if nodeIdentifier != "" {
-			return nil, fmt.Errorf("a node is only valid for nodelocal pools, pool %q is distributed", pool.GetName())
+			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a node is only valid for volumes in node-local pools, pool %q is distributed", pool.GetName()))
 		}
 
 		return nil, nil
@@ -141,11 +142,16 @@ func resolveVolumeNode(
 			return nil, fmt.Errorf("listing nodes: %w", err)
 		}
 
-		if len(nodes) != 1 {
-			return nil, fmt.Errorf("a node is required for volumes in nodelocal pools when the cluster has more than one node")
-		}
+		switch len(nodes) {
+		case 0:
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has no node to place a node-local volume on"))
 
-		return pointer.To(nodes[0].GetID()), nil
+		case 1:
+			return pointer.To(nodes[0].GetID()), nil
+
+		default:
+			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has more than one node, a volume in a node-local pool needs a node"))
+		}
 
 	default:
 		return nil, fmt.Errorf("unknown pool scope: %s", pool.GetScope())
@@ -200,7 +206,7 @@ func buildVMVolumeInfos(ctx context.Context, dbContext db.Context, instanceID uu
 			volumeInfo.Driver = &types.VmVolumeInfo_Local{Local: &types.LocalVolumeDriver{}}
 
 		case repositories.PoolDriverCeph:
-			return nil, fmt.Errorf("the ceph volume driver is not implemented yet")
+			return nil, connect.NewError(connect.CodeUnimplemented, errors.New("the ceph volume driver is not implemented yet"))
 
 		default:
 			return nil, fmt.Errorf("unknown pool driver: %s", pool.GetDriver())
@@ -241,11 +247,11 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *connect.Req
 	}
 
 	if volume.GetStatus() != repositories.VolumeStatusReady {
-		return nil, fmt.Errorf("volume %q is not ready (status: %s)", volume.GetName(), volume.GetStatus())
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is not ready", volume.GetName()))
 	}
 
 	if volume.GetAttachedInstanceID() != nil {
-		return nil, fmt.Errorf("volume %q is already attached", volume.GetName())
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is already attached", volume.GetName()))
 	}
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
@@ -254,7 +260,7 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *connect.Req
 	}
 
 	if instance.GetDesiredState() != repositories.InstanceStateStopped {
-		return nil, fmt.Errorf("volumes can only be attached while the instance's desired state is stopped")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("volumes can only be attached while the instance's desired state is stopped"))
 	}
 
 	err = checkAttachCompatibility(ctx, dbContext, volume, instance, req.Msg.GetDestination())
@@ -366,7 +372,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *connect.Req
 	}
 
 	if instance.GetDesiredState() != repositories.InstanceStateStopped {
-		return nil, fmt.Errorf("volumes can only be detached while the instance's desired state is stopped")
+		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("volumes can only be detached while the instance's desired state is stopped"))
 	}
 
 	volume.SetAttachedInstanceID(nil)
@@ -405,7 +411,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Req
 	}
 
 	if volume.GetAttachedInstanceID() != nil {
-		return nil, fmt.Errorf("volume %q is attached, detach it first", volume.GetName())
+		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is attached, detach it first", volume.GetName()))
 	}
 
 	volume.SetStatus(repositories.VolumeStatusDeleting)

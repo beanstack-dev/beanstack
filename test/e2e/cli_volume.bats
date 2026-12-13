@@ -161,7 +161,7 @@ create_ready_distributed_pool() {
 
   run beanstack volume create --pool "$POOL_ID" --size 1Gi --content block --node some-node
   assert_failure
-  assert_output --partial "only valid for nodelocal pools"
+  assert_output --partial "only valid for volumes in node-local pools"
 }
 
 # bats test_tags=parallel

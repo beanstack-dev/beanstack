@@ -9,8 +9,18 @@ import (
 func (req *CreateVolumeRequest) Validate() error {
 	var v violations.List
 
+	err := validateID(req.GetId())
+	if err != nil {
+		v.Add("id", err.Error())
+	}
+
+	err = validateName(req.GetName(), req.GetId())
+	if err != nil {
+		v.Add("name", err.Error())
+	}
+
 	if req.GetPool() == "" {
-		v.Add("pool", "must be set")
+		v.Add("pool", "must not be empty")
 	}
 
 	if req.GetSizeBytes() == 0 {
@@ -21,7 +31,7 @@ func (req *CreateVolumeRequest) Validate() error {
 		v.Add("size_bytes", "must be at most 8 EiB")
 	}
 
-	err := validateEnumValue(int32(req.GetContent()), types.VolumeContent_name, "volume content")
+	err = validateEnumValue(int32(req.GetContent()), types.VolumeContent_name, "volume content")
 	if err != nil {
 		v.Add("content", err.Error())
 	}
