@@ -163,7 +163,7 @@ just e2e::coverage
 
 This writes `coverage/e2e.out`. `just dev::down` deletes the measured coverage with the rest of the node's state. The terminal server and the DHCP client of containers are started by beanstack itself and don't measure coverage.
 
-CI uploads both files to [Codecov](https://codecov.io/gh/beanstack-dev/beanstack). Codecov shows the coverage on each pull request, and low coverage doesn't fail CI. It leaves out generated code: the `.pb.go`, `.connect.go` and `_bpfel.go` files.
+CI uploads the coverage files to [Codecov](https://codecov.io/gh/beanstack-dev/beanstack), each with its own flag: `unit`, `integration`, `api` and `e2e`. The flags are carryforward: until a commit's upload for a flag arrives, or when its job fails, Codecov uses that flag's report from the parent commit, so the total does not drop while the slower jobs run. Codecov shows the coverage on each pull request, and low coverage doesn't fail CI. It leaves out generated code: the `.pb.go`, `.connect.go` and `_bpfel.go` files.
 
 ### Mutation testing
 
