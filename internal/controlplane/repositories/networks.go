@@ -345,6 +345,8 @@ func (f *NetworkFilter) GetStatuses() []NetworkStatus {
 
 var ErrNetworkNotFound = errors.New("network not found")
 
+var ErrNetworkNameTaken = errors.New("a network with this name already exists")
+
 type NetworkRepository interface {
 	Any(ctx context.Context, filter *NetworkFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *NetworkFilter) (*Network, error)

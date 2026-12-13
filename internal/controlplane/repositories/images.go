@@ -229,6 +229,8 @@ func (f *ImageFilter) GetSha256() string {
 
 var ErrImageNotFound = errors.New("image not found")
 
+var ErrImageNameTaken = errors.New("an image of this type with this name already exists")
+
 type ImageRepository interface {
 	Any(ctx context.Context, filter *ImageFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *ImageFilter) (*Image, error)

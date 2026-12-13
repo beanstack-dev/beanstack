@@ -292,6 +292,11 @@ var ErrIPAddressNotFound = errors.New("ip address not found")
 
 var ErrIPAddressContended = errors.New("address contended")
 
+var (
+	ErrVipNameTaken            = errors.New("a vip with this name already exists")
+	ErrExternalVipAddressTaken = errors.New("an external vip with this address already exists")
+)
+
 type IPAddressRepository interface {
 	Any(ctx context.Context, filter *IPAddressFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *IPAddressFilter) (*IPAddress, error)

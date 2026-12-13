@@ -261,6 +261,8 @@ func (f *PoolFilter) GetStatuses() []PoolStatus {
 
 var ErrPoolNotFound = errors.New("pool not found")
 
+var ErrPoolNameTaken = errors.New("a pool with this name already exists")
+
 type PoolRepository interface {
 	Any(ctx context.Context, filter *PoolFilter) (bool, error)
 	FirstOrNil(ctx context.Context, filter *PoolFilter) (*Pool, error)

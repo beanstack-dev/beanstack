@@ -139,7 +139,9 @@ func TestEveryUniqueIsNamedAndMapped(t *testing.T) {
 			declared := strings.Contains(migrationText, "constraint "+name+" unique") || strings.Contains(migrationText, "create unique index "+name)
 			assert.True(t, declared, "%s: unique on %v is not declared as %s", tableName, qualified, name)
 
-			assert.False(t, errors.Is(uniqueError(name), errUnmappedConstraint),
+			mapped := uniqueError(name)
+			assert.Error(t, mapped, "%s: constraint %s maps to no domain error", tableName, name)
+			assert.False(t, errors.Is(mapped, errUnmappedConstraint),
 				"%s: constraint %s is not listed in uniqueError", tableName, name)
 		}
 	}

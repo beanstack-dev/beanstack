@@ -55,9 +55,35 @@ func uniqueError(name string) error {
 	case "uq_ip_addresses_network_id_address":
 		return repositories.ErrIPAddressContended
 
-	case "uq_nodes_machine_id", "uq_nodes_address", "uq_instances_name", "uq_networks_name", "uq_images_type_name",
-		"uq_vnis_vni", "uq_ip_addresses_name", "uq_ip_addresses_address", "uq_pools_name", "uq_volumes_name":
-		return nil
+	case "uq_vnis_vni":
+		return repositories.ErrVniContended
+
+	case "uq_nodes_machine_id":
+		return repositories.ErrNodeMachineIDTaken
+
+	case "uq_nodes_address":
+		return repositories.ErrNodeAddressTaken
+
+	case "uq_instances_name":
+		return repositories.ErrInstanceNameTaken
+
+	case "uq_networks_name":
+		return repositories.ErrNetworkNameTaken
+
+	case "uq_images_type_name":
+		return repositories.ErrImageNameTaken
+
+	case "uq_ip_addresses_name":
+		return repositories.ErrVipNameTaken
+
+	case "uq_ip_addresses_address":
+		return repositories.ErrExternalVipAddressTaken
+
+	case "uq_pools_name":
+		return repositories.ErrPoolNameTaken
+
+	case "uq_volumes_name":
+		return repositories.ErrVolumeNameTaken
 
 	default:
 		return fmt.Errorf("%w: unique %q", errUnmappedConstraint, name)

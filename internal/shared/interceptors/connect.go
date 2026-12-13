@@ -86,7 +86,7 @@ func (connectLoggingInterceptor) WrapUnary(next connect.UnaryFunc) connect.Unary
 
 		response, err := next(ctx, request)
 		if err != nil {
-			logger.Errorf("CALL %s FAILED: %s", procedure, err)
+			logger.Errorf("CALL %s FAILED: %s", procedure, failureDescription(err))
 		}
 
 		return response, err
@@ -107,7 +107,7 @@ func (connectLoggingInterceptor) WrapStreamingHandler(next connect.StreamingHand
 
 		err := next(ctx, conn)
 		if err != nil {
-			logger.Errorf("STREAM %s FAILED: %s", procedure, err)
+			logger.Errorf("STREAM %s FAILED: %s", procedure, failureDescription(err))
 		}
 
 		return err
