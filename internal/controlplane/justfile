@@ -1,0 +1,3 @@
+# Run the API tests in api-tests/ against a control plane of their own, with its own rqlite and NATS, and write the control plane's coverage to coverage/api-controlplane.out.
+test-api:
+    ../../dev/run-controlplane-api-tests.sh

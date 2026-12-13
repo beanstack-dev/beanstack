@@ -49,18 +49,22 @@ If you don't use Nix, install these tools yourself:
 - [bpftool](https://github.com/libbpf/bpftool) 7.8 or newer
 - [buf](https://buf.build/docs/cli/installation/) 1.75 or newer
 - the Ceph client headers and library (librados), which the control plane links against
+- [curl](https://curl.se/download.html)
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
 - [GNU parallel](https://www.gnu.org/software/parallel/), which Bats needs to run the end-to-end tests in parallel
 - [Go](https://go.dev/dl/) 1.27.5 or newer
 - [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.15 or newer
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) 1.10 or newer
 - [grant](https://github.com/anchore/grant) 0.7 or newer
+- [Hurl](https://hurl.dev/docs/installation.html) 8.1 or newer, for the API tests
 - [jq](https://jqlang.org/download/) 1.8 or newer
 - [just](https://just.systems/)
+- [NATS server](https://docs.nats.io/running-a-nats-service/introduction/installation) 2.15 or newer, for the API tests
 - [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or newer, for the Terraform provider's acceptance tests
 - [protoc-gen-connect-go](https://connectrpc.com/docs/go/getting-started/) 1.21 or a newer 1.x release
 - [protoc-gen-go](https://pkg.go.dev/google.golang.org/protobuf/cmd/protoc-gen-go) 1.36 or newer
 - [REUSE](https://reuse.software/) 6.2 or newer
+- [rqlite](https://rqlite.io/docs/install-rqlite/) 10.9 or newer, for the API tests
 - [syft](https://github.com/anchore/syft) 1.57 or newer
 
 The Nix shell doesn't provide these; install them from the distribution:

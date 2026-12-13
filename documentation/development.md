@@ -6,7 +6,7 @@ This page is for people who work on beanstack. It explains how to run beanstack 
 
 The [README](../README.md#development) lists the tools you need and how to get them with Nix. Once you have them, run `just` in the repository to see the recipes.
 
-Before you push, run `just ci`. It runs every check that CI runs: the GitHub workflow in `.github/workflows/ci.yaml` runs exactly `just ci` in the Nix shell. On a pull request, CI also runs mutation testing and lists the result in the run's summary. Fuzzing is run by hand. Both are described under [Tests](#tests). It needs no running cluster, so it doesn't run the end-to-end tests either.
+Before you push, run `just ci`. The GitHub workflow in `.github/workflows/ci.yaml` runs exactly `just ci` in the Nix shell, and runs the API tests and the end-to-end tests in jobs of their own. On a pull request, CI also runs mutation testing and lists the result in the run's summary. Fuzzing is run by hand. Both are described under [Tests](#tests). `just ci` needs no running cluster and leaves both of those out.
 
 The Nix shell installs a pre-commit hook. It runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint`, and checks the staged changes for secrets with gitleaks. If it refuses a commit, fix the cause and commit again. Don't skip it with `--no-verify`.
 
@@ -114,7 +114,13 @@ This runs the unit tests too.
 
 ### API tests
 
-An API test sends requests to a running service with [Hurl](https://hurl.dev) and checks what a client sees: the status code, the error and how a malformed request is refused. It doesn't check the logic behind it; the Go tests do that. beanstack's services speak [ConnectRPC](https://connectrpc.com), so Hurl can call them with plain HTTP and JSON. beanstack has no API tests yet; the volumeservice gets the first ones.
+API tests run [Hurl](https://hurl.dev) requests against a running service. They assert the API contract: status codes, error codes, error messages, field violations, response fields and enum spellings. Business logic is tested in Go. beanstack's services use [ConnectRPC](https://connectrpc.com): a call is a `POST` to `/<package>.<Service>/<Method>` with a JSON body, and an error is `{"code": …, "message": …, "details": […]}` with the matching HTTP status. Each service keeps its API tests in `api-tests/` in its package directory, e.g. `internal/controlplane/api-tests/`. Run them with:
+
+```sh
+just test-api
+```
+
+For the control plane, `dev/run-controlplane-api-tests.sh` builds the binary with `-cover`, starts it in single-node mode with its own rqlite and NATS on separate ports and a temporary data directory, runs the Hurl files against the northbound API (passed as the `northbound` variable), stops the control plane and writes `coverage/api-controlplane.out`. CI runs `just test-api` in the separate `api` job; `just ci` does not include it. List calls are server streams and are not covered yet.
 
 Code that only serves or carries requests, like listeners, interceptors and the HTTP server, has no tests of its own. The API tests and the end-to-end tests cover it.
 
