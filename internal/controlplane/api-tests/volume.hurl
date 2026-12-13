@@ -1,3 +1,4 @@
+# inspecting a volume with an empty identifier names the identifier
 POST {{northbound}}/northbound.VolumeService/InspectVolume
 Content-Type: application/json
 {"identifier": ""}

@@ -16,7 +16,7 @@ Decide a contract once and implement it fully. Leaving something out is acceptab
 
 [documentation/development.md](documentation/development.md) defines the code rules (imports, comments, time and randomness, errors, API, database, commit messages) and the test layers. The most important:
 
-- No comments in code, except `// arrange`, `// act`, `// assert` in unit tests and `//nolint:<linter> // <reason>` for a finding that is correct by design.
+- No comments in code, except `// arrange`, `// act`, `// assert` in unit tests, one `#` comment naming each request in a Hurl file, and `//nolint:<linter> // <reason>` for a finding that is correct by design.
 - A switch mapping one representation to another lists every case and returns an error in `default`, never a fallback value.
 - Explicit control flow: no inline `if err := f(); err != nil`, no functions that fill in a value through a parameter.
 

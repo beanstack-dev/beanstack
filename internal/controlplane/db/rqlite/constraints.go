@@ -82,6 +82,9 @@ func uniqueError(name string) error {
 	case "uq_pools_name":
 		return repositories.ErrPoolNameTaken
 
+	case "uq_pools_id":
+		return repositories.ErrPoolIDTaken
+
 	case "uq_volumes_name":
 		return repositories.ErrVolumeNameTaken
 
