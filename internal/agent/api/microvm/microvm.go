@@ -94,7 +94,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *co
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyMicroVMStartedResponse{}), nil
 }
 
 func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *connect.Request[proto.NotifyMicroVMStoppedRequest]) (*connect.Response[proto.NotifyMicroVMStoppedResponse], error) {
@@ -142,7 +142,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *co
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyMicroVMStoppedResponse{}), nil
 }
 
 func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *connect.Request[proto.NotifyMicroVMRestartedRequest]) (*connect.Response[proto.NotifyMicroVMRestartedResponse], error) {
@@ -190,5 +190,5 @@ func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *
 		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
-	return nil, nil
+	return connect.NewResponse(&proto.NotifyMicroVMRestartedResponse{}), nil
 }
