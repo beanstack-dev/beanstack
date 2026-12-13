@@ -67,9 +67,24 @@ func (req *ModifyNetworkRequest) Validate() error {
 func (req *CreateNetworkRequest) Validate() error {
 	var v violations.List
 
-	err := validateEnumValue(int32(req.GetIpamMode()), types.IpamMode_name, "ipam mode")
+	err := validateID(req.GetId())
+	if err != nil {
+		v.Add("id", err.Error())
+	}
+
+	err = validateName(req.GetName(), req.GetId())
+	if err != nil {
+		v.Add("name", err.Error())
+	}
+
+	err = validateEnumValue(int32(req.GetIpamMode()), types.IpamMode_name, "ipam mode")
 	if err != nil {
 		v.Add("ipam_mode", err.Error())
+	}
+
+	_, isLocal := req.GetTransport().(*CreateNetworkRequest_Local)
+	if req.GetNode() != "" && !isLocal {
+		v.Add("node", "must be empty unless transport is local")
 	}
 
 	switch transport := req.GetTransport().(type) {
@@ -80,6 +95,15 @@ func (req *CreateNetworkRequest) Validate() error {
 		}
 
 	case *CreateNetworkRequest_Vxlan:
+		switch transport.Vxlan.GetFdb().(type) {
+		case *VxlanTransport_Vtep, *VxlanTransport_Evpn:
+
+		case nil:
+			v.Add("transport.vxlan.fdb", "must be specified")
+
+		default:
+			v.Add("transport.vxlan.fdb", "must be a known fdb mode")
+		}
 
 	case *CreateNetworkRequest_Local:
 

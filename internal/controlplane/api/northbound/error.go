@@ -87,6 +87,9 @@ func mapErr(err error) error {
 	case errors.Is(err, repositories.ErrNetworkNameTaken):
 		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrNetworkNameTaken)
 
+	case errors.Is(err, repositories.ErrNetworkIDTaken):
+		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrNetworkIDTaken)
+
 	case errors.Is(err, repositories.ErrInstanceNameTaken):
 		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrInstanceNameTaken)
 
