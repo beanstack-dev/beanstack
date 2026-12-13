@@ -115,7 +115,7 @@ create_test_container() {
 @test "a server side field violation reaches the user" {
   run create_instance_from_spec "$(container_spec_yaml "$(unique_name it-cli-inst)" "$FIXTURE_IMAGE_NAME" "$TEST_NETWORK_ID")" --id not-a-uuid
   assert_failure
-  assert_output --partial "id: must be a valid UUID"
+  assert_output --partial "id: must be a valid uuid"
 }
 
 @test "status reports a state" {
