@@ -164,7 +164,7 @@ microvm:
 
   run beanstack vip create --name "$(unique_name it-vip)" --network "$NETWORK_ID" --address 10.243.0.5
   assert_failure
-  assert_output --partial "unmanaged"
+  assert_output --partial "IPAM_MODE_UNMANAGED"
 }
 
 # bats test_tags=parallel
