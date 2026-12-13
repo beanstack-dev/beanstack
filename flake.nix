@@ -140,15 +140,19 @@
             pkgs.bats
             pkgs.buf
             pkgs.bpftools
+            pkgs.curl
             pkgs.gitleaks
             pkgs.govulncheck
+            pkgs.hurl
             (grant pkgs)
             pkgs.jq
+            pkgs.nats-server
             pkgs.opentofu
             pkgs.parallel
             pkgs.protoc-gen-connect-go
             pkgs.protoc-gen-go
             pkgs.reuse
+            pkgs.rqlite
             pkgs.syft
           ];
           env = cgo pkgs;
