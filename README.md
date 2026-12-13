@@ -5,13 +5,13 @@
 
 A virtualization platform for virtual machines, microVMs and containers, with their networks and volumes.
 
-The documentation is in [documentation/](documentation/beanstack/README.md), and the image beanstack nodes can run is described in [documentation/beanstack-os](documentation/beanstack-os/README.md).
+Documentation: [documentation/beanstack](documentation/beanstack/README.md) for the components, [documentation/beanstack-os](documentation/beanstack-os/README.md) for the node OS image.
 
-beanstack is in early development and has no release yet. To try it, build it from source as described under [Development](#development).
+Early development, no releases. Build from source, see [Development](#development).
 
 ## Components
 
-Everything runs on Linux on amd64. A node runs the per-node services; control-plane nodes also run the control plane, next to an rqlite cluster and NATS.
+Linux on amd64 only. Every node runs the per-node services; control-plane nodes also run the control plane, with an rqlite cluster and NATS.
 
 | Component | Runs on | Status |
 |---|---|---|
@@ -32,58 +32,58 @@ Everything runs on Linux on amd64. A node runs the per-node services; control-pl
 | terminalserver | every node; one per open console | In development |
 | certutil | every node; the node's root certificate | In development |
 | guestinit | inside microVM guests, from beanstack's initramfs | In development |
-| osmanager, `beanstack-os` CLI | beanstack-os | The image builds; it has never been booted |
+| osmanager, `beanstack-os` CLI | beanstack-os | Boots; development paused |
 
 ## Development
 
-Development is supported on Linux only, because the per-node services need its kernel: eBPF, macvtap, network namespaces and KVM. The development machine is Fedora; with SELinux enforcing, microVMs cannot start there yet, so it runs in permissive mode.
+Development requires Linux: the per-node services use eBPF, macvtap, network namespaces and KVM. The reference development machine is Fedora with SELinux in permissive mode, because microVMs don't start under enforcing yet.
 
-If you use Nix and direnv, run `direnv allow` in the repository. It gives you a shell with the tools in the versions the project uses. Without direnv, run `nix develop`.
+With Nix and direnv, run `direnv allow` in the repository; without direnv, `nix develop`. The shell provides the pinned tool versions.
 
-The Nix shell also installs a pre-commit hook that runs `just test`, `just lint`, `just terraform::lint`, `just arch` and `reuse lint` and checks the staged changes with gitleaks. A commit with a failing test, a lint finding, an import that `arch-go.yml` doesn't allow, a file without license information or a secret like a private key is refused.
+The shell installs a pre-commit hook running `just test`, `just lint`, `just terraform::lint`, `just arch`, `reuse lint` and gitleaks on the staged changes.
 
-If you don't use Nix, install these tools yourself:
+Without Nix, install:
 
 - [actionlint](https://github.com/rhysd/actionlint) 1.7 or newer
 - [Bats](https://bats-core.readthedocs.io/en/stable/installation.html) 1.14 or newer
 - [bpftool](https://github.com/libbpf/bpftool) 7.8 or newer
 - [buf](https://buf.build/docs/cli/installation/) 1.75 or newer
-- the Ceph client headers and library (librados), which the control plane links against
+- Ceph client headers and library (librados), linked by the control plane
 - [curl](https://curl.se/download.html)
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
-- [GNU parallel](https://www.gnu.org/software/parallel/), which Bats needs to run the end-to-end tests in parallel
+- [GNU parallel](https://www.gnu.org/software/parallel/), for parallel Bats runs
 - [Go](https://go.dev/dl/) 1.27.5 or newer
 - [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.15 or newer
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) 1.10 or newer
 - [grant](https://github.com/anchore/grant) 0.7 or newer
-- [Hurl](https://hurl.dev/docs/installation.html) 8.1 or newer, for the API tests
+- [Hurl](https://hurl.dev/docs/installation.html) 8.1 or newer (API tests)
 - [jq](https://jqlang.org/download/) 1.8 or newer
 - [just](https://just.systems/)
-- [NATS server](https://docs.nats.io/running-a-nats-service/introduction/installation) 2.15 or newer, for the API tests
-- [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or newer, for the Terraform provider's acceptance tests
+- [NATS server](https://docs.nats.io/running-a-nats-service/introduction/installation) 2.15 or newer (API tests)
+- [OpenTofu](https://opentofu.org/docs/intro/install/) 1.13 or newer (Terraform acceptance tests)
 - [protoc-gen-connect-go](https://connectrpc.com/docs/go/getting-started/) 1.21 or a newer 1.x release
 - [protoc-gen-go](https://pkg.go.dev/google.golang.org/protobuf/cmd/protoc-gen-go) 1.36 or newer
 - [REUSE](https://reuse.software/) 6.2 or newer
-- [rqlite](https://rqlite.io/docs/install-rqlite/) 10.9 or newer, for the API tests
+- [rqlite](https://rqlite.io/docs/install-rqlite/) 10.9 or newer (API tests)
 - [syft](https://github.com/anchore/syft) 1.57 or newer
 
-The Nix shell doesn't provide these; install them from the distribution:
+Not provided by the Nix shell; install from the distribution:
 
-- [Podman](https://podman.io/docs/installation), which builds the binaries and runs rqlite, NATS and an OpenTelemetry collector with Grafana (`grafana/otel-lgtm`, on port 3000) for the development cluster
-- clang from the distribution, to regenerate the eBPF programs with `just bpf::generate`
-- QEMU, [cloud-hypervisor](https://www.cloudhypervisor.org/) and [crun](https://github.com/containers/crun), which the node runs instances with. cloud-hypervisor has to be a regular file with an SELinux label, not a link into a Nix profile
-- apt and dpkg, to build the beanstack-os image with `just os::build`
+- [Podman](https://podman.io/docs/installation): builds the binaries and runs rqlite, NATS and Grafana with an OpenTelemetry collector (`grafana/otel-lgtm`, port 3000) for the development cluster
+- clang: regenerates the eBPF programs (`just bpf::generate`)
+- QEMU, [cloud-hypervisor](https://www.cloudhypervisor.org/) and [crun](https://github.com/containers/crun): run the instances. cloud-hypervisor must be a regular file with an SELinux label, not a symlink into a Nix profile
+- apt and dpkg: build the beanstack-os image (`just os::build`)
 
-Then run `just` to see the recipes. A development cluster on the local machine runs through four of them, in this order: `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`. `just test-e2e` runs the end-to-end tests against it. The [development docs](documentation/development.md) explain how to run beanstack locally, which rules the code follows and how to test a change.
+`just` lists the recipes. A local single-node cluster is set up with `just dev::build`, `just dev::down`, `just dev::install` and `just dev::start`, in that order; `just test-e2e` runs the end-to-end tests against it. See [documentation/development.md](documentation/development.md) for the dev loop, code rules and tests.
 
 ## Contributing
 
-Contributions are welcome, see [CONTRIBUTING.md](CONTRIBUTING.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md).
 
 ## Security
 
-Please report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
+Report vulnerabilities privately, see [SECURITY.md](SECURITY.md).
 
 ## License
 
-beanstack is licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). The eBPF programs in `internal/networkmanager/bpf` are dual-licensed under [MIT](LICENSES/MIT.txt) and [GPL-2.0](LICENSES/GPL-2.0-only.txt), because the kernel only gives programs with a GPL-compatible license access to some of its functions.
+[AGPL-3.0-or-later](LICENSE). The eBPF programs in `internal/networkmanager/bpf` are dual-licensed [MIT](LICENSES/MIT.txt) or [GPL-2.0](LICENSES/GPL-2.0-only.txt), since the kernel restricts some helpers to GPL-compatible programs.

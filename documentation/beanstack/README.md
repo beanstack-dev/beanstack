@@ -1,83 +1,49 @@
-# Beanstack
+# beanstack
 
-Beanstack is a modern cloud native virtualization platform which we call a "cloud substrate".
-It provides a set of services for managing virtual machines, containers, networks and volumes and more.
-The idea is to provide a cloud native virtualization platform that is easy to operate and easy to extend.
-You can use it to run any workload on any infrastructure.
+beanstack manages virtual machines, microVMs and containers, with their networks and volumes, on a cluster of Linux nodes.
 
-Beanstack performs machine-level authentication between control plane and nodes, but does not implement user-level authentication, authorization or tenancy.
-It is up to the user to provide authentication and authorization mechanisms as well as policies for managing and gating resources for each user and/or tenant.
+beanstack authenticates machines (control plane and nodes) to each other. It has no user authentication, authorization or tenancy; those are left to a layer above it.
 
-## Beanstack cli
+## CLI
 
-The beanstack cli is a command line interface for beanstack.
-It provides a set of commands for managing nodes, instances, networks and volumes, as well as clusters through a concept of profiles.
-Each profile can be configured to use a different control plane.
-Output is formatted in a human-readable way by default but can also be formatted as json or yaml.
+`beanstack` manages nodes, instances, images, networks, vips, pools and volumes. Profiles select the control plane to talk to. Output is human-readable by default, or JSON or YAML with `-o`.
 
-## Control-plane
+## Control plane
 
-The beanstack control-plane is the entry point for all beanstack operations.
-It provides an api for managing nodes, instances, networks and volumes – the core resources of beanstack.
-The control plane uses an rqlite database cluster for storing node state distributed and replicated to ensure high availability.
-The control plane instances are stateless and can be scaled horizontally.
-Running the database cluster is not part of the beanstack control-plane and needs to be set up separately.
-You can run the database cluster nodes on the same machine as the control plane instances or on separate machines.
-It is generally recommended to run at least three nodes (for each) for high availability.
+The entry point for all operations. Its northbound API validates requests, schedules instances, reserves resources and persists them; a reconciler then dispatches the work to the nodes' agents. State is stored in an rqlite cluster, which is run separately from the control plane, on the same or other machines. Control-plane instances are stateless and scale horizontally; every instance runs the reconciler, but only the leader elected through NATS drives it, and the other instances forward requests to it over NATS. Three or more of each are recommended for high availability.
 
 ## Supervisor
 
-The beanstack supervisor is the trust anchor of the node.
-It is responsible for establishing the initial connection with a control plane and setting up trusted communication channels between the control plane and the node.
-It is initially the only service that is running and starts of in bootstrap mode where a bootstrap api is available.
-Joining a node to a cluster uses this bootstrap api to exchange credential information with the control plane.
-The supervisor creates a node configuration file containing all exchanged information.
-Afterwards the supervisor shuts down and expects to be restarted by systemd, which will then also start all other services.
-After restarting the supervisor service provides monitoring and health endpoints.
-This initial bootstrap is insecure, but after bootstrapping all communications are mutually authenticated and encrypted using tls certificates.
+The node's trust anchor. On a node that has not joined a cluster, it is the only running service and serves a bootstrap API. Joining exchanges credentials with the control plane over that API, and the supervisor writes them to the node configuration (`node.yaml`), then exits; systemd restarts it, which also starts the other services. After joining, the supervisor serves monitoring and health endpoints. The bootstrap exchange is unauthenticated; all later communication uses mutual TLS with pinned certificate fingerprints.
 
 ## Agent
 
-The beanstack agent provides a control plane facing set of apis for managing and reconciling node resources (vms, containers, networks, ...).
-It orchestrates the other internal beanstack services and provides internal facing apis for each service to report status and events back.
-An agent has its own local sqlite database for storing node state.
+Serves the control plane's per-node API and reconciles the node's instances, networks and volumes by calling the other per-node services. Those services report state and events back to it. Node state is kept in a local SQLite database.
 
 ## Network manager
 
-The beanstack network manager provides an internal api for the agent for managing networks on the node.
+Configures networks and instance network adapters on the node: VLAN segments, macvtap and macvlan devices, veth pairs for containers, NAT, and the eBPF programs of the datapath (source guard, ARP and NDP responders, DHCP relay, metadata redirect).
 
-## Image service
+## QEMU manager, microVM manager, container manager
 
-The beanstack image service provides node local image management from oci images, to vm images.
-It also enables conversion of image formats and can convert oci images to micro-vm images.
-The image service is responsible for caching images locally on the node.
+Run instances of one kind each: virtual machines through QEMU, microVMs through cloud-hypervisor, containers through crun.
 
-## Metadata service
+## Volume service and storage manager
 
-The beanstack metadata service provides a cloud native metadata service for instances.
-It is available to each instance at `169.254.169.254` over IPv4 and `fd00:6d65:7461::254` over IPv6 and returns cloud-init-based data, as well as custom data and identitiy information.
+The volume service is the node's local storage pool: sparse files for block volumes, directories for filesystem volumes. The storage manager attaches volumes to instances at start. Ceph pools and volumes are not built.
 
-## Qemu manager
+## Metadata, DHCP and DNS
 
-The beanstack qemu manager provides virtual machine capabilities to a beanstack node.
-
-## Micro-vm manager
-
-The beanstack micro-vm manager provides cloud-hypervisor capabilities to a beanstack node.
-
-
-## Container manager
-
-The beanstack container manager provides container capabilities to a beanstack node.
+Per-node services for instances, reached at `169.254.169.254` (IPv4) and `fd00:6d65:7461::254` (IPv6). The metadata service serves cloud-init data and proxies other requests to an optional external extension API, through the metadata relay. The DHCP and DHCPv6 services hand out the addresses beanstack allocated, and the DNS service resolves instance names. Instance identity is derived from the network interface the request arrived on, which the eBPF datapath records.
 
 ## Terminal server
 
-The beanstack terminal server is an executable program that can proxy a terminal session to a beanstack instance.
-It does so by reserving a random port on the node and forwarding the connection from an instance.
-Each terminal session is isolated from other terminal sessions by running as a separate terminal server process.
-Connecting to a terminal server does not require any credentials as it is proxying the serial port/console of the instance.
+Proxies an instance's serial console. Each console session is a separate terminal server process listening on a random TCP port. It requires no credentials.
 
-# Cert-util
+## certutil
 
-Beanstack cert-util is a small utility for creating self-signed certificates.
-It is used in the bootstrap process to create the initial certificates for a node.
+Creates self-signed certificates, used during bootstrap to create the node's initial certificates.
+
+## guestinit
+
+The init process in beanstack's initramfs for microVMs whose root filesystem was converted from an OCI image. It mounts the root filesystem, applies cloud-init (users, files, commands, network configuration), runs the DHCP client and an SSH server, and starts the image's entrypoint.

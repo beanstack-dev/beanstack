@@ -1,6 +1,6 @@
 <!--
-Describe the problem in everyday words and what this change does about it.
-If it closes an issue, write "Closes #123".
+State the problem and what this change does about it.
+For a fixed issue, add "Closes #123".
 -->
 
 ## Problem
@@ -10,10 +10,10 @@ If it closes an issue, write "Closes #123".
 ## Testing
 
 <!--
-Which end-to-end tests did you run against a development cluster, if any?
-Say what wasn't done or wasn't tested, too.
+End-to-end tests run against a development cluster, if any.
+What was not done or not tested.
 -->
 
 ## Docs
 
-<!-- Say which docs you checked, also when none needed a change. -->
+<!-- Docs checked, including when none needed a change. -->
