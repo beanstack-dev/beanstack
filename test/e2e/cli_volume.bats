@@ -59,6 +59,7 @@ create_ready_distributed_pool() {
   wait_for_pool_ready "$POOL_ID"
 }
 
+# bats test_tags=parallel
 @test "a volume in a local pool lands on the only node with a derived serial" {
   create_ready_local_pool
 
@@ -78,6 +79,7 @@ create_ready_distributed_pool() {
   assert_equal "$(volume_field "$VOLUME_ID" serial | wc -c)" "21"
 }
 
+# bats test_tags=parallel
 @test "list reports the volume" {
   create_ready_local_pool
 
@@ -101,6 +103,7 @@ create_ready_distributed_pool() {
   assert_equal "$(echo "$output" | jq -r --arg id "$VOLUME_ID" '.volumes[] | select(.id == $id) | .attachedInstance')" "null"
 }
 
+# bats test_tags=parallel
 @test "inspect resolves the volume by name" {
   create_ready_local_pool
 
@@ -118,17 +121,20 @@ create_ready_distributed_pool() {
   assert_equal "$(echo "$output" | jq -r '.attachedInstance')" "null"
 }
 
+# bats test_tags=parallel
 @test "inspecting an unknown volume fails" {
   run beanstack volume inspect "$(unique_name it-vol-ghost)"
   assert_failure
 }
 
+# bats test_tags=parallel
 @test "inspect without an identifier is a usage error" {
   run beanstack volume inspect
   assert_failure
   assert_output --partial "identifier is required"
 }
 
+# bats test_tags=parallel
 @test "a caller supplied serial round-trips" {
   create_ready_local_pool
 
@@ -140,6 +146,7 @@ create_ready_distributed_pool() {
   assert_equal "$(volume_field "$VOLUME_ID" serial)" "vol-cafebabe"
 }
 
+# bats test_tags=parallel
 @test "a block volume with an unaligned size is rejected" {
   create_ready_local_pool
 
@@ -148,6 +155,7 @@ create_ready_distributed_pool() {
   assert_output --partial "invalid_argument"
 }
 
+# bats test_tags=parallel
 @test "a node is rejected for volumes in distributed pools" {
   create_ready_distributed_pool
 
@@ -156,11 +164,13 @@ create_ready_distributed_pool() {
   assert_output --partial "only valid for nodelocal pools"
 }
 
+# bats test_tags=parallel
 @test "creating a volume in an unknown pool fails" {
   run beanstack volume create --pool "$(unique_name it-vol-ghost)" --size 1Gi --content block
   assert_failure
 }
 
+# bats test_tags=parallel
 @test "a pool with volumes refuses deletion" {
   create_ready_local_pool
 
@@ -173,11 +183,13 @@ create_ready_distributed_pool() {
   assert_output --partial "still has volumes"
 }
 
+# bats test_tags=parallel
 @test "deleting an unknown volume fails" {
   run beanstack volume delete "$(unique_name it-vol-ghost)"
   assert_failure
 }
 
+# bats test_tags=parallel
 @test "delete without an identifier is a usage error" {
   run beanstack volume delete
   assert_failure
@@ -204,6 +216,7 @@ wait_for_volume_status() {
   done
 }
 
+# bats test_tags=parallel
 @test "a local block volume reaches ready and deletes cleanly" {
   create_ready_local_pool
 
@@ -221,6 +234,7 @@ wait_for_volume_status() {
   wait_for_volume_gone "$VOLUME_ID"
 }
 
+# bats test_tags=parallel
 @test "a local filesystem volume reaches ready and deletes cleanly" {
   create_ready_local_pool
 
@@ -238,6 +252,7 @@ wait_for_volume_status() {
   wait_for_volume_gone "$VOLUME_ID"
 }
 
+# bats test_tags=parallel
 @test "deleting a pool works after its volumes are gone" {
   create_ready_local_pool
 
@@ -288,6 +303,7 @@ ${args_yaml}    cwd: /
 SPEC
 }
 
+# bats test_tags=parallel
 @test "attach guards hold" {
   create_ready_local_pool
 

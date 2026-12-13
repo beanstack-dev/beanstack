@@ -1,6 +1,18 @@
-# Run the bats suite against the running dev cluster, except the tests tagged ceph. A CLI built with dev::build cover writes its coverage next to the services'.
-test:
-    GOCOVERDIR=/var/lib/beanstack/coverage bats --filter-tags '!ceph' *.bats
+# Run the bats suite against the running dev cluster, except the tests tagged ceph: first the tests tagged parallel, at most jobs at a time, then the others one at a time. A CLI built with dev::build cover writes its coverage next to the services'.
+test jobs="4": fixtures
+    GOCOVERDIR=/var/lib/beanstack/coverage bats --jobs {{jobs}} --filter-tags 'parallel,!ceph' *.bats
+    GOCOVERDIR=/var/lib/beanstack/coverage bats --filter-tags '!parallel,!ceph' *.bats
+
+# Import the fixture images the tests share, unless they are there already, so that parallel tests never import one twice.
+fixtures:
+    #!/usr/bin/env bash
+    set -euo pipefail
+    export GOCOVERDIR=/var/lib/beanstack/coverage
+    source helpers/fixtures.bash
+    ensure_fixture_vm_image > /dev/null
+    ensure_fixture_rootfs > /dev/null
+    ensure_fixture_container_image > /dev/null
+    ensure_fixture_kernel > /dev/null
 
 # Write the coverage of the end-to-end tests to coverage/e2e.out. Needs a dev::build cover, and the services stopped with dev::stop, since they write their coverage when they exit.
 coverage:

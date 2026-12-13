@@ -70,6 +70,7 @@ start_sshable_microvm() {
   wait_for_guest_ssh "$GUEST_ADDRESS"
 }
 
+# bats test_tags=parallel
 @test "a provisioned microvm guest is reachable and correctly configured" {
   start_sshable_microvm
 
@@ -98,6 +99,7 @@ start_sshable_microvm() {
   assert_success
 }
 
+# bats test_tags=parallel
 @test "runcmd runs once per instance in a microvm guest" {
   start_sshable_microvm
 
@@ -268,6 +270,7 @@ SPEC
   beanstack network delete "$OTHER_NETWORK_ID" >/dev/null 2>&1 || true
 }
 
+# bats test_tags=parallel
 @test "a local transport network carries a guest end to end" {
   local subnet_prefix address
   subnet_prefix=$(unique_guest_subnet_prefix)
@@ -292,6 +295,7 @@ SPEC
 }
 
 
+# bats test_tags=parallel
 @test "a network's nameservers reach the guest and follow a modification" {
   local subnet_prefix address pubkey
   subnet_prefix=$(unique_guest_subnet_prefix)
@@ -390,6 +394,7 @@ SPEC
   refute_output --partial "nameserver 198.51.100.53"
 }
 
+# bats test_tags=parallel
 @test "the dhcp client leaves foreign addresses alone" {
   local subnet_prefix address pubkey
   subnet_prefix=$(unique_guest_subnet_prefix)
@@ -479,6 +484,7 @@ SPEC
   assert_output --partial "${subnet_prefix}.77/24"
 }
 
+# bats test_tags=parallel
 @test "the source guard drops arp and ipv4 from an address beanstack never allocated" {
   local guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
   guard_prefix=$(unique_guest_subnet_prefix)
@@ -582,6 +588,7 @@ SPEC
   assert_success
 }
 
+# bats test_tags=parallel
 @test "a vip is usable by its holder and is never handed out as a dhcp lease" {
   local vip_prefix vip_address lease_prefix lease_address lease_network_id name pubkey vip_iface lease_iface
   vip_prefix=$(unique_guest_subnet_prefix)
@@ -679,6 +686,7 @@ SPEC
   assert_output --partial "no lease"
 }
 
+# bats test_tags=parallel
 @test "a microvm guest claims a vip through the metadata service" {
   local claim_prefix claim_address vip_name name pubkey instance_serial
   claim_prefix=$(unique_guest_subnet_prefix)
@@ -871,6 +879,7 @@ SPEC
   assert_equal "$(vip_field "$VIP_ID" status)" "ready"
 }
 
+# bats test_tags=parallel
 @test "the source guard drops ipv6 traffic from an address beanstack never allocated" {
   local guard_vlan guard_prefix guard_gateway guard_address spoofed name pubkey guard_iface
   guard_vlan=$(unique_vlan_id)
@@ -997,6 +1006,7 @@ wait_for_guest_address6() {
   done
 }
 
+# bats test_tags=parallel
 @test "a guest configures ipv6 from the advertisement and dhcpv6 and reaches metadata over it" {
   local vlan prefix name pubkey allocated globals serial
   vlan=$(unique_vlan_id)

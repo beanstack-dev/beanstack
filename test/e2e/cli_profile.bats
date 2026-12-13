@@ -1,3 +1,5 @@
+# bats file_tags=parallel
+
 load 'helpers/setup'
 load 'helpers/beanstack'
 
