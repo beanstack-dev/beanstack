@@ -239,9 +239,9 @@ func (r *VolumeResource) Configure(_ context.Context, req resource.ConfigureRequ
 func volumeContentToProto(content string) (beanstackTypes.VolumeContent, error) {
 	switch content {
 	case volumeContentBlock:
-		return beanstackTypes.VolumeContent_VolumeContentBlock, nil
+		return beanstackTypes.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 	case volumeContentFilesystem:
-		return beanstackTypes.VolumeContent_VolumeContentFilesystem, nil
+		return beanstackTypes.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 	default:
 		return 0, fmt.Errorf("unknown volume content: %s", content)
 	}
@@ -249,9 +249,9 @@ func volumeContentToProto(content string) (beanstackTypes.VolumeContent, error) 
 
 func volumeContentFromProto(content beanstackTypes.VolumeContent) (string, error) {
 	switch content {
-	case beanstackTypes.VolumeContent_VolumeContentBlock:
+	case beanstackTypes.VolumeContent_VOLUME_CONTENT_BLOCK:
 		return volumeContentBlock, nil
-	case beanstackTypes.VolumeContent_VolumeContentFilesystem:
+	case beanstackTypes.VolumeContent_VOLUME_CONTENT_FILESYSTEM:
 		return volumeContentFilesystem, nil
 	default:
 		return "", fmt.Errorf("unknown volume content: %s", content)
@@ -260,11 +260,11 @@ func volumeContentFromProto(content beanstackTypes.VolumeContent) (string, error
 
 func volumeStatusFromProto(status beanstackTypes.VolumeStatus) (string, error) {
 	switch status {
-	case beanstackTypes.VolumeStatus_VolumeStatusPending:
+	case beanstackTypes.VolumeStatus_VOLUME_STATUS_PENDING:
 		return volumeStatusPending, nil
-	case beanstackTypes.VolumeStatus_VolumeStatusReady:
+	case beanstackTypes.VolumeStatus_VOLUME_STATUS_READY:
 		return volumeStatusReady, nil
-	case beanstackTypes.VolumeStatus_VolumeStatusDeleting:
+	case beanstackTypes.VolumeStatus_VOLUME_STATUS_DELETING:
 		return volumeStatusDeleting, nil
 	default:
 		return "", fmt.Errorf("unknown volume status: %s", status)
@@ -402,11 +402,11 @@ func (r *VolumeResource) waitForReady(ctx context.Context, id string) (*northbou
 		last = item
 
 		switch item.GetStatus() {
-		case beanstackTypes.VolumeStatus_VolumeStatusReady:
+		case beanstackTypes.VolumeStatus_VOLUME_STATUS_READY:
 			return true, nil
-		case beanstackTypes.VolumeStatus_VolumeStatusPending:
+		case beanstackTypes.VolumeStatus_VOLUME_STATUS_PENDING:
 			return false, nil
-		case beanstackTypes.VolumeStatus_VolumeStatusDeleting:
+		case beanstackTypes.VolumeStatus_VOLUME_STATUS_DELETING:
 			return false, errors.New("the volume is being deleted")
 		default:
 			return false, fmt.Errorf("unknown volume status: %s", item.GetStatus())

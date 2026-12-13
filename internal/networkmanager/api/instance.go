@@ -128,7 +128,7 @@ func (n *NetworkServiceServer) setInstanceRoutes(
 ) error {
 	logger := logging.FromContext(ctx)
 
-	if adapter.GetIpamMode() == types.IpamMode_IpamUnmanaged {
+	if adapter.GetIpamMode() == types.IpamMode_IPAM_MODE_UNMANAGED {
 		return nil
 	}
 
@@ -189,7 +189,7 @@ func (n *NetworkServiceServer) setInstanceAddresses(
 ) error {
 	logger := logging.FromContext(ctx)
 
-	if adapter.GetIpamMode() == types.IpamMode_IpamUnmanaged {
+	if adapter.GetIpamMode() == types.IpamMode_IPAM_MODE_UNMANAGED {
 		return nil
 	}
 
@@ -262,7 +262,7 @@ func containsAddress(addresses []*net.IPNet, address *net.IPNet) bool {
 func dhcpInterfaceNames(adapters []*networkmanager.InstanceAdapter) []string {
 	names := make([]string, 0, len(adapters))
 	for _, adapter := range adapters {
-		if adapter.GetIpamMode() != types.IpamMode_IpamUnmanaged {
+		if adapter.GetIpamMode() != types.IpamMode_IPAM_MODE_UNMANAGED {
 			continue
 		}
 

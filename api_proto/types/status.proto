@@ -4,7 +4,8 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum InstanceStatus {
-  Creating = 0;
-  Stopped = 1;
-  Running = 2;
+  INSTANCE_STATUS_UNSPECIFIED = 0;
+  INSTANCE_STATUS_CREATING = 1;
+  INSTANCE_STATUS_STOPPED = 2;
+  INSTANCE_STATUS_RUNNING = 3;
 }

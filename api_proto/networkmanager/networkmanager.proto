@@ -18,8 +18,9 @@ service NetworkService {
 
 
 enum SegmentTransport {
-  SegmentVlan = 0;
-  SegmentLocal = 1;
+  SEGMENT_TRANSPORT_UNSPECIFIED = 0;
+  SEGMENT_TRANSPORT_VLAN = 1;
+  SEGMENT_TRANSPORT_LOCAL = 2;
 }
 
 message ConfigureNetworkRequest {
@@ -40,8 +41,9 @@ message RemoveNetworkResponse {}
 
 
 enum AdapterType {
-  MACVTAP = 0;
-  MACVLAN = 1;
+  ADAPTER_TYPE_UNSPECIFIED = 0;
+  ADAPTER_TYPE_MACVTAP = 1;
+  ADAPTER_TYPE_MACVLAN = 2;
 }
 
 message ConfigureAdapterRequest {

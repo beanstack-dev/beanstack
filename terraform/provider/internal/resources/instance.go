@@ -491,11 +491,11 @@ func (r *InstanceResource) Configure(_ context.Context, req resource.ConfigureRe
 
 func instanceStatusFromProto(status beanstackTypes.InstanceStatus) (string, error) {
 	switch status {
-	case beanstackTypes.InstanceStatus_Creating:
+	case beanstackTypes.InstanceStatus_INSTANCE_STATUS_CREATING:
 		return instanceStatusCreating, nil
-	case beanstackTypes.InstanceStatus_Stopped:
+	case beanstackTypes.InstanceStatus_INSTANCE_STATUS_STOPPED:
 		return instanceStatusStopped, nil
-	case beanstackTypes.InstanceStatus_Running:
+	case beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING:
 		return instanceStatusRunning, nil
 	default:
 		return "", fmt.Errorf("unknown instance status: %s", status)
@@ -504,9 +504,9 @@ func instanceStatusFromProto(status beanstackTypes.InstanceStatus) (string, erro
 
 func desiredRunningFromProto(status beanstackTypes.InstanceStatus) (bool, error) {
 	switch status {
-	case beanstackTypes.InstanceStatus_Running:
+	case beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING:
 		return true, nil
-	case beanstackTypes.InstanceStatus_Stopped:
+	case beanstackTypes.InstanceStatus_INSTANCE_STATUS_STOPPED:
 		return false, nil
 	default:
 		return false, fmt.Errorf("unknown desired instance status: %s", status)
@@ -515,15 +515,15 @@ func desiredRunningFromProto(status beanstackTypes.InstanceStatus) (bool, error)
 
 func reservationStatusFromProto(status northbound.ReservationStatus) (string, error) {
 	switch status {
-	case northbound.ReservationStatus_ReservationPending:
+	case northbound.ReservationStatus_RESERVATION_STATUS_PENDING:
 		return reservationStatusPending, nil
-	case northbound.ReservationStatus_ReservationConfirmed:
+	case northbound.ReservationStatus_RESERVATION_STATUS_CONFIRMED:
 		return reservationStatusConfirmed, nil
-	case northbound.ReservationStatus_ReservationDispatched:
+	case northbound.ReservationStatus_RESERVATION_STATUS_DISPATCHED:
 		return reservationStatusDispatched, nil
-	case northbound.ReservationStatus_ReservationPlaced:
+	case northbound.ReservationStatus_RESERVATION_STATUS_PLACED:
 		return reservationStatusPlaced, nil
-	case northbound.ReservationStatus_ReservationFailed:
+	case northbound.ReservationStatus_RESERVATION_STATUS_FAILED:
 		return reservationStatusFailed, nil
 	default:
 		return "", fmt.Errorf("unknown reservation status: %s", status)
@@ -1165,11 +1165,11 @@ func (r *InstanceResource) waitForPlaced(ctx context.Context, id string) (*north
 		last = item
 
 		switch item.GetReservationStatus() {
-		case northbound.ReservationStatus_ReservationPlaced:
+		case northbound.ReservationStatus_RESERVATION_STATUS_PLACED:
 			return true, nil
-		case northbound.ReservationStatus_ReservationFailed:
+		case northbound.ReservationStatus_RESERVATION_STATUS_FAILED:
 			return false, fmt.Errorf("creation failed: %s", item.GetReservationError())
-		case northbound.ReservationStatus_ReservationPending, northbound.ReservationStatus_ReservationConfirmed, northbound.ReservationStatus_ReservationDispatched:
+		case northbound.ReservationStatus_RESERVATION_STATUS_PENDING, northbound.ReservationStatus_RESERVATION_STATUS_CONFIRMED, northbound.ReservationStatus_RESERVATION_STATUS_DISPATCHED:
 			return false, nil
 		default:
 			return false, fmt.Errorf("unknown reservation status: %s", item.GetReservationStatus())
@@ -1353,7 +1353,7 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 
 	last, waitErr := r.waitForPlaced(ctx, createResponse.Msg.GetId())
 	if waitErr == nil && plan.Running.ValueBool() {
-		last, waitErr = r.waitForStatus(ctx, createResponse.Msg.GetId(), beanstackTypes.InstanceStatus_Running)
+		last, waitErr = r.waitForStatus(ctx, createResponse.Msg.GetId(), beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING)
 	}
 
 	if last != nil {
@@ -1441,7 +1441,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 				return
 			}
 
-			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_Running)
+			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING)
 		} else {
 			_, err := r.client.InstanceService().StopInstance(ctx, connect.NewRequest(&northbound.StopInstanceRequest{Identifier: id}))
 			if err != nil {
@@ -1449,7 +1449,7 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 				return
 			}
 
-			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_Stopped)
+			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_INSTANCE_STATUS_STOPPED)
 		}
 	}
 

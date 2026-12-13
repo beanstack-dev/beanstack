@@ -22,25 +22,28 @@ const (
 type ImageType int32
 
 const (
-	ImageType_VmImage        ImageType = 0
-	ImageType_MicroVmRootFs  ImageType = 1
-	ImageType_MicroVmKernel  ImageType = 2
-	ImageType_ContainerImage ImageType = 3
+	ImageType_IMAGE_TYPE_UNSPECIFIED    ImageType = 0
+	ImageType_IMAGE_TYPE_VM             ImageType = 1
+	ImageType_IMAGE_TYPE_MICROVM_ROOTFS ImageType = 2
+	ImageType_IMAGE_TYPE_MICROVM_KERNEL ImageType = 3
+	ImageType_IMAGE_TYPE_CONTAINER      ImageType = 4
 )
 
 // Enum value maps for ImageType.
 var (
 	ImageType_name = map[int32]string{
-		0: "VmImage",
-		1: "MicroVmRootFs",
-		2: "MicroVmKernel",
-		3: "ContainerImage",
+		0: "IMAGE_TYPE_UNSPECIFIED",
+		1: "IMAGE_TYPE_VM",
+		2: "IMAGE_TYPE_MICROVM_ROOTFS",
+		3: "IMAGE_TYPE_MICROVM_KERNEL",
+		4: "IMAGE_TYPE_CONTAINER",
 	}
 	ImageType_value = map[string]int32{
-		"VmImage":        0,
-		"MicroVmRootFs":  1,
-		"MicroVmKernel":  2,
-		"ContainerImage": 3,
+		"IMAGE_TYPE_UNSPECIFIED":    0,
+		"IMAGE_TYPE_VM":             1,
+		"IMAGE_TYPE_MICROVM_ROOTFS": 2,
+		"IMAGE_TYPE_MICROVM_KERNEL": 3,
+		"IMAGE_TYPE_CONTAINER":      4,
 	}
 )
 
@@ -126,7 +129,7 @@ func (x *ImageMetadata) GetType() ImageType {
 	if x != nil {
 		return x.Type
 	}
-	return ImageType_VmImage
+	return ImageType_IMAGE_TYPE_UNSPECIFIED
 }
 
 func (x *ImageMetadata) GetArch() string {
@@ -538,7 +541,7 @@ func (x *ImageInfo) GetType() ImageType {
 	if x != nil {
 		return x.Type
 	}
-	return ImageType_VmImage
+	return ImageType_IMAGE_TYPE_UNSPECIFIED
 }
 
 func (x *ImageInfo) GetArch() string {
@@ -863,12 +866,13 @@ const file_controlplane_northbound_images_proto_rawDesc = "" +
 	"identifier\x18\x01 \x01(\tR\n" +
 	"identifier\x12\x19\n" +
 	"\bnew_name\x18\x02 \x01(\tR\anewName\"\x15\n" +
-	"\x13RenameImageResponse*R\n" +
-	"\tImageType\x12\v\n" +
-	"\aVmImage\x10\x00\x12\x11\n" +
-	"\rMicroVmRootFs\x10\x01\x12\x11\n" +
-	"\rMicroVmKernel\x10\x02\x12\x12\n" +
-	"\x0eContainerImage\x10\x032\xd5\x03\n" +
+	"\x13RenameImageResponse*\x92\x01\n" +
+	"\tImageType\x12\x1a\n" +
+	"\x16IMAGE_TYPE_UNSPECIFIED\x10\x00\x12\x11\n" +
+	"\rIMAGE_TYPE_VM\x10\x01\x12\x1d\n" +
+	"\x19IMAGE_TYPE_MICROVM_ROOTFS\x10\x02\x12\x1d\n" +
+	"\x19IMAGE_TYPE_MICROVM_KERNEL\x10\x03\x12\x18\n" +
+	"\x14IMAGE_TYPE_CONTAINER\x10\x042\xd5\x03\n" +
 	"\rImagesService\x12p\n" +
 	"\x15CreateImageFromUpload\x12(.northbound.CreateImageFromUploadRequest\x1a).northbound.CreateImageFromUploadResponse(\x010\x01\x12e\n" +
 	"\x12CreateImageFromURL\x12%.northbound.CreateImageFromURLRequest\x1a&.northbound.CreateImageFromURLResponse0\x01\x12K\n" +

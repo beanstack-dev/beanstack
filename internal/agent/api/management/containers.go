@@ -155,7 +155,7 @@ func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *connec
 
 	mounts := make([]*containermanager.VolumeMount, 0, len(realized))
 	for _, volume := range realized {
-		if volume.Content != protoTypes.VolumeContent_VolumeContentFilesystem {
+		if volume.Content != protoTypes.VolumeContent_VOLUME_CONTENT_FILESYSTEM {
 			return nil, fmt.Errorf("a container can only consume filesystem volumes, got %s", volume.Content)
 		}
 
@@ -289,7 +289,7 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *conne
 			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
 
-		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)
+		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN)
 		if err != nil {
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
@@ -406,9 +406,9 @@ func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *connect.
 func mapContainerState(state types.ContainerState) (proto.InstanceState, error) {
 	switch state {
 	case types.ContainerStateRunning:
-		return proto.InstanceState_Running, nil
+		return proto.InstanceState_INSTANCE_STATE_RUNNING, nil
 	case types.ContainerStateStopped:
-		return proto.InstanceState_Stopped, nil
+		return proto.InstanceState_INSTANCE_STATE_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown container state: %s", state)
 	}
@@ -417,11 +417,11 @@ func mapContainerState(state types.ContainerState) (proto.InstanceState, error) 
 func mapContainerPlacementStatus(status repositories.ContainerPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
 	case repositories.ContainerPlacementStatusPending:
-		return proto.VmPlacementStatus_Pending, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING, nil
 	case repositories.ContainerPlacementStatusPlaced:
-		return proto.VmPlacementStatus_Placed, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED, nil
 	case repositories.ContainerPlacementStatusFailed:
-		return proto.VmPlacementStatus_Failed, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)
 	}

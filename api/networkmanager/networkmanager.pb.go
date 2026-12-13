@@ -22,19 +22,22 @@ const (
 type SegmentTransport int32
 
 const (
-	SegmentTransport_SegmentVlan  SegmentTransport = 0
-	SegmentTransport_SegmentLocal SegmentTransport = 1
+	SegmentTransport_SEGMENT_TRANSPORT_UNSPECIFIED SegmentTransport = 0
+	SegmentTransport_SEGMENT_TRANSPORT_VLAN        SegmentTransport = 1
+	SegmentTransport_SEGMENT_TRANSPORT_LOCAL       SegmentTransport = 2
 )
 
 // Enum value maps for SegmentTransport.
 var (
 	SegmentTransport_name = map[int32]string{
-		0: "SegmentVlan",
-		1: "SegmentLocal",
+		0: "SEGMENT_TRANSPORT_UNSPECIFIED",
+		1: "SEGMENT_TRANSPORT_VLAN",
+		2: "SEGMENT_TRANSPORT_LOCAL",
 	}
 	SegmentTransport_value = map[string]int32{
-		"SegmentVlan":  0,
-		"SegmentLocal": 1,
+		"SEGMENT_TRANSPORT_UNSPECIFIED": 0,
+		"SEGMENT_TRANSPORT_VLAN":        1,
+		"SEGMENT_TRANSPORT_LOCAL":       2,
 	}
 )
 
@@ -68,19 +71,22 @@ func (SegmentTransport) EnumDescriptor() ([]byte, []int) {
 type AdapterType int32
 
 const (
-	AdapterType_MACVTAP AdapterType = 0
-	AdapterType_MACVLAN AdapterType = 1
+	AdapterType_ADAPTER_TYPE_UNSPECIFIED AdapterType = 0
+	AdapterType_ADAPTER_TYPE_MACVTAP     AdapterType = 1
+	AdapterType_ADAPTER_TYPE_MACVLAN     AdapterType = 2
 )
 
 // Enum value maps for AdapterType.
 var (
 	AdapterType_name = map[int32]string{
-		0: "MACVTAP",
-		1: "MACVLAN",
+		0: "ADAPTER_TYPE_UNSPECIFIED",
+		1: "ADAPTER_TYPE_MACVTAP",
+		2: "ADAPTER_TYPE_MACVLAN",
 	}
 	AdapterType_value = map[string]int32{
-		"MACVTAP": 0,
-		"MACVLAN": 1,
+		"ADAPTER_TYPE_UNSPECIFIED": 0,
+		"ADAPTER_TYPE_MACVTAP":     1,
+		"ADAPTER_TYPE_MACVLAN":     2,
 	}
 )
 
@@ -176,7 +182,7 @@ func (x *ConfigureNetworkRequest) GetTransport() SegmentTransport {
 	if x != nil {
 		return x.Transport
 	}
-	return SegmentTransport_SegmentVlan
+	return SegmentTransport_SEGMENT_TRANSPORT_UNSPECIFIED
 }
 
 type ConfigureNetworkResponse struct {
@@ -264,7 +270,7 @@ func (x *RemoveNetworkRequest) GetTransport() SegmentTransport {
 	if x != nil {
 		return x.Transport
 	}
-	return SegmentTransport_SegmentVlan
+	return SegmentTransport_SEGMENT_TRANSPORT_UNSPECIFIED
 }
 
 type RemoveNetworkResponse struct {
@@ -388,7 +394,7 @@ func (x *ConfigureAdapterRequest) GetAdapterType() AdapterType {
 	if x != nil {
 		return x.AdapterType
 	}
-	return AdapterType_MACVTAP
+	return AdapterType_ADAPTER_TYPE_UNSPECIFIED
 }
 
 func (x *ConfigureAdapterRequest) GetIpamMode() types.IpamMode {
@@ -416,7 +422,7 @@ func (x *ConfigureAdapterRequest) GetTransport() SegmentTransport {
 	if x != nil {
 		return x.Transport
 	}
-	return SegmentTransport_SegmentVlan
+	return SegmentTransport_SEGMENT_TRANSPORT_UNSPECIFIED
 }
 
 type ConfigureAdapterResponse struct {
@@ -791,7 +797,7 @@ func (x *RemoveAdapterRequest) GetAdapterType() AdapterType {
 	if x != nil {
 		return x.AdapterType
 	}
-	return AdapterType_MACVTAP
+	return AdapterType_ADAPTER_TYPE_UNSPECIFIED
 }
 
 func (x *RemoveAdapterRequest) GetFixedAddresses() []string {
@@ -812,7 +818,7 @@ func (x *RemoveAdapterRequest) GetTransport() SegmentTransport {
 	if x != nil {
 		return x.Transport
 	}
-	return SegmentTransport_SegmentVlan
+	return SegmentTransport_SEGMENT_TRANSPORT_UNSPECIFIED
 }
 
 type RemoveAdapterResponse struct {
@@ -911,13 +917,15 @@ const file_networkmanager_networkmanager_proto_rawDesc = "" +
 	"\x0ffixed_addresses\x18\x05 \x03(\tR\x0efixedAddresses\x12-\n" +
 	"\x12floating_addresses\x18\a \x03(\tR\x11floatingAddresses\x12>\n" +
 	"\ttransport\x18\x06 \x01(\x0e2 .networkmanager.SegmentTransportR\ttransport\"\x17\n" +
-	"\x15RemoveAdapterResponse*5\n" +
-	"\x10SegmentTransport\x12\x0f\n" +
-	"\vSegmentVlan\x10\x00\x12\x10\n" +
-	"\fSegmentLocal\x10\x01*'\n" +
-	"\vAdapterType\x12\v\n" +
-	"\aMACVTAP\x10\x00\x12\v\n" +
-	"\aMACVLAN\x10\x012\x8c\x05\n" +
+	"\x15RemoveAdapterResponse*n\n" +
+	"\x10SegmentTransport\x12!\n" +
+	"\x1dSEGMENT_TRANSPORT_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16SEGMENT_TRANSPORT_VLAN\x10\x01\x12\x1b\n" +
+	"\x17SEGMENT_TRANSPORT_LOCAL\x10\x02*_\n" +
+	"\vAdapterType\x12\x1c\n" +
+	"\x18ADAPTER_TYPE_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14ADAPTER_TYPE_MACVTAP\x10\x01\x12\x18\n" +
+	"\x14ADAPTER_TYPE_MACVLAN\x10\x022\x8c\x05\n" +
 	"\x0eNetworkService\x12e\n" +
 	"\x10ConfigureNetwork\x12'.networkmanager.ConfigureNetworkRequest\x1a(.networkmanager.ConfigureNetworkResponse\x12\\\n" +
 	"\rRemoveNetwork\x12$.networkmanager.RemoveNetworkRequest\x1a%.networkmanager.RemoveNetworkResponse\x12e\n" +

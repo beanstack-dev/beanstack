@@ -191,9 +191,10 @@ func ensureImages(ctx context.Context, conn *network.ConnectConn, project *Proje
 
 		stream, err := client.CreateImageFromURL(ctx, connect.NewRequest(&northbound.CreateImageFromURLRequest{
 			Metadata: &northbound.ImageMetadata{
-				Type: northbound.ImageType_ContainerImage,
-				Name: pointer.To(ref),
-				Arch: "x86_64",
+				Type:     northbound.ImageType_IMAGE_TYPE_CONTAINER,
+				Name:     pointer.To(ref),
+				Arch:     "x86_64",
+				InitMode: types.InitMode_INIT_MODE_IMAGE,
 			},
 			Source: source,
 		}))
@@ -264,7 +265,8 @@ func ensureNetworks(ctx context.Context, conn *network.ConnectConn, project *Pro
 			},
 			NatEnabled: true,
 			Subnet:     subnet,
-			IpamMode:   types.IpamMode_IpamAuto,
+			IpamMode:   types.IpamMode_IPAM_MODE_AUTO,
+			DnsMode:    types.DnsMode_DNS_MODE_DEFAULT,
 		}))
 		if err != nil {
 			return nil, fmt.Errorf("creating network %s: %w", name, err)
@@ -326,7 +328,7 @@ func ensureVolumes(ctx context.Context, clk clock.Service, conn *network.Connect
 			Name:      name,
 			Pool:      UpCommandOptions.Pool,
 			SizeBytes: size,
-			Content:   types.VolumeContent_VolumeContentFilesystem,
+			Content:   types.VolumeContent_VOLUME_CONTENT_FILESYSTEM,
 		}))
 		if err != nil {
 			return fmt.Errorf("creating volume %s: %w", name, err)
@@ -350,7 +352,7 @@ func waitForVolumeReady(ctx context.Context, clk clock.Service, client northboun
 			return fmt.Errorf("inspecting volume %s: %w", name, err)
 		}
 
-		if resp.Msg.GetStatus() == types.VolumeStatus_VolumeStatusReady {
+		if resp.Msg.GetStatus() == types.VolumeStatus_VOLUME_STATUS_READY {
 			return nil
 		}
 
@@ -406,7 +408,7 @@ func ensureService(ctx context.Context, conn *network.ConnectConn, project *Proj
 		return err
 	}
 
-	if reservationStatus == northbound.ReservationStatus_ReservationFailed {
+	if reservationStatus == northbound.ReservationStatus_RESERVATION_STATUS_FAILED {
 		return fmt.Errorf("instance %s failed to place: %s", instanceName, reservationError)
 	}
 

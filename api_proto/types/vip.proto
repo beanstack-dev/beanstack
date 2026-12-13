@@ -4,6 +4,7 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum VipStatus {
-  VipStatusReady = 0;
-  VipStatusPending = 1;
+  VIP_STATUS_UNSPECIFIED = 0;
+  VIP_STATUS_READY = 1;
+  VIP_STATUS_PENDING = 2;
 }

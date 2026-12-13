@@ -69,9 +69,9 @@ type ListCommandOutputItem struct {
 
 func formatVipStatus(status types.VipStatus) (string, error) {
 	switch status {
-	case types.VipStatus_VipStatusReady:
+	case types.VipStatus_VIP_STATUS_READY:
 		return "ready", nil
-	case types.VipStatus_VipStatusPending:
+	case types.VipStatus_VIP_STATUS_PENDING:
 		return "pending", nil
 	default:
 		return "", fmt.Errorf("unknown vip status: %s", status)

@@ -3,6 +3,7 @@ package instance
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
+	"beanstack/api/types"
 	"beanstack/internal/beanstack/commands"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
@@ -96,11 +97,29 @@ func statusCmd(ctx context.Context, cmd *cli.Command) error {
 		return fmt.Errorf("failed to get instance status: %w", err)
 	}
 
+	currentState, err := FormatInstanceStatus(response.Msg.GetStatus())
+	if err != nil {
+		return err
+	}
+
 	o := StatusOutput{
-		CurrentState: response.Msg.GetStatus().String(),
+		CurrentState: currentState,
 	}
 
 	output.WriteOutput(o, commands.GlobalFlags.OutputFormat)
 
 	return nil
+}
+
+func FormatInstanceStatus(status types.InstanceStatus) (string, error) {
+	switch status {
+	case types.InstanceStatus_INSTANCE_STATUS_CREATING:
+		return "Creating", nil
+	case types.InstanceStatus_INSTANCE_STATUS_STOPPED:
+		return "Stopped", nil
+	case types.InstanceStatus_INSTANCE_STATUS_RUNNING:
+		return "Running", nil
+	default:
+		return "", fmt.Errorf("unknown instance status: %s", status)
+	}
 }

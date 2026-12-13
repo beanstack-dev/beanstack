@@ -125,13 +125,13 @@ func adapterCidrs(adapter *repositories.NetworkAdapter, addresses []string, bits
 func ipamModeToWire(mode repositories.IpamMode) (types.IpamMode, error) {
 	switch mode {
 	case repositories.IpamModeAuto:
-		return types.IpamMode_IpamAuto, nil
+		return types.IpamMode_IPAM_MODE_AUTO, nil
 
 	case repositories.IpamModeManual:
-		return types.IpamMode_IpamManual, nil
+		return types.IpamMode_IPAM_MODE_MANUAL, nil
 
 	case repositories.IpamModeUnmanaged:
-		return types.IpamMode_IpamUnmanaged, nil
+		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
@@ -159,10 +159,10 @@ func networkSegment(network *repositories.Network) (uint32, networkmanager.Segme
 
 	switch network.GetKind() {
 	case repositories.NetworkKindVlan:
-		return segmentID, networkmanager.SegmentTransport_SegmentVlan, nil
+		return segmentID, networkmanager.SegmentTransport_SEGMENT_TRANSPORT_VLAN, nil
 
 	case repositories.NetworkKindLocal:
-		return segmentID, networkmanager.SegmentTransport_SegmentLocal, nil
+		return segmentID, networkmanager.SegmentTransport_SEGMENT_TRANSPORT_LOCAL, nil
 
 	default:
 		return 0, 0, fmt.Errorf("unknown network kind %q", network.GetKind())
@@ -232,13 +232,13 @@ func (r *reconciler) configureNetworkAdapter(
 func adapterTypeOf(adapter *repositories.NetworkAdapter) (networkmanager.AdapterType, error) {
 	switch {
 	case adapter.GetVMID() != nil:
-		return networkmanager.AdapterType_MACVTAP, nil
+		return networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP, nil
 
 	case adapter.GetMicroVMID() != nil:
-		return networkmanager.AdapterType_MACVTAP, nil
+		return networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP, nil
 
 	case adapter.GetContainerID() != nil:
-		return networkmanager.AdapterType_MACVLAN, nil
+		return networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN, nil
 
 	default:
 		return 0, fmt.Errorf("network adapter %s belongs to no instance", adapter.GetID())
@@ -313,10 +313,10 @@ func (r *reconciler) ModifyMicroVM(ctx context.Context, id uuid.UUID) {
 func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 	switch mode {
 	case repositories.InitModeImage:
-		return types.InitMode_InitImage, nil
+		return types.InitMode_INIT_MODE_IMAGE, nil
 
 	case repositories.InitModeBeanstack:
-		return types.InitMode_InitBeanstack, nil
+		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	default:
 		return 0, fmt.Errorf("unknown init mode: %s", mode)
@@ -396,7 +396,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP)
 		if err != nil {
 			return err
 		}
@@ -526,7 +526,7 @@ func (r *reconciler) modifyMicroVM(ctx context.Context, id uuid.UUID) error {
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP)
 		if err != nil {
 			return err
 		}
@@ -709,7 +709,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 			Subnet:            network.GetSubnet(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVLAN)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVLAN)
 		if err != nil {
 			return err
 		}
@@ -928,7 +928,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP)
 		if err != nil {
 			return err
 		}
@@ -1059,7 +1059,7 @@ func (r *reconciler) modifyVM(ctx context.Context, id uuid.UUID) error {
 			MacAddress:  adapter.GetMacAddress(),
 		})
 
-		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		err = r.configureNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP)
 		if err != nil {
 			return err
 		}

@@ -148,7 +148,7 @@ func (x *InstanceStateEntry) GetState() InstanceState {
 	if x != nil {
 		return x.State
 	}
-	return InstanceState_Unknown
+	return InstanceState_INSTANCE_STATE_UNSPECIFIED
 }
 
 type ExecSQLRequest struct {

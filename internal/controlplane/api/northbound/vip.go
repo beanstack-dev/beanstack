@@ -179,14 +179,14 @@ func vipStatusOf(vip *repositories.IPAddress) types.VipStatus {
 	current := vip.GetNetworkAdapterID()
 
 	if desired == nil && current == nil {
-		return types.VipStatus_VipStatusReady
+		return types.VipStatus_VIP_STATUS_READY
 	}
 
 	if desired != nil && current != nil && *desired == *current {
-		return types.VipStatus_VipStatusReady
+		return types.VipStatus_VIP_STATUS_READY
 	}
 
-	return types.VipStatus_VipStatusPending
+	return types.VipStatus_VIP_STATUS_PENDING
 }
 
 func (s *VipServiceServer) holderInstanceID(ctx context.Context, dbContext db.Context, vip *repositories.IPAddress) (string, error) {

@@ -108,7 +108,7 @@ func listImageNames(ctx context.Context, conn *network.ConnectConn) (map[string]
 	names := map[string]bool{}
 
 	for _, image := range resp.Msg.GetImages() {
-		if image.GetType() == northbound.ImageType_ContainerImage && image.GetName() != "" {
+		if image.GetType() == northbound.ImageType_IMAGE_TYPE_CONTAINER && image.GetName() != "" {
 			names[image.GetName()] = true
 		}
 	}

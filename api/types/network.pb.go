@@ -21,19 +21,22 @@ const (
 type NetworkStatus int32
 
 const (
-	NetworkStatus_NetworkStatusReady   NetworkStatus = 0
-	NetworkStatus_NetworkStatusPending NetworkStatus = 1
+	NetworkStatus_NETWORK_STATUS_UNSPECIFIED NetworkStatus = 0
+	NetworkStatus_NETWORK_STATUS_READY       NetworkStatus = 1
+	NetworkStatus_NETWORK_STATUS_PENDING     NetworkStatus = 2
 )
 
 // Enum value maps for NetworkStatus.
 var (
 	NetworkStatus_name = map[int32]string{
-		0: "NetworkStatusReady",
-		1: "NetworkStatusPending",
+		0: "NETWORK_STATUS_UNSPECIFIED",
+		1: "NETWORK_STATUS_READY",
+		2: "NETWORK_STATUS_PENDING",
 	}
 	NetworkStatus_value = map[string]int32{
-		"NetworkStatusReady":   0,
-		"NetworkStatusPending": 1,
+		"NETWORK_STATUS_UNSPECIFIED": 0,
+		"NETWORK_STATUS_READY":       1,
+		"NETWORK_STATUS_PENDING":     2,
 	}
 )
 
@@ -68,10 +71,11 @@ var File_types_network_proto protoreflect.FileDescriptor
 
 const file_types_network_proto_rawDesc = "" +
 	"\n" +
-	"\x13types/network.proto*A\n" +
-	"\rNetworkStatus\x12\x16\n" +
-	"\x12NetworkStatusReady\x10\x00\x12\x18\n" +
-	"\x14NetworkStatusPending\x10\x01B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x13types/network.proto*e\n" +
+	"\rNetworkStatus\x12\x1e\n" +
+	"\x1aNETWORK_STATUS_UNSPECIFIED\x10\x00\x12\x18\n" +
+	"\x14NETWORK_STATUS_READY\x10\x01\x12\x1a\n" +
+	"\x16NETWORK_STATUS_PENDING\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_network_proto_rawDescOnce sync.Once

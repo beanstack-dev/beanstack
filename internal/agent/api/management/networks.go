@@ -63,13 +63,13 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *prot
 
 func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
 	switch mode {
-	case protoTypes.IpamMode_IpamAuto:
+	case protoTypes.IpamMode_IPAM_MODE_AUTO:
 		return repositories.IpamModeAuto, nil
 
-	case protoTypes.IpamMode_IpamManual:
+	case protoTypes.IpamMode_IPAM_MODE_MANUAL:
 		return repositories.IpamModeManual, nil
 
-	case protoTypes.IpamMode_IpamUnmanaged:
+	case protoTypes.IpamMode_IPAM_MODE_UNMANAGED:
 		return repositories.IpamModeUnmanaged, nil
 
 	default:
@@ -79,13 +79,13 @@ func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
 
 func dnsModeFromWire(mode protoTypes.DnsMode) (repositories.DNSMode, error) {
 	switch mode {
-	case protoTypes.DnsMode_DnsDefault:
+	case protoTypes.DnsMode_DNS_MODE_DEFAULT:
 		return repositories.DNSModeDefault, nil
 
-	case protoTypes.DnsMode_DnsNone:
+	case protoTypes.DnsMode_DNS_MODE_NONE:
 		return repositories.DNSModeNone, nil
 
-	case protoTypes.DnsMode_DnsCustom:
+	case protoTypes.DnsMode_DNS_MODE_CUSTOM:
 		return repositories.DNSModeCustom, nil
 
 	default:

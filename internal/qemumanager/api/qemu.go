@@ -233,15 +233,15 @@ func (s *QemuServiceServer) ListVMStates(ctx context.Context, _ *connect.Request
 func mapPowerState(status driver.Status) (qemumanager.VmPowerState, error) {
 	switch status {
 	case driver.Unknown:
-		return qemumanager.VmPowerState_Unknown, nil
+		return qemumanager.VmPowerState_VM_POWER_STATE_UNKNOWN, nil
 	case driver.Uninitialized:
-		return qemumanager.VmPowerState_Uninitialized, nil
+		return qemumanager.VmPowerState_VM_POWER_STATE_UNINITIALIZED, nil
 	case driver.Stopped:
-		return qemumanager.VmPowerState_Stopped, nil
+		return qemumanager.VmPowerState_VM_POWER_STATE_STOPPED, nil
 	case driver.Running:
-		return qemumanager.VmPowerState_Running, nil
+		return qemumanager.VmPowerState_VM_POWER_STATE_RUNNING, nil
 	case driver.Paused:
-		return qemumanager.VmPowerState_Paused, nil
+		return qemumanager.VmPowerState_VM_POWER_STATE_PAUSED, nil
 	default:
 		return 0, fmt.Errorf("unknown driver status: %s", status)
 	}

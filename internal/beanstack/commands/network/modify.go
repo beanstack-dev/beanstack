@@ -64,17 +64,17 @@ func ModifyCommand() *cli.Command {
 func buildModifyDNSMode() (types.DnsMode, error) {
 	switch ModifyCommandOptions.DNSMode {
 	case "default":
-		return types.DnsMode_DnsDefault, nil
+		return types.DnsMode_DNS_MODE_DEFAULT, nil
 	case "none":
-		return types.DnsMode_DnsNone, nil
+		return types.DnsMode_DNS_MODE_NONE, nil
 	case "custom":
-		return types.DnsMode_DnsCustom, nil
+		return types.DnsMode_DNS_MODE_CUSTOM, nil
 	case "":
 		if len(ModifyCommandOptions.DNSNameservers) > 0 {
-			return types.DnsMode_DnsCustom, nil
+			return types.DnsMode_DNS_MODE_CUSTOM, nil
 		}
 
-		return types.DnsMode_DnsDefault, nil
+		return types.DnsMode_DNS_MODE_DEFAULT, nil
 	default:
 		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", ModifyCommandOptions.DNSMode)
 	}

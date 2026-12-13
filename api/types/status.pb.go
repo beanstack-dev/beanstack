@@ -21,22 +21,25 @@ const (
 type InstanceStatus int32
 
 const (
-	InstanceStatus_Creating InstanceStatus = 0
-	InstanceStatus_Stopped  InstanceStatus = 1
-	InstanceStatus_Running  InstanceStatus = 2
+	InstanceStatus_INSTANCE_STATUS_UNSPECIFIED InstanceStatus = 0
+	InstanceStatus_INSTANCE_STATUS_CREATING    InstanceStatus = 1
+	InstanceStatus_INSTANCE_STATUS_STOPPED     InstanceStatus = 2
+	InstanceStatus_INSTANCE_STATUS_RUNNING     InstanceStatus = 3
 )
 
 // Enum value maps for InstanceStatus.
 var (
 	InstanceStatus_name = map[int32]string{
-		0: "Creating",
-		1: "Stopped",
-		2: "Running",
+		0: "INSTANCE_STATUS_UNSPECIFIED",
+		1: "INSTANCE_STATUS_CREATING",
+		2: "INSTANCE_STATUS_STOPPED",
+		3: "INSTANCE_STATUS_RUNNING",
 	}
 	InstanceStatus_value = map[string]int32{
-		"Creating": 0,
-		"Stopped":  1,
-		"Running":  2,
+		"INSTANCE_STATUS_UNSPECIFIED": 0,
+		"INSTANCE_STATUS_CREATING":    1,
+		"INSTANCE_STATUS_STOPPED":     2,
+		"INSTANCE_STATUS_RUNNING":     3,
 	}
 )
 
@@ -71,11 +74,12 @@ var File_types_status_proto protoreflect.FileDescriptor
 
 const file_types_status_proto_rawDesc = "" +
 	"\n" +
-	"\x12types/status.proto*8\n" +
-	"\x0eInstanceStatus\x12\f\n" +
-	"\bCreating\x10\x00\x12\v\n" +
-	"\aStopped\x10\x01\x12\v\n" +
-	"\aRunning\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x12types/status.proto*\x89\x01\n" +
+	"\x0eInstanceStatus\x12\x1f\n" +
+	"\x1bINSTANCE_STATUS_UNSPECIFIED\x10\x00\x12\x1c\n" +
+	"\x18INSTANCE_STATUS_CREATING\x10\x01\x12\x1b\n" +
+	"\x17INSTANCE_STATUS_STOPPED\x10\x02\x12\x1b\n" +
+	"\x17INSTANCE_STATUS_RUNNING\x10\x03B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_status_proto_rawDescOnce sync.Once

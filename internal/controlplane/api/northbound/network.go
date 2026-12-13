@@ -92,13 +92,13 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *connect.R
 
 func ipamModeOf(mode types.IpamMode) (repositories.IpamMode, error) {
 	switch mode {
-	case types.IpamMode_IpamAuto:
+	case types.IpamMode_IPAM_MODE_AUTO:
 		return repositories.IpamModeAuto, nil
 
-	case types.IpamMode_IpamManual:
+	case types.IpamMode_IPAM_MODE_MANUAL:
 		return repositories.IpamModeManual, nil
 
-	case types.IpamMode_IpamUnmanaged:
+	case types.IpamMode_IPAM_MODE_UNMANAGED:
 		return repositories.IpamModeUnmanaged, nil
 
 	default:
@@ -109,11 +109,11 @@ func ipamModeOf(mode types.IpamMode) (repositories.IpamMode, error) {
 func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 	switch mode {
 	case repositories.IpamModeAuto:
-		return types.IpamMode_IpamAuto, nil
+		return types.IpamMode_IPAM_MODE_AUTO, nil
 	case repositories.IpamModeManual:
-		return types.IpamMode_IpamManual, nil
+		return types.IpamMode_IPAM_MODE_MANUAL, nil
 	case repositories.IpamModeUnmanaged:
-		return types.IpamMode_IpamUnmanaged, nil
+		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
 	}
@@ -121,13 +121,13 @@ func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
 
 func dnsModeOf(mode types.DnsMode) (repositories.DNSMode, error) {
 	switch mode {
-	case types.DnsMode_DnsDefault:
+	case types.DnsMode_DNS_MODE_DEFAULT:
 		return repositories.DNSModeDefault, nil
 
-	case types.DnsMode_DnsNone:
+	case types.DnsMode_DNS_MODE_NONE:
 		return repositories.DNSModeNone, nil
 
-	case types.DnsMode_DnsCustom:
+	case types.DnsMode_DNS_MODE_CUSTOM:
 		return repositories.DNSModeCustom, nil
 
 	default:
@@ -138,11 +138,11 @@ func dnsModeOf(mode types.DnsMode) (repositories.DNSMode, error) {
 func dnsModeProtoOf(mode repositories.DNSMode) (types.DnsMode, error) {
 	switch mode {
 	case repositories.DNSModeDefault:
-		return types.DnsMode_DnsDefault, nil
+		return types.DnsMode_DNS_MODE_DEFAULT, nil
 	case repositories.DNSModeNone:
-		return types.DnsMode_DnsNone, nil
+		return types.DnsMode_DNS_MODE_NONE, nil
 	case repositories.DNSModeCustom:
-		return types.DnsMode_DnsCustom, nil
+		return types.DnsMode_DNS_MODE_CUSTOM, nil
 	default:
 		return 0, fmt.Errorf("unknown dns mode: %s", mode)
 	}
@@ -352,10 +352,10 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.R
 func networkStatusProtoOf(status repositories.NetworkStatus) (types.NetworkStatus, error) {
 	switch status {
 	case repositories.NetworkStatusReady:
-		return types.NetworkStatus_NetworkStatusReady, nil
+		return types.NetworkStatus_NETWORK_STATUS_READY, nil
 
 	case repositories.NetworkStatusPending:
-		return types.NetworkStatus_NetworkStatusPending, nil
+		return types.NetworkStatus_NETWORK_STATUS_PENDING, nil
 
 	default:
 		return 0, fmt.Errorf("unknown network status: %s", status)

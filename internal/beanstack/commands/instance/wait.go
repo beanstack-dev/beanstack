@@ -43,15 +43,15 @@ func WaitForPlacement(ctx context.Context, conn *network.ConnectConn, client nor
 
 func FormatReservationStatus(status northbound.ReservationStatus) (string, error) {
 	switch status {
-	case northbound.ReservationStatus_ReservationPending:
+	case northbound.ReservationStatus_RESERVATION_STATUS_PENDING:
 		return "pending", nil
-	case northbound.ReservationStatus_ReservationConfirmed:
+	case northbound.ReservationStatus_RESERVATION_STATUS_CONFIRMED:
 		return "confirmed", nil
-	case northbound.ReservationStatus_ReservationDispatched:
+	case northbound.ReservationStatus_RESERVATION_STATUS_DISPATCHED:
 		return "dispatched", nil
-	case northbound.ReservationStatus_ReservationPlaced:
+	case northbound.ReservationStatus_RESERVATION_STATUS_PLACED:
 		return "placed", nil
-	case northbound.ReservationStatus_ReservationFailed:
+	case northbound.ReservationStatus_RESERVATION_STATUS_FAILED:
 		return "failed", nil
 	default:
 		return "", fmt.Errorf("unknown reservation status: %s", status)
@@ -67,11 +67,11 @@ func pollForPlacement(ctx context.Context, client northboundconnect.InstanceServ
 		}))
 		if err == nil {
 			switch response.Msg.GetReservationStatus() {
-			case northbound.ReservationStatus_ReservationPlaced:
-				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationPlaced}
+			case northbound.ReservationStatus_RESERVATION_STATUS_PLACED:
+				resultCh <- placementResult{status: northbound.ReservationStatus_RESERVATION_STATUS_PLACED}
 				return
-			case northbound.ReservationStatus_ReservationFailed:
-				resultCh <- placementResult{status: northbound.ReservationStatus_ReservationFailed, errorMsg: response.Msg.GetReservationError()}
+			case northbound.ReservationStatus_RESERVATION_STATUS_FAILED:
+				resultCh <- placementResult{status: northbound.ReservationStatus_RESERVATION_STATUS_FAILED, errorMsg: response.Msg.GetReservationError()}
 				return
 			}
 		}

@@ -137,7 +137,7 @@ func (s *VMServiceServer) StartVM(ctx context.Context, req *connect.Request[prot
 
 	volumes := make([]*qemumanager.VolumeInfo, 0, len(realized))
 	for _, volume := range realized {
-		if volume.Content != protoTypes.VolumeContent_VolumeContentBlock {
+		if volume.Content != protoTypes.VolumeContent_VOLUME_CONTENT_BLOCK {
 			return nil, fmt.Errorf("a vm can only consume block volumes, got %s", volume.Content)
 		}
 
@@ -260,7 +260,7 @@ func (s *VMServiceServer) DeleteVM(ctx context.Context, req *connect.Request[pro
 			return nil, fmt.Errorf("getting network of adapter %s: %w", adapter.GetAdapterKey(), err)
 		}
 
-		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_MACVTAP)
+		err = reconciler.RemoveNetworkAdapter(ctx, networkManager, network, adapter, networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP)
 		if err != nil {
 			return nil, fmt.Errorf("calling network manager to remove adapter: %w", err)
 		}
@@ -377,9 +377,9 @@ func (s *VMServiceServer) GetVM(ctx context.Context, req *connect.Request[proto.
 func mapVMState(state types.VMState) (proto.InstanceState, error) {
 	switch state {
 	case types.VMStateRunning:
-		return proto.InstanceState_Running, nil
+		return proto.InstanceState_INSTANCE_STATE_RUNNING, nil
 	case types.VMStateStopped:
-		return proto.InstanceState_Stopped, nil
+		return proto.InstanceState_INSTANCE_STATE_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown vm state: %s", state)
 	}
@@ -388,11 +388,11 @@ func mapVMState(state types.VMState) (proto.InstanceState, error) {
 func mapPlacementStatus(status repositories.VMPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
 	case repositories.VMPlacementStatusPending:
-		return proto.VmPlacementStatus_Pending, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING, nil
 	case repositories.VMPlacementStatusPlaced:
-		return proto.VmPlacementStatus_Placed, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED, nil
 	case repositories.VMPlacementStatusFailed:
-		return proto.VmPlacementStatus_Failed, nil
+		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)
 	}

@@ -150,9 +150,9 @@ func (r *PoolResource) Configure(_ context.Context, req resource.ConfigureReques
 
 func poolScopeFromProto(scope beanstackTypes.PoolScope) (string, error) {
 	switch scope {
-	case beanstackTypes.PoolScope_PoolScopeDistributed:
+	case beanstackTypes.PoolScope_POOL_SCOPE_DISTRIBUTED:
 		return poolScopeDistributed, nil
-	case beanstackTypes.PoolScope_PoolScopeNodeLocal:
+	case beanstackTypes.PoolScope_POOL_SCOPE_NODE_LOCAL:
 		return poolScopeNodeLocal, nil
 	default:
 		return "", fmt.Errorf("unknown pool scope: %s", scope)
@@ -161,11 +161,11 @@ func poolScopeFromProto(scope beanstackTypes.PoolScope) (string, error) {
 
 func poolStatusFromProto(status beanstackTypes.PoolStatus) (string, error) {
 	switch status {
-	case beanstackTypes.PoolStatus_PoolStatusPending:
+	case beanstackTypes.PoolStatus_POOL_STATUS_PENDING:
 		return poolStatusPending, nil
-	case beanstackTypes.PoolStatus_PoolStatusReady:
+	case beanstackTypes.PoolStatus_POOL_STATUS_READY:
 		return poolStatusReady, nil
-	case beanstackTypes.PoolStatus_PoolStatusDeleting:
+	case beanstackTypes.PoolStatus_POOL_STATUS_DELETING:
 		return poolStatusDeleting, nil
 	default:
 		return "", fmt.Errorf("unknown pool status: %s", status)
@@ -299,11 +299,11 @@ func (r *PoolResource) waitForReady(ctx context.Context, id string) (*northbound
 		last = item
 
 		switch item.GetStatus() {
-		case beanstackTypes.PoolStatus_PoolStatusReady:
+		case beanstackTypes.PoolStatus_POOL_STATUS_READY:
 			return true, nil
-		case beanstackTypes.PoolStatus_PoolStatusPending:
+		case beanstackTypes.PoolStatus_POOL_STATUS_PENDING:
 			return false, nil
-		case beanstackTypes.PoolStatus_PoolStatusDeleting:
+		case beanstackTypes.PoolStatus_POOL_STATUS_DELETING:
 			return false, errors.New("the pool is being deleted")
 		default:
 			return false, fmt.Errorf("unknown pool status: %s", item.GetStatus())

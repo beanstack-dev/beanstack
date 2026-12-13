@@ -343,7 +343,7 @@ func TestAccPoolDeleteRefusedWithVolume(t *testing.T) {
 							Name:      "tf-acc-pool-busy-vol",
 							Pool:      "tf-acc-pool-busy",
 							SizeBytes: 1 << 30,
-							Content:   beanstackTypes.VolumeContent_VolumeContentBlock,
+							Content:   beanstackTypes.VolumeContent_VOLUME_CONTENT_BLOCK,
 						}))
 						if err != nil {
 							t.Fatalf("creating volume out of band: %v", err)
