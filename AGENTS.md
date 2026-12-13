@@ -1,49 +1,49 @@
 # AGENTS.md
 
-This file is for AI coding tools that work on beanstack. `CLAUDE.md` is a symlink to it.
+Instructions for AI coding tools working on beanstack. `CLAUDE.md` is a symlink to this file.
 
-## What beanstack is
+## Project
 
-beanstack is a virtualization platform for virtual machines, microVMs and containers, with their networks and volumes. It's in early development. Nothing is kept compatible with older versions yet: a migration is changed in place, and an API changes when it needs to.
+beanstack is a virtualization platform for virtual machines, microVMs and containers, with their networks and volumes. Early development: migrations are edited in place and APIs change as needed, with no backwards compatibility.
 
-The bar is that of a public cloud: structured errors, a clear line between the caller's mistakes and the platform's, and proper observability. When a choice is between simple and structured, lean structured.
+The quality bar is a public cloud's: structured errors, a clear distinction between caller errors and platform errors, and proper observability. Between simple and structured, choose structured.
 
-## How the code is built
+## Code structure
 
-Every layer does the same thing the same way. Adding a field touches many files, but none of them is risky, because each one follows the same pattern as its neighbours. Don't simplify by collapsing a layer or by special-casing one entity: the bugs in beanstack came from ad-hoc decisions and patterns that deviated, not from the plumbing.
+Every layer implements the same thing the same way. Adding a field touches many files, but each change follows the pattern of its neighbours and carries little risk. Don't collapse layers or special-case one entity: beanstack's bugs came from ad-hoc decisions and deviating patterns, not from the plumbing.
 
-Decide the right contract once and build it properly. Leaving something out is fine, but name it as a decision with a reason, not as something for later.
+Decide a contract once and implement it fully. Leaving something out is acceptable when it is stated as a decision with a reason, not deferred.
 
-[documentation/development.md](documentation/development.md) has the code rules: imports, comments, time and randomness, errors, the API, the database, commit messages and the four kinds of tests. Follow it. The rules that matter most:
+[documentation/development.md](documentation/development.md) defines the code rules (imports, comments, time and randomness, errors, API, database, commit messages) and the test layers. The most important:
 
-- The code has no comments. The exceptions are `// arrange`, `// act` and `// assert` in unit tests, and `//nolint:<linter> // <reason>` for a finding that is correct by design.
-- A switch that maps one representation to another lists every case and returns an error in `default`. It never falls back to a value.
-- Write explicit control flow. No inline `if err := f(); err != nil`, and no function that fills in a value through a parameter.
+- No comments in code, except `// arrange`, `// act`, `// assert` in unit tests and `//nolint:<linter> // <reason>` for a finding that is correct by design.
+- A switch mapping one representation to another lists every case and returns an error in `default`, never a fallback value.
+- Explicit control flow: no inline `if err := f(); err != nil`, no functions that fill in a value through a parameter.
 
 ## Measure, don't reason
 
-Much of beanstack talks to the kernel: eBPF, network namespaces, macvtap, systemd. Theories about it from first principles have been wrong as often as right. Before you change code to fix a theory, measure: `bpftool prog show` (with `kernel.bpf_stats_enabled=1`) tells whether a program runs, interface counters tell whether a packet arrived, `ip -o link show` settles most of the rest.
+Much of beanstack interacts with the kernel: eBPF, network namespaces, macvtap, systemd. First-principles theories about it have been wrong as often as right. Measure before changing code: `bpftool prog show` (with `kernel.bpf_stats_enabled=1`) shows whether a program runs, interface counters show whether packets arrive, `ip -o link show` answers most of the rest.
 
-## Checking your work
+## Verification
 
-If a change adds or changes behaviour, add tests for it, as CONTRIBUTING.md asks.
+Changed or new behaviour needs tests (see CONTRIBUTING.md).
 
-`just ci` runs every check that CI runs. Run it before you call a change done. If `just` isn't on your PATH, run `nix develop --command just ci`. If that fails too, ask instead of installing tools.
+`just ci` runs all CI checks except the API and end-to-end tests. Run it before considering a change done. If `just` is not on `PATH`, use `nix develop --command just ci`; if that fails, ask instead of installing tools.
 
-The dev shell installs a pre-commit hook that runs lint and the tests. If it refuses a commit, fix the cause and commit again. Never skip it with `--no-verify`.
+The dev shell installs a pre-commit hook running lint and the tests. If it rejects a commit, fix the cause. Never use `--no-verify`.
 
-Don't run the development cluster's recipes (`just dev::build`, `just dev::down`, `just dev::install`, `just dev::start`). They use `sudo`, stop the node and delete its state. The person you work with runs them, always all four and in this order. Your own verification stops at the build, `go vet` and the tests. Say what needs a run on the development cluster, and wait.
+Don't run the development cluster recipes (`just dev::build`, `just dev::down`, `just dev::install`, `just dev::start`): they use `sudo`, stop the node and delete its state. The maintainer runs them, always all four, in that order. Verification ends at the build, `go vet` and the tests; state what needs a run on the development cluster and wait.
 
-Many things in beanstack only fail on a real node. Write down what you didn't verify, in the pull request description. A change that quietly suggests it was tested is worse than one more line.
+Many failures only occur on a real node. List what was not verified in the pull request description. A change that implies it was tested when it wasn't is worse than one more line.
 
 ## Commits and pull requests
 
-[CONTRIBUTING.md](CONTRIBUTING.md) explains how changes are proposed and how pull requests are titled. Follow it. In short: a commit message and a pull request title are one line, `type(scope): description`, lowercase, without a full stop, with the package as the scope.
+[CONTRIBUTING.md](CONTRIBUTING.md) defines how changes are proposed and how pull requests are titled. Commit messages and pull request titles are one line, `type(scope): description`, lowercase, no trailing period, with the package as the scope.
 
-Every change reaches `main` through a pull request. Open it as a draft, with a description that says what changed, why, and what wasn't verified, and tell the person you work with about it. Don't mark it ready for review: the maintainer checks CI, reviews the code, asks for changes and says when it's ready. A maintainer merges every pull request. Don't merge one yourself.
+Every change reaches `main` through a pull request. Open it as a draft, with a description of what changed, why, and what was not verified, and tell the maintainer. Don't mark it ready for review: the maintainer checks CI, reviews, requests changes and decides when it is ready. Only the maintainer merges.
 
-Don't add license or copyright headers to files. `REUSE.toml` sets the license for every file in the repository.
+Don't add license or copyright headers. `REUSE.toml` sets the license for every file.
 
 ## Security
 
-beanstack runs other people's workloads next to each other, so a vulnerability in it can let one tenant reach another or the host. If you find one, don't describe it in a public issue, pull request or commit message. Tell the person you're working with and point them to [SECURITY.md](SECURITY.md), which explains how to report it privately.
+beanstack runs different tenants' workloads side by side; a vulnerability can let one tenant reach another or the host. Don't describe a vulnerability you find in a public issue, pull request or commit message. Tell the person you work with and refer them to [SECURITY.md](SECURITY.md).

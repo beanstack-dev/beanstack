@@ -1,63 +1,61 @@
 # Contributing to beanstack
 
-Thanks for your interest in contributing. This guide explains how to propose a change and what a pull request needs.
-
 ## Before you start
 
-For bug fixes and small changes, open a pull request directly. For larger changes or new features, open an issue first and describe what you want to do, so we can agree on the approach before you spend time on it.
+Bug fixes and small changes: open a pull request. Larger changes and new features: open an issue first to agree on the approach.
 
-beanstack is in early development. Interfaces, the database schema and the configuration change without notice, and nothing is kept compatible with older versions yet.
+beanstack is in early development. APIs, the database schema and the configuration change without notice; there is no backwards compatibility yet.
 
-To report a vulnerability, don't open an issue or a pull request. Follow [SECURITY.md](SECURITY.md) instead.
+Vulnerabilities are not reported in issues or pull requests; see [SECURITY.md](SECURITY.md).
 
 ## Making a change
 
-1. Fork the repository and create a branch for your change.
-2. Make your change. If it adds or changes behaviour, add tests for it.
-3. Run `just ci`. It runs the linters, the tests and every other check that CI runs.
+1. Fork the repository and create a branch.
+2. Make the change. Changed or new behaviour needs tests.
+3. Run `just ci`: linters, tests and all other CI checks.
 4. Open a pull request against `main`.
 
-The [development docs](documentation/development.md) explain how to set up the tools, how to run beanstack on your machine, which rules the code follows and which kind of test a change needs.
+Tooling, the local cluster, code rules and test layers are described in [documentation/development.md](documentation/development.md).
 
-`just ci` needs no running cluster, so it doesn't run the end-to-end tests. Much of beanstack only shows whether it works on a real node: the eBPF datapath, the guests, networking between instances. If your change touches those, run the end-to-end tests that cover it against your development cluster, and say in the pull request which ones you ran. If you couldn't run something, say that too. A change that was not tried on a node is fine, as long as the pull request doesn't suggest it was.
+`just ci` does not run the end-to-end tests, which need a running node. The eBPF datapath, guests and instance networking can only be verified on a node. For changes there, run the covering end-to-end tests against a development cluster and list them in the pull request. State what was not run. Untested changes are acceptable if the pull request says so.
 
 ## Commits and pull request titles
 
-Pull requests are rebased onto `main`, so every commit of your branch lands on `main` as it is. Every commit message follows this format, and so does the pull request title:
+Pull requests are rebase-merged, so every commit lands on `main` unchanged. Commit messages and pull request titles use this format:
 
 ```
 type(scope): description
 ```
 
-It's lowercase and has no full stop. The scope is the package the change is in, like `fix(networkmanager): keep the gateway neighbours on reconfigure`. A change that spans packages lists them: `feat(api, agent): …`.
+Lowercase, no trailing period. The scope is the package, e.g. `fix(networkmanager): keep the gateway neighbours on reconfigure`; multiple packages are comma-separated: `feat(api, agent): …`.
 
-The type is one of these:
+Types:
 
-- `feat`: a new feature
-- `fix`: a bug fix
-- `refactor`: a change to the code that changes no behaviour
-- `perf`: a change that makes something faster
+- `feat`: new feature
+- `fix`: bug fix
+- `refactor`: code change without behaviour change
+- `perf`: performance improvement
 - `test`: tests only
 - `docs`: documentation only
 - `style`: formatting only
-- `build`: the build, the dev shell or dependencies
-- `ci`: the GitHub workflows
-- `chore`: anything else, like routine dependency updates
+- `build`: build, dev shell or dependencies
+- `ci`: GitHub workflows
+- `chore`: other, e.g. routine dependency updates
 - `revert`: reverts an earlier commit
 
-A `!` after the scope marks a breaking change: `feat(api)!: …`. A check on every pull request refuses a title that doesn't follow this format.
+`!` after the scope marks a breaking change: `feat(api)!: …`. A CI check rejects pull request titles that don't match.
 
-A commit message is one line without a body. If something about your change is worth keeping, like why it has its shape or what you didn't verify, write it in the pull request description. The pull request title matters on its own too: the changelog will be made from the titles.
+Commit messages are a single line with no body. Rationale and unverified parts go in the pull request description. The changelog is built from pull request titles.
 
-Before your pull request is merged, clean up its commits. A commit that fixes an earlier commit on the branch belongs in that commit, so squash it in. Keep the branch up to date by rebasing it onto `main`, not by merging `main` into it: `main` only takes a linear history.
+Before merge, squash fixup commits into the commit they fix. Update the branch by rebasing onto `main`, not by merging `main` into it; `main` requires linear history.
 
 ## License
 
-By contributing, you agree that your contributions are licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). Changes to the eBPF programs in `internal/networkmanager/bpf` are licensed under [MIT](LICENSES/MIT.txt) or [GPL-2.0](LICENSES/GPL-2.0-only.txt), like the programs themselves.
+Contributions are licensed under the [GNU Affero General Public License v3.0 or later](LICENSE). Contributions to the eBPF programs in `internal/networkmanager/bpf` are licensed under [MIT](LICENSES/MIT.txt) or [GPL-2.0](LICENSES/GPL-2.0-only.txt), like the programs.
 
-Don't add license or copyright headers to files. `REUSE.toml` declares the license of every file, and `just reuse` checks it.
+Don't add license or copyright headers. `REUSE.toml` declares the license of every file; `just reuse` checks it.
 
-beanstack's binaries may only use dependencies under licenses that are compatible with the AGPL:
+Dependencies linked into the binaries must be under an AGPL-compatible license:
 
 - AGPL-3.0
 - Apache-2.0
@@ -67,4 +65,4 @@ beanstack's binaries may only use dependencies under licenses that are compatibl
 - MIT
 - MPL-2.0
 
-If a dependency has more than one license, each of them must be on this list. `just ci` checks this with `just licenses`. It fails when a dependency has a license that isn't on the list, or no license at all. If syft can't identify a license file, read it and add it to `.licenses-reviewed`. A dependency with a new license is a decision, not an edit to the list: open an issue first.
+For multi-licensed dependencies, every license must be on the list. `just licenses` (part of `just ci`) fails on any other license or a missing one. License files syft cannot identify are reviewed by hand and added to `.licenses-reviewed`. Adding a license to the list requires an issue first.
