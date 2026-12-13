@@ -12,5 +12,11 @@ func NewMediator() mediatr.Mediator {
 	mediatr.RegisterHandler(m, handleListPools)
 	mediatr.RegisterHandler(m, handleInspectPool)
 
+	mediatr.RegisterHandler(m, handleCreateNetwork)
+	mediatr.RegisterHandler(m, handleModifyNetwork)
+	mediatr.RegisterHandler(m, handleDeleteNetwork)
+	mediatr.RegisterHandler(m, handleListNetworks)
+	mediatr.RegisterHandler(m, handleInspectNetwork)
+
 	return m
 }
