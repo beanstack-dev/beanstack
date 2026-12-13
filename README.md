@@ -1,7 +1,11 @@
 # beanstack
 
+<img src="documentation/logo.png" alt="Three beans with faces, stacked: green, red and black" width="128">
+
 [![CI](https://github.com/beanstack-dev/beanstack/actions/workflows/ci.yaml/badge.svg?branch=main)](https://github.com/beanstack-dev/beanstack/actions/workflows/ci.yaml?query=branch%3Amain)
 [![Coverage](https://codecov.io/gh/beanstack-dev/beanstack/graph/badge.svg)](https://codecov.io/gh/beanstack-dev/beanstack)
+
+Your friendly neighborhood cloud substrate.
 
 A virtualization platform for virtual machines, microVMs and containers, with their networks and volumes.
 
