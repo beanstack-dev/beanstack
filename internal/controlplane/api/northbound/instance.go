@@ -223,7 +223,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *connect
 }
 
 func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *connect.Request[northbound.ModifyInstanceRequest]) (*connect.Response[northbound.ModifyInstanceResponse], error) {
-	panic("implement me")
+	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("modifying an instance is not supported yet"))
 }
 
 type nodePin struct {
