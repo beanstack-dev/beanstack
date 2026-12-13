@@ -6,7 +6,6 @@ import (
 	"net"
 	"net/netip"
 
-	"github.com/google/uuid"
 	"gopkg.in/yaml.v3"
 )
 
@@ -26,10 +25,14 @@ func cloudInitMetaIsMapping(meta string) bool {
 func (req *CreateInstanceRequest) Validate() error {
 	var v violations.List
 
-	if id := req.GetId(); id != "" {
-		if _, err := uuid.Parse(id); err != nil {
-			v.Add("id", "must be a valid UUID")
-		}
+	err := validateID(req.GetId())
+	if err != nil {
+		v.Add("id", err.Error())
+	}
+
+	err = validateName(req.GetName(), req.GetId())
+	if err != nil {
+		v.Add("name", err.Error())
 	}
 
 	if req.GetArch() == "" {
