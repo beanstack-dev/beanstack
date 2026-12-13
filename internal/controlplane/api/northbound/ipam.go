@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"net/netip"
 
+	"connectrpc.com/connect"
+
 	"github.com/The127/ioc"
 )
 
@@ -41,13 +43,13 @@ func nextFreeAddress(prefix netip.Prefix, taken map[string]*repositories.IPAddre
 		candidate = candidate.Next()
 	}
 
-	return "", fmt.Errorf("no free address left in subnet %s", prefix)
+	return "", connect.NewError(connect.CodeResourceExhausted, fmt.Errorf("no free address left in subnet %s", prefix))
 }
 
 func validateRequestedAddress(network *repositories.Network, requested string) error {
 	addr, err := netip.ParseAddr(requested)
 	if err != nil {
-		return fmt.Errorf("parsing address %q: %w", requested, err)
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %q is not a valid address", requested))
 	}
 
 	if network.GetSubnet() == "" {
@@ -61,19 +63,19 @@ func validateRequestedAddress(network *repositories.Network, requested string) e
 
 	prefix = prefix.Masked()
 	if !prefix.Contains(addr) {
-		return fmt.Errorf("address %s is outside subnet %s of network %s", addr, prefix, network.GetName())
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is outside the network's subnet %s", addr, prefix))
 	}
 
 	if addr == prefix.Addr() {
-		return fmt.Errorf("address %s is the network address of network %s", addr, network.GetName())
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is the network's network address", addr))
 	}
 
 	if addr == prefix.Addr().Next() {
-		return fmt.Errorf("address %s is the gateway of network %s", addr, network.GetName())
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is the network's gateway", addr))
 	}
 
 	if broadcast, ok := broadcastAddress(prefix); ok && addr == broadcast {
-		return fmt.Errorf("address %s is the broadcast address of network %s", addr, network.GetName())
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is the network's broadcast address", addr))
 	}
 
 	return nil
@@ -169,11 +171,11 @@ func (a *ipAllocator) next(kind repositories.IPAddressKind, name string, request
 		}
 
 		if occupant.GetKind() == repositories.IPAddressKindFloating {
-			return nil, fmt.Errorf("%w: address %s is already a vip on network %s", ErrAddressTaken, requested, a.network.GetName())
+			return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("address %s is already a vip on the network", requested))
 		}
 
 		if occupant.GetNetworkAdapterID() != nil {
-			return nil, fmt.Errorf("%w: address %s is already in use on network %s", ErrAddressTaken, requested, a.network.GetName())
+			return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("address %s is already in use on the network", requested))
 		}
 
 		return a.adopt(kind, name, occupant)
@@ -200,7 +202,7 @@ func (a *ipAllocator) next(kind repositories.IPAddressKind, name string, request
 	return a.insert(kind, name, address)
 }
 
-var ErrAddressTaken = errors.New("address taken")
+var errManualAddressMissing = connect.NewError(connect.CodeInvalidArgument, errors.New("the network uses IPAM_MODE_MANUAL, an address must be supplied"))
 
 func reserveVipAddress(
 	ctx context.Context,
@@ -225,6 +227,10 @@ func reserveVipAddress(
 		vip = repositories.NewFloatingIPAddress(name, nil, requested)
 		dbContext.IPAddresses().Insert(vip)
 	} else {
+		if requested == "" && network.GetIpamMode() == repositories.IpamModeManual {
+			return nil, errManualAddressMissing
+		}
+
 		allocator, err := newIPAllocator(ctx, dbContext, network)
 		if err != nil {
 			return nil, err
@@ -252,7 +258,7 @@ func reserveIPAddresses(
 ) ([]*repositories.IPAddress, error) {
 	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
 		if len(requested) > 0 {
-			return nil, fmt.Errorf("network %s uses unmanaged ipam, addresses cannot be supplied", network.GetName())
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("the network uses IPAM_MODE_UNMANAGED, addresses cannot be supplied"))
 		}
 
 		return nil, nil
@@ -290,7 +296,7 @@ func reserveIPAddresses(
 		}
 
 		if want == "" && network.GetIpamMode() == repositories.IpamModeManual {
-			return nil, fmt.Errorf("network %s uses manual ipam, an address must be supplied", network.GetName())
+			return nil, errManualAddressMissing
 		}
 
 		address, err := allocator.next(repositories.IPAddressKindFixed, "", want)

@@ -253,14 +253,14 @@ func TestAccVipServerRejections(t *testing.T) {
 						network_id = beanstack_network.test.id
 					}
 				`,
-				ExpectError: regexp.MustCompile(`uses\s+unmanaged\s+ipam`),
+				ExpectError: regexp.MustCompile(`IPAM_MODE_UNMANAGED`),
 			},
 			{
 				Config: testAccVipConfig("tf-acc-vip-reject-net", 1242, "10.223.0.0/24", `
 					name    = "tf-acc-vip-outside"
 					address = "10.99.0.1"
 				`),
-				ExpectError: regexp.MustCompile(`is\s+outside\s+subnet`),
+				ExpectError: regexp.MustCompile(`is\s+outside\s+the\s+network's\s+subnet`),
 			},
 			{
 				Config: testAccVipConfig("tf-acc-vip-reject-net", 1242, "10.223.0.0/24", `
