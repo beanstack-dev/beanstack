@@ -23,10 +23,10 @@ type localDriver struct {
 func wireVolumeContentOf(content repositories.VolumeContent) (types.VolumeContent, error) {
 	switch content {
 	case repositories.VolumeContentBlock:
-		return types.VolumeContent_VolumeContentBlock, nil
+		return types.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 
 	case repositories.VolumeContentFilesystem:
-		return types.VolumeContent_VolumeContentFilesystem, nil
+		return types.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 
 	default:
 		return 0, fmt.Errorf("unknown volume content: %s", content)

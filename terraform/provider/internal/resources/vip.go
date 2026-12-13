@@ -154,9 +154,9 @@ func (r *VipResource) Configure(_ context.Context, req resource.ConfigureRequest
 
 func vipStatusFromProto(status beanstackTypes.VipStatus) (string, error) {
 	switch status {
-	case beanstackTypes.VipStatus_VipStatusReady:
+	case beanstackTypes.VipStatus_VIP_STATUS_READY:
 		return vipStatusReady, nil
-	case beanstackTypes.VipStatus_VipStatusPending:
+	case beanstackTypes.VipStatus_VIP_STATUS_PENDING:
 		return vipStatusPending, nil
 	default:
 		return "", fmt.Errorf("unknown vip status: %s", status)

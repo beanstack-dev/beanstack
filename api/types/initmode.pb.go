@@ -21,19 +21,22 @@ const (
 type InitMode int32
 
 const (
-	InitMode_InitImage     InitMode = 0
-	InitMode_InitBeanstack InitMode = 1
+	InitMode_INIT_MODE_UNSPECIFIED InitMode = 0
+	InitMode_INIT_MODE_IMAGE       InitMode = 1
+	InitMode_INIT_MODE_BEANSTACK   InitMode = 2
 )
 
 // Enum value maps for InitMode.
 var (
 	InitMode_name = map[int32]string{
-		0: "InitImage",
-		1: "InitBeanstack",
+		0: "INIT_MODE_UNSPECIFIED",
+		1: "INIT_MODE_IMAGE",
+		2: "INIT_MODE_BEANSTACK",
 	}
 	InitMode_value = map[string]int32{
-		"InitImage":     0,
-		"InitBeanstack": 1,
+		"INIT_MODE_UNSPECIFIED": 0,
+		"INIT_MODE_IMAGE":       1,
+		"INIT_MODE_BEANSTACK":   2,
 	}
 )
 
@@ -68,10 +71,11 @@ var File_types_initmode_proto protoreflect.FileDescriptor
 
 const file_types_initmode_proto_rawDesc = "" +
 	"\n" +
-	"\x14types/initmode.proto*,\n" +
-	"\bInitMode\x12\r\n" +
-	"\tInitImage\x10\x00\x12\x11\n" +
-	"\rInitBeanstack\x10\x01B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x14types/initmode.proto*S\n" +
+	"\bInitMode\x12\x19\n" +
+	"\x15INIT_MODE_UNSPECIFIED\x10\x00\x12\x13\n" +
+	"\x0fINIT_MODE_IMAGE\x10\x01\x12\x17\n" +
+	"\x13INIT_MODE_BEANSTACK\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_initmode_proto_rawDescOnce sync.Once

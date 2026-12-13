@@ -234,17 +234,17 @@ func getTransport(name string) (transport, error) {
 func buildDNSMode() (types.DnsMode, error) {
 	switch CreateCommandOptions.DNSMode {
 	case "default":
-		return types.DnsMode_DnsDefault, nil
+		return types.DnsMode_DNS_MODE_DEFAULT, nil
 	case "none":
-		return types.DnsMode_DnsNone, nil
+		return types.DnsMode_DNS_MODE_NONE, nil
 	case "custom":
-		return types.DnsMode_DnsCustom, nil
+		return types.DnsMode_DNS_MODE_CUSTOM, nil
 	case "":
 		if len(CreateCommandOptions.DNSNameservers) > 0 {
-			return types.DnsMode_DnsCustom, nil
+			return types.DnsMode_DNS_MODE_CUSTOM, nil
 		}
 
-		return types.DnsMode_DnsDefault, nil
+		return types.DnsMode_DNS_MODE_DEFAULT, nil
 	default:
 		return 0, fmt.Errorf("unknown --dns-mode %q, expected default, none or custom", CreateCommandOptions.DNSMode)
 	}
@@ -253,17 +253,17 @@ func buildDNSMode() (types.DnsMode, error) {
 func buildIpamMode() (types.IpamMode, error) {
 	switch CreateCommandOptions.Ipam {
 	case "auto":
-		return types.IpamMode_IpamAuto, nil
+		return types.IpamMode_IPAM_MODE_AUTO, nil
 	case "manual":
-		return types.IpamMode_IpamManual, nil
+		return types.IpamMode_IPAM_MODE_MANUAL, nil
 	case "unmanaged":
-		return types.IpamMode_IpamUnmanaged, nil
+		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 	case "":
 		if CreateCommandOptions.Subnet == "" {
-			return types.IpamMode_IpamManual, nil
+			return types.IpamMode_IPAM_MODE_MANUAL, nil
 		}
 
-		return types.IpamMode_IpamAuto, nil
+		return types.IpamMode_IPAM_MODE_AUTO, nil
 	default:
 		return 0, fmt.Errorf("unknown --ipam %q, expected auto, manual or unmanaged", CreateCommandOptions.Ipam)
 	}

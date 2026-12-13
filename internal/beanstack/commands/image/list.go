@@ -36,13 +36,13 @@ type ListCommandOutput struct {
 
 func formatImageType(imageType northbound.ImageType) (string, error) {
 	switch imageType {
-	case northbound.ImageType_VmImage:
+	case northbound.ImageType_IMAGE_TYPE_VM:
 		return "vm", nil
-	case northbound.ImageType_MicroVmRootFs:
+	case northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS:
 		return "rootfs", nil
-	case northbound.ImageType_MicroVmKernel:
+	case northbound.ImageType_IMAGE_TYPE_MICROVM_KERNEL:
 		return "kernel", nil
-	case northbound.ImageType_ContainerImage:
+	case northbound.ImageType_IMAGE_TYPE_CONTAINER:
 		return "oci", nil
 	default:
 		return "", fmt.Errorf("unknown image type: %s", imageType)
@@ -51,9 +51,9 @@ func formatImageType(imageType northbound.ImageType) (string, error) {
 
 func formatInitMode(initMode types.InitMode) (string, error) {
 	switch initMode {
-	case types.InitMode_InitImage:
+	case types.InitMode_INIT_MODE_IMAGE:
 		return "image", nil
-	case types.InitMode_InitBeanstack:
+	case types.InitMode_INIT_MODE_BEANSTACK:
 		return "beanstack", nil
 	default:
 		return "", fmt.Errorf("unknown init mode: %s", initMode)

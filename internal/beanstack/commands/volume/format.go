@@ -52,10 +52,10 @@ func (v Item) AttachedInstanceIDCell() string {
 
 func formatVolumeContent(content types.VolumeContent) (string, error) {
 	switch content {
-	case types.VolumeContent_VolumeContentBlock:
+	case types.VolumeContent_VOLUME_CONTENT_BLOCK:
 		return "block", nil
 
-	case types.VolumeContent_VolumeContentFilesystem:
+	case types.VolumeContent_VOLUME_CONTENT_FILESYSTEM:
 		return "filesystem", nil
 
 	default:
@@ -65,13 +65,13 @@ func formatVolumeContent(content types.VolumeContent) (string, error) {
 
 func formatVolumeStatus(status types.VolumeStatus) (string, error) {
 	switch status {
-	case types.VolumeStatus_VolumeStatusPending:
+	case types.VolumeStatus_VOLUME_STATUS_PENDING:
 		return "pending", nil
 
-	case types.VolumeStatus_VolumeStatusReady:
+	case types.VolumeStatus_VOLUME_STATUS_READY:
 		return "ready", nil
 
-	case types.VolumeStatus_VolumeStatusDeleting:
+	case types.VolumeStatus_VOLUME_STATUS_DELETING:
 		return "deleting", nil
 
 	default:

@@ -4,6 +4,7 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/internal/beanstack/commands"
+	"beanstack/internal/beanstack/commands/instance"
 	"beanstack/internal/beanstack/config"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/output"
@@ -115,7 +116,12 @@ func psCmd(ctx context.Context, _ *cli.Command) error {
 			return fmt.Errorf("getting status of %s: %w", instanceName, err)
 
 		default:
-			item.State = status.Msg.GetStatus().String()
+			state, err := instance.FormatInstanceStatus(status.Msg.GetStatus())
+			if err != nil {
+				return fmt.Errorf("getting status of %s: %w", instanceName, err)
+			}
+
+			item.State = state
 		}
 
 		psOutput.Services = append(psOutput.Services, item)

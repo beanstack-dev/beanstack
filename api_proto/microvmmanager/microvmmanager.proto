@@ -93,11 +93,12 @@ message GetVmInfo {
 }
 
 enum VmPowerState {
-  Unknown = 0;
-  Uninitialized = 1;
-  Stopped = 2;
-  Running = 3;
-  Paused = 4;
+  VM_POWER_STATE_UNSPECIFIED = 0;
+  VM_POWER_STATE_UNKNOWN = 1;
+  VM_POWER_STATE_UNINITIALIZED = 2;
+  VM_POWER_STATE_STOPPED = 3;
+  VM_POWER_STATE_RUNNING = 4;
+  VM_POWER_STATE_PAUSED = 5;
 }
 
 message ListVMStatesRequest {}

@@ -108,40 +108,40 @@ func ImportCommand() *cli.Command {
 func getImageType(imageType string, cmd *cli.Command) (northbound.ImageType, error) {
 	switch imageType {
 	case "vm":
-		return northbound.ImageType_VmImage, nil
+		return northbound.ImageType_IMAGE_TYPE_VM, nil
 	case "rootfs", "microvm-rootfs":
-		return northbound.ImageType_MicroVmRootFs, nil
+		return northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS, nil
 	case "kernel", "microvm-kernel":
-		return northbound.ImageType_MicroVmKernel, nil
+		return northbound.ImageType_IMAGE_TYPE_MICROVM_KERNEL, nil
 	case "oci":
-		return northbound.ImageType_ContainerImage, nil
+		return northbound.ImageType_IMAGE_TYPE_CONTAINER, nil
 	default:
 		return 0, cliError.NewUsageError(cmd, "image type can only be one of: vm, rootfs, kernel, oci")
 	}
 }
 
 func buildInitMode(imageType northbound.ImageType, source string) (types.InitMode, error) {
-	if imageType != northbound.ImageType_MicroVmRootFs {
+	if imageType != northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS {
 		if ImportCommandOptions.InitMode != "" {
 			return 0, fmt.Errorf("--init-mode only applies to rootfs images")
 		}
 
-		return types.InitMode_InitImage, nil
+		return types.InitMode_INIT_MODE_IMAGE, nil
 	}
 
 	switch ImportCommandOptions.InitMode {
 	case "image":
-		return types.InitMode_InitImage, nil
+		return types.InitMode_INIT_MODE_IMAGE, nil
 
 	case "beanstack":
-		return types.InitMode_InitBeanstack, nil
+		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	case "":
 		if strings.HasPrefix(source, "oci://") {
-			return types.InitMode_InitBeanstack, nil
+			return types.InitMode_INIT_MODE_BEANSTACK, nil
 		}
 
-		return types.InitMode_InitImage, nil
+		return types.InitMode_INIT_MODE_IMAGE, nil
 
 	default:
 		return 0, fmt.Errorf("unknown --init-mode %q, expected image or beanstack", ImportCommandOptions.InitMode)

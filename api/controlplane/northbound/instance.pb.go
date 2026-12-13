@@ -22,28 +22,31 @@ const (
 type ReservationStatus int32
 
 const (
-	ReservationStatus_ReservationPending    ReservationStatus = 0
-	ReservationStatus_ReservationConfirmed  ReservationStatus = 1
-	ReservationStatus_ReservationDispatched ReservationStatus = 2
-	ReservationStatus_ReservationPlaced     ReservationStatus = 3
-	ReservationStatus_ReservationFailed     ReservationStatus = 4
+	ReservationStatus_RESERVATION_STATUS_UNSPECIFIED ReservationStatus = 0
+	ReservationStatus_RESERVATION_STATUS_PENDING     ReservationStatus = 1
+	ReservationStatus_RESERVATION_STATUS_CONFIRMED   ReservationStatus = 2
+	ReservationStatus_RESERVATION_STATUS_DISPATCHED  ReservationStatus = 3
+	ReservationStatus_RESERVATION_STATUS_PLACED      ReservationStatus = 4
+	ReservationStatus_RESERVATION_STATUS_FAILED      ReservationStatus = 5
 )
 
 // Enum value maps for ReservationStatus.
 var (
 	ReservationStatus_name = map[int32]string{
-		0: "ReservationPending",
-		1: "ReservationConfirmed",
-		2: "ReservationDispatched",
-		3: "ReservationPlaced",
-		4: "ReservationFailed",
+		0: "RESERVATION_STATUS_UNSPECIFIED",
+		1: "RESERVATION_STATUS_PENDING",
+		2: "RESERVATION_STATUS_CONFIRMED",
+		3: "RESERVATION_STATUS_DISPATCHED",
+		4: "RESERVATION_STATUS_PLACED",
+		5: "RESERVATION_STATUS_FAILED",
 	}
 	ReservationStatus_value = map[string]int32{
-		"ReservationPending":    0,
-		"ReservationConfirmed":  1,
-		"ReservationDispatched": 2,
-		"ReservationPlaced":     3,
-		"ReservationFailed":     4,
+		"RESERVATION_STATUS_UNSPECIFIED": 0,
+		"RESERVATION_STATUS_PENDING":     1,
+		"RESERVATION_STATUS_CONFIRMED":   2,
+		"RESERVATION_STATUS_DISPATCHED":  3,
+		"RESERVATION_STATUS_PLACED":      4,
+		"RESERVATION_STATUS_FAILED":      5,
 	}
 )
 
@@ -894,7 +897,7 @@ func (x *InspectInstanceResponse) GetReservationStatus() ReservationStatus {
 	if x != nil {
 		return x.ReservationStatus
 	}
-	return ReservationStatus_ReservationPending
+	return ReservationStatus_RESERVATION_STATUS_UNSPECIFIED
 }
 
 func (x *InspectInstanceResponse) GetReservationError() string {
@@ -1670,13 +1673,14 @@ const file_controlplane_northbound_instance_proto_rawDesc = "" +
 	"identifier\"C\n" +
 	"\x19OpenSerialConsoleResponse\x12\x12\n" +
 	"\x04host\x18\x01 \x01(\tR\x04host\x12\x12\n" +
-	"\x04port\x18\x02 \x01(\x05R\x04port*\x8e\x01\n" +
-	"\x11ReservationStatus\x12\x16\n" +
-	"\x12ReservationPending\x10\x00\x12\x18\n" +
-	"\x14ReservationConfirmed\x10\x01\x12\x19\n" +
-	"\x15ReservationDispatched\x10\x02\x12\x15\n" +
-	"\x11ReservationPlaced\x10\x03\x12\x15\n" +
-	"\x11ReservationFailed\x10\x042\xff\x06\n" +
+	"\x04port\x18\x02 \x01(\x05R\x04port*\xda\x01\n" +
+	"\x11ReservationStatus\x12\"\n" +
+	"\x1eRESERVATION_STATUS_UNSPECIFIED\x10\x00\x12\x1e\n" +
+	"\x1aRESERVATION_STATUS_PENDING\x10\x01\x12 \n" +
+	"\x1cRESERVATION_STATUS_CONFIRMED\x10\x02\x12!\n" +
+	"\x1dRESERVATION_STATUS_DISPATCHED\x10\x03\x12\x1d\n" +
+	"\x19RESERVATION_STATUS_PLACED\x10\x04\x12\x1d\n" +
+	"\x19RESERVATION_STATUS_FAILED\x10\x052\xff\x06\n" +
 	"\x0fInstanceService\x12W\n" +
 	"\x0eCreateInstance\x12!.northbound.CreateInstanceRequest\x1a\".northbound.CreateInstanceResponse\x12W\n" +
 	"\x0eModifyInstance\x12!.northbound.ModifyInstanceRequest\x1a\".northbound.ModifyInstanceResponse\x12Z\n" +

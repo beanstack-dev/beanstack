@@ -166,14 +166,14 @@ func (x *VmNetworkInfo) GetIpamMode() IpamMode {
 	if x != nil {
 		return x.IpamMode
 	}
-	return IpamMode_IpamAuto
+	return IpamMode_IPAM_MODE_UNSPECIFIED
 }
 
 func (x *VmNetworkInfo) GetDnsMode() DnsMode {
 	if x != nil {
 		return x.DnsMode
 	}
-	return DnsMode_DnsDefault
+	return DnsMode_DNS_MODE_UNSPECIFIED
 }
 
 func (x *VmNetworkInfo) GetDnsNameservers() []string {

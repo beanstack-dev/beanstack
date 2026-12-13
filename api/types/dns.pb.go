@@ -21,22 +21,25 @@ const (
 type DnsMode int32
 
 const (
-	DnsMode_DnsDefault DnsMode = 0
-	DnsMode_DnsNone    DnsMode = 1
-	DnsMode_DnsCustom  DnsMode = 2
+	DnsMode_DNS_MODE_UNSPECIFIED DnsMode = 0
+	DnsMode_DNS_MODE_DEFAULT     DnsMode = 1
+	DnsMode_DNS_MODE_NONE        DnsMode = 2
+	DnsMode_DNS_MODE_CUSTOM      DnsMode = 3
 )
 
 // Enum value maps for DnsMode.
 var (
 	DnsMode_name = map[int32]string{
-		0: "DnsDefault",
-		1: "DnsNone",
-		2: "DnsCustom",
+		0: "DNS_MODE_UNSPECIFIED",
+		1: "DNS_MODE_DEFAULT",
+		2: "DNS_MODE_NONE",
+		3: "DNS_MODE_CUSTOM",
 	}
 	DnsMode_value = map[string]int32{
-		"DnsDefault": 0,
-		"DnsNone":    1,
-		"DnsCustom":  2,
+		"DNS_MODE_UNSPECIFIED": 0,
+		"DNS_MODE_DEFAULT":     1,
+		"DNS_MODE_NONE":        2,
+		"DNS_MODE_CUSTOM":      3,
 	}
 )
 
@@ -71,12 +74,12 @@ var File_types_dns_proto protoreflect.FileDescriptor
 
 const file_types_dns_proto_rawDesc = "" +
 	"\n" +
-	"\x0ftypes/dns.proto*5\n" +
-	"\aDnsMode\x12\x0e\n" +
-	"\n" +
-	"DnsDefault\x10\x00\x12\v\n" +
-	"\aDnsNone\x10\x01\x12\r\n" +
-	"\tDnsCustom\x10\x02B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
+	"\x0ftypes/dns.proto*a\n" +
+	"\aDnsMode\x12\x18\n" +
+	"\x14DNS_MODE_UNSPECIFIED\x10\x00\x12\x14\n" +
+	"\x10DNS_MODE_DEFAULT\x10\x01\x12\x11\n" +
+	"\rDNS_MODE_NONE\x10\x02\x12\x13\n" +
+	"\x0fDNS_MODE_CUSTOM\x10\x03B+Z\x13beanstack/api/types\xaa\x02\x13Beanstack.Api.Typesb\x06proto3"
 
 var (
 	file_types_dns_proto_rawDescOnce sync.Once

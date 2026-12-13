@@ -22,28 +22,31 @@ const (
 type VmPowerState int32
 
 const (
-	VmPowerState_Unknown       VmPowerState = 0
-	VmPowerState_Uninitialized VmPowerState = 1
-	VmPowerState_Stopped       VmPowerState = 2
-	VmPowerState_Running       VmPowerState = 3
-	VmPowerState_Paused        VmPowerState = 4
+	VmPowerState_VM_POWER_STATE_UNSPECIFIED   VmPowerState = 0
+	VmPowerState_VM_POWER_STATE_UNKNOWN       VmPowerState = 1
+	VmPowerState_VM_POWER_STATE_UNINITIALIZED VmPowerState = 2
+	VmPowerState_VM_POWER_STATE_STOPPED       VmPowerState = 3
+	VmPowerState_VM_POWER_STATE_RUNNING       VmPowerState = 4
+	VmPowerState_VM_POWER_STATE_PAUSED        VmPowerState = 5
 )
 
 // Enum value maps for VmPowerState.
 var (
 	VmPowerState_name = map[int32]string{
-		0: "Unknown",
-		1: "Uninitialized",
-		2: "Stopped",
-		3: "Running",
-		4: "Paused",
+		0: "VM_POWER_STATE_UNSPECIFIED",
+		1: "VM_POWER_STATE_UNKNOWN",
+		2: "VM_POWER_STATE_UNINITIALIZED",
+		3: "VM_POWER_STATE_STOPPED",
+		4: "VM_POWER_STATE_RUNNING",
+		5: "VM_POWER_STATE_PAUSED",
 	}
 	VmPowerState_value = map[string]int32{
-		"Unknown":       0,
-		"Uninitialized": 1,
-		"Stopped":       2,
-		"Running":       3,
-		"Paused":        4,
+		"VM_POWER_STATE_UNSPECIFIED":   0,
+		"VM_POWER_STATE_UNKNOWN":       1,
+		"VM_POWER_STATE_UNINITIALIZED": 2,
+		"VM_POWER_STATE_STOPPED":       3,
+		"VM_POWER_STATE_RUNNING":       4,
+		"VM_POWER_STATE_PAUSED":        5,
 	}
 )
 
@@ -1055,7 +1058,7 @@ func (x *VmStateEntry) GetState() VmPowerState {
 	if x != nil {
 		return x.State
 	}
-	return VmPowerState_Unknown
+	return VmPowerState_VM_POWER_STATE_UNSPECIFIED
 }
 
 type StartTerminalServerRequest struct {
@@ -1203,14 +1206,14 @@ const file_microvmmanager_microvmmanager_proto_rawDesc = "" +
 	"\x05state\x18\x02 \x01(\x0e2\x1c.microvmmanager.VmPowerStateR\x05state\"1\n" +
 	"\x1aStartTerminalServerRequest\x12\x13\n" +
 	"\x05vm_id\x18\x01 \x01(\tR\x04vmId\"\x1d\n" +
-	"\x1bStartTerminalServerResponse*T\n" +
-	"\fVmPowerState\x12\v\n" +
-	"\aUnknown\x10\x00\x12\x11\n" +
-	"\rUninitialized\x10\x01\x12\v\n" +
-	"\aStopped\x10\x02\x12\v\n" +
-	"\aRunning\x10\x03\x12\n" +
-	"\n" +
-	"\x06Paused\x10\x042\xf8\x05\n" +
+	"\x1bStartTerminalServerResponse*\xbf\x01\n" +
+	"\fVmPowerState\x12\x1e\n" +
+	"\x1aVM_POWER_STATE_UNSPECIFIED\x10\x00\x12\x1a\n" +
+	"\x16VM_POWER_STATE_UNKNOWN\x10\x01\x12 \n" +
+	"\x1cVM_POWER_STATE_UNINITIALIZED\x10\x02\x12\x1a\n" +
+	"\x16VM_POWER_STATE_STOPPED\x10\x03\x12\x1a\n" +
+	"\x16VM_POWER_STATE_RUNNING\x10\x04\x12\x19\n" +
+	"\x15VM_POWER_STATE_PAUSED\x10\x052\xf8\x05\n" +
 	"\x0eMicroVmService\x12M\n" +
 	"\bCreateVM\x12\x1f.microvmmanager.CreateVMRequest\x1a .microvmmanager.CreateVMResponse\x12M\n" +
 	"\bModifyVM\x12\x1f.microvmmanager.ModifyVMRequest\x1a .microvmmanager.ModifyVMResponse\x12J\n" +

@@ -1016,15 +1016,15 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *connec
 func mapReservationStatus(status repositories.ReservationStatus) (northbound.ReservationStatus, error) {
 	switch status {
 	case repositories.ReservationStatusPending:
-		return northbound.ReservationStatus_ReservationPending, nil
+		return northbound.ReservationStatus_RESERVATION_STATUS_PENDING, nil
 	case repositories.ReservationStatusConfirmed:
-		return northbound.ReservationStatus_ReservationConfirmed, nil
+		return northbound.ReservationStatus_RESERVATION_STATUS_CONFIRMED, nil
 	case repositories.ReservationStatusDispatched:
-		return northbound.ReservationStatus_ReservationDispatched, nil
+		return northbound.ReservationStatus_RESERVATION_STATUS_DISPATCHED, nil
 	case repositories.ReservationStatusPlaced:
-		return northbound.ReservationStatus_ReservationPlaced, nil
+		return northbound.ReservationStatus_RESERVATION_STATUS_PLACED, nil
 	case repositories.ReservationStatusFailed:
-		return northbound.ReservationStatus_ReservationFailed, nil
+		return northbound.ReservationStatus_RESERVATION_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown reservation status: %s", status)
 	}
@@ -1033,11 +1033,11 @@ func mapReservationStatus(status repositories.ReservationStatus) (northbound.Res
 func mapInstanceState(state repositories.InstanceState) (types.InstanceStatus, error) {
 	switch state {
 	case repositories.InstanceStateUnknown:
-		return types.InstanceStatus_Creating, nil
+		return types.InstanceStatus_INSTANCE_STATUS_CREATING, nil
 	case repositories.InstanceStateRunning:
-		return types.InstanceStatus_Running, nil
+		return types.InstanceStatus_INSTANCE_STATUS_RUNNING, nil
 	case repositories.InstanceStateStopped:
-		return types.InstanceStatus_Stopped, nil
+		return types.InstanceStatus_INSTANCE_STATUS_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown instance state: %s", state)
 	}
@@ -1046,9 +1046,9 @@ func mapInstanceState(state repositories.InstanceState) (types.InstanceStatus, e
 func mapDesiredState(state repositories.InstanceState) (types.InstanceStatus, error) {
 	switch state {
 	case repositories.InstanceStateRunning:
-		return types.InstanceStatus_Running, nil
+		return types.InstanceStatus_INSTANCE_STATUS_RUNNING, nil
 	case repositories.InstanceStateStopped:
-		return types.InstanceStatus_Stopped, nil
+		return types.InstanceStatus_INSTANCE_STATUS_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown desired instance state: %s", state)
 	}

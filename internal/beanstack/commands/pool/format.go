@@ -39,10 +39,10 @@ func (p Item) StatusErrorCell() string {
 
 func formatPoolScope(scope types.PoolScope) (string, error) {
 	switch scope {
-	case types.PoolScope_PoolScopeDistributed:
+	case types.PoolScope_POOL_SCOPE_DISTRIBUTED:
 		return "distributed", nil
 
-	case types.PoolScope_PoolScopeNodeLocal:
+	case types.PoolScope_POOL_SCOPE_NODE_LOCAL:
 		return "nodelocal", nil
 
 	default:
@@ -52,13 +52,13 @@ func formatPoolScope(scope types.PoolScope) (string, error) {
 
 func formatPoolStatus(status types.PoolStatus) (string, error) {
 	switch status {
-	case types.PoolStatus_PoolStatusPending:
+	case types.PoolStatus_POOL_STATUS_PENDING:
 		return "pending", nil
 
-	case types.PoolStatus_PoolStatusReady:
+	case types.PoolStatus_POOL_STATUS_READY:
 		return "ready", nil
 
-	case types.PoolStatus_PoolStatusDeleting:
+	case types.PoolStatus_POOL_STATUS_DELETING:
 		return "deleting", nil
 
 	default:

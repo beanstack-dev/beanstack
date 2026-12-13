@@ -131,10 +131,10 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request
 func poolScopeProtoOf(scope repositories.PoolScope) (types.PoolScope, error) {
 	switch scope {
 	case repositories.PoolScopeDistributed:
-		return types.PoolScope_PoolScopeDistributed, nil
+		return types.PoolScope_POOL_SCOPE_DISTRIBUTED, nil
 
 	case repositories.PoolScopeNodeLocal:
-		return types.PoolScope_PoolScopeNodeLocal, nil
+		return types.PoolScope_POOL_SCOPE_NODE_LOCAL, nil
 
 	default:
 		return 0, fmt.Errorf("unknown pool scope: %s", scope)
@@ -144,13 +144,13 @@ func poolScopeProtoOf(scope repositories.PoolScope) (types.PoolScope, error) {
 func poolStatusProtoOf(status repositories.PoolStatus) (types.PoolStatus, error) {
 	switch status {
 	case repositories.PoolStatusPending:
-		return types.PoolStatus_PoolStatusPending, nil
+		return types.PoolStatus_POOL_STATUS_PENDING, nil
 
 	case repositories.PoolStatusReady:
-		return types.PoolStatus_PoolStatusReady, nil
+		return types.PoolStatus_POOL_STATUS_READY, nil
 
 	case repositories.PoolStatusDeleting:
-		return types.PoolStatus_PoolStatusDeleting, nil
+		return types.PoolStatus_POOL_STATUS_DELETING, nil
 
 	default:
 		return 0, fmt.Errorf("unknown pool status: %s", status)

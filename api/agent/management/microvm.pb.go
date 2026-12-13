@@ -786,7 +786,7 @@ func (x *GetMicroVMResponse) GetPlacementStatus() VmPlacementStatus {
 	if x != nil {
 		return x.PlacementStatus
 	}
-	return VmPlacementStatus_Pending
+	return VmPlacementStatus_VM_PLACEMENT_STATUS_UNSPECIFIED
 }
 
 func (x *GetMicroVMResponse) GetPlacementError() string {
@@ -800,7 +800,7 @@ func (x *GetMicroVMResponse) GetState() InstanceState {
 	if x != nil {
 		return x.State
 	}
-	return InstanceState_Unknown
+	return InstanceState_INSTANCE_STATE_UNSPECIFIED
 }
 
 var File_agent_management_microvm_proto protoreflect.FileDescriptor

@@ -22,25 +22,28 @@ const (
 type ContainerPowerState int32
 
 const (
-	ContainerPowerState_Unknown ContainerPowerState = 0
-	ContainerPowerState_Stopped ContainerPowerState = 1
-	ContainerPowerState_Running ContainerPowerState = 2
-	ContainerPowerState_Paused  ContainerPowerState = 3
+	ContainerPowerState_CONTAINER_POWER_STATE_UNSPECIFIED ContainerPowerState = 0
+	ContainerPowerState_CONTAINER_POWER_STATE_UNKNOWN     ContainerPowerState = 1
+	ContainerPowerState_CONTAINER_POWER_STATE_STOPPED     ContainerPowerState = 2
+	ContainerPowerState_CONTAINER_POWER_STATE_RUNNING     ContainerPowerState = 3
+	ContainerPowerState_CONTAINER_POWER_STATE_PAUSED      ContainerPowerState = 4
 )
 
 // Enum value maps for ContainerPowerState.
 var (
 	ContainerPowerState_name = map[int32]string{
-		0: "Unknown",
-		1: "Stopped",
-		2: "Running",
-		3: "Paused",
+		0: "CONTAINER_POWER_STATE_UNSPECIFIED",
+		1: "CONTAINER_POWER_STATE_UNKNOWN",
+		2: "CONTAINER_POWER_STATE_STOPPED",
+		3: "CONTAINER_POWER_STATE_RUNNING",
+		4: "CONTAINER_POWER_STATE_PAUSED",
 	}
 	ContainerPowerState_value = map[string]int32{
-		"Unknown": 0,
-		"Stopped": 1,
-		"Running": 2,
-		"Paused":  3,
+		"CONTAINER_POWER_STATE_UNSPECIFIED": 0,
+		"CONTAINER_POWER_STATE_UNKNOWN":     1,
+		"CONTAINER_POWER_STATE_STOPPED":     2,
+		"CONTAINER_POWER_STATE_RUNNING":     3,
+		"CONTAINER_POWER_STATE_PAUSED":      4,
 	}
 )
 
@@ -908,7 +911,7 @@ func (x *ContainerStateEntry) GetState() ContainerPowerState {
 	if x != nil {
 		return x.State
 	}
-	return ContainerPowerState_Unknown
+	return ContainerPowerState_CONTAINER_POWER_STATE_UNSPECIFIED
 }
 
 var File_containermanager_containermanager_proto protoreflect.FileDescriptor
@@ -958,13 +961,13 @@ const file_containermanager_containermanager_proto_rawDesc = "" +
 	"\x06states\x18\x01 \x03(\v2%.containermanager.ContainerStateEntryR\x06states\"b\n" +
 	"\x13ContainerStateEntry\x12\x0e\n" +
 	"\x02id\x18\x01 \x01(\tR\x02id\x12;\n" +
-	"\x05state\x18\x02 \x01(\x0e2%.containermanager.ContainerPowerStateR\x05state*H\n" +
-	"\x13ContainerPowerState\x12\v\n" +
-	"\aUnknown\x10\x00\x12\v\n" +
-	"\aStopped\x10\x01\x12\v\n" +
-	"\aRunning\x10\x02\x12\n" +
-	"\n" +
-	"\x06Paused\x10\x032\xe4\x06\n" +
+	"\x05state\x18\x02 \x01(\x0e2%.containermanager.ContainerPowerStateR\x05state*\xc7\x01\n" +
+	"\x13ContainerPowerState\x12%\n" +
+	"!CONTAINER_POWER_STATE_UNSPECIFIED\x10\x00\x12!\n" +
+	"\x1dCONTAINER_POWER_STATE_UNKNOWN\x10\x01\x12!\n" +
+	"\x1dCONTAINER_POWER_STATE_STOPPED\x10\x02\x12!\n" +
+	"\x1dCONTAINER_POWER_STATE_RUNNING\x10\x03\x12 \n" +
+	"\x1cCONTAINER_POWER_STATE_PAUSED\x10\x042\xe4\x06\n" +
 	"\x10ContainerService\x12f\n" +
 	"\x0fCreateContainer\x12(.containermanager.CreateContainerRequest\x1a).containermanager.CreateContainerResponse\x12f\n" +
 	"\x0fModifyContainer\x12(.containermanager.ModifyContainerRequest\x1a).containermanager.ModifyContainerResponse\x12c\n" +

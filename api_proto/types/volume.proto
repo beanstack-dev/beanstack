@@ -4,14 +4,16 @@ option go_package="beanstack/api/types";
 option csharp_namespace="Beanstack.Api.Types";
 
 enum VolumeContent {
-  VolumeContentBlock = 0;
-  VolumeContentFilesystem = 1;
+  VOLUME_CONTENT_UNSPECIFIED = 0;
+  VOLUME_CONTENT_BLOCK = 1;
+  VOLUME_CONTENT_FILESYSTEM = 2;
 }
 
 enum VolumeStatus {
-  VolumeStatusPending = 0;
-  VolumeStatusReady = 1;
-  VolumeStatusDeleting = 2;
+  VOLUME_STATUS_UNSPECIFIED = 0;
+  VOLUME_STATUS_PENDING = 1;
+  VOLUME_STATUS_READY = 2;
+  VOLUME_STATUS_DELETING = 3;
 }
 
 message LocalVolumeDriver {

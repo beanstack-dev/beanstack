@@ -26,10 +26,10 @@ func NewVolumeServiceServer(manager volumemgr.Manager) *VolumeServiceServer {
 
 func volumeContentOf(content types.VolumeContent) (volumemgr.VolumeContent, error) {
 	switch content {
-	case types.VolumeContent_VolumeContentBlock:
+	case types.VolumeContent_VOLUME_CONTENT_BLOCK:
 		return volumemgr.VolumeContentBlock, nil
 
-	case types.VolumeContent_VolumeContentFilesystem:
+	case types.VolumeContent_VOLUME_CONTENT_FILESYSTEM:
 		return volumemgr.VolumeContentFilesystem, nil
 
 	default:

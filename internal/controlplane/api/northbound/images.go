@@ -180,7 +180,11 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 	}
 
 	hexHash := hex.EncodeToString(hash)
-	imageType := mapImageTypeFromProto(metadata.Type)
+
+	imageType, err := mapImageTypeFromProto(metadata.Type)
+	if err != nil {
+		return err
+	}
 
 	destPath := s.makeStoragePath(hexHash, imageType)
 
@@ -232,10 +236,10 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 
 func initModeOf(mode types.InitMode) (repositories.InitMode, error) {
 	switch mode {
-	case types.InitMode_InitImage:
+	case types.InitMode_INIT_MODE_IMAGE:
 		return repositories.InitModeImage, nil
 
-	case types.InitMode_InitBeanstack:
+	case types.InitMode_INIT_MODE_BEANSTACK:
 		return repositories.InitModeBeanstack, nil
 
 	default:
@@ -246,43 +250,43 @@ func initModeOf(mode types.InitMode) (repositories.InitMode, error) {
 func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 	switch mode {
 	case repositories.InitModeImage:
-		return types.InitMode_InitImage, nil
+		return types.InitMode_INIT_MODE_IMAGE, nil
 
 	case repositories.InitModeBeanstack:
-		return types.InitMode_InitBeanstack, nil
+		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	default:
 		return 0, fmt.Errorf("unknown init mode: %s", mode)
 	}
 }
 
-func mapImageTypeFromProto(imageType northbound.ImageType) repositories.ImageType {
+func mapImageTypeFromProto(imageType northbound.ImageType) (repositories.ImageType, error) {
 	switch imageType {
-	case northbound.ImageType_VmImage:
-		return repositories.ImageTypeVMImage
-	case northbound.ImageType_MicroVmRootFs:
-		return repositories.ImageTypeMicroVMRootFs
-	case northbound.ImageType_MicroVmKernel:
-		return repositories.ImageTypeMicroVMKernel
-	case northbound.ImageType_ContainerImage:
-		return repositories.ImageTypeContainerImage
+	case northbound.ImageType_IMAGE_TYPE_VM:
+		return repositories.ImageTypeVMImage, nil
+	case northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS:
+		return repositories.ImageTypeMicroVMRootFs, nil
+	case northbound.ImageType_IMAGE_TYPE_MICROVM_KERNEL:
+		return repositories.ImageTypeMicroVMKernel, nil
+	case northbound.ImageType_IMAGE_TYPE_CONTAINER:
+		return repositories.ImageTypeContainerImage, nil
 	default:
-		panic(fmt.Sprintf("unknown image type %q", imageType))
+		return "", fmt.Errorf("unknown image type: %s", imageType)
 	}
 }
 
-func mapImageTypeToProto(imageType repositories.ImageType) northbound.ImageType {
+func mapImageTypeToProto(imageType repositories.ImageType) (northbound.ImageType, error) {
 	switch imageType {
 	case repositories.ImageTypeVMImage:
-		return northbound.ImageType_VmImage
+		return northbound.ImageType_IMAGE_TYPE_VM, nil
 	case repositories.ImageTypeMicroVMRootFs:
-		return northbound.ImageType_MicroVmRootFs
+		return northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS, nil
 	case repositories.ImageTypeMicroVMKernel:
-		return northbound.ImageType_MicroVmKernel
+		return northbound.ImageType_IMAGE_TYPE_MICROVM_KERNEL, nil
 	case repositories.ImageTypeContainerImage:
-		return northbound.ImageType_ContainerImage
+		return northbound.ImageType_IMAGE_TYPE_CONTAINER, nil
 	default:
-		panic(fmt.Sprintf("unknown image type %q", imageType))
+		return 0, fmt.Errorf("unknown image type: %s", imageType)
 	}
 }
 
@@ -437,7 +441,11 @@ func (s *ImagesServiceServer) createImageFromHTTPURL(
 	}
 
 	hexHash := hex.EncodeToString(computedHash)
-	imageType := mapImageTypeFromProto(req.Metadata.Type)
+
+	imageType, err := mapImageTypeFromProto(req.Metadata.Type)
+	if err != nil {
+		return err
+	}
 
 	destPath := s.makeStoragePath(hexHash, imageType)
 
@@ -491,7 +499,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	resp *connect.ServerStream[northbound.CreateImageFromURLResponse],
 ) error {
 	switch req.GetMetadata().GetType() {
-	case northbound.ImageType_ContainerImage, northbound.ImageType_MicroVmRootFs:
+	case northbound.ImageType_IMAGE_TYPE_CONTAINER, northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS:
 		break
 	default:
 		return fmt.Errorf("unsupported image type for oci download: %s", req.GetMetadata().GetType())
@@ -570,7 +578,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	var imagePath string
 
 	switch req.GetMetadata().GetType() {
-	case northbound.ImageType_ContainerImage:
+	case northbound.ImageType_IMAGE_TYPE_CONTAINER:
 		imagePath = path.Join(tempDirPath, "erofs.img")
 
 		err = s.createErofsImage(imagePath, combinedFsPath)
@@ -578,7 +586,7 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 			return fmt.Errorf("creating erofs image: %w", err)
 		}
 
-	case northbound.ImageType_MicroVmRootFs:
+	case northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS:
 		imagePath = path.Join(tempDirPath, "ext4.img")
 
 		err = s.createExt4Image(ctx, imagePath, fsSize)
@@ -623,7 +631,11 @@ func (s *ImagesServiceServer) createImageFromOciURL(
 	}
 
 	// move image to storage path
-	imageType := mapImageTypeFromProto(req.Metadata.Type)
+	imageType, err := mapImageTypeFromProto(req.Metadata.Type)
+	if err != nil {
+		return err
+	}
+
 	destPath := s.makeStoragePath(hexHash, imageType)
 
 	err = os.MkdirAll(path.Dir(destPath), 0o700)
@@ -836,8 +848,13 @@ func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *connect.Request
 			return nil, err
 		}
 
+		imageType, err := mapImageTypeToProto(image.GetType())
+		if err != nil {
+			return nil, err
+		}
+
 		resp.Images = append(resp.Images, &northbound.ImageInfo{
-			Type:        mapImageTypeToProto(image.GetType()),
+			Type:        imageType,
 			Size:        image.GetSize(),
 			Name:        image.GetName(),
 			Description: image.GetDescription(),

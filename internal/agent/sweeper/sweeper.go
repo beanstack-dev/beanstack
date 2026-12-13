@@ -338,11 +338,11 @@ func (s *sweeper) save(ctx context.Context, dbContext db.Context) error {
 
 func vmRowState(state qemu.VmPowerState) (types.VMState, bool, error) {
 	switch state {
-	case qemu.VmPowerState_Unknown:
+	case qemu.VmPowerState_VM_POWER_STATE_UNKNOWN:
 		return "", false, nil
-	case qemu.VmPowerState_Running, qemu.VmPowerState_Paused:
+	case qemu.VmPowerState_VM_POWER_STATE_RUNNING, qemu.VmPowerState_VM_POWER_STATE_PAUSED:
 		return types.VMStateRunning, true, nil
-	case qemu.VmPowerState_Stopped, qemu.VmPowerState_Uninitialized:
+	case qemu.VmPowerState_VM_POWER_STATE_STOPPED, qemu.VmPowerState_VM_POWER_STATE_UNINITIALIZED:
 		return types.VMStateStopped, true, nil
 	default:
 		return "", false, fmt.Errorf("unknown vm power state: %s", state)
@@ -351,11 +351,11 @@ func vmRowState(state qemu.VmPowerState) (types.VMState, bool, error) {
 
 func microVMRowState(state microvmmanager.VmPowerState) (types.MicroVMState, bool, error) {
 	switch state {
-	case microvmmanager.VmPowerState_Unknown:
+	case microvmmanager.VmPowerState_VM_POWER_STATE_UNKNOWN:
 		return "", false, nil
-	case microvmmanager.VmPowerState_Running, microvmmanager.VmPowerState_Paused:
+	case microvmmanager.VmPowerState_VM_POWER_STATE_RUNNING, microvmmanager.VmPowerState_VM_POWER_STATE_PAUSED:
 		return types.MicroVMStateRunning, true, nil
-	case microvmmanager.VmPowerState_Stopped, microvmmanager.VmPowerState_Uninitialized:
+	case microvmmanager.VmPowerState_VM_POWER_STATE_STOPPED, microvmmanager.VmPowerState_VM_POWER_STATE_UNINITIALIZED:
 		return types.MicroVMStateStopped, true, nil
 	default:
 		return "", false, fmt.Errorf("unknown microvm power state: %s", state)
@@ -364,11 +364,11 @@ func microVMRowState(state microvmmanager.VmPowerState) (types.MicroVMState, boo
 
 func containerRowState(state containermanager.ContainerPowerState) (types.ContainerState, bool, error) {
 	switch state {
-	case containermanager.ContainerPowerState_Unknown:
+	case containermanager.ContainerPowerState_CONTAINER_POWER_STATE_UNKNOWN:
 		return "", false, nil
-	case containermanager.ContainerPowerState_Running, containermanager.ContainerPowerState_Paused:
+	case containermanager.ContainerPowerState_CONTAINER_POWER_STATE_RUNNING, containermanager.ContainerPowerState_CONTAINER_POWER_STATE_PAUSED:
 		return types.ContainerStateRunning, true, nil
-	case containermanager.ContainerPowerState_Stopped:
+	case containermanager.ContainerPowerState_CONTAINER_POWER_STATE_STOPPED:
 		return types.ContainerStateStopped, true, nil
 	default:
 		return "", false, fmt.Errorf("unknown container power state: %s", state)

@@ -149,9 +149,9 @@ func CreateCommand() *cli.Command {
 func getContent(name string) (types.VolumeContent, error) {
 	switch name {
 	case "block":
-		return types.VolumeContent_VolumeContentBlock, nil
+		return types.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 	case "filesystem":
-		return types.VolumeContent_VolumeContentFilesystem, nil
+		return types.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 	default:
 		return 0, fmt.Errorf("unknown content %q, expected block or filesystem", name)
 	}
