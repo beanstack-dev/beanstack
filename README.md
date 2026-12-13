@@ -50,6 +50,7 @@ If you don't use Nix, install these tools yourself:
 - [buf](https://buf.build/docs/cli/installation/) 1.75 or newer
 - the Ceph client headers and library (librados), which the control plane links against
 - [gitleaks](https://github.com/gitleaks/gitleaks) 8.30 or newer
+- [GNU parallel](https://www.gnu.org/software/parallel/), which Bats needs to run the end-to-end tests in parallel
 - [Go](https://go.dev/dl/) 1.27.5 or newer
 - [golangci-lint](https://golangci-lint.run/docs/welcome/install/) 2.15 or newer
 - [govulncheck](https://pkg.go.dev/golang.org/x/vuln/cmd/govulncheck) 1.10 or newer

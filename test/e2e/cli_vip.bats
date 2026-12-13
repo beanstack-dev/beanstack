@@ -55,6 +55,7 @@ microvm:
   CREATED_INSTANCE_IDS+=("$INSTANCE_ID")
 }
 
+# bats test_tags=parallel
 @test "a scoped vip auto-allocates from the subnet and is born ready" {
   create_vip_network 10.240.0.0/24
 
@@ -71,6 +72,7 @@ microvm:
   assert_equal "$(vip_field "$VIP_ID" address)" "$address"
 }
 
+# bats test_tags=parallel
 @test "a scoped vip with an explicit address round-trips by name" {
   create_vip_network 10.241.0.0/24
 
@@ -85,12 +87,14 @@ microvm:
   assert_equal "$(echo "$output" | jq -r '.address')" "10.241.0.77"
 }
 
+# bats test_tags=parallel
 @test "an external vip requires an address" {
   run beanstack vip create --name "$(unique_name it-vip)"
   assert_failure
   assert_output --partial "must be set for an external vip"
 }
 
+# bats test_tags=parallel
 @test "an external vip is a pure record and duplicates are refused" {
   local name
   name=$(unique_name it-vip-ext)
@@ -105,12 +109,14 @@ microvm:
   assert_failure
 }
 
+# bats test_tags=parallel
 @test "a vip needs a name" {
   run beanstack vip create --address 203.0.113.10
   assert_failure
   assert_output --partial "name: must not be empty"
 }
 
+# bats test_tags=parallel
 @test "a vip address may not collide with an allocation and vice versa" {
   create_vip_network 10.242.0.0/24
 
@@ -123,6 +129,7 @@ microvm:
   assert_output --partial "already a vip"
 }
 
+# bats test_tags=parallel
 @test "parallel vip creates on one network all get distinct addresses" {
   create_vip_network 10.200.0.0/24
 
@@ -148,6 +155,7 @@ microvm:
   assert_equal "$(printf '%s\n' "${addresses[@]}" | sort -u | grep -c '^10\.200\.0\.')" "8"
 }
 
+# bats test_tags=parallel
 @test "vips on unmanaged networks are refused" {
   run beanstack network create --name "$(unique_name it-vip-net)" --transport vlan --vlan-id "$(unique_vlan_id)" \
     --ipam unmanaged -o json
@@ -159,6 +167,7 @@ microvm:
   assert_output --partial "unmanaged"
 }
 
+# bats test_tags=parallel
 @test "the gateway address is refused for a scoped vip" {
   create_vip_network 10.244.0.0/24
 
@@ -167,6 +176,7 @@ microvm:
   assert_output --partial "gateway"
 }
 
+# bats test_tags=parallel
 @test "a network with vips refuses deletion" {
   create_vip_network 10.245.0.0/24
 
@@ -184,6 +194,7 @@ microvm:
   assert_success
 }
 
+# bats test_tags=parallel
 @test "a deleted vip disappears from list" {
   local name
   name=$(unique_name it-vip-gone)
@@ -199,6 +210,7 @@ microvm:
   assert_equal "$(echo "$output" | jq -r --arg id "$VIP_ID" '[.vips[] | select(.id == $id)] | length')" "0"
 }
 
+# bats test_tags=parallel
 @test "a fixed allocation is refused at a vip's address" {
   local image
   image=$(ensure_fixture_container_image)
@@ -236,6 +248,7 @@ container:
   assert_output --partial "already a vip"
 }
 
+# bats test_tags=parallel
 @test "a released allocation is reused when a vip claims its address" {
   local image
   image=$(ensure_fixture_container_image)
@@ -276,6 +289,7 @@ container:
   assert_equal "$(vip_field "$name" status)" "ready"
 }
 
+# bats test_tags=parallel
 @test "attach and detach round-trip through holder and status" {
   create_vip_network 10.248.0.0/24
   create_attach_microvm "$NETWORK_ID"
@@ -297,6 +311,7 @@ container:
   assert_equal "$(vip_field "$VIP_ID" status)" "ready"
 }
 
+# bats test_tags=parallel
 @test "attaching the held vip to the same instance again is a satisfied request" {
   create_vip_network 10.249.0.0/24
   create_attach_microvm "$NETWORK_ID"
@@ -374,6 +389,7 @@ container:
   assert_equal "$(vip_field "$VIP_ID" holder_instance_id)" "$holder_id"
 }
 
+# bats test_tags=parallel
 @test "detaching an unattached vip is satisfied" {
   create_vip_network 10.253.0.0/24
   create_attach_microvm "$NETWORK_ID"
@@ -386,6 +402,7 @@ container:
   assert_success
 }
 
+# bats test_tags=parallel
 @test "an attached vip refuses deletion" {
   create_vip_network 10.254.0.0/24
   create_attach_microvm "$NETWORK_ID"
@@ -402,6 +419,7 @@ container:
   assert_output --partial "detach it first"
 }
 
+# bats test_tags=parallel
 @test "attach refuses a container" {
   local image
   image=$(ensure_fixture_container_image)
@@ -439,6 +457,7 @@ container:
   assert_output --partial "containers"
 }
 
+# bats test_tags=parallel
 @test "an external vip refuses attach" {
   create_vip_network 10.208.0.0/24
   create_attach_microvm "$NETWORK_ID"
@@ -452,6 +471,7 @@ container:
   assert_output --partial "external"
 }
 
+# bats test_tags=parallel
 @test "attach refuses an instance with no adapter on the vip's network" {
   create_vip_network 10.209.0.0/24
   local vip_network_id="$NETWORK_ID"
@@ -468,6 +488,7 @@ container:
   assert_output --partial "no adapter on the vip's network"
 }
 
+# bats test_tags=parallel
 @test "the network flag is refused for a network-bound vip" {
   create_vip_network 10.211.0.0/24
   create_attach_microvm "$NETWORK_ID"

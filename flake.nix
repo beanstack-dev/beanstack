@@ -145,6 +145,7 @@
             (grant pkgs)
             pkgs.jq
             pkgs.opentofu
+            pkgs.parallel
             pkgs.protoc-gen-connect-go
             pkgs.protoc-gen-go
             pkgs.reuse
