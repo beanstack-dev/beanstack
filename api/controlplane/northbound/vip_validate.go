@@ -57,3 +57,23 @@ func (req *DetachVipRequest) Validate() error {
 
 	return v.Err()
 }
+
+func (req *DeleteVipRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *InspectVipRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}

@@ -41,11 +41,41 @@ func (req *AttachVolumeRequest) Validate() error {
 	var v violations.List
 
 	if req.GetVolume() == "" {
-		v.Add("volume", "must be set")
+		v.Add("volume", "must not be empty")
 	}
 
 	if req.GetInstance() == "" {
-		v.Add("instance", "must be set")
+		v.Add("instance", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *DeleteVolumeRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *InspectVolumeRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *DetachVolumeRequest) Validate() error {
+	var v violations.List
+
+	if req.GetVolume() == "" {
+		v.Add("volume", "must not be empty")
 	}
 
 	return v.Err()

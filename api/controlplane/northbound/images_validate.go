@@ -40,3 +40,23 @@ func (req *CreateImageFromUploadRequest) Validate() error {
 
 	return v.Err()
 }
+
+func (req *DeleteImageRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *RenameImageRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}

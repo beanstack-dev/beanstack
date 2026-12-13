@@ -157,3 +157,83 @@ func validDNSLabel(label string) bool {
 
 	return true
 }
+
+func (req *ModifyInstanceRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *InspectInstanceRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *GetStatusRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *StartInstanceRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *RestartInstanceRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *StopInstanceRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *DeleteInstanceRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *OpenSerialConsoleRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}

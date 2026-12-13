@@ -13,3 +13,23 @@ func (req *CreatePoolRequest) Validate() error {
 
 	return v.Err()
 }
+
+func (req *DeletePoolRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}
+
+func (req *InspectPoolRequest) Validate() error {
+	var v violations.List
+
+	if req.GetIdentifier() == "" {
+		v.Add("identifier", "must not be empty")
+	}
+
+	return v.Err()
+}

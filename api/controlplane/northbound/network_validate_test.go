@@ -98,11 +98,11 @@ func TestModifyNetworkRequestRefusesAnInvalidDnsMode(t *testing.T) {
 		description string
 	}{
 		"unspecified": {
-			req:         &ModifyNetworkRequest{Dns: &DnsConfig{DnsMode: types.DnsMode_DNS_MODE_UNSPECIFIED}},
+			req:         &ModifyNetworkRequest{Identifier: "network", Dns: &DnsConfig{DnsMode: types.DnsMode_DNS_MODE_UNSPECIFIED}},
 			description: "must be specified",
 		},
 		"unknown": {
-			req:         &ModifyNetworkRequest{Dns: &DnsConfig{DnsMode: types.DnsMode(99)}},
+			req:         &ModifyNetworkRequest{Identifier: "network", Dns: &DnsConfig{DnsMode: types.DnsMode(99)}},
 			description: "must be a known dns mode",
 		},
 	}
