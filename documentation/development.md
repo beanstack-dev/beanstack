@@ -107,7 +107,7 @@ Runs with the [race detector](https://go.dev/doc/articles/race_detector). `go te
 
 ### Integration tests
 
-Test a unit with its real or faked dependencies (a temporary directory, a fake agent client), in-process, without root or a cluster. Handlers are called directly, not over the network. Written as [Ginkgo](https://onsi.github.io/ginkgo/) specs with [Gomega](https://onsi.github.io/gomega/) assertions, in files starting with `//go:build integration`.
+Test a unit with its real or faked dependencies, such as a database, a temporary directory or a fake agent client, without root or a cluster. Handlers are called directly, not over the network. Written as [Ginkgo](https://onsi.github.io/ginkgo/) specs with [Gomega](https://onsi.github.io/gomega/) assertions, in files starting with `//go:build integration`.
 
 ```sh
 just test-integration
