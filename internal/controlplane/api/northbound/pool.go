@@ -4,17 +4,15 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
-	"beanstack/internal/controlplane/db"
-	"beanstack/internal/controlplane/reconciler"
+	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 type PoolServiceServer struct {
@@ -25,40 +23,32 @@ func NewPoolServiceServer() *PoolServiceServer {
 	return &PoolServiceServer{}
 }
 
+func (s *PoolServiceServer) mediator(ctx context.Context) mediatr.Mediator {
+	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+}
+
 func (s *PoolServiceServer) CreatePool(ctx context.Context, req *connect.Request[northbound.CreatePoolRequest]) (*connect.Response[northbound.CreatePoolResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
 	id, name, err := ParseIDAndName(req.Msg.GetId(), req.Msg.GetName())
 	if err != nil {
 		return nil, fmt.Errorf("parsing id and name: %w", err)
 	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("pool_id", id))
 
 	details, err := buildPoolDetails(name, req.Msg)
 	if err != nil {
 		return nil, err
 	}
 
-	pool := repositories.NewPool(id, name, details)
-	dbContext.Pools().Insert(pool)
-
-	err = dbContext.SaveChanges(ctx)
+	result, err := mediatr.Send[commands.CreatePoolResult](ctx, s.mediator(ctx), commands.CreatePoolCommand{
+		ID:      id,
+		Name:    name,
+		Details: details,
+	})
 	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
+		return nil, err
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcilePool(ctx, pool.GetID())
-
 	return connect.NewResponse(&northbound.CreatePoolResponse{
-		Id: pool.GetID().String(),
+		Id: result.ID.String(),
 	}), nil
 }
 
@@ -83,47 +73,12 @@ func buildPoolDetails(name string, req *northbound.CreatePoolRequest) (repositor
 }
 
 func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request[northbound.DeletePoolRequest]) (*connect.Response[northbound.DeletePoolResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	_, err := mediatr.Send[commands.DeletePoolResult](ctx, s.mediator(ctx), commands.DeletePoolCommand{
+		Identifier: req.Msg.GetIdentifier(),
+	})
 	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
+		return nil, err
 	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.PoolID(ctx, req.Msg.GetIdentifier())
-	if err != nil {
-		return nil, fmt.Errorf("getting pool id: %w", err)
-	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("pool_id", id))
-
-	pool, err := dbContext.Pools().Find(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("pool not found: %w", err)
-	}
-
-	hasVolumes, err := dbContext.Volumes().Any(ctx, repositories.NewVolumeFilter().WithPoolID(pool.GetID()))
-	if err != nil {
-		return nil, fmt.Errorf("checking for volumes: %w", err)
-	}
-
-	if hasVolumes {
-		return nil, fmt.Errorf("pool %q still has volumes, delete them first", pool.GetName())
-	}
-
-	pool.SetStatus(repositories.PoolStatusDeleting)
-	dbContext.Pools().Update(pool)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
-	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcilePool(ctx, pool.GetID())
 
 	return connect.NewResponse(&northbound.DeletePoolResponse{}), nil
 }
@@ -158,20 +113,12 @@ func poolStatusProtoOf(status repositories.PoolStatus) (types.PoolStatus, error)
 }
 
 func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[northbound.ListPoolsRequest], stream *connect.ServerStream[northbound.ListPoolsResponse]) error {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	result, err := mediatr.Send[commands.ListPoolsResult](ctx, s.mediator(ctx), commands.ListPoolsCommand{})
 	if err != nil {
-		return fmt.Errorf("creating db context: %w", err)
+		return err
 	}
 
-	pools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter())
-	if err != nil {
-		return fmt.Errorf("getting pools: %w", err)
-	}
-
-	for _, pool := range pools {
+	for _, pool := range result.Pools {
 		poolScope, err := poolScopeProtoOf(pool.GetScope())
 		if err != nil {
 			return err
@@ -218,25 +165,14 @@ func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[no
 }
 
 func (s *PoolServiceServer) InspectPool(ctx context.Context, req *connect.Request[northbound.InspectPoolRequest]) (*connect.Response[northbound.InspectPoolResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	result, err := mediatr.Send[commands.InspectPoolResult](ctx, s.mediator(ctx), commands.InspectPoolCommand{
+		Identifier: req.Msg.GetIdentifier(),
+	})
 	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
+		return nil, err
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.PoolID(ctx, req.Msg.GetIdentifier())
-	if err != nil {
-		return nil, fmt.Errorf("getting pool id: %w", err)
-	}
-
-	pool, err := dbContext.Pools().Find(ctx, id)
-	if err != nil {
-		return nil, fmt.Errorf("pool not found: %w", err)
-	}
+	pool := result.Pool
 
 	poolScope, err := poolScopeProtoOf(pool.GetScope())
 	if err != nil {
