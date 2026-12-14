@@ -4,7 +4,6 @@ option go_package = "beanstack/api/controlplane/southbound";
 package southbound;
 
 service InstanceService {
-  rpc NotifyInstanceDeleted(NotifyInstanceDeletedRequest) returns (NotifyInstanceDeletedResponse);
   rpc ResolveInstanceName(ResolveInstanceNameRequest) returns (ResolveInstanceNameResponse);
   rpc ClaimVip(ClaimVipRequest) returns (ClaimVipResponse);
 }
@@ -32,11 +31,4 @@ message ResolveInstanceNameResponse {
 message ResolvedInstanceAddress {
   string address = 1;
   string network_name = 2;
-}
-
-message NotifyInstanceDeletedRequest {
-  string instance_id = 1;
-}
-
-message NotifyInstanceDeletedResponse {
 }
