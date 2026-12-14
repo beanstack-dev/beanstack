@@ -9,7 +9,6 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/healthCheck"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
@@ -17,13 +16,10 @@ import (
 	"context"
 	"crypto/tls"
 	"encoding/hex"
-	"encoding/json"
 	"fmt"
-	"net/http"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
-	"github.com/google/uuid"
 )
 
 type JoinWorkerNodeCommand struct {
@@ -35,7 +31,7 @@ type JoinWorkerNodeCommand struct {
 
 type JoinWorkerNodeResult struct{}
 
-func handleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (JoinWorkerNodeResult, error) {
+func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (JoinWorkerNodeResult, error) {
 	scope := interceptors.GetScope(ctx)
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 	southbound := ioc.GetDependency[services.Southbound](scope)
@@ -119,97 +115,6 @@ func handleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (J
 	return JoinWorkerNodeResult{}, nil
 }
 
-type ListWorkerNodesCommand struct {
-	NodePool string
-}
-
-type ListWorkerNodesResult struct {
-	Nodes []*repositories.Node
-}
-
-func handleListWorkerNodes(ctx context.Context, command ListWorkerNodesCommand) (ListWorkerNodesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListWorkerNodesResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	nodeFilter := repositories.NewNodeFilter()
-	if command.NodePool != "" {
-		nodeFilter = nodeFilter.WithNodePool(command.NodePool)
-	}
-
-	nodes, err := dbContext.Nodes().List(ctx, nodeFilter)
-	if err != nil {
-		return ListWorkerNodesResult{}, fmt.Errorf("getting nodes: %w", err)
-	}
-
-	return ListWorkerNodesResult{Nodes: nodes}, nil
-}
-
-type ListNodePoolsCommand struct{}
-
-type ListNodePoolsResult struct {
-	NodePools []string
-}
-
-func handleListNodePools(ctx context.Context, _ ListNodePoolsCommand) (ListNodePoolsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListNodePoolsResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	nodePools, err := dbContext.Nodes().ListNodePools(ctx)
-	if err != nil {
-		return ListNodePoolsResult{}, fmt.Errorf("getting node pools: %w", err)
-	}
-
-	return ListNodePoolsResult{NodePools: nodePools}, nil
-}
-
-type NodeHealthCheckCommand struct {
-	Node string
-}
-
-type NodeHealthCheckResult struct {
-	Health healthCheck.Response
-}
-
-func handleNodeHealthCheck(ctx context.Context, command NodeHealthCheckCommand) (NodeHealthCheckResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return NodeHealthCheckResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	node, err := findNodeByIdentifier(ctx, dbContext, command.Node)
-	if err != nil {
-		return NodeHealthCheckResult{}, err
-	}
-
-	response, err := http.Get(fmt.Sprintf("http://%s:%d/health", node.GetAddress(), node.GetHealthPort()))
-	if err != nil {
-		return NodeHealthCheckResult{}, fmt.Errorf("making health check request: %w", err)
-	}
-	defer logging.CloseAndLog(ctx, response.Body, "health check response body")
-
-	var health healthCheck.Response
-
-	err = json.NewDecoder(response.Body).Decode(&health)
-	if err != nil {
-		return NodeHealthCheckResult{}, fmt.Errorf("decoding health check response: %w", err)
-	}
-
-	return NodeHealthCheckResult{Health: health}, nil
-}
-
 type NodeSQLCommand struct {
 	Node  string
 	Query string
@@ -219,7 +124,7 @@ type NodeSQLResult struct {
 	Result *types.SqlResult
 }
 
-func handleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, error) {
+func HandleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -228,7 +133,7 @@ func handleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, 
 		return NodeSQLResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	node, err := findNodeByIdentifier(ctx, dbContext, command.Node)
+	node, err := services.ResolveNode(ctx, dbContext, command.Node)
 	if err != nil {
 		return NodeSQLResult{}, err
 	}
@@ -261,7 +166,7 @@ type ControlPlaneSQLResult struct {
 	Result *types.SqlResult
 }
 
-func handleControlPlaneSQL(ctx context.Context, command ControlPlaneSQLCommand) (ControlPlaneSQLResult, error) {
+func HandleControlPlaneSQL(ctx context.Context, command ControlPlaneSQLCommand) (ControlPlaneSQLResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -271,22 +176,4 @@ func handleControlPlaneSQL(ctx context.Context, command ControlPlaneSQLCommand) 
 	}
 
 	return ControlPlaneSQLResult{Result: sqlResult}, nil
-}
-
-func findNodeByIdentifier(ctx context.Context, dbContext db.Context, identifier string) (*repositories.Node, error) {
-	nodeFilter := repositories.NewNodeFilter()
-
-	nodeID, err := uuid.Parse(identifier)
-	if err != nil {
-		nodeFilter = nodeFilter.WithMachineID(identifier)
-	} else {
-		nodeFilter = nodeFilter.WithID(nodeID)
-	}
-
-	node, err := dbContext.Nodes().First(ctx, nodeFilter)
-	if err != nil {
-		return nil, fmt.Errorf("getting node: %w", err)
-	}
-
-	return node, nil
 }

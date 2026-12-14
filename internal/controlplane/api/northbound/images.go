@@ -6,6 +6,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -816,7 +817,7 @@ func (s *ImagesServiceServer) downloadOciLayer(ctx context.Context, downloadSess
 }
 
 func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error) {
-	result, err := mediatr.Send[commands.ListImagesResult](ctx, s.mediator(ctx), commands.ListImagesCommand{})
+	result, err := mediatr.Send[queries.ListImagesResult](ctx, s.mediator(ctx), queries.ListImagesQuery{})
 	if err != nil {
 		return nil, err
 	}

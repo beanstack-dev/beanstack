@@ -15,11 +15,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type Vip struct {
-	IPAddress        *repositories.IPAddress
-	HolderInstanceID *uuid.UUID
-}
-
 type CreateVipCommand struct {
 	Name    string
 	Network string
@@ -31,7 +26,7 @@ type CreateVipResult struct {
 	Address string
 }
 
-func handleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipResult, error) {
+func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -81,7 +76,7 @@ type AttachVipResult struct {
 	Taken bool
 }
 
-func handleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipResult, error) {
+func HandleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -99,7 +94,7 @@ func handleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipRe
 		return AttachVipResult{}, connect.NewError(connect.CodeInvalidArgument, errors.New("network applies only to external vips, this vip is bound to its network"))
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Instance)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Instance)
 	if err != nil {
 		return AttachVipResult{}, err
 	}
@@ -119,7 +114,7 @@ type DetachVipCommand struct {
 
 type DetachVipResult struct{}
 
-func handleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipResult, error) {
+func HandleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -133,7 +128,7 @@ func handleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipRe
 		return DetachVipResult{}, err
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Instance)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Instance)
 	if err != nil {
 		return DetachVipResult{}, err
 	}
@@ -152,7 +147,7 @@ type DeleteVipCommand struct {
 
 type DeleteVipResult struct{}
 
-func handleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipResult, error) {
+func HandleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -178,82 +173,4 @@ func handleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipRe
 	}
 
 	return DeleteVipResult{}, nil
-}
-
-type ListVipsCommand struct{}
-
-type ListVipsResult struct {
-	Vips []Vip
-}
-
-func handleListVips(ctx context.Context, _ ListVipsCommand) (ListVipsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListVipsResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	addresses, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithKind(repositories.IPAddressKindFloating))
-	if err != nil {
-		return ListVipsResult{}, fmt.Errorf("listing vips: %w", err)
-	}
-
-	vips := make([]Vip, 0, len(addresses))
-	for _, address := range addresses {
-		holder, err := holderInstanceIDOf(ctx, dbContext, address)
-		if err != nil {
-			return ListVipsResult{}, err
-		}
-
-		vips = append(vips, Vip{IPAddress: address, HolderInstanceID: holder})
-	}
-
-	return ListVipsResult{Vips: vips}, nil
-}
-
-type InspectVipCommand struct {
-	Identifier string
-}
-
-type InspectVipResult struct {
-	Vip Vip
-}
-
-func handleInspectVip(ctx context.Context, command InspectVipCommand) (InspectVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return InspectVipResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	address, err := services.ResolveVip(ctx, scope, dbContext, command.Identifier)
-	if err != nil {
-		return InspectVipResult{}, err
-	}
-
-	holder, err := holderInstanceIDOf(ctx, dbContext, address)
-	if err != nil {
-		return InspectVipResult{}, err
-	}
-
-	return InspectVipResult{Vip: Vip{IPAddress: address, HolderInstanceID: holder}}, nil
-}
-
-func holderInstanceIDOf(ctx context.Context, dbContext db.Context, vip *repositories.IPAddress) (*uuid.UUID, error) {
-	if vip.GetDesiredNetworkAdapterID() == nil {
-		return nil, nil
-	}
-
-	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithID(*vip.GetDesiredNetworkAdapterID()))
-	if err != nil {
-		return nil, fmt.Errorf("getting holder adapter: %w", err)
-	}
-
-	holder := adapter.GetInstanceID()
-
-	return &holder, nil
 }

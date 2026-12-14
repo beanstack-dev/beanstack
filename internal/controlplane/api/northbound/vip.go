@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -83,7 +84,7 @@ func (s *VipServiceServer) DeleteVip(ctx context.Context, req *connect.Request[n
 }
 
 func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[northbound.ListVipsRequest], stream *connect.ServerStream[northbound.ListVipsResponse]) error {
-	result, err := mediatr.Send[commands.ListVipsResult](ctx, s.mediator(ctx), commands.ListVipsCommand{})
+	result, err := mediatr.Send[queries.ListVipsResult](ctx, s.mediator(ctx), queries.ListVipsQuery{})
 	if err != nil {
 		return err
 	}
@@ -99,7 +100,7 @@ func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[nort
 }
 
 func (s *VipServiceServer) InspectVip(ctx context.Context, req *connect.Request[northbound.InspectVipRequest]) (*connect.Response[northbound.InspectVipResponse], error) {
-	result, err := mediatr.Send[commands.InspectVipResult](ctx, s.mediator(ctx), commands.InspectVipCommand{
+	result, err := mediatr.Send[queries.InspectVipResult](ctx, s.mediator(ctx), queries.InspectVipQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -109,7 +110,7 @@ func (s *VipServiceServer) InspectVip(ctx context.Context, req *connect.Request[
 	return connect.NewResponse(inspectVipResponseOf(result.Vip)), nil
 }
 
-func listVipsResponseOf(vip commands.Vip) *northbound.ListVipsResponse {
+func listVipsResponseOf(vip queries.Vip) *northbound.ListVipsResponse {
 	return &northbound.ListVipsResponse{
 		Id:               vip.IPAddress.GetID().String(),
 		Name:             vipNameOf(vip.IPAddress),
@@ -121,7 +122,7 @@ func listVipsResponseOf(vip commands.Vip) *northbound.ListVipsResponse {
 	}
 }
 
-func inspectVipResponseOf(vip commands.Vip) *northbound.InspectVipResponse {
+func inspectVipResponseOf(vip queries.Vip) *northbound.InspectVipResponse {
 	return &northbound.InspectVipResponse{
 		Id:               vip.IPAddress.GetID().String(),
 		Name:             vipNameOf(vip.IPAddress),
@@ -149,7 +150,7 @@ func vipNetworkIDOf(vip *repositories.IPAddress) string {
 	return vip.GetNetworkID().String()
 }
 
-func vipHolderInstanceIDOf(vip commands.Vip) string {
+func vipHolderInstanceIDOf(vip queries.Vip) string {
 	if vip.HolderInstanceID == nil {
 		return ""
 	}

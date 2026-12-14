@@ -13,36 +13,13 @@ import (
 	"github.com/The127/ioc"
 )
 
-type ListImagesCommand struct{}
-
-type ListImagesResult struct {
-	Images []*repositories.Image
-}
-
-func handleListImages(ctx context.Context, _ ListImagesCommand) (ListImagesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListImagesResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	images, err := dbContext.Images().List(ctx, repositories.NewImageFilter())
-	if err != nil {
-		return ListImagesResult{}, err
-	}
-
-	return ListImagesResult{Images: images}, nil
-}
-
 type DeleteImageCommand struct {
 	Identifier string
 }
 
 type DeleteImageResult struct{}
 
-func handleDeleteImage(ctx context.Context, command DeleteImageCommand) (DeleteImageResult, error) {
+func HandleDeleteImage(ctx context.Context, command DeleteImageCommand) (DeleteImageResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 

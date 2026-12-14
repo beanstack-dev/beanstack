@@ -103,7 +103,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 
 	setup.Reconciler(dc, config.C.CephConfigPath)
 	setup.Services(dc, config.C.Images.StoragePath, config.C.Cluster.SouthboundAddress)
-	setup.Commands(dc)
+	setup.Mediator(dc)
 
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
 		return fanout.New[*types.Event]()

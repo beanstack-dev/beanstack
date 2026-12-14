@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"encoding/hex"
@@ -44,7 +45,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 }
 
 func (s *ClusterServiceServer) ListWorkerNodes(ctx context.Context, req *connect.Request[northbound.ListWorkerNodesRequest], stream *connect.ServerStream[northbound.ListWorkerNodesResponse]) error {
-	result, err := mediatr.Send[commands.ListWorkerNodesResult](ctx, s.mediator(ctx), commands.ListWorkerNodesCommand{
+	result, err := mediatr.Send[queries.ListWorkerNodesResult](ctx, s.mediator(ctx), queries.ListWorkerNodesQuery{
 		NodePool: req.Msg.GetNodePool(),
 	})
 	if err != nil {
@@ -78,7 +79,7 @@ func (s *ClusterServiceServer) ListWorkerNodes(ctx context.Context, req *connect
 }
 
 func (s *ClusterServiceServer) ListNodePools(ctx context.Context, _ *connect.Request[northbound.ListNodePoolsRequest], stream *connect.ServerStream[northbound.ListNodePoolsResponse]) error {
-	result, err := mediatr.Send[commands.ListNodePoolsResult](ctx, s.mediator(ctx), commands.ListNodePoolsCommand{})
+	result, err := mediatr.Send[queries.ListNodePoolsResult](ctx, s.mediator(ctx), queries.ListNodePoolsQuery{})
 	if err != nil {
 		return err
 	}
@@ -96,7 +97,7 @@ func (s *ClusterServiceServer) ListNodePools(ctx context.Context, _ *connect.Req
 }
 
 func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *connect.Request[northbound.NodeHealthCheckRequest]) (*connect.Response[northbound.NodeHealthCheckResponse], error) {
-	result, err := mediatr.Send[commands.NodeHealthCheckResult](ctx, s.mediator(ctx), commands.NodeHealthCheckCommand{
+	result, err := mediatr.Send[queries.NodeHealthCheckResult](ctx, s.mediator(ctx), queries.NodeHealthCheckQuery{
 		Node: req.Msg.GetNodeId(),
 	})
 	if err != nil {

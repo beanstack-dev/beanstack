@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -55,7 +56,7 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request
 }
 
 func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[northbound.ListPoolsRequest], stream *connect.ServerStream[northbound.ListPoolsResponse]) error {
-	result, err := mediatr.Send[commands.ListPoolsResult](ctx, s.mediator(ctx), commands.ListPoolsCommand{})
+	result, err := mediatr.Send[queries.ListPoolsResult](ctx, s.mediator(ctx), queries.ListPoolsQuery{})
 	if err != nil {
 		return err
 	}
@@ -76,7 +77,7 @@ func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[no
 }
 
 func (s *PoolServiceServer) InspectPool(ctx context.Context, req *connect.Request[northbound.InspectPoolRequest]) (*connect.Response[northbound.InspectPoolResponse], error) {
-	result, err := mediatr.Send[commands.InspectPoolResult](ctx, s.mediator(ctx), commands.InspectPoolCommand{
+	result, err := mediatr.Send[queries.InspectPoolResult](ctx, s.mediator(ctx), queries.InspectPoolQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
