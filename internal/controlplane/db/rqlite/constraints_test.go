@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"database/sql"
 	"errors"
 	"fmt"
@@ -145,4 +146,71 @@ func TestEveryUniqueIsNamedAndMapped(t *testing.T) {
 				"%s: constraint %s is not listed in uniqueError", tableName, name)
 		}
 	}
+}
+
+func TestEveryParentThatBlocksADeleteIsMapped(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	database, _ := migratedSchema(t)
+
+	// act
+	tables := queryStrings(t, database, "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name")
+
+	// assert
+	for _, table := range tables {
+		tableName := table[0]
+
+		for _, foreignKey := range queryStrings(t, database, `select "table", "from" from pragma_foreign_key_list(?) where on_delete = 'NO ACTION'`, tableName) {
+			assert.False(t, errors.Is(referencedError(foreignKey[0]), errUnmappedConstraint),
+				"%s: deleting from %s is blocked by %s.%s but has no domain error in referencedError", foreignKey[0], foreignKey[0], tableName, foreignKey[1])
+		}
+	}
+}
+
+func TestConstraintErrorAnswersAStillReferencedParentWithItsInUseError(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]struct {
+		table string
+		want  error
+	}{
+		"a node":            {"nodes", models.ErrNodeInUse},
+		"an instance":       {"instances", models.ErrInstanceInUse},
+		"a network":         {"networks", models.ErrNetworkInUse},
+		"a network adapter": {"network_adapters", models.ErrNetworkAdapterInUse},
+		"a pool":            {"pools", models.ErrPoolInUse},
+	}
+
+	for description, c := range cases {
+		t.Run(description, func(t *testing.T) {
+			t.Parallel()
+
+			// act
+			err := constraintError(db.ConstraintViolation{Kind: db.ConstraintReferenced}, c.table)
+
+			// assert
+			assert.ErrorIs(t, err, c.want)
+		})
+	}
+}
+
+func TestConstraintErrorAnswersAStillReferencedTableWithoutAnInUseErrorAsUnmapped(t *testing.T) {
+	t.Parallel()
+
+	// act
+	err := constraintError(db.ConstraintViolation{Kind: db.ConstraintReferenced}, "images")
+
+	// assert
+	assert.ErrorIs(t, err, errUnmappedConstraint)
+}
+
+func TestConstraintErrorAnswersALostOptimisticLockAsAConcurrentUpdate(t *testing.T) {
+	t.Parallel()
+
+	// act
+	err := constraintError(db.ConstraintViolation{Kind: db.ConstraintOptimisticLock}, "pools")
+
+	// assert
+	assert.ErrorIs(t, err, models.ErrConcurrentUpdate)
 }

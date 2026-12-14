@@ -78,3 +78,5 @@ func (a *NetworkAdapter) SetConfigVersion(configVersion int) {
 }
 
 var ErrNetworkAdapterNotFound = errors.New("network adapter not found")
+
+var ErrNetworkAdapterInUse = errors.New("network adapter is still in use")

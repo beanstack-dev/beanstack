@@ -9,7 +9,7 @@ import (
 
 var errUnmappedConstraint = errors.New("unmapped constraint")
 
-func constraintError(violation db.ConstraintViolation) error {
+func constraintError(violation db.ConstraintViolation, table string) error {
 	switch violation.Kind {
 	case db.ConstraintForeignKey:
 		return foreignKeyError(violation.Name)
@@ -17,7 +17,13 @@ func constraintError(violation db.ConstraintViolation) error {
 	case db.ConstraintUnique:
 		return uniqueError(violation.Name)
 
-	case db.ConstraintReferenced, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintOptimisticLock, db.ConstraintUnknown:
+	case db.ConstraintReferenced:
+		return referencedError(table)
+
+	case db.ConstraintOptimisticLock:
+		return models.ErrConcurrentUpdate
+
+	case db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
 		return nil
 
 	default:
@@ -93,5 +99,27 @@ func uniqueError(name string) error {
 
 	default:
 		return fmt.Errorf("%w: unique %q", errUnmappedConstraint, name)
+	}
+}
+
+func referencedError(table string) error {
+	switch table {
+	case "nodes":
+		return models.ErrNodeInUse
+
+	case "instances":
+		return models.ErrInstanceInUse
+
+	case "networks":
+		return models.ErrNetworkInUse
+
+	case "network_adapters":
+		return models.ErrNetworkAdapterInUse
+
+	case "pools":
+		return models.ErrPoolInUse
+
+	default:
+		return fmt.Errorf("%w: no in-use error for table %q", errUnmappedConstraint, table)
 	}
 }

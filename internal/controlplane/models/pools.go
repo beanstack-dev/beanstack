@@ -185,3 +185,5 @@ var (
 	ErrPoolNotReady                  = errors.New("pool is not ready")
 	ErrCephVolumeDriverUnimplemented = errors.New("the ceph volume driver is not implemented yet")
 )
+
+var ErrPoolInUse = errors.New("pool is still in use")

@@ -382,3 +382,5 @@ var (
 	ErrRequestingInstanceNotOnNetwork = errors.New("the requesting instance is not on a network with this name")
 	ErrInstanceNameNotResolved        = errors.New("no instance with this name")
 )
+
+var ErrInstanceInUse = errors.New("instance is still in use")
