@@ -168,4 +168,5 @@ var (
 	ErrAddressInUse                     = errors.New("address is already in use on the network")
 	ErrManualAddressMissing             = errors.New("the network uses IPAM_MODE_MANUAL, an address must be supplied")
 	ErrUnmanagedAddressSupplied         = errors.New("the network uses IPAM_MODE_UNMANAGED, addresses cannot be supplied")
+	ErrNoSubnetToAllocateFrom           = errors.New("the network has no subnet to allocate an address from, supply one")
 )

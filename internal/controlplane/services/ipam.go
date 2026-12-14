@@ -184,7 +184,7 @@ func (a *ipAllocator) next(kind models.IPAddressKind, name string, requested str
 	}
 
 	if a.network.GetSubnet() == "" {
-		return nil, fmt.Errorf("network %s has no subnet to allocate an address from, supply one", a.network.GetName())
+		return nil, fmt.Errorf("network %s: %w", a.network.GetName(), models.ErrNoSubnetToAllocateFrom)
 	}
 
 	prefix, err := netip.ParsePrefix(a.network.GetSubnet())

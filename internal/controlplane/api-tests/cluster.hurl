@@ -114,7 +114,7 @@ Content-Type: application/json
 HTTP 503
 [Asserts]
 jsonpath "$.code" == "unavailable"
-jsonpath "$.message" contains "127.0.0.1:1"
+jsonpath "$.message" == "the node could not be reached"
 
 # a request with an unknown field is refused, naming the field
 POST {{northbound}}/northbound.ClusterService/NodeHealthCheck

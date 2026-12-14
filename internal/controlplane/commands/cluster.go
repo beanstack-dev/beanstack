@@ -60,8 +60,12 @@ func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (J
 		ControlPlaneAddress:             southbound.Address,
 		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
 	}))
+	if connect.CodeOf(err) == connect.CodeUnavailable {
+		return JoinWorkerNodeResult{}, fmt.Errorf("making node %s join cluster: %w: %w", joinEndpoint, models.ErrNodeUnreachable, err)
+	}
+
 	if err != nil {
-		return JoinWorkerNodeResult{}, fmt.Errorf("making node join cluster: %w", err)
+		return JoinWorkerNodeResult{}, fmt.Errorf("making node %s join cluster: %w", joinEndpoint, err)
 	}
 
 	dbFactory := ioc.GetDependency[db.Factory](scope)

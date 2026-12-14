@@ -10,7 +10,6 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
@@ -194,7 +193,7 @@ func resolveNetworkNode(
 
 	if !isLocalTransport {
 		if nodeIdentifier != "" {
-			return nil, errors.New("a node is only valid for local transport networks")
+			return nil, models.ErrNetworkNodeOnlyForLocalTransport
 		}
 
 		return nil, nil

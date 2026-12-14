@@ -229,3 +229,5 @@ var (
 )
 
 var ErrNodeInUse = errors.New("node is still in use")
+
+var ErrNodeUnreachable = errors.New("the node could not be reached")

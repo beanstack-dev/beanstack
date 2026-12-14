@@ -152,3 +152,11 @@ func (i *Image) GetSize() uint64 {
 var ErrImageNotFound = errors.New("image not found")
 
 var ErrImageNameTaken = errors.New("an image of this type with this name already exists")
+
+var (
+	ErrImageSourceInvalid     = errors.New("the image source is not a valid oci reference")
+	ErrImageSourceUnavailable = errors.New("the image source could not be downloaded")
+	ErrImageSizeMismatch      = errors.New("the image's size does not match the declared size")
+	ErrImageHashMismatch      = errors.New("the image's sha256 does not match the declared sha256")
+	ErrImageTypeNotFromOci    = errors.New("only container images and microvm root filesystems can be imported from an oci registry")
+)

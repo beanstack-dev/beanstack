@@ -165,7 +165,7 @@ func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *conn
 func createInstanceCommandOf(req *northbound.CreateInstanceRequest) (commands.CreateInstanceCommand, error) {
 	id, name, err := ParseIDAndName(req.GetId(), req.GetName())
 	if err != nil {
-		return commands.CreateInstanceCommand{}, fmt.Errorf("parsing id and name: %w", err)
+		return commands.CreateInstanceCommand{}, err
 	}
 
 	details, err := instanceDetailsOf(req)

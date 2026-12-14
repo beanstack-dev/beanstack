@@ -261,20 +261,20 @@ func checkAttachCompatibility(
 	switch volume.GetContent() {
 	case models.VolumeContentBlock:
 		if instance.GetKind() == models.InstanceKindContainer {
-			return fmt.Errorf("a block volume cannot be attached to a container, use a filesystem volume")
+			return models.ErrBlockVolumeOnContainer
 		}
 
 		if destination != "" {
-			return fmt.Errorf("a destination is only valid for filesystem volumes attached to containers")
+			return models.ErrVolumeDestinationNotAllowed
 		}
 
 	case models.VolumeContentFilesystem:
 		if instance.GetKind() != models.InstanceKindContainer {
-			return fmt.Errorf("a filesystem volume can only be attached to a container, use a block volume")
+			return models.ErrFilesystemVolumeOnVM
 		}
 
 		if destination == "" {
-			return fmt.Errorf("a destination is required when attaching a filesystem volume to a container")
+			return models.ErrVolumeDestinationRequired
 		}
 
 	default:
@@ -296,7 +296,7 @@ func checkAttachCompatibility(
 		}
 
 		if *volume.GetNodeID() != instance.GetNodeID() {
-			return fmt.Errorf("volume %q lives on a different node than the instance", volume.GetName())
+			return fmt.Errorf("volume %q: %w", volume.GetName(), models.ErrVolumeOnDifferentNode)
 		}
 
 		return nil

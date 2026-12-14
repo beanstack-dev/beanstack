@@ -85,7 +85,7 @@ func HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoo
 	}
 
 	if hasVolumes {
-		return DeletePoolResult{}, fmt.Errorf("pool %q still has volumes, delete them first", pool.GetName())
+		return DeletePoolResult{}, fmt.Errorf("pool %q: %w", pool.GetName(), models.ErrPoolHasVolumes)
 	}
 
 	pool.SetStatus(models.PoolStatusDeleting)
