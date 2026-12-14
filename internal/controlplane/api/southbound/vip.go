@@ -2,29 +2,21 @@ package southbound
 
 import (
 	"beanstack/api/controlplane/southbound"
+	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
 
 func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Request[southbound.ClaimVipRequest]) (*connect.Response[southbound.ClaimVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
 	requestingID, err := uuid.Parse(req.Msg.GetRequestingInstanceId())
 	if err != nil {
 		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetRequestingInstanceId(), err)
@@ -32,26 +24,17 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID, "vip", req.Msg.GetIdentifier()))
 
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(requestingID))
-	if err != nil {
-		return nil, fmt.Errorf("getting requesting instance: %w", err)
-	}
-
-	vip, err := services.ResolveVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
+	result, err := mediatr.Send[commands.ClaimVipResult](ctx, s.mediator(ctx), commands.ClaimVipCommand{
+		RequestingInstanceID: requestingID,
+		Identifier:           req.Msg.GetIdentifier(),
+	})
 	if err != nil {
 		return nil, claimError(ctx, err)
 	}
-
-	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, true)
-	if err != nil {
-		return nil, claimError(ctx, err)
-	}
-
-	logging.FromContext(ctx).Infof("instance %s claimed vip %s (taken: %t)", instance.GetName(), *vip.GetName(), taken)
 
 	return connect.NewResponse(&southbound.ClaimVipResponse{
-		Taken:   taken,
-		Address: vip.GetAddress(),
+		Taken:   result.Taken,
+		Address: result.Address,
 	}), nil
 }
 

@@ -174,3 +174,42 @@ func HandleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipRe
 
 	return DeleteVipResult{}, nil
 }
+
+type ClaimVipCommand struct {
+	RequestingInstanceID uuid.UUID
+	Identifier           string
+}
+
+type ClaimVipResult struct {
+	Taken   bool
+	Address string
+}
+
+func HandleClaimVip(ctx context.Context, command ClaimVipCommand) (ClaimVipResult, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return ClaimVipResult{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(command.RequestingInstanceID))
+	if err != nil {
+		return ClaimVipResult{}, fmt.Errorf("getting requesting instance: %w", err)
+	}
+
+	vip, err := services.ResolveVip(ctx, scope, dbContext, command.Identifier)
+	if err != nil {
+		return ClaimVipResult{}, err
+	}
+
+	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, true)
+	if err != nil {
+		return ClaimVipResult{}, err
+	}
+
+	logging.FromContext(ctx).Infof("instance %s claimed vip %s (taken: %t)", instance.GetName(), *vip.GetName(), taken)
+
+	return ClaimVipResult{Taken: taken, Address: vip.GetAddress()}, nil
+}
