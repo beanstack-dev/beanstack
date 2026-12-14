@@ -1,4 +1,4 @@
-package northbound
+package services
 
 import (
 	"beanstack/internal/controlplane/db"
@@ -204,7 +204,7 @@ func (a *ipAllocator) next(kind repositories.IPAddressKind, name string, request
 
 var errManualAddressMissing = connect.NewError(connect.CodeInvalidArgument, errors.New("the network uses IPAM_MODE_MANUAL, an address must be supplied"))
 
-func reserveVipAddress(
+func ReserveVipAddress(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
 	name string,
@@ -250,7 +250,7 @@ func reserveVipAddress(
 	return vip, nil
 }
 
-func reserveIPAddresses(
+func ReserveIPAddresses(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
 	network *repositories.Network,

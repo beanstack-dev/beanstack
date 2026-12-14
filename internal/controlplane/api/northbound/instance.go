@@ -428,7 +428,7 @@ func (s *InstanceServiceServer) createReservation(ctx context.Context, scope *io
 			return uuid.UUID{}, fmt.Errorf("network %s not found", networkID)
 		}
 
-		addresses, err := reserveIPAddresses(ctx, scope, network, req.GetNetworks()[i].GetAddresses())
+		addresses, err := services.ReserveIPAddresses(ctx, scope, network, req.GetNetworks()[i].GetAddresses())
 		if err != nil {
 			return uuid.UUID{}, fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
 		}

@@ -4,11 +4,9 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
-	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
 	"fmt"
@@ -16,6 +14,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 type VipServiceServer struct {
@@ -26,110 +25,47 @@ func NewVipServiceServer() *VipServiceServer {
 	return &VipServiceServer{}
 }
 
+func (s *VipServiceServer) mediator(ctx context.Context) mediatr.Mediator {
+	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+}
+
 func (s *VipServiceServer) CreateVip(ctx context.Context, req *connect.Request[northbound.CreateVipRequest]) (*connect.Response[northbound.CreateVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vip_name", req.Msg.GetName()))
-
-	var network *repositories.Network
-
-	if req.Msg.GetNetwork() != "" {
-		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-		networkID, err := identifierCache.NetworkID(ctx, req.Msg.GetNetwork())
-		if err != nil {
-			return nil, fmt.Errorf("getting network id: %w", err)
-		}
-
-		network, err = dbContext.Networks().Find(ctx, networkID)
-		if err != nil {
-			return nil, fmt.Errorf("network not found: %w", err)
-		}
-
-		if network.GetIpamMode() == repositories.IpamModeUnmanaged {
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("vips cannot be created on a network with IPAM_MODE_UNMANAGED"))
-		}
-	}
-
-	vip, err := reserveVipAddress(ctx, scope, req.Msg.GetName(), network, req.Msg.GetAddress())
+	result, err := mediatr.Send[commands.CreateVipResult](ctx, s.mediator(ctx), commands.CreateVipCommand{
+		Name:    req.Msg.GetName(),
+		Network: req.Msg.GetNetwork(),
+		Address: req.Msg.GetAddress(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	return connect.NewResponse(&northbound.CreateVipResponse{Id: vip.GetID().String(), Address: vip.GetAddress()}), nil
+	return connect.NewResponse(&northbound.CreateVipResponse{
+		Id:      result.ID.String(),
+		Address: result.Address,
+	}), nil
 }
 
 func (s *VipServiceServer) AttachVip(ctx context.Context, req *connect.Request[northbound.AttachVipRequest]) (*connect.Response[northbound.AttachVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
+	result, err := mediatr.Send[commands.AttachVipResult](ctx, s.mediator(ctx), commands.AttachVipCommand{
+		Identifier: req.Msg.GetIdentifier(),
+		Network:    req.Msg.GetNetwork(),
+		Instance:   req.Msg.GetInstance(),
+		Take:       req.Msg.GetTake(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	if vip.GetNetworkID() != nil && req.Msg.GetNetwork() != "" {
-		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("network applies only to external vips, this vip is bound to its network"))
-	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.GetInstance())
-	if err != nil {
-		return nil, fmt.Errorf("getting instance id: %w", err)
-	}
-
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
-	if err != nil {
-		return nil, fmt.Errorf("instance not found: %w", err)
-	}
-
-	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, req.Msg.GetTake())
-	if err != nil {
-		return nil, err
-	}
-
-	return connect.NewResponse(&northbound.AttachVipResponse{Taken: taken}), nil
+	return connect.NewResponse(&northbound.AttachVipResponse{
+		Taken: result.Taken,
+	}), nil
 }
 
 func (s *VipServiceServer) DetachVip(ctx context.Context, req *connect.Request[northbound.DetachVipRequest]) (*connect.Response[northbound.DetachVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
-	if err != nil {
-		return nil, err
-	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	instanceID, err := identifierCache.InstanceID(ctx, req.Msg.GetInstance())
-	if err != nil {
-		return nil, fmt.Errorf("getting instance id: %w", err)
-	}
-
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
-	if err != nil {
-		return nil, fmt.Errorf("instance not found: %w", err)
-	}
-
-	err = services.DetachVipFromInstance(ctx, scope, dbContext, vip, instance)
+	_, err := mediatr.Send[commands.DetachVipResult](ctx, s.mediator(ctx), commands.DetachVipCommand{
+		Identifier: req.Msg.GetIdentifier(),
+		Instance:   req.Msg.GetInstance(),
+	})
 	if err != nil {
 		return nil, err
 	}
@@ -138,40 +74,91 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *connect.Request[n
 }
 
 func (s *VipServiceServer) DeleteVip(ctx context.Context, req *connect.Request[northbound.DeleteVipRequest]) (*connect.Response[northbound.DeleteVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
+	_, err := mediatr.Send[commands.DeleteVipResult](ctx, s.mediator(ctx), commands.DeleteVipCommand{
+		Identifier: req.Msg.GetIdentifier(),
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	if vip.GetDesiredNetworkAdapterID() != nil || vip.GetNetworkAdapterID() != nil {
-		return nil, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("vip %q is attached, detach it first", *vip.GetName()))
-	}
-
-	dbContext.IPAddresses().Delete(vip)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("saving changes: %w", err)
 	}
 
 	return connect.NewResponse(&northbound.DeleteVipResponse{}), nil
 }
 
-func (s *VipServiceServer) findVip(ctx context.Context, scope *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.IPAddress, error) {
-	vip, err := services.ResolveVip(ctx, scope, dbContext, identifier)
+func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[northbound.ListVipsRequest], stream *connect.ServerStream[northbound.ListVipsResponse]) error {
+	result, err := mediatr.Send[commands.ListVipsResult](ctx, s.mediator(ctx), commands.ListVipsCommand{})
+	if err != nil {
+		return err
+	}
+
+	for _, vip := range result.Vips {
+		err = stream.Send(listVipsResponseOf(vip))
+		if errors.Is(err, io.EOF) {
+			return nil
+		} else if err != nil {
+			return fmt.Errorf("sending vip: %w", err)
+		}
+	}
+
+	return nil
+}
+
+func (s *VipServiceServer) InspectVip(ctx context.Context, req *connect.Request[northbound.InspectVipRequest]) (*connect.Response[northbound.InspectVipResponse], error) {
+	result, err := mediatr.Send[commands.InspectVipResult](ctx, s.mediator(ctx), commands.InspectVipCommand{
+		Identifier: req.Msg.GetIdentifier(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	return vip, nil
+	return connect.NewResponse(inspectVipResponseOf(result.Vip)), nil
+}
+
+func listVipsResponseOf(vip commands.Vip) *northbound.ListVipsResponse {
+	return &northbound.ListVipsResponse{
+		Id:               vip.IPAddress.GetID().String(),
+		Name:             vipNameOf(vip.IPAddress),
+		NetworkId:        vipNetworkIDOf(vip.IPAddress),
+		Address:          vip.IPAddress.GetAddress(),
+		Status:           vipStatusOf(vip.IPAddress),
+		StatusError:      vip.IPAddress.GetStatusError(),
+		HolderInstanceId: vipHolderInstanceIDOf(vip),
+	}
+}
+
+func inspectVipResponseOf(vip commands.Vip) *northbound.InspectVipResponse {
+	return &northbound.InspectVipResponse{
+		Id:               vip.IPAddress.GetID().String(),
+		Name:             vipNameOf(vip.IPAddress),
+		NetworkId:        vipNetworkIDOf(vip.IPAddress),
+		Address:          vip.IPAddress.GetAddress(),
+		Status:           vipStatusOf(vip.IPAddress),
+		StatusError:      vip.IPAddress.GetStatusError(),
+		HolderInstanceId: vipHolderInstanceIDOf(vip),
+	}
+}
+
+func vipNameOf(vip *repositories.IPAddress) string {
+	if vip.GetName() == nil {
+		return ""
+	}
+
+	return *vip.GetName()
+}
+
+func vipNetworkIDOf(vip *repositories.IPAddress) string {
+	if vip.GetNetworkID() == nil {
+		return ""
+	}
+
+	return vip.GetNetworkID().String()
+}
+
+func vipHolderInstanceIDOf(vip commands.Vip) string {
+	if vip.HolderInstanceID == nil {
+		return ""
+	}
+
+	return vip.HolderInstanceID.String()
 }
 
 func vipStatusOf(vip *repositories.IPAddress) types.VipStatus {
@@ -187,110 +174,4 @@ func vipStatusOf(vip *repositories.IPAddress) types.VipStatus {
 	}
 
 	return types.VipStatus_VIP_STATUS_PENDING
-}
-
-func (s *VipServiceServer) holderInstanceID(ctx context.Context, dbContext db.Context, vip *repositories.IPAddress) (string, error) {
-	if vip.GetDesiredNetworkAdapterID() == nil {
-		return "", nil
-	}
-
-	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithID(*vip.GetDesiredNetworkAdapterID()))
-	if err != nil {
-		return "", fmt.Errorf("getting holder adapter: %w", err)
-	}
-
-	return adapter.GetInstanceID().String(), nil
-}
-
-func (s *VipServiceServer) InspectVip(ctx context.Context, req *connect.Request[northbound.InspectVipRequest]) (*connect.Response[northbound.InspectVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	vip, err := s.findVip(ctx, scope, dbContext, req.Msg.GetIdentifier())
-	if err != nil {
-		return nil, err
-	}
-
-	status := vipStatusOf(vip)
-
-	holder, err := s.holderInstanceID(ctx, dbContext, vip)
-	if err != nil {
-		return nil, err
-	}
-
-	networkID := ""
-	if vip.GetNetworkID() != nil {
-		networkID = vip.GetNetworkID().String()
-	}
-
-	name := ""
-	if vip.GetName() != nil {
-		name = *vip.GetName()
-	}
-
-	return connect.NewResponse(&northbound.InspectVipResponse{
-		Id:               vip.GetID().String(),
-		Name:             name,
-		NetworkId:        networkID,
-		Address:          vip.GetAddress(),
-		Status:           status,
-		StatusError:      vip.GetStatusError(),
-		HolderInstanceId: holder,
-	}), nil
-}
-
-func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[northbound.ListVipsRequest], stream *connect.ServerStream[northbound.ListVipsResponse]) error {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return fmt.Errorf("creating db context: %w", err)
-	}
-
-	vips, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithKind(repositories.IPAddressKindFloating))
-	if err != nil {
-		return fmt.Errorf("listing vips: %w", err)
-	}
-
-	for _, vip := range vips {
-		status := vipStatusOf(vip)
-
-		holder, err := s.holderInstanceID(ctx, dbContext, vip)
-		if err != nil {
-			return err
-		}
-
-		networkID := ""
-		if vip.GetNetworkID() != nil {
-			networkID = vip.GetNetworkID().String()
-		}
-
-		name := ""
-		if vip.GetName() != nil {
-			name = *vip.GetName()
-		}
-
-		err = stream.Send(&northbound.ListVipsResponse{
-			Id:               vip.GetID().String(),
-			Name:             name,
-			NetworkId:        networkID,
-			Address:          vip.GetAddress(),
-			Status:           status,
-			StatusError:      vip.GetStatusError(),
-			HolderInstanceId: holder,
-		})
-		if errors.Is(err, io.EOF) {
-			return nil
-		} else if err != nil {
-			return fmt.Errorf("sending vip: %w", err)
-		}
-	}
-
-	return nil
 }
