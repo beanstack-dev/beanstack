@@ -24,7 +24,7 @@ type CreatePoolResult struct {
 	ID uuid.UUID
 }
 
-func handleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoolResult, error) {
+func HandleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoolResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -55,7 +55,7 @@ type DeletePoolCommand struct {
 
 type DeletePoolResult struct{}
 
-func handleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoolResult, error) {
+func HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoolResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -99,59 +99,4 @@ func handleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoo
 	r.ReconcilePool(ctx, pool.GetID())
 
 	return DeletePoolResult{}, nil
-}
-
-type ListPoolsCommand struct{}
-
-type ListPoolsResult struct {
-	Pools []*repositories.Pool
-}
-
-func handleListPools(ctx context.Context, _ ListPoolsCommand) (ListPoolsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListPoolsResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	pools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter())
-	if err != nil {
-		return ListPoolsResult{}, fmt.Errorf("getting pools: %w", err)
-	}
-
-	return ListPoolsResult{Pools: pools}, nil
-}
-
-type InspectPoolCommand struct {
-	Identifier string
-}
-
-type InspectPoolResult struct {
-	Pool *repositories.Pool
-}
-
-func handleInspectPool(ctx context.Context, command InspectPoolCommand) (InspectPoolResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return InspectPoolResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.PoolID(ctx, command.Identifier)
-	if err != nil {
-		return InspectPoolResult{}, fmt.Errorf("getting pool id: %w", err)
-	}
-
-	pool, err := dbContext.Pools().Find(ctx, id)
-	if err != nil {
-		return InspectPoolResult{}, fmt.Errorf("pool not found: %w", err)
-	}
-
-	return InspectPoolResult{Pool: pool}, nil
 }

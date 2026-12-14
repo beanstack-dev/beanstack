@@ -58,7 +58,7 @@ type CreateNetworkResult struct {
 	ID uuid.UUID
 }
 
-func handleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (CreateNetworkResult, error) {
+func HandleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (CreateNetworkResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -241,7 +241,7 @@ type ModifyNetworkDNS struct {
 
 type ModifyNetworkResult struct{}
 
-func handleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (ModifyNetworkResult, error) {
+func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (ModifyNetworkResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -318,7 +318,7 @@ type DeleteNetworkCommand struct {
 
 type DeleteNetworkResult struct{}
 
-func handleDeleteNetwork(ctx context.Context, command DeleteNetworkCommand) (DeleteNetworkResult, error) {
+func HandleDeleteNetwork(ctx context.Context, command DeleteNetworkCommand) (DeleteNetworkResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -349,59 +349,4 @@ func handleDeleteNetwork(ctx context.Context, command DeleteNetworkCommand) (Del
 	}
 
 	return DeleteNetworkResult{}, nil
-}
-
-type ListNetworksCommand struct{}
-
-type ListNetworksResult struct {
-	Networks []*repositories.Network
-}
-
-func handleListNetworks(ctx context.Context, _ ListNetworksCommand) (ListNetworksResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListNetworksResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter())
-	if err != nil {
-		return ListNetworksResult{}, fmt.Errorf("getting networks: %w", err)
-	}
-
-	return ListNetworksResult{Networks: networks}, nil
-}
-
-type InspectNetworkCommand struct {
-	Identifier string
-}
-
-type InspectNetworkResult struct {
-	Network *repositories.Network
-}
-
-func handleInspectNetwork(ctx context.Context, command InspectNetworkCommand) (InspectNetworkResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return InspectNetworkResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.NetworkID(ctx, command.Identifier)
-	if err != nil {
-		return InspectNetworkResult{}, fmt.Errorf("getting network id: %w", err)
-	}
-
-	network, err := dbContext.Networks().Find(ctx, id)
-	if err != nil {
-		return InspectNetworkResult{}, fmt.Errorf("network not found: %w", err)
-	}
-
-	return InspectNetworkResult{Network: network}, nil
 }

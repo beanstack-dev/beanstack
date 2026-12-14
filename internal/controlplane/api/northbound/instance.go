@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -49,7 +50,7 @@ func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *connect.Req
 }
 
 func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *connect.Request[northbound.InspectInstanceRequest]) (*connect.Response[northbound.InspectInstanceResponse], error) {
-	result, err := mediatr.Send[commands.InspectInstanceResult](ctx, s.mediator(ctx), commands.InspectInstanceCommand{
+	result, err := mediatr.Send[queries.InspectInstanceResult](ctx, s.mediator(ctx), queries.InspectInstanceQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -65,7 +66,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *connec
 }
 
 func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *connect.Request[northbound.GetStatusRequest]) (*connect.Response[northbound.GetStatusResponse], error) {
-	result, err := mediatr.Send[commands.GetInstanceStatusResult](ctx, s.mediator(ctx), commands.GetInstanceStatusCommand{
+	result, err := mediatr.Send[queries.GetInstanceStatusResult](ctx, s.mediator(ctx), queries.GetInstanceStatusQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -116,7 +117,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *connect.R
 }
 
 func (s *InstanceServiceServer) ListInstances(ctx context.Context, _ *connect.Request[northbound.ListInstanceRequest], stream *connect.ServerStream[northbound.ListInstanceResponse]) error {
-	result, err := mediatr.Send[commands.ListInstancesResult](ctx, s.mediator(ctx), commands.ListInstancesCommand{})
+	result, err := mediatr.Send[queries.ListInstancesResult](ctx, s.mediator(ctx), queries.ListInstancesQuery{})
 	if err != nil {
 		return err
 	}
@@ -265,7 +266,7 @@ func containerProcessOf(process *types.ContainerProcess) *repositories.Container
 	}
 }
 
-func inspectInstanceResponseOf(result commands.InspectInstanceResult) (*northbound.InspectInstanceResponse, error) {
+func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northbound.InspectInstanceResponse, error) {
 	instance := result.Instance
 
 	networkInfos := make([]*northbound.NetworkInfo, 0, len(result.Networks))

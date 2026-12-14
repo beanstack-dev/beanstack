@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -70,7 +71,7 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *connect.R
 }
 
 func (s *NetworkServiceServer) ListNetworks(ctx context.Context, _ *connect.Request[northbound.ListNetworksRequest], stream *connect.ServerStream[northbound.ListNetworksResponse]) error {
-	result, err := mediatr.Send[commands.ListNetworksResult](ctx, s.mediator(ctx), commands.ListNetworksCommand{})
+	result, err := mediatr.Send[queries.ListNetworksResult](ctx, s.mediator(ctx), queries.ListNetworksQuery{})
 	if err != nil {
 		return err
 	}
@@ -91,7 +92,7 @@ func (s *NetworkServiceServer) ListNetworks(ctx context.Context, _ *connect.Requ
 }
 
 func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *connect.Request[northbound.InspectNetworkRequest]) (*connect.Response[northbound.InspectNetworkResponse], error) {
-	result, err := mediatr.Send[commands.InspectNetworkResult](ctx, s.mediator(ctx), commands.InspectNetworkCommand{
+	result, err := mediatr.Send[queries.InspectNetworkResult](ctx, s.mediator(ctx), queries.InspectNetworkQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {

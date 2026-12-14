@@ -17,12 +17,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type Volume struct {
-	Volume               *repositories.Volume
-	Pool                 *repositories.Pool
-	AttachedInstanceName *string
-}
-
 type CreateVolumeCommand struct {
 	ID        uuid.UUID
 	Name      string
@@ -37,7 +31,7 @@ type CreateVolumeResult struct {
 	ID uuid.UUID
 }
 
-func handleCreateVolume(ctx context.Context, command CreateVolumeCommand) (CreateVolumeResult, error) {
+func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (CreateVolumeResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -143,7 +137,7 @@ type DeleteVolumeCommand struct {
 
 type DeleteVolumeResult struct{}
 
-func handleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (DeleteVolumeResult, error) {
+func HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (DeleteVolumeResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -192,7 +186,7 @@ type AttachVolumeCommand struct {
 
 type AttachVolumeResult struct{}
 
-func handleAttachVolume(ctx context.Context, command AttachVolumeCommand) (AttachVolumeResult, error) {
+func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (AttachVolumeResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -319,7 +313,7 @@ type DetachVolumeCommand struct {
 
 type DetachVolumeResult struct{}
 
-func handleDetachVolume(ctx context.Context, command DetachVolumeCommand) (DetachVolumeResult, error) {
+func HandleDetachVolume(ctx context.Context, command DetachVolumeCommand) (DetachVolumeResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -365,107 +359,4 @@ func handleDetachVolume(ctx context.Context, command DetachVolumeCommand) (Detac
 	}
 
 	return DetachVolumeResult{}, nil
-}
-
-type ListVolumesCommand struct{}
-
-type ListVolumesResult struct {
-	Volumes []Volume
-}
-
-func handleListVolumes(ctx context.Context, _ ListVolumesCommand) (ListVolumesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListVolumesResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter())
-	if err != nil {
-		return ListVolumesResult{}, fmt.Errorf("getting volumes: %w", err)
-	}
-
-	pools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter())
-	if err != nil {
-		return ListVolumesResult{}, fmt.Errorf("getting pools: %w", err)
-	}
-
-	poolsByID := make(map[uuid.UUID]*repositories.Pool, len(pools))
-	for _, pool := range pools {
-		poolsByID[pool.GetID()] = pool
-	}
-
-	result := make([]Volume, 0, len(volumes))
-	for _, volume := range volumes {
-		pool, ok := poolsByID[volume.GetPoolID()]
-		if !ok {
-			return ListVolumesResult{}, fmt.Errorf("pool %s of volume %s not found", volume.GetPoolID(), volume.GetID())
-		}
-
-		instanceName, err := attachedInstanceName(ctx, dbContext, volume)
-		if err != nil {
-			return ListVolumesResult{}, err
-		}
-
-		result = append(result, Volume{Volume: volume, Pool: pool, AttachedInstanceName: instanceName})
-	}
-
-	return ListVolumesResult{Volumes: result}, nil
-}
-
-type InspectVolumeCommand struct {
-	Identifier string
-}
-
-type InspectVolumeResult struct {
-	Volume Volume
-}
-
-func handleInspectVolume(ctx context.Context, command InspectVolumeCommand) (InspectVolumeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return InspectVolumeResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.VolumeID(ctx, command.Identifier)
-	if err != nil {
-		return InspectVolumeResult{}, fmt.Errorf("getting volume id: %w", err)
-	}
-
-	volume, err := dbContext.Volumes().Find(ctx, id)
-	if err != nil {
-		return InspectVolumeResult{}, fmt.Errorf("volume not found: %w", err)
-	}
-
-	pool, err := dbContext.Pools().Find(ctx, volume.GetPoolID())
-	if err != nil {
-		return InspectVolumeResult{}, fmt.Errorf("getting pool of volume %s: %w", volume.GetID(), err)
-	}
-
-	instanceName, err := attachedInstanceName(ctx, dbContext, volume)
-	if err != nil {
-		return InspectVolumeResult{}, err
-	}
-
-	return InspectVolumeResult{Volume: Volume{Volume: volume, Pool: pool, AttachedInstanceName: instanceName}}, nil
-}
-
-func attachedInstanceName(ctx context.Context, dbContext db.Context, volume *repositories.Volume) (*string, error) {
-	if volume.GetAttachedInstanceID() == nil {
-		return nil, nil
-	}
-
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(*volume.GetAttachedInstanceID()))
-	if err != nil {
-		return nil, fmt.Errorf("getting attached instance of volume %s: %w", volume.GetID(), err)
-	}
-
-	return pointer.To(instance.GetName()), nil
 }

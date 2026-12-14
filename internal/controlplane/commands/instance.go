@@ -79,7 +79,7 @@ type CreateInstanceResult struct {
 	ID uuid.UUID
 }
 
-func handleCreateInstance(ctx context.Context, command CreateInstanceCommand) (CreateInstanceResult, error) {
+func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (CreateInstanceResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -335,154 +335,13 @@ func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierL
 	}
 }
 
-type InspectInstanceNetwork struct {
-	Network   *repositories.Network
-	Adapter   *repositories.NetworkAdapter
-	Addresses []string
-}
-
-type InspectInstanceCommand struct {
-	Identifier string
-}
-
-type InspectInstanceResult struct {
-	Instance *repositories.Instance
-	Image    string
-	Kernel   string
-	Networks []InspectInstanceNetwork
-}
-
-func handleInspectInstance(ctx context.Context, command InspectInstanceCommand) (InspectInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return InspectInstanceResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
-	if err != nil {
-		return InspectInstanceResult{}, err
-	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instance.GetID()))
-
-	instanceNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIDs(instance.GetNetworkOrder()))
-	if err != nil {
-		return InspectInstanceResult{}, fmt.Errorf("getting networks: %w", err)
-	}
-
-	networkAdapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(instance.GetID()))
-	if err != nil {
-		return InspectInstanceResult{}, fmt.Errorf("getting network adapters: %w", err)
-	}
-
-	networks := make([]InspectInstanceNetwork, 0, len(instanceNetworks))
-
-	for _, instanceNetwork := range instanceNetworks {
-		var networkAdapter *repositories.NetworkAdapter
-
-		for _, adapter := range networkAdapters {
-			if adapter.GetNetworkID() == instanceNetwork.GetID() {
-				networkAdapter = adapter
-				break
-			}
-		}
-
-		if networkAdapter == nil {
-			return InspectInstanceResult{}, fmt.Errorf("network adapter not found for network %s", instanceNetwork.GetID().String())
-		}
-
-		ipAddresses, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithNetworkAdapterID(networkAdapter.GetID()))
-		if err != nil {
-			return InspectInstanceResult{}, fmt.Errorf("getting addresses of network adapter %s: %w", networkAdapter.GetID(), err)
-		}
-
-		addresses := make([]string, 0, len(ipAddresses))
-		for _, ipAddress := range ipAddresses {
-			addresses = append(addresses, ipAddress.GetAddress())
-		}
-
-		networks = append(networks, InspectInstanceNetwork{
-			Network:   instanceNetwork,
-			Adapter:   networkAdapter,
-			Addresses: addresses,
-		})
-	}
-
-	image, err := imageIdentifier(ctx, dbContext, instance.GetImageID())
-	if err != nil {
-		return InspectInstanceResult{}, err
-	}
-
-	kernel := ""
-
-	microVMDetails, isMicroVM := instance.GetDetails().(*repositories.MicroVMDetails)
-	if isMicroVM {
-		kernel, err = imageIdentifier(ctx, dbContext, &microVMDetails.KernelImageID)
-		if err != nil {
-			return InspectInstanceResult{}, err
-		}
-	}
-
-	return InspectInstanceResult{
-		Instance: instance,
-		Image:    image,
-		Kernel:   kernel,
-		Networks: networks,
-	}, nil
-}
-
-func imageIdentifier(ctx context.Context, dbContext db.Context, imageID *uuid.UUID) (string, error) {
-	if imageID == nil {
-		return "", nil
-	}
-
-	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*imageID))
-	if err != nil {
-		return "", fmt.Errorf("getting image %s: %w", imageID, err)
-	}
-
-	if image.GetName() != nil {
-		return *image.GetName(), nil
-	}
-
-	return image.GetSha256(), nil
-}
-
-type GetInstanceStatusCommand struct {
-	Identifier string
-}
-
-type GetInstanceStatusResult struct {
-	Instance *repositories.Instance
-}
-
-func handleGetInstanceStatus(ctx context.Context, command GetInstanceStatusCommand) (GetInstanceStatusResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return GetInstanceStatusResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
-	if err != nil {
-		return GetInstanceStatusResult{}, err
-	}
-
-	return GetInstanceStatusResult{Instance: instance}, nil
-}
-
 type StartInstanceCommand struct {
 	Identifier string
 }
 
 type StartInstanceResult struct{}
 
-func handleStartInstance(ctx context.Context, command StartInstanceCommand) (StartInstanceResult, error) {
+func HandleStartInstance(ctx context.Context, command StartInstanceCommand) (StartInstanceResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -491,7 +350,7 @@ func handleStartInstance(ctx context.Context, command StartInstanceCommand) (Sta
 		return StartInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
 	if err != nil {
 		return StartInstanceResult{}, err
 	}
@@ -618,7 +477,7 @@ type RestartInstanceCommand struct {
 
 type RestartInstanceResult struct{}
 
-func handleRestartInstance(ctx context.Context, command RestartInstanceCommand) (RestartInstanceResult, error) {
+func HandleRestartInstance(ctx context.Context, command RestartInstanceCommand) (RestartInstanceResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -627,7 +486,7 @@ func handleRestartInstance(ctx context.Context, command RestartInstanceCommand) 
 		return RestartInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
 	if err != nil {
 		return RestartInstanceResult{}, err
 	}
@@ -682,7 +541,7 @@ type StopInstanceCommand struct {
 
 type StopInstanceResult struct{}
 
-func handleStopInstance(ctx context.Context, command StopInstanceCommand) (StopInstanceResult, error) {
+func HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopInstanceResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -691,7 +550,7 @@ func handleStopInstance(ctx context.Context, command StopInstanceCommand) (StopI
 		return StopInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
 	if err != nil {
 		return StopInstanceResult{}, err
 	}
@@ -748,29 +607,6 @@ func handleStopInstance(ctx context.Context, command StopInstanceCommand) (StopI
 	return StopInstanceResult{}, nil
 }
 
-type ListInstancesCommand struct{}
-
-type ListInstancesResult struct {
-	Instances []*repositories.Instance
-}
-
-func handleListInstances(ctx context.Context, _ ListInstancesCommand) (ListInstancesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return ListInstancesResult{}, fmt.Errorf("creating db context: %w", err)
-	}
-
-	instances, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter())
-	if err != nil {
-		return ListInstancesResult{}, fmt.Errorf("getting instances: %w", err)
-	}
-
-	return ListInstancesResult{Instances: instances}, nil
-}
-
 type DeleteInstanceCommand struct {
 	Identifier string
 	Force      bool
@@ -778,7 +614,7 @@ type DeleteInstanceCommand struct {
 
 type DeleteInstanceResult struct{}
 
-func handleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (DeleteInstanceResult, error) {
+func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (DeleteInstanceResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -787,7 +623,7 @@ func handleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (D
 		return DeleteInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
 	if err != nil {
 		return DeleteInstanceResult{}, err
 	}
@@ -901,7 +737,7 @@ type OpenSerialConsoleResult struct {
 	Port int32
 }
 
-func handleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleCommand) (OpenSerialConsoleResult, error) {
+func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleCommand) (OpenSerialConsoleResult, error) {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -910,7 +746,7 @@ func handleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 		return OpenSerialConsoleResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := findInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
 	if err != nil {
 		return OpenSerialConsoleResult{}, err
 	}
@@ -973,22 +809,6 @@ func handleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 	}
 
 	return OpenSerialConsoleResult{Host: node.GetAddress(), Port: port}, nil
-}
-
-func findInstance(ctx context.Context, scope *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.Instance, error) {
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	instanceID, err := identifierCache.InstanceID(ctx, identifier)
-	if err != nil {
-		return nil, fmt.Errorf("getting instance id: %w", err)
-	}
-
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
-	if err != nil {
-		return nil, fmt.Errorf("instance not found: %w", err)
-	}
-
-	return instance, nil
 }
 
 func findNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID) (*repositories.Node, error) {

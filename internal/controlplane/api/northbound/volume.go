@@ -5,6 +5,7 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/pointer"
@@ -82,7 +83,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *connect.Req
 }
 
 func (s *VolumeServiceServer) ListVolumes(ctx context.Context, _ *connect.Request[northbound.ListVolumesRequest], stream *connect.ServerStream[northbound.ListVolumesResponse]) error {
-	result, err := mediatr.Send[commands.ListVolumesResult](ctx, s.mediator(ctx), commands.ListVolumesCommand{})
+	result, err := mediatr.Send[queries.ListVolumesResult](ctx, s.mediator(ctx), queries.ListVolumesQuery{})
 	if err != nil {
 		return err
 	}
@@ -103,7 +104,7 @@ func (s *VolumeServiceServer) ListVolumes(ctx context.Context, _ *connect.Reques
 }
 
 func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *connect.Request[northbound.InspectVolumeRequest]) (*connect.Response[northbound.InspectVolumeResponse], error) {
-	result, err := mediatr.Send[commands.InspectVolumeResult](ctx, s.mediator(ctx), commands.InspectVolumeCommand{
+	result, err := mediatr.Send[queries.InspectVolumeResult](ctx, s.mediator(ctx), queries.InspectVolumeQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -149,7 +150,7 @@ func deriveVolumeSerial(id uuid.UUID) string {
 	return strings.ReplaceAll(id.String(), "-", "")[:20]
 }
 
-func listVolumesResponseOf(volume commands.Volume) (*northbound.ListVolumesResponse, error) {
+func listVolumesResponseOf(volume queries.Volume) (*northbound.ListVolumesResponse, error) {
 	content, err := volumeContentProtoOf(volume.Volume.GetContent())
 	if err != nil {
 		return nil, err
@@ -172,7 +173,7 @@ func listVolumesResponseOf(volume commands.Volume) (*northbound.ListVolumesRespo
 	}, nil
 }
 
-func inspectVolumeResponseOf(volume commands.Volume) (*northbound.InspectVolumeResponse, error) {
+func inspectVolumeResponseOf(volume queries.Volume) (*northbound.InspectVolumeResponse, error) {
 	content, err := volumeContentProtoOf(volume.Volume.GetContent())
 	if err != nil {
 		return nil, err

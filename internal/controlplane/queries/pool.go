@@ -1,0 +1,67 @@
+package queries
+
+import (
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
+	"beanstack/internal/shared/interceptors"
+	"context"
+	"fmt"
+
+	"github.com/The127/ioc"
+)
+
+type ListPoolsQuery struct{}
+
+type ListPoolsResult struct {
+	Pools []*repositories.Pool
+}
+
+func HandleListPools(ctx context.Context, _ ListPoolsQuery) (ListPoolsResult, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return ListPoolsResult{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	pools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter())
+	if err != nil {
+		return ListPoolsResult{}, fmt.Errorf("getting pools: %w", err)
+	}
+
+	return ListPoolsResult{Pools: pools}, nil
+}
+
+type InspectPoolQuery struct {
+	Identifier string
+}
+
+type InspectPoolResult struct {
+	Pool *repositories.Pool
+}
+
+func HandleInspectPool(ctx context.Context, query InspectPoolQuery) (InspectPoolResult, error) {
+	scope := interceptors.GetScope(ctx)
+	dbFactory := ioc.GetDependency[db.Factory](scope)
+
+	dbContext, err := dbFactory.NewContext(ctx)
+	if err != nil {
+		return InspectPoolResult{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
+
+	id, err := identifierCache.PoolID(ctx, query.Identifier)
+	if err != nil {
+		return InspectPoolResult{}, fmt.Errorf("getting pool id: %w", err)
+	}
+
+	pool, err := dbContext.Pools().Find(ctx, id)
+	if err != nil {
+		return InspectPoolResult{}, fmt.Errorf("pool not found: %w", err)
+	}
+
+	return InspectPoolResult{Pool: pool}, nil
+}
