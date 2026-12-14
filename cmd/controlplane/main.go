@@ -102,7 +102,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 	a.dbConnection = dbConnection
 
 	setup.Reconciler(dc, config.C.CephConfigPath)
-	setup.Services(dc, config.C.Images.StoragePath, config.C.Cluster.SouthboundAddress)
+	setup.Services(dc, config.C.Images.StoragePath, config.C.Images.TempPath, config.C.Cluster.SouthboundAddress)
 	setup.Mediator(dc)
 
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
@@ -183,10 +183,7 @@ func (a *ControlPlaneApp) Serve(ctx context.Context, dp *ioc.DependencyProvider)
 		logging.FromContext(ctx).Panicf("failed to create northbound listener: %s", err)
 	}
 
-	err = northbound.StartConnect(ctx, dp, northboundListener, northbound.Settings{
-		ImageStoragePath: config.C.Images.StoragePath,
-		ImageTempPath:    config.C.Images.TempPath,
-	})
+	err = northbound.StartConnect(ctx, dp, northboundListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start northbound api server: %s", err)
 	}

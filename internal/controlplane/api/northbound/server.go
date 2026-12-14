@@ -12,12 +12,7 @@ import (
 	"github.com/The127/ioc"
 )
 
-type Settings struct {
-	ImageStoragePath string
-	ImageTempPath    string
-}
-
-func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener, settings Settings) error {
+func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
 	options, err := interceptors.ScopedConnectHandlerOptions(dp, interceptors.ExternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
@@ -33,7 +28,7 @@ func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.
 		network.NewConnectHandler(northboundconnect.NewVipServiceHandler(NewVipServiceServer(), options, mapErrors)),
 		network.NewConnectHandler(northboundconnect.NewPoolServiceHandler(NewPoolServiceServer(), options, mapErrors)),
 		network.NewConnectHandler(northboundconnect.NewEventServiceHandler(NewEventServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewImagesServiceHandler(NewImagesServiceServer(settings.ImageStoragePath, settings.ImageTempPath), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewImagesServiceHandler(NewImagesServiceServer(), options, mapErrors)),
 	}
 
 	network.ConnectServe(ctx, "northbound", listener, handlers...)

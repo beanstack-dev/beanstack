@@ -9,7 +9,7 @@ import (
 	"github.com/The127/ioc"
 )
 
-func Services(dc *ioc.DependencyCollection, imageStoragePath string, southboundAddress string) {
+func Services(dc *ioc.DependencyCollection, imageStoragePath string, imageTempPath string, southboundAddress string) {
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) services.IdentifierLookup {
 		dbFactory := ioc.GetDependency[db.Factory](dp)
 
@@ -22,7 +22,7 @@ func Services(dc *ioc.DependencyCollection, imageStoragePath string, southboundA
 	})
 
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) services.ImageStorage {
-		return services.NewImageStorage(imageStoragePath)
+		return services.NewImageStorage(imageStoragePath, imageTempPath)
 	})
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) services.Southbound {
 		return services.Southbound{Address: southboundAddress}
