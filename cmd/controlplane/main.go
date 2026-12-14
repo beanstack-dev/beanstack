@@ -102,7 +102,7 @@ func (a *ControlPlaneApp) Setup(ctx context.Context, dc *ioc.DependencyCollectio
 	a.dbConnection = dbConnection
 
 	setup.Reconciler(dc, config.C.CephConfigPath)
-	setup.Services(dc)
+	setup.Services(dc, config.C.Images.StoragePath)
 	setup.Commands(dc)
 
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) fanout.Fanout[*types.Event] {

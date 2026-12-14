@@ -4,8 +4,10 @@ import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
+	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
@@ -29,6 +31,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"golang.org/x/sys/unix"
@@ -46,6 +49,10 @@ func NewImagesServiceServer(storagePath string, tempPath string) *ImagesServiceS
 		storagePath: storagePath,
 		tempPath:    tempPath,
 	}
+}
+
+func (s *ImagesServiceServer) mediator(ctx context.Context) mediatr.Mediator {
+	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
 }
 
 func (s *ImagesServiceServer) ensureReady() error {
@@ -290,26 +297,8 @@ func mapImageTypeToProto(imageType repositories.ImageType) (northbound.ImageType
 	}
 }
 
-func imageStorageFormatDir(imageType repositories.ImageType) string {
-	switch imageType {
-	case repositories.ImageTypeVMImage:
-		return "qcow2"
-	case repositories.ImageTypeMicroVMRootFs:
-		return "ext4"
-	case repositories.ImageTypeMicroVMKernel:
-		return "kernel"
-	case repositories.ImageTypeContainerImage:
-		return "erofs"
-	default:
-		panic(fmt.Sprintf("unknown image type %q", imageType))
-	}
-}
-
 func (s *ImagesServiceServer) makeStoragePath(sha256 string, imageType repositories.ImageType) string {
-	first := sha256[0:2]
-	second := sha256[2:4]
-
-	return path.Join(s.storagePath, imageStorageFormatDir(imageType), first, second, sha256)
+	return services.NewImageStorage(s.storagePath).Path(sha256, imageType)
 }
 
 func (s *ImagesServiceServer) makeTempPath(id uuid.UUID) string {
@@ -827,81 +816,52 @@ func (s *ImagesServiceServer) downloadOciLayer(ctx context.Context, downloadSess
 }
 
 func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	images, err := dbContext.Images().List(ctx, repositories.NewImageFilter())
+	result, err := mediatr.Send[commands.ListImagesResult](ctx, s.mediator(ctx), commands.ListImagesCommand{})
 	if err != nil {
 		return nil, err
 	}
 
 	resp := &northbound.ListImagesResponse{}
 
-	for _, image := range images {
-		initMode, err := initModeProtoOf(image.GetInitMode())
+	for _, image := range result.Images {
+		imageInfo, err := imageInfoOf(image)
 		if err != nil {
 			return nil, err
 		}
 
-		imageType, err := mapImageTypeToProto(image.GetType())
-		if err != nil {
-			return nil, err
-		}
-
-		resp.Images = append(resp.Images, &northbound.ImageInfo{
-			Type:        imageType,
-			Size:        image.GetSize(),
-			Name:        image.GetName(),
-			Description: image.GetDescription(),
-			Sha256:      image.GetSha256(),
-			InitMode:    initMode,
-		})
+		resp.Images = append(resp.Images, imageInfo)
 	}
 
 	return connect.NewResponse(resp), nil
 }
 
+func imageInfoOf(image *repositories.Image) (*northbound.ImageInfo, error) {
+	initMode, err := initModeProtoOf(image.GetInitMode())
+	if err != nil {
+		return nil, err
+	}
+
+	imageType, err := mapImageTypeToProto(image.GetType())
+	if err != nil {
+		return nil, err
+	}
+
+	return &northbound.ImageInfo{
+		Type:        imageType,
+		Size:        image.GetSize(),
+		Name:        image.GetName(),
+		Description: image.GetDescription(),
+		Sha256:      image.GetSha256(),
+		InitMode:    initMode,
+	}, nil
+}
+
 func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *connect.Request[northbound.DeleteImageRequest]) (*connect.Response[northbound.DeleteImageResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithIdentifier(req.Msg.GetIdentifier()))
+	_, err := mediatr.Send[commands.DeleteImageResult](ctx, s.mediator(ctx), commands.DeleteImageCommand{
+		Identifier: req.Msg.GetIdentifier(),
+	})
 	if err != nil {
 		return nil, err
-	}
-
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("image_sha256", image.GetSha256()))
-
-	dbContext.Images().Delete(image)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return nil, err
-	}
-
-	// images are content-addressed by (sha256, type) and can be deduplicated
-	// across multiple names/records, so only remove the on-disk file once no
-	// other image row of the same type still references it
-	stillReferenced, err := dbContext.Images().Any(ctx, repositories.NewImageFilter().WithSha256(image.GetSha256()).WithType(image.GetType()))
-	if err != nil {
-		return nil, fmt.Errorf("checking for other images sharing this file: %w", err)
-	}
-
-	if !stillReferenced {
-		err = os.Remove(s.makeStoragePath(image.GetSha256(), image.GetType()))
-		if err != nil && !os.IsNotExist(err) {
-			return nil, err
-		}
 	}
 
 	return connect.NewResponse(&northbound.DeleteImageResponse{}), nil
