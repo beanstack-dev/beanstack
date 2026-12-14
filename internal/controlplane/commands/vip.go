@@ -146,22 +146,6 @@ func handleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipRe
 	return DetachVipResult{}, nil
 }
 
-func findInstance(ctx context.Context, scope *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.Instance, error) {
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	instanceID, err := identifierCache.InstanceID(ctx, identifier)
-	if err != nil {
-		return nil, fmt.Errorf("getting instance id: %w", err)
-	}
-
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
-	if err != nil {
-		return nil, fmt.Errorf("instance not found: %w", err)
-	}
-
-	return instance, nil
-}
-
 type DeleteVipCommand struct {
 	Identifier string
 }

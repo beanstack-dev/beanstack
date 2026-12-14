@@ -5,12 +5,10 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
-	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/pointer"
 	"context"
-	"errors"
 	"fmt"
 	"strings"
 
@@ -250,47 +248,4 @@ func volumeStatusProtoOf(status repositories.VolumeStatus) (types.VolumeStatus, 
 	default:
 		return 0, fmt.Errorf("unknown volume status: %s", status)
 	}
-}
-
-func buildVMVolumeInfos(ctx context.Context, dbContext db.Context, instanceID uuid.UUID) ([]*types.VmVolumeInfo, error) {
-	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithAttachedInstanceID(instanceID))
-	if err != nil {
-		return nil, fmt.Errorf("listing attached volumes: %w", err)
-	}
-
-	volumeInfos := make([]*types.VmVolumeInfo, 0, len(volumes))
-	for _, volume := range volumes {
-		content, err := volumeContentProtoOf(volume.GetContent())
-		if err != nil {
-			return nil, err
-		}
-
-		pool, err := dbContext.Pools().Find(ctx, volume.GetPoolID())
-		if err != nil {
-			return nil, fmt.Errorf("getting pool of volume %s: %w", volume.GetID(), err)
-		}
-
-		volumeInfo := &types.VmVolumeInfo{
-			VolumeId:    volume.GetID().String(),
-			PoolId:      pool.GetID().String(),
-			Serial:      volume.GetSerial(),
-			Content:     content,
-			Destination: pointer.DerefOrZero(volume.GetDestination()),
-		}
-
-		switch pool.GetDriver() {
-		case repositories.PoolDriverLocal:
-			volumeInfo.Driver = &types.VmVolumeInfo_Local{Local: &types.LocalVolumeDriver{}}
-
-		case repositories.PoolDriverCeph:
-			return nil, connect.NewError(connect.CodeUnimplemented, errors.New("the ceph volume driver is not implemented yet"))
-
-		default:
-			return nil, fmt.Errorf("unknown pool driver: %s", pool.GetDriver())
-		}
-
-		volumeInfos = append(volumeInfos, volumeInfo)
-	}
-
-	return volumeInfos, nil
 }
