@@ -59,6 +59,8 @@ func Mediator(dc *ioc.DependencyCollection) {
 		mediatr.RegisterHandler(m, queries.HandleListNodePools)
 		mediatr.RegisterHandler(m, queries.HandleNodeHealthCheck)
 
+		mediatr.RegisterHandler(m, queries.HandleSubscribeEvents)
+
 		return m
 	})
 }
