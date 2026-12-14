@@ -192,14 +192,14 @@ func (i *instance) Map() *repositories.Instance {
 		details = &vmDetails
 
 	case repositories.InstanceKindMicroVM:
-		var micoVMDetails repositories.MicoVMDetails
+		var microVMDetails repositories.MicroVMDetails
 
-		err := json.Unmarshal([]byte(i.details), &micoVMDetails)
+		err := json.Unmarshal([]byte(i.details), &microVMDetails)
 		if err != nil {
 			logging.Logger.Panicf("failed to unmarshal microvm details: %s", err)
 		}
 
-		details = &micoVMDetails
+		details = &microVMDetails
 
 	case repositories.InstanceKindContainer:
 		var containerDetails repositories.ContainerDetails

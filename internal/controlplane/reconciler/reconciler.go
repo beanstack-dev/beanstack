@@ -1366,7 +1366,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 
 	case repositories.InstanceKindMicroVM:
 		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
-		microVMDetails := instance.GetDetails().(*repositories.MicoVMDetails)
+		microVMDetails := instance.GetDetails().(*repositories.MicroVMDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
 		if err != nil {

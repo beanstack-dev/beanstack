@@ -319,7 +319,7 @@ func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierL
 			return nil, fmt.Errorf("looking up kernel image id: %w", err)
 		}
 
-		return repositories.NewMicoVMDetails(
+		return repositories.NewMicroVMDetails(
 			kernelImageID,
 			details.CloudInit.Meta,
 			details.CloudInit.Vendor,
@@ -418,7 +418,7 @@ func handleInspectInstance(ctx context.Context, command InspectInstanceCommand) 
 
 	kernel := ""
 
-	microVMDetails, isMicroVM := instance.GetDetails().(*repositories.MicoVMDetails)
+	microVMDetails, isMicroVM := instance.GetDetails().(*repositories.MicroVMDetails)
 	if isMicroVM {
 		kernel, err = imageIdentifier(ctx, dbContext, &microVMDetails.KernelImageID)
 		if err != nil {
