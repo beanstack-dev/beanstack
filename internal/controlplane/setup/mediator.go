@@ -27,6 +27,7 @@ func Mediator(dc *ioc.DependencyCollection) {
 		mediatr.RegisterHandler(m, commands.HandleAttachVip)
 		mediatr.RegisterHandler(m, commands.HandleDetachVip)
 		mediatr.RegisterHandler(m, commands.HandleDeleteVip)
+		mediatr.RegisterHandler(m, commands.HandleClaimVip)
 		mediatr.RegisterHandler(m, queries.HandleListVips)
 		mediatr.RegisterHandler(m, queries.HandleInspectVip)
 
@@ -46,6 +47,7 @@ func Mediator(dc *ioc.DependencyCollection) {
 		mediatr.RegisterHandler(m, queries.HandleInspectInstance)
 		mediatr.RegisterHandler(m, queries.HandleGetInstanceStatus)
 		mediatr.RegisterHandler(m, queries.HandleListInstances)
+		mediatr.RegisterHandler(m, queries.HandleResolveInstanceName)
 
 		mediatr.RegisterHandler(m, commands.HandleCreateImageFromUpload)
 		mediatr.RegisterHandler(m, commands.HandleCreateImageFromURL)
