@@ -95,7 +95,7 @@ func (s *PoolServiceServer) InspectPool(ctx context.Context, req *connect.Reques
 func createPoolCommandOf(req *northbound.CreatePoolRequest) (commands.CreatePoolCommand, error) {
 	id, name, err := ParseIDAndName(req.GetId(), req.GetName())
 	if err != nil {
-		return commands.CreatePoolCommand{}, fmt.Errorf("parsing id and name: %w", err)
+		return commands.CreatePoolCommand{}, err
 	}
 
 	details, err := poolDetailsOf(name, req)

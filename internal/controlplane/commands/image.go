@@ -111,20 +111,20 @@ func createImageFromHTTPURL(ctx context.Context, scope *ioc.DependencyProvider, 
 
 	res, err := http.Get(command.Source)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", models.ErrImageSourceUnavailable, err)
 	}
 
 	defer logging.CloseAndLog(ctx, res.Body, "image download response body")
 
 	if res.StatusCode != 200 {
-		return "", fmt.Errorf("unexpected status code %d", res.StatusCode)
+		return "", fmt.Errorf("status code %d: %w", res.StatusCode, models.ErrImageSourceUnavailable)
 	}
 
 	if res.ContentLength != -1 {
 		if size == nil {
 			size = pointer.To(uint64(res.ContentLength)) //nolint:gosec // ContentLength is -1 or a non-negative size, and -1 is excluded above.
 		} else if *size != uint64(res.ContentLength) { //nolint:gosec // ContentLength is -1 or a non-negative size, and -1 is excluded above.
-			return "", fmt.Errorf("wrong size, expected %d but got %d", *size, res.ContentLength)
+			return "", fmt.Errorf("declared %d, got %d: %w", *size, res.ContentLength, models.ErrImageSizeMismatch)
 		}
 	}
 
@@ -193,7 +193,7 @@ func storeImageData(
 
 	if size != nil {
 		if *size != currentBytes {
-			return "", 0, fmt.Errorf("wrong size, expected %d but got %d", *size, currentBytes)
+			return "", 0, fmt.Errorf("declared %d, got %d: %w", *size, currentBytes, models.ErrImageSizeMismatch)
 		}
 	} else {
 		size = pointer.To(currentBytes)
@@ -208,7 +208,7 @@ func storeImageData(
 		}
 
 		if !bytes.Equal(expectedHash, computedHash) {
-			return "", 0, fmt.Errorf("uploaded file has hash %q but expected hash %q", computedHash, expectedHash)
+			return "", 0, fmt.Errorf("computed %q, declared %q: %w", computedHash, expectedHash, models.ErrImageHashMismatch)
 		}
 	}
 
@@ -260,14 +260,14 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 	case models.ImageTypeContainerImage, models.ImageTypeMicroVMRootFs:
 		break
 	default:
-		return "", fmt.Errorf("unsupported image type for oci download: %s", command.Metadata.Type)
+		return "", fmt.Errorf("image type %s: %w", command.Metadata.Type, models.ErrImageTypeNotFromOci)
 	}
 
 	storage := ioc.GetDependency[services.ImageStorage](scope)
 
 	ref, err := download.ParseImageRef(command.Source)
 	if err != nil {
-		return "", err
+		return "", fmt.Errorf("%w: %w", models.ErrImageSourceInvalid, err)
 	}
 
 	id := uuid.New()
@@ -288,12 +288,12 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 
 	downloadSession, err := download.NewSession(ctx, ref, logging.FromContext(ctx))
 	if err != nil {
-		return "", fmt.Errorf("creating download session: %w", err)
+		return "", fmt.Errorf("creating download session: %w: %w", models.ErrImageSourceUnavailable, err)
 	}
 
 	manifest, computedHash, err := downloadSession.FetchManifest(ctx)
 	if err != nil {
-		return "", fmt.Errorf("fetching manifest: %w", err)
+		return "", fmt.Errorf("fetching manifest: %w: %w", models.ErrImageSourceUnavailable, err)
 	}
 
 	hexHash := hex.EncodeToString(computedHash)

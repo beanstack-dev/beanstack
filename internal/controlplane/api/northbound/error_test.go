@@ -1,7 +1,6 @@
 package northbound
 
 import (
-	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
 	"errors"
 	"fmt"
@@ -12,24 +11,15 @@ import (
 	"github.com/stretchr/testify/require"
 )
 
-func saveChangesError(kind db.ConstraintKind, table string) db.SaveChangesError {
-	return db.SaveChangesError{
-		Msg:       "UNIQUE constraint failed: " + table + ".name",
-		SQL:       "INSERT INTO " + table + " (id, name) VALUES (?, ?)",
-		Table:     table,
-		Violation: db.ConstraintViolation{Kind: kind, Name: "uq_" + table + "_name"},
-	}
+func databaseError(table string) error {
+	return fmt.Errorf("UNIQUE constraint failed: %s.name in %q", table, "INSERT INTO "+table+" (id, name) VALUES (?, ?)")
 }
 
 func TestMapErrAnswersAClientMessageWithoutSQL(t *testing.T) {
 	t.Parallel()
 
-	translated := func(domain error, kind db.ConstraintKind, table string) error {
-		return fmt.Errorf("%w: %w", domain, saveChangesError(kind, table))
-	}
-
-	unique := func(domain error, table string) error {
-		return translated(domain, db.ConstraintUnique, table)
+	translated := func(domain error, table string) error {
+		return fmt.Errorf("%w: %w", domain, databaseError(table))
 	}
 
 	cases := map[string]struct {
@@ -37,23 +27,20 @@ func TestMapErrAnswersAClientMessageWithoutSQL(t *testing.T) {
 		code    connect.Code
 		message string
 	}{
-		"a pool name that is taken":                {unique(models.ErrPoolNameTaken, "pools"), connect.CodeAlreadyExists, "a pool with this name already exists"},
-		"a volume name that is taken":              {unique(models.ErrVolumeNameTaken, "volumes"), connect.CodeAlreadyExists, "a volume with this name already exists"},
-		"a network name that is taken":             {unique(models.ErrNetworkNameTaken, "networks"), connect.CodeAlreadyExists, "a network with this name already exists"},
-		"an instance name that is taken":           {unique(models.ErrInstanceNameTaken, "instances"), connect.CodeAlreadyExists, "an instance with this name already exists"},
-		"an image name that is taken":              {unique(models.ErrImageNameTaken, "images"), connect.CodeAlreadyExists, "an image of this type with this name already exists"},
-		"a vip name that is taken":                 {unique(models.ErrVipNameTaken, "ip_addresses"), connect.CodeAlreadyExists, "a vip with this name already exists"},
-		"an external vip address that is taken":    {unique(models.ErrExternalVipAddressTaken, "ip_addresses"), connect.CodeAlreadyExists, "an external vip with this address already exists"},
-		"a node machine id that has joined":        {unique(models.ErrNodeMachineIDTaken, "nodes"), connect.CodeAlreadyExists, "a node with this machine id has already joined"},
-		"a node address that has joined":           {unique(models.ErrNodeAddressTaken, "nodes"), connect.CodeAlreadyExists, "a node with this address has already joined"},
-		"an address lost to a parallel allocation": {unique(models.ErrIPAddressContended, "ip_addresses"), connect.CodeAborted, "address contended"},
-		"a vni lost to a parallel allocation":      {unique(models.ErrVniContended, "vnis"), connect.CodeAborted, "vni contended"},
-		"an unmapped unique":                       {saveChangesError(db.ConstraintUnique, "pools"), connect.CodeInternal, "internal error"},
-		"a parent that is still referenced":        {translated(models.ErrNetworkInUse, db.ConstraintReferenced, "networks"), connect.CodeFailedPrecondition, "network is still in use"},
-		"a referenced parent without its error":    {saveChangesError(db.ConstraintReferenced, "images"), connect.CodeInternal, "internal error"},
-		"an optimistic lock lost":                  {translated(models.ErrConcurrentUpdate, db.ConstraintOptimisticLock, "pools"), connect.CodeAborted, "concurrent update"},
-		"a not null violation":                     {saveChangesError(db.ConstraintNotNull, "pools"), connect.CodeInternal, "internal error"},
-		"an unknown constraint kind":               {saveChangesError("surprise", "pools"), connect.CodeInternal, "internal error"},
+		"a pool name that is taken":                {translated(models.ErrPoolNameTaken, "pools"), connect.CodeAlreadyExists, "a pool with this name already exists"},
+		"a volume name that is taken":              {translated(models.ErrVolumeNameTaken, "volumes"), connect.CodeAlreadyExists, "a volume with this name already exists"},
+		"a network name that is taken":             {translated(models.ErrNetworkNameTaken, "networks"), connect.CodeAlreadyExists, "a network with this name already exists"},
+		"an instance name that is taken":           {translated(models.ErrInstanceNameTaken, "instances"), connect.CodeAlreadyExists, "an instance with this name already exists"},
+		"an image name that is taken":              {translated(models.ErrImageNameTaken, "images"), connect.CodeAlreadyExists, "an image of this type with this name already exists"},
+		"a vip name that is taken":                 {translated(models.ErrVipNameTaken, "ip_addresses"), connect.CodeAlreadyExists, "a vip with this name already exists"},
+		"an external vip address that is taken":    {translated(models.ErrExternalVipAddressTaken, "ip_addresses"), connect.CodeAlreadyExists, "an external vip with this address already exists"},
+		"a node machine id that has joined":        {translated(models.ErrNodeMachineIDTaken, "nodes"), connect.CodeAlreadyExists, "a node with this machine id has already joined"},
+		"a node address that has joined":           {translated(models.ErrNodeAddressTaken, "nodes"), connect.CodeAlreadyExists, "a node with this address has already joined"},
+		"an address lost to a parallel allocation": {translated(models.ErrIPAddressContended, "ip_addresses"), connect.CodeAborted, "address contended"},
+		"a vni lost to a parallel allocation":      {translated(models.ErrVniContended, "vnis"), connect.CodeAborted, "vni contended"},
+		"a database error without a domain error":  {databaseError("pools"), connect.CodeInternal, "internal error"},
+		"a parent that is still referenced":        {translated(models.ErrNetworkInUse, "networks"), connect.CodeFailedPrecondition, "network is still in use"},
+		"an optimistic lock lost":                  {translated(models.ErrConcurrentUpdate, "pools"), connect.CodeAborted, "concurrent update"},
 	}
 
 	for description, c := range cases {
@@ -77,15 +64,13 @@ func TestMapErrKeepsTheCauseOfAnInternalError(t *testing.T) {
 	t.Parallel()
 
 	// arrange
-	cause := saveChangesError(db.ConstraintNotNull, "pools")
+	cause := databaseError("pools")
 
 	// act
 	mapped := mapErr(cause)
 
 	// assert
-	var saveErr db.SaveChangesError
-	require.True(t, errors.As(mapped, &saveErr))
-	assert.Equal(t, cause, saveErr)
+	assert.ErrorIs(t, mapped, cause)
 }
 
 func TestMapErrAnswersADomainErrorWithItsCodeAndMessage(t *testing.T) {
@@ -130,6 +115,22 @@ func TestMapErrAnswersADomainErrorWithItsCodeAndMessage(t *testing.T) {
 		"UnmanagedAddressSupplied":         {models.ErrUnmanagedAddressSupplied, connect.CodeInvalidArgument},
 		"RequestingInstanceNotOnNetwork":   {models.ErrRequestingInstanceNotOnNetwork, connect.CodeNotFound},
 		"InstanceNameNotResolved":          {models.ErrInstanceNameNotResolved, connect.CodeNotFound},
+		"PoolHasVolumes":                   {models.ErrPoolHasVolumes, connect.CodeFailedPrecondition},
+		"BlockVolumeOnContainer":           {models.ErrBlockVolumeOnContainer, connect.CodeFailedPrecondition},
+		"FilesystemVolumeOnVM":             {models.ErrFilesystemVolumeOnVM, connect.CodeFailedPrecondition},
+		"VolumeDestinationNotAllowed":      {models.ErrVolumeDestinationNotAllowed, connect.CodeInvalidArgument},
+		"VolumeDestinationRequired":        {models.ErrVolumeDestinationRequired, connect.CodeInvalidArgument},
+		"VolumeOnDifferentNode":            {models.ErrVolumeOnDifferentNode, connect.CodeFailedPrecondition},
+		"NetworkNodeOnlyForLocalTransport": {models.ErrNetworkNodeOnlyForLocalTransport, connect.CodeInvalidArgument},
+		"NoSubnetToAllocateFrom":           {models.ErrNoSubnetToAllocateFrom, connect.CodeInvalidArgument},
+		"ConflictingNodePins":              {models.ErrConflictingNodePins, connect.CodeFailedPrecondition},
+		"ImageSourceInvalid":               {models.ErrImageSourceInvalid, connect.CodeInvalidArgument},
+		"ImageSourceUnavailable":           {models.ErrImageSourceUnavailable, connect.CodeFailedPrecondition},
+		"ImageSizeMismatch":                {models.ErrImageSizeMismatch, connect.CodeInvalidArgument},
+		"ImageHashMismatch":                {models.ErrImageHashMismatch, connect.CodeInvalidArgument},
+		"ImageTypeNotFromOci":              {models.ErrImageTypeNotFromOci, connect.CodeInvalidArgument},
+		"InstanceNotStopped":               {models.ErrInstanceNotStopped, connect.CodeFailedPrecondition},
+		"NodeUnreachable":                  {models.ErrNodeUnreachable, connect.CodeUnavailable},
 	}
 
 	for description, c := range cases {
@@ -146,4 +147,59 @@ func TestMapErrAnswersADomainErrorWithItsCodeAndMessage(t *testing.T) {
 			assert.Equal(t, c.err.Error(), connectErr.Message())
 		})
 	}
+}
+
+func TestMapErrAnswersAnErrorItDoesNotKnowAsInternal(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	cause := errors.New("unknown pool scope: sideways")
+
+	// act
+	mapped := mapErr(cause)
+
+	// assert
+	var connectErr *connect.Error
+	require.True(t, errors.As(mapped, &connectErr))
+	assert.Equal(t, connect.CodeInternal, connectErr.Code())
+	assert.Equal(t, "internal error", connectErr.Message())
+}
+
+func TestMapErrPassesOnAConnectErrorTheHandlerReturnedItself(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	handlerError := connect.NewError(connect.CodeUnimplemented, errors.New("modifying an instance is not supported yet"))
+
+	// act
+	mapped := mapErr(handlerError)
+
+	// assert
+	assert.Equal(t, handlerError, mapped)
+}
+
+func TestMapErrAnswersAWrappedConnectErrorFromAnotherServiceAsInternal(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	agentError := fmt.Errorf("calling agent to start instance: %w", connect.NewError(connect.CodeNotFound, errors.New("vm not found")))
+
+	// act
+	mapped := mapErr(agentError)
+
+	// assert
+	var connectErr *connect.Error
+	require.True(t, errors.As(mapped, &connectErr))
+	assert.Equal(t, connect.CodeInternal, connectErr.Code())
+	assert.Equal(t, "internal error", connectErr.Message())
+}
+
+func TestMapErrAnswersNoErrorWithNoError(t *testing.T) {
+	t.Parallel()
+
+	// act
+	mapped := mapErr(nil)
+
+	// assert
+	assert.NoError(t, mapped)
 }

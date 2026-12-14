@@ -187,3 +187,5 @@ var (
 )
 
 var ErrPoolInUse = errors.New("pool is still in use")
+
+var ErrPoolHasVolumes = errors.New("pool still has volumes, delete them first")

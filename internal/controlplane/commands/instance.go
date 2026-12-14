@@ -189,7 +189,7 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 	first := pins[0]
 	for _, pin := range pins[1:] {
 		if pin.nodeID != first.nodeID {
-			return nil, fmt.Errorf("%s and %s are pinned to different nodes, the instance cannot use both", first.source, pin.source)
+			return nil, fmt.Errorf("%s and %s: %w", first.source, pin.source, models.ErrConflictingNodePins)
 		}
 	}
 
@@ -230,7 +230,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 	}
 
 	if len(networks) != len(networkIDs) {
-		return fmt.Errorf("not all networks exist")
+		return models.ErrNetworkNotFound
 	}
 
 	node.SetCPUCountReserved(node.GetCPUCountReserved() + command.CPUCount)
@@ -271,7 +271,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 	for i, networkID := range networkIDs {
 		network, ok := networksByID[networkID]
 		if !ok {
-			return fmt.Errorf("network %s not found", networkID)
+			return fmt.Errorf("network %s: %w", networkID, models.ErrNetworkNotFound)
 		}
 
 		addresses, err := services.ReserveIPAddresses(ctx, scope, network, command.Networks[i].Addresses)
@@ -627,6 +627,10 @@ func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (D
 	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
 	if err != nil {
 		return DeleteInstanceResult{}, err
+	}
+
+	if !command.Force && instance.GetDesiredState() != models.InstanceStateStopped {
+		return DeleteInstanceResult{}, models.ErrInstanceNotStopped
 	}
 
 	instanceID := instance.GetID()

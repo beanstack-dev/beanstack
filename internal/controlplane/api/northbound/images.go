@@ -33,7 +33,7 @@ func (s *ImagesServiceServer) mediator(ctx context.Context) mediatr.Mediator {
 func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *connect.BidiStream[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]) error {
 	first, err := bidi.Receive()
 	if errors.Is(err, io.EOF) {
-		return fmt.Errorf("no messages received")
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("no messages received"))
 	}
 
 	if err != nil {
@@ -41,7 +41,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 	}
 
 	if first.Metadata == nil {
-		return fmt.Errorf("metadata is required in first message")
+		return connect.NewError(connect.CodeInvalidArgument, errors.New("metadata is required in first message"))
 	}
 
 	metadata, err := imageMetadataOf(first.Metadata)
@@ -49,9 +49,11 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 		return err
 	}
 
+	reader := &uploadReader{bidi: bidi, pending: first.Data}
+
 	result, err := mediatr.Send[commands.CreateImageFromUploadResult](ctx, s.mediator(ctx), commands.CreateImageFromUploadCommand{
 		Metadata: metadata,
-		Data:     &uploadReader{bidi: bidi, pending: first.Data},
+		Data:     reader,
 		Progress: func(done uint64, total *uint64) error {
 			return bidi.Send(&northbound.CreateImageFromUploadResponse{
 				ProgressBytes: done,
@@ -59,6 +61,10 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 			})
 		},
 	})
+	if reader.protocolErr != nil {
+		return reader.protocolErr
+	}
+
 	if err != nil {
 		return err
 	}
@@ -76,8 +82,9 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 }
 
 type uploadReader struct {
-	bidi    *connect.BidiStream[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]
-	pending []byte
+	bidi        *connect.BidiStream[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]
+	pending     []byte
+	protocolErr error
 }
 
 func (r *uploadReader) Read(p []byte) (int, error) {
@@ -94,7 +101,9 @@ func (r *uploadReader) Read(p []byte) (int, error) {
 		}
 
 		if msg.Metadata != nil {
-			return 0, fmt.Errorf("metadata is only allowed in first message")
+			r.protocolErr = connect.NewError(connect.CodeInvalidArgument, errors.New("metadata is only allowed in first message"))
+
+			return 0, r.protocolErr
 		}
 
 		r.pending = msg.Data

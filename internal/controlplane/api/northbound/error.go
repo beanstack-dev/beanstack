@@ -1,7 +1,6 @@
 package northbound
 
 import (
-	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -33,9 +32,13 @@ func (errorInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) 
 }
 
 func mapErr(err error) error {
-	var saveChangesError db.SaveChangesError
-
 	switch {
+	case err == nil:
+		return nil
+
+	case isHandlerConnectError(err):
+		return err
+
 	case errors.Is(err, models.ErrInstanceReconciliationStateNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("instance reconciliation state not found"))
 
@@ -237,10 +240,60 @@ func mapErr(err error) error {
 	case errors.Is(err, models.ErrPoolInUse):
 		return connect.NewError(connect.CodeFailedPrecondition, models.ErrPoolInUse)
 
-	case errors.As(err, &saveChangesError):
-		return interceptors.InternalError(err)
+	case errors.Is(err, models.ErrPoolHasVolumes):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrPoolHasVolumes)
+
+	case errors.Is(err, models.ErrBlockVolumeOnContainer):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrBlockVolumeOnContainer)
+
+	case errors.Is(err, models.ErrFilesystemVolumeOnVM):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrFilesystemVolumeOnVM)
+
+	case errors.Is(err, models.ErrVolumeDestinationNotAllowed):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrVolumeDestinationNotAllowed)
+
+	case errors.Is(err, models.ErrVolumeDestinationRequired):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrVolumeDestinationRequired)
+
+	case errors.Is(err, models.ErrVolumeOnDifferentNode):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVolumeOnDifferentNode)
+
+	case errors.Is(err, models.ErrNetworkNodeOnlyForLocalTransport):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrNetworkNodeOnlyForLocalTransport)
+
+	case errors.Is(err, models.ErrNoSubnetToAllocateFrom):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrNoSubnetToAllocateFrom)
+
+	case errors.Is(err, models.ErrConflictingNodePins):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrConflictingNodePins)
+
+	case errors.Is(err, models.ErrImageSourceInvalid):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrImageSourceInvalid)
+
+	case errors.Is(err, models.ErrImageSourceUnavailable):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrImageSourceUnavailable)
+
+	case errors.Is(err, models.ErrImageSizeMismatch):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrImageSizeMismatch)
+
+	case errors.Is(err, models.ErrImageHashMismatch):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrImageHashMismatch)
+
+	case errors.Is(err, models.ErrImageTypeNotFromOci):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrImageTypeNotFromOci)
+
+	case errors.Is(err, models.ErrInstanceNotStopped):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrInstanceNotStopped)
+
+	case errors.Is(err, models.ErrNodeUnreachable):
+		return connect.NewError(connect.CodeUnavailable, models.ErrNodeUnreachable)
 
 	default:
-		return err
+		return interceptors.InternalError(err)
 	}
+}
+
+func isHandlerConnectError(err error) bool {
+	_, ok := err.(*connect.Error) //nolint:errorlint // only a connect error the handler returned itself passes on, a wrapped one came from another service
+	return ok
 }

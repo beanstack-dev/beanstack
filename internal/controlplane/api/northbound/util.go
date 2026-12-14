@@ -3,6 +3,7 @@ package northbound
 import (
 	"fmt"
 
+	"connectrpc.com/connect"
 	"github.com/google/uuid"
 )
 
@@ -17,7 +18,7 @@ func ParseIDAndName(id string, name string) (uuid.UUID, string, error) {
 	} else {
 		resultID, err = uuid.Parse(id)
 		if err != nil {
-			return uuid.Nil, "", fmt.Errorf("invalid UUID format for id: %s", id)
+			return uuid.Nil, "", connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("invalid UUID format for id: %s", id))
 		}
 	}
 
@@ -26,7 +27,7 @@ func ParseIDAndName(id string, name string) (uuid.UUID, string, error) {
 	_, err = uuid.Parse(name)
 	if err == nil { // it's a valid uuid
 		if id != name { // it's not the resources own id
-			return uuid.Nil, "", fmt.Errorf("names cannot be a uuid, unless its the resources own id: %s", name)
+			return uuid.Nil, "", connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("names cannot be a uuid, unless its the resources own id: %s", name))
 		}
 	}
 

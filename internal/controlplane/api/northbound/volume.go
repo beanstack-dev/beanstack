@@ -122,7 +122,7 @@ func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *connect.Re
 func createVolumeCommandOf(req *northbound.CreateVolumeRequest) (commands.CreateVolumeCommand, error) {
 	id, name, err := ParseIDAndName(req.GetId(), req.GetName())
 	if err != nil {
-		return commands.CreateVolumeCommand{}, fmt.Errorf("parsing id and name: %w", err)
+		return commands.CreateVolumeCommand{}, err
 	}
 
 	content, err := volumeContentOf(req.GetContent())

@@ -110,7 +110,7 @@ func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *connect.
 func createNetworkCommandOf(req *northbound.CreateNetworkRequest) (commands.CreateNetworkCommand, error) {
 	id, name, err := ParseIDAndName(req.GetId(), req.GetName())
 	if err != nil {
-		return commands.CreateNetworkCommand{}, fmt.Errorf("parsing id and name: %w", err)
+		return commands.CreateNetworkCommand{}, err
 	}
 
 	transport, err := networkTransportOf(req)
@@ -158,11 +158,11 @@ func networkTransportOf(req *northbound.CreateNetworkRequest) (commands.NetworkT
 			return commands.VxlanEvpnTransport{}, nil
 
 		default:
-			return nil, errors.New("vxlan transport requires an fdb mode (vtep or evpn) to be set")
+			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("vxlan transport requires an fdb mode (vtep or evpn) to be set"))
 		}
 
 	default:
-		return nil, errors.New("transport must be specified")
+		return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("transport must be specified"))
 	}
 }
 

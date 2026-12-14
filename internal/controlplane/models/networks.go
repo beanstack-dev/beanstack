@@ -290,3 +290,5 @@ var (
 )
 
 var ErrNetworkInUse = errors.New("network is still in use")
+
+var ErrNetworkNodeOnlyForLocalTransport = errors.New("a node is only valid for local transport networks")
