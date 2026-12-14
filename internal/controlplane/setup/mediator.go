@@ -47,6 +47,8 @@ func Mediator(dc *ioc.DependencyCollection) {
 		mediatr.RegisterHandler(m, queries.HandleGetInstanceStatus)
 		mediatr.RegisterHandler(m, queries.HandleListInstances)
 
+		mediatr.RegisterHandler(m, commands.HandleCreateImageFromUpload)
+		mediatr.RegisterHandler(m, commands.HandleCreateImageFromURL)
 		mediatr.RegisterHandler(m, commands.HandleDeleteImage)
 		mediatr.RegisterHandler(m, queries.HandleListImages)
 
