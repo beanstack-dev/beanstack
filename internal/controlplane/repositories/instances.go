@@ -57,7 +57,7 @@ func (d *VMDetails) IsDirty() bool {
 	return false
 }
 
-type MicoVMDetails struct {
+type MicroVMDetails struct {
 	KernelImageID          uuid.UUID `json:"kernelImageId"`
 	CloudInitMetaData      string    `json:"cloudInitMetaData"`
 	CloudInitVendorData    string    `json:"cloudInitVendorData"`
@@ -65,14 +65,14 @@ type MicoVMDetails struct {
 	CloudInitNetworkConfig string    `json:"cloudInitNetworkConfig"`
 }
 
-func NewMicoVMDetails(
+func NewMicroVMDetails(
 	kernelImageID uuid.UUID,
 	cloudInitMetaData string,
 	cloudInitVendorData string,
 	cloudInitUserData string,
 	cloudInitNetworkConfig string,
-) *MicoVMDetails {
-	return &MicoVMDetails{
+) *MicroVMDetails {
+	return &MicroVMDetails{
 		KernelImageID:          kernelImageID,
 		CloudInitMetaData:      cloudInitMetaData,
 		CloudInitVendorData:    cloudInitVendorData,
@@ -81,7 +81,7 @@ func NewMicoVMDetails(
 	}
 }
 
-func (d *MicoVMDetails) IsDirty() bool {
+func (d *MicroVMDetails) IsDirty() bool {
 	return false
 }
 
@@ -183,7 +183,7 @@ func NewInstance(
 	switch details.(type) {
 	case *VMDetails:
 		kind = InstanceKindVM
-	case *MicoVMDetails:
+	case *MicroVMDetails:
 		kind = InstanceKindMicroVM
 	case *ContainerDetails:
 		kind = InstanceKindContainer
@@ -239,7 +239,7 @@ func NewInstanceFromDb(
 	switch details.(type) {
 	case *VMDetails:
 		kind = InstanceKindVM
-	case *MicoVMDetails:
+	case *MicroVMDetails:
 		kind = InstanceKindMicroVM
 	case *ContainerDetails:
 		kind = InstanceKindContainer

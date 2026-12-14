@@ -329,7 +329,7 @@ func inspectInstanceResponseOf(result commands.InspectInstanceResult) (*northbou
 			},
 		}
 
-	case *repositories.MicoVMDetails:
+	case *repositories.MicroVMDetails:
 		response.Details = &northbound.InspectInstanceResponse_MicroVmDetails{
 			MicroVmDetails: &northbound.MicroVmDetails{
 				Kernel: result.Kernel,
