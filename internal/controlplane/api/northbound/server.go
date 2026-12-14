@@ -13,9 +13,8 @@ import (
 )
 
 type Settings struct {
-	SouthboundAddress string
-	ImageStoragePath  string
-	ImageTempPath     string
+	ImageStoragePath string
+	ImageTempPath    string
 }
 
 func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener, settings Settings) error {
@@ -27,7 +26,7 @@ func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.
 	mapErrors := connect.WithInterceptors(errorInterceptor{})
 
 	handlers := []network.ConnectHandler{
-		network.NewConnectHandler(northboundconnect.NewClusterServiceHandler(NewClusterServiceServer(settings.SouthboundAddress), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewClusterServiceHandler(NewClusterServiceServer(), options, mapErrors)),
 		network.NewConnectHandler(northboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(), options, mapErrors)),
 		network.NewConnectHandler(northboundconnect.NewVolumeServiceHandler(NewVolumeServiceServer(), options, mapErrors)),
 		network.NewConnectHandler(northboundconnect.NewNetworkServiceHandler(NewNetworkServiceServer(), options, mapErrors)),

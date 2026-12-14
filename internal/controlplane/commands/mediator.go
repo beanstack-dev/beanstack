@@ -45,5 +45,12 @@ func NewMediator() mediatr.Mediator {
 	mediatr.RegisterHandler(m, handleListImages)
 	mediatr.RegisterHandler(m, handleDeleteImage)
 
+	mediatr.RegisterHandler(m, handleJoinWorkerNode)
+	mediatr.RegisterHandler(m, handleListWorkerNodes)
+	mediatr.RegisterHandler(m, handleListNodePools)
+	mediatr.RegisterHandler(m, handleNodeHealthCheck)
+	mediatr.RegisterHandler(m, handleNodeSQL)
+	mediatr.RegisterHandler(m, handleControlPlaneSQL)
+
 	return m
 }
