@@ -5,8 +5,8 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/pointer"
 	"context"
@@ -209,25 +209,25 @@ func inspectVolumeResponseOf(volume queries.Volume) (*northbound.InspectVolumeRe
 	return resp, nil
 }
 
-func volumeContentOf(content types.VolumeContent) (repositories.VolumeContent, error) {
+func volumeContentOf(content types.VolumeContent) (models.VolumeContent, error) {
 	switch content {
 	case types.VolumeContent_VOLUME_CONTENT_BLOCK:
-		return repositories.VolumeContentBlock, nil
+		return models.VolumeContentBlock, nil
 
 	case types.VolumeContent_VOLUME_CONTENT_FILESYSTEM:
-		return repositories.VolumeContentFilesystem, nil
+		return models.VolumeContentFilesystem, nil
 
 	default:
 		return "", fmt.Errorf("unknown volume content: %s", content)
 	}
 }
 
-func volumeContentProtoOf(content repositories.VolumeContent) (types.VolumeContent, error) {
+func volumeContentProtoOf(content models.VolumeContent) (types.VolumeContent, error) {
 	switch content {
-	case repositories.VolumeContentBlock:
+	case models.VolumeContentBlock:
 		return types.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 
-	case repositories.VolumeContentFilesystem:
+	case models.VolumeContentFilesystem:
 		return types.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 
 	default:
@@ -235,15 +235,15 @@ func volumeContentProtoOf(content repositories.VolumeContent) (types.VolumeConte
 	}
 }
 
-func volumeStatusProtoOf(status repositories.VolumeStatus) (types.VolumeStatus, error) {
+func volumeStatusProtoOf(status models.VolumeStatus) (types.VolumeStatus, error) {
 	switch status {
-	case repositories.VolumeStatusPending:
+	case models.VolumeStatusPending:
 		return types.VolumeStatus_VOLUME_STATUS_PENDING, nil
 
-	case repositories.VolumeStatusReady:
+	case models.VolumeStatusReady:
 		return types.VolumeStatus_VOLUME_STATUS_READY, nil
 
-	case repositories.VolumeStatusDeleting:
+	case models.VolumeStatusDeleting:
 		return types.VolumeStatus_VOLUME_STATUS_DELETING, nil
 
 	default:

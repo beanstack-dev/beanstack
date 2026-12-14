@@ -2,7 +2,7 @@ package northbound
 
 import (
 	"beanstack/internal/controlplane/db"
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"errors"
 	"fmt"
 	"testing"
@@ -33,17 +33,17 @@ func TestMapErrAnswersAClientMessageWithoutSQL(t *testing.T) {
 		code    connect.Code
 		message string
 	}{
-		"a pool name that is taken":                {unique(repositories.ErrPoolNameTaken, "pools"), connect.CodeAlreadyExists, "a pool with this name already exists"},
-		"a volume name that is taken":              {unique(repositories.ErrVolumeNameTaken, "volumes"), connect.CodeAlreadyExists, "a volume with this name already exists"},
-		"a network name that is taken":             {unique(repositories.ErrNetworkNameTaken, "networks"), connect.CodeAlreadyExists, "a network with this name already exists"},
-		"an instance name that is taken":           {unique(repositories.ErrInstanceNameTaken, "instances"), connect.CodeAlreadyExists, "an instance with this name already exists"},
-		"an image name that is taken":              {unique(repositories.ErrImageNameTaken, "images"), connect.CodeAlreadyExists, "an image of this type with this name already exists"},
-		"a vip name that is taken":                 {unique(repositories.ErrVipNameTaken, "ip_addresses"), connect.CodeAlreadyExists, "a vip with this name already exists"},
-		"an external vip address that is taken":    {unique(repositories.ErrExternalVipAddressTaken, "ip_addresses"), connect.CodeAlreadyExists, "an external vip with this address already exists"},
-		"a node machine id that has joined":        {unique(repositories.ErrNodeMachineIDTaken, "nodes"), connect.CodeAlreadyExists, "a node with this machine id has already joined"},
-		"a node address that has joined":           {unique(repositories.ErrNodeAddressTaken, "nodes"), connect.CodeAlreadyExists, "a node with this address has already joined"},
-		"an address lost to a parallel allocation": {unique(repositories.ErrIPAddressContended, "ip_addresses"), connect.CodeAborted, "address contended"},
-		"a vni lost to a parallel allocation":      {unique(repositories.ErrVniContended, "vnis"), connect.CodeAborted, "vni contended"},
+		"a pool name that is taken":                {unique(models.ErrPoolNameTaken, "pools"), connect.CodeAlreadyExists, "a pool with this name already exists"},
+		"a volume name that is taken":              {unique(models.ErrVolumeNameTaken, "volumes"), connect.CodeAlreadyExists, "a volume with this name already exists"},
+		"a network name that is taken":             {unique(models.ErrNetworkNameTaken, "networks"), connect.CodeAlreadyExists, "a network with this name already exists"},
+		"an instance name that is taken":           {unique(models.ErrInstanceNameTaken, "instances"), connect.CodeAlreadyExists, "an instance with this name already exists"},
+		"an image name that is taken":              {unique(models.ErrImageNameTaken, "images"), connect.CodeAlreadyExists, "an image of this type with this name already exists"},
+		"a vip name that is taken":                 {unique(models.ErrVipNameTaken, "ip_addresses"), connect.CodeAlreadyExists, "a vip with this name already exists"},
+		"an external vip address that is taken":    {unique(models.ErrExternalVipAddressTaken, "ip_addresses"), connect.CodeAlreadyExists, "an external vip with this address already exists"},
+		"a node machine id that has joined":        {unique(models.ErrNodeMachineIDTaken, "nodes"), connect.CodeAlreadyExists, "a node with this machine id has already joined"},
+		"a node address that has joined":           {unique(models.ErrNodeAddressTaken, "nodes"), connect.CodeAlreadyExists, "a node with this address has already joined"},
+		"an address lost to a parallel allocation": {unique(models.ErrIPAddressContended, "ip_addresses"), connect.CodeAborted, "address contended"},
+		"a vni lost to a parallel allocation":      {unique(models.ErrVniContended, "vnis"), connect.CodeAborted, "vni contended"},
 		"an unmapped unique":                       {saveChangesError(db.ConstraintUnique, "pools"), connect.CodeInternal, "internal error"},
 		"a parent that is still referenced":        {saveChangesError(db.ConstraintReferenced, "networks"), connect.CodeFailedPrecondition, "network is still in use"},
 		"an optimistic lock lost":                  {saveChangesError(db.ConstraintOptimisticLock, "pools"), connect.CodeAborted, "concurrent update"},

@@ -4,6 +4,7 @@ import (
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
@@ -126,7 +127,7 @@ func (ac *NodeConnectorImpl) Stop(_ context.Context) error {
 	return nil
 }
 
-func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node, error) {
+func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*models.Node, error) {
 	innerScope := ac.dp.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -145,7 +146,7 @@ func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*repositories.Node
 	return nodes, nil
 }
 
-func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*repositories.Node, error) {
+func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*models.Node, error) {
 	innerScope := ac.dp.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -164,7 +165,7 @@ func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*re
 	return node, nil
 }
 
-func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *repositories.Node) {
+func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *models.Node) {
 	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](ac.dp)
 
 	watcher := &nodeWatcher{
@@ -190,7 +191,7 @@ func waitFor(ctx context.Context, delay time.Duration) bool {
 	}
 }
 
-func (ac *NodeConnectorImpl) streamEvents(ctx context.Context, node *repositories.Node, publish func(*types.Event)) error {
+func (ac *NodeConnectorImpl) streamEvents(ctx context.Context, node *models.Node, publish func(*types.Event)) error {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](ac.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())

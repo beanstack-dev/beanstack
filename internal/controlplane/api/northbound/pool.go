@@ -5,8 +5,8 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
@@ -110,7 +110,7 @@ func createPoolCommandOf(req *northbound.CreatePoolRequest) (commands.CreatePool
 	}, nil
 }
 
-func poolDetailsOf(name string, req *northbound.CreatePoolRequest) (repositories.PoolDetails, error) {
+func poolDetailsOf(name string, req *northbound.CreatePoolRequest) (models.PoolDetails, error) {
 	switch driver := req.GetDriver().(type) {
 	case *northbound.CreatePoolRequest_Ceph:
 		cephPool := driver.Ceph.GetPool()
@@ -120,17 +120,17 @@ func poolDetailsOf(name string, req *northbound.CreatePoolRequest) (repositories
 			cephPool = name
 		}
 
-		return repositories.NewCephPoolDetails(cephPool, owned), nil
+		return models.NewCephPoolDetails(cephPool, owned), nil
 
 	case *northbound.CreatePoolRequest_Local:
-		return repositories.NewLocalPoolDetails(), nil
+		return models.NewLocalPoolDetails(), nil
 
 	default:
 		return nil, fmt.Errorf("unknown pool driver: %T", driver)
 	}
 }
 
-func listPoolsResponseOf(pool *repositories.Pool) (*northbound.ListPoolsResponse, error) {
+func listPoolsResponseOf(pool *models.Pool) (*northbound.ListPoolsResponse, error) {
 	poolScope, err := poolScopeProtoOf(pool.GetScope())
 	if err != nil {
 		return nil, err
@@ -150,7 +150,7 @@ func listPoolsResponseOf(pool *repositories.Pool) (*northbound.ListPoolsResponse
 	}
 
 	switch details := pool.GetDetails().(type) {
-	case *repositories.CephPoolDetails:
+	case *models.CephPoolDetails:
 		resp.Details = &northbound.ListPoolsResponse_Ceph{
 			Ceph: &northbound.CephPoolDetails{
 				Pool:  details.Pool,
@@ -158,7 +158,7 @@ func listPoolsResponseOf(pool *repositories.Pool) (*northbound.ListPoolsResponse
 			},
 		}
 
-	case *repositories.LocalPoolDetails:
+	case *models.LocalPoolDetails:
 		resp.Details = &northbound.ListPoolsResponse_Local{
 			Local: &northbound.LocalPoolDetails{},
 		}
@@ -170,7 +170,7 @@ func listPoolsResponseOf(pool *repositories.Pool) (*northbound.ListPoolsResponse
 	return resp, nil
 }
 
-func inspectPoolResponseOf(pool *repositories.Pool) (*northbound.InspectPoolResponse, error) {
+func inspectPoolResponseOf(pool *models.Pool) (*northbound.InspectPoolResponse, error) {
 	poolScope, err := poolScopeProtoOf(pool.GetScope())
 	if err != nil {
 		return nil, err
@@ -190,7 +190,7 @@ func inspectPoolResponseOf(pool *repositories.Pool) (*northbound.InspectPoolResp
 	}
 
 	switch details := pool.GetDetails().(type) {
-	case *repositories.CephPoolDetails:
+	case *models.CephPoolDetails:
 		resp.Details = &northbound.InspectPoolResponse_Ceph{
 			Ceph: &northbound.CephPoolDetails{
 				Pool:  details.Pool,
@@ -198,7 +198,7 @@ func inspectPoolResponseOf(pool *repositories.Pool) (*northbound.InspectPoolResp
 			},
 		}
 
-	case *repositories.LocalPoolDetails:
+	case *models.LocalPoolDetails:
 		resp.Details = &northbound.InspectPoolResponse_Local{
 			Local: &northbound.LocalPoolDetails{},
 		}
@@ -210,12 +210,12 @@ func inspectPoolResponseOf(pool *repositories.Pool) (*northbound.InspectPoolResp
 	return resp, nil
 }
 
-func poolScopeProtoOf(scope repositories.PoolScope) (types.PoolScope, error) {
+func poolScopeProtoOf(scope models.PoolScope) (types.PoolScope, error) {
 	switch scope {
-	case repositories.PoolScopeDistributed:
+	case models.PoolScopeDistributed:
 		return types.PoolScope_POOL_SCOPE_DISTRIBUTED, nil
 
-	case repositories.PoolScopeNodeLocal:
+	case models.PoolScopeNodeLocal:
 		return types.PoolScope_POOL_SCOPE_NODE_LOCAL, nil
 
 	default:
@@ -223,15 +223,15 @@ func poolScopeProtoOf(scope repositories.PoolScope) (types.PoolScope, error) {
 	}
 }
 
-func poolStatusProtoOf(status repositories.PoolStatus) (types.PoolStatus, error) {
+func poolStatusProtoOf(status models.PoolStatus) (types.PoolStatus, error) {
 	switch status {
-	case repositories.PoolStatusPending:
+	case models.PoolStatusPending:
 		return types.PoolStatus_POOL_STATUS_PENDING, nil
 
-	case repositories.PoolStatusReady:
+	case models.PoolStatusReady:
 		return types.PoolStatus_POOL_STATUS_READY, nil
 
-	case repositories.PoolStatusDeleting:
+	case models.PoolStatusDeleting:
 		return types.PoolStatus_POOL_STATUS_DELETING, nil
 
 	default:

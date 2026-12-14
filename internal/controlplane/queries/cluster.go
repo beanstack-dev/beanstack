@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/healthCheck"
@@ -20,7 +21,7 @@ type ListWorkerNodesQuery struct {
 }
 
 type ListWorkerNodesResult struct {
-	Nodes []*repositories.Node
+	Nodes []*models.Node
 }
 
 func HandleListWorkerNodes(ctx context.Context, query ListWorkerNodesQuery) (ListWorkerNodesResult, error) {

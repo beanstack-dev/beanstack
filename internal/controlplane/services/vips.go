@@ -2,6 +2,7 @@ package services
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"context"
@@ -19,7 +20,7 @@ func (e VipNotAttachableError) Error() string {
 	return e.Reason
 }
 
-func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*repositories.IPAddress, error) {
+func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*models.IPAddress, error) {
 	identifierCache := ioc.GetDependency[IdentifierLookup](dp)
 
 	id, err := identifierCache.VipID(ctx, identifier)
@@ -28,36 +29,36 @@ func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Co
 	}
 
 	vip, err := dbContext.IPAddresses().Find(ctx, id)
-	if errors.Is(err, repositories.ErrIPAddressNotFound) {
-		return nil, repositories.ErrVipNotFound
+	if errors.Is(err, models.ErrIPAddressNotFound) {
+		return nil, models.ErrVipNotFound
 	}
 
 	if err != nil {
 		return nil, fmt.Errorf("getting vip: %w", err)
 	}
 
-	if vip.GetKind() != repositories.IPAddressKindFloating {
-		return nil, repositories.ErrVipNotFound
+	if vip.GetKind() != models.IPAddressKindFloating {
+		return nil, models.ErrVipNotFound
 	}
 
 	return vip, nil
 }
 
-func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *repositories.IPAddress, instance *repositories.Instance, take bool) (bool, error) {
+func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *models.IPAddress, instance *models.Instance, take bool) (bool, error) {
 	if vip.GetNetworkID() == nil {
 		return false, VipNotAttachableError{Reason: fmt.Sprintf("vip %q is external, attaching external vips is not supported yet", *vip.GetName())}
 	}
 
-	if instance.GetKind() == repositories.InstanceKindContainer {
+	if instance.GetKind() == models.InstanceKindContainer {
 		return false, VipNotAttachableError{Reason: "vips cannot be attached to containers yet, a container cannot configure the address itself and beanstack does not apply it live"}
 	}
 
-	if instance.GetReservationStatus() != repositories.ReservationStatusPlaced {
+	if instance.GetReservationStatus() != models.ReservationStatusPlaced {
 		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q is not placed yet, wait for its creation to finish", instance.GetName())}
 	}
 
 	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(instance.GetID()).WithNetworkID(*vip.GetNetworkID()))
-	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
+	if errors.Is(err, models.ErrNetworkAdapterNotFound) {
 		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q has no adapter on the vip's network", instance.GetName())}
 	}
 
@@ -104,7 +105,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 	return taken, nil
 }
 
-func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *repositories.IPAddress, instance *repositories.Instance) error {
+func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *models.IPAddress, instance *models.Instance) error {
 	desired := vip.GetDesiredNetworkAdapterID()
 
 	holderID := desired
@@ -147,7 +148,7 @@ func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCo
 	return nil
 }
 
-func bumpAdapterConfigVersion(dbContext db.Context, adapter *repositories.NetworkAdapter) {
+func bumpAdapterConfigVersion(dbContext db.Context, adapter *models.NetworkAdapter) {
 	adapter.SetConfigVersion(adapter.GetConfigVersion() + 1)
 	dbContext.NetworkAdapters().Update(adapter)
 }

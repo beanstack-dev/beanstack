@@ -4,7 +4,7 @@ import (
 	"beanstack/api/controlplane/southbound"
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/db"
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -45,7 +45,7 @@ func claimError(ctx context.Context, err error) error {
 	)
 
 	switch {
-	case errors.Is(err, repositories.ErrVipNotFound), errors.Is(err, repositories.ErrIPAddressNotFound), errors.As(err, &notAttachable):
+	case errors.Is(err, models.ErrVipNotFound), errors.Is(err, models.ErrIPAddressNotFound), errors.As(err, &notAttachable):
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
 		return connect.NewError(connect.CodeNotFound, errors.New("vip not found"))
 

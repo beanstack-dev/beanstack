@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
@@ -55,7 +56,7 @@ func scanVni(values []any) (*vni, error) {
 	}, nil
 }
 
-func mapVni(v *repositories.Vni) *vni {
+func mapVni(v *models.Vni) *vni {
 	var networkID *string
 	if v.GetNetworkID() != nil {
 		networkID = pointer.To(v.GetNetworkID().String())
@@ -68,13 +69,13 @@ func mapVni(v *repositories.Vni) *vni {
 	}
 }
 
-func (v *vni) Map() *repositories.Vni {
+func (v *vni) Map() *models.Vni {
 	var networkID *uuid.UUID
 	if v.networkID != nil {
 		networkID = pointer.To(uuid.MustParse(*v.networkID))
 	}
 
-	return repositories.NewVniFromDB(
+	return models.NewVniFromDB(
 		v.vni,
 		networkID,
 		v.MapBase(),
@@ -112,23 +113,23 @@ func (r *VniRepository) selectQuery(filter *repositories.VniFilter) *sqlbuilder.
 
 func (r *VniRepository) Any(ctx context.Context, filter *repositories.VniFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVniNotFound) {
+	if errors.Is(err, models.ErrVniNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *VniRepository) FirstOrNil(ctx context.Context, filter *repositories.VniFilter) (*repositories.Vni, error) {
+func (r *VniRepository) FirstOrNil(ctx context.Context, filter *repositories.VniFilter) (*models.Vni, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVniNotFound) {
+	if errors.Is(err, models.ErrVniNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilter) (*repositories.Vni, error) {
+func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilter) (*models.Vni, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -146,12 +147,12 @@ func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilte
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrVniNotFound
+		return nil, models.ErrVniNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrVniNotFound
+		return nil, models.ErrVniNotFound
 	}
 
 	v, err := scanVni(result.Values[0])
@@ -162,11 +163,11 @@ func (r *VniRepository) First(ctx context.Context, filter *repositories.VniFilte
 	return v.Map(), nil
 }
 
-func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Vni, error) {
+func (r *VniRepository) Find(ctx context.Context, id uuid.UUID) (*models.Vni, error) {
 	return r.First(ctx, repositories.NewVniFilter().WithID(id))
 }
 
-func (r *VniRepository) FindFree(ctx context.Context) (*repositories.Vni, error) {
+func (r *VniRepository) FindFree(ctx context.Context) (*models.Vni, error) {
 	s := r.selectQuery(repositories.NewVniFilter())
 	s.Where(s.IsNull("network_id"))
 	s.Limit(1)
@@ -241,11 +242,11 @@ func (r *VniRepository) GetNextVni(ctx context.Context) (uint32, error) {
 	return nextVni, nil
 }
 
-func (r *VniRepository) Insert(vni *repositories.Vni) {
+func (r *VniRepository) Insert(vni *models.Vni) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vni))
 }
 
-func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp.SQLStatement {
+func (r *VniRepository) CreateInsertStatement(vni *models.Vni) *rqlitehttp.SQLStatement {
 	mapped := mapVni(vni)
 
 	s := sqlbuilder.InsertInto("vnis")
@@ -273,11 +274,11 @@ func (r *VniRepository) CreateInsertStatement(vni *repositories.Vni) *rqlitehttp
 	}
 }
 
-func (r *VniRepository) Update(vni *repositories.Vni) {
+func (r *VniRepository) Update(vni *models.Vni) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vni))
 }
 
-func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehttp.SQLStatement, error) {
+func (r *VniRepository) CreateUpdateStatement(vni *models.Vni) (*rqlitehttp.SQLStatement, error) {
 	if !vni.HasChanges() {
 		return nil, nil
 	}
@@ -289,7 +290,7 @@ func (r *VniRepository) CreateUpdateStatement(vni *repositories.Vni) (*rqlitehtt
 
 	for _, field := range vni.GetChanges() {
 		switch field {
-		case repositories.VniNetworkIDChange:
+		case models.VniNetworkIDChange:
 			s.SetMore(s.Assign("network_id", mapped.networkID))
 
 		default:

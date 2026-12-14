@@ -2,6 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/repositories/rqlite"
 	"beanstack/internal/utils/change"
@@ -274,13 +275,13 @@ func (t *Context) createStatement(c *change.Entry) (*rqlitehttp.SQLStatement, er
 func (t *Context) getPoolChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.pools.CreateInsertStatement(c.GetItem().(*repositories.Pool)), nil
+		return t.pools.CreateInsertStatement(c.GetItem().(*models.Pool)), nil
 
 	case change.Updated:
-		return t.pools.CreateUpdateStatement(c.GetItem().(*repositories.Pool))
+		return t.pools.CreateUpdateStatement(c.GetItem().(*models.Pool))
 
 	case change.Deleted:
-		return t.pools.CreateDeleteStatement(c.GetItem().(*repositories.Pool)), nil
+		return t.pools.CreateDeleteStatement(c.GetItem().(*models.Pool)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -290,10 +291,10 @@ func (t *Context) getPoolChange(c *change.Entry) (*rqlitehttp.SQLStatement, erro
 func (t *Context) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.nodes.CreateInsertStatement(c.GetItem().(*repositories.Node)), nil
+		return t.nodes.CreateInsertStatement(c.GetItem().(*models.Node)), nil
 
 	case change.Updated:
-		return t.nodes.CreateUpdateStatement(c.GetItem().(*repositories.Node))
+		return t.nodes.CreateUpdateStatement(c.GetItem().(*models.Node))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -303,13 +304,13 @@ func (t *Context) getNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, erro
 func (t *Context) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.instances.CreateInsertStatement(c.GetItem().(*repositories.Instance)), nil
+		return t.instances.CreateInsertStatement(c.GetItem().(*models.Instance)), nil
 
 	case change.Updated:
-		return t.instances.CreateUpdateStatement(c.GetItem().(*repositories.Instance))
+		return t.instances.CreateUpdateStatement(c.GetItem().(*models.Instance))
 
 	case change.Deleted:
-		return t.instances.CreateDeleteStatement(c.GetItem().(*repositories.Instance))
+		return t.instances.CreateDeleteStatement(c.GetItem().(*models.Instance))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -319,13 +320,13 @@ func (t *Context) getInstanceChange(c *change.Entry) (*rqlitehttp.SQLStatement, 
 func (t *Context) getVolumeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.volumes.CreateInsertStatement(c.GetItem().(*repositories.Volume)), nil
+		return t.volumes.CreateInsertStatement(c.GetItem().(*models.Volume)), nil
 
 	case change.Updated:
-		return t.volumes.CreateUpdateStatement(c.GetItem().(*repositories.Volume))
+		return t.volumes.CreateUpdateStatement(c.GetItem().(*models.Volume))
 
 	case change.Deleted:
-		return t.volumes.CreateDeleteStatement(c.GetItem().(*repositories.Volume)), nil
+		return t.volumes.CreateDeleteStatement(c.GetItem().(*models.Volume)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -335,13 +336,13 @@ func (t *Context) getVolumeChange(c *change.Entry) (*rqlitehttp.SQLStatement, er
 func (t *Context) getNetworkChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.networks.CreateInsertStatement(c.GetItem().(*repositories.Network)), nil
+		return t.networks.CreateInsertStatement(c.GetItem().(*models.Network)), nil
 
 	case change.Updated:
-		return t.networks.CreateUpdateStatement(c.GetItem().(*repositories.Network))
+		return t.networks.CreateUpdateStatement(c.GetItem().(*models.Network))
 
 	case change.Deleted:
-		return t.networks.CreateDeleteStatement(c.GetItem().(*repositories.Network)), nil
+		return t.networks.CreateDeleteStatement(c.GetItem().(*models.Network)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -351,10 +352,10 @@ func (t *Context) getNetworkChange(c *change.Entry) (*rqlitehttp.SQLStatement, e
 func (t *Context) getVniChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.vnis.CreateInsertStatement(c.GetItem().(*repositories.Vni)), nil
+		return t.vnis.CreateInsertStatement(c.GetItem().(*models.Vni)), nil
 
 	case change.Updated:
-		return t.vnis.CreateUpdateStatement(c.GetItem().(*repositories.Vni))
+		return t.vnis.CreateUpdateStatement(c.GetItem().(*models.Vni))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -364,13 +365,13 @@ func (t *Context) getVniChange(c *change.Entry) (*rqlitehttp.SQLStatement, error
 func (t *Context) getIPAddressChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.ipAddresses.CreateInsertStatement(c.GetItem().(*repositories.IPAddress)), nil
+		return t.ipAddresses.CreateInsertStatement(c.GetItem().(*models.IPAddress)), nil
 
 	case change.Updated:
-		return t.ipAddresses.CreateUpdateStatement(c.GetItem().(*repositories.IPAddress))
+		return t.ipAddresses.CreateUpdateStatement(c.GetItem().(*models.IPAddress))
 
 	case change.Deleted:
-		return t.ipAddresses.CreateDeleteStatement(c.GetItem().(*repositories.IPAddress)), nil
+		return t.ipAddresses.CreateDeleteStatement(c.GetItem().(*models.IPAddress)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -380,13 +381,13 @@ func (t *Context) getIPAddressChange(c *change.Entry) (*rqlitehttp.SQLStatement,
 func (t *Context) getNetworkAdapterChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.networkAdapters.CreateInsertStatement(c.GetItem().(*repositories.NetworkAdapter)), nil
+		return t.networkAdapters.CreateInsertStatement(c.GetItem().(*models.NetworkAdapter)), nil
 
 	case change.Updated:
-		return t.networkAdapters.CreateUpdateStatement(c.GetItem().(*repositories.NetworkAdapter))
+		return t.networkAdapters.CreateUpdateStatement(c.GetItem().(*models.NetworkAdapter))
 
 	case change.Deleted:
-		return t.networkAdapters.CreateDeleteStatement(c.GetItem().(*repositories.NetworkAdapter)), nil
+		return t.networkAdapters.CreateDeleteStatement(c.GetItem().(*models.NetworkAdapter)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -394,16 +395,16 @@ func (t *Context) getNetworkAdapterChange(c *change.Entry) (*rqlitehttp.SQLState
 }
 
 func (t *Context) getInstanceReconciliationStateChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
-	return t.instanceReconciliationStates.CreateUpsertStatement(c.GetItem().(*repositories.InstanceReconciliationState)), nil
+	return t.instanceReconciliationStates.CreateUpsertStatement(c.GetItem().(*models.InstanceReconciliationState)), nil
 }
 
 func (t *Context) getJoinedNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case -1:
-		return t.joinedNodes.CreateUpsertStatement(c.GetItem().(*repositories.JoinedNode)), nil
+		return t.joinedNodes.CreateUpsertStatement(c.GetItem().(*models.JoinedNode)), nil
 
 	case change.Deleted:
-		return t.joinedNodes.CreateDeleteStatement(c.GetItem().(*repositories.JoinedNode)), nil
+		return t.joinedNodes.CreateDeleteStatement(c.GetItem().(*models.JoinedNode)), nil
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())
@@ -413,13 +414,13 @@ func (t *Context) getJoinedNodeChange(c *change.Entry) (*rqlitehttp.SQLStatement
 func (t *Context) getImageChange(c *change.Entry) (*rqlitehttp.SQLStatement, error) {
 	switch c.GetChangeType() {
 	case change.Added:
-		return t.images.CreateInsertStatement(c.GetItem().(*repositories.Image)), nil
+		return t.images.CreateInsertStatement(c.GetItem().(*models.Image)), nil
 
 	case change.Updated:
-		return t.images.CreateUpdateStatement(c.GetItem().(*repositories.Image))
+		return t.images.CreateUpdateStatement(c.GetItem().(*models.Image))
 
 	case change.Deleted:
-		return t.images.CreateDeleteStatement(c.GetItem().(*repositories.Image))
+		return t.images.CreateDeleteStatement(c.GetItem().(*models.Image))
 
 	default:
 		return nil, fmt.Errorf("unknown change type: %d", c.GetChangeType())

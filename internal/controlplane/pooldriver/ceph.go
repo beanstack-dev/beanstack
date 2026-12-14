@@ -1,7 +1,7 @@
 package pooldriver
 
 import (
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"context"
 	"encoding/json"
 	"fmt"
@@ -16,7 +16,7 @@ type cephDriver struct {
 	configPath string
 }
 
-func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
+func (d *cephDriver) Create(_ context.Context, pool *models.Pool) error {
 	details, err := cephDetailsOf(pool)
 	if err != nil {
 		return err
@@ -68,7 +68,7 @@ func (d *cephDriver) Create(_ context.Context, pool *repositories.Pool) error {
 	return nil
 }
 
-func (d *cephDriver) Delete(_ context.Context, pool *repositories.Pool) error {
+func (d *cephDriver) Delete(_ context.Context, pool *models.Pool) error {
 	details, err := cephDetailsOf(pool)
 	if err != nil {
 		return err
@@ -110,8 +110,8 @@ func (d *cephDriver) Delete(_ context.Context, pool *repositories.Pool) error {
 	return nil
 }
 
-func cephDetailsOf(pool *repositories.Pool) (*repositories.CephPoolDetails, error) {
-	details, ok := pool.GetDetails().(*repositories.CephPoolDetails)
+func cephDetailsOf(pool *models.Pool) (*models.CephPoolDetails, error) {
+	details, ok := pool.GetDetails().(*models.CephPoolDetails)
 	if !ok {
 		return nil, fmt.Errorf("pool %s has driver ceph but details of type %T", pool.GetID(), pool.GetDetails())
 	}

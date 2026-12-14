@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
@@ -103,7 +104,7 @@ func scanVolume(values []any) (*volume, error) {
 	}, nil
 }
 
-func mapVolume(v *repositories.Volume) *volume {
+func mapVolume(v *models.Volume) *volume {
 	var nodeID *string
 	if v.GetNodeID() != nil {
 		nodeID = pointer.To(v.GetNodeID().String())
@@ -129,7 +130,7 @@ func mapVolume(v *repositories.Volume) *volume {
 	}
 }
 
-func (v *volume) Map() *repositories.Volume {
+func (v *volume) Map() *models.Volume {
 	var nodeID *uuid.UUID
 	if v.nodeID != nil {
 		nodeID = pointer.To(uuid.MustParse(*v.nodeID))
@@ -140,14 +141,14 @@ func (v *volume) Map() *repositories.Volume {
 		attachedInstanceID = pointer.To(uuid.MustParse(*v.attachedInstanceID))
 	}
 
-	return repositories.NewVolumeFromDB(
+	return models.NewVolumeFromDB(
 		v.name,
 		v.serial,
 		uuid.MustParse(v.poolID),
 		nodeID,
 		v.sizeBytes,
-		repositories.VolumeContent(v.content),
-		repositories.VolumeStatus(v.status),
+		models.VolumeContent(v.content),
+		models.VolumeStatus(v.status),
 		v.statusError,
 		attachedInstanceID,
 		v.destination,
@@ -227,23 +228,23 @@ func (r *VolumeRepository) selectQuery(filter *repositories.VolumeFilter) *sqlbu
 
 func (r *VolumeRepository) Any(ctx context.Context, filter *repositories.VolumeFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVolumeNotFound) {
+	if errors.Is(err, models.ErrVolumeNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *VolumeRepository) FirstOrNil(ctx context.Context, filter *repositories.VolumeFilter) (*repositories.Volume, error) {
+func (r *VolumeRepository) FirstOrNil(ctx context.Context, filter *repositories.VolumeFilter) (*models.Volume, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVolumeNotFound) {
+	if errors.Is(err, models.ErrVolumeNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *VolumeRepository) First(ctx context.Context, filter *repositories.VolumeFilter) (*repositories.Volume, error) {
+func (r *VolumeRepository) First(ctx context.Context, filter *repositories.VolumeFilter) (*models.Volume, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -261,12 +262,12 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrVolumeNotFound
+		return nil, models.ErrVolumeNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrVolumeNotFound
+		return nil, models.ErrVolumeNotFound
 	}
 
 	v, err := scanVolume(result.Values[0])
@@ -277,11 +278,11 @@ func (r *VolumeRepository) First(ctx context.Context, filter *repositories.Volum
 	return v.Map(), nil
 }
 
-func (r *VolumeRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Volume, error) {
+func (r *VolumeRepository) Find(ctx context.Context, id uuid.UUID) (*models.Volume, error) {
 	return r.First(ctx, repositories.NewVolumeFilter().WithID(id))
 }
 
-func (r *VolumeRepository) List(ctx context.Context, filter *repositories.VolumeFilter) ([]*repositories.Volume, error) {
+func (r *VolumeRepository) List(ctx context.Context, filter *repositories.VolumeFilter) ([]*models.Volume, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -298,12 +299,12 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrVolumeNotFound
+		return nil, models.ErrVolumeNotFound
 	}
 
 	result := results[0]
 
-	volumes := make([]*repositories.Volume, 0, len(result.Values))
+	volumes := make([]*models.Volume, 0, len(result.Values))
 	for _, row := range result.Values {
 		v, err := scanVolume(row)
 		if err != nil {
@@ -316,11 +317,11 @@ func (r *VolumeRepository) List(ctx context.Context, filter *repositories.Volume
 	return volumes, nil
 }
 
-func (r *VolumeRepository) Insert(volume *repositories.Volume) {
+func (r *VolumeRepository) Insert(volume *models.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, volume))
 }
 
-func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *rqlitehttp.SQLStatement {
+func (r *VolumeRepository) CreateInsertStatement(volume *models.Volume) *rqlitehttp.SQLStatement {
 	mapped := mapVolume(volume)
 
 	s := sqlbuilder.InsertInto("volumes")
@@ -363,11 +364,11 @@ func (r *VolumeRepository) CreateInsertStatement(volume *repositories.Volume) *r
 	}
 }
 
-func (r *VolumeRepository) Update(volume *repositories.Volume) {
+func (r *VolumeRepository) Update(volume *models.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, volume))
 }
 
-func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*rqlitehttp.SQLStatement, error) {
+func (r *VolumeRepository) CreateUpdateStatement(volume *models.Volume) (*rqlitehttp.SQLStatement, error) {
 	if !volume.HasChanges() {
 		return nil, nil
 	}
@@ -379,16 +380,16 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 
 	for _, field := range volume.GetChanges() {
 		switch field {
-		case repositories.VolumeStatusChange:
+		case models.VolumeStatusChange:
 			s.SetMore(s.Assign("status", mapped.status))
 
-		case repositories.VolumeStatusErrorChange:
+		case models.VolumeStatusErrorChange:
 			s.SetMore(s.Assign("status_error", mapped.statusError))
 
-		case repositories.VolumeAttachedInstanceIDChange:
+		case models.VolumeAttachedInstanceIDChange:
 			s.SetMore(s.Assign("attached_instance_id", mapped.attachedInstanceID))
 
-		case repositories.VolumeDestinationChange:
+		case models.VolumeDestinationChange:
 			s.SetMore(s.Assign("destination", mapped.destination))
 
 		default:
@@ -409,7 +410,7 @@ func (r *VolumeRepository) CreateUpdateStatement(volume *repositories.Volume) (*
 	}, nil
 }
 
-func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) *rqlitehttp.SQLStatement {
+func (r *VolumeRepository) CreateDeleteStatement(volume *models.Volume) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("volumes")
 	s.Where(s.Equal("id", volume.GetID()))
 
@@ -421,6 +422,6 @@ func (r *VolumeRepository) CreateDeleteStatement(volume *repositories.Volume) *r
 	}
 }
 
-func (r *VolumeRepository) Delete(volume *repositories.Volume) {
+func (r *VolumeRepository) Delete(volume *models.Volume) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, volume))
 }

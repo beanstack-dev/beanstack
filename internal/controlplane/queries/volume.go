@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -14,8 +15,8 @@ import (
 )
 
 type Volume struct {
-	Volume               *repositories.Volume
-	Pool                 *repositories.Pool
+	Volume               *models.Volume
+	Pool                 *models.Pool
 	AttachedInstanceName *string
 }
 
@@ -44,7 +45,7 @@ func HandleListVolumes(ctx context.Context, _ ListVolumesQuery) (ListVolumesResu
 		return ListVolumesResult{}, fmt.Errorf("getting pools: %w", err)
 	}
 
-	poolsByID := make(map[uuid.UUID]*repositories.Pool, len(pools))
+	poolsByID := make(map[uuid.UUID]*models.Pool, len(pools))
 	for _, pool := range pools {
 		poolsByID[pool.GetID()] = pool
 	}
@@ -109,7 +110,7 @@ func HandleInspectVolume(ctx context.Context, query InspectVolumeQuery) (Inspect
 	return InspectVolumeResult{Volume: Volume{Volume: volume, Pool: pool, AttachedInstanceName: instanceName}}, nil
 }
 
-func attachedInstanceName(ctx context.Context, dbContext db.Context, volume *repositories.Volume) (*string, error) {
+func attachedInstanceName(ctx context.Context, dbContext db.Context, volume *models.Volume) (*string, error) {
 	if volume.GetAttachedInstanceID() == nil {
 		return nil, nil
 	}

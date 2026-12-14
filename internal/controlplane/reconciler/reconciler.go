@@ -6,6 +6,7 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/hub"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/pooldriver"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/volumedriver"
@@ -43,11 +44,11 @@ type Reconciler interface {
 	ReconcilePool(ctx context.Context, id uuid.UUID)
 	ReconcileVolume(ctx context.Context, id uuid.UUID)
 	ReconcileNetwork(ctx context.Context, id uuid.UUID)
-	PushInstanceNetworks(ctx context.Context, instance *repositories.Instance) error
+	PushInstanceNetworks(ctx context.Context, instance *models.Instance) error
 	ConvergeVip(ctx context.Context, vipID uuid.UUID) error
 	SetMode(mode reconcilerMode)
-	UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error
-	UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error
+	UpdateReconciliationState(ctx context.Context, instance *models.Instance) error
+	UpdateCurrentState(ctx context.Context, instance *models.Instance, state models.InstanceState) error
 }
 
 type reconciler struct {
@@ -165,7 +166,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 
 		go func() {
 			var err error
-			if instance.GetReservationStatus() == repositories.ReservationStatusConfirmed {
+			if instance.GetReservationStatus() == models.ReservationStatusConfirmed {
 				err = r.createInstance(ctx, instanceID)
 			} else {
 				err = r.modifyInstance(ctx, instanceID)
@@ -177,7 +178,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}()
 	}
 
-	dispatched, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus(repositories.ReservationStatusDispatched))
+	dispatched, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus(models.ReservationStatusDispatched))
 	if err != nil {
 		return fmt.Errorf("listing dispatched instances: %w", err)
 	}
@@ -193,9 +194,9 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}
 	}
 
-	unreconciledPools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter().WithStatuses([]repositories.PoolStatus{
-		repositories.PoolStatusPending,
-		repositories.PoolStatusDeleting,
+	unreconciledPools, err := dbContext.Pools().List(ctx, repositories.NewPoolFilter().WithStatuses([]models.PoolStatus{
+		models.PoolStatusPending,
+		models.PoolStatusDeleting,
 	}))
 	if err != nil {
 		return fmt.Errorf("listing unreconciled pools: %w", err)
@@ -215,9 +216,9 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}()
 	}
 
-	unreconciledVolumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithStatuses([]repositories.VolumeStatus{
-		repositories.VolumeStatusPending,
-		repositories.VolumeStatusDeleting,
+	unreconciledVolumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithStatuses([]models.VolumeStatus{
+		models.VolumeStatusPending,
+		models.VolumeStatusDeleting,
 	}))
 	if err != nil {
 		return fmt.Errorf("listing unreconciled volumes: %w", err)
@@ -237,8 +238,8 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 		}()
 	}
 
-	unreconciledNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithStatuses([]repositories.NetworkStatus{
-		repositories.NetworkStatusPending,
+	unreconciledNetworks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithStatuses([]models.NetworkStatus{
+		models.NetworkStatusPending,
 	}))
 	if err != nil {
 		return fmt.Errorf("listing unreconciled networks: %w", err)
@@ -259,7 +260,7 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 	}
 
 	divergedVips, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().
-		WithKind(repositories.IPAddressKindFloating).
+		WithKind(models.IPAddressKindFloating).
 		WithDiverged())
 	if err != nil {
 		return fmt.Errorf("listing diverged vips: %w", err)
@@ -282,12 +283,12 @@ func (r *reconciler) pickupMissedReconciliations(ctx context.Context) error {
 	return nil
 }
 
-func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
+func initModeProtoOf(mode models.InitMode) (types.InitMode, error) {
 	switch mode {
-	case repositories.InitModeImage:
+	case models.InitModeImage:
 		return types.InitMode_INIT_MODE_IMAGE, nil
 
-	case repositories.InitModeBeanstack:
+	case models.InitModeBeanstack:
 		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	default:
@@ -295,7 +296,7 @@ func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 	}
 }
 
-func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *repositories.Instance) error {
+func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *models.Instance) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -318,7 +319,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	)
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		resp, err := vmClient.GetVM(ctx, connect.NewRequest(&agent.GetVMRequest{
@@ -331,7 +332,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 		placementStatus = resp.Msg.GetPlacementStatus()
 		placementError = resp.Msg.PlacementError
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		resp, err := microVMClient.GetMicroVM(ctx, connect.NewRequest(&agent.GetMicroVMRequest{
@@ -344,7 +345,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 		placementStatus = resp.Msg.GetPlacementStatus()
 		placementError = resp.Msg.PlacementError
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		resp, err := containerClient.GetContainer(ctx, connect.NewRequest(&agent.GetContainerRequest{
@@ -368,10 +369,10 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 			return fmt.Errorf("pushing network config to the instance's node: %w", err)
 		}
 
-		instance.SetReservationStatus(repositories.ReservationStatusPlaced)
+		instance.SetReservationStatus(models.ReservationStatusPlaced)
 
 	case agent.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED:
-		instance.SetReservationStatus(repositories.ReservationStatusFailed)
+		instance.SetReservationStatus(models.ReservationStatusFailed)
 		instance.SetReservationError(placementError)
 
 	case agent.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING:
@@ -384,7 +385,7 @@ func (r *reconciler) pollInstancePlacement(ctx context.Context, instance *reposi
 	return r.UpdateReconciliationState(ctx, instance)
 }
 
-func (r *reconciler) PushInstanceNetworks(ctx context.Context, instance *repositories.Instance) error {
+func (r *reconciler) PushInstanceNetworks(ctx context.Context, instance *models.Instance) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -475,7 +476,7 @@ func callerAbandoned(err error) bool {
 	return code == connect.CodeCanceled || code == connect.CodeDeadlineExceeded
 }
 
-func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, vip *repositories.IPAddress, updateErr error) error {
+func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, vip *models.IPAddress, updateErr error) error {
 	if callerAbandoned(updateErr) {
 		logging.FromContext(ctx).Infof("vip %s convergence abandoned by its caller: %v", vip.GetID(), updateErr)
 		return updateErr
@@ -495,7 +496,7 @@ func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, v
 	return updateErr
 }
 
-func (r *reconciler) dialNode(node *repositories.Node) (*network.ConnectConn, error) {
+func (r *reconciler) dialNode(node *models.Node) (*network.ConnectConn, error) {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
@@ -559,12 +560,12 @@ func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	placed, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus(repositories.ReservationStatusPlaced))
+	placed, err := dbContext.Instances().List(ctx, repositories.NewInstanceFilter().WithReservationStatus(models.ReservationStatusPlaced))
 	if err != nil {
 		return fmt.Errorf("listing placed instances: %w", err)
 	}
 
-	instancesByNode := make(map[uuid.UUID][]*repositories.Instance)
+	instancesByNode := make(map[uuid.UUID][]*models.Instance)
 
 	for _, instance := range placed {
 		nodeID := instance.GetNodeID()
@@ -589,7 +590,7 @@ func (r *reconciler) pollInstancePowerStates(ctx context.Context) error {
 	return nil
 }
 
-func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Context, nodeID uuid.UUID, instances []*repositories.Instance) error {
+func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Context, nodeID uuid.UUID, instances []*models.Instance) error {
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithID(nodeID))
 	if err != nil {
 		return fmt.Errorf("getting node: %w", err)
@@ -646,14 +647,14 @@ func (r *reconciler) pollNodePowerStates(ctx context.Context, dbContext db.Conte
 	return nil
 }
 
-func mapAgentInstanceState(state agent.InstanceState) (repositories.InstanceState, error) {
+func mapAgentInstanceState(state agent.InstanceState) (models.InstanceState, error) {
 	switch state {
 	case agent.InstanceState_INSTANCE_STATE_UNKNOWN:
-		return repositories.InstanceStateUnknown, nil
+		return models.InstanceStateUnknown, nil
 	case agent.InstanceState_INSTANCE_STATE_RUNNING:
-		return repositories.InstanceStateRunning, nil
+		return models.InstanceStateRunning, nil
 	case agent.InstanceState_INSTANCE_STATE_STOPPED:
-		return repositories.InstanceStateStopped, nil
+		return models.InstanceStateStopped, nil
 	default:
 		return "", fmt.Errorf("unknown instance state: %s", state)
 	}
@@ -766,17 +767,17 @@ func (r *reconciler) reconcilePool(ctx context.Context, id uuid.UUID) error {
 	}
 
 	switch pool.GetStatus() {
-	case repositories.PoolStatusPending:
+	case models.PoolStatusPending:
 		err = driver.Create(ctx, pool)
 		if err != nil {
 			return r.recordPoolError(ctx, dbContext, pool, err)
 		}
 
-		pool.SetStatus(repositories.PoolStatusReady)
+		pool.SetStatus(models.PoolStatusReady)
 		pool.SetStatusError(nil)
 		dbContext.Pools().Update(pool)
 
-	case repositories.PoolStatusDeleting:
+	case models.PoolStatusDeleting:
 		err = driver.Delete(ctx, pool)
 		if err != nil {
 			return r.recordPoolError(ctx, dbContext, pool, err)
@@ -784,7 +785,7 @@ func (r *reconciler) reconcilePool(ctx context.Context, id uuid.UUID) error {
 
 		dbContext.Pools().Delete(pool)
 
-	case repositories.PoolStatusReady:
+	case models.PoolStatusReady:
 		return nil
 
 	default:
@@ -799,7 +800,7 @@ func (r *reconciler) reconcilePool(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) recordPoolError(ctx context.Context, dbContext db.Context, pool *repositories.Pool, driverErr error) error {
+func (r *reconciler) recordPoolError(ctx context.Context, dbContext db.Context, pool *models.Pool, driverErr error) error {
 	pool.SetStatusError(pointer.To(driverErr.Error()))
 	dbContext.Pools().Update(pool)
 
@@ -867,17 +868,17 @@ func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
 	}
 
 	switch volume.GetStatus() {
-	case repositories.VolumeStatusPending:
+	case models.VolumeStatusPending:
 		err = driver.Create(ctx, volume, pool)
 		if err != nil {
 			return r.recordVolumeError(ctx, dbContext, volume, err)
 		}
 
-		volume.SetStatus(repositories.VolumeStatusReady)
+		volume.SetStatus(models.VolumeStatusReady)
 		volume.SetStatusError(nil)
 		dbContext.Volumes().Update(volume)
 
-	case repositories.VolumeStatusDeleting:
+	case models.VolumeStatusDeleting:
 		err = driver.Delete(ctx, volume, pool)
 		if err != nil {
 			return r.recordVolumeError(ctx, dbContext, volume, err)
@@ -885,7 +886,7 @@ func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
 
 		dbContext.Volumes().Delete(volume)
 
-	case repositories.VolumeStatusReady:
+	case models.VolumeStatusReady:
 		return nil
 
 	default:
@@ -946,10 +947,10 @@ func (r *reconciler) reconcileNetwork(ctx context.Context, id uuid.UUID) error {
 	}
 
 	switch network.GetStatus() {
-	case repositories.NetworkStatusReady:
+	case models.NetworkStatusReady:
 		return nil
 
-	case repositories.NetworkStatusPending:
+	case models.NetworkStatusPending:
 		nodeIDs, err := r.realizingNodes(ctx, dbContext, id)
 		if err != nil {
 			return err
@@ -967,7 +968,7 @@ func (r *reconciler) reconcileNetwork(ctx context.Context, id uuid.UUID) error {
 			}
 		}
 
-		network.SetStatus(repositories.NetworkStatusReady)
+		network.SetStatus(models.NetworkStatusReady)
 		network.SetStatusError(nil)
 		dbContext.Networks().Update(network)
 
@@ -1010,7 +1011,7 @@ func (r *reconciler) realizingNodes(ctx context.Context, dbContext db.Context, n
 	return nodeIDs, nil
 }
 
-func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID, network *repositories.Network, dnsMode types.DnsMode) error {
+func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID, network *models.Network, dnsMode types.DnsMode) error {
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithID(nodeID))
 	if err != nil {
 		return fmt.Errorf("getting node: %w", err)
@@ -1040,7 +1041,7 @@ func (r *reconciler) updateNetworkOnNode(ctx context.Context, dbContext db.Conte
 	return nil
 }
 
-func (r *reconciler) recordNetworkError(ctx context.Context, dbContext db.Context, network *repositories.Network, updateErr error) error {
+func (r *reconciler) recordNetworkError(ctx context.Context, dbContext db.Context, network *models.Network, updateErr error) error {
 	network.SetStatusError(pointer.To(updateErr.Error()))
 	dbContext.Networks().Update(network)
 
@@ -1065,7 +1066,7 @@ func (r *reconciler) forwardReconcileNetworkToLeader(ctx context.Context, id uui
 	return nil
 }
 
-func (r *reconciler) recordVolumeError(ctx context.Context, dbContext db.Context, volume *repositories.Volume, driverErr error) error {
+func (r *reconciler) recordVolumeError(ctx context.Context, dbContext db.Context, volume *models.Volume, driverErr error) error {
 	volume.SetStatusError(pointer.To(driverErr.Error()))
 	dbContext.Volumes().Update(volume)
 
@@ -1103,15 +1104,15 @@ func (r *reconciler) forwardReconcilePoolToLeader(ctx context.Context, id uuid.U
 	return nil
 }
 
-func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
+func ipamModeProtoOf(mode models.IpamMode) (types.IpamMode, error) {
 	switch mode {
-	case repositories.IpamModeAuto:
+	case models.IpamModeAuto:
 		return types.IpamMode_IPAM_MODE_AUTO, nil
 
-	case repositories.IpamModeManual:
+	case models.IpamModeManual:
 		return types.IpamMode_IPAM_MODE_MANUAL, nil
 
-	case repositories.IpamModeUnmanaged:
+	case models.IpamModeUnmanaged:
 		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 
 	default:
@@ -1150,15 +1151,15 @@ func cloudInitIsEmpty(vendor string, meta string, user string, network string) b
 	return vendor == "" && meta == "" && user == "" && network == ""
 }
 
-func dnsModeProtoOf(mode repositories.DNSMode) (types.DnsMode, error) {
+func dnsModeProtoOf(mode models.DNSMode) (types.DnsMode, error) {
 	switch mode {
-	case repositories.DNSModeDefault:
+	case models.DNSModeDefault:
 		return types.DnsMode_DNS_MODE_DEFAULT, nil
 
-	case repositories.DNSModeNone:
+	case models.DNSModeNone:
 		return types.DnsMode_DNS_MODE_NONE, nil
 
-	case repositories.DNSModeCustom:
+	case models.DNSModeCustom:
 		return types.DnsMode_DNS_MODE_CUSTOM, nil
 
 	default:
@@ -1171,19 +1172,19 @@ type AdapterAddressSet struct {
 	Floating []string
 }
 
-func AdapterAddresses(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (AdapterAddressSet, error) {
+func AdapterAddresses(ctx context.Context, dbContext db.Context, adapter *models.NetworkAdapter) (AdapterAddressSet, error) {
 	set := AdapterAddressSet{}
 
 	fixed, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().
 		WithNetworkAdapterID(adapter.GetID()).
-		WithKind(repositories.IPAddressKindFixed))
+		WithKind(models.IPAddressKindFixed))
 	if err != nil {
 		return set, fmt.Errorf("listing fixed addresses of network adapter %s: %w", adapter.GetID(), err)
 	}
 
 	floating, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().
 		WithDesiredNetworkAdapterID(adapter.GetID()).
-		WithKind(repositories.IPAddressKindFloating))
+		WithKind(models.IPAddressKindFloating))
 	if err != nil {
 		return set, fmt.Errorf("listing floating addresses of network adapter %s: %w", adapter.GetID(), err)
 	}
@@ -1201,7 +1202,7 @@ func AdapterAddresses(ctx context.Context, dbContext db.Context, adapter *reposi
 	return set, nil
 }
 
-func (r *reconciler) buildVMNetworkInfo(ctx context.Context, dbContext db.Context, adapter *repositories.NetworkAdapter) (*types.VmNetworkInfo, error) {
+func (r *reconciler) buildVMNetworkInfo(ctx context.Context, dbContext db.Context, adapter *models.NetworkAdapter) (*types.VmNetworkInfo, error) {
 	network, err := dbContext.Networks().Find(ctx, adapter.GetNetworkID())
 	if err != nil {
 		return nil, fmt.Errorf("getting network: %w", err)
@@ -1238,22 +1239,22 @@ func (r *reconciler) buildVMNetworkInfo(ctx context.Context, dbContext db.Contex
 	}
 
 	switch details := network.GetDetails().(type) {
-	case *repositories.VlanDetails:
+	case *models.VlanDetails:
 		networkInfo.Details = &types.VmNetworkInfo_Vlan{
 			Vlan: &types.VlanNetworkDetails{VlanId: details.VlanID},
 		}
 
-	case *repositories.VxlanVtepDetails:
+	case *models.VxlanVtepDetails:
 		networkInfo.Details = &types.VmNetworkInfo_Vxlan{
 			Vxlan: &types.VxlanNetworkDetails{Vni: details.Vni},
 		}
 
-	case *repositories.VxlanEvpnDetails:
+	case *models.VxlanEvpnDetails:
 		networkInfo.Details = &types.VmNetworkInfo_Vxlan{
 			Vxlan: &types.VxlanNetworkDetails{Vni: details.Vni},
 		}
 
-	case *repositories.LocalDetails:
+	case *models.LocalDetails:
 		networkInfo.Details = &types.VmNetworkInfo_Local{
 			Local: &types.LocalNetworkDetails{SegmentId: details.SegmentID},
 		}
@@ -1287,7 +1288,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting instance: %w", err)
 	}
 
-	startImmediately := instance.GetDesiredState() == repositories.InstanceStateRunning
+	startImmediately := instance.GetDesiredState() == models.InstanceStateRunning
 
 	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(id))
 	if err != nil {
@@ -1324,9 +1325,9 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
-		vmDetails := instance.GetDetails().(*repositories.VMDetails)
+		vmDetails := instance.GetDetails().(*models.VMDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
 		if err != nil {
@@ -1364,9 +1365,9 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
 		}
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
-		microVMDetails := instance.GetDetails().(*repositories.MicroVMDetails)
+		microVMDetails := instance.GetDetails().(*models.MicroVMDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
 		if err != nil {
@@ -1384,7 +1385,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		}
 
 		meta := microVMDetails.CloudInitMetaData
-		if image.GetInitMode() == repositories.InitModeBeanstack ||
+		if image.GetInitMode() == models.InitModeBeanstack ||
 			!cloudInitIsEmpty(microVMDetails.CloudInitVendorData, meta, microVMDetails.CloudInitUserData, microVMDetails.CloudInitNetworkConfig) {
 			meta, err = withLocalHostname(meta, instance.GetName())
 			if err != nil {
@@ -1403,7 +1404,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			ReadonlyDisk:     instance.GetReadonlyDisk(),
 			Networks:         networkInfos,
 			Kernel:           kernelImage.GetSha256(),
-			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
+			StartImmediately: instance.GetDesiredState() == models.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),
 			InitMode:         initMode,
 			CloudInit: &types.CloudInitData{
@@ -1418,9 +1419,9 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("calling agent to create microvm: %w", err)
 		}
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
-		containerDetails := instance.GetDetails().(*repositories.ContainerDetails)
+		containerDetails := instance.GetDetails().(*models.ContainerDetails)
 
 		image, err := dbContext.Images().First(ctx, repositories.NewImageFilter().WithID(*instance.GetImageID()))
 		if err != nil {
@@ -1462,7 +1463,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 			Networks:         networkInfos,
 			Hostname:         instance.GetName(),
 			Process:          process,
-			StartImmediately: instance.GetDesiredState() == repositories.InstanceStateRunning,
+			StartImmediately: instance.GetDesiredState() == models.InstanceStateRunning,
 			SerialNumber:     instance.GetSerialNumber(),
 		}))
 		if err != nil {
@@ -1473,7 +1474,7 @@ func (r *reconciler) createInstance(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("unsupported instance kind: %s", instance.GetKind())
 	}
 
-	instance.SetReservationStatus(repositories.ReservationStatusDispatched)
+	instance.SetReservationStatus(models.ReservationStatusDispatched)
 
 	err = r.UpdateReconciliationState(ctx, instance)
 	if err != nil {
@@ -1540,9 +1541,9 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
-		vmDetails := instance.GetDetails().(*repositories.VMDetails)
+		vmDetails := instance.GetDetails().(*models.VMDetails)
 
 		meta := vmDetails.CloudInitMetaData
 		if !cloudInitIsEmpty(vmDetails.CloudInitVendorData, meta, vmDetails.CloudInitUserData, vmDetails.CloudInitNetworkConfig) {
@@ -1572,7 +1573,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 			return fmt.Errorf("calling agent to reconcile vm: %w", err)
 		}
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		_, err = containerClient.ModifyContainer(ctx, connect.NewRequest(&agent.ModifyContainerRequest{
@@ -1600,7 +1601,7 @@ func (r *reconciler) modifyInstance(ctx context.Context, id uuid.UUID) error {
 	return nil
 }
 
-func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *repositories.Instance) error {
+func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *models.Instance) error {
 	dbContext, err := r.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -1619,7 +1620,7 @@ func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *re
 	}
 
 	if instanceReconciliationState == nil {
-		instanceReconciliationState = repositories.NewInstanceReconciliationState(
+		instanceReconciliationState = models.NewInstanceReconciliationState(
 			instance.GetID(),
 			reconciledVersion,
 		)
@@ -1638,7 +1639,7 @@ func (r *reconciler) UpdateReconciliationState(ctx context.Context, instance *re
 	return nil
 }
 
-func (r *reconciler) UpdateCurrentState(ctx context.Context, instance *repositories.Instance, state repositories.InstanceState) error {
+func (r *reconciler) UpdateCurrentState(ctx context.Context, instance *models.Instance, state models.InstanceState) error {
 	if instance.GetCurrentState() == state {
 		return nil
 	}

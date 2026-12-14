@@ -79,7 +79,7 @@ Connect servers reject JSON requests with unknown fields as `invalid_argument`, 
 
 ### Database
 
-The control plane uses rqlite, the agent SQLite. Both use the repository pattern: `repositories/<entity>.go` declares the entity and its interface, `repositories/<backend>/<entity>.go` implements it. `SetX` only records a change; call the repository's `Update` before `SaveChanges`, or nothing is written.
+The control plane uses rqlite, the agent SQLite. Both use the repository pattern. In the control plane, `models/<entity>.go` declares the entity, its types and its errors, `repositories/<entity>.go` its filter and repository interface, and `repositories/<backend>/<entity>.go` implements the interface. In the agent, `repositories/<entity>.go` declares the entity and its interface. `SetX` only records a change; call the repository's `Update` before `SaveChanges`, or nothing is written.
 
 There is no deployment to stay compatible with: edit migrations in place instead of adding new ones. Columns have no SQL `DEFAULT`; the code sets every column.
 

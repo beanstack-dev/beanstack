@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
@@ -125,7 +126,7 @@ func scanInstance(values []any) (*instance, error) {
 	}, nil
 }
 
-func mapInstance(i *repositories.Instance) *instance {
+func mapInstance(i *models.Instance) *instance {
 	networkOrderIDs := make([]string, 0, len(i.GetNetworkOrder()))
 	for _, id := range i.GetNetworkOrder() {
 		networkOrderIDs = append(networkOrderIDs, id.String())
@@ -166,7 +167,7 @@ func mapInstance(i *repositories.Instance) *instance {
 	}
 }
 
-func (i *instance) Map() *repositories.Instance {
+func (i *instance) Map() *models.Instance {
 	splitNetworkOrder := strings.Split(i.networkOrder, ",")
 
 	networkOrder := make([]uuid.UUID, 0, len(splitNetworkOrder))
@@ -178,11 +179,11 @@ func (i *instance) Map() *repositories.Instance {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
-	var details repositories.InstanceDetails
+	var details models.InstanceDetails
 
-	switch repositories.InstanceKind(i.kind) {
-	case repositories.InstanceKindVM:
-		var vmDetails repositories.VMDetails
+	switch models.InstanceKind(i.kind) {
+	case models.InstanceKindVM:
+		var vmDetails models.VMDetails
 
 		err := json.Unmarshal([]byte(i.details), &vmDetails)
 		if err != nil {
@@ -191,8 +192,8 @@ func (i *instance) Map() *repositories.Instance {
 
 		details = &vmDetails
 
-	case repositories.InstanceKindMicroVM:
-		var microVMDetails repositories.MicroVMDetails
+	case models.InstanceKindMicroVM:
+		var microVMDetails models.MicroVMDetails
 
 		err := json.Unmarshal([]byte(i.details), &microVMDetails)
 		if err != nil {
@@ -201,8 +202,8 @@ func (i *instance) Map() *repositories.Instance {
 
 		details = &microVMDetails
 
-	case repositories.InstanceKindContainer:
-		var containerDetails repositories.ContainerDetails
+	case models.InstanceKindContainer:
+		var containerDetails models.ContainerDetails
 
 		err := json.Unmarshal([]byte(i.details), &containerDetails)
 		if err != nil {
@@ -220,12 +221,12 @@ func (i *instance) Map() *repositories.Instance {
 		imageID = pointer.To(uuid.MustParse(*i.imageID))
 	}
 
-	return repositories.NewInstanceFromDb(
+	return models.NewInstanceFromDb(
 		i.name,
-		repositories.InstanceState(i.desiredState),
-		repositories.InstanceState(i.currentState),
+		models.InstanceState(i.desiredState),
+		models.InstanceState(i.currentState),
 		uuid.MustParse(i.nodeID),
-		repositories.ReservationStatus(i.reservationStatus),
+		models.ReservationStatus(i.reservationStatus),
 		i.reservationError,
 		imageID,
 		i.nodePool,
@@ -301,23 +302,23 @@ func (r *InstanceRepository) selectQuery(filter *repositories.InstanceFilter) *s
 
 func (r *InstanceRepository) Any(ctx context.Context, filter *repositories.InstanceFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrInstanceNotFound) {
+	if errors.Is(err, models.ErrInstanceNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *InstanceRepository) FirstOrNil(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+func (r *InstanceRepository) FirstOrNil(ctx context.Context, filter *repositories.InstanceFilter) (*models.Instance, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrInstanceNotFound) {
+	if errors.Is(err, models.ErrInstanceNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *InstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*repositories.Instance, error) {
+func (r *InstanceRepository) First(ctx context.Context, filter *repositories.InstanceFilter) (*models.Instance, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -335,12 +336,12 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrInstanceNotFound
+		return nil, models.ErrInstanceNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrInstanceNotFound
+		return nil, models.ErrInstanceNotFound
 	}
 
 	i, err := scanInstance(result.Values[0])
@@ -351,7 +352,7 @@ func (r *InstanceRepository) First(ctx context.Context, filter *repositories.Ins
 	return i.Map(), nil
 }
 
-func (r *InstanceRepository) List(ctx context.Context, filter *repositories.InstanceFilter) ([]*repositories.Instance, error) {
+func (r *InstanceRepository) List(ctx context.Context, filter *repositories.InstanceFilter) ([]*models.Instance, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -376,7 +377,7 @@ func (r *InstanceRepository) List(ctx context.Context, filter *repositories.Inst
 		return nil, nil
 	}
 
-	instances := make([]*repositories.Instance, 0, len(result.Values))
+	instances := make([]*models.Instance, 0, len(result.Values))
 	for _, row := range result.Values {
 		i, err := scanInstance(row)
 		if err != nil {
@@ -389,11 +390,11 @@ func (r *InstanceRepository) List(ctx context.Context, filter *repositories.Inst
 	return instances, nil
 }
 
-func (r *InstanceRepository) Insert(instance *repositories.Instance) {
+func (r *InstanceRepository) Insert(instance *models.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, instance))
 }
 
-func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instance) *rqlitehttp.SQLStatement {
+func (r *InstanceRepository) CreateInsertStatement(instance *models.Instance) *rqlitehttp.SQLStatement {
 	mapped := mapInstance(instance)
 
 	s := sqlbuilder.InsertInto("instances")
@@ -453,11 +454,11 @@ func (r *InstanceRepository) CreateInsertStatement(instance *repositories.Instan
 	}
 }
 
-func (r *InstanceRepository) Update(instance *repositories.Instance) {
+func (r *InstanceRepository) Update(instance *models.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, instance))
 }
 
-func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
+func (r *InstanceRepository) CreateUpdateStatement(instance *models.Instance) (*rqlitehttp.SQLStatement, error) {
 	if !instance.HasChanges() {
 		return nil, nil
 	}
@@ -469,16 +470,16 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 
 	for _, field := range instance.GetChanges() {
 		switch field {
-		case repositories.InstanceReservationStatusChange:
+		case models.InstanceReservationStatusChange:
 			s.SetMore(s.Assign("reservation_status", mapped.reservationStatus))
 
-		case repositories.InstanceDesiredStateChange:
+		case models.InstanceDesiredStateChange:
 			s.SetMore(s.Assign("desired_state", mapped.desiredState))
 
-		case repositories.InstanceCurrentStateChange:
+		case models.InstanceCurrentStateChange:
 			s.SetMore(s.Assign("current_state", mapped.currentState))
 
-		case repositories.InstanceReservationErrorChange:
+		case models.InstanceReservationErrorChange:
 			s.SetMore(s.Assign("reservation_error", mapped.reservationError))
 
 		default:
@@ -499,11 +500,11 @@ func (r *InstanceRepository) CreateUpdateStatement(instance *repositories.Instan
 	}, nil
 }
 
-func (r *InstanceRepository) Delete(instance *repositories.Instance) {
+func (r *InstanceRepository) Delete(instance *models.Instance) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, instance))
 }
 
-func (r *InstanceRepository) CreateDeleteStatement(instance *repositories.Instance) (*rqlitehttp.SQLStatement, error) {
+func (r *InstanceRepository) CreateDeleteStatement(instance *models.Instance) (*rqlitehttp.SQLStatement, error) {
 	s := sqlbuilder.DeleteFrom("instances")
 	s.Where(s.Equal("id", instance.GetID()))
 

@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -14,7 +15,7 @@ import (
 type ListNetworksQuery struct{}
 
 type ListNetworksResult struct {
-	Networks []*repositories.Network
+	Networks []*models.Network
 }
 
 func HandleListNetworks(ctx context.Context, _ ListNetworksQuery) (ListNetworksResult, error) {
@@ -39,7 +40,7 @@ type InspectNetworkQuery struct {
 }
 
 type InspectNetworkResult struct {
-	Network *repositories.Network
+	Network *models.Network
 }
 
 func HandleInspectNetwork(ctx context.Context, query InspectNetworkQuery) (InspectNetworkResult, error) {

@@ -1,7 +1,7 @@
 package rqlite
 
 import (
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
 	"context"
@@ -24,14 +24,14 @@ func scanJoinedNode(values []any) (*joinedNode, error) {
 	return &joinedNode{id: id}, nil
 }
 
-func mapJoinedNode(j *repositories.JoinedNode) *joinedNode {
+func mapJoinedNode(j *models.JoinedNode) *joinedNode {
 	return &joinedNode{
 		id: j.GetID().String(),
 	}
 }
 
-func (j *joinedNode) Map() *repositories.JoinedNode {
-	return repositories.NewJoinedNode(
+func (j *joinedNode) Map() *models.JoinedNode {
+	return models.NewJoinedNode(
 		uuid.MustParse(j.id),
 	)
 }
@@ -58,15 +58,15 @@ func (r *JoinedNodeRepository) selectQuery() *sqlbuilder.SelectBuilder {
 	return s
 }
 
-func (r *JoinedNodeRepository) Upsert(joinedNode *repositories.JoinedNode) {
+func (r *JoinedNodeRepository) Upsert(joinedNode *models.JoinedNode) {
 	r.changeTracker.Add(change.NewEntry(-1, r.itemType, joinedNode))
 }
 
-func (r *JoinedNodeRepository) Delete(joinedNode *repositories.JoinedNode) {
+func (r *JoinedNodeRepository) Delete(joinedNode *models.JoinedNode) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, joinedNode))
 }
 
-func (r *JoinedNodeRepository) List(ctx context.Context) ([]*repositories.JoinedNode, error) {
+func (r *JoinedNodeRepository) List(ctx context.Context) ([]*models.JoinedNode, error) {
 	s := r.selectQuery()
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -88,7 +88,7 @@ func (r *JoinedNodeRepository) List(ctx context.Context) ([]*repositories.Joined
 
 	result := results[0]
 
-	var joinedNodes []*repositories.JoinedNode
+	var joinedNodes []*models.JoinedNode
 
 	for _, values := range result.Values {
 		jn, err := scanJoinedNode(values)
@@ -102,7 +102,7 @@ func (r *JoinedNodeRepository) List(ctx context.Context) ([]*repositories.Joined
 	return joinedNodes, nil
 }
 
-func (r *JoinedNodeRepository) CreateUpsertStatement(joinedNode *repositories.JoinedNode) *rqlitehttp.SQLStatement {
+func (r *JoinedNodeRepository) CreateUpsertStatement(joinedNode *models.JoinedNode) *rqlitehttp.SQLStatement {
 	mapped := mapJoinedNode(joinedNode)
 
 	s := sqlbuilder.ReplaceInto("joined_nodes").
@@ -117,7 +117,7 @@ func (r *JoinedNodeRepository) CreateUpsertStatement(joinedNode *repositories.Jo
 	}
 }
 
-func (r *JoinedNodeRepository) CreateDeleteStatement(joinedNode *repositories.JoinedNode) *rqlitehttp.SQLStatement {
+func (r *JoinedNodeRepository) CreateDeleteStatement(joinedNode *models.JoinedNode) *rqlitehttp.SQLStatement {
 	mapped := mapJoinedNode(joinedNode)
 
 	s := sqlbuilder.DeleteFrom("joined_nodes")

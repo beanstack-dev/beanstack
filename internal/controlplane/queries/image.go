@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -13,7 +14,7 @@ import (
 type ListImagesQuery struct{}
 
 type ListImagesResult struct {
-	Images []*repositories.Image
+	Images []*models.Image
 }
 
 func HandleListImages(ctx context.Context, _ ListImagesQuery) (ListImagesResult, error) {

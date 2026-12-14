@@ -1,7 +1,7 @@
 package services
 
 import (
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"fmt"
 	"os"
 	"path"
@@ -32,7 +32,7 @@ func (s ImageStorage) EnsureDirectories() error {
 	return nil
 }
 
-func (s ImageStorage) Path(sha256 string, imageType repositories.ImageType) string {
+func (s ImageStorage) Path(sha256 string, imageType models.ImageType) string {
 	first := sha256[0:2]
 	second := sha256[2:4]
 
@@ -43,15 +43,15 @@ func (s ImageStorage) TempPath(id uuid.UUID) string {
 	return path.Join(s.tempRoot, id.String())
 }
 
-func imageStorageFormatDir(imageType repositories.ImageType) string {
+func imageStorageFormatDir(imageType models.ImageType) string {
 	switch imageType {
-	case repositories.ImageTypeVMImage:
+	case models.ImageTypeVMImage:
 		return "qcow2"
-	case repositories.ImageTypeMicroVMRootFs:
+	case models.ImageTypeMicroVMRootFs:
 		return "ext4"
-	case repositories.ImageTypeMicroVMKernel:
+	case models.ImageTypeMicroVMKernel:
 		return "kernel"
-	case repositories.ImageTypeContainerImage:
+	case models.ImageTypeContainerImage:
 		return "erofs"
 	default:
 		panic(fmt.Sprintf("unknown image type %q", imageType))

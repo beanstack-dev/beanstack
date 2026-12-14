@@ -5,8 +5,8 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
@@ -173,9 +173,9 @@ func createInstanceCommandOf(req *northbound.CreateInstanceRequest) (commands.Cr
 		return commands.CreateInstanceCommand{}, err
 	}
 
-	desiredState := repositories.InstanceStateStopped
+	desiredState := models.InstanceStateStopped
 	if req.GetStartImmediately() {
-		desiredState = repositories.InstanceStateRunning
+		desiredState = models.InstanceStateRunning
 	}
 
 	networks := make([]commands.CreateInstanceNetwork, 0, len(req.GetNetworks()))
@@ -242,7 +242,7 @@ func cloudInitOf(cloudInit *types.CloudInitData) commands.CloudInit {
 	}
 }
 
-func containerProcessOf(process *types.ContainerProcess) *repositories.ContainerDetailsProcess {
+func containerProcessOf(process *types.ContainerProcess) *models.ContainerDetailsProcess {
 	if process == nil {
 		return nil
 	}
@@ -257,7 +257,7 @@ func containerProcessOf(process *types.ContainerProcess) *repositories.Container
 		noNewPrivileges = &process.NoNewPrivileges.Value
 	}
 
-	return &repositories.ContainerDetailsProcess{
+	return &models.ContainerDetailsProcess{
 		Args:            process.GetArgs(),
 		Cwd:             process.GetCwd(),
 		Env:             process.GetEnv(),
@@ -318,7 +318,7 @@ func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northboun
 	}
 
 	switch d := instance.GetDetails().(type) {
-	case *repositories.VMDetails:
+	case *models.VMDetails:
 		response.Details = &northbound.InspectInstanceResponse_VmDetails{
 			VmDetails: &northbound.VmDetails{
 				CloudInit: &types.CloudInitData{
@@ -330,7 +330,7 @@ func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northboun
 			},
 		}
 
-	case *repositories.MicroVMDetails:
+	case *models.MicroVMDetails:
 		response.Details = &northbound.InspectInstanceResponse_MicroVmDetails{
 			MicroVmDetails: &northbound.MicroVmDetails{
 				Kernel: result.Kernel,
@@ -343,7 +343,7 @@ func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northboun
 			},
 		}
 
-	case *repositories.ContainerDetails:
+	case *models.ContainerDetails:
 		var process *types.ContainerProcess
 
 		if d.Process != nil {
@@ -379,41 +379,41 @@ func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northboun
 	return response, nil
 }
 
-func mapReservationStatus(status repositories.ReservationStatus) (northbound.ReservationStatus, error) {
+func mapReservationStatus(status models.ReservationStatus) (northbound.ReservationStatus, error) {
 	switch status {
-	case repositories.ReservationStatusPending:
+	case models.ReservationStatusPending:
 		return northbound.ReservationStatus_RESERVATION_STATUS_PENDING, nil
-	case repositories.ReservationStatusConfirmed:
+	case models.ReservationStatusConfirmed:
 		return northbound.ReservationStatus_RESERVATION_STATUS_CONFIRMED, nil
-	case repositories.ReservationStatusDispatched:
+	case models.ReservationStatusDispatched:
 		return northbound.ReservationStatus_RESERVATION_STATUS_DISPATCHED, nil
-	case repositories.ReservationStatusPlaced:
+	case models.ReservationStatusPlaced:
 		return northbound.ReservationStatus_RESERVATION_STATUS_PLACED, nil
-	case repositories.ReservationStatusFailed:
+	case models.ReservationStatusFailed:
 		return northbound.ReservationStatus_RESERVATION_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown reservation status: %s", status)
 	}
 }
 
-func mapInstanceState(state repositories.InstanceState) (types.InstanceStatus, error) {
+func mapInstanceState(state models.InstanceState) (types.InstanceStatus, error) {
 	switch state {
-	case repositories.InstanceStateUnknown:
+	case models.InstanceStateUnknown:
 		return types.InstanceStatus_INSTANCE_STATUS_CREATING, nil
-	case repositories.InstanceStateRunning:
+	case models.InstanceStateRunning:
 		return types.InstanceStatus_INSTANCE_STATUS_RUNNING, nil
-	case repositories.InstanceStateStopped:
+	case models.InstanceStateStopped:
 		return types.InstanceStatus_INSTANCE_STATUS_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown instance state: %s", state)
 	}
 }
 
-func mapDesiredState(state repositories.InstanceState) (types.InstanceStatus, error) {
+func mapDesiredState(state models.InstanceState) (types.InstanceStatus, error) {
 	switch state {
-	case repositories.InstanceStateRunning:
+	case models.InstanceStateRunning:
 		return types.InstanceStatus_INSTANCE_STATUS_RUNNING, nil
-	case repositories.InstanceStateStopped:
+	case models.InstanceStateStopped:
 		return types.InstanceStatus_INSTANCE_STATUS_STOPPED, nil
 	default:
 		return 0, fmt.Errorf("unknown desired instance state: %s", state)

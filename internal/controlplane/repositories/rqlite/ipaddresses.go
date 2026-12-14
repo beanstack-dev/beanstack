@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
@@ -88,7 +89,7 @@ func scanIPAddress(values []any) (*ipAddress, error) {
 	}, nil
 }
 
-func mapIPAddress(a *repositories.IPAddress) *ipAddress {
+func mapIPAddress(a *models.IPAddress) *ipAddress {
 	var networkAdapterID *string
 	if a.GetNetworkAdapterID() != nil {
 		networkAdapterID = pointer.To(a.GetNetworkAdapterID().String())
@@ -116,7 +117,7 @@ func mapIPAddress(a *repositories.IPAddress) *ipAddress {
 	}
 }
 
-func (a *ipAddress) Map() *repositories.IPAddress {
+func (a *ipAddress) Map() *models.IPAddress {
 	var networkAdapterID *uuid.UUID
 	if a.networkAdapterID != nil {
 		networkAdapterID = pointer.To(uuid.MustParse(*a.networkAdapterID))
@@ -132,8 +133,8 @@ func (a *ipAddress) Map() *repositories.IPAddress {
 		networkID = pointer.To(uuid.MustParse(*a.networkID))
 	}
 
-	return repositories.NewIPAddressFromDB(
-		repositories.IPAddressKind(a.kind),
+	return models.NewIPAddressFromDB(
+		models.IPAddressKind(a.kind),
 		a.name,
 		networkID,
 		a.address,
@@ -212,23 +213,23 @@ func (r *IPAddressRepository) selectQuery(filter *repositories.IPAddressFilter) 
 
 func (r *IPAddressRepository) Any(ctx context.Context, filter *repositories.IPAddressFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrIPAddressNotFound) {
+	if errors.Is(err, models.ErrIPAddressNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *IPAddressRepository) FirstOrNil(ctx context.Context, filter *repositories.IPAddressFilter) (*repositories.IPAddress, error) {
+func (r *IPAddressRepository) FirstOrNil(ctx context.Context, filter *repositories.IPAddressFilter) (*models.IPAddress, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrIPAddressNotFound) {
+	if errors.Is(err, models.ErrIPAddressNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *IPAddressRepository) First(ctx context.Context, filter *repositories.IPAddressFilter) (*repositories.IPAddress, error) {
+func (r *IPAddressRepository) First(ctx context.Context, filter *repositories.IPAddressFilter) (*models.IPAddress, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -246,12 +247,12 @@ func (r *IPAddressRepository) First(ctx context.Context, filter *repositories.IP
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrIPAddressNotFound
+		return nil, models.ErrIPAddressNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrIPAddressNotFound
+		return nil, models.ErrIPAddressNotFound
 	}
 
 	a, err := scanIPAddress(result.Values[0])
@@ -262,11 +263,11 @@ func (r *IPAddressRepository) First(ctx context.Context, filter *repositories.IP
 	return a.Map(), nil
 }
 
-func (r *IPAddressRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.IPAddress, error) {
+func (r *IPAddressRepository) Find(ctx context.Context, id uuid.UUID) (*models.IPAddress, error) {
 	return r.First(ctx, repositories.NewIPAddressFilter().WithID(id))
 }
 
-func (r *IPAddressRepository) List(ctx context.Context, filter *repositories.IPAddressFilter) ([]*repositories.IPAddress, error) {
+func (r *IPAddressRepository) List(ctx context.Context, filter *repositories.IPAddressFilter) ([]*models.IPAddress, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -288,7 +289,7 @@ func (r *IPAddressRepository) List(ctx context.Context, filter *repositories.IPA
 
 	result := results[0]
 
-	addresses := make([]*repositories.IPAddress, 0, len(result.Values))
+	addresses := make([]*models.IPAddress, 0, len(result.Values))
 	for _, row := range result.Values {
 		a, err := scanIPAddress(row)
 		if err != nil {
@@ -301,11 +302,11 @@ func (r *IPAddressRepository) List(ctx context.Context, filter *repositories.IPA
 	return addresses, nil
 }
 
-func (r *IPAddressRepository) Insert(address *repositories.IPAddress) {
+func (r *IPAddressRepository) Insert(address *models.IPAddress) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, address))
 }
 
-func (r *IPAddressRepository) CreateInsertStatement(address *repositories.IPAddress) *rqlitehttp.SQLStatement {
+func (r *IPAddressRepository) CreateInsertStatement(address *models.IPAddress) *rqlitehttp.SQLStatement {
 	mapped := mapIPAddress(address)
 
 	s := sqlbuilder.InsertInto("ip_addresses")
@@ -343,11 +344,11 @@ func (r *IPAddressRepository) CreateInsertStatement(address *repositories.IPAddr
 	}
 }
 
-func (r *IPAddressRepository) Update(address *repositories.IPAddress) {
+func (r *IPAddressRepository) Update(address *models.IPAddress) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, address))
 }
 
-func (r *IPAddressRepository) CreateUpdateStatement(address *repositories.IPAddress) (*rqlitehttp.SQLStatement, error) {
+func (r *IPAddressRepository) CreateUpdateStatement(address *models.IPAddress) (*rqlitehttp.SQLStatement, error) {
 	if !address.HasChanges() {
 		return nil, nil
 	}
@@ -359,19 +360,19 @@ func (r *IPAddressRepository) CreateUpdateStatement(address *repositories.IPAddr
 
 	for _, field := range address.GetChanges() {
 		switch field {
-		case repositories.IPAddressNetworkAdapterIDChange:
+		case models.IPAddressNetworkAdapterIDChange:
 			s.SetMore(s.Assign("network_adapter_id", mapped.networkAdapterID))
 
-		case repositories.IPAddressDesiredNetworkAdapterIDChange:
+		case models.IPAddressDesiredNetworkAdapterIDChange:
 			s.SetMore(s.Assign("desired_network_adapter_id", mapped.desiredNetworkAdapterID))
 
-		case repositories.IPAddressStatusErrorChange:
+		case models.IPAddressStatusErrorChange:
 			s.SetMore(s.Assign("status_error", mapped.statusError))
 
-		case repositories.IPAddressKindChange:
+		case models.IPAddressKindChange:
 			s.SetMore(s.Assign("kind", mapped.kind))
 
-		case repositories.IPAddressNameChange:
+		case models.IPAddressNameChange:
 			s.SetMore(s.Assign("name", mapped.name))
 
 		default:
@@ -392,11 +393,11 @@ func (r *IPAddressRepository) CreateUpdateStatement(address *repositories.IPAddr
 	}, nil
 }
 
-func (r *IPAddressRepository) Delete(address *repositories.IPAddress) {
+func (r *IPAddressRepository) Delete(address *models.IPAddress) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, address))
 }
 
-func (r *IPAddressRepository) CreateDeleteStatement(address *repositories.IPAddress) *rqlitehttp.SQLStatement {
+func (r *IPAddressRepository) CreateDeleteStatement(address *models.IPAddress) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("ip_addresses")
 	s.Where(s.Equal("id", address.GetID()))
 

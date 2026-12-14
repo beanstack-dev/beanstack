@@ -2,6 +2,7 @@ package commands
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
@@ -48,8 +49,8 @@ type CreateNetworkCommand struct {
 	Transport      NetworkTransport
 	NatEnabled     bool
 	Subnet         string
-	IpamMode       repositories.IpamMode
-	DNSMode        repositories.DNSMode
+	IpamMode       models.IpamMode
+	DNSMode        models.DNSMode
 	DNSNameservers []string
 	Node           string
 }
@@ -79,7 +80,7 @@ func HandleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (Cre
 		return CreateNetworkResult{}, err
 	}
 
-	network := repositories.NewNetwork(
+	network := models.NewNetwork(
 		command.ID,
 		command.Name,
 		details,
@@ -108,10 +109,10 @@ func networkDetailsOf(
 	dbContext db.Context,
 	networkID uuid.UUID,
 	transport NetworkTransport,
-) (repositories.NetworkDetails, func(), error) {
+) (models.NetworkDetails, func(), error) {
 	switch transport := transport.(type) {
 	case VlanTransport:
-		return repositories.NewVlanDetails(transport.VlanID), func() {}, nil
+		return models.NewVlanDetails(transport.VlanID), func() {}, nil
 
 	case LocalTransport:
 		vni, err := reserveVni(ctx, scope)
@@ -119,7 +120,7 @@ func networkDetailsOf(
 			return nil, nil, fmt.Errorf("reserving segment id: %w", err)
 		}
 
-		return repositories.NewLocalDetails(localSegmentIDOffset + vni.GetVni()), attachVni(dbContext, vni, networkID), nil
+		return models.NewLocalDetails(localSegmentIDOffset + vni.GetVni()), attachVni(dbContext, vni, networkID), nil
 
 	case VxlanVtepTransport:
 		vni, err := reserveVni(ctx, scope)
@@ -127,7 +128,7 @@ func networkDetailsOf(
 			return nil, nil, fmt.Errorf("reserving vni: %w", err)
 		}
 
-		return repositories.NewVxlanVtepDetails(vni.GetVni()), attachVni(dbContext, vni, networkID), nil
+		return models.NewVxlanVtepDetails(vni.GetVni()), attachVni(dbContext, vni, networkID), nil
 
 	case VxlanEvpnTransport:
 		vni, err := reserveVni(ctx, scope)
@@ -135,21 +136,21 @@ func networkDetailsOf(
 			return nil, nil, fmt.Errorf("reserving vni: %w", err)
 		}
 
-		return repositories.NewVxlanEvpnDetails(vni.GetVni()), attachVni(dbContext, vni, networkID), nil
+		return models.NewVxlanEvpnDetails(vni.GetVni()), attachVni(dbContext, vni, networkID), nil
 
 	default:
 		return nil, nil, fmt.Errorf("unknown network transport: %T", transport)
 	}
 }
 
-func attachVni(dbContext db.Context, vni *repositories.Vni, networkID uuid.UUID) func() {
+func attachVni(dbContext db.Context, vni *models.Vni, networkID uuid.UUID) func() {
 	return func() {
 		vni.SetNetworkID(pointer.To(networkID))
 		dbContext.Vnis().Update(vni)
 	}
 }
 
-func reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositories.Vni, error) {
+func reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*models.Vni, error) {
 	innerScope := scope.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -171,7 +172,7 @@ func reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*repositori
 			return nil, fmt.Errorf("getting next vni: %w", err)
 		}
 
-		vni = repositories.NewVni(next)
+		vni = models.NewVni(next)
 		dbContext.Vnis().Insert(vni)
 	}
 
@@ -187,10 +188,10 @@ func resolveNetworkNode(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
 	dbContext db.Context,
-	details repositories.NetworkDetails,
+	details models.NetworkDetails,
 	nodeIdentifier string,
 ) (*uuid.UUID, error) {
-	_, isLocalTransport := details.(*repositories.LocalDetails)
+	_, isLocalTransport := details.(*models.LocalDetails)
 
 	if !isLocalTransport {
 		if nodeIdentifier != "" {
@@ -235,7 +236,7 @@ type ModifyNetworkCommand struct {
 }
 
 type ModifyNetworkDNS struct {
-	Mode        repositories.DNSMode
+	Mode        models.DNSMode
 	Nameservers []string
 }
 
@@ -278,11 +279,11 @@ func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (Mod
 	}
 
 	if command.DNS != nil {
-		if network.GetIpamMode() == repositories.IpamModeUnmanaged && command.DNS.Mode != repositories.DNSModeDefault {
+		if network.GetIpamMode() == models.IpamModeUnmanaged && command.DNS.Mode != models.DNSModeDefault {
 			return ModifyNetworkResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("dns_mode must be DNS_MODE_DEFAULT on an unmanaged network, beanstack owns no addressing there"))
 		}
 
-		if command.DNS.Mode == repositories.DNSModeCustom && network.GetSubnet() == "" {
+		if command.DNS.Mode == models.DNSModeCustom && network.GetSubnet() == "" {
 			return ModifyNetworkResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("dns_mode DNS_MODE_CUSTOM needs a network with a subnet"))
 		}
 
@@ -292,7 +293,7 @@ func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (Mod
 		network.SetDNSNameservers(command.DNS.Nameservers)
 
 		if dnsChanged {
-			network.SetStatus(repositories.NetworkStatusPending)
+			network.SetStatus(models.NetworkStatusPending)
 			network.SetStatusError(nil)
 		}
 	}
@@ -304,7 +305,7 @@ func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (Mod
 		return ModifyNetworkResult{}, fmt.Errorf("saving changes: %w", err)
 	}
 
-	if network.GetStatus() == repositories.NetworkStatusPending {
+	if network.GetStatus() == models.NetworkStatusPending {
 		r := ioc.GetDependency[reconciler.Reconciler](scope)
 		r.ReconcileNetwork(ctx, network.GetID())
 	}

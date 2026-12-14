@@ -2,6 +2,7 @@ package commands
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -37,7 +38,7 @@ func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipRe
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vip_name", command.Name))
 
-	var network *repositories.Network
+	var network *models.Network
 
 	if command.Network != "" {
 		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
@@ -52,7 +53,7 @@ func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipRe
 			return CreateVipResult{}, fmt.Errorf("network not found: %w", err)
 		}
 
-		if network.GetIpamMode() == repositories.IpamModeUnmanaged {
+		if network.GetIpamMode() == models.IpamModeUnmanaged {
 			return CreateVipResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("vips cannot be created on a network with IPAM_MODE_UNMANAGED"))
 		}
 	}

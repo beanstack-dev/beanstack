@@ -5,8 +5,8 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
@@ -134,7 +134,7 @@ func inspectVipResponseOf(vip queries.Vip) *northbound.InspectVipResponse {
 	}
 }
 
-func vipNameOf(vip *repositories.IPAddress) string {
+func vipNameOf(vip *models.IPAddress) string {
 	if vip.GetName() == nil {
 		return ""
 	}
@@ -142,7 +142,7 @@ func vipNameOf(vip *repositories.IPAddress) string {
 	return *vip.GetName()
 }
 
-func vipNetworkIDOf(vip *repositories.IPAddress) string {
+func vipNetworkIDOf(vip *models.IPAddress) string {
 	if vip.GetNetworkID() == nil {
 		return ""
 	}
@@ -158,7 +158,7 @@ func vipHolderInstanceIDOf(vip queries.Vip) string {
 	return vip.HolderInstanceID.String()
 }
 
-func vipStatusOf(vip *repositories.IPAddress) types.VipStatus {
+func vipStatusOf(vip *models.IPAddress) types.VipStatus {
 	desired := vip.GetDesiredNetworkAdapterID()
 	current := vip.GetNetworkAdapterID()
 

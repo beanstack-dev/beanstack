@@ -1,7 +1,7 @@
 package volumedriver
 
 import (
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"context"
 	"fmt"
 
@@ -9,16 +9,16 @@ import (
 )
 
 type Driver interface {
-	Create(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error
-	Delete(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error
+	Create(ctx context.Context, volume *models.Volume, pool *models.Pool) error
+	Delete(ctx context.Context, volume *models.Volume, pool *models.Pool) error
 }
 
-func Get(dp *ioc.DependencyProvider, pool *repositories.Pool) (Driver, error) {
+func Get(dp *ioc.DependencyProvider, pool *models.Pool) (Driver, error) {
 	switch pool.GetDriver() {
-	case repositories.PoolDriverCeph:
+	case models.PoolDriverCeph:
 		return &cephDriver{}, nil
 
-	case repositories.PoolDriverLocal:
+	case models.PoolDriverLocal:
 		return &localDriver{dp: dp}, nil
 
 	default:
