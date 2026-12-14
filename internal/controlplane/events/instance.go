@@ -2,6 +2,7 @@ package events
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
@@ -34,26 +35,26 @@ type InstancePlacementFailedEvent struct {
 }
 
 func handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceID, repositories.InstanceStateRunning)
+	return nil, updateInstanceState(ctx, event.InstanceID, models.InstanceStateRunning)
 }
 
 func handleInstanceStopped(ctx context.Context, event InstanceStoppedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceID, repositories.InstanceStateStopped)
+	return nil, updateInstanceState(ctx, event.InstanceID, models.InstanceStateStopped)
 }
 
 func handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceID, repositories.InstanceStateRunning)
+	return nil, updateInstanceState(ctx, event.InstanceID, models.InstanceStateRunning)
 }
 
 func handleInstancePlaced(ctx context.Context, event InstancePlacedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceID, repositories.ReservationStatusPlaced, nil)
+	return nil, applyPlacementResult(ctx, event.InstanceID, models.ReservationStatusPlaced, nil)
 }
 
 func handleInstancePlacementFailed(ctx context.Context, event InstancePlacementFailedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceID, repositories.ReservationStatusFailed, &event.Error)
+	return nil, applyPlacementResult(ctx, event.InstanceID, models.ReservationStatusFailed, &event.Error)
 }
 
-func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status repositories.ReservationStatus, placementError *string) error {
+func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status models.ReservationStatus, placementError *string) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 
@@ -69,7 +70,7 @@ func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status repo
 
 	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
-	if status == repositories.ReservationStatusPlaced {
+	if status == models.ReservationStatusPlaced {
 		err = r.PushInstanceNetworks(ctx, instance)
 		if err != nil {
 			return fmt.Errorf("pushing network config to the instance's node: %w", err)
@@ -85,7 +86,7 @@ func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status repo
 	return r.UpdateReconciliationState(ctx, instance)
 }
 
-func updateInstanceState(ctx context.Context, instanceID uuid.UUID, state repositories.InstanceState) error {
+func updateInstanceState(ctx context.Context, instanceID uuid.UUID, state models.InstanceState) error {
 	scope := interceptors.GetScope(ctx)
 	dbFactory := ioc.GetDependency[db.Factory](scope)
 

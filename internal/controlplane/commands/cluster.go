@@ -7,6 +7,7 @@ import (
 	"beanstack/api/supervisor/supervisorconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -83,7 +84,7 @@ func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (J
 			return JoinWorkerNodeResult{}, fmt.Errorf("decoding node root cert fingerprint: %w", err)
 		}
 
-		node = repositories.NewNode(
+		node = models.NewNode(
 			bootstrap.GetMachineId(),
 			nodeCertFingerprint,
 			command.NodeHost,
@@ -97,7 +98,7 @@ func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (J
 		)
 
 		dbContext.Nodes().Insert(node)
-		dbContext.JoinedNodes().Upsert(repositories.NewJoinedNode(node.GetID()))
+		dbContext.JoinedNodes().Upsert(models.NewJoinedNode(node.GetID()))
 
 		err = dbContext.SaveChanges(ctx)
 		if err != nil {

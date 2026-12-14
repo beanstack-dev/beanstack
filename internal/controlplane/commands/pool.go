@@ -2,6 +2,7 @@ package commands
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
@@ -17,7 +18,7 @@ import (
 type CreatePoolCommand struct {
 	ID      uuid.UUID
 	Name    string
-	Details repositories.PoolDetails
+	Details models.PoolDetails
 }
 
 type CreatePoolResult struct {
@@ -35,7 +36,7 @@ func HandleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoo
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("pool_id", command.ID))
 
-	pool := repositories.NewPool(command.ID, command.Name, command.Details)
+	pool := models.NewPool(command.ID, command.Name, command.Details)
 	dbContext.Pools().Insert(pool)
 
 	err = dbContext.SaveChanges(ctx)
@@ -87,7 +88,7 @@ func HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoo
 		return DeletePoolResult{}, fmt.Errorf("pool %q still has volumes, delete them first", pool.GetName())
 	}
 
-	pool.SetStatus(repositories.PoolStatusDeleting)
+	pool.SetStatus(models.PoolStatusDeleting)
 	dbContext.Pools().Update(pool)
 
 	err = dbContext.SaveChanges(ctx)

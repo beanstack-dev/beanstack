@@ -5,8 +5,8 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
@@ -189,7 +189,7 @@ func modifyNetworkCommandOf(req *northbound.ModifyNetworkRequest) (commands.Modi
 	return command, nil
 }
 
-func listNetworksResponseOf(network *repositories.Network) (*northbound.ListNetworksResponse, error) {
+func listNetworksResponseOf(network *models.Network) (*northbound.ListNetworksResponse, error) {
 	ipamMode, err := ipamModeProtoOf(network.GetIpamMode())
 	if err != nil {
 		return nil, err
@@ -219,26 +219,26 @@ func listNetworksResponseOf(network *repositories.Network) (*northbound.ListNetw
 	}
 
 	switch details := network.GetDetails().(type) {
-	case *repositories.VlanDetails:
+	case *models.VlanDetails:
 		resp.Transport = &northbound.ListNetworksResponse_Vlan{
 			Vlan: &northbound.VlanTransport{VlanId: details.VlanID},
 		}
 
-	case *repositories.VxlanVtepDetails:
+	case *models.VxlanVtepDetails:
 		resp.Transport = &northbound.ListNetworksResponse_Vxlan{
 			Vxlan: &northbound.VxlanTransport{
 				Fdb: &northbound.VxlanTransport_Vtep{Vtep: &northbound.VtepFdb{}},
 			},
 		}
 
-	case *repositories.VxlanEvpnDetails:
+	case *models.VxlanEvpnDetails:
 		resp.Transport = &northbound.ListNetworksResponse_Vxlan{
 			Vxlan: &northbound.VxlanTransport{
 				Fdb: &northbound.VxlanTransport_Evpn{Evpn: &northbound.EvpnFdb{}},
 			},
 		}
 
-	case *repositories.LocalDetails:
+	case *models.LocalDetails:
 		resp.Transport = &northbound.ListNetworksResponse_Local{
 			Local: &northbound.LocalTransport{},
 		}
@@ -250,7 +250,7 @@ func listNetworksResponseOf(network *repositories.Network) (*northbound.ListNetw
 	return resp, nil
 }
 
-func inspectNetworkResponseOf(network *repositories.Network) (*northbound.InspectNetworkResponse, error) {
+func inspectNetworkResponseOf(network *models.Network) (*northbound.InspectNetworkResponse, error) {
 	ipamMode, err := ipamModeProtoOf(network.GetIpamMode())
 	if err != nil {
 		return nil, err
@@ -280,26 +280,26 @@ func inspectNetworkResponseOf(network *repositories.Network) (*northbound.Inspec
 	}
 
 	switch details := network.GetDetails().(type) {
-	case *repositories.VlanDetails:
+	case *models.VlanDetails:
 		resp.Transport = &northbound.InspectNetworkResponse_Vlan{
 			Vlan: &northbound.VlanTransport{VlanId: details.VlanID},
 		}
 
-	case *repositories.VxlanVtepDetails:
+	case *models.VxlanVtepDetails:
 		resp.Transport = &northbound.InspectNetworkResponse_Vxlan{
 			Vxlan: &northbound.VxlanTransport{
 				Fdb: &northbound.VxlanTransport_Vtep{Vtep: &northbound.VtepFdb{}},
 			},
 		}
 
-	case *repositories.VxlanEvpnDetails:
+	case *models.VxlanEvpnDetails:
 		resp.Transport = &northbound.InspectNetworkResponse_Vxlan{
 			Vxlan: &northbound.VxlanTransport{
 				Fdb: &northbound.VxlanTransport_Evpn{Evpn: &northbound.EvpnFdb{}},
 			},
 		}
 
-	case *repositories.LocalDetails:
+	case *models.LocalDetails:
 		resp.Transport = &northbound.InspectNetworkResponse_Local{
 			Local: &northbound.LocalTransport{},
 		}
@@ -311,7 +311,7 @@ func inspectNetworkResponseOf(network *repositories.Network) (*northbound.Inspec
 	return resp, nil
 }
 
-func networkNodeIDOf(network *repositories.Network) string {
+func networkNodeIDOf(network *models.Network) string {
 	if network.GetNodeID() == nil {
 		return ""
 	}
@@ -319,70 +319,70 @@ func networkNodeIDOf(network *repositories.Network) string {
 	return network.GetNodeID().String()
 }
 
-func ipamModeOf(mode types.IpamMode) (repositories.IpamMode, error) {
+func ipamModeOf(mode types.IpamMode) (models.IpamMode, error) {
 	switch mode {
 	case types.IpamMode_IPAM_MODE_AUTO:
-		return repositories.IpamModeAuto, nil
+		return models.IpamModeAuto, nil
 
 	case types.IpamMode_IPAM_MODE_MANUAL:
-		return repositories.IpamModeManual, nil
+		return models.IpamModeManual, nil
 
 	case types.IpamMode_IPAM_MODE_UNMANAGED:
-		return repositories.IpamModeUnmanaged, nil
+		return models.IpamModeUnmanaged, nil
 
 	default:
 		return "", fmt.Errorf("unknown ipam mode: %s", mode)
 	}
 }
 
-func ipamModeProtoOf(mode repositories.IpamMode) (types.IpamMode, error) {
+func ipamModeProtoOf(mode models.IpamMode) (types.IpamMode, error) {
 	switch mode {
-	case repositories.IpamModeAuto:
+	case models.IpamModeAuto:
 		return types.IpamMode_IPAM_MODE_AUTO, nil
-	case repositories.IpamModeManual:
+	case models.IpamModeManual:
 		return types.IpamMode_IPAM_MODE_MANUAL, nil
-	case repositories.IpamModeUnmanaged:
+	case models.IpamModeUnmanaged:
 		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 	default:
 		return 0, fmt.Errorf("unknown ipam mode: %s", mode)
 	}
 }
 
-func dnsModeOf(mode types.DnsMode) (repositories.DNSMode, error) {
+func dnsModeOf(mode types.DnsMode) (models.DNSMode, error) {
 	switch mode {
 	case types.DnsMode_DNS_MODE_DEFAULT:
-		return repositories.DNSModeDefault, nil
+		return models.DNSModeDefault, nil
 
 	case types.DnsMode_DNS_MODE_NONE:
-		return repositories.DNSModeNone, nil
+		return models.DNSModeNone, nil
 
 	case types.DnsMode_DNS_MODE_CUSTOM:
-		return repositories.DNSModeCustom, nil
+		return models.DNSModeCustom, nil
 
 	default:
 		return "", fmt.Errorf("unknown dns mode: %s", mode)
 	}
 }
 
-func dnsModeProtoOf(mode repositories.DNSMode) (types.DnsMode, error) {
+func dnsModeProtoOf(mode models.DNSMode) (types.DnsMode, error) {
 	switch mode {
-	case repositories.DNSModeDefault:
+	case models.DNSModeDefault:
 		return types.DnsMode_DNS_MODE_DEFAULT, nil
-	case repositories.DNSModeNone:
+	case models.DNSModeNone:
 		return types.DnsMode_DNS_MODE_NONE, nil
-	case repositories.DNSModeCustom:
+	case models.DNSModeCustom:
 		return types.DnsMode_DNS_MODE_CUSTOM, nil
 	default:
 		return 0, fmt.Errorf("unknown dns mode: %s", mode)
 	}
 }
 
-func networkStatusProtoOf(status repositories.NetworkStatus) (types.NetworkStatus, error) {
+func networkStatusProtoOf(status models.NetworkStatus) (types.NetworkStatus, error) {
 	switch status {
-	case repositories.NetworkStatusReady:
+	case models.NetworkStatusReady:
 		return types.NetworkStatus_NETWORK_STATUS_READY, nil
 
-	case repositories.NetworkStatusPending:
+	case models.NetworkStatusPending:
 		return types.NetworkStatus_NETWORK_STATUS_PENDING, nil
 
 	default:

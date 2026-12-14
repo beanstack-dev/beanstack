@@ -2,6 +2,7 @@ package services
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"fmt"
@@ -9,7 +10,7 @@ import (
 	"github.com/google/uuid"
 )
 
-func ResolveNode(ctx context.Context, dbContext db.Context, identifier string) (*repositories.Node, error) {
+func ResolveNode(ctx context.Context, dbContext db.Context, identifier string) (*models.Node, error) {
 	nodeFilter := repositories.NewNodeFilter()
 
 	nodeID, err := uuid.Parse(identifier)

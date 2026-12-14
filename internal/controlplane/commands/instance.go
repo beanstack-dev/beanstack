@@ -5,6 +5,7 @@ import (
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
@@ -47,7 +48,7 @@ type MicroVMDetails struct {
 func (MicroVMDetails) instanceDetails() {}
 
 type ContainerDetails struct {
-	Process *repositories.ContainerDetailsProcess
+	Process *models.ContainerDetailsProcess
 }
 
 func (ContainerDetails) instanceDetails() {}
@@ -70,7 +71,7 @@ type CreateInstanceCommand struct {
 	RAMBytes        uint64
 	DiskBytes       uint64
 	ReadonlyDisk    bool
-	DesiredState    repositories.InstanceState
+	DesiredState    models.InstanceState
 	Networks        []CreateInstanceNetwork
 	Details         InstanceDetails
 }
@@ -109,8 +110,8 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 	}
 
 	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
-	if errors.Is(err, repositories.ErrNodeNotFound) {
-		return CreateInstanceResult{}, repositories.ErrInsufficientCapacity
+	if errors.Is(err, models.ErrNodeNotFound) {
+		return CreateInstanceResult{}, models.ErrInsufficientCapacity
 	} else if err != nil {
 		return CreateInstanceResult{}, fmt.Errorf("finding node for scheduling: %w", err)
 	}
@@ -127,7 +128,7 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 		return CreateInstanceResult{}, fmt.Errorf("getting instance: %w", err)
 	}
 
-	instance.SetReservationStatus(repositories.ReservationStatusConfirmed)
+	instance.SetReservationStatus(models.ReservationStatusConfirmed)
 	dbContext.Instances().Update(instance)
 
 	err = dbContext.SaveChanges(ctx)
@@ -195,7 +196,7 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 	return &first.nodeID, nil
 }
 
-func createReservation(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, node *repositories.Node) error {
+func createReservation(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, node *models.Node) error {
 	innerScope := scope.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -243,7 +244,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 		return err
 	}
 
-	instance := repositories.NewInstance(
+	instance := models.NewInstance(
 		command.ID,
 		command.Name,
 		command.DesiredState,
@@ -262,7 +263,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 	)
 	dbContext.Instances().Insert(instance)
 
-	networksByID := make(map[uuid.UUID]*repositories.Network, len(networks))
+	networksByID := make(map[uuid.UUID]*models.Network, len(networks))
 	for _, network := range networks {
 		networksByID[network.GetID()] = network
 	}
@@ -278,7 +279,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 			return fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
 		}
 
-		networkAdapter := repositories.NewNetworkAdapter(
+		networkAdapter := models.NewNetworkAdapter(
 			instance.GetID(),
 			networkID,
 			command.Networks[i].MacAddress,
@@ -292,7 +293,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 		}
 	}
 
-	reconciliationState := repositories.NewInstanceReconciliationState(instance.GetID(), -1)
+	reconciliationState := models.NewInstanceReconciliationState(instance.GetID(), -1)
 	dbContext.InstanceReconciliationStates().Upsert(reconciliationState)
 
 	err = dbContext.SaveChanges(ctx)
@@ -303,10 +304,10 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 	return nil
 }
 
-func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierLookup, details InstanceDetails) (repositories.InstanceDetails, error) {
+func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierLookup, details InstanceDetails) (models.InstanceDetails, error) {
 	switch details := details.(type) {
 	case VMDetails:
-		return repositories.NewVMDetails(
+		return models.NewVMDetails(
 			details.CloudInit.Meta,
 			details.CloudInit.Vendor,
 			details.CloudInit.User,
@@ -319,7 +320,7 @@ func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierL
 			return nil, fmt.Errorf("looking up kernel image id: %w", err)
 		}
 
-		return repositories.NewMicroVMDetails(
+		return models.NewMicroVMDetails(
 			kernelImageID,
 			details.CloudInit.Meta,
 			details.CloudInit.Vendor,
@@ -328,7 +329,7 @@ func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierL
 		), nil
 
 	case ContainerDetails:
-		return repositories.NewContainerDetails(details.Process), nil
+		return models.NewContainerDetails(details.Process), nil
 
 	default:
 		return nil, fmt.Errorf("unsupported instance details type: %T", details)
@@ -363,7 +364,7 @@ func HandleStartInstance(ctx context.Context, command StartInstanceCommand) (Sta
 		return StartInstanceResult{}, fmt.Errorf("building volume infos: %w", err)
 	}
 
-	instance.SetDesiredState(repositories.InstanceStateRunning)
+	instance.SetDesiredState(models.InstanceStateRunning)
 	dbContext.Instances().Update(instance)
 
 	err = dbContext.SaveChanges(ctx)
@@ -383,21 +384,21 @@ func HandleStartInstance(ctx context.Context, command StartInstanceCommand) (Sta
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.StartVM(ctx, connect.NewRequest(&agent.StartVMRequest{
 			VmId:    instanceID.String(),
 			Volumes: volumeInfos,
 		}))
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.StartMicroVM(ctx, connect.NewRequest(&agent.StartMicroVMRequest{
 			MicroVmId: instanceID.String(),
 			Volumes:   volumeInfos,
 		}))
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.StartContainer(ctx, connect.NewRequest(&agent.StartContainerRequest{
 			ContainerId: instanceID.String(),
@@ -442,10 +443,10 @@ func buildVMVolumeInfos(ctx context.Context, dbContext db.Context, instanceID uu
 		}
 
 		switch pool.GetDriver() {
-		case repositories.PoolDriverLocal:
+		case models.PoolDriverLocal:
 			volumeInfo.Driver = &types.VmVolumeInfo_Local{Local: &types.LocalVolumeDriver{}}
 
-		case repositories.PoolDriverCeph:
+		case models.PoolDriverCeph:
 			return nil, connect.NewError(connect.CodeUnimplemented, errors.New("the ceph volume driver is not implemented yet"))
 
 		default:
@@ -458,12 +459,12 @@ func buildVMVolumeInfos(ctx context.Context, dbContext db.Context, instanceID uu
 	return volumeInfos, nil
 }
 
-func volumeContentProtoOf(content repositories.VolumeContent) (types.VolumeContent, error) {
+func volumeContentProtoOf(content models.VolumeContent) (types.VolumeContent, error) {
 	switch content {
-	case repositories.VolumeContentBlock:
+	case models.VolumeContentBlock:
 		return types.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 
-	case repositories.VolumeContentFilesystem:
+	case models.VolumeContentFilesystem:
 		return types.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 
 	default:
@@ -506,19 +507,19 @@ func HandleRestartInstance(ctx context.Context, command RestartInstanceCommand) 
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.RestartVM(ctx, connect.NewRequest(&agent.RestartVMRequest{
 			VmId: instanceID.String(),
 		}))
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.RestartMicroVM(ctx, connect.NewRequest(&agent.RestartMicroVMRequest{
 			MicroVmId: instanceID.String(),
 		}))
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.RestartContainer(ctx, connect.NewRequest(&agent.RestartContainerRequest{
 			ContainerId: instanceID.String(),
@@ -558,7 +559,7 @@ func HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopI
 	instanceID := instance.GetID()
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instanceID))
 
-	instance.SetDesiredState(repositories.InstanceStateStopped)
+	instance.SetDesiredState(models.InstanceStateStopped)
 	dbContext.Instances().Update(instance)
 
 	err = dbContext.SaveChanges(ctx)
@@ -578,19 +579,19 @@ func HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopI
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.StopVM(ctx, connect.NewRequest(&agent.StopVMRequest{
 			VmId: instanceID.String(),
 		}))
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.StopMicroVM(ctx, connect.NewRequest(&agent.StopMicroVMRequest{
 			MicroVmId: instanceID.String(),
 		}))
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 		_, err = agentClient.StopContainer(ctx, connect.NewRequest(&agent.StopContainerRequest{
 			ContainerId: instanceID.String(),
@@ -643,7 +644,7 @@ func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (D
 	defer logging.CloseAndLog(ctx, conn, "agent connection")
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		agentClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		if command.Force {
@@ -662,7 +663,7 @@ func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (D
 			return DeleteInstanceResult{}, fmt.Errorf("calling agent to delete vm: %w", err)
 		}
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		agentClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		if command.Force {
@@ -681,7 +682,7 @@ func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (D
 			return DeleteInstanceResult{}, fmt.Errorf("calling agent to delete microvm: %w", err)
 		}
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		agentClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		if command.Force {
@@ -768,7 +769,7 @@ func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 	var port int32
 
 	switch instance.GetKind() {
-	case repositories.InstanceKindVM:
+	case models.InstanceKindVM:
 		vmClient := managementconnect.NewVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		agentResponse, err := vmClient.OpenSerialConsole(ctx, connect.NewRequest(&agent.OpenVmSerialConsoleRequest{
@@ -780,7 +781,7 @@ func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 
 		port = agentResponse.Msg.GetPort()
 
-	case repositories.InstanceKindMicroVM:
+	case models.InstanceKindMicroVM:
 		microVMClient := managementconnect.NewMicroVmServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		agentResponse, err := microVMClient.OpenSerialConsole(ctx, connect.NewRequest(&agent.OpenMicrovmSerialConsoleRequest{
@@ -792,7 +793,7 @@ func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 
 		port = agentResponse.Msg.GetPort()
 
-	case repositories.InstanceKindContainer:
+	case models.InstanceKindContainer:
 		containerClient := managementconnect.NewContainerServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 		agentResponse, err := containerClient.OpenSerialConsole(ctx, connect.NewRequest(&agent.OpenContainerConsoleRequest{
@@ -811,7 +812,7 @@ func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 	return OpenSerialConsoleResult{Host: node.GetAddress(), Port: port}, nil
 }
 
-func findNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID) (*repositories.Node, error) {
+func findNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID) (*models.Node, error) {
 	node, err := dbContext.Nodes().First(ctx, repositories.NewNodeFilter().WithID(nodeID))
 	if err != nil {
 		return nil, fmt.Errorf("getting node: %w", err)
@@ -820,7 +821,7 @@ func findNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID) (*rep
 	return node, nil
 }
 
-func agentConnection(scope *ioc.DependencyProvider, node *repositories.Node) (*network.ConnectConn, error) {
+func agentConnection(scope *ioc.DependencyProvider, node *models.Node) (*network.ConnectConn, error) {
 	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
 
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())

@@ -2,6 +2,7 @@ package commands
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -31,13 +32,13 @@ import (
 )
 
 type ImageMetadata struct {
-	Type        repositories.ImageType
+	Type        models.ImageType
 	Arch        string
 	Size        *uint64
 	Name        *string
 	Description *string
 	Sha256      *string
-	InitMode    repositories.InitMode
+	InitMode    models.InitMode
 }
 
 type ImageProgress func(done uint64, total *uint64) error
@@ -234,7 +235,7 @@ func storeImageData(
 		return "", 0, fmt.Errorf("creating db context: %w", err)
 	}
 
-	dbContext.Images().Insert(repositories.NewImage(
+	dbContext.Images().Insert(models.NewImage(
 		id,
 		hexHash,
 		metadata.Type,
@@ -256,7 +257,7 @@ func storeImageData(
 
 func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, command CreateImageFromURLCommand) (string, error) {
 	switch command.Metadata.Type {
-	case repositories.ImageTypeContainerImage, repositories.ImageTypeMicroVMRootFs:
+	case models.ImageTypeContainerImage, models.ImageTypeMicroVMRootFs:
 		break
 	default:
 		return "", fmt.Errorf("unsupported image type for oci download: %s", command.Metadata.Type)
@@ -331,7 +332,7 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 	var imagePath string
 
 	switch command.Metadata.Type {
-	case repositories.ImageTypeContainerImage:
+	case models.ImageTypeContainerImage:
 		imagePath = path.Join(tempDirPath, "erofs.img")
 
 		err = createErofsImage(imagePath, combinedFsPath)
@@ -339,7 +340,7 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 			return "", fmt.Errorf("creating erofs image: %w", err)
 		}
 
-	case repositories.ImageTypeMicroVMRootFs:
+	case models.ImageTypeMicroVMRootFs:
 		imagePath = path.Join(tempDirPath, "ext4.img")
 
 		err = createExt4Image(ctx, imagePath, fsSize)
@@ -406,7 +407,7 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 		return "", fmt.Errorf("marshaling oci config: %w", err)
 	}
 
-	dbContext.Images().Insert(repositories.NewImage(
+	dbContext.Images().Insert(models.NewImage(
 		id,
 		hexHash,
 		command.Metadata.Type,

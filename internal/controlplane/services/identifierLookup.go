@@ -2,6 +2,7 @@ package services
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"errors"
@@ -64,9 +65,9 @@ func (n *dbIdentifierLookup) VipID(ctx context.Context, identifier string) (uuid
 		return id, nil
 	}
 
-	vip, err := n.dbContext.IPAddresses().First(ctx, repositories.NewIPAddressFilter().WithKind(repositories.IPAddressKindFloating).WithName(identifier))
-	if errors.Is(err, repositories.ErrIPAddressNotFound) {
-		return uuid.Nil, repositories.ErrVipNotFound
+	vip, err := n.dbContext.IPAddresses().First(ctx, repositories.NewIPAddressFilter().WithKind(models.IPAddressKindFloating).WithName(identifier))
+	if errors.Is(err, models.ErrIPAddressNotFound) {
+		return uuid.Nil, models.ErrVipNotFound
 	}
 
 	if err != nil {

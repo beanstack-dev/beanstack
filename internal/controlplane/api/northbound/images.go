@@ -5,8 +5,8 @@ import (
 	"beanstack/api/controlplane/northbound/northboundconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
@@ -128,25 +128,25 @@ func imageMetadataOf(metadata *northbound.ImageMetadata) (commands.ImageMetadata
 	}, nil
 }
 
-func initModeOf(mode types.InitMode) (repositories.InitMode, error) {
+func initModeOf(mode types.InitMode) (models.InitMode, error) {
 	switch mode {
 	case types.InitMode_INIT_MODE_IMAGE:
-		return repositories.InitModeImage, nil
+		return models.InitModeImage, nil
 
 	case types.InitMode_INIT_MODE_BEANSTACK:
-		return repositories.InitModeBeanstack, nil
+		return models.InitModeBeanstack, nil
 
 	default:
 		return "", fmt.Errorf("unknown init mode: %s", mode)
 	}
 }
 
-func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
+func initModeProtoOf(mode models.InitMode) (types.InitMode, error) {
 	switch mode {
-	case repositories.InitModeImage:
+	case models.InitModeImage:
 		return types.InitMode_INIT_MODE_IMAGE, nil
 
-	case repositories.InitModeBeanstack:
+	case models.InitModeBeanstack:
 		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	default:
@@ -154,30 +154,30 @@ func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
 	}
 }
 
-func mapImageTypeFromProto(imageType northbound.ImageType) (repositories.ImageType, error) {
+func mapImageTypeFromProto(imageType northbound.ImageType) (models.ImageType, error) {
 	switch imageType {
 	case northbound.ImageType_IMAGE_TYPE_VM:
-		return repositories.ImageTypeVMImage, nil
+		return models.ImageTypeVMImage, nil
 	case northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS:
-		return repositories.ImageTypeMicroVMRootFs, nil
+		return models.ImageTypeMicroVMRootFs, nil
 	case northbound.ImageType_IMAGE_TYPE_MICROVM_KERNEL:
-		return repositories.ImageTypeMicroVMKernel, nil
+		return models.ImageTypeMicroVMKernel, nil
 	case northbound.ImageType_IMAGE_TYPE_CONTAINER:
-		return repositories.ImageTypeContainerImage, nil
+		return models.ImageTypeContainerImage, nil
 	default:
 		return "", fmt.Errorf("unknown image type: %s", imageType)
 	}
 }
 
-func mapImageTypeToProto(imageType repositories.ImageType) (northbound.ImageType, error) {
+func mapImageTypeToProto(imageType models.ImageType) (northbound.ImageType, error) {
 	switch imageType {
-	case repositories.ImageTypeVMImage:
+	case models.ImageTypeVMImage:
 		return northbound.ImageType_IMAGE_TYPE_VM, nil
-	case repositories.ImageTypeMicroVMRootFs:
+	case models.ImageTypeMicroVMRootFs:
 		return northbound.ImageType_IMAGE_TYPE_MICROVM_ROOTFS, nil
-	case repositories.ImageTypeMicroVMKernel:
+	case models.ImageTypeMicroVMKernel:
 		return northbound.ImageType_IMAGE_TYPE_MICROVM_KERNEL, nil
-	case repositories.ImageTypeContainerImage:
+	case models.ImageTypeContainerImage:
 		return northbound.ImageType_IMAGE_TYPE_CONTAINER, nil
 	default:
 		return 0, fmt.Errorf("unknown image type: %s", imageType)
@@ -241,7 +241,7 @@ func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *connect.Request
 	return connect.NewResponse(resp), nil
 }
 
-func imageInfoOf(image *repositories.Image) (*northbound.ImageInfo, error) {
+func imageInfoOf(image *models.Image) (*northbound.ImageInfo, error) {
 	initMode, err := initModeProtoOf(image.GetInitMode())
 	if err != nil {
 		return nil, err

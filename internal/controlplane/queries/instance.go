@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -17,8 +18,8 @@ import (
 )
 
 type InspectInstanceNetwork struct {
-	Network   *repositories.Network
-	Adapter   *repositories.NetworkAdapter
+	Network   *models.Network
+	Adapter   *models.NetworkAdapter
 	Addresses []string
 }
 
@@ -27,7 +28,7 @@ type InspectInstanceQuery struct {
 }
 
 type InspectInstanceResult struct {
-	Instance *repositories.Instance
+	Instance *models.Instance
 	Image    string
 	Kernel   string
 	Networks []InspectInstanceNetwork
@@ -62,7 +63,7 @@ func HandleInspectInstance(ctx context.Context, query InspectInstanceQuery) (Ins
 	networks := make([]InspectInstanceNetwork, 0, len(instanceNetworks))
 
 	for _, instanceNetwork := range instanceNetworks {
-		var networkAdapter *repositories.NetworkAdapter
+		var networkAdapter *models.NetworkAdapter
 
 		for _, adapter := range networkAdapters {
 			if adapter.GetNetworkID() == instanceNetwork.GetID() {
@@ -99,7 +100,7 @@ func HandleInspectInstance(ctx context.Context, query InspectInstanceQuery) (Ins
 
 	kernel := ""
 
-	microVMDetails, isMicroVM := instance.GetDetails().(*repositories.MicroVMDetails)
+	microVMDetails, isMicroVM := instance.GetDetails().(*models.MicroVMDetails)
 	if isMicroVM {
 		kernel, err = imageIdentifier(ctx, dbContext, &microVMDetails.KernelImageID)
 		if err != nil {
@@ -137,7 +138,7 @@ type GetInstanceStatusQuery struct {
 }
 
 type GetInstanceStatusResult struct {
-	Instance *repositories.Instance
+	Instance *models.Instance
 }
 
 func HandleGetInstanceStatus(ctx context.Context, query GetInstanceStatusQuery) (GetInstanceStatusResult, error) {
@@ -160,7 +161,7 @@ func HandleGetInstanceStatus(ctx context.Context, query GetInstanceStatusQuery) 
 type ListInstancesQuery struct{}
 
 type ListInstancesResult struct {
-	Instances []*repositories.Instance
+	Instances []*models.Instance
 }
 
 func HandleListInstances(ctx context.Context, _ ListInstancesQuery) (ListInstancesResult, error) {
@@ -242,7 +243,7 @@ func HandleResolveInstanceName(ctx context.Context, query ResolveInstanceNameQue
 	resolved := []ResolvedInstanceAddress{}
 	matched := 0
 
-	appendAdapter := func(adapter *repositories.NetworkAdapter) error {
+	appendAdapter := func(adapter *models.NetworkAdapter) error {
 		matched++
 
 		name, ok := networkNames[adapter.GetNetworkID()]

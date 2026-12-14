@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
@@ -35,15 +36,15 @@ func scanInstanceReconciliationState(values []any) (*instanceReconciliationState
 	}, nil
 }
 
-func mapInstanceReconciliationState(s *repositories.InstanceReconciliationState) *instanceReconciliationState {
+func mapInstanceReconciliationState(s *models.InstanceReconciliationState) *instanceReconciliationState {
 	return &instanceReconciliationState{
 		instanceID:            s.GetInstanceID().String(),
 		lastReconciledVersion: mapVersion(s.GetLastReconciledVersion()),
 	}
 }
 
-func (s *instanceReconciliationState) Map() *repositories.InstanceReconciliationState {
-	return repositories.NewInstanceReconciliationStateFromDB(
+func (s *instanceReconciliationState) Map() *models.InstanceReconciliationState {
+	return models.NewInstanceReconciliationStateFromDB(
 		uuid.MustParse(s.instanceID),
 		s.lastReconciledVersion,
 	)
@@ -78,23 +79,23 @@ func (r *InstanceReconciliationStateRespository) selectQuery(filter *repositorie
 
 func (r *InstanceReconciliationStateRespository) Any(ctx context.Context, filter *repositories.InstanceReconciliationStateFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrInstanceReconciliationStateNotFound) {
+	if errors.Is(err, models.ErrInstanceReconciliationStateNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *InstanceReconciliationStateRespository) FirstOrNil(ctx context.Context, filter *repositories.InstanceReconciliationStateFilter) (*repositories.InstanceReconciliationState, error) {
+func (r *InstanceReconciliationStateRespository) FirstOrNil(ctx context.Context, filter *repositories.InstanceReconciliationStateFilter) (*models.InstanceReconciliationState, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrInstanceReconciliationStateNotFound) {
+	if errors.Is(err, models.ErrInstanceReconciliationStateNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filter *repositories.InstanceReconciliationStateFilter) (*repositories.InstanceReconciliationState, error) {
+func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filter *repositories.InstanceReconciliationStateFilter) (*models.InstanceReconciliationState, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -112,12 +113,12 @@ func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filt
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrInstanceReconciliationStateNotFound
+		return nil, models.ErrInstanceReconciliationStateNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrInstanceReconciliationStateNotFound
+		return nil, models.ErrInstanceReconciliationStateNotFound
 	}
 
 	state, err := scanInstanceReconciliationState(result.Values[0])
@@ -128,7 +129,7 @@ func (r *InstanceReconciliationStateRespository) First(ctx context.Context, filt
 	return state.Map(), nil
 }
 
-func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx context.Context) ([]*repositories.InstanceReconciliationState, error) {
+func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx context.Context) ([]*models.InstanceReconciliationState, error) {
 	s := r.selectQuery(repositories.NewInstanceReconciliationStateFilter())
 
 	s.Join("instances", "instance_reconciliation_states.instance_id = instances.id")
@@ -153,7 +154,7 @@ func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx c
 
 	result := results[0]
 
-	var states []*repositories.InstanceReconciliationState
+	var states []*models.InstanceReconciliationState
 
 	for _, values := range result.Values {
 		state, err := scanInstanceReconciliationState(values)
@@ -167,12 +168,12 @@ func (r *InstanceReconciliationStateRespository) ListMissedReconciliations(ctx c
 	return states, nil
 }
 
-func (r *InstanceReconciliationStateRespository) Upsert(state *repositories.InstanceReconciliationState) {
+func (r *InstanceReconciliationStateRespository) Upsert(state *models.InstanceReconciliationState) {
 	// -1 for the non-normal change type, it's the only possible operation on this repository
 	r.changeTracker.Add(change.NewEntry(-1, r.itemType, state))
 }
 
-func (r *InstanceReconciliationStateRespository) CreateUpsertStatement(state *repositories.InstanceReconciliationState) *rqlitehttp.SQLStatement {
+func (r *InstanceReconciliationStateRespository) CreateUpsertStatement(state *models.InstanceReconciliationState) *rqlitehttp.SQLStatement {
 	mapped := mapInstanceReconciliationState(state)
 
 	s := sqlbuilder.ReplaceInto("instance_reconciliation_states").

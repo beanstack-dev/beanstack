@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -14,7 +15,7 @@ import (
 type ListPoolsQuery struct{}
 
 type ListPoolsResult struct {
-	Pools []*repositories.Pool
+	Pools []*models.Pool
 }
 
 func HandleListPools(ctx context.Context, _ ListPoolsQuery) (ListPoolsResult, error) {
@@ -39,7 +40,7 @@ type InspectPoolQuery struct {
 }
 
 type InspectPoolResult struct {
-	Pool *repositories.Pool
+	Pool *models.Pool
 }
 
 func HandleInspectPool(ctx context.Context, query InspectPoolQuery) (InspectPoolResult, error) {

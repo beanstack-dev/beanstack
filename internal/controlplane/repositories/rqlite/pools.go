@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils"
@@ -67,7 +68,7 @@ func scanPool(values []any) (*pool, error) {
 	}, nil
 }
 
-func mapPool(p *repositories.Pool) *pool {
+func mapPool(p *models.Pool) *pool {
 	detailsJSON, err := json.Marshal(p.GetDetails())
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal pool details: %s", err)
@@ -84,12 +85,12 @@ func mapPool(p *repositories.Pool) *pool {
 	}
 }
 
-func (p *pool) Map() *repositories.Pool {
-	var details repositories.PoolDetails
+func (p *pool) Map() *models.Pool {
+	var details models.PoolDetails
 
-	switch repositories.PoolDriver(p.driver) {
-	case repositories.PoolDriverCeph:
-		var cephDetails repositories.CephPoolDetails
+	switch models.PoolDriver(p.driver) {
+	case models.PoolDriverCeph:
+		var cephDetails models.CephPoolDetails
 
 		err := json.Unmarshal([]byte(p.details), &cephDetails)
 		if err != nil {
@@ -98,8 +99,8 @@ func (p *pool) Map() *repositories.Pool {
 
 		details = &cephDetails
 
-	case repositories.PoolDriverLocal:
-		var localDetails repositories.LocalPoolDetails
+	case models.PoolDriverLocal:
+		var localDetails models.LocalPoolDetails
 
 		err := json.Unmarshal([]byte(p.details), &localDetails)
 		if err != nil {
@@ -112,11 +113,11 @@ func (p *pool) Map() *repositories.Pool {
 		logging.Logger.Panicf("unknown pool driver: %s", p.driver)
 	}
 
-	return repositories.NewPoolFromDB(
+	return models.NewPoolFromDB(
 		p.name,
 		details,
-		repositories.PoolScope(p.scope),
-		repositories.PoolStatus(p.status),
+		models.PoolScope(p.scope),
+		models.PoolStatus(p.status),
 		p.statusError,
 		p.MapBase(),
 	)
@@ -186,23 +187,23 @@ func (r *PoolRepository) selectQuery(filter *repositories.PoolFilter) *sqlbuilde
 
 func (r *PoolRepository) Any(ctx context.Context, filter *repositories.PoolFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrPoolNotFound) {
+	if errors.Is(err, models.ErrPoolNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *PoolRepository) FirstOrNil(ctx context.Context, filter *repositories.PoolFilter) (*repositories.Pool, error) {
+func (r *PoolRepository) FirstOrNil(ctx context.Context, filter *repositories.PoolFilter) (*models.Pool, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrPoolNotFound) {
+	if errors.Is(err, models.ErrPoolNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *PoolRepository) First(ctx context.Context, filter *repositories.PoolFilter) (*repositories.Pool, error) {
+func (r *PoolRepository) First(ctx context.Context, filter *repositories.PoolFilter) (*models.Pool, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -220,12 +221,12 @@ func (r *PoolRepository) First(ctx context.Context, filter *repositories.PoolFil
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrPoolNotFound
+		return nil, models.ErrPoolNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrPoolNotFound
+		return nil, models.ErrPoolNotFound
 	}
 
 	p, err := scanPool(result.Values[0])
@@ -236,11 +237,11 @@ func (r *PoolRepository) First(ctx context.Context, filter *repositories.PoolFil
 	return p.Map(), nil
 }
 
-func (r *PoolRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Pool, error) {
+func (r *PoolRepository) Find(ctx context.Context, id uuid.UUID) (*models.Pool, error) {
 	return r.First(ctx, repositories.NewPoolFilter().WithID(id))
 }
 
-func (r *PoolRepository) List(ctx context.Context, filter *repositories.PoolFilter) ([]*repositories.Pool, error) {
+func (r *PoolRepository) List(ctx context.Context, filter *repositories.PoolFilter) ([]*models.Pool, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -257,12 +258,12 @@ func (r *PoolRepository) List(ctx context.Context, filter *repositories.PoolFilt
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrPoolNotFound
+		return nil, models.ErrPoolNotFound
 	}
 
 	result := results[0]
 
-	pools := make([]*repositories.Pool, 0, len(result.Values))
+	pools := make([]*models.Pool, 0, len(result.Values))
 	for _, row := range result.Values {
 		p, err := scanPool(row)
 		if err != nil {
@@ -275,11 +276,11 @@ func (r *PoolRepository) List(ctx context.Context, filter *repositories.PoolFilt
 	return pools, nil
 }
 
-func (r *PoolRepository) Insert(pool *repositories.Pool) {
+func (r *PoolRepository) Insert(pool *models.Pool) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, pool))
 }
 
-func (r *PoolRepository) CreateInsertStatement(pool *repositories.Pool) *rqlitehttp.SQLStatement {
+func (r *PoolRepository) CreateInsertStatement(pool *models.Pool) *rqlitehttp.SQLStatement {
 	mapped := mapPool(pool)
 
 	s := sqlbuilder.InsertInto("pools")
@@ -314,11 +315,11 @@ func (r *PoolRepository) CreateInsertStatement(pool *repositories.Pool) *rqliteh
 	}
 }
 
-func (r *PoolRepository) Update(pool *repositories.Pool) {
+func (r *PoolRepository) Update(pool *models.Pool) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, pool))
 }
 
-func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlitehttp.SQLStatement, error) {
+func (r *PoolRepository) CreateUpdateStatement(pool *models.Pool) (*rqlitehttp.SQLStatement, error) {
 	if !pool.HasChanges() {
 		return nil, nil
 	}
@@ -330,10 +331,10 @@ func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlite
 
 	for _, field := range pool.GetChanges() {
 		switch field {
-		case repositories.PoolStatusChange:
+		case models.PoolStatusChange:
 			s.SetMore(s.Assign("status", mapped.status))
 
-		case repositories.PoolStatusErrorChange:
+		case models.PoolStatusErrorChange:
 			s.SetMore(s.Assign("status_error", mapped.statusError))
 
 		default:
@@ -354,7 +355,7 @@ func (r *PoolRepository) CreateUpdateStatement(pool *repositories.Pool) (*rqlite
 	}, nil
 }
 
-func (r *PoolRepository) CreateDeleteStatement(pool *repositories.Pool) *rqlitehttp.SQLStatement {
+func (r *PoolRepository) CreateDeleteStatement(pool *models.Pool) *rqlitehttp.SQLStatement {
 	s := sqlbuilder.DeleteFrom("pools")
 	s.Where(s.Equal("id", pool.GetID()))
 
@@ -366,6 +367,6 @@ func (r *PoolRepository) CreateDeleteStatement(pool *repositories.Pool) *rqliteh
 	}
 }
 
-func (r *PoolRepository) Delete(pool *repositories.Pool) {
+func (r *PoolRepository) Delete(pool *models.Pool) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, pool))
 }

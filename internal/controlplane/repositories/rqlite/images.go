@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
@@ -75,7 +76,7 @@ func scanImage(values []any) (*image, error) {
 	}, nil
 }
 
-func mapImage(i *repositories.Image) *image {
+func mapImage(i *models.Image) *image {
 	return &image{
 		base:        mapBase(i.Base),
 		sha256:      i.GetSha256(),
@@ -89,15 +90,15 @@ func mapImage(i *repositories.Image) *image {
 	}
 }
 
-func (i *image) Map() *repositories.Image {
-	return repositories.NewImageFromDb(
+func (i *image) Map() *models.Image {
+	return models.NewImageFromDb(
 		i.sha256,
-		repositories.ImageType(i._type),
+		models.ImageType(i._type),
 		i.arch,
 		i.name,
 		i.description,
 		i.metadata,
-		repositories.InitMode(i.initMode),
+		models.InitMode(i.initMode),
 		i.size,
 		i.MapBase(),
 	)
@@ -152,23 +153,23 @@ func (r *ImageRepository) selectQuery(filter *repositories.ImageFilter) *sqlbuil
 
 func (r *ImageRepository) Any(ctx context.Context, filter *repositories.ImageFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrImageNotFound) {
+	if errors.Is(err, models.ErrImageNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *ImageRepository) FirstOrNil(ctx context.Context, filter *repositories.ImageFilter) (*repositories.Image, error) {
+func (r *ImageRepository) FirstOrNil(ctx context.Context, filter *repositories.ImageFilter) (*models.Image, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrImageNotFound) {
+	if errors.Is(err, models.ErrImageNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *ImageRepository) First(ctx context.Context, filter *repositories.ImageFilter) (*repositories.Image, error) {
+func (r *ImageRepository) First(ctx context.Context, filter *repositories.ImageFilter) (*models.Image, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -186,12 +187,12 @@ func (r *ImageRepository) First(ctx context.Context, filter *repositories.ImageF
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrImageNotFound
+		return nil, models.ErrImageNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrImageNotFound
+		return nil, models.ErrImageNotFound
 	}
 
 	v, err := scanImage(result.Values[0])
@@ -202,7 +203,7 @@ func (r *ImageRepository) First(ctx context.Context, filter *repositories.ImageF
 	return v.Map(), nil
 }
 
-func (r *ImageRepository) List(ctx context.Context, filter *repositories.ImageFilter) ([]*repositories.Image, error) {
+func (r *ImageRepository) List(ctx context.Context, filter *repositories.ImageFilter) ([]*models.Image, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -224,7 +225,7 @@ func (r *ImageRepository) List(ctx context.Context, filter *repositories.ImageFi
 
 	result := results[0]
 
-	images := make([]*repositories.Image, 0, len(result.Values))
+	images := make([]*models.Image, 0, len(result.Values))
 	for _, row := range result.Values {
 		v, err := scanImage(row)
 		if err != nil {
@@ -237,11 +238,11 @@ func (r *ImageRepository) List(ctx context.Context, filter *repositories.ImageFi
 	return images, nil
 }
 
-func (r *ImageRepository) Insert(image *repositories.Image) {
+func (r *ImageRepository) Insert(image *models.Image) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, image))
 }
 
-func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqlitehttp.SQLStatement {
+func (r *ImageRepository) CreateInsertStatement(image *models.Image) *rqlitehttp.SQLStatement {
 	mapped := mapImage(image)
 
 	s := sqlbuilder.InsertInto("images")
@@ -281,11 +282,11 @@ func (r *ImageRepository) CreateInsertStatement(image *repositories.Image) *rqli
 	}
 }
 
-func (r *ImageRepository) Update(image *repositories.Image) {
+func (r *ImageRepository) Update(image *models.Image) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, image))
 }
 
-func (r *ImageRepository) CreateUpdateStatement(image *repositories.Image) (*rqlitehttp.SQLStatement, error) {
+func (r *ImageRepository) CreateUpdateStatement(image *models.Image) (*rqlitehttp.SQLStatement, error) {
 	if !image.HasChanges() {
 		return nil, nil
 	}
@@ -297,10 +298,10 @@ func (r *ImageRepository) CreateUpdateStatement(image *repositories.Image) (*rql
 
 	for _, field := range image.GetChanges() {
 		switch field {
-		case repositories.ImageDescriptionChange:
+		case models.ImageDescriptionChange:
 			s.SetMore(s.Assign("description", mapped.description))
 
-		case repositories.ImageNameChange:
+		case models.ImageNameChange:
 			s.SetMore(s.Assign("name", mapped.name))
 
 		default:
@@ -321,11 +322,11 @@ func (r *ImageRepository) CreateUpdateStatement(image *repositories.Image) (*rql
 	}, nil
 }
 
-func (r *ImageRepository) Delete(image *repositories.Image) {
+func (r *ImageRepository) Delete(image *models.Image) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, image))
 }
 
-func (r *ImageRepository) CreateDeleteStatement(image *repositories.Image) (*rqlitehttp.SQLStatement, error) {
+func (r *ImageRepository) CreateDeleteStatement(image *models.Image) (*rqlitehttp.SQLStatement, error) {
 	s := sqlbuilder.DeleteFrom("images")
 	s.Where(s.Equal("id", image.GetID()))
 

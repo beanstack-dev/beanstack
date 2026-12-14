@@ -2,6 +2,7 @@ package commands
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
@@ -24,7 +25,7 @@ type CreateVolumeCommand struct {
 	Pool      string
 	Node      string
 	SizeBytes uint64
-	Content   repositories.VolumeContent
+	Content   models.VolumeContent
 }
 
 type CreateVolumeResult struct {
@@ -54,7 +55,7 @@ func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (Creat
 		return CreateVolumeResult{}, fmt.Errorf("pool not found: %w", err)
 	}
 
-	if pool.GetStatus() != repositories.PoolStatusReady {
+	if pool.GetStatus() != models.PoolStatusReady {
 		return CreateVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("pool %q is not ready", pool.GetName()))
 	}
 
@@ -63,7 +64,7 @@ func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (Creat
 		return CreateVolumeResult{}, err
 	}
 
-	volume := repositories.NewVolume(
+	volume := models.NewVolume(
 		command.ID,
 		command.Name,
 		command.Serial,
@@ -89,18 +90,18 @@ func resolveVolumeNode(
 	ctx context.Context,
 	dbContext db.Context,
 	identifierCache services.IdentifierLookup,
-	pool *repositories.Pool,
+	pool *models.Pool,
 	nodeIdentifier string,
 ) (*uuid.UUID, error) {
 	switch pool.GetScope() {
-	case repositories.PoolScopeDistributed:
+	case models.PoolScopeDistributed:
 		if nodeIdentifier != "" {
 			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a node is only valid for volumes in node-local pools, pool %q is distributed", pool.GetName()))
 		}
 
 		return nil, nil
 
-	case repositories.PoolScopeNodeLocal:
+	case models.PoolScopeNodeLocal:
 		if nodeIdentifier != "" {
 			nodeID, err := identifierCache.NodeID(ctx, nodeIdentifier)
 			if err != nil {
@@ -164,7 +165,7 @@ func HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (Delet
 		return DeleteVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is attached, detach it first", volume.GetName()))
 	}
 
-	volume.SetStatus(repositories.VolumeStatusDeleting)
+	volume.SetStatus(models.VolumeStatusDeleting)
 	dbContext.Volumes().Update(volume)
 
 	err = dbContext.SaveChanges(ctx)
@@ -214,7 +215,7 @@ func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (Attac
 		return AttachVolumeResult{}, fmt.Errorf("volume not found: %w", err)
 	}
 
-	if volume.GetStatus() != repositories.VolumeStatusReady {
+	if volume.GetStatus() != models.VolumeStatusReady {
 		return AttachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is not ready", volume.GetName()))
 	}
 
@@ -227,7 +228,7 @@ func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (Attac
 		return AttachVolumeResult{}, fmt.Errorf("instance not found: %w", err)
 	}
 
-	if instance.GetDesiredState() != repositories.InstanceStateStopped {
+	if instance.GetDesiredState() != models.InstanceStateStopped {
 		return AttachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("volumes can only be attached while the instance's desired state is stopped"))
 	}
 
@@ -255,13 +256,13 @@ func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (Attac
 func checkAttachCompatibility(
 	ctx context.Context,
 	dbContext db.Context,
-	volume *repositories.Volume,
-	instance *repositories.Instance,
+	volume *models.Volume,
+	instance *models.Instance,
 	destination string,
 ) error {
 	switch volume.GetContent() {
-	case repositories.VolumeContentBlock:
-		if instance.GetKind() == repositories.InstanceKindContainer {
+	case models.VolumeContentBlock:
+		if instance.GetKind() == models.InstanceKindContainer {
 			return fmt.Errorf("a block volume cannot be attached to a container, use a filesystem volume")
 		}
 
@@ -269,8 +270,8 @@ func checkAttachCompatibility(
 			return fmt.Errorf("a destination is only valid for filesystem volumes attached to containers")
 		}
 
-	case repositories.VolumeContentFilesystem:
-		if instance.GetKind() != repositories.InstanceKindContainer {
+	case models.VolumeContentFilesystem:
+		if instance.GetKind() != models.InstanceKindContainer {
 			return fmt.Errorf("a filesystem volume can only be attached to a container, use a block volume")
 		}
 
@@ -288,10 +289,10 @@ func checkAttachCompatibility(
 	}
 
 	switch pool.GetScope() {
-	case repositories.PoolScopeDistributed:
+	case models.PoolScopeDistributed:
 		return nil
 
-	case repositories.PoolScopeNodeLocal:
+	case models.PoolScopeNodeLocal:
 		if volume.GetNodeID() == nil {
 			return fmt.Errorf("volume %q is in a nodelocal pool but has no node", volume.GetName())
 		}
@@ -345,7 +346,7 @@ func HandleDetachVolume(ctx context.Context, command DetachVolumeCommand) (Detac
 		return DetachVolumeResult{}, fmt.Errorf("getting attached instance: %w", err)
 	}
 
-	if instance.GetDesiredState() != repositories.InstanceStateStopped {
+	if instance.GetDesiredState() != models.InstanceStateStopped {
 		return DetachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("volumes can only be detached while the instance's desired state is stopped"))
 	}
 

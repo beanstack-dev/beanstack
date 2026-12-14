@@ -2,7 +2,7 @@ package rqlite
 
 import (
 	"beanstack/internal/controlplane/db"
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"errors"
 	"fmt"
 )
@@ -28,22 +28,22 @@ func constraintError(violation db.ConstraintViolation) error {
 func foreignKeyError(name string) error {
 	switch name {
 	case "fk_instances_node_id", "fk_networks_node_id", "fk_volumes_node_id":
-		return repositories.ErrNodeNotFound
+		return models.ErrNodeNotFound
 
 	case "fk_instances_image_id":
-		return repositories.ErrImageNotFound
+		return models.ErrImageNotFound
 
 	case "fk_network_adapters_instance_id", "fk_instance_reconciliation_states_instance_id", "fk_volumes_attached_instance_id":
-		return repositories.ErrInstanceNotFound
+		return models.ErrInstanceNotFound
 
 	case "fk_network_adapters_network_id", "fk_vnis_network_id", "fk_ip_addresses_network_id":
-		return repositories.ErrNetworkNotFound
+		return models.ErrNetworkNotFound
 
 	case "fk_ip_addresses_network_adapter_id", "fk_ip_addresses_desired_network_adapter_id":
-		return repositories.ErrNetworkAdapterNotFound
+		return models.ErrNetworkAdapterNotFound
 
 	case "fk_volumes_pool_id":
-		return repositories.ErrPoolNotFound
+		return models.ErrPoolNotFound
 
 	default:
 		return fmt.Errorf("%w: foreign key %q", errUnmappedConstraint, name)
@@ -53,43 +53,43 @@ func foreignKeyError(name string) error {
 func uniqueError(name string) error {
 	switch name {
 	case "uq_ip_addresses_network_id_address":
-		return repositories.ErrIPAddressContended
+		return models.ErrIPAddressContended
 
 	case "uq_vnis_vni":
-		return repositories.ErrVniContended
+		return models.ErrVniContended
 
 	case "uq_nodes_machine_id":
-		return repositories.ErrNodeMachineIDTaken
+		return models.ErrNodeMachineIDTaken
 
 	case "uq_nodes_address":
-		return repositories.ErrNodeAddressTaken
+		return models.ErrNodeAddressTaken
 
 	case "uq_instances_name":
-		return repositories.ErrInstanceNameTaken
+		return models.ErrInstanceNameTaken
 
 	case "uq_networks_name":
-		return repositories.ErrNetworkNameTaken
+		return models.ErrNetworkNameTaken
 
 	case "uq_networks_id":
-		return repositories.ErrNetworkIDTaken
+		return models.ErrNetworkIDTaken
 
 	case "uq_images_type_name":
-		return repositories.ErrImageNameTaken
+		return models.ErrImageNameTaken
 
 	case "uq_ip_addresses_name":
-		return repositories.ErrVipNameTaken
+		return models.ErrVipNameTaken
 
 	case "uq_ip_addresses_address":
-		return repositories.ErrExternalVipAddressTaken
+		return models.ErrExternalVipAddressTaken
 
 	case "uq_pools_name":
-		return repositories.ErrPoolNameTaken
+		return models.ErrPoolNameTaken
 
 	case "uq_pools_id":
-		return repositories.ErrPoolIDTaken
+		return models.ErrPoolIDTaken
 
 	case "uq_volumes_name":
-		return repositories.ErrVolumeNameTaken
+		return models.ErrVolumeNameTaken
 
 	default:
 		return fmt.Errorf("%w: unique %q", errUnmappedConstraint, name)

@@ -5,6 +5,7 @@ import (
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
@@ -20,12 +21,12 @@ type localDriver struct {
 	dp *ioc.DependencyProvider
 }
 
-func wireVolumeContentOf(content repositories.VolumeContent) (types.VolumeContent, error) {
+func wireVolumeContentOf(content models.VolumeContent) (types.VolumeContent, error) {
 	switch content {
-	case repositories.VolumeContentBlock:
+	case models.VolumeContentBlock:
 		return types.VolumeContent_VOLUME_CONTENT_BLOCK, nil
 
-	case repositories.VolumeContentFilesystem:
+	case models.VolumeContentFilesystem:
 		return types.VolumeContent_VOLUME_CONTENT_FILESYSTEM, nil
 
 	default:
@@ -33,7 +34,7 @@ func wireVolumeContentOf(content repositories.VolumeContent) (types.VolumeConten
 	}
 }
 
-func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume) (*network.ConnectConn, error) {
+func (d *localDriver) dialNode(ctx context.Context, volume *models.Volume) (*network.ConnectConn, error) {
 	if volume.GetNodeID() == nil {
 		return nil, fmt.Errorf("volume %s is in a nodelocal pool but has no node", volume.GetID())
 	}
@@ -62,7 +63,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *repositories.Volume)
 	return conn, nil
 }
 
-func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error {
+func (d *localDriver) Create(ctx context.Context, volume *models.Volume, pool *models.Pool) error {
 	content, err := wireVolumeContentOf(volume.GetContent())
 	if err != nil {
 		return err
@@ -89,7 +90,7 @@ func (d *localDriver) Create(ctx context.Context, volume *repositories.Volume, p
 	return nil
 }
 
-func (d *localDriver) Delete(ctx context.Context, volume *repositories.Volume, pool *repositories.Pool) error {
+func (d *localDriver) Delete(ctx context.Context, volume *models.Volume, pool *models.Pool) error {
 	conn, err := d.dialNode(ctx, volume)
 	if err != nil {
 		return err

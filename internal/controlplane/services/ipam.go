@@ -2,6 +2,7 @@ package services
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -27,7 +28,7 @@ func broadcastAddress(prefix netip.Prefix) (netip.Addr, bool) {
 	return netip.AddrFrom4(octets), true
 }
 
-func nextFreeAddress(prefix netip.Prefix, taken map[string]*repositories.IPAddress) (string, error) {
+func nextFreeAddress(prefix netip.Prefix, taken map[string]*models.IPAddress) (string, error) {
 	broadcast, hasBroadcast := broadcastAddress(prefix)
 
 	candidate := prefix.Addr().Next().Next()
@@ -46,7 +47,7 @@ func nextFreeAddress(prefix netip.Prefix, taken map[string]*repositories.IPAddre
 	return "", connect.NewError(connect.CodeResourceExhausted, fmt.Errorf("no free address left in subnet %s", prefix))
 }
 
-func validateRequestedAddress(network *repositories.Network, requested string) error {
+func validateRequestedAddress(network *models.Network, requested string) error {
 	addr, err := netip.ParseAddr(requested)
 	if err != nil {
 		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %q is not a valid address", requested))
@@ -82,14 +83,14 @@ func validateRequestedAddress(network *repositories.Network, requested string) e
 }
 
 type ipAllocator struct {
-	network   *repositories.Network
+	network   *models.Network
 	dbContext db.Context
 
-	taken map[string]*repositories.IPAddress
-	free  []*repositories.IPAddress
+	taken map[string]*models.IPAddress
+	free  []*models.IPAddress
 }
 
-func newIPAllocator(ctx context.Context, dbContext db.Context, network *repositories.Network) (*ipAllocator, error) {
+func newIPAllocator(ctx context.Context, dbContext db.Context, network *models.Network) (*ipAllocator, error) {
 	existing, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithNetworkID(network.GetID()))
 	if err != nil {
 		return nil, fmt.Errorf("listing addresses of network %s: %w", network.GetName(), err)
@@ -98,12 +99,12 @@ func newIPAllocator(ctx context.Context, dbContext db.Context, network *reposito
 	allocator := &ipAllocator{
 		network:   network,
 		dbContext: dbContext,
-		taken:     make(map[string]*repositories.IPAddress, len(existing)),
+		taken:     make(map[string]*models.IPAddress, len(existing)),
 	}
 
 	for _, address := range existing {
 		allocator.taken[address.GetAddress()] = address
-		if address.GetNetworkAdapterID() == nil && address.GetKind() == repositories.IPAddressKindFixed {
+		if address.GetNetworkAdapterID() == nil && address.GetKind() == models.IPAddressKindFixed {
 			allocator.free = append(allocator.free, address)
 		}
 	}
@@ -120,16 +121,16 @@ func (a *ipAllocator) dropFree(address string) {
 	}
 }
 
-func (a *ipAllocator) insert(kind repositories.IPAddressKind, name string, address string) (*repositories.IPAddress, error) {
-	var created *repositories.IPAddress
+func (a *ipAllocator) insert(kind models.IPAddressKind, name string, address string) (*models.IPAddress, error) {
+	var created *models.IPAddress
 
 	switch kind {
-	case repositories.IPAddressKindFixed:
-		created = repositories.NewIPAddress(a.network.GetID(), address)
+	case models.IPAddressKindFixed:
+		created = models.NewIPAddress(a.network.GetID(), address)
 
-	case repositories.IPAddressKindFloating:
+	case models.IPAddressKindFloating:
 		networkID := a.network.GetID()
-		created = repositories.NewFloatingIPAddress(name, &networkID, address)
+		created = models.NewFloatingIPAddress(name, &networkID, address)
 
 	default:
 		return nil, fmt.Errorf("unknown address kind: %s", kind)
@@ -141,13 +142,13 @@ func (a *ipAllocator) insert(kind repositories.IPAddressKind, name string, addre
 	return created, nil
 }
 
-func (a *ipAllocator) adopt(kind repositories.IPAddressKind, name string, existing *repositories.IPAddress) (*repositories.IPAddress, error) {
+func (a *ipAllocator) adopt(kind models.IPAddressKind, name string, existing *models.IPAddress) (*models.IPAddress, error) {
 	a.dropFree(existing.GetAddress())
 
 	switch kind {
-	case repositories.IPAddressKindFixed:
+	case models.IPAddressKindFixed:
 
-	case repositories.IPAddressKindFloating:
+	case models.IPAddressKindFloating:
 		existing.ConvertToFloating(name)
 		a.dbContext.IPAddresses().Update(existing)
 
@@ -158,7 +159,7 @@ func (a *ipAllocator) adopt(kind repositories.IPAddressKind, name string, existi
 	return existing, nil
 }
 
-func (a *ipAllocator) next(kind repositories.IPAddressKind, name string, requested string) (*repositories.IPAddress, error) {
+func (a *ipAllocator) next(kind models.IPAddressKind, name string, requested string) (*models.IPAddress, error) {
 	if requested != "" {
 		err := validateRequestedAddress(a.network, requested)
 		if err != nil {
@@ -170,7 +171,7 @@ func (a *ipAllocator) next(kind repositories.IPAddressKind, name string, request
 			return a.insert(kind, name, requested)
 		}
 
-		if occupant.GetKind() == repositories.IPAddressKindFloating {
+		if occupant.GetKind() == models.IPAddressKindFloating {
 			return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("address %s is already a vip on the network", requested))
 		}
 
@@ -208,9 +209,9 @@ func ReserveVipAddress(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
 	name string,
-	network *repositories.Network,
+	network *models.Network,
 	requested string,
-) (*repositories.IPAddress, error) {
+) (*models.IPAddress, error) {
 	innerScope := scope.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -221,13 +222,13 @@ func ReserveVipAddress(
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
 
-	var vip *repositories.IPAddress
+	var vip *models.IPAddress
 
 	if network == nil {
-		vip = repositories.NewFloatingIPAddress(name, nil, requested)
+		vip = models.NewFloatingIPAddress(name, nil, requested)
 		dbContext.IPAddresses().Insert(vip)
 	} else {
-		if requested == "" && network.GetIpamMode() == repositories.IpamModeManual {
+		if requested == "" && network.GetIpamMode() == models.IpamModeManual {
 			return nil, errManualAddressMissing
 		}
 
@@ -236,7 +237,7 @@ func ReserveVipAddress(
 			return nil, err
 		}
 
-		vip, err = allocator.next(repositories.IPAddressKindFloating, name, requested)
+		vip, err = allocator.next(models.IPAddressKindFloating, name, requested)
 		if err != nil {
 			return nil, err
 		}
@@ -253,10 +254,10 @@ func ReserveVipAddress(
 func ReserveIPAddresses(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
-	network *repositories.Network,
+	network *models.Network,
 	requested []string,
-) ([]*repositories.IPAddress, error) {
-	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
+) ([]*models.IPAddress, error) {
+	if network.GetIpamMode() == models.IpamModeUnmanaged {
 		if len(requested) > 0 {
 			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("the network uses IPAM_MODE_UNMANAGED, addresses cannot be supplied"))
 		}
@@ -265,7 +266,7 @@ func ReserveIPAddresses(
 	}
 
 	count := len(requested)
-	if network.GetIpamMode() == repositories.IpamModeAuto {
+	if network.GetIpamMode() == models.IpamModeAuto {
 		count = max(count, 1)
 	}
 
@@ -288,18 +289,18 @@ func ReserveIPAddresses(
 		return nil, err
 	}
 
-	addresses := make([]*repositories.IPAddress, 0, count)
+	addresses := make([]*models.IPAddress, 0, count)
 	for i := range count {
 		var want string
 		if i < len(requested) {
 			want = requested[i]
 		}
 
-		if want == "" && network.GetIpamMode() == repositories.IpamModeManual {
+		if want == "" && network.GetIpamMode() == models.IpamModeManual {
 			return nil, errManualAddressMissing
 		}
 
-		address, err := allocator.next(repositories.IPAddressKindFixed, "", want)
+		address, err := allocator.next(models.IPAddressKindFixed, "", want)
 		if err != nil {
 			return nil, err
 		}

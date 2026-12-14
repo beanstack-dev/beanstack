@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
@@ -13,7 +14,7 @@ import (
 )
 
 type Vip struct {
-	IPAddress        *repositories.IPAddress
+	IPAddress        *models.IPAddress
 	HolderInstanceID *uuid.UUID
 }
 
@@ -32,7 +33,7 @@ func HandleListVips(ctx context.Context, _ ListVipsQuery) (ListVipsResult, error
 		return ListVipsResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	addresses, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithKind(repositories.IPAddressKindFloating))
+	addresses, err := dbContext.IPAddresses().List(ctx, repositories.NewIPAddressFilter().WithKind(models.IPAddressKindFloating))
 	if err != nil {
 		return ListVipsResult{}, fmt.Errorf("listing vips: %w", err)
 	}
@@ -80,7 +81,7 @@ func HandleInspectVip(ctx context.Context, query InspectVipQuery) (InspectVipRes
 	return InspectVipResult{Vip: Vip{IPAddress: address, HolderInstanceID: holder}}, nil
 }
 
-func holderInstanceIDOf(ctx context.Context, dbContext db.Context, vip *repositories.IPAddress) (*uuid.UUID, error) {
+func holderInstanceIDOf(ctx context.Context, dbContext db.Context, vip *models.IPAddress) (*uuid.UUID, error) {
 	if vip.GetDesiredNetworkAdapterID() == nil {
 		return nil, nil
 	}

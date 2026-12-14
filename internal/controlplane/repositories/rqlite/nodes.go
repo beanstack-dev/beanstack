@@ -1,6 +1,7 @@
 package rqlite
 
 import (
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/utils"
 	"beanstack/internal/utils/change"
@@ -117,7 +118,7 @@ func scanNode(values []any) (*node, error) {
 	}, nil
 }
 
-func mapNode(n *repositories.Node) *node {
+func mapNode(n *models.Node) *node {
 	return &node{
 		base: mapBase(n.Base),
 
@@ -140,7 +141,7 @@ func mapNode(n *repositories.Node) *node {
 	}
 }
 
-func (n *node) Map() (*repositories.Node, error) {
+func (n *node) Map() (*models.Node, error) {
 	var certificateFingerprint []byte
 	if n.certificateFingerprint != "" {
 		var err error
@@ -151,7 +152,7 @@ func (n *node) Map() (*repositories.Node, error) {
 		}
 	}
 
-	return repositories.NewNodeFromDb(
+	return models.NewNodeFromDb(
 		n.machineID,
 		certificateFingerprint,
 		n.address,
@@ -227,23 +228,23 @@ func (r *NodeRepository) selectQuery(filter *repositories.NodeFilter) *sqlbuilde
 
 func (r *NodeRepository) Any(ctx context.Context, filter *repositories.NodeFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNodeNotFound) {
+	if errors.Is(err, models.ErrNodeNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *NodeRepository) FirstOrNil(ctx context.Context, filter *repositories.NodeFilter) (*repositories.Node, error) {
+func (r *NodeRepository) FirstOrNil(ctx context.Context, filter *repositories.NodeFilter) (*models.Node, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNodeNotFound) {
+	if errors.Is(err, models.ErrNodeNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFilter) (*repositories.Node, error) {
+func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFilter) (*models.Node, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -261,12 +262,12 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrNodeNotFound
+		return nil, models.ErrNodeNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrNodeNotFound
+		return nil, models.ErrNodeNotFound
 	}
 
 	n, err := scanNode(result.Values[0])
@@ -277,7 +278,7 @@ func (r *NodeRepository) First(ctx context.Context, filter *repositories.NodeFil
 	return n.Map()
 }
 
-func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repositories.SchedulingFilter) (*repositories.Node, error) {
+func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repositories.SchedulingFilter) (*models.Node, error) {
 	nodeFilter := repositories.NewNodeFilter().
 		WithArch(filter.Arch)
 
@@ -325,12 +326,12 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 
 	results := response.GetQueryResults()
 	if len(results) == 0 {
-		return nil, repositories.ErrNodeNotFound
+		return nil, models.ErrNodeNotFound
 	}
 
 	result := results[0]
 	if len(result.Values) == 0 {
-		return nil, repositories.ErrNodeNotFound
+		return nil, models.ErrNodeNotFound
 	}
 
 	n, err := scanNode(result.Values[0])
@@ -341,7 +342,7 @@ func (r *NodeRepository) FindNodeForScheduling(ctx context.Context, filter repos
 	return n.Map()
 }
 
-func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilter) ([]*repositories.Node, error) {
+func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilter) ([]*models.Node, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -366,7 +367,7 @@ func (r *NodeRepository) List(ctx context.Context, filter *repositories.NodeFilt
 		return nil, nil
 	}
 
-	nodes := make([]*repositories.Node, 0, len(result.Values))
+	nodes := make([]*models.Node, 0, len(result.Values))
 	for _, values := range result.Values {
 		n, err := scanNode(values)
 		if err != nil {
@@ -417,11 +418,11 @@ func (r *NodeRepository) ListNodePools(ctx context.Context) ([]string, error) {
 	return nodePools, nil
 }
 
-func (r *NodeRepository) Insert(node *repositories.Node) {
+func (r *NodeRepository) Insert(node *models.Node) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, node))
 }
 
-func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqlitehttp.SQLStatement {
+func (r *NodeRepository) CreateInsertStatement(node *models.Node) *rqlitehttp.SQLStatement {
 	mapped := mapNode(node)
 
 	s := sqlbuilder.InsertInto("nodes")
@@ -465,11 +466,11 @@ func (r *NodeRepository) CreateInsertStatement(node *repositories.Node) *rqliteh
 	}
 }
 
-func (r *NodeRepository) Update(node *repositories.Node) {
+func (r *NodeRepository) Update(node *models.Node) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, node))
 }
 
-func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehttp.SQLStatement, error) {
+func (r *NodeRepository) CreateUpdateStatement(n *models.Node) (*rqlitehttp.SQLStatement, error) {
 	if !n.HasChanges() {
 		return nil, nil
 	}
@@ -481,25 +482,25 @@ func (r *NodeRepository) CreateUpdateStatement(n *repositories.Node) (*rqlitehtt
 
 	for _, field := range n.GetChanges() {
 		switch field {
-		case repositories.NodeNodePoolChange:
+		case models.NodeNodePoolChange:
 			s.SetMore(s.Assign("node_pool", mapped.nodePool))
 
-		case repositories.NodeRAMBytesChange:
+		case models.NodeRAMBytesChange:
 			s.SetMore(s.Assign("ram_bytes", mapped.ramBytes))
 
-		case repositories.NodeDiskBytesChange:
+		case models.NodeDiskBytesChange:
 			s.SetMore(s.Assign("disk_bytes", mapped.diskBytes))
 
-		case repositories.NodeCPUCountChange:
+		case models.NodeCPUCountChange:
 			s.SetMore(s.Assign("cpu_count", mapped.cpuCount))
 
-		case repositories.NodeCPUCountReservedChange:
+		case models.NodeCPUCountReservedChange:
 			s.SetMore(s.Assign("cpu_count_reserved", mapped.cpuCountReserved))
 
-		case repositories.NodeRAMBytesReservedChange:
+		case models.NodeRAMBytesReservedChange:
 			s.SetMore(s.Assign("ram_bytes_reserved", mapped.ramBytesReserved))
 
-		case repositories.NodeDiskBytesReservedChange:
+		case models.NodeDiskBytesReservedChange:
 			s.SetMore(s.Assign("disk_bytes_reserved", mapped.diskBytesReserved))
 
 		default:

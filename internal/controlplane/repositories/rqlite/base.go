@@ -1,7 +1,7 @@
 package rqlite
 
 import (
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 
 	"github.com/google/uuid"
 )
@@ -24,15 +24,15 @@ func mapVersion(version any) int {
 	return 0
 }
 
-func mapBase(b repositories.Base) base {
+func mapBase(b models.Base) base {
 	return base{
 		id:      b.GetID().String(),
 		version: mapVersion(b.GetVersion()),
 	}
 }
 
-func (b base) MapBase() repositories.Base {
-	return repositories.NewBaseFromDB(
+func (b base) MapBase() models.Base {
+	return models.NewBaseFromDB(
 		uuid.MustParse(b.id),
 		b.version,
 	)

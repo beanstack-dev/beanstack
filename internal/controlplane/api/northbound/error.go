@@ -2,7 +2,7 @@ package northbound
 
 import (
 	"beanstack/internal/controlplane/db"
-	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"context"
@@ -39,83 +39,83 @@ func mapErr(err error) error {
 		notAttachable    services.VipNotAttachableError
 	)
 	switch {
-	case errors.Is(err, repositories.ErrInstanceReconciliationStateNotFound):
+	case errors.Is(err, models.ErrInstanceReconciliationStateNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("instance reconciliation state not found"))
 
-	case errors.Is(err, repositories.ErrInstanceNotFound):
+	case errors.Is(err, models.ErrInstanceNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("instance not found"))
 
-	case errors.Is(err, repositories.ErrNetworkAdapterNotFound):
+	case errors.Is(err, models.ErrNetworkAdapterNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("network adapter not found"))
 
-	case errors.Is(err, repositories.ErrNetworkNotFound):
+	case errors.Is(err, models.ErrNetworkNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("network not found"))
 
-	case errors.Is(err, repositories.ErrNodeNotFound):
+	case errors.Is(err, models.ErrNodeNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("node not found"))
 
-	case errors.Is(err, repositories.ErrPoolNotFound):
+	case errors.Is(err, models.ErrPoolNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("pool not found"))
 
-	case errors.Is(err, repositories.ErrImageNotFound):
+	case errors.Is(err, models.ErrImageNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("image not found"))
 
-	case errors.Is(err, repositories.ErrVipNotFound):
-		return connect.NewError(connect.CodeNotFound, repositories.ErrVipNotFound)
+	case errors.Is(err, models.ErrVipNotFound):
+		return connect.NewError(connect.CodeNotFound, models.ErrVipNotFound)
 
-	case errors.Is(err, repositories.ErrIPAddressNotFound):
+	case errors.Is(err, models.ErrIPAddressNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("ip address not found"))
 
-	case errors.Is(err, repositories.ErrJoinedNodeNotFound):
+	case errors.Is(err, models.ErrJoinedNodeNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("joined node not found"))
 
-	case errors.Is(err, repositories.ErrInsufficientCapacity):
+	case errors.Is(err, models.ErrInsufficientCapacity):
 		return connect.NewError(connect.CodeResourceExhausted, errors.New("no node with sufficient capacity"))
 
-	case errors.Is(err, repositories.ErrVniNotFound):
+	case errors.Is(err, models.ErrVniNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("VNI not found"))
 
-	case errors.Is(err, repositories.ErrVolumeNotFound):
+	case errors.Is(err, models.ErrVolumeNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("volume not found"))
 
-	case errors.Is(err, repositories.ErrPoolNameTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrPoolNameTaken)
+	case errors.Is(err, models.ErrPoolNameTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrPoolNameTaken)
 
-	case errors.Is(err, repositories.ErrPoolIDTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrPoolIDTaken)
+	case errors.Is(err, models.ErrPoolIDTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrPoolIDTaken)
 
-	case errors.Is(err, repositories.ErrVolumeNameTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrVolumeNameTaken)
+	case errors.Is(err, models.ErrVolumeNameTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrVolumeNameTaken)
 
-	case errors.Is(err, repositories.ErrNetworkNameTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrNetworkNameTaken)
+	case errors.Is(err, models.ErrNetworkNameTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrNetworkNameTaken)
 
-	case errors.Is(err, repositories.ErrNetworkIDTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrNetworkIDTaken)
+	case errors.Is(err, models.ErrNetworkIDTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrNetworkIDTaken)
 
-	case errors.Is(err, repositories.ErrInstanceNameTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrInstanceNameTaken)
+	case errors.Is(err, models.ErrInstanceNameTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrInstanceNameTaken)
 
-	case errors.Is(err, repositories.ErrImageNameTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrImageNameTaken)
+	case errors.Is(err, models.ErrImageNameTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrImageNameTaken)
 
-	case errors.Is(err, repositories.ErrVipNameTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrVipNameTaken)
+	case errors.Is(err, models.ErrVipNameTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrVipNameTaken)
 
-	case errors.Is(err, repositories.ErrExternalVipAddressTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrExternalVipAddressTaken)
+	case errors.Is(err, models.ErrExternalVipAddressTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrExternalVipAddressTaken)
 
-	case errors.Is(err, repositories.ErrNodeMachineIDTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrNodeMachineIDTaken)
+	case errors.Is(err, models.ErrNodeMachineIDTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrNodeMachineIDTaken)
 
-	case errors.Is(err, repositories.ErrNodeAddressTaken):
-		return connect.NewError(connect.CodeAlreadyExists, repositories.ErrNodeAddressTaken)
+	case errors.Is(err, models.ErrNodeAddressTaken):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrNodeAddressTaken)
 
-	case errors.Is(err, repositories.ErrIPAddressContended):
-		return connect.NewError(connect.CodeAborted, repositories.ErrIPAddressContended)
+	case errors.Is(err, models.ErrIPAddressContended):
+		return connect.NewError(connect.CodeAborted, models.ErrIPAddressContended)
 
-	case errors.Is(err, repositories.ErrVniContended):
-		return connect.NewError(connect.CodeAborted, repositories.ErrVniContended)
+	case errors.Is(err, models.ErrVniContended):
+		return connect.NewError(connect.CodeAborted, models.ErrVniContended)
 
 	case errors.As(err, &notAttachable):
 		return connect.NewError(connect.CodeFailedPrecondition, errors.New(notAttachable.Reason))
