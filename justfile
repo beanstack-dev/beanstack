@@ -52,6 +52,7 @@ workflows:
 # Lint the Go code, as .golangci.yml says, and the GitHub workflows.
 lint: workflows
     golangci-lint run ./...
+    go run ./internal/lint/cmd/discardedresult ./...
 
 # Format the Go code in place.
 fmt:

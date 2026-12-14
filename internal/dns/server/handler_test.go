@@ -126,7 +126,7 @@ func TestNetworkQualifiedNameCarriesTheNetwork(t *testing.T) {
 	s := serverFor(agent)
 
 	// act
-	unpack(t, s.buildReply(context.Background(), query(t, "web1.net1.internal.", dns.TypeA), 173))
+	_ = unpack(t, s.buildReply(context.Background(), query(t, "web1.net1.internal.", dns.TypeA), 173))
 
 	// assert
 	assert.Equal(t, "web1", agent.gotInstanceName)

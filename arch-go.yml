@@ -141,6 +141,11 @@ dependenciesRules:
         - '^beanstack/internal/utils.**'
         - '^beanstack/internal/dhcpclient.**'
 
+  - package: '^beanstack/internal/lint.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/lint.**'
+
   - package: '^beanstack/internal/metadata.**'
     shouldOnlyDependsOn:
       internal:
