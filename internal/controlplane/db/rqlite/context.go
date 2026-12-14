@@ -195,7 +195,7 @@ func (t *Context) SaveChanges(ctx context.Context) error {
 		saveErr.Table = tables[errorIndex]
 	}
 
-	domainErr := constraintError(saveErr.Violation)
+	domainErr := constraintError(saveErr.Violation, saveErr.Table)
 	if domainErr != nil {
 		return fmt.Errorf("%w: %w", domainErr, saveErr)
 	}

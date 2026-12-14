@@ -219,51 +219,28 @@ func mapErr(err error) error {
 	case errors.Is(err, models.ErrInstanceNameNotResolved):
 		return connect.NewError(connect.CodeNotFound, models.ErrInstanceNameNotResolved)
 
+	case errors.Is(err, models.ErrConcurrentUpdate):
+		return connect.NewError(connect.CodeAborted, models.ErrConcurrentUpdate)
+
+	case errors.Is(err, models.ErrNodeInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNodeInUse)
+
+	case errors.Is(err, models.ErrInstanceInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrInstanceInUse)
+
+	case errors.Is(err, models.ErrNetworkInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNetworkInUse)
+
+	case errors.Is(err, models.ErrNetworkAdapterInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNetworkAdapterInUse)
+
+	case errors.Is(err, models.ErrPoolInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrPoolInUse)
+
 	case errors.As(err, &saveChangesError):
-		return mapSaveChangesError(err, saveChangesError)
+		return interceptors.InternalError(err)
 
 	default:
 		return err
-	}
-}
-
-func mapSaveChangesError(err error, saveChangesError db.SaveChangesError) error {
-	switch saveChangesError.Violation.Kind {
-	case db.ConstraintOptimisticLock:
-		return connect.NewError(connect.CodeAborted, errors.New("concurrent update"))
-
-	case db.ConstraintReferenced:
-		return referencedError(err, saveChangesError.Table)
-
-	case db.ConstraintUnique, db.ConstraintForeignKey, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
-		return interceptors.InternalError(err)
-
-	default:
-		return interceptors.InternalError(err)
-	}
-}
-
-func referencedError(err error, table string) error {
-	switch table {
-	case "nodes":
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("node is still in use"))
-
-	case "images":
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("image is still in use"))
-
-	case "instances":
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("instance is still in use"))
-
-	case "networks":
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("network is still in use"))
-
-	case "network_adapters":
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("network adapter is still in use"))
-
-	case "pools":
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New("pool is still in use"))
-
-	default:
-		return interceptors.InternalError(err)
 	}
 }

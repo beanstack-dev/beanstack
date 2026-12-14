@@ -3,7 +3,6 @@ package southbound
 import (
 	"beanstack/api/controlplane/southbound"
 	"beanstack/internal/controlplane/commands"
-	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/shared/logging"
 	"context"
@@ -38,8 +37,6 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 }
 
 func claimError(ctx context.Context, err error) error {
-	var saveChangesError db.SaveChangesError
-
 	switch {
 	case errors.Is(err, models.ErrVipNotFound),
 		errors.Is(err, models.ErrIPAddressNotFound),
@@ -51,7 +48,7 @@ func claimError(ctx context.Context, err error) error {
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
 		return connect.NewError(connect.CodeNotFound, errors.New("vip not found"))
 
-	case errors.As(err, &saveChangesError) && saveChangesError.Violation.Kind == db.ConstraintOptimisticLock:
+	case errors.Is(err, models.ErrConcurrentUpdate):
 		logging.FromContext(ctx).Infof("claim lost a concurrent update: %s", err)
 		return connect.NewError(connect.CodeAborted, errors.New("the vip changed while claiming it, retry"))
 

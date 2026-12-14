@@ -227,3 +227,5 @@ var (
 	ErrNodeAddressTaken     = errors.New("a node with this address has already joined")
 	ErrInsufficientCapacity = errors.New("no node with sufficient capacity")
 )
+
+var ErrNodeInUse = errors.New("node is still in use")

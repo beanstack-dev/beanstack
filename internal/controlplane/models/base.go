@@ -1,6 +1,8 @@
 package models
 
 import (
+	"errors"
+
 	"github.com/google/uuid"
 )
 
@@ -55,3 +57,5 @@ func (b *Base) NextVersion() any {
 func (b *Base) SetVersion(version any) {
 	b.version = version
 }
+
+var ErrConcurrentUpdate = errors.New("concurrent update")

@@ -288,3 +288,5 @@ var (
 	ErrDNSModeNotDefaultOnUnmanaged = errors.New("dns_mode must be DNS_MODE_DEFAULT on an unmanaged network, beanstack owns no addressing there")
 	ErrCustomDNSNeedsSubnet         = errors.New("dns_mode DNS_MODE_CUSTOM needs a network with a subnet")
 )
+
+var ErrNetworkInUse = errors.New("network is still in use")

@@ -24,8 +24,12 @@ func saveChangesError(kind db.ConstraintKind, table string) db.SaveChangesError 
 func TestMapErrAnswersAClientMessageWithoutSQL(t *testing.T) {
 	t.Parallel()
 
+	translated := func(domain error, kind db.ConstraintKind, table string) error {
+		return fmt.Errorf("%w: %w", domain, saveChangesError(kind, table))
+	}
+
 	unique := func(domain error, table string) error {
-		return fmt.Errorf("%w: %w", domain, saveChangesError(db.ConstraintUnique, table))
+		return translated(domain, db.ConstraintUnique, table)
 	}
 
 	cases := map[string]struct {
@@ -45,8 +49,9 @@ func TestMapErrAnswersAClientMessageWithoutSQL(t *testing.T) {
 		"an address lost to a parallel allocation": {unique(models.ErrIPAddressContended, "ip_addresses"), connect.CodeAborted, "address contended"},
 		"a vni lost to a parallel allocation":      {unique(models.ErrVniContended, "vnis"), connect.CodeAborted, "vni contended"},
 		"an unmapped unique":                       {saveChangesError(db.ConstraintUnique, "pools"), connect.CodeInternal, "internal error"},
-		"a parent that is still referenced":        {saveChangesError(db.ConstraintReferenced, "networks"), connect.CodeFailedPrecondition, "network is still in use"},
-		"an optimistic lock lost":                  {saveChangesError(db.ConstraintOptimisticLock, "pools"), connect.CodeAborted, "concurrent update"},
+		"a parent that is still referenced":        {translated(models.ErrNetworkInUse, db.ConstraintReferenced, "networks"), connect.CodeFailedPrecondition, "network is still in use"},
+		"a referenced parent without its error":    {saveChangesError(db.ConstraintReferenced, "images"), connect.CodeInternal, "internal error"},
+		"an optimistic lock lost":                  {translated(models.ErrConcurrentUpdate, db.ConstraintOptimisticLock, "pools"), connect.CodeAborted, "concurrent update"},
 		"a not null violation":                     {saveChangesError(db.ConstraintNotNull, "pools"), connect.CodeInternal, "internal error"},
 		"an unknown constraint kind":               {saveChangesError("surprise", "pools"), connect.CodeInternal, "internal error"},
 	}
