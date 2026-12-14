@@ -447,7 +447,7 @@ func buildVMVolumeInfos(ctx context.Context, dbContext db.Context, instanceID uu
 			volumeInfo.Driver = &types.VmVolumeInfo_Local{Local: &types.LocalVolumeDriver{}}
 
 		case models.PoolDriverCeph:
-			return nil, connect.NewError(connect.CodeUnimplemented, errors.New("the ceph volume driver is not implemented yet"))
+			return nil, models.ErrCephVolumeDriverUnimplemented
 
 		default:
 			return nil, fmt.Errorf("unknown pool driver: %s", pool.GetDriver())

@@ -65,7 +65,7 @@ Content-Type: application/json
 HTTP 409
 [Asserts]
 jsonpath "$.code" == "already_exists"
-jsonpath "$.message" == "address 10.241.0.5 is already a vip on the network"
+jsonpath "$.message" == "address is already a vip on the network"
 
 # creating a vip with a taken name answers already exists
 POST {{northbound}}/northbound.VipService/CreateVip
@@ -83,7 +83,7 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
-jsonpath "$.message" == "address 10.9.9.9 is outside the network's subnet 10.241.0.0/29"
+jsonpath "$.message" == "address is outside the network's subnet"
 
 # creating a vip on the network's network address answers invalid argument
 POST {{northbound}}/northbound.VipService/CreateVip
@@ -92,7 +92,7 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
-jsonpath "$.message" == "address 10.241.0.0 is the network's network address"
+jsonpath "$.message" == "address is the network's network address"
 
 # creating a vip on the network's gateway answers invalid argument
 POST {{northbound}}/northbound.VipService/CreateVip
@@ -101,7 +101,7 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
-jsonpath "$.message" == "address 10.241.0.1 is the network's gateway"
+jsonpath "$.message" == "address is the network's gateway"
 
 # creating a vip on the network's broadcast address answers invalid argument
 POST {{northbound}}/northbound.VipService/CreateVip
@@ -110,7 +110,7 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
-jsonpath "$.message" == "address 10.241.0.7 is the network's broadcast address"
+jsonpath "$.message" == "address is the network's broadcast address"
 
 # filling the network's remaining addresses succeeds (1 of 3)
 POST {{northbound}}/northbound.VipService/CreateVip
@@ -137,7 +137,7 @@ Content-Type: application/json
 HTTP 429
 [Asserts]
 jsonpath "$.code" == "resource_exhausted"
-jsonpath "$.message" == "no free address left in subnet 10.241.0.0/29"
+jsonpath "$.message" == "no free address left in the subnet"
 
 # creating a vip on a manual network without an address answers invalid argument
 POST {{northbound}}/northbound.VipService/CreateVip

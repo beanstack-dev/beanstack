@@ -8,11 +8,9 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
-	"errors"
 	"fmt"
 	"slices"
 
-	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
@@ -226,7 +224,7 @@ func HandleResolveInstanceName(ctx context.Context, query ResolveInstanceNameQue
 		}
 
 		if network == nil || !requesterNetworks[network.GetID()] {
-			return ResolveInstanceNameResult{}, connect.NewError(connect.CodeNotFound, errors.New("the requesting instance is not on a network with this name"))
+			return ResolveInstanceNameResult{}, models.ErrRequestingInstanceNotOnNetwork
 		}
 
 		id := network.GetID()
@@ -326,7 +324,7 @@ func HandleResolveInstanceName(ctx context.Context, query ResolveInstanceNameQue
 	}
 
 	if matched == 0 {
-		return ResolveInstanceNameResult{}, connect.NewError(connect.CodeNotFound, errors.New("no instance with this name"))
+		return ResolveInstanceNameResult{}, models.ErrInstanceNameNotResolved
 	}
 
 	return ResolveInstanceNameResult{Addresses: resolved}, nil

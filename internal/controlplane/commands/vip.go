@@ -8,10 +8,8 @@ import (
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
-	"errors"
 	"fmt"
 
-	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
@@ -54,7 +52,7 @@ func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipRe
 		}
 
 		if network.GetIpamMode() == models.IpamModeUnmanaged {
-			return CreateVipResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("vips cannot be created on a network with IPAM_MODE_UNMANAGED"))
+			return CreateVipResult{}, models.ErrVipOnUnmanagedNetwork
 		}
 	}
 
@@ -92,7 +90,7 @@ func HandleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipRe
 	}
 
 	if vip.GetNetworkID() != nil && command.Network != "" {
-		return AttachVipResult{}, connect.NewError(connect.CodeInvalidArgument, errors.New("network applies only to external vips, this vip is bound to its network"))
+		return AttachVipResult{}, models.ErrNetworkOnlyForExternalVips
 	}
 
 	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Instance)
@@ -163,7 +161,7 @@ func HandleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipRe
 	}
 
 	if vip.GetDesiredNetworkAdapterID() != nil || vip.GetNetworkAdapterID() != nil {
-		return DeleteVipResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("vip %q is attached, detach it first", *vip.GetName()))
+		return DeleteVipResult{}, fmt.Errorf("vip %q: %w", *vip.GetName(), models.ErrVipAttached)
 	}
 
 	dbContext.IPAddresses().Delete(vip)

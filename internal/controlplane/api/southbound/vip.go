@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
-	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/logging"
 	"context"
 	"errors"
@@ -39,13 +38,16 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 }
 
 func claimError(ctx context.Context, err error) error {
-	var (
-		saveChangesError db.SaveChangesError
-		notAttachable    services.VipNotAttachableError
-	)
+	var saveChangesError db.SaveChangesError
 
 	switch {
-	case errors.Is(err, models.ErrVipNotFound), errors.Is(err, models.ErrIPAddressNotFound), errors.As(err, &notAttachable):
+	case errors.Is(err, models.ErrVipNotFound),
+		errors.Is(err, models.ErrIPAddressNotFound),
+		errors.Is(err, models.ErrExternalVipNotAttachable),
+		errors.Is(err, models.ErrVipOnContainer),
+		errors.Is(err, models.ErrInstanceNotPlaced),
+		errors.Is(err, models.ErrInstanceHasNoAdapterOnVipNetwork),
+		errors.Is(err, models.ErrVipHeldByAnotherInstance):
 		logging.FromContext(ctx).Infof("refusing claim: %s", err)
 		return connect.NewError(connect.CodeNotFound, errors.New("vip not found"))
 

@@ -180,3 +180,8 @@ var ErrPoolNotFound = errors.New("pool not found")
 var ErrPoolNameTaken = errors.New("a pool with this name already exists")
 
 var ErrPoolIDTaken = errors.New("a pool with this id already exists")
+
+var (
+	ErrPoolNotReady                  = errors.New("pool is not ready")
+	ErrCephVolumeDriverUnimplemented = errors.New("the ceph volume driver is not implemented yet")
+)
