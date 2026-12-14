@@ -3,14 +3,14 @@ package northbound
 import (
 	"beanstack/api/controlplane/northbound"
 	"beanstack/api/controlplane/northbound/northboundconnect"
-	"beanstack/api/types"
+	"beanstack/internal/controlplane/queries"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
-	"codeberg.org/gwenya/go-fanout"
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 type EventServiceServer struct {
@@ -21,22 +21,23 @@ func NewEventServiceServer() *EventServiceServer {
 	return &EventServiceServer{}
 }
 
+func (s *EventServiceServer) mediator(ctx context.Context) mediatr.Mediator {
+	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+}
+
 func (s *EventServiceServer) Events(ctx context.Context, bss *connect.BidiStream[northbound.EventsRequest, northbound.EventsResponse]) error {
-	scope := interceptors.GetScope(ctx)
-	events := ioc.GetDependency[fanout.Fanout[*types.Event]](scope)
+	subscription, err := mediatr.Send[queries.SubscribeEventsResult](ctx, s.mediator(ctx), queries.SubscribeEventsQuery{})
+	if err != nil {
+		return err
+	}
 
-	eventCh := make(chan *types.Event, 8)
-	events.Subscribe(eventCh)
-
-	defer func() {
-		events.Unsubscribe(eventCh)
-	}()
+	defer subscription.Unsubscribe()
 
 	for {
 		select {
 		case <-ctx.Done():
 			return nil
-		case event := <-eventCh:
+		case event := <-subscription.Events:
 			err := bss.Send(&northbound.EventsResponse{
 				Event: event,
 			})
