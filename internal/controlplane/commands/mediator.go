@@ -18,5 +18,12 @@ func NewMediator() mediatr.Mediator {
 	mediatr.RegisterHandler(m, handleListNetworks)
 	mediatr.RegisterHandler(m, handleInspectNetwork)
 
+	mediatr.RegisterHandler(m, handleCreateVip)
+	mediatr.RegisterHandler(m, handleAttachVip)
+	mediatr.RegisterHandler(m, handleDetachVip)
+	mediatr.RegisterHandler(m, handleDeleteVip)
+	mediatr.RegisterHandler(m, handleListVips)
+	mediatr.RegisterHandler(m, handleInspectVip)
+
 	return m
 }
