@@ -280,3 +280,11 @@ var ErrNetworkNotFound = errors.New("network not found")
 var ErrNetworkNameTaken = errors.New("a network with this name already exists")
 
 var ErrNetworkIDTaken = errors.New("a network with this id already exists")
+
+var (
+	ErrNoNodeForLocalNetwork        = errors.New("the cluster has no node to place a local network on")
+	ErrLocalNetworkNeedsNode        = errors.New("the cluster has more than one node, a local network needs a node")
+	ErrNetworkHasInstances          = errors.New("network has attached instances, renaming requires an empty network")
+	ErrDNSModeNotDefaultOnUnmanaged = errors.New("dns_mode must be DNS_MODE_DEFAULT on an unmanaged network, beanstack owns no addressing there")
+	ErrCustomDNSNeedsSubnet         = errors.New("dns_mode DNS_MODE_CUSTOM needs a network with a subnet")
+)

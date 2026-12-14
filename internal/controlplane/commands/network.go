@@ -14,7 +14,6 @@ import (
 	"fmt"
 	"slices"
 
-	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
@@ -219,13 +218,13 @@ func resolveNetworkNode(
 
 	switch len(nodes) {
 	case 0:
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has no node to place a local network on"))
+		return nil, models.ErrNoNodeForLocalNetwork
 
 	case 1:
 		return pointer.To(nodes[0].GetID()), nil
 
 	default:
-		return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has more than one node, a local network needs a node"))
+		return nil, models.ErrLocalNetworkNeedsNode
 	}
 }
 
@@ -272,7 +271,7 @@ func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (Mod
 		}
 
 		if hasAdapters {
-			return ModifyNetworkResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("network %q has attached instances, renaming requires an empty network", network.GetName()))
+			return ModifyNetworkResult{}, fmt.Errorf("network %q: %w", network.GetName(), models.ErrNetworkHasInstances)
 		}
 
 		network.SetName(*command.Name)
@@ -280,11 +279,11 @@ func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (Mod
 
 	if command.DNS != nil {
 		if network.GetIpamMode() == models.IpamModeUnmanaged && command.DNS.Mode != models.DNSModeDefault {
-			return ModifyNetworkResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("dns_mode must be DNS_MODE_DEFAULT on an unmanaged network, beanstack owns no addressing there"))
+			return ModifyNetworkResult{}, models.ErrDNSModeNotDefaultOnUnmanaged
 		}
 
 		if command.DNS.Mode == models.DNSModeCustom && network.GetSubnet() == "" {
-			return ModifyNetworkResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("dns_mode DNS_MODE_CUSTOM needs a network with a subnet"))
+			return ModifyNetworkResult{}, models.ErrCustomDNSNeedsSubnet
 		}
 
 		dnsChanged := network.GetDNSMode() != command.DNS.Mode || !slices.Equal(network.GetDNSNameservers(), command.DNS.Nameservers)

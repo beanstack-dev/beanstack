@@ -3,7 +3,6 @@ package northbound
 import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
-	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
@@ -34,10 +33,8 @@ func (errorInterceptor) WrapStreamingHandler(next connect.StreamingHandlerFunc) 
 }
 
 func mapErr(err error) error {
-	var (
-		saveChangesError db.SaveChangesError
-		notAttachable    services.VipNotAttachableError
-	)
+	var saveChangesError db.SaveChangesError
+
 	switch {
 	case errors.Is(err, models.ErrInstanceReconciliationStateNotFound):
 		return connect.NewError(connect.CodeNotFound, errors.New("instance reconciliation state not found"))
@@ -117,8 +114,110 @@ func mapErr(err error) error {
 	case errors.Is(err, models.ErrVniContended):
 		return connect.NewError(connect.CodeAborted, models.ErrVniContended)
 
-	case errors.As(err, &notAttachable):
-		return connect.NewError(connect.CodeFailedPrecondition, errors.New(notAttachable.Reason))
+	case errors.Is(err, models.ErrVolumeAttached):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVolumeAttached)
+
+	case errors.Is(err, models.ErrVolumeAlreadyAttached):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVolumeAlreadyAttached)
+
+	case errors.Is(err, models.ErrVolumeNotReady):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVolumeNotReady)
+
+	case errors.Is(err, models.ErrVolumeAttachNeedsStoppedInstance):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVolumeAttachNeedsStoppedInstance)
+
+	case errors.Is(err, models.ErrVolumeDetachNeedsStoppedInstance):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVolumeDetachNeedsStoppedInstance)
+
+	case errors.Is(err, models.ErrVolumeNodeOnlyForNodeLocalPools):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrVolumeNodeOnlyForNodeLocalPools)
+
+	case errors.Is(err, models.ErrNoNodeForNodeLocalVolume):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNoNodeForNodeLocalVolume)
+
+	case errors.Is(err, models.ErrNodeLocalVolumeNeedsNode):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNodeLocalVolumeNeedsNode)
+
+	case errors.Is(err, models.ErrPoolNotReady):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrPoolNotReady)
+
+	case errors.Is(err, models.ErrCephVolumeDriverUnimplemented):
+		return connect.NewError(connect.CodeUnimplemented, models.ErrCephVolumeDriverUnimplemented)
+
+	case errors.Is(err, models.ErrNoNodeForLocalNetwork):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNoNodeForLocalNetwork)
+
+	case errors.Is(err, models.ErrLocalNetworkNeedsNode):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrLocalNetworkNeedsNode)
+
+	case errors.Is(err, models.ErrNetworkHasInstances):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNetworkHasInstances)
+
+	case errors.Is(err, models.ErrDNSModeNotDefaultOnUnmanaged):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrDNSModeNotDefaultOnUnmanaged)
+
+	case errors.Is(err, models.ErrCustomDNSNeedsSubnet):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrCustomDNSNeedsSubnet)
+
+	case errors.Is(err, models.ErrVipOnUnmanagedNetwork):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVipOnUnmanagedNetwork)
+
+	case errors.Is(err, models.ErrNetworkOnlyForExternalVips):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrNetworkOnlyForExternalVips)
+
+	case errors.Is(err, models.ErrVipAttached):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVipAttached)
+
+	case errors.Is(err, models.ErrExternalVipNotAttachable):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrExternalVipNotAttachable)
+
+	case errors.Is(err, models.ErrVipOnContainer):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVipOnContainer)
+
+	case errors.Is(err, models.ErrInstanceNotPlaced):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrInstanceNotPlaced)
+
+	case errors.Is(err, models.ErrInstanceHasNoAdapterOnVipNetwork):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrInstanceHasNoAdapterOnVipNetwork)
+
+	case errors.Is(err, models.ErrVipHeldByAnotherInstance):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVipHeldByAnotherInstance)
+
+	case errors.Is(err, models.ErrSubnetExhausted):
+		return connect.NewError(connect.CodeResourceExhausted, models.ErrSubnetExhausted)
+
+	case errors.Is(err, models.ErrAddressInvalid):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrAddressInvalid)
+
+	case errors.Is(err, models.ErrAddressOutsideSubnet):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrAddressOutsideSubnet)
+
+	case errors.Is(err, models.ErrAddressIsNetworkAddress):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrAddressIsNetworkAddress)
+
+	case errors.Is(err, models.ErrAddressIsGateway):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrAddressIsGateway)
+
+	case errors.Is(err, models.ErrAddressIsBroadcast):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrAddressIsBroadcast)
+
+	case errors.Is(err, models.ErrAddressIsVip):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrAddressIsVip)
+
+	case errors.Is(err, models.ErrAddressInUse):
+		return connect.NewError(connect.CodeAlreadyExists, models.ErrAddressInUse)
+
+	case errors.Is(err, models.ErrManualAddressMissing):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrManualAddressMissing)
+
+	case errors.Is(err, models.ErrUnmanagedAddressSupplied):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrUnmanagedAddressSupplied)
+
+	case errors.Is(err, models.ErrRequestingInstanceNotOnNetwork):
+		return connect.NewError(connect.CodeNotFound, models.ErrRequestingInstanceNotOnNetwork)
+
+	case errors.Is(err, models.ErrInstanceNameNotResolved):
+		return connect.NewError(connect.CodeNotFound, models.ErrInstanceNameNotResolved)
 
 	case errors.As(err, &saveChangesError):
 		return mapSaveChangesError(err, saveChangesError)

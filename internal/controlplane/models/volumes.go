@@ -182,3 +182,14 @@ func (v *Volume) SetStatusError(statusError *string) {
 var ErrVolumeNotFound = errors.New("volume not found")
 
 var ErrVolumeNameTaken = errors.New("a volume with this name already exists")
+
+var (
+	ErrVolumeAttached                   = errors.New("volume is attached, detach it first")
+	ErrVolumeAlreadyAttached            = errors.New("volume is already attached")
+	ErrVolumeNotReady                   = errors.New("volume is not ready")
+	ErrVolumeAttachNeedsStoppedInstance = errors.New("volumes can only be attached while the instance's desired state is stopped")
+	ErrVolumeDetachNeedsStoppedInstance = errors.New("volumes can only be detached while the instance's desired state is stopped")
+	ErrVolumeNodeOnlyForNodeLocalPools  = errors.New("a node is only valid for volumes in node-local pools")
+	ErrNoNodeForNodeLocalVolume         = errors.New("the cluster has no node to place a node-local volume on")
+	ErrNodeLocalVolumeNeedsNode         = errors.New("the cluster has more than one node, a volume in a node-local pool needs a node")
+)

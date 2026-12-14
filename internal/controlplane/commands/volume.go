@@ -10,10 +10,8 @@ import (
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
-	"errors"
 	"fmt"
 
-	"connectrpc.com/connect"
 	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
@@ -56,7 +54,7 @@ func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (Creat
 	}
 
 	if pool.GetStatus() != models.PoolStatusReady {
-		return CreateVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("pool %q is not ready", pool.GetName()))
+		return CreateVolumeResult{}, fmt.Errorf("pool %q: %w", pool.GetName(), models.ErrPoolNotReady)
 	}
 
 	nodeID, err := resolveVolumeNode(ctx, dbContext, identifierCache, pool, command.Node)
@@ -96,7 +94,7 @@ func resolveVolumeNode(
 	switch pool.GetScope() {
 	case models.PoolScopeDistributed:
 		if nodeIdentifier != "" {
-			return nil, connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("a node is only valid for volumes in node-local pools, pool %q is distributed", pool.GetName()))
+			return nil, fmt.Errorf("pool %q is distributed: %w", pool.GetName(), models.ErrVolumeNodeOnlyForNodeLocalPools)
 		}
 
 		return nil, nil
@@ -118,13 +116,13 @@ func resolveVolumeNode(
 
 		switch len(nodes) {
 		case 0:
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has no node to place a node-local volume on"))
+			return nil, models.ErrNoNodeForNodeLocalVolume
 
 		case 1:
 			return pointer.To(nodes[0].GetID()), nil
 
 		default:
-			return nil, connect.NewError(connect.CodeFailedPrecondition, errors.New("the cluster has more than one node, a volume in a node-local pool needs a node"))
+			return nil, models.ErrNodeLocalVolumeNeedsNode
 		}
 
 	default:
@@ -162,7 +160,7 @@ func HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (Delet
 	}
 
 	if volume.GetAttachedInstanceID() != nil {
-		return DeleteVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is attached, detach it first", volume.GetName()))
+		return DeleteVolumeResult{}, fmt.Errorf("volume %q: %w", volume.GetName(), models.ErrVolumeAttached)
 	}
 
 	volume.SetStatus(models.VolumeStatusDeleting)
@@ -216,11 +214,11 @@ func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (Attac
 	}
 
 	if volume.GetStatus() != models.VolumeStatusReady {
-		return AttachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is not ready", volume.GetName()))
+		return AttachVolumeResult{}, fmt.Errorf("volume %q: %w", volume.GetName(), models.ErrVolumeNotReady)
 	}
 
 	if volume.GetAttachedInstanceID() != nil {
-		return AttachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, fmt.Errorf("volume %q is already attached", volume.GetName()))
+		return AttachVolumeResult{}, fmt.Errorf("volume %q: %w", volume.GetName(), models.ErrVolumeAlreadyAttached)
 	}
 
 	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
@@ -229,7 +227,7 @@ func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (Attac
 	}
 
 	if instance.GetDesiredState() != models.InstanceStateStopped {
-		return AttachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("volumes can only be attached while the instance's desired state is stopped"))
+		return AttachVolumeResult{}, models.ErrVolumeAttachNeedsStoppedInstance
 	}
 
 	err = checkAttachCompatibility(ctx, dbContext, volume, instance, command.Destination)
@@ -347,7 +345,7 @@ func HandleDetachVolume(ctx context.Context, command DetachVolumeCommand) (Detac
 	}
 
 	if instance.GetDesiredState() != models.InstanceStateStopped {
-		return DetachVolumeResult{}, connect.NewError(connect.CodeFailedPrecondition, errors.New("volumes can only be detached while the instance's desired state is stopped"))
+		return DetachVolumeResult{}, models.ErrVolumeDetachNeedsStoppedInstance
 	}
 
 	volume.SetAttachedInstanceID(nil)

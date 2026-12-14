@@ -376,3 +376,9 @@ func (i *Instance) GetDetails() InstanceDetails {
 var ErrInstanceNotFound = errors.New("instance not found")
 
 var ErrInstanceNameTaken = errors.New("an instance with this name already exists")
+
+var (
+	ErrInstanceNotPlaced              = errors.New("instance is not placed yet, wait for its creation to finish")
+	ErrRequestingInstanceNotOnNetwork = errors.New("the requesting instance is not on a network with this name")
+	ErrInstanceNameNotResolved        = errors.New("no instance with this name")
+)

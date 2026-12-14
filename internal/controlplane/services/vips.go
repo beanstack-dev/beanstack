@@ -12,14 +12,6 @@ import (
 	"github.com/The127/ioc"
 )
 
-type VipNotAttachableError struct {
-	Reason string
-}
-
-func (e VipNotAttachableError) Error() string {
-	return e.Reason
-}
-
 func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*models.IPAddress, error) {
 	identifierCache := ioc.GetDependency[IdentifierLookup](dp)
 
@@ -46,20 +38,20 @@ func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Co
 
 func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *models.IPAddress, instance *models.Instance, take bool) (bool, error) {
 	if vip.GetNetworkID() == nil {
-		return false, VipNotAttachableError{Reason: fmt.Sprintf("vip %q is external, attaching external vips is not supported yet", *vip.GetName())}
+		return false, fmt.Errorf("vip %q: %w", *vip.GetName(), models.ErrExternalVipNotAttachable)
 	}
 
 	if instance.GetKind() == models.InstanceKindContainer {
-		return false, VipNotAttachableError{Reason: "vips cannot be attached to containers yet, a container cannot configure the address itself and beanstack does not apply it live"}
+		return false, models.ErrVipOnContainer
 	}
 
 	if instance.GetReservationStatus() != models.ReservationStatusPlaced {
-		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q is not placed yet, wait for its creation to finish", instance.GetName())}
+		return false, fmt.Errorf("instance %q: %w", instance.GetName(), models.ErrInstanceNotPlaced)
 	}
 
 	adapter, err := dbContext.NetworkAdapters().First(ctx, repositories.NewNetworkAdapterFilter().WithInstanceID(instance.GetID()).WithNetworkID(*vip.GetNetworkID()))
 	if errors.Is(err, models.ErrNetworkAdapterNotFound) {
-		return false, VipNotAttachableError{Reason: fmt.Sprintf("instance %q has no adapter on the vip's network", instance.GetName())}
+		return false, fmt.Errorf("instance %q: %w", instance.GetName(), models.ErrInstanceHasNoAdapterOnVipNetwork)
 	}
 
 	if err != nil {
@@ -71,7 +63,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 
 	taken := oldDesired != nil && *oldDesired != targetID
 	if taken && !take {
-		return false, VipNotAttachableError{Reason: fmt.Sprintf("vip %q is attached to another instance, use take to move it", *vip.GetName())}
+		return false, fmt.Errorf("vip %q: %w", *vip.GetName(), models.ErrVipHeldByAnotherInstance)
 	}
 
 	if oldDesired == nil || *oldDesired != targetID {

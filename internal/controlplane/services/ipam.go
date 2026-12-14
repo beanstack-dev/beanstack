@@ -6,11 +6,8 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/logging"
 	"context"
-	"errors"
 	"fmt"
 	"net/netip"
-
-	"connectrpc.com/connect"
 
 	"github.com/The127/ioc"
 )
@@ -44,13 +41,13 @@ func nextFreeAddress(prefix netip.Prefix, taken map[string]*models.IPAddress) (s
 		candidate = candidate.Next()
 	}
 
-	return "", connect.NewError(connect.CodeResourceExhausted, fmt.Errorf("no free address left in subnet %s", prefix))
+	return "", fmt.Errorf("subnet %s: %w", prefix, models.ErrSubnetExhausted)
 }
 
 func validateRequestedAddress(network *models.Network, requested string) error {
 	addr, err := netip.ParseAddr(requested)
 	if err != nil {
-		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %q is not a valid address", requested))
+		return fmt.Errorf("address %q: %w", requested, models.ErrAddressInvalid)
 	}
 
 	if network.GetSubnet() == "" {
@@ -64,19 +61,19 @@ func validateRequestedAddress(network *models.Network, requested string) error {
 
 	prefix = prefix.Masked()
 	if !prefix.Contains(addr) {
-		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is outside the network's subnet %s", addr, prefix))
+		return fmt.Errorf("address %s, subnet %s: %w", addr, prefix, models.ErrAddressOutsideSubnet)
 	}
 
 	if addr == prefix.Addr() {
-		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is the network's network address", addr))
+		return fmt.Errorf("address %s: %w", addr, models.ErrAddressIsNetworkAddress)
 	}
 
 	if addr == prefix.Addr().Next() {
-		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is the network's gateway", addr))
+		return fmt.Errorf("address %s: %w", addr, models.ErrAddressIsGateway)
 	}
 
 	if broadcast, ok := broadcastAddress(prefix); ok && addr == broadcast {
-		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("address %s is the network's broadcast address", addr))
+		return fmt.Errorf("address %s: %w", addr, models.ErrAddressIsBroadcast)
 	}
 
 	return nil
@@ -172,11 +169,11 @@ func (a *ipAllocator) next(kind models.IPAddressKind, name string, requested str
 		}
 
 		if occupant.GetKind() == models.IPAddressKindFloating {
-			return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("address %s is already a vip on the network", requested))
+			return nil, fmt.Errorf("address %s: %w", requested, models.ErrAddressIsVip)
 		}
 
 		if occupant.GetNetworkAdapterID() != nil {
-			return nil, connect.NewError(connect.CodeAlreadyExists, fmt.Errorf("address %s is already in use on the network", requested))
+			return nil, fmt.Errorf("address %s: %w", requested, models.ErrAddressInUse)
 		}
 
 		return a.adopt(kind, name, occupant)
@@ -203,8 +200,6 @@ func (a *ipAllocator) next(kind models.IPAddressKind, name string, requested str
 	return a.insert(kind, name, address)
 }
 
-var errManualAddressMissing = connect.NewError(connect.CodeInvalidArgument, errors.New("the network uses IPAM_MODE_MANUAL, an address must be supplied"))
-
 func ReserveVipAddress(
 	ctx context.Context,
 	scope *ioc.DependencyProvider,
@@ -229,7 +224,7 @@ func ReserveVipAddress(
 		dbContext.IPAddresses().Insert(vip)
 	} else {
 		if requested == "" && network.GetIpamMode() == models.IpamModeManual {
-			return nil, errManualAddressMissing
+			return nil, models.ErrManualAddressMissing
 		}
 
 		allocator, err := newIPAllocator(ctx, dbContext, network)
@@ -259,7 +254,7 @@ func ReserveIPAddresses(
 ) ([]*models.IPAddress, error) {
 	if network.GetIpamMode() == models.IpamModeUnmanaged {
 		if len(requested) > 0 {
-			return nil, connect.NewError(connect.CodeInvalidArgument, errors.New("the network uses IPAM_MODE_UNMANAGED, addresses cannot be supplied"))
+			return nil, models.ErrUnmanagedAddressSupplied
 		}
 
 		return nil, nil
@@ -297,7 +292,7 @@ func ReserveIPAddresses(
 		}
 
 		if want == "" && network.GetIpamMode() == models.IpamModeManual {
-			return nil, errManualAddressMissing
+			return nil, models.ErrManualAddressMissing
 		}
 
 		address, err := allocator.next(models.IPAddressKindFixed, "", want)

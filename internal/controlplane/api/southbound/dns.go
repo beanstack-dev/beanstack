@@ -2,8 +2,10 @@ package southbound
 
 import (
 	"beanstack/api/controlplane/southbound"
+	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
 	"context"
+	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
@@ -23,7 +25,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *co
 		NetworkName:          req.Msg.GetNetworkName(),
 	})
 	if err != nil {
-		return nil, err
+		return nil, resolveNameError(err)
 	}
 
 	response := &southbound.ResolveInstanceNameResponse{}
@@ -35,4 +37,17 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *co
 	}
 
 	return connect.NewResponse(response), nil
+}
+
+func resolveNameError(err error) error {
+	switch {
+	case errors.Is(err, models.ErrRequestingInstanceNotOnNetwork):
+		return connect.NewError(connect.CodeNotFound, models.ErrRequestingInstanceNotOnNetwork)
+
+	case errors.Is(err, models.ErrInstanceNameNotResolved):
+		return connect.NewError(connect.CodeNotFound, models.ErrInstanceNameNotResolved)
+
+	default:
+		return err
+	}
 }
