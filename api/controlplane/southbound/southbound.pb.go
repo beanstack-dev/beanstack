@@ -278,86 +278,6 @@ func (x *ResolvedInstanceAddress) GetNetworkName() string {
 	return ""
 }
 
-type NotifyInstanceDeletedRequest struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	InstanceId    string                 `protobuf:"bytes,1,opt,name=instance_id,json=instanceId,proto3" json:"instance_id,omitempty"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *NotifyInstanceDeletedRequest) Reset() {
-	*x = NotifyInstanceDeletedRequest{}
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[5]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *NotifyInstanceDeletedRequest) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*NotifyInstanceDeletedRequest) ProtoMessage() {}
-
-func (x *NotifyInstanceDeletedRequest) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[5]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use NotifyInstanceDeletedRequest.ProtoReflect.Descriptor instead.
-func (*NotifyInstanceDeletedRequest) Descriptor() ([]byte, []int) {
-	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{5}
-}
-
-func (x *NotifyInstanceDeletedRequest) GetInstanceId() string {
-	if x != nil {
-		return x.InstanceId
-	}
-	return ""
-}
-
-type NotifyInstanceDeletedResponse struct {
-	state         protoimpl.MessageState `protogen:"open.v1"`
-	unknownFields protoimpl.UnknownFields
-	sizeCache     protoimpl.SizeCache
-}
-
-func (x *NotifyInstanceDeletedResponse) Reset() {
-	*x = NotifyInstanceDeletedResponse{}
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[6]
-	ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-	ms.StoreMessageInfo(mi)
-}
-
-func (x *NotifyInstanceDeletedResponse) String() string {
-	return protoimpl.X.MessageStringOf(x)
-}
-
-func (*NotifyInstanceDeletedResponse) ProtoMessage() {}
-
-func (x *NotifyInstanceDeletedResponse) ProtoReflect() protoreflect.Message {
-	mi := &file_controlplane_southbound_southbound_proto_msgTypes[6]
-	if x != nil {
-		ms := protoimpl.X.MessageStateOf(protoimpl.Pointer(x))
-		if ms.LoadMessageInfo() == nil {
-			ms.StoreMessageInfo(mi)
-		}
-		return ms
-	}
-	return mi.MessageOf(x)
-}
-
-// Deprecated: Use NotifyInstanceDeletedResponse.ProtoReflect.Descriptor instead.
-func (*NotifyInstanceDeletedResponse) Descriptor() ([]byte, []int) {
-	return file_controlplane_southbound_southbound_proto_rawDescGZIP(), []int{6}
-}
-
 var File_controlplane_southbound_southbound_proto protoreflect.FileDescriptor
 
 const file_controlplane_southbound_southbound_proto_rawDesc = "" +
@@ -380,13 +300,8 @@ const file_controlplane_southbound_southbound_proto_rawDesc = "" +
 	"\taddresses\x18\x01 \x03(\v2#.southbound.ResolvedInstanceAddressR\taddresses\"V\n" +
 	"\x17ResolvedInstanceAddress\x12\x18\n" +
 	"\aaddress\x18\x01 \x01(\tR\aaddress\x12!\n" +
-	"\fnetwork_name\x18\x02 \x01(\tR\vnetworkName\"?\n" +
-	"\x1cNotifyInstanceDeletedRequest\x12\x1f\n" +
-	"\vinstance_id\x18\x01 \x01(\tR\n" +
-	"instanceId\"\x1f\n" +
-	"\x1dNotifyInstanceDeletedResponse2\xae\x02\n" +
-	"\x0fInstanceService\x12l\n" +
-	"\x15NotifyInstanceDeleted\x12(.southbound.NotifyInstanceDeletedRequest\x1a).southbound.NotifyInstanceDeletedResponse\x12f\n" +
+	"\fnetwork_name\x18\x02 \x01(\tR\vnetworkName2\xc0\x01\n" +
+	"\x0fInstanceService\x12f\n" +
 	"\x13ResolveInstanceName\x12&.southbound.ResolveInstanceNameRequest\x1a'.southbound.ResolveInstanceNameResponse\x12E\n" +
 	"\bClaimVip\x12\x1b.southbound.ClaimVipRequest\x1a\x1c.southbound.ClaimVipResponseB'Z%beanstack/api/controlplane/southboundb\x06proto3"
 
@@ -402,26 +317,22 @@ func file_controlplane_southbound_southbound_proto_rawDescGZIP() []byte {
 	return file_controlplane_southbound_southbound_proto_rawDescData
 }
 
-var file_controlplane_southbound_southbound_proto_msgTypes = make([]protoimpl.MessageInfo, 7)
+var file_controlplane_southbound_southbound_proto_msgTypes = make([]protoimpl.MessageInfo, 5)
 var file_controlplane_southbound_southbound_proto_goTypes = []any{
-	(*ClaimVipRequest)(nil),               // 0: southbound.ClaimVipRequest
-	(*ClaimVipResponse)(nil),              // 1: southbound.ClaimVipResponse
-	(*ResolveInstanceNameRequest)(nil),    // 2: southbound.ResolveInstanceNameRequest
-	(*ResolveInstanceNameResponse)(nil),   // 3: southbound.ResolveInstanceNameResponse
-	(*ResolvedInstanceAddress)(nil),       // 4: southbound.ResolvedInstanceAddress
-	(*NotifyInstanceDeletedRequest)(nil),  // 5: southbound.NotifyInstanceDeletedRequest
-	(*NotifyInstanceDeletedResponse)(nil), // 6: southbound.NotifyInstanceDeletedResponse
+	(*ClaimVipRequest)(nil),             // 0: southbound.ClaimVipRequest
+	(*ClaimVipResponse)(nil),            // 1: southbound.ClaimVipResponse
+	(*ResolveInstanceNameRequest)(nil),  // 2: southbound.ResolveInstanceNameRequest
+	(*ResolveInstanceNameResponse)(nil), // 3: southbound.ResolveInstanceNameResponse
+	(*ResolvedInstanceAddress)(nil),     // 4: southbound.ResolvedInstanceAddress
 }
 var file_controlplane_southbound_southbound_proto_depIdxs = []int32{
 	4, // 0: southbound.ResolveInstanceNameResponse.addresses:type_name -> southbound.ResolvedInstanceAddress
-	5, // 1: southbound.InstanceService.NotifyInstanceDeleted:input_type -> southbound.NotifyInstanceDeletedRequest
-	2, // 2: southbound.InstanceService.ResolveInstanceName:input_type -> southbound.ResolveInstanceNameRequest
-	0, // 3: southbound.InstanceService.ClaimVip:input_type -> southbound.ClaimVipRequest
-	6, // 4: southbound.InstanceService.NotifyInstanceDeleted:output_type -> southbound.NotifyInstanceDeletedResponse
-	3, // 5: southbound.InstanceService.ResolveInstanceName:output_type -> southbound.ResolveInstanceNameResponse
-	1, // 6: southbound.InstanceService.ClaimVip:output_type -> southbound.ClaimVipResponse
-	4, // [4:7] is the sub-list for method output_type
-	1, // [1:4] is the sub-list for method input_type
+	2, // 1: southbound.InstanceService.ResolveInstanceName:input_type -> southbound.ResolveInstanceNameRequest
+	0, // 2: southbound.InstanceService.ClaimVip:input_type -> southbound.ClaimVipRequest
+	3, // 3: southbound.InstanceService.ResolveInstanceName:output_type -> southbound.ResolveInstanceNameResponse
+	1, // 4: southbound.InstanceService.ClaimVip:output_type -> southbound.ClaimVipResponse
+	3, // [3:5] is the sub-list for method output_type
+	1, // [1:3] is the sub-list for method input_type
 	1, // [1:1] is the sub-list for extension type_name
 	1, // [1:1] is the sub-list for extension extendee
 	0, // [0:1] is the sub-list for field type_name
@@ -438,7 +349,7 @@ func file_controlplane_southbound_southbound_proto_init() {
 			GoPackagePath: reflect.TypeOf(x{}).PkgPath(),
 			RawDescriptor: unsafe.Slice(unsafe.StringData(file_controlplane_southbound_southbound_proto_rawDesc), len(file_controlplane_southbound_southbound_proto_rawDesc)),
 			NumEnums:      0,
-			NumMessages:   7,
+			NumMessages:   5,
 			NumExtensions: 0,
 			NumServices:   1,
 		},

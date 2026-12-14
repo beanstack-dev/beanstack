@@ -33,9 +33,6 @@ const (
 // reflection-formatted method names, remove the leading slash and convert the remaining slash to a
 // period.
 const (
-	// InstanceServiceNotifyInstanceDeletedProcedure is the fully-qualified name of the
-	// InstanceService's NotifyInstanceDeleted RPC.
-	InstanceServiceNotifyInstanceDeletedProcedure = "/southbound.InstanceService/NotifyInstanceDeleted"
 	// InstanceServiceResolveInstanceNameProcedure is the fully-qualified name of the InstanceService's
 	// ResolveInstanceName RPC.
 	InstanceServiceResolveInstanceNameProcedure = "/southbound.InstanceService/ResolveInstanceName"
@@ -46,7 +43,6 @@ const (
 
 // InstanceServiceClient is a client for the southbound.InstanceService service.
 type InstanceServiceClient interface {
-	NotifyInstanceDeleted(context.Context, *connect.Request[southbound.NotifyInstanceDeletedRequest]) (*connect.Response[southbound.NotifyInstanceDeletedResponse], error)
 	ResolveInstanceName(context.Context, *connect.Request[southbound.ResolveInstanceNameRequest]) (*connect.Response[southbound.ResolveInstanceNameResponse], error)
 	ClaimVip(context.Context, *connect.Request[southbound.ClaimVipRequest]) (*connect.Response[southbound.ClaimVipResponse], error)
 }
@@ -62,12 +58,6 @@ func NewInstanceServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 	baseURL = strings.TrimRight(baseURL, "/")
 	instanceServiceMethods := southbound.File_controlplane_southbound_southbound_proto.Services().ByName("InstanceService").Methods()
 	return &instanceServiceClient{
-		notifyInstanceDeleted: connect.NewClient[southbound.NotifyInstanceDeletedRequest, southbound.NotifyInstanceDeletedResponse](
-			httpClient,
-			baseURL+InstanceServiceNotifyInstanceDeletedProcedure,
-			connect.WithSchema(instanceServiceMethods.ByName("NotifyInstanceDeleted")),
-			connect.WithClientOptions(opts...),
-		),
 		resolveInstanceName: connect.NewClient[southbound.ResolveInstanceNameRequest, southbound.ResolveInstanceNameResponse](
 			httpClient,
 			baseURL+InstanceServiceResolveInstanceNameProcedure,
@@ -85,14 +75,8 @@ func NewInstanceServiceClient(httpClient connect.HTTPClient, baseURL string, opt
 
 // instanceServiceClient implements InstanceServiceClient.
 type instanceServiceClient struct {
-	notifyInstanceDeleted *connect.Client[southbound.NotifyInstanceDeletedRequest, southbound.NotifyInstanceDeletedResponse]
-	resolveInstanceName   *connect.Client[southbound.ResolveInstanceNameRequest, southbound.ResolveInstanceNameResponse]
-	claimVip              *connect.Client[southbound.ClaimVipRequest, southbound.ClaimVipResponse]
-}
-
-// NotifyInstanceDeleted calls southbound.InstanceService.NotifyInstanceDeleted.
-func (c *instanceServiceClient) NotifyInstanceDeleted(ctx context.Context, req *connect.Request[southbound.NotifyInstanceDeletedRequest]) (*connect.Response[southbound.NotifyInstanceDeletedResponse], error) {
-	return c.notifyInstanceDeleted.CallUnary(ctx, req)
+	resolveInstanceName *connect.Client[southbound.ResolveInstanceNameRequest, southbound.ResolveInstanceNameResponse]
+	claimVip            *connect.Client[southbound.ClaimVipRequest, southbound.ClaimVipResponse]
 }
 
 // ResolveInstanceName calls southbound.InstanceService.ResolveInstanceName.
@@ -107,7 +91,6 @@ func (c *instanceServiceClient) ClaimVip(ctx context.Context, req *connect.Reque
 
 // InstanceServiceHandler is an implementation of the southbound.InstanceService service.
 type InstanceServiceHandler interface {
-	NotifyInstanceDeleted(context.Context, *connect.Request[southbound.NotifyInstanceDeletedRequest]) (*connect.Response[southbound.NotifyInstanceDeletedResponse], error)
 	ResolveInstanceName(context.Context, *connect.Request[southbound.ResolveInstanceNameRequest]) (*connect.Response[southbound.ResolveInstanceNameResponse], error)
 	ClaimVip(context.Context, *connect.Request[southbound.ClaimVipRequest]) (*connect.Response[southbound.ClaimVipResponse], error)
 }
@@ -119,12 +102,6 @@ type InstanceServiceHandler interface {
 // and JSON codecs. They also support gzip compression.
 func NewInstanceServiceHandler(svc InstanceServiceHandler, opts ...connect.HandlerOption) (string, http.Handler) {
 	instanceServiceMethods := southbound.File_controlplane_southbound_southbound_proto.Services().ByName("InstanceService").Methods()
-	instanceServiceNotifyInstanceDeletedHandler := connect.NewUnaryHandler(
-		InstanceServiceNotifyInstanceDeletedProcedure,
-		svc.NotifyInstanceDeleted,
-		connect.WithSchema(instanceServiceMethods.ByName("NotifyInstanceDeleted")),
-		connect.WithHandlerOptions(opts...),
-	)
 	instanceServiceResolveInstanceNameHandler := connect.NewUnaryHandler(
 		InstanceServiceResolveInstanceNameProcedure,
 		svc.ResolveInstanceName,
@@ -139,8 +116,6 @@ func NewInstanceServiceHandler(svc InstanceServiceHandler, opts ...connect.Handl
 	)
 	return "/southbound.InstanceService/", http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		switch r.URL.Path {
-		case InstanceServiceNotifyInstanceDeletedProcedure:
-			instanceServiceNotifyInstanceDeletedHandler.ServeHTTP(w, r)
 		case InstanceServiceResolveInstanceNameProcedure:
 			instanceServiceResolveInstanceNameHandler.ServeHTTP(w, r)
 		case InstanceServiceClaimVipProcedure:
@@ -153,10 +128,6 @@ func NewInstanceServiceHandler(svc InstanceServiceHandler, opts ...connect.Handl
 
 // UnimplementedInstanceServiceHandler returns CodeUnimplemented from all methods.
 type UnimplementedInstanceServiceHandler struct{}
-
-func (UnimplementedInstanceServiceHandler) NotifyInstanceDeleted(context.Context, *connect.Request[southbound.NotifyInstanceDeletedRequest]) (*connect.Response[southbound.NotifyInstanceDeletedResponse], error) {
-	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("southbound.InstanceService.NotifyInstanceDeleted is not implemented"))
-}
 
 func (UnimplementedInstanceServiceHandler) ResolveInstanceName(context.Context, *connect.Request[southbound.ResolveInstanceNameRequest]) (*connect.Response[southbound.ResolveInstanceNameResponse], error) {
 	return nil, connect.NewError(connect.CodeUnimplemented, errors.New("southbound.InstanceService.ResolveInstanceName is not implemented"))
