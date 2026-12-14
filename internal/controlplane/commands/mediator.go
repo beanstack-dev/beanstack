@@ -42,5 +42,8 @@ func NewMediator() mediatr.Mediator {
 	mediatr.RegisterHandler(m, handleDeleteInstance)
 	mediatr.RegisterHandler(m, handleOpenSerialConsole)
 
+	mediatr.RegisterHandler(m, handleListImages)
+	mediatr.RegisterHandler(m, handleDeleteImage)
+
 	return m
 }
