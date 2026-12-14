@@ -25,5 +25,12 @@ func NewMediator() mediatr.Mediator {
 	mediatr.RegisterHandler(m, handleListVips)
 	mediatr.RegisterHandler(m, handleInspectVip)
 
+	mediatr.RegisterHandler(m, handleCreateVolume)
+	mediatr.RegisterHandler(m, handleDeleteVolume)
+	mediatr.RegisterHandler(m, handleAttachVolume)
+	mediatr.RegisterHandler(m, handleDetachVolume)
+	mediatr.RegisterHandler(m, handleListVolumes)
+	mediatr.RegisterHandler(m, handleInspectVolume)
+
 	return m
 }
