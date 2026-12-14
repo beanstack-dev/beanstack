@@ -8,9 +8,7 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/shared/interceptors"
 	"context"
-	"errors"
 	"fmt"
-	"io"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
@@ -92,9 +90,7 @@ func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[nort
 
 	for _, vip := range result.Vips {
 		err = stream.Send(listVipsResponseOf(vip))
-		if errors.Is(err, io.EOF) {
-			return nil
-		} else if err != nil {
+		if err != nil {
 			return fmt.Errorf("sending vip: %w", err)
 		}
 	}
