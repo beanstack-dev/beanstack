@@ -215,9 +215,9 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *connect
 
 	nodeID, err := uuid.Parse(req.Msg.NodeId)
 	if err != nil {
-		nodeFilter.WithMachineID(req.Msg.NodeId)
+		nodeFilter = nodeFilter.WithMachineID(req.Msg.NodeId)
 	} else {
-		nodeFilter.WithID(nodeID)
+		nodeFilter = nodeFilter.WithID(nodeID)
 	}
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
@@ -280,9 +280,9 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *connect.Request
 
 	nodeID, err := uuid.Parse(req.Msg.NodeId)
 	if err != nil {
-		nodeFilter.WithMachineID(req.Msg.NodeId)
+		nodeFilter = nodeFilter.WithMachineID(req.Msg.NodeId)
 	} else {
-		nodeFilter.WithID(nodeID)
+		nodeFilter = nodeFilter.WithID(nodeID)
 	}
 
 	node, err := dbContext.Nodes().First(ctx, nodeFilter)
