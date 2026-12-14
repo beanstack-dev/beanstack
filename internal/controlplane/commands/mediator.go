@@ -32,5 +32,15 @@ func NewMediator() mediatr.Mediator {
 	mediatr.RegisterHandler(m, handleListVolumes)
 	mediatr.RegisterHandler(m, handleInspectVolume)
 
+	mediatr.RegisterHandler(m, handleCreateInstance)
+	mediatr.RegisterHandler(m, handleInspectInstance)
+	mediatr.RegisterHandler(m, handleGetInstanceStatus)
+	mediatr.RegisterHandler(m, handleStartInstance)
+	mediatr.RegisterHandler(m, handleRestartInstance)
+	mediatr.RegisterHandler(m, handleStopInstance)
+	mediatr.RegisterHandler(m, handleListInstances)
+	mediatr.RegisterHandler(m, handleDeleteInstance)
+	mediatr.RegisterHandler(m, handleOpenSerialConsole)
+
 	return m
 }
