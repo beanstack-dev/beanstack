@@ -53,6 +53,16 @@ dependenciesRules:
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
 
+  - package: '^beanstack/internal/controlplane/api.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/api.**'
+        - '^beanstack/internal/controlplane/commands$'
+        - '^beanstack/internal/controlplane/queries$'
+        - '^beanstack/internal/controlplane/models$'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
   - package: '^beanstack/internal/agent.**'
     shouldOnlyDependsOn:
       internal:
