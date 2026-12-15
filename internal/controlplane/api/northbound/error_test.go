@@ -93,6 +93,7 @@ func TestMapErrAnswersADomainErrorWithItsCodeAndMessage(t *testing.T) {
 		"NoNodeForLocalNetwork":            {models.ErrNoNodeForLocalNetwork, connect.CodeFailedPrecondition},
 		"LocalNetworkNeedsNode":            {models.ErrLocalNetworkNeedsNode, connect.CodeFailedPrecondition},
 		"NetworkHasInstances":              {models.ErrNetworkHasInstances, connect.CodeFailedPrecondition},
+		"NetworkListedTwice":               {models.ErrNetworkListedTwice, connect.CodeInvalidArgument},
 		"DNSModeNotDefaultOnUnmanaged":     {models.ErrDNSModeNotDefaultOnUnmanaged, connect.CodeFailedPrecondition},
 		"CustomDNSNeedsSubnet":             {models.ErrCustomDNSNeedsSubnet, connect.CodeFailedPrecondition},
 		"VipOnUnmanagedNetwork":            {models.ErrVipOnUnmanagedNetwork, connect.CodeFailedPrecondition},

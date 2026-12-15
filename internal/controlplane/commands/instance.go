@@ -17,6 +17,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
@@ -89,12 +90,17 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 		return CreateInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	pins, err := networkNodePins(ctx, scope, dbContext, command.Networks)
+	networkIDs, err := resolveNetworkIDs(ctx, scope, command.Networks)
 	if err != nil {
 		return CreateInstanceResult{}, err
 	}
 
-	pinnedNode, err := resolveNodePin(pins)
+	networks, err := loadNetworksInOrder(ctx, dbContext, networkIDs)
+	if err != nil {
+		return CreateInstanceResult{}, err
+	}
+
+	pinnedNode, err := resolveNodePin(networkNodePins(networks))
 	if err != nil {
 		return CreateInstanceResult{}, err
 	}
@@ -116,7 +122,7 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 		return CreateInstanceResult{}, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 
-	err = createReservation(ctx, scope, command, node)
+	err = createReservation(ctx, scope, command, networks, node)
 	if err != nil {
 		return CreateInstanceResult{}, fmt.Errorf("creating reservation: %w", err)
 	}
@@ -142,20 +148,10 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 	return CreateInstanceResult{ID: instance.GetID()}, nil
 }
 
-type nodePin struct {
-	nodeID uuid.UUID
-	source string
-}
-
-func networkNodePins(
-	ctx context.Context,
-	scope *ioc.DependencyProvider,
-	dbContext db.Context,
-	networks []CreateInstanceNetwork,
-) ([]nodePin, error) {
+func resolveNetworkIDs(ctx context.Context, scope *ioc.DependencyProvider, networks []CreateInstanceNetwork) ([]uuid.UUID, error) {
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
 
-	var pins []nodePin
+	networkIDs := make([]uuid.UUID, 0, len(networks))
 
 	for _, networkInfo := range networks {
 		networkID, err := identifierCache.NetworkID(ctx, networkInfo.Identifier)
@@ -163,11 +159,50 @@ func networkNodePins(
 			return nil, fmt.Errorf("getting network id: %w", err)
 		}
 
-		network, err := dbContext.Networks().Find(ctx, networkID)
-		if err != nil {
-			return nil, fmt.Errorf("getting network %q: %w", networkInfo.Identifier, err)
+		if slices.Contains(networkIDs, networkID) {
+			return nil, fmt.Errorf("network %q: %w", networkInfo.Identifier, models.ErrNetworkListedTwice)
 		}
 
+		networkIDs = append(networkIDs, networkID)
+	}
+
+	return networkIDs, nil
+}
+
+type nodePin struct {
+	nodeID uuid.UUID
+	source string
+}
+
+func loadNetworksInOrder(ctx context.Context, dbContext db.Context, networkIDs []uuid.UUID) ([]*models.Network, error) {
+	listed, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIDs(networkIDs))
+	if err != nil {
+		return nil, fmt.Errorf("getting networks: %w", err)
+	}
+
+	byID := make(map[uuid.UUID]*models.Network, len(listed))
+	for _, network := range listed {
+		byID[network.GetID()] = network
+	}
+
+	networks := make([]*models.Network, 0, len(networkIDs))
+
+	for _, networkID := range networkIDs {
+		network, ok := byID[networkID]
+		if !ok {
+			return nil, fmt.Errorf("network %s: %w", networkID, models.ErrNetworkNotFound)
+		}
+
+		networks = append(networks, network)
+	}
+
+	return networks, nil
+}
+
+func networkNodePins(networks []*models.Network) []nodePin {
+	var pins []nodePin
+
+	for _, network := range networks {
 		if network.GetNodeID() == nil {
 			continue
 		}
@@ -178,7 +213,7 @@ func networkNodePins(
 		})
 	}
 
-	return pins, nil
+	return pins
 }
 
 func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
@@ -196,7 +231,7 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 	return &first.nodeID, nil
 }
 
-func createReservation(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, node *models.Node) error {
+func createReservation(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
 	innerScope := scope.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
@@ -214,23 +249,9 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 		return fmt.Errorf("looking up image id: %w", err)
 	}
 
-	networkIDs := make([]uuid.UUID, 0, len(command.Networks))
-	for _, networkInfo := range command.Networks {
-		networkID, err := identifierCache.NetworkID(ctx, networkInfo.Identifier)
-		if err != nil {
-			return fmt.Errorf("getting network id: %w", err)
-		}
-
-		networkIDs = append(networkIDs, networkID)
-	}
-
-	networks, err := dbContext.Networks().List(ctx, repositories.NewNetworkFilter().WithIDs(networkIDs))
-	if err != nil {
-		return fmt.Errorf("getting networks: %w", err)
-	}
-
-	if len(networks) != len(networkIDs) {
-		return models.ErrNetworkNotFound
+	networkIDs := make([]uuid.UUID, 0, len(networks))
+	for _, network := range networks {
+		networkIDs = append(networkIDs, network.GetID())
 	}
 
 	node.SetCPUCountReserved(node.GetCPUCountReserved() + command.CPUCount)
@@ -263,17 +284,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 	)
 	dbContext.Instances().Insert(instance)
 
-	networksByID := make(map[uuid.UUID]*models.Network, len(networks))
-	for _, network := range networks {
-		networksByID[network.GetID()] = network
-	}
-
-	for i, networkID := range networkIDs {
-		network, ok := networksByID[networkID]
-		if !ok {
-			return fmt.Errorf("network %s: %w", networkID, models.ErrNetworkNotFound)
-		}
-
+	for i, network := range networks {
 		addresses, err := services.ReserveIPAddresses(ctx, scope, network, command.Networks[i].Addresses)
 		if err != nil {
 			return fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
@@ -281,7 +292,7 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 
 		networkAdapter := models.NewNetworkAdapter(
 			instance.GetID(),
-			networkID,
+			network.GetID(),
 			command.Networks[i].MacAddress,
 			command.Networks[i].Aliases,
 		)

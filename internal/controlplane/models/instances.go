@@ -387,4 +387,6 @@ var ErrInstanceInUse = errors.New("instance is still in use")
 
 var ErrConflictingNodePins = errors.New("the instance's networks and volumes are pinned to different nodes")
 
+var ErrNetworkListedTwice = errors.New("the instance lists the same network more than once")
+
 var ErrInstanceNotStopped = errors.New("instance is not stopped, stop it first or delete it with force")
