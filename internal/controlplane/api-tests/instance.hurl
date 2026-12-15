@@ -3,6 +3,8 @@ POST {{northbound}}/northbound.NetworkService/CreateNetwork
 Content-Type: application/json
 {"name": "api-tests-instance-network", "vlan": {"vlanId": 3201}, "subnet": "10.243.0.0/24", "ipamMode": "IPAM_MODE_AUTO", "dnsMode": "DNS_MODE_DEFAULT"}
 HTTP 200
+[Captures]
+network_id: jsonpath "$.id"
 
 # creating an instance without arch, image, machine spec or details names each missing field
 POST {{northbound}}/northbound.InstanceService/CreateInstance
@@ -154,6 +156,15 @@ HTTP 404
 [Asserts]
 jsonpath "$.code" == "not_found"
 jsonpath "$.message" == "network not found"
+
+# creating an instance listing one network by id and again by name answers that it lists the network twice
+POST {{northbound}}/northbound.InstanceService/CreateInstance
+Content-Type: application/json
+{"name": "api-tests-instance", "arch": "x86_64", "image": "api-tests-no-such-image", "machineSpec": {"cpuCores": 1, "ramBytes": "536870912", "diskBytes": "1073741824"}, "containerDetails": {}, "networks": [{"id": "{{network_id}}", "macAddress": "02:00:00:00:00:01"}, {"name": "api-tests-instance-network", "macAddress": "02:00:00:00:00:02"}]}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "the instance lists the same network more than once"
 
 # a request with an unknown field is refused, naming the field
 POST {{northbound}}/northbound.InstanceService/InspectInstance
