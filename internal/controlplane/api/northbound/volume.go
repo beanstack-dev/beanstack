@@ -7,28 +7,23 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 	"strings"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
 
 type VolumeServiceServer struct {
 	northboundconnect.UnimplementedVolumeServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewVolumeServiceServer() *VolumeServiceServer {
-	return &VolumeServiceServer{}
-}
-
-func (s *VolumeServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewVolumeServiceServer(mediator mediatr.Mediator) *VolumeServiceServer {
+	return &VolumeServiceServer{mediator: mediator}
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Request[northbound.CreateVolumeRequest]) (*connect.Response[northbound.CreateVolumeResponse], error) {
@@ -37,7 +32,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 		return nil, err
 	}
 
-	result, err := mediatr.Send[commands.CreateVolumeResult](ctx, s.mediator(ctx), command)
+	result, err := mediatr.Send[commands.CreateVolumeResult](ctx, s.mediator, command)
 	if err != nil {
 		return nil, err
 	}
@@ -48,7 +43,7 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 }
 
 func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Request[northbound.DeleteVolumeRequest]) (*connect.Response[northbound.DeleteVolumeResponse], error) {
-	_, err := mediatr.Send[commands.DeleteVolumeResult](ctx, s.mediator(ctx), commands.DeleteVolumeCommand{
+	_, err := mediatr.Send[commands.DeleteVolumeResult](ctx, s.mediator, commands.DeleteVolumeCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -59,7 +54,7 @@ func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Req
 }
 
 func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *connect.Request[northbound.AttachVolumeRequest]) (*connect.Response[northbound.AttachVolumeResponse], error) {
-	_, err := mediatr.Send[commands.AttachVolumeResult](ctx, s.mediator(ctx), commands.AttachVolumeCommand{
+	_, err := mediatr.Send[commands.AttachVolumeResult](ctx, s.mediator, commands.AttachVolumeCommand{
 		Volume:      req.Msg.GetVolume(),
 		Instance:    req.Msg.GetInstance(),
 		Destination: req.Msg.GetDestination(),
@@ -72,7 +67,7 @@ func (s *VolumeServiceServer) AttachVolume(ctx context.Context, req *connect.Req
 }
 
 func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *connect.Request[northbound.DetachVolumeRequest]) (*connect.Response[northbound.DetachVolumeResponse], error) {
-	_, err := mediatr.Send[commands.DetachVolumeResult](ctx, s.mediator(ctx), commands.DetachVolumeCommand{
+	_, err := mediatr.Send[commands.DetachVolumeResult](ctx, s.mediator, commands.DetachVolumeCommand{
 		Volume: req.Msg.GetVolume(),
 	})
 	if err != nil {
@@ -83,7 +78,7 @@ func (s *VolumeServiceServer) DetachVolume(ctx context.Context, req *connect.Req
 }
 
 func (s *VolumeServiceServer) ListVolumes(ctx context.Context, _ *connect.Request[northbound.ListVolumesRequest], stream *connect.ServerStream[northbound.ListVolumesResponse]) error {
-	result, err := mediatr.Send[queries.ListVolumesResult](ctx, s.mediator(ctx), queries.ListVolumesQuery{})
+	result, err := mediatr.Send[queries.ListVolumesResult](ctx, s.mediator, queries.ListVolumesQuery{})
 	if err != nil {
 		return err
 	}
@@ -104,7 +99,7 @@ func (s *VolumeServiceServer) ListVolumes(ctx context.Context, _ *connect.Reques
 }
 
 func (s *VolumeServiceServer) InspectVolume(ctx context.Context, req *connect.Request[northbound.InspectVolumeRequest]) (*connect.Response[northbound.InspectVolumeResponse], error) {
-	result, err := mediatr.Send[queries.InspectVolumeResult](ctx, s.mediator(ctx), queries.InspectVolumeQuery{
+	result, err := mediatr.Send[queries.InspectVolumeResult](ctx, s.mediator, queries.InspectVolumeQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {

@@ -10,6 +10,7 @@ import (
 	"net"
 
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
@@ -20,7 +21,9 @@ func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.
 		return fmt.Errorf("building handler options: %w", err)
 	}
 
-	handler := network.NewConnectHandler(southboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(), options))
+	mediator := ioc.GetDependency[mediatr.Mediator](dp)
+
+	handler := network.NewConnectHandler(southboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(mediator), options))
 
 	network.ConnectServeTLS(ctx, "southbound", listener, tlsConfigProvider.ServerConfig(), handler)
 

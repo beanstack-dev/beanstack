@@ -7,25 +7,20 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
 type PoolServiceServer struct {
 	northboundconnect.UnimplementedPoolServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewPoolServiceServer() *PoolServiceServer {
-	return &PoolServiceServer{}
-}
-
-func (s *PoolServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewPoolServiceServer(mediator mediatr.Mediator) *PoolServiceServer {
+	return &PoolServiceServer{mediator: mediator}
 }
 
 func (s *PoolServiceServer) CreatePool(ctx context.Context, req *connect.Request[northbound.CreatePoolRequest]) (*connect.Response[northbound.CreatePoolResponse], error) {
@@ -34,7 +29,7 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 
-	result, err := mediatr.Send[commands.CreatePoolResult](ctx, s.mediator(ctx), command)
+	result, err := mediatr.Send[commands.CreatePoolResult](ctx, s.mediator, command)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +40,7 @@ func (s *PoolServiceServer) CreatePool(ctx context.Context, req *connect.Request
 }
 
 func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request[northbound.DeletePoolRequest]) (*connect.Response[northbound.DeletePoolResponse], error) {
-	_, err := mediatr.Send[commands.DeletePoolResult](ctx, s.mediator(ctx), commands.DeletePoolCommand{
+	_, err := mediatr.Send[commands.DeletePoolResult](ctx, s.mediator, commands.DeletePoolCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -56,7 +51,7 @@ func (s *PoolServiceServer) DeletePool(ctx context.Context, req *connect.Request
 }
 
 func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[northbound.ListPoolsRequest], stream *connect.ServerStream[northbound.ListPoolsResponse]) error {
-	result, err := mediatr.Send[queries.ListPoolsResult](ctx, s.mediator(ctx), queries.ListPoolsQuery{})
+	result, err := mediatr.Send[queries.ListPoolsResult](ctx, s.mediator, queries.ListPoolsQuery{})
 	if err != nil {
 		return err
 	}
@@ -77,7 +72,7 @@ func (s *PoolServiceServer) ListPools(ctx context.Context, _ *connect.Request[no
 }
 
 func (s *PoolServiceServer) InspectPool(ctx context.Context, req *connect.Request[northbound.InspectPoolRequest]) (*connect.Response[northbound.InspectPoolResponse], error) {
-	result, err := mediatr.Send[queries.InspectPoolResult](ctx, s.mediator(ctx), queries.InspectPoolQuery{
+	result, err := mediatr.Send[queries.InspectPoolResult](ctx, s.mediator, queries.InspectPoolQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {

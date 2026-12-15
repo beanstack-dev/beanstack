@@ -7,26 +7,21 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
 type NetworkServiceServer struct {
 	northboundconnect.UnimplementedNetworkServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewNetworkServiceServer() *NetworkServiceServer {
-	return &NetworkServiceServer{}
-}
-
-func (s *NetworkServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewNetworkServiceServer(mediator mediatr.Mediator) *NetworkServiceServer {
+	return &NetworkServiceServer{mediator: mediator}
 }
 
 func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *connect.Request[northbound.CreateNetworkRequest]) (*connect.Response[northbound.CreateNetworkResponse], error) {
@@ -35,7 +30,7 @@ func (s *NetworkServiceServer) CreateNetwork(ctx context.Context, req *connect.R
 		return nil, err
 	}
 
-	result, err := mediatr.Send[commands.CreateNetworkResult](ctx, s.mediator(ctx), command)
+	result, err := mediatr.Send[commands.CreateNetworkResult](ctx, s.mediator, command)
 	if err != nil {
 		return nil, err
 	}
@@ -51,7 +46,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.R
 		return nil, err
 	}
 
-	_, err = mediatr.Send[commands.ModifyNetworkResult](ctx, s.mediator(ctx), command)
+	_, err = mediatr.Send[commands.ModifyNetworkResult](ctx, s.mediator, command)
 	if err != nil {
 		return nil, err
 	}
@@ -60,7 +55,7 @@ func (s *NetworkServiceServer) ModifyNetwork(ctx context.Context, req *connect.R
 }
 
 func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *connect.Request[northbound.DeleteNetworkRequest]) (*connect.Response[northbound.DeleteNetworkResponse], error) {
-	_, err := mediatr.Send[commands.DeleteNetworkResult](ctx, s.mediator(ctx), commands.DeleteNetworkCommand{
+	_, err := mediatr.Send[commands.DeleteNetworkResult](ctx, s.mediator, commands.DeleteNetworkCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -71,7 +66,7 @@ func (s *NetworkServiceServer) DeleteNetwork(ctx context.Context, req *connect.R
 }
 
 func (s *NetworkServiceServer) ListNetworks(ctx context.Context, _ *connect.Request[northbound.ListNetworksRequest], stream *connect.ServerStream[northbound.ListNetworksResponse]) error {
-	result, err := mediatr.Send[queries.ListNetworksResult](ctx, s.mediator(ctx), queries.ListNetworksQuery{})
+	result, err := mediatr.Send[queries.ListNetworksResult](ctx, s.mediator, queries.ListNetworksQuery{})
 	if err != nil {
 		return err
 	}
@@ -92,7 +87,7 @@ func (s *NetworkServiceServer) ListNetworks(ctx context.Context, _ *connect.Requ
 }
 
 func (s *NetworkServiceServer) InspectNetwork(ctx context.Context, req *connect.Request[northbound.InspectNetworkRequest]) (*connect.Response[northbound.InspectNetworkResponse], error) {
-	result, err := mediatr.Send[queries.InspectNetworkResult](ctx, s.mediator(ctx), queries.InspectNetworkQuery{
+	result, err := mediatr.Send[queries.InspectNetworkResult](ctx, s.mediator, queries.InspectNetworkQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {

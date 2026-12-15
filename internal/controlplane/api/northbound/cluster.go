@@ -6,13 +6,11 @@ import (
 	"beanstack/api/types"
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"encoding/hex"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
@@ -20,14 +18,11 @@ const defaultNodeJoinPort = int32(4549)
 
 type ClusterServiceServer struct {
 	northboundconnect.UnimplementedClusterServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewClusterServiceServer() *ClusterServiceServer {
-	return &ClusterServiceServer{}
-}
-
-func (s *ClusterServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewClusterServiceServer(mediator mediatr.Mediator) *ClusterServiceServer {
+	return &ClusterServiceServer{mediator: mediator}
 }
 
 func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.Request[northbound.JoinWorkerNodeRequest]) (*connect.Response[northbound.JoinWorkerNodeResponse], error) {
@@ -36,7 +31,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 		return nil, err
 	}
 
-	_, err = mediatr.Send[commands.JoinWorkerNodeResult](ctx, s.mediator(ctx), command)
+	_, err = mediatr.Send[commands.JoinWorkerNodeResult](ctx, s.mediator, command)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +40,7 @@ func (s *ClusterServiceServer) JoinWorkerNode(ctx context.Context, req *connect.
 }
 
 func (s *ClusterServiceServer) ListWorkerNodes(ctx context.Context, req *connect.Request[northbound.ListWorkerNodesRequest], stream *connect.ServerStream[northbound.ListWorkerNodesResponse]) error {
-	result, err := mediatr.Send[queries.ListWorkerNodesResult](ctx, s.mediator(ctx), queries.ListWorkerNodesQuery{
+	result, err := mediatr.Send[queries.ListWorkerNodesResult](ctx, s.mediator, queries.ListWorkerNodesQuery{
 		NodePool: req.Msg.GetNodePool(),
 	})
 	if err != nil {
@@ -79,7 +74,7 @@ func (s *ClusterServiceServer) ListWorkerNodes(ctx context.Context, req *connect
 }
 
 func (s *ClusterServiceServer) ListNodePools(ctx context.Context, _ *connect.Request[northbound.ListNodePoolsRequest], stream *connect.ServerStream[northbound.ListNodePoolsResponse]) error {
-	result, err := mediatr.Send[queries.ListNodePoolsResult](ctx, s.mediator(ctx), queries.ListNodePoolsQuery{})
+	result, err := mediatr.Send[queries.ListNodePoolsResult](ctx, s.mediator, queries.ListNodePoolsQuery{})
 	if err != nil {
 		return err
 	}
@@ -97,7 +92,7 @@ func (s *ClusterServiceServer) ListNodePools(ctx context.Context, _ *connect.Req
 }
 
 func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *connect.Request[northbound.NodeHealthCheckRequest]) (*connect.Response[northbound.NodeHealthCheckResponse], error) {
-	result, err := mediatr.Send[queries.NodeHealthCheckResult](ctx, s.mediator(ctx), queries.NodeHealthCheckQuery{
+	result, err := mediatr.Send[queries.NodeHealthCheckResult](ctx, s.mediator, queries.NodeHealthCheckQuery{
 		Node: req.Msg.GetNodeId(),
 	})
 	if err != nil {
@@ -120,7 +115,7 @@ func (s *ClusterServiceServer) NodeHealthCheck(ctx context.Context, req *connect
 }
 
 func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *connect.Request[northbound.NodeSQLRequest]) (*connect.Response[northbound.NodeSQLResponse], error) {
-	result, err := mediatr.Send[commands.NodeSQLResult](ctx, s.mediator(ctx), commands.NodeSQLCommand{
+	result, err := mediatr.Send[commands.NodeSQLResult](ctx, s.mediator, commands.NodeSQLCommand{
 		Node:  req.Msg.GetNodeId(),
 		Query: req.Msg.GetQuery().GetQuery(),
 	})
@@ -134,7 +129,7 @@ func (s *ClusterServiceServer) NodeSQL(ctx context.Context, req *connect.Request
 }
 
 func (s *ClusterServiceServer) ControlPlaneSQL(ctx context.Context, req *connect.Request[northbound.ControlPlaneSQLRequest]) (*connect.Response[northbound.ControlPlaneSQLResponse], error) {
-	result, err := mediatr.Send[commands.ControlPlaneSQLResult](ctx, s.mediator(ctx), commands.ControlPlaneSQLCommand{
+	result, err := mediatr.Send[commands.ControlPlaneSQLResult](ctx, s.mediator, commands.ControlPlaneSQLCommand{
 		Query: req.Msg.GetQuery().GetQuery(),
 	})
 	if err != nil {
