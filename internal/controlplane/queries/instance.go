@@ -58,9 +58,19 @@ func HandleInspectInstance(ctx context.Context, query InspectInstanceQuery) (Ins
 		return InspectInstanceResult{}, fmt.Errorf("getting network adapters: %w", err)
 	}
 
+	networksByID := make(map[uuid.UUID]*models.Network, len(instanceNetworks))
+	for _, instanceNetwork := range instanceNetworks {
+		networksByID[instanceNetwork.GetID()] = instanceNetwork
+	}
+
 	networks := make([]InspectInstanceNetwork, 0, len(instanceNetworks))
 
-	for _, instanceNetwork := range instanceNetworks {
+	for _, networkID := range instance.GetNetworkOrder() {
+		instanceNetwork, ok := networksByID[networkID]
+		if !ok {
+			return InspectInstanceResult{}, fmt.Errorf("network %s from the instance's network order not found", networkID)
+		}
+
 		var networkAdapter *models.NetworkAdapter
 
 		for _, adapter := range networkAdapters {
