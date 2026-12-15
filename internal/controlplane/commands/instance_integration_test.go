@@ -496,6 +496,28 @@ var _ = Describe("creating an instance", func() {
 			expectNoInstance("web")
 		})
 
+		It("keeps the networks in the order they were requested, with their mac addresses and aliases", func() {
+			firstNetworkName := createNetwork("first", "10.1.0.0/24", models.IpamModeAuto)
+			secondNetworkName := createNetwork("second", "10.2.0.0/24", models.IpamModeAuto)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: secondNetworkName, MacAddress: randomMac(), Aliases: []string{"db", "primary"}},
+				{Identifier: firstNetworkName, MacAddress: randomMac()},
+			}
+
+			Expect(create(command)).To(Succeed())
+
+			networks := inspect("web").Networks
+			Expect(networks).To(HaveLen(2))
+			Expect(networks[0].Network.GetName()).To(Equal("second"))
+			Expect(networks[0].Adapter.GetMacAddress()).To(Equal(command.Networks[0].MacAddress))
+			Expect(networks[0].Adapter.GetAliases()).To(Equal([]string{"db", "primary"}))
+			Expect(networks[0].Addresses).To(Equal([]string{"10.2.0.2"}))
+			Expect(networks[1].Network.GetName()).To(Equal("first"))
+			Expect(networks[1].Adapter.GetMacAddress()).To(Equal(command.Networks[1].MacAddress))
+			Expect(networks[1].Addresses).To(Equal([]string{"10.1.0.2"}))
+		})
+
 		It("leaves the node's capacity untouched when an address is refused", func() {
 			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
 			command := validInstance("web")
