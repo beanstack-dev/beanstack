@@ -267,6 +267,9 @@ func mapErr(err error) error {
 	case errors.Is(err, models.ErrConflictingNodePins):
 		return connect.NewError(connect.CodeFailedPrecondition, models.ErrConflictingNodePins)
 
+	case errors.Is(err, models.ErrNetworkListedTwice):
+		return connect.NewError(connect.CodeInvalidArgument, models.ErrNetworkListedTwice)
+
 	case errors.Is(err, models.ErrImageSourceInvalid):
 		return connect.NewError(connect.CodeInvalidArgument, models.ErrImageSourceInvalid)
 
