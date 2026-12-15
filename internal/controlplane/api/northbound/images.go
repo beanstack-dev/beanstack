@@ -7,27 +7,22 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
 	"fmt"
 	"io"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
 type ImagesServiceServer struct {
 	northboundconnect.UnimplementedImagesServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewImagesServiceServer() *ImagesServiceServer {
-	return &ImagesServiceServer{}
-}
-
-func (s *ImagesServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewImagesServiceServer(mediator mediatr.Mediator) *ImagesServiceServer {
+	return &ImagesServiceServer{mediator: mediator}
 }
 
 func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *connect.BidiStream[northbound.CreateImageFromUploadRequest, northbound.CreateImageFromUploadResponse]) error {
@@ -51,7 +46,7 @@ func (s *ImagesServiceServer) CreateImageFromUpload(ctx context.Context, bidi *c
 
 	reader := &uploadReader{bidi: bidi, pending: first.Data}
 
-	result, err := mediatr.Send[commands.CreateImageFromUploadResult](ctx, s.mediator(ctx), commands.CreateImageFromUploadCommand{
+	result, err := mediatr.Send[commands.CreateImageFromUploadResult](ctx, s.mediator, commands.CreateImageFromUploadCommand{
 		Metadata: metadata,
 		Data:     reader,
 		Progress: func(done uint64, total *uint64) error {
@@ -203,7 +198,7 @@ func (s *ImagesServiceServer) CreateImageFromURL(
 		return err
 	}
 
-	result, err := mediatr.Send[commands.CreateImageFromURLResult](ctx, s.mediator(ctx), commands.CreateImageFromURLCommand{
+	result, err := mediatr.Send[commands.CreateImageFromURLResult](ctx, s.mediator, commands.CreateImageFromURLCommand{
 		Source:   req.Msg.GetSource(),
 		Metadata: metadata,
 		Progress: func(done uint64, total *uint64) error {
@@ -231,7 +226,7 @@ func (s *ImagesServiceServer) CreateImageFromURL(
 }
 
 func (s *ImagesServiceServer) ListImages(ctx context.Context, _ *connect.Request[northbound.ListImagesRequest]) (*connect.Response[northbound.ListImagesResponse], error) {
-	result, err := mediatr.Send[queries.ListImagesResult](ctx, s.mediator(ctx), queries.ListImagesQuery{})
+	result, err := mediatr.Send[queries.ListImagesResult](ctx, s.mediator, queries.ListImagesQuery{})
 	if err != nil {
 		return nil, err
 	}
@@ -272,7 +267,7 @@ func imageInfoOf(image *models.Image) (*northbound.ImageInfo, error) {
 }
 
 func (s *ImagesServiceServer) DeleteImage(ctx context.Context, req *connect.Request[northbound.DeleteImageRequest]) (*connect.Response[northbound.DeleteImageResponse], error) {
-	_, err := mediatr.Send[commands.DeleteImageResult](ctx, s.mediator(ctx), commands.DeleteImageCommand{
+	_, err := mediatr.Send[commands.DeleteImageResult](ctx, s.mediator, commands.DeleteImageCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {

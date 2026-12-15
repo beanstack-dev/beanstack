@@ -22,7 +22,7 @@ func (s *InstanceServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", requestingID, "vip", req.Msg.GetIdentifier()))
 
-	result, err := mediatr.Send[commands.ClaimVipResult](ctx, s.mediator(ctx), commands.ClaimVipCommand{
+	result, err := mediatr.Send[commands.ClaimVipResult](ctx, s.mediator, commands.ClaimVipCommand{
 		RequestingInstanceID: requestingID,
 		Identifier:           req.Msg.GetIdentifier(),
 	})

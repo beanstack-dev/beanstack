@@ -10,6 +10,7 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
@@ -18,17 +19,19 @@ func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.
 		return fmt.Errorf("building handler options: %w", err)
 	}
 
+	mediator := ioc.GetDependency[mediatr.Mediator](dp)
+
 	mapErrors := connect.WithInterceptors(errorInterceptor{})
 
 	handlers := []network.ConnectHandler{
-		network.NewConnectHandler(northboundconnect.NewClusterServiceHandler(NewClusterServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewVolumeServiceHandler(NewVolumeServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewNetworkServiceHandler(NewNetworkServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewVipServiceHandler(NewVipServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewPoolServiceHandler(NewPoolServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewEventServiceHandler(NewEventServiceServer(), options, mapErrors)),
-		network.NewConnectHandler(northboundconnect.NewImagesServiceHandler(NewImagesServiceServer(), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewClusterServiceHandler(NewClusterServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewVolumeServiceHandler(NewVolumeServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewNetworkServiceHandler(NewNetworkServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewVipServiceHandler(NewVipServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewPoolServiceHandler(NewPoolServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewEventServiceHandler(NewEventServiceServer(mediator), options, mapErrors)),
+		network.NewConnectHandler(northboundconnect.NewImagesServiceHandler(NewImagesServiceServer(mediator), options, mapErrors)),
 	}
 
 	network.ConnectServe(ctx, "northbound", listener, handlers...)

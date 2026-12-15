@@ -7,26 +7,21 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
 type InstanceServiceServer struct {
 	northboundconnect.UnimplementedInstanceServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewInstanceServiceServer() *InstanceServiceServer {
-	return &InstanceServiceServer{}
-}
-
-func (s *InstanceServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewInstanceServiceServer(mediator mediatr.Mediator) *InstanceServiceServer {
+	return &InstanceServiceServer{mediator: mediator}
 }
 
 func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *connect.Request[northbound.CreateInstanceRequest]) (*connect.Response[northbound.CreateInstanceResponse], error) {
@@ -35,7 +30,7 @@ func (s *InstanceServiceServer) CreateInstance(ctx context.Context, req *connect
 		return nil, err
 	}
 
-	result, err := mediatr.Send[commands.CreateInstanceResult](ctx, s.mediator(ctx), command)
+	result, err := mediatr.Send[commands.CreateInstanceResult](ctx, s.mediator, command)
 	if err != nil {
 		return nil, err
 	}
@@ -50,7 +45,7 @@ func (s *InstanceServiceServer) ModifyInstance(_ context.Context, _ *connect.Req
 }
 
 func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *connect.Request[northbound.InspectInstanceRequest]) (*connect.Response[northbound.InspectInstanceResponse], error) {
-	result, err := mediatr.Send[queries.InspectInstanceResult](ctx, s.mediator(ctx), queries.InspectInstanceQuery{
+	result, err := mediatr.Send[queries.InspectInstanceResult](ctx, s.mediator, queries.InspectInstanceQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -66,7 +61,7 @@ func (s *InstanceServiceServer) InspectInstance(ctx context.Context, req *connec
 }
 
 func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *connect.Request[northbound.GetStatusRequest]) (*connect.Response[northbound.GetStatusResponse], error) {
-	result, err := mediatr.Send[queries.GetInstanceStatusResult](ctx, s.mediator(ctx), queries.GetInstanceStatusQuery{
+	result, err := mediatr.Send[queries.GetInstanceStatusResult](ctx, s.mediator, queries.GetInstanceStatusQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -84,7 +79,7 @@ func (s *InstanceServiceServer) GetStatus(ctx context.Context, req *connect.Requ
 }
 
 func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *connect.Request[northbound.StartInstanceRequest]) (*connect.Response[northbound.StartInstanceResponse], error) {
-	_, err := mediatr.Send[commands.StartInstanceResult](ctx, s.mediator(ctx), commands.StartInstanceCommand{
+	_, err := mediatr.Send[commands.StartInstanceResult](ctx, s.mediator, commands.StartInstanceCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -95,7 +90,7 @@ func (s *InstanceServiceServer) StartInstance(ctx context.Context, req *connect.
 }
 
 func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *connect.Request[northbound.RestartInstanceRequest]) (*connect.Response[northbound.RestartInstanceResponse], error) {
-	_, err := mediatr.Send[commands.RestartInstanceResult](ctx, s.mediator(ctx), commands.RestartInstanceCommand{
+	_, err := mediatr.Send[commands.RestartInstanceResult](ctx, s.mediator, commands.RestartInstanceCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -106,7 +101,7 @@ func (s *InstanceServiceServer) RestartInstance(ctx context.Context, req *connec
 }
 
 func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *connect.Request[northbound.StopInstanceRequest]) (*connect.Response[northbound.StopInstanceResponse], error) {
-	_, err := mediatr.Send[commands.StopInstanceResult](ctx, s.mediator(ctx), commands.StopInstanceCommand{
+	_, err := mediatr.Send[commands.StopInstanceResult](ctx, s.mediator, commands.StopInstanceCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -117,7 +112,7 @@ func (s *InstanceServiceServer) StopInstance(ctx context.Context, req *connect.R
 }
 
 func (s *InstanceServiceServer) ListInstances(ctx context.Context, _ *connect.Request[northbound.ListInstanceRequest], stream *connect.ServerStream[northbound.ListInstanceResponse]) error {
-	result, err := mediatr.Send[queries.ListInstancesResult](ctx, s.mediator(ctx), queries.ListInstancesQuery{})
+	result, err := mediatr.Send[queries.ListInstancesResult](ctx, s.mediator, queries.ListInstancesQuery{})
 	if err != nil {
 		return err
 	}
@@ -137,7 +132,7 @@ func (s *InstanceServiceServer) ListInstances(ctx context.Context, _ *connect.Re
 }
 
 func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *connect.Request[northbound.DeleteInstanceRequest]) (*connect.Response[northbound.DeleteInstanceResponse], error) {
-	_, err := mediatr.Send[commands.DeleteInstanceResult](ctx, s.mediator(ctx), commands.DeleteInstanceCommand{
+	_, err := mediatr.Send[commands.DeleteInstanceResult](ctx, s.mediator, commands.DeleteInstanceCommand{
 		Identifier: req.Msg.GetIdentifier(),
 		Force:      req.Msg.GetForce(),
 	})
@@ -149,7 +144,7 @@ func (s *InstanceServiceServer) DeleteInstance(ctx context.Context, req *connect
 }
 
 func (s *InstanceServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Request[northbound.OpenSerialConsoleRequest]) (*connect.Response[northbound.OpenSerialConsoleResponse], error) {
-	result, err := mediatr.Send[commands.OpenSerialConsoleResult](ctx, s.mediator(ctx), commands.OpenSerialConsoleCommand{
+	result, err := mediatr.Send[commands.OpenSerialConsoleResult](ctx, s.mediator, commands.OpenSerialConsoleCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {

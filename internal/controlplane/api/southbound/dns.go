@@ -19,7 +19,7 @@ func (s *InstanceServiceServer) ResolveInstanceName(ctx context.Context, req *co
 		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetRequestingInstanceId(), err)
 	}
 
-	result, err := mediatr.Send[queries.ResolveInstanceNameResult](ctx, s.mediator(ctx), queries.ResolveInstanceNameQuery{
+	result, err := mediatr.Send[queries.ResolveInstanceNameResult](ctx, s.mediator, queries.ResolveInstanceNameQuery{
 		RequestingInstanceID: requestingID,
 		InstanceName:         req.Msg.GetInstanceName(),
 		NetworkName:          req.Msg.GetNetworkName(),

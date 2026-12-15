@@ -7,29 +7,24 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
 type VipServiceServer struct {
 	northboundconnect.UnimplementedVipServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewVipServiceServer() *VipServiceServer {
-	return &VipServiceServer{}
-}
-
-func (s *VipServiceServer) mediator(ctx context.Context) mediatr.Mediator {
-	return ioc.GetDependency[mediatr.Mediator](interceptors.GetScope(ctx))
+func NewVipServiceServer(mediator mediatr.Mediator) *VipServiceServer {
+	return &VipServiceServer{mediator: mediator}
 }
 
 func (s *VipServiceServer) CreateVip(ctx context.Context, req *connect.Request[northbound.CreateVipRequest]) (*connect.Response[northbound.CreateVipResponse], error) {
-	result, err := mediatr.Send[commands.CreateVipResult](ctx, s.mediator(ctx), commands.CreateVipCommand{
+	result, err := mediatr.Send[commands.CreateVipResult](ctx, s.mediator, commands.CreateVipCommand{
 		Name:    req.Msg.GetName(),
 		Network: req.Msg.GetNetwork(),
 		Address: req.Msg.GetAddress(),
@@ -45,7 +40,7 @@ func (s *VipServiceServer) CreateVip(ctx context.Context, req *connect.Request[n
 }
 
 func (s *VipServiceServer) AttachVip(ctx context.Context, req *connect.Request[northbound.AttachVipRequest]) (*connect.Response[northbound.AttachVipResponse], error) {
-	result, err := mediatr.Send[commands.AttachVipResult](ctx, s.mediator(ctx), commands.AttachVipCommand{
+	result, err := mediatr.Send[commands.AttachVipResult](ctx, s.mediator, commands.AttachVipCommand{
 		Identifier: req.Msg.GetIdentifier(),
 		Network:    req.Msg.GetNetwork(),
 		Instance:   req.Msg.GetInstance(),
@@ -61,7 +56,7 @@ func (s *VipServiceServer) AttachVip(ctx context.Context, req *connect.Request[n
 }
 
 func (s *VipServiceServer) DetachVip(ctx context.Context, req *connect.Request[northbound.DetachVipRequest]) (*connect.Response[northbound.DetachVipResponse], error) {
-	_, err := mediatr.Send[commands.DetachVipResult](ctx, s.mediator(ctx), commands.DetachVipCommand{
+	_, err := mediatr.Send[commands.DetachVipResult](ctx, s.mediator, commands.DetachVipCommand{
 		Identifier: req.Msg.GetIdentifier(),
 		Instance:   req.Msg.GetInstance(),
 	})
@@ -73,7 +68,7 @@ func (s *VipServiceServer) DetachVip(ctx context.Context, req *connect.Request[n
 }
 
 func (s *VipServiceServer) DeleteVip(ctx context.Context, req *connect.Request[northbound.DeleteVipRequest]) (*connect.Response[northbound.DeleteVipResponse], error) {
-	_, err := mediatr.Send[commands.DeleteVipResult](ctx, s.mediator(ctx), commands.DeleteVipCommand{
+	_, err := mediatr.Send[commands.DeleteVipResult](ctx, s.mediator, commands.DeleteVipCommand{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
@@ -84,7 +79,7 @@ func (s *VipServiceServer) DeleteVip(ctx context.Context, req *connect.Request[n
 }
 
 func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[northbound.ListVipsRequest], stream *connect.ServerStream[northbound.ListVipsResponse]) error {
-	result, err := mediatr.Send[queries.ListVipsResult](ctx, s.mediator(ctx), queries.ListVipsQuery{})
+	result, err := mediatr.Send[queries.ListVipsResult](ctx, s.mediator, queries.ListVipsQuery{})
 	if err != nil {
 		return err
 	}
@@ -100,7 +95,7 @@ func (s *VipServiceServer) ListVips(ctx context.Context, _ *connect.Request[nort
 }
 
 func (s *VipServiceServer) InspectVip(ctx context.Context, req *connect.Request[northbound.InspectVipRequest]) (*connect.Response[northbound.InspectVipResponse], error) {
-	result, err := mediatr.Send[queries.InspectVipResult](ctx, s.mediator(ctx), queries.InspectVipQuery{
+	result, err := mediatr.Send[queries.InspectVipResult](ctx, s.mediator, queries.InspectVipQuery{
 		Identifier: req.Msg.GetIdentifier(),
 	})
 	if err != nil {
