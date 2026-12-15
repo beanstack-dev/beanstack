@@ -427,6 +427,29 @@ var _ = Describe("creating an instance", func() {
 			expectNoInstance("web")
 		})
 
+		It("refuses the same network listed twice and reserves nothing", func() {
+			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeAuto)
+
+			Expect(create(instance("web", 1, on(network), on(network)))).To(MatchError(models.ErrNetworkListedTwice))
+
+			expectNoInstance("web")
+			expectReserved(node, 0, 0, 0)
+		})
+
+		It("refuses a network listed once by id and again by name", func() {
+			id := submitNetwork(commands.CreateNetworkCommand{
+				Name:      "tenant",
+				Transport: commands.VlanTransport{VlanID: 4000},
+				Subnet:    "10.1.0.0/24",
+				IpamMode:  models.IpamModeAuto,
+			})
+
+			err := create(instance("web", 1, on(id.String()), on("tenant")))
+
+			Expect(err).To(MatchError(models.ErrNetworkListedTwice))
+			expectNoInstance("web")
+		})
+
 		It("leaves the node's capacity untouched when an address is refused", func() {
 			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
 
