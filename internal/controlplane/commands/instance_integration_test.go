@@ -301,11 +301,11 @@ var _ = Describe("creating an instance", func() {
 	})
 
 	Describe("node pins from local networks", func() {
-		It("places it on the local network's node even when another node has more room", func() {
-			smallNodeID := addNode(nodeSpec{cpu: 2, ram: 2 * gib, disk: 20 * gib})
-			addNode(nodeSpec{cpu: 64, ram: 256 * gib, disk: 1000 * gib})
+		It("places it on the local network's node even when another node fits it more tightly", func() {
+			addNode(nodeSpec{cpu: 2, ram: 2 * gib, disk: 20 * gib})
+			roomyNodeID := addNode(nodeSpec{cpu: 64, ram: 256 * gib, disk: 1000 * gib})
 
-			localNetworkName := createLocalNetwork("local", smallNodeID)
+			localNetworkName := createLocalNetwork("local", roomyNodeID)
 			command := validInstance("web")
 			command.Networks = []commands.CreateInstanceNetwork{
 				{Identifier: localNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
@@ -313,7 +313,24 @@ var _ = Describe("creating an instance", func() {
 
 			Expect(create(command)).To(Succeed())
 
-			Expect(inspect("web").Instance.GetNodeID()).To(Equal(smallNodeID))
+			Expect(inspect("web").Instance.GetNodeID()).To(Equal(roomyNodeID))
+		})
+
+		It("places it on the local network's node when a network without a node comes first", func() {
+			addNode(nodeSpec{cpu: 2, ram: 2 * gib, disk: 20 * gib})
+			roomyNodeID := addNode(nodeSpec{cpu: 64, ram: 256 * gib, disk: 1000 * gib})
+
+			tenantNetworkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeAuto)
+			localNetworkName := createLocalNetwork("local", roomyNodeID)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: tenantNetworkName, MacAddress: randomMac()},
+				{Identifier: localNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
+			}
+
+			Expect(create(command)).To(Succeed())
+
+			Expect(inspect("web").Instance.GetNodeID()).To(Equal(roomyNodeID))
 		})
 
 		It("refuses networks pinned to different nodes", func() {
