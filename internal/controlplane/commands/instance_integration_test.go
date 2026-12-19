@@ -18,7 +18,11 @@ import (
 	. "github.com/onsi/gomega"
 )
 
-const gib = uint64(1) << 30
+const (
+	gib          = uint64(1) << 30
+	baselineRAM  = gib
+	baselineDisk = 10 * gib
+)
 
 type nodeSpec struct {
 	arch     string
@@ -32,7 +36,7 @@ var _ = Describe("creating an instance", func() {
 	var (
 		env       *integrationtest.Environment
 		ctx       context.Context
-		image     string
+		imageName string
 		nodeCount int
 		vlanID    uint32
 	)
@@ -52,7 +56,7 @@ var _ = Describe("creating an instance", func() {
 			Expect(database.Reset(cleanupCtx)).To(Succeed())
 		})
 
-		image = createImage(ctx, env, "debian")
+		imageName = createImage(ctx, env, "debian")
 	})
 
 	addNode := func(spec nodeSpec) uuid.UUID {
@@ -112,37 +116,28 @@ var _ = Describe("creating an instance", func() {
 		return name
 	}
 
-	createLocalNetwork := func(name string, node uuid.UUID) string {
+	createLocalNetwork := func(name string, nodeID uuid.UUID) string {
 		submitNetwork(commands.CreateNetworkCommand{
 			Name:      name,
 			Transport: commands.LocalTransport{},
 			IpamMode:  models.IpamModeManual,
-			Node:      node.String(),
+			Node:      nodeID.String(),
 		})
 
 		return name
 	}
 
-	instance := func(name string, cpu uint32, networks ...commands.CreateInstanceNetwork) commands.CreateInstanceCommand {
+	validInstance := func(name string) commands.CreateInstanceCommand {
 		return commands.CreateInstanceCommand{
 			ID:           uuid.New(),
 			Name:         name,
-			Image:        image,
+			Image:        imageName,
 			Arch:         "x86_64",
-			CPUCount:     cpu,
-			RAMBytes:     gib,
-			DiskBytes:    10 * gib,
+			CPUCount:     1,
+			RAMBytes:     baselineRAM,
+			DiskBytes:    baselineDisk,
 			DesiredState: models.InstanceStateRunning,
-			Networks:     networks,
 			Details:      commands.VMDetails{},
-		}
-	}
-
-	on := func(network string, addresses ...string) commands.CreateInstanceNetwork {
-		return commands.CreateInstanceNetwork{
-			Identifier: network,
-			MacAddress: randomMac(),
-			Addresses:  addresses,
 		}
 	}
 
@@ -184,204 +179,258 @@ var _ = Describe("creating an instance", func() {
 
 	Describe("placement", func() {
 		It("places it on a node with room, reserves its resources there and hands it to the reconciler", func() {
-			node := defaultNode()
-			command := instance("web", 2)
+			nodeID := defaultNode()
+			command := validInstance("web")
+			command.CPUCount = 2
 
 			Expect(create(command)).To(Succeed())
 
 			result := inspect("web")
 			Expect(result.Instance.GetID()).To(Equal(command.ID))
-			Expect(result.Instance.GetNodeID()).To(Equal(node))
+			Expect(result.Instance.GetNodeID()).To(Equal(nodeID))
 			Expect(result.Instance.GetReservationStatus()).To(Equal(models.ReservationStatusConfirmed))
 			Expect(result.Instance.GetDesiredState()).To(Equal(models.InstanceStateRunning))
-			expectReserved(node, 2, gib, 10*gib)
+			expectReserved(nodeID, 2, baselineRAM, baselineDisk)
 			Expect(env.Reconciler.CreatedInstances()).To(Equal([]uuid.UUID{command.ID}))
 		})
 
 		It("refuses with insufficient capacity when no node has room, and records nothing", func() {
-			node := defaultNode()
+			nodeID := defaultNode()
+			command := validInstance("big")
+			command.CPUCount = 8
 
-			Expect(create(instance("big", 8))).To(MatchError(models.ErrInsufficientCapacity))
+			Expect(create(command)).To(MatchError(models.ErrInsufficientCapacity))
 
 			expectNoInstance("big")
-			expectReserved(node, 0, 0, 0)
+			expectReserved(nodeID, 0, 0, 0)
 			Expect(env.Reconciler.CreatedInstances()).To(BeEmpty())
 		})
 
 		It("refuses with insufficient capacity when there is no node at all", func() {
-			Expect(create(instance("web", 1))).To(MatchError(models.ErrInsufficientCapacity))
+			Expect(create(validInstance("web"))).To(MatchError(models.ErrInsufficientCapacity))
 		})
 
 		It("counts what earlier instances reserved, filling a node exactly", func() {
-			node := defaultNode()
+			nodeID := defaultNode()
+			one := validInstance("one")
+			one.CPUCount = 2
+			two := validInstance("two")
+			two.CPUCount = 2
+			three := validInstance("three")
+			three.CPUCount = 1
 
-			Expect(create(instance("one", 2))).To(Succeed())
-			Expect(create(instance("two", 2))).To(Succeed())
-			Expect(create(instance("three", 1))).To(MatchError(models.ErrInsufficientCapacity))
+			Expect(create(one)).To(Succeed())
+			Expect(create(two)).To(Succeed())
+			Expect(create(three)).To(MatchError(models.ErrInsufficientCapacity))
 
-			expectReserved(node, 4, 2*gib, 20*gib)
+			expectReserved(nodeID, 4, 2*baselineRAM, 2*baselineDisk)
 		})
 
 		It("refuses when memory runs out even though cpus are free", func() {
-			addNode(nodeSpec{cpu: 16, ram: gib + gib/2, disk: 100 * gib})
+			addNode(nodeSpec{cpu: 16, ram: baselineRAM + baselineRAM/2, disk: 100 * gib})
 
-			Expect(create(instance("one", 1))).To(Succeed())
-			Expect(create(instance("two", 1))).To(MatchError(models.ErrInsufficientCapacity))
+			Expect(create(validInstance("one"))).To(Succeed())
+			Expect(create(validInstance("two"))).To(MatchError(models.ErrInsufficientCapacity))
 		})
 
 		It("places only on nodes of the requested architecture", func() {
 			addNode(nodeSpec{arch: "aarch64", nodePool: "default", cpu: 64, ram: 64 * gib, disk: gib * 1000})
 
-			Expect(create(instance("web", 1))).To(MatchError(models.ErrInsufficientCapacity))
+			command := validInstance("web")
+			command.Arch = "x86_64"
+
+			Expect(create(command)).To(MatchError(models.ErrInsufficientCapacity))
 		})
 
 		It("places only in the requested node pool", func() {
 			defaultNode()
 
-			gpu := addNode(nodeSpec{nodePool: "gpu", cpu: 4, ram: 8 * gib, disk: 100 * gib})
+			gpuNodeID := addNode(nodeSpec{nodePool: "gpu", cpu: 4, ram: 8 * gib, disk: 100 * gib})
 
-			command := instance("trainer", 1)
+			command := validInstance("trainer")
 			command.NodePool = "gpu"
 
 			Expect(create(command)).To(Succeed())
-			Expect(inspect("trainer").Instance.GetNodeID()).To(Equal(gpu))
+			Expect(inspect("trainer").Instance.GetNodeID()).To(Equal(gpuNodeID))
 		})
 
 		It("refuses a node pool no node belongs to", func() {
 			defaultNode()
 
-			command := instance("trainer", 1)
+			command := validInstance("trainer")
 			command.NodePool = "gpu"
 
 			Expect(create(command)).To(MatchError(models.ErrInsufficientCapacity))
 		})
 
 		It("refuses a second instance with the same name and keeps the first one's reservation only", func() {
-			node := defaultNode()
-			first := instance("web", 1)
+			nodeID := defaultNode()
+			firstCommand := validInstance("web")
+			secondCommand := validInstance("web")
 
-			Expect(create(first)).To(Succeed())
-			Expect(create(instance("web", 1))).To(MatchError(models.ErrInstanceNameTaken))
+			Expect(create(firstCommand)).To(Succeed())
+			Expect(create(secondCommand)).To(MatchError(models.ErrInstanceNameTaken))
 
-			Expect(inspect("web").Instance.GetID()).To(Equal(first.ID))
-			expectReserved(node, 1, gib, 10*gib)
+			Expect(inspect("web").Instance.GetID()).To(Equal(firstCommand.ID))
+			expectReserved(nodeID, 1, baselineRAM, baselineDisk)
 		})
 
 		It("refuses an unknown image and reserves nothing", func() {
-			node := defaultNode()
-			command := instance("web", 1)
+			nodeID := defaultNode()
+			command := validInstance("web")
 			command.Image = "no-such-image"
 
 			Expect(create(command)).To(MatchError(models.ErrImageNotFound))
 
 			expectNoInstance("web")
-			expectReserved(node, 0, 0, 0)
+			expectReserved(nodeID, 0, 0, 0)
 		})
 
 		It("refuses an unknown network and reserves nothing", func() {
-			node := defaultNode()
+			nodeID := defaultNode()
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: "no-such-network", MacAddress: randomMac()},
+			}
 
-			Expect(create(instance("web", 1, on("no-such-network")))).To(MatchError(models.ErrNetworkNotFound))
+			Expect(create(command)).To(MatchError(models.ErrNetworkNotFound))
 
 			expectNoInstance("web")
-			expectReserved(node, 0, 0, 0)
+			expectReserved(nodeID, 0, 0, 0)
 		})
 	})
 
 	Describe("node pins from local networks", func() {
 		It("places it on the local network's node even when another node has more room", func() {
-			small := addNode(nodeSpec{cpu: 2, ram: 2 * gib, disk: 20 * gib})
+			smallNodeID := addNode(nodeSpec{cpu: 2, ram: 2 * gib, disk: 20 * gib})
 			addNode(nodeSpec{cpu: 64, ram: 256 * gib, disk: 1000 * gib})
 
-			local := createLocalNetwork("local", small)
+			localNetworkName := createLocalNetwork("local", smallNodeID)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: localNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
+			}
 
-			Expect(create(instance("web", 1, on(local, "192.0.2.10")))).To(Succeed())
+			Expect(create(command)).To(Succeed())
 
-			Expect(inspect("web").Instance.GetNodeID()).To(Equal(small))
+			Expect(inspect("web").Instance.GetNodeID()).To(Equal(smallNodeID))
 		})
 
 		It("refuses networks pinned to different nodes", func() {
-			first := defaultNode()
-			second := defaultNode()
-			a := createLocalNetwork("a", first)
-			b := createLocalNetwork("b", second)
+			firstNodeID := defaultNode()
+			secondNodeID := defaultNode()
+			firstNetworkName := createLocalNetwork("a", firstNodeID)
+			secondNetworkName := createLocalNetwork("b", secondNodeID)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: firstNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
+				{Identifier: secondNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.11"}},
+			}
 
-			err := create(instance("web", 1, on(a, "192.0.2.10"), on(b, "192.0.2.11")))
+			err := create(command)
 
 			Expect(err).To(MatchError(models.ErrConflictingNodePins))
 			expectNoInstance("web")
 		})
 
 		It("accepts two local networks pinned to the same node", func() {
-			node := defaultNode()
-			a := createLocalNetwork("a", node)
-			b := createLocalNetwork("b", node)
+			nodeID := defaultNode()
+			firstNetworkName := createLocalNetwork("a", nodeID)
+			secondNetworkName := createLocalNetwork("b", nodeID)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: firstNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
+				{Identifier: secondNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.11"}},
+			}
 
-			Expect(create(instance("web", 1, on(a, "192.0.2.10"), on(b, "192.0.2.11")))).To(Succeed())
-			Expect(inspect("web").Instance.GetNodeID()).To(Equal(node))
+			Expect(create(command)).To(Succeed())
+			Expect(inspect("web").Instance.GetNodeID()).To(Equal(nodeID))
 		})
 
 		It("refuses with insufficient capacity when the pinned node is full instead of placing it elsewhere", func() {
-			small := addNode(nodeSpec{cpu: 1, ram: 8 * gib, disk: 100 * gib})
-			roomy := defaultNode()
+			smallNodeID := addNode(nodeSpec{cpu: 1, ram: 8 * gib, disk: 100 * gib})
+			roomyNodeID := defaultNode()
 
-			local := createLocalNetwork("local", small)
+			localNetworkName := createLocalNetwork("local", smallNodeID)
+			command := validInstance("web")
+			command.CPUCount = 2
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: localNetworkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
+			}
 
-			Expect(create(instance("web", 2, on(local, "192.0.2.10")))).To(MatchError(models.ErrInsufficientCapacity))
+			Expect(create(command)).To(MatchError(models.ErrInsufficientCapacity))
 
-			expectReserved(small, 0, 0, 0)
-			expectReserved(roomy, 0, 0, 0)
+			expectReserved(smallNodeID, 0, 0, 0)
+			expectReserved(roomyNodeID, 0, 0, 0)
 		})
 	})
 
 	Describe("networks and addresses", func() {
-		var node uuid.UUID
+		var nodeID uuid.UUID
 
 		BeforeEach(func() {
-			node = defaultNode()
+			nodeID = defaultNode()
 		})
 
 		It("gives auto-addressed instances the lowest free addresses after the gateway", func() {
-			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeAuto)
+			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeAuto)
+			one := validInstance("one")
+			one.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
+			two := validInstance("two")
+			two.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
 
-			Expect(create(instance("one", 1, on(network)))).To(Succeed())
-			Expect(create(instance("two", 1, on(network)))).To(Succeed())
+			Expect(create(one)).To(Succeed())
+			Expect(create(two)).To(Succeed())
 
 			Expect(addressesOf("one")).To(Equal([]string{"10.1.0.2"}))
 			Expect(addressesOf("two")).To(Equal([]string{"10.1.0.3"}))
 		})
 
 		It("refuses once the subnet is exhausted, never handing out the broadcast address", func() {
-			network := createNetwork("tiny", "10.2.0.0/30", models.IpamModeAuto)
+			networkName := createNetwork("tiny", "10.2.0.0/30", models.IpamModeAuto)
+			one := validInstance("one")
+			one.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
+			two := validInstance("two")
+			two.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
 
-			Expect(create(instance("one", 1, on(network)))).To(Succeed())
-			Expect(create(instance("two", 1, on(network)))).To(MatchError(models.ErrSubnetExhausted))
+			Expect(create(one)).To(Succeed())
+			Expect(create(two)).To(MatchError(models.ErrSubnetExhausted))
 
 			Expect(addressesOf("one")).To(Equal([]string{"10.2.0.2"}))
 			expectNoInstance("two")
 		})
 
 		It("gives a manually addressed instance exactly the addresses it asked for", func() {
-			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{"10.1.0.50", "10.1.0.51"}},
+			}
 
-			Expect(create(instance("web", 1, on(network, "10.1.0.50", "10.1.0.51")))).To(Succeed())
+			Expect(create(command)).To(Succeed())
 
 			Expect(addressesOf("web")).To(ConsistOf("10.1.0.50", "10.1.0.51"))
 		})
 
 		It("gives an instance on a manual network that asked for no address none at all", func() {
-			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
 
-			Expect(create(instance("web", 1, on(network)))).To(Succeed())
+			Expect(create(command)).To(Succeed())
 
 			Expect(addressesOf("web")).To(BeEmpty())
 		})
 
 		DescribeTable("refuses a requested address beanstack must not hand out",
 			func(address string, expected error) {
-				network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+				networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+				command := validInstance("web")
+				command.Networks = []commands.CreateInstanceNetwork{
+					{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{address}},
+				}
 
-				Expect(create(instance("web", 1, on(network, address)))).To(MatchError(expected))
+				Expect(create(command)).To(MatchError(expected))
 
 				expectNoInstance("web")
 			},
@@ -393,46 +442,70 @@ var _ = Describe("creating an instance", func() {
 		)
 
 		It("refuses an address another instance holds", func() {
-			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			one := validInstance("one")
+			one.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{"10.1.0.50"}},
+			}
+			two := validInstance("two")
+			two.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{"10.1.0.50"}},
+			}
 
-			Expect(create(instance("one", 1, on(network, "10.1.0.50")))).To(Succeed())
-			Expect(create(instance("two", 1, on(network, "10.1.0.50")))).To(MatchError(models.ErrAddressInUse))
+			Expect(create(one)).To(Succeed())
+			Expect(create(two)).To(MatchError(models.ErrAddressInUse))
 
 			Expect(addressesOf("one")).To(Equal([]string{"10.1.0.50"}))
 			expectNoInstance("two")
 		})
 
 		It("does not hand an auto address to a second instance when the first asked for it explicitly", func() {
-			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeAuto)
+			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeAuto)
+			one := validInstance("one")
+			one.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{"10.1.0.2"}},
+			}
+			two := validInstance("two")
+			two.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
 
-			Expect(create(instance("one", 1, on(network, "10.1.0.2")))).To(Succeed())
-			Expect(create(instance("two", 1, on(network)))).To(Succeed())
+			Expect(create(one)).To(Succeed())
+			Expect(create(two)).To(Succeed())
 
 			Expect(addressesOf("two")).To(Equal([]string{"10.1.0.3"}))
 		})
 
 		It("gives an instance on an unmanaged network no addresses", func() {
-			network := createNetwork("bare", "", models.IpamModeUnmanaged)
+			networkName := createNetwork("bare", "", models.IpamModeUnmanaged)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{{Identifier: networkName, MacAddress: randomMac()}}
 
-			Expect(create(instance("web", 1, on(network)))).To(Succeed())
+			Expect(create(command)).To(Succeed())
 
 			Expect(addressesOf("web")).To(BeEmpty())
 		})
 
 		It("refuses an address on an unmanaged network", func() {
-			network := createNetwork("bare", "", models.IpamModeUnmanaged)
+			networkName := createNetwork("bare", "", models.IpamModeUnmanaged)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{"192.0.2.10"}},
+			}
 
-			Expect(create(instance("web", 1, on(network, "192.0.2.10")))).To(MatchError(models.ErrUnmanagedAddressSupplied))
+			Expect(create(command)).To(MatchError(models.ErrUnmanagedAddressSupplied))
 
 			expectNoInstance("web")
 		})
 
 		It("leaves the node's capacity untouched when an address is refused", func() {
-			network := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			networkName := createNetwork("tenant", "10.1.0.0/24", models.IpamModeManual)
+			command := validInstance("web")
+			command.Networks = []commands.CreateInstanceNetwork{
+				{Identifier: networkName, MacAddress: randomMac(), Addresses: []string{"10.1.0.1"}},
+			}
 
-			Expect(create(instance("web", 1, on(network, "10.1.0.1")))).To(MatchError(models.ErrAddressIsGateway))
+			Expect(create(command)).To(MatchError(models.ErrAddressIsGateway))
 
-			expectReserved(node, 0, 0, 0)
+			expectReserved(nodeID, 0, 0, 0)
 		})
 	})
 })
