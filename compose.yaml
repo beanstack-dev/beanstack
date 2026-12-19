@@ -3,7 +3,7 @@ version: '3'
 services:
   rqlite:
     command: ["-fk"]
-    image: rqlite/rqlite:10.8.1
+    image: rqlite/rqlite:10.10.0
     ports:
       - "4001:4001"
 
@@ -15,7 +15,7 @@ services:
       - "8222:8222"
 
   otel-lgtm:
-    image: grafana/otel-lgtm:0.42.0
+    image: grafana/otel-lgtm:0.43.0
     ports:
       - "3000:3000"
       - "4317:4317"
