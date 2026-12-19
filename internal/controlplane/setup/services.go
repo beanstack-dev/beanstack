@@ -4,6 +4,7 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/logging"
+	"beanstack/internal/shared/tlsConfig"
 	"context"
 
 	"github.com/The127/ioc"
@@ -21,6 +22,9 @@ func Services(dc *ioc.DependencyCollection, imageStoragePath string, imageTempPa
 		return services.NewIdentifierLookup(dbContext)
 	})
 
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) services.AgentConnector {
+		return services.NewAgentConnector(ioc.GetDependency[tlsConfig.Provider](dp))
+	})
 	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) services.ImageStorage {
 		return services.NewImageStorage(imageStoragePath, imageTempPath)
 	})

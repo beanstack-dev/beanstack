@@ -11,7 +11,6 @@ import (
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/pointer"
 	"context"
@@ -910,14 +909,5 @@ func findNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID) (*mod
 }
 
 func agentConnection(scope *ioc.DependencyProvider, node *models.Node) (*network.ConnectConn, error) {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
-
-	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
-
-	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
-	if err != nil {
-		return nil, fmt.Errorf("creating client: %w", err)
-	}
-
-	return conn, nil
+	return ioc.GetDependency[services.AgentConnector](scope).Connect(node)
 }
