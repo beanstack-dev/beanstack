@@ -280,9 +280,44 @@ func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, c
 
 	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
 
+	instance, err := newPendingInstance(ctx, identifierCache, command, networks, node)
+	if err != nil {
+		return err
+	}
+
+	reserveCapacityOnNode(dbContext, node, command)
+	dbContext.Instances().Insert(instance)
+
+	err = attachNetworksToInstance(ctx, scope, dbContext, instance, command.Networks, networks)
+	if err != nil {
+		return err
+	}
+
+	trackInstanceReconciliation(dbContext, instance)
+
+	err = dbContext.SaveChanges(ctx)
+	if err != nil {
+		return fmt.Errorf("saving changes: %w", err)
+	}
+
+	return nil
+}
+
+func newPendingInstance(
+	ctx context.Context,
+	identifierCache services.IdentifierLookup,
+	command CreateInstanceCommand,
+	networks []*models.Network,
+	node *models.Node,
+) (*models.Instance, error) {
 	imageID, err := identifierCache.ImageID(ctx, command.Image)
 	if err != nil {
-		return fmt.Errorf("looking up image id: %w", err)
+		return nil, fmt.Errorf("looking up image id: %w", err)
+	}
+
+	details, err := instanceDetailsOf(ctx, identifierCache, command.Details)
+	if err != nil {
+		return nil, err
 	}
 
 	networkIDs := make([]uuid.UUID, 0, len(networks))
@@ -290,18 +325,7 @@ func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, c
 		networkIDs = append(networkIDs, network.GetID())
 	}
 
-	node.SetCPUCountReserved(node.GetCPUCountReserved() + command.CPUCount)
-	node.SetRAMBytesReserved(node.GetRAMBytesReserved() + command.RAMBytes)
-	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + command.DiskBytes)
-
-	dbContext.Nodes().Update(node)
-
-	details, err := instanceDetailsOf(ctx, identifierCache, command.Details)
-	if err != nil {
-		return err
-	}
-
-	instance := models.NewInstance(
+	return models.NewInstance(
 		command.ID,
 		command.Name,
 		command.DesiredState,
@@ -317,11 +341,27 @@ func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, c
 		networkIDs,
 		details,
 		uuid.New().String(),
-	)
-	dbContext.Instances().Insert(instance)
+	), nil
+}
 
+func reserveCapacityOnNode(dbContext db.Context, node *models.Node, command CreateInstanceCommand) {
+	node.SetCPUCountReserved(node.GetCPUCountReserved() + command.CPUCount)
+	node.SetRAMBytesReserved(node.GetRAMBytesReserved() + command.RAMBytes)
+	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + command.DiskBytes)
+
+	dbContext.Nodes().Update(node)
+}
+
+func attachNetworksToInstance(
+	ctx context.Context,
+	scope *ioc.DependencyProvider,
+	dbContext db.Context,
+	instance *models.Instance,
+	requested []CreateInstanceNetwork,
+	networks []*models.Network,
+) error {
 	for i, network := range networks {
-		addresses, err := services.ReserveIPAddresses(ctx, scope, network, command.Networks[i].Addresses)
+		addresses, err := services.ReserveIPAddresses(ctx, scope, network, requested[i].Addresses)
 		if err != nil {
 			return fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
 		}
@@ -329,8 +369,8 @@ func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, c
 		networkAdapter := models.NewNetworkAdapter(
 			instance.GetID(),
 			network.GetID(),
-			command.Networks[i].MacAddress,
-			command.Networks[i].Aliases,
+			requested[i].MacAddress,
+			requested[i].Aliases,
 		)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
@@ -340,15 +380,12 @@ func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, c
 		}
 	}
 
+	return nil
+}
+
+func trackInstanceReconciliation(dbContext db.Context, instance *models.Instance) {
 	reconciliationState := models.NewInstanceReconciliationState(instance.GetID(), -1)
 	dbContext.InstanceReconciliationStates().Upsert(reconciliationState)
-
-	err = dbContext.SaveChanges(ctx)
-	if err != nil {
-		return fmt.Errorf("saving changes: %w", err)
-	}
-
-	return nil
 }
 
 func instanceDetailsOf(ctx context.Context, identifierCache services.IdentifierLookup, details InstanceDetails) (models.InstanceDetails, error) {
