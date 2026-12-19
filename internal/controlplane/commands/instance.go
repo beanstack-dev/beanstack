@@ -90,19 +90,56 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 		return CreateInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	networkIDs, err := resolveNetworkIDs(ctx, scope, command.Networks)
+	networks, err := loadRequestedNetworks(ctx, scope, dbContext, command.Networks)
 	if err != nil {
 		return CreateInstanceResult{}, err
 	}
 
-	networks, err := loadNetworksInOrder(ctx, dbContext, networkIDs)
+	node, err := findNodeThatFits(ctx, dbContext, command, networks)
 	if err != nil {
 		return CreateInstanceResult{}, err
 	}
 
+	err = createPendingInstance(ctx, scope, command, networks, node)
+	if err != nil {
+		return CreateInstanceResult{}, fmt.Errorf("creating pending instance: %w", err)
+	}
+
+	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", command.ID))
+
+	err = confirmInstance(ctx, dbContext, command.ID)
+	if err != nil {
+		return CreateInstanceResult{}, err
+	}
+
+	handInstanceToReconciler(ctx, scope, command.ID)
+
+	return CreateInstanceResult{ID: command.ID}, nil
+}
+
+func loadRequestedNetworks(
+	ctx context.Context,
+	scope *ioc.DependencyProvider,
+	dbContext db.Context,
+	requested []CreateInstanceNetwork,
+) ([]*models.Network, error) {
+	networkIDs, err := resolveNetworkIDs(ctx, scope, requested)
+	if err != nil {
+		return nil, err
+	}
+
+	return loadNetworksInOrder(ctx, dbContext, networkIDs)
+}
+
+func findNodeThatFits(
+	ctx context.Context,
+	dbContext db.Context,
+	command CreateInstanceCommand,
+	networks []*models.Network,
+) (*models.Node, error) {
 	pinnedNode, err := resolveNodePin(networkNodePins(networks))
 	if err != nil {
-		return CreateInstanceResult{}, err
+		return nil, err
 	}
 
 	schedulingFilter := repositories.SchedulingFilter{
@@ -117,21 +154,18 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 
 	node, err := dbContext.Nodes().FindNodeForScheduling(ctx, schedulingFilter)
 	if errors.Is(err, models.ErrNodeNotFound) {
-		return CreateInstanceResult{}, models.ErrInsufficientCapacity
+		return nil, models.ErrInsufficientCapacity
 	} else if err != nil {
-		return CreateInstanceResult{}, fmt.Errorf("finding node for scheduling: %w", err)
+		return nil, fmt.Errorf("finding node for scheduling: %w", err)
 	}
 
-	err = createReservation(ctx, scope, command, networks, node)
-	if err != nil {
-		return CreateInstanceResult{}, fmt.Errorf("creating reservation: %w", err)
-	}
+	return node, nil
+}
 
-	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", command.ID))
-
-	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(command.ID))
+func confirmInstance(ctx context.Context, dbContext db.Context, instanceID uuid.UUID) error {
+	instance, err := dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
 	if err != nil {
-		return CreateInstanceResult{}, fmt.Errorf("getting instance: %w", err)
+		return fmt.Errorf("getting instance: %w", err)
 	}
 
 	instance.SetReservationStatus(models.ReservationStatusConfirmed)
@@ -139,13 +173,15 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
-		return CreateInstanceResult{}, fmt.Errorf("saving changes: %w", err)
+		return fmt.Errorf("saving changes: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateInstance(ctx, instance.GetID())
+	return nil
+}
 
-	return CreateInstanceResult{ID: instance.GetID()}, nil
+func handInstanceToReconciler(ctx context.Context, scope *ioc.DependencyProvider, instanceID uuid.UUID) {
+	r := ioc.GetDependency[reconciler.Reconciler](scope)
+	r.CreateInstance(ctx, instanceID)
 }
 
 func resolveNetworkIDs(ctx context.Context, scope *ioc.DependencyProvider, networks []CreateInstanceNetwork) ([]uuid.UUID, error) {
@@ -231,7 +267,7 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 	return &first.nodeID, nil
 }
 
-func createReservation(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
+func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
 	innerScope := scope.NewScope()
 	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
 
