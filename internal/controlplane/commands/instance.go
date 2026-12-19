@@ -254,9 +254,10 @@ func createReservation(ctx context.Context, scope *ioc.DependencyProvider, comma
 		networkIDs = append(networkIDs, network.GetID())
 	}
 
-	node.SetCPUCountReserved(node.GetCPUCountReserved() + command.CPUCount)
-	node.SetRAMBytesReserved(node.GetRAMBytesReserved() + command.RAMBytes)
-	node.SetDiskBytesReserved(node.GetDiskBytesReserved() + command.DiskBytes)
+	err = node.Reserve(command.CPUCount, command.RAMBytes, command.DiskBytes)
+	if err != nil {
+		return fmt.Errorf("reserving capacity on node %s: %w", node.GetID(), err)
+	}
 
 	dbContext.Nodes().Update(node)
 

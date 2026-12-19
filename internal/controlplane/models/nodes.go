@@ -221,6 +221,20 @@ func (n *Node) SetDiskBytesReserved(diskBytesReserved uint64) {
 	n.TrackChange(NodeDiskBytesReservedChange)
 }
 
+func (n *Node) Reserve(cpuCount uint32, ramBytes uint64, diskBytes uint64) error {
+	if n.cpuCountReserved+cpuCount > n.cpuCount ||
+		n.ramBytesReserved+ramBytes > n.ramBytes ||
+		n.diskBytesReserved+diskBytes > n.diskBytes {
+		return ErrInsufficientCapacity
+	}
+
+	n.SetCPUCountReserved(n.cpuCountReserved + cpuCount)
+	n.SetRAMBytesReserved(n.ramBytesReserved + ramBytes)
+	n.SetDiskBytesReserved(n.diskBytesReserved + diskBytes)
+
+	return nil
+}
+
 var (
 	ErrNodeNotFound         = errors.New("node not found")
 	ErrNodeMachineIDTaken   = errors.New("a node with this machine id has already joined")
