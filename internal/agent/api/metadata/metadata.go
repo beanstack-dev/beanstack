@@ -4,28 +4,33 @@ import (
 	proto "beanstack/api/agent/metadata"
 	"beanstack/api/agent/metadata/metadataconnect"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/shared/node"
+	"beanstack/internal/shared/tlsConfig"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type MetadataServiceServer struct {
 	metadataconnect.UnimplementedMetadataServiceHandler
+
+	dbFactory         db.Factory
+	nodeConfig        node.Config
+	tlsConfigProvider tlsConfig.Provider
 }
 
-func NewMetadataServiceServer() *MetadataServiceServer {
-	return &MetadataServiceServer{}
+func NewMetadataServiceServer(dbFactory db.Factory, nodeConfig node.Config, tlsConfigProvider tlsConfig.Provider) *MetadataServiceServer {
+	return &MetadataServiceServer{
+		dbFactory:         dbFactory,
+		nodeConfig:        nodeConfig,
+		tlsConfigProvider: tlsConfigProvider,
+	}
 }
 
 func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *connect.Request[proto.GetMetadataRequest]) (*connect.Response[proto.GetMetadataResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -50,10 +55,7 @@ func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *connect.Re
 }
 
 func (s *MetadataServiceServer) ResolveInstance(ctx context.Context, req *connect.Request[proto.ResolveInstanceRequest]) (*connect.Response[proto.ResolveInstanceResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}

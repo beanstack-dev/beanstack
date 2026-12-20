@@ -6,7 +6,6 @@ import (
 	"beanstack/api/controlplane/southbound"
 	"beanstack/api/controlplane/southbound/southboundconnect"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/node"
 	"beanstack/internal/shared/tlsConfig"
@@ -15,23 +14,27 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type DNSServiceServer struct {
 	dnsconnect.UnimplementedDnsServiceHandler
+
+	dbFactory         db.Factory
+	nodeConfig        node.Config
+	tlsConfigProvider tlsConfig.Provider
 }
 
-func NewDNSServiceServer() *DNSServiceServer {
-	return &DNSServiceServer{}
+func NewDNSServiceServer(dbFactory db.Factory, nodeConfig node.Config, tlsConfigProvider tlsConfig.Provider) *DNSServiceServer {
+	return &DNSServiceServer{
+		dbFactory:         dbFactory,
+		nodeConfig:        nodeConfig,
+		tlsConfigProvider: tlsConfigProvider,
+	}
 }
 
 func (s *DNSServiceServer) ResolveName(ctx context.Context, req *connect.Request[proto.ResolveNameRequest]) (*connect.Response[proto.ResolveNameResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -41,10 +44,7 @@ func (s *DNSServiceServer) ResolveName(ctx context.Context, req *connect.Request
 		return nil, err
 	}
 
-	nodeConfig := ioc.GetDependency[node.Config](scope)
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
-
-	conn, err := network.NewConnectConn(nodeConfig.ControlPlaneAddress, tlsConfigProvider.ClientConfig(""))
+	conn, err := network.NewConnectConn(s.nodeConfig.ControlPlaneAddress, s.tlsConfigProvider.ClientConfig(""))
 	if err != nil {
 		return nil, fmt.Errorf("creating control plane client: %w", err)
 	}

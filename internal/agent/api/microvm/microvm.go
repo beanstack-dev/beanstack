@@ -7,7 +7,6 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"context"
@@ -15,24 +14,28 @@ import (
 
 	"codeberg.org/gwenya/go-fanout"
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type MicroVMServiceServer struct {
 	microvmconnect.UnimplementedMicroVmServiceHandler
+
+	dbFactory   db.Factory
+	reconciler  reconciler.Reconciler
+	eventFanout fanout.Fanout[*protoTypes.Event]
 }
 
-func NewMicroVMServiceServer() *MicroVMServiceServer {
-	return &MicroVMServiceServer{}
+func NewMicroVMServiceServer(dbFactory db.Factory, reconciler reconciler.Reconciler, eventFanout fanout.Fanout[*protoTypes.Event]) *MicroVMServiceServer {
+	return &MicroVMServiceServer{
+		dbFactory:   dbFactory,
+		reconciler:  reconciler,
+		eventFanout: eventFanout,
+	}
 }
 
 func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *connect.Request[proto.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[proto.NotifyAboutMicroVMManagerRestartResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -42,10 +45,8 @@ func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Cont
 		return nil, fmt.Errorf("getting microvms: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
 	for _, microVM := range microVms {
-		r.CreateMicroVM(ctx, microVM.GetID(), false)
+		s.reconciler.CreateMicroVM(ctx, microVM.GetID(), false)
 	}
 
 	return connect.NewResponse(&proto.NotifyAboutMicroVMManagerRestartResponse{}), nil
@@ -59,11 +60,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *co
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -76,7 +73,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMStarted(ctx context.Context, req *co
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -105,11 +102,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *co
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -124,7 +117,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMStopped(ctx context.Context, req *co
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -153,11 +146,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -172,7 +161,7 @@ func (s *MicroVMServiceServer) NotifyMicroVMRestarted(ctx context.Context, req *
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
