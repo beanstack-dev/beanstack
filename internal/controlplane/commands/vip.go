@@ -13,20 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type VipHandlers struct {
-	dbFactory        db.Factory
-	reconciler       reconciler.Reconciler
-	identifierLookup services.IdentifierLookup
-}
-
-func NewVipHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *VipHandlers {
-	return &VipHandlers{
-		dbFactory:        dbFactory,
-		reconciler:       reconciler,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type CreateVipCommand struct {
 	Name    string
 	Network string
@@ -38,7 +24,19 @@ type CreateVipResult struct {
 	Address string
 }
 
-func (h *VipHandlers) HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipResult, error) {
+type CreateVipHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewCreateVipHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *CreateVipHandler {
+	return &CreateVipHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *CreateVipHandler) Handle(ctx context.Context, command CreateVipCommand) (CreateVipResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateVipResult{}, fmt.Errorf("creating db context: %w", err)
@@ -83,7 +81,21 @@ type AttachVipResult struct {
 	Taken bool
 }
 
-func (h *VipHandlers) HandleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipResult, error) {
+type AttachVipHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewAttachVipHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *AttachVipHandler {
+	return &AttachVipHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *AttachVipHandler) Handle(ctx context.Context, command AttachVipCommand) (AttachVipResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return AttachVipResult{}, fmt.Errorf("creating db context: %w", err)
@@ -118,7 +130,21 @@ type DetachVipCommand struct {
 
 type DetachVipResult struct{}
 
-func (h *VipHandlers) HandleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipResult, error) {
+type DetachVipHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewDetachVipHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *DetachVipHandler {
+	return &DetachVipHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *DetachVipHandler) Handle(ctx context.Context, command DetachVipCommand) (DetachVipResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DetachVipResult{}, fmt.Errorf("creating db context: %w", err)
@@ -148,7 +174,19 @@ type DeleteVipCommand struct {
 
 type DeleteVipResult struct{}
 
-func (h *VipHandlers) HandleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipResult, error) {
+type DeleteVipHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewDeleteVipHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *DeleteVipHandler {
+	return &DeleteVipHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *DeleteVipHandler) Handle(ctx context.Context, command DeleteVipCommand) (DeleteVipResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteVipResult{}, fmt.Errorf("creating db context: %w", err)
@@ -183,7 +221,21 @@ type ClaimVipResult struct {
 	Address string
 }
 
-func (h *VipHandlers) HandleClaimVip(ctx context.Context, command ClaimVipCommand) (ClaimVipResult, error) {
+type ClaimVipHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewClaimVipHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *ClaimVipHandler {
+	return &ClaimVipHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *ClaimVipHandler) Handle(ctx context.Context, command ClaimVipCommand) (ClaimVipResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ClaimVipResult{}, fmt.Errorf("creating db context: %w", err)

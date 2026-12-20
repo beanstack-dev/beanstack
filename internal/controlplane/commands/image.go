@@ -29,18 +29,6 @@ import (
 	"golang.org/x/sys/unix"
 )
 
-type ImageHandlers struct {
-	dbFactory    db.Factory
-	imageStorage services.ImageStorage
-}
-
-func NewImageHandlers(dbFactory db.Factory, imageStorage services.ImageStorage) *ImageHandlers {
-	return &ImageHandlers{
-		dbFactory:    dbFactory,
-		imageStorage: imageStorage,
-	}
-}
-
 type ImageMetadata struct {
 	Type        models.ImageType
 	Arch        string
@@ -64,13 +52,25 @@ type CreateImageFromUploadResult struct {
 	Size   uint64
 }
 
-func (h *ImageHandlers) HandleCreateImageFromUpload(ctx context.Context, command CreateImageFromUploadCommand) (CreateImageFromUploadResult, error) {
+type CreateImageFromUploadHandler struct {
+	dbFactory    db.Factory
+	imageStorage services.ImageStorage
+}
+
+func NewCreateImageFromUploadHandler(dbFactory db.Factory, imageStorage services.ImageStorage) *CreateImageFromUploadHandler {
+	return &CreateImageFromUploadHandler{
+		dbFactory:    dbFactory,
+		imageStorage: imageStorage,
+	}
+}
+
+func (h *CreateImageFromUploadHandler) Handle(ctx context.Context, command CreateImageFromUploadCommand) (CreateImageFromUploadResult, error) {
 	err := h.imageStorage.EnsureDirectories()
 	if err != nil {
 		return CreateImageFromUploadResult{}, err
 	}
 
-	hexHash, size, err := h.storeImageData(ctx, command.Metadata, command.Metadata.Size, command.Data, command.Progress)
+	hexHash, size, err := storeImageData(ctx, h.dbFactory, h.imageStorage, command.Metadata, command.Metadata.Size, command.Data, command.Progress)
 	if err != nil {
 		return CreateImageFromUploadResult{}, err
 	}
@@ -88,7 +88,19 @@ type CreateImageFromURLResult struct {
 	Sha256 string
 }
 
-func (h *ImageHandlers) HandleCreateImageFromURL(ctx context.Context, command CreateImageFromURLCommand) (CreateImageFromURLResult, error) {
+type CreateImageFromURLHandler struct {
+	dbFactory    db.Factory
+	imageStorage services.ImageStorage
+}
+
+func NewCreateImageFromURLHandler(dbFactory db.Factory, imageStorage services.ImageStorage) *CreateImageFromURLHandler {
+	return &CreateImageFromURLHandler{
+		dbFactory:    dbFactory,
+		imageStorage: imageStorage,
+	}
+}
+
+func (h *CreateImageFromURLHandler) Handle(ctx context.Context, command CreateImageFromURLCommand) (CreateImageFromURLResult, error) {
 	err := h.imageStorage.EnsureDirectories()
 	if err != nil {
 		return CreateImageFromURLResult{}, err
@@ -110,7 +122,7 @@ func (h *ImageHandlers) HandleCreateImageFromURL(ctx context.Context, command Cr
 	return CreateImageFromURLResult{Sha256: hexHash}, nil
 }
 
-func (h *ImageHandlers) createImageFromHTTPURL(ctx context.Context, command CreateImageFromURLCommand) (string, error) {
+func (h *CreateImageFromURLHandler) createImageFromHTTPURL(ctx context.Context, command CreateImageFromURLCommand) (string, error) {
 	size := command.Metadata.Size
 
 	res, err := http.Get(command.Source)
@@ -132,7 +144,7 @@ func (h *ImageHandlers) createImageFromHTTPURL(ctx context.Context, command Crea
 		}
 	}
 
-	hexHash, _, err := h.storeImageData(ctx, command.Metadata, size, res.Body, command.Progress)
+	hexHash, _, err := storeImageData(ctx, h.dbFactory, h.imageStorage, command.Metadata, size, res.Body, command.Progress)
 	if err != nil {
 		return "", err
 	}
@@ -140,15 +152,17 @@ func (h *ImageHandlers) createImageFromHTTPURL(ctx context.Context, command Crea
 	return hexHash, nil
 }
 
-func (h *ImageHandlers) storeImageData(
+func storeImageData(
 	ctx context.Context,
+	dbFactory db.Factory,
+	imageStorage services.ImageStorage,
 	metadata ImageMetadata,
 	size *uint64,
 	data io.Reader,
 	progress ImageProgress,
 ) (string, uint64, error) {
 	id := uuid.New()
-	tempPath := h.imageStorage.TempPath(id)
+	tempPath := imageStorage.TempPath(id)
 
 	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // The path is the temp directory and an image uuid.
 	if err != nil {
@@ -215,7 +229,7 @@ func (h *ImageHandlers) storeImageData(
 
 	hexHash := hex.EncodeToString(computedHash)
 
-	destPath := h.imageStorage.Path(hexHash, metadata.Type)
+	destPath := imageStorage.Path(hexHash, metadata.Type)
 
 	err = os.MkdirAll(path.Dir(destPath), 0o700)
 	if err != nil {
@@ -229,7 +243,7 @@ func (h *ImageHandlers) storeImageData(
 
 	moved = true
 
-	dbContext, err := h.dbFactory.NewContext(ctx)
+	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return "", 0, fmt.Errorf("creating db context: %w", err)
 	}
@@ -254,7 +268,7 @@ func (h *ImageHandlers) storeImageData(
 	return hexHash, *size, nil
 }
 
-func (h *ImageHandlers) createImageFromOciURL(ctx context.Context, command CreateImageFromURLCommand) (string, error) {
+func (h *CreateImageFromURLHandler) createImageFromOciURL(ctx context.Context, command CreateImageFromURLCommand) (string, error) {
 	switch command.Metadata.Type {
 	case models.ImageTypeContainerImage, models.ImageTypeMicroVMRootFs:
 		break
@@ -595,7 +609,19 @@ type DeleteImageCommand struct {
 
 type DeleteImageResult struct{}
 
-func (h *ImageHandlers) HandleDeleteImage(ctx context.Context, command DeleteImageCommand) (DeleteImageResult, error) {
+type DeleteImageHandler struct {
+	dbFactory    db.Factory
+	imageStorage services.ImageStorage
+}
+
+func NewDeleteImageHandler(dbFactory db.Factory, imageStorage services.ImageStorage) *DeleteImageHandler {
+	return &DeleteImageHandler{
+		dbFactory:    dbFactory,
+		imageStorage: imageStorage,
+	}
+}
+
+func (h *DeleteImageHandler) Handle(ctx context.Context, command DeleteImageCommand) (DeleteImageResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteImageResult{}, fmt.Errorf("creating db context: %w", err)

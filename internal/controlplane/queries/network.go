@@ -9,25 +9,23 @@ import (
 	"fmt"
 )
 
-type NetworkHandlers struct {
-	dbFactory        db.Factory
-	identifierLookup services.IdentifierLookup
-}
-
-func NewNetworkHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *NetworkHandlers {
-	return &NetworkHandlers{
-		dbFactory:        dbFactory,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type ListNetworksQuery struct{}
 
 type ListNetworksResult struct {
 	Networks []*models.Network
 }
 
-func (h *NetworkHandlers) HandleListNetworks(ctx context.Context, _ ListNetworksQuery) (ListNetworksResult, error) {
+type ListNetworksHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListNetworksHandler(dbFactory db.Factory) *ListNetworksHandler {
+	return &ListNetworksHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListNetworksHandler) Handle(ctx context.Context, _ ListNetworksQuery) (ListNetworksResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListNetworksResult{}, fmt.Errorf("creating db context: %w", err)
@@ -49,7 +47,19 @@ type InspectNetworkResult struct {
 	Network *models.Network
 }
 
-func (h *NetworkHandlers) HandleInspectNetwork(ctx context.Context, query InspectNetworkQuery) (InspectNetworkResult, error) {
+type InspectNetworkHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewInspectNetworkHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *InspectNetworkHandler {
+	return &InspectNetworkHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *InspectNetworkHandler) Handle(ctx context.Context, query InspectNetworkQuery) (InspectNetworkResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectNetworkResult{}, fmt.Errorf("creating db context: %w", err)

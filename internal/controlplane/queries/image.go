@@ -8,23 +8,23 @@ import (
 	"fmt"
 )
 
-type ImageHandlers struct {
-	dbFactory db.Factory
-}
-
-func NewImageHandlers(dbFactory db.Factory) *ImageHandlers {
-	return &ImageHandlers{
-		dbFactory: dbFactory,
-	}
-}
-
 type ListImagesQuery struct{}
 
 type ListImagesResult struct {
 	Images []*models.Image
 }
 
-func (h *ImageHandlers) HandleListImages(ctx context.Context, _ ListImagesQuery) (ListImagesResult, error) {
+type ListImagesHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListImagesHandler(dbFactory db.Factory) *ListImagesHandler {
+	return &ListImagesHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListImagesHandler) Handle(ctx context.Context, _ ListImagesQuery) (ListImagesResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListImagesResult{}, fmt.Errorf("creating db context: %w", err)

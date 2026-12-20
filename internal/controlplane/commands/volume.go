@@ -14,20 +14,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type VolumeHandlers struct {
-	dbFactory        db.Factory
-	reconciler       reconciler.Reconciler
-	identifierLookup services.IdentifierLookup
-}
-
-func NewVolumeHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *VolumeHandlers {
-	return &VolumeHandlers{
-		dbFactory:        dbFactory,
-		reconciler:       reconciler,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type CreateVolumeCommand struct {
 	ID        uuid.UUID
 	Name      string
@@ -42,7 +28,21 @@ type CreateVolumeResult struct {
 	ID uuid.UUID
 }
 
-func (h *VolumeHandlers) HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (CreateVolumeResult, error) {
+type CreateVolumeHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewCreateVolumeHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *CreateVolumeHandler {
+	return &CreateVolumeHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *CreateVolumeHandler) Handle(ctx context.Context, command CreateVolumeCommand) (CreateVolumeResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateVolumeResult{}, fmt.Errorf("creating db context: %w", err)
@@ -142,7 +142,21 @@ type DeleteVolumeCommand struct {
 
 type DeleteVolumeResult struct{}
 
-func (h *VolumeHandlers) HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (DeleteVolumeResult, error) {
+type DeleteVolumeHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewDeleteVolumeHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *DeleteVolumeHandler {
+	return &DeleteVolumeHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *DeleteVolumeHandler) Handle(ctx context.Context, command DeleteVolumeCommand) (DeleteVolumeResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteVolumeResult{}, fmt.Errorf("creating db context: %w", err)
@@ -185,7 +199,19 @@ type AttachVolumeCommand struct {
 
 type AttachVolumeResult struct{}
 
-func (h *VolumeHandlers) HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (AttachVolumeResult, error) {
+type AttachVolumeHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewAttachVolumeHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *AttachVolumeHandler {
+	return &AttachVolumeHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *AttachVolumeHandler) Handle(ctx context.Context, command AttachVolumeCommand) (AttachVolumeResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return AttachVolumeResult{}, fmt.Errorf("creating db context: %w", err)
@@ -307,7 +333,19 @@ type DetachVolumeCommand struct {
 
 type DetachVolumeResult struct{}
 
-func (h *VolumeHandlers) HandleDetachVolume(ctx context.Context, command DetachVolumeCommand) (DetachVolumeResult, error) {
+type DetachVolumeHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewDetachVolumeHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *DetachVolumeHandler {
+	return &DetachVolumeHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *DetachVolumeHandler) Handle(ctx context.Context, command DetachVolumeCommand) (DetachVolumeResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DetachVolumeResult{}, fmt.Errorf("creating db context: %w", err)
