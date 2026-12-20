@@ -35,17 +35,65 @@ type App interface {
 	Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error
 }
 
+type AppWithoutContainer interface {
+	Name() string
+	Init() error
+	Serve(ctx context.Context) error
+	Run(ctx context.Context, cancel context.CancelFunc) error
+}
+
 func Exec(app App) {
+	execute(app.Name(), app.Init, func(ctx context.Context, cancel context.CancelFunc, sdNotifier *sdnotify.Notifier) {
+		dc := ioc.NewDependencyCollection()
+		registerCommonServices(dc, sdNotifier)
+
+		err := app.Setup(ctx, dc)
+		if err != nil {
+			logging.FromContext(ctx).Panicf("failed to setup application services: %v", err)
+		}
+
+		dp := dc.BuildProvider()
+
+		err = app.Serve(ctx, dp)
+		if err != nil {
+			logging.FromContext(ctx).Panicf("failed to serve application services: %v", err)
+		}
+
+		notifyReady(ctx, sdNotifier)
+
+		err = app.Run(ctx, cancel, dp)
+		if err != nil {
+			logging.FromContext(ctx).Panicf("failed to run application: %v", err)
+		}
+	})
+}
+
+func ExecWithoutContainer(app AppWithoutContainer) {
+	execute(app.Name(), app.Init, func(ctx context.Context, cancel context.CancelFunc, sdNotifier *sdnotify.Notifier) {
+		err := app.Serve(ctx)
+		if err != nil {
+			logging.FromContext(ctx).Panicf("failed to serve application services: %v", err)
+		}
+
+		notifyReady(ctx, sdNotifier)
+
+		err = app.Run(ctx, cancel)
+		if err != nil {
+			logging.FromContext(ctx).Panicf("failed to run application: %v", err)
+		}
+	})
+}
+
+func execute(name string, initialize func() error, start func(ctx context.Context, cancel context.CancelFunc, sdNotifier *sdnotify.Notifier)) {
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
 
-	// init application
-	err := app.Init()
+	err := initialize()
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to initialize application: %v", err)
 	}
 
-	logging.FromContext(ctx).Infof("starting %s", app.Name())
+	logging.FromContext(ctx).Infof("starting %s", name)
 
 	shutdownTelemetry, err := telemetry.Setup(ctx, filepath.Base(os.Args[0]))
 	if err != nil {
@@ -53,7 +101,6 @@ func Exec(app App) {
 	}
 	defer flushTelemetry(ctx, shutdownTelemetry)
 
-	// create systemd notifier
 	sdNotifier, err := sdnotify.New()
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		logging.FromContext(ctx).Panicf("failed to create systemd notifier: %v", err)
@@ -61,34 +108,15 @@ func Exec(app App) {
 
 	defer logging.CloseAndLog(ctx, sdNotifier, "systemd notify socket")
 
-	// setup application services
-	dc := ioc.NewDependencyCollection()
-	registerCommonServices(dc, sdNotifier)
+	start(ctx, cancel, sdNotifier)
+}
 
-	err = app.Setup(ctx, dc)
-	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to setup application services: %v", err)
-	}
-
-	dp := dc.BuildProvider()
-
-	// host background services
-	err = app.Serve(ctx, dp)
-	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to serve application services: %v", err)
-	}
-
-	// run application
+func notifyReady(ctx context.Context, sdNotifier *sdnotify.Notifier) {
 	logging.FromContext(ctx).Info("ready")
 
-	err = sdNotifier.Notify(sdnotify.Ready)
+	err := sdNotifier.Notify(sdnotify.Ready)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to notify systemd")
-	}
-
-	err = app.Run(ctx, cancel, dp)
-	if err != nil {
-		logging.FromContext(ctx).Panicf("failed to run application: %v", err)
 	}
 }
 
