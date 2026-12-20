@@ -33,13 +33,13 @@ import (
 
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/go-clock"
-	"github.com/The127/ioc"
-	"github.com/The127/mediatr"
 	"github.com/avast/retry-go"
 	"gopkg.in/yaml.v3"
 )
 
-type AgentApp struct{}
+type AgentApp struct {
+	sweeper sweeper.Sweeper
+}
 
 func (a *AgentApp) Name() string {
 	return "Agent"
@@ -57,72 +57,55 @@ func (a *AgentApp) Init() error {
 	return nil
 }
 
-func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) error {
-	nodeConfigBytes, err := os.ReadFile(config.C.NodeConfigPath)
+func (a *AgentApp) Serve(ctx context.Context) error {
+	clockService := clock.NewSystemClock()
+
+	nodeConfig, err := readNodeConfig()
 	if err != nil {
-		return fmt.Errorf("failed to read node config: %w", err)
+		return err
 	}
 
-	var nodeConfig node.Config
-
-	err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
+	tlsConfigProvider, err := newTLSConfigProvider(clockService, nodeConfig)
 	if err != nil {
-		return fmt.Errorf("failed to parse node config: %w", err)
+		return fmt.Errorf("failed to create tls config: %w", err)
 	}
 
-	controlPlaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
-	if err != nil {
-		return fmt.Errorf("failed to parse ControlPlaneFingerprint in node config: %w", err)
-	}
-
-	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) node.Config {
-		return nodeConfig
-	})
-
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) tlsConfig.Provider {
-		provider, err := tlsConfig.NewProvider(tlsConfig.Options{
-			Clock:                ioc.GetDependency[clock.Service](dp),
-			CertificateChainPath: config.C.TLS.CertificatePath,
-			PrivateKeyPath:       config.C.TLS.PrivateKeyPath,
-			InsecureSkipVerify:   config.C.TLS.NoPeerVerification && !args.IsProduction(),
-			ValidatePeerFingerprint: func(_ string, fingerprint []byte) error {
-				if !bytes.Equal(fingerprint, controlPlaneFingerprint) {
-					return fmt.Errorf("wrong fingerprint")
-				}
-
-				return nil
-			},
-		})
-		if err != nil {
-			logging.FromContext(ctx).Panicf("failed to create tls config: %v", err)
-		}
-
-		return provider
-	})
-
-	setup.Reconciler(dc, config.C)
-	setup.Sweeper(dc, config.C)
-
-	dbConnection, err := setup.Database(dc, config.C.Db)
+	dbConnection, err := setup.Database(config.C.Db)
 	if err != nil {
 		return fmt.Errorf("failed to setup database: %w", err)
 	}
 
-	setup.Services(dc)
+	dbFactory := db.NewDbFactory(dbConnection)
+	terminalService := services.NewTerminalService()
+	eventFanout := fanout.New[*types.Event]()
 
-	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) fanout.Fanout[*types.Event] {
-		return fanout.New[*types.Event]()
-	})
+	reconcilerService := reconciler.New(
+		clockService,
+		dbFactory,
+		eventFanout,
+		config.C.ImageStorageDirectory,
+		config.C.QemuManagerAPI,
+		config.C.MicroVMManagerAPI,
+		config.C.ContainerManagerAPI,
+		config.C.NetworkManagerAPI,
+	)
 
-	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) mediatr.Mediator {
-		return setup.Mediator(setup.Dependencies{
-			DBFactory:       ioc.GetDependency[db.Factory](dp),
-			Reconciler:      ioc.GetDependency[reconciler.Reconciler](dp),
-			EventFanout:     ioc.GetDependency[fanout.Fanout[*types.Event]](dp),
-			Endpoints:       endpointsOf(config.C),
-			Clock:           ioc.GetDependency[clock.Service](dp),
-			TerminalService: ioc.GetDependency[services.TerminalService](dp),
-		})
+	a.sweeper = sweeper.New(
+		clockService,
+		dbFactory,
+		eventFanout,
+		config.C.QemuManagerAPI,
+		config.C.MicroVMManagerAPI,
+		config.C.ContainerManagerAPI,
+	)
+
+	mediator := setup.Mediator(setup.Dependencies{
+		DBFactory:       dbFactory,
+		Reconciler:      reconcilerService,
+		EventFanout:     eventFanout,
+		Endpoints:       endpointsOf(config.C),
+		Clock:           clockService,
+		TerminalService: terminalService,
 	})
 
 	err = retry.Do(
@@ -140,11 +123,7 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 		return fmt.Errorf("failed to migrate database: %w", err)
 	}
 
-	return nil
-}
-
-func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error {
-	err := healthCheck.RunHealthServer(ctx, config.C.Monitoring.HealthSocketPath)
+	err = healthCheck.RunHealthServer(ctx, config.C.Monitoring.HealthSocketPath)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start health server: %s", err)
 	}
@@ -154,7 +133,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = management.StartConnect(ctx, ioc.GetDependency[tlsConfig.Provider](dp), ioc.GetDependency[mediatr.Mediator](dp), mgmtListener)
+	err = management.StartConnect(ctx, tlsConfigProvider, mediator, mgmtListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
@@ -164,7 +143,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = metadata.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[node.Config](dp), ioc.GetDependency[tlsConfig.Provider](dp), metadataListener)
+	err = metadata.StartConnect(ctx, dbFactory, nodeConfig, tlsConfigProvider, metadataListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start metadata api server: %s", err)
 	}
@@ -174,7 +153,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dhcp.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), dhcpListener)
+	err = dhcp.StartConnect(ctx, dbFactory, dhcpListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dhcp api server: %s", err)
 	}
@@ -184,7 +163,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dns.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[node.Config](dp), ioc.GetDependency[tlsConfig.Provider](dp), dnsListener)
+	err = dns.StartConnect(ctx, dbFactory, nodeConfig, tlsConfigProvider, dnsListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dns api server: %s", err)
 	}
@@ -194,7 +173,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = terminal.StartConnect(ctx, ioc.GetDependency[services.TerminalService](dp), terminalListener)
+	err = terminal.StartConnect(ctx, terminalService, terminalListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start terminal api server: %s", err)
 	}
@@ -204,7 +183,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = qemu.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[reconciler.Reconciler](dp), ioc.GetDependency[fanout.Fanout[*types.Event]](dp), qemuListener)
+	err = qemu.StartConnect(ctx, dbFactory, reconcilerService, eventFanout, qemuListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start qemu api server: %s", err)
 	}
@@ -214,7 +193,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = container.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[reconciler.Reconciler](dp), ioc.GetDependency[fanout.Fanout[*types.Event]](dp), containerListener)
+	err = container.StartConnect(ctx, dbFactory, reconcilerService, eventFanout, containerListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start container api server: %s", err)
 	}
@@ -224,7 +203,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = microvm.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[reconciler.Reconciler](dp), ioc.GetDependency[fanout.Fanout[*types.Event]](dp), microVMListener)
+	err = microvm.StartConnect(ctx, dbFactory, reconcilerService, eventFanout, microVMListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start micro vm api server: %s", err)
 	}
@@ -232,12 +211,49 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 	return nil
 }
 
-func (a *AgentApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.DependencyProvider) error {
-	go ioc.GetDependency[sweeper.Sweeper](dp).Run(ctx)
+func (a *AgentApp) Run(ctx context.Context, cancel context.CancelFunc) error {
+	go a.sweeper.Run(ctx)
 
 	shutdown.Wait(ctx, cancel)
 
 	return nil
+}
+
+func readNodeConfig() (node.Config, error) {
+	nodeConfigBytes, err := os.ReadFile(config.C.NodeConfigPath)
+	if err != nil {
+		return node.Config{}, fmt.Errorf("failed to read node config: %w", err)
+	}
+
+	var nodeConfig node.Config
+
+	err = yaml.Unmarshal(nodeConfigBytes, &nodeConfig)
+	if err != nil {
+		return node.Config{}, fmt.Errorf("failed to parse node config: %w", err)
+	}
+
+	return nodeConfig, nil
+}
+
+func newTLSConfigProvider(clockService clock.Service, nodeConfig node.Config) (tlsConfig.Provider, error) {
+	controlPlaneFingerprint, err := hex.DecodeString(nodeConfig.ControlPlaneFingerprint)
+	if err != nil {
+		return nil, fmt.Errorf("failed to parse ControlPlaneFingerprint in node config: %w", err)
+	}
+
+	return tlsConfig.NewProvider(tlsConfig.Options{
+		Clock:                clockService,
+		CertificateChainPath: config.C.TLS.CertificatePath,
+		PrivateKeyPath:       config.C.TLS.PrivateKeyPath,
+		InsecureSkipVerify:   config.C.TLS.NoPeerVerification && !args.IsProduction(),
+		ValidatePeerFingerprint: func(_ string, fingerprint []byte) error {
+			if !bytes.Equal(fingerprint, controlPlaneFingerprint) {
+				return fmt.Errorf("wrong fingerprint")
+			}
+
+			return nil
+		},
+	})
 }
 
 func endpointsOf(c config.Config) services.Endpoints {
@@ -252,5 +268,5 @@ func endpointsOf(c config.Config) services.Endpoints {
 }
 
 func main() {
-	app.Exec(&AgentApp{})
+	app.ExecWithoutContainer(&AgentApp{})
 }
