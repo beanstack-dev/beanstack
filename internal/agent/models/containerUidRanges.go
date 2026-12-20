@@ -2,6 +2,7 @@ package models
 
 import (
 	"beanstack/internal/utils/change"
+	"errors"
 
 	"github.com/google/uuid"
 )
@@ -54,3 +55,5 @@ func (r *ContainerUIDRange) SetContainerID(containerID *uuid.UUID) {
 	r.containerID = containerID
 	r.TrackChange(ContainerUIDRangeContainerIDChange)
 }
+
+var ErrContainerUIDRangeBlockContended = errors.New("container uid range block contended")

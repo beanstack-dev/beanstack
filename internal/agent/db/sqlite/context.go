@@ -105,17 +105,50 @@ func (c *Context) SaveChanges(ctx context.Context) error {
 	for _, ch := range changes {
 		err := c.applyChange(ctx, tx, ch)
 		if err != nil {
-			return fmt.Errorf("executing changes: %w", err)
+			return saveChangesError(ch.GetItemType(), err)
 		}
 	}
 
 	err = tx.Commit()
 	if err != nil {
-		return fmt.Errorf("committing transaction: %w", err)
+		return saveChangesError(noItemType, err)
 	}
 
 	// TODO: clear changes?
 	return nil
+}
+
+const noItemType = -1
+
+func saveChangesError(itemType int, cause error) error {
+	if errors.Is(cause, models.ErrConcurrentUpdate) {
+		return fmt.Errorf("executing changes: %w", cause)
+	}
+
+	table := ""
+
+	if itemType != noItemType {
+		var err error
+
+		table, err = tableOf(itemType)
+		if err != nil {
+			return err
+		}
+	}
+
+	saveErr := db.SaveChangesError{
+		Msg:       cause.Error(),
+		Table:     table,
+		Violation: db.ParseConstraintViolation(cause.Error()),
+		Cause:     cause,
+	}
+
+	domainErr := constraintError(saveErr.Violation)
+	if domainErr != nil {
+		return fmt.Errorf("%w: %w", domainErr, saveErr)
+	}
+
+	return saveErr
 }
 
 func (c *Context) applyChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
