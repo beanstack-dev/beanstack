@@ -19,17 +19,20 @@ import (
 type Reconciler struct {
 	reconciler.Reconciler
 
-	createdInstances  []uuid.UUID
-	reconciledPools   []uuid.UUID
-	reconciledVolumes []uuid.UUID
-	convergedVips     []uuid.UUID
+	createdInstances   []uuid.UUID
+	reconciledNetworks []uuid.UUID
+	reconciledPools    []uuid.UUID
+	reconciledVolumes  []uuid.UUID
+	convergedVips      []uuid.UUID
 }
 
 func (r *Reconciler) CreateInstance(_ context.Context, id uuid.UUID) {
 	r.createdInstances = append(r.createdInstances, id)
 }
 
-func (r *Reconciler) ReconcileNetwork(_ context.Context, _ uuid.UUID) {}
+func (r *Reconciler) ReconcileNetwork(_ context.Context, id uuid.UUID) {
+	r.reconciledNetworks = append(r.reconciledNetworks, id)
+}
 
 func (r *Reconciler) ReconcilePool(_ context.Context, id uuid.UUID) {
 	r.reconciledPools = append(r.reconciledPools, id)
@@ -47,6 +50,10 @@ func (r *Reconciler) ConvergeVip(_ context.Context, id uuid.UUID) error {
 
 func (r *Reconciler) CreatedInstances() []uuid.UUID {
 	return r.createdInstances
+}
+
+func (r *Reconciler) ReconciledNetworks() []uuid.UUID {
+	return r.reconciledNetworks
 }
 
 func (r *Reconciler) ReconciledPools() []uuid.UUID {
