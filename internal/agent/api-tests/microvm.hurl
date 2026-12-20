@@ -1,7 +1,7 @@
 # creating a microvm answers an empty response
 POST {{management}}/agent.MicroVmService/CreateMicroVM
 Content-Type: application/json
-{"microVmId": "00000000-0000-4000-8000-0000000000b1", "image": "debian", "kernel": "kernel", "initMode": "INIT_MODE_IMAGE"}
+{"microVmId": "00000000-0000-4000-8000-0000000000b1", "image": "debian", "kernel": "kernel", "initMode": "INIT_MODE_IMAGE", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
 HTTP 200
 [Asserts]
 body == "{}"
@@ -26,7 +26,7 @@ jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000b1')].stat
 # creating a microvm with a taken id answers unknown
 POST {{management}}/agent.MicroVmService/CreateMicroVM
 Content-Type: application/json
-{"microVmId": "00000000-0000-4000-8000-0000000000b1", "image": "debian"}
+{"microVmId": "00000000-0000-4000-8000-0000000000b1", "image": "debian", "kernel": "kernel", "initMode": "INIT_MODE_IMAGE", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
 HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
@@ -34,7 +34,7 @@ jsonpath "$.code" == "unknown"
 # creating a microvm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.MicroVmService/CreateMicroVM
 Content-Type: application/json
-{"microVmId": "not-a-uuid", "image": "debian"}
+{"microVmId": "not-a-uuid", "image": "debian", "kernel": "kernel", "initMode": "INIT_MODE_IMAGE", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
@@ -91,7 +91,7 @@ jsonpath "$.code" == "unavailable"
 # modifying a microvm answers unimplemented
 POST {{management}}/agent.MicroVmService/ModifyMicroVM
 Content-Type: application/json
-{}
+{"microVmId": "00000000-0000-4000-8000-0000000000b1"}
 HTTP 501
 [Asserts]
 jsonpath "$.code" == "unimplemented"

@@ -32,7 +32,7 @@ jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000a1')].stat
 # creating a vm with a taken id answers unknown
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
-{"vmId": "00000000-0000-4000-8000-0000000000a1", "image": "debian"}
+{"vmId": "00000000-0000-4000-8000-0000000000a1", "image": "debian", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
 HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
@@ -40,7 +40,7 @@ jsonpath "$.code" == "unknown"
 # creating a vm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
-{"vmId": "not-a-uuid", "image": "debian"}
+{"vmId": "not-a-uuid", "image": "debian", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
@@ -103,7 +103,7 @@ HTTP 200
 # modifying a vm answers unimplemented
 POST {{management}}/agent.VmService/ModifyVM
 Content-Type: application/json
-{}
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
 HTTP 501
 [Asserts]
 jsonpath "$.code" == "unimplemented"
