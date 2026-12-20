@@ -158,7 +158,7 @@ func (h *StartContainerHandler) Handle(ctx context.Context, command StartContain
 		Mounts: mounts,
 	}))
 	if err != nil {
-		return StartContainerResult{}, err
+		return StartContainerResult{}, managerError("containerManager.StartContainer", err)
 	}
 
 	return StartContainerResult{}, nil
@@ -193,7 +193,7 @@ func (h *StopContainerHandler) Handle(ctx context.Context, command StopContainer
 		Id: command.ID,
 	}))
 	if err != nil {
-		return StopContainerResult{}, err
+		return StopContainerResult{}, managerError("containerManager.StopContainer", err)
 	}
 
 	return StopContainerResult{}, nil
@@ -228,7 +228,7 @@ func (h *RestartContainerHandler) Handle(ctx context.Context, command RestartCon
 		Id: command.ID,
 	}))
 	if err != nil {
-		return RestartContainerResult{}, err
+		return RestartContainerResult{}, managerError("containerManager.RestartContainer", err)
 	}
 
 	return RestartContainerResult{}, nil
@@ -277,14 +277,14 @@ func (h *DeleteContainerHandler) Handle(ctx context.Context, command DeleteConta
 		InstanceId: command.ID,
 	}))
 	if err != nil {
-		return DeleteContainerResult{}, fmt.Errorf("calling network manager to detach instance adapters: %w", err)
+		return DeleteContainerResult{}, managerError("networkManager.DetachInstanceAdapters", err)
 	}
 
 	_, err = containerManager.DeleteContainer(ctx, connect.NewRequest(&containermanager.DeleteContainerRequest{
 		Id: command.ID,
 	}))
 	if err != nil {
-		return DeleteContainerResult{}, err
+		return DeleteContainerResult{}, managerError("containerManager.DeleteContainer", err)
 	}
 
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
@@ -363,7 +363,7 @@ func (h *OpenContainerSerialConsoleHandler) Handle(ctx context.Context, command 
 			ContainerId: command.InstanceID.String(),
 		}))
 		if err != nil {
-			return fmt.Errorf("starting terminal server: %w", err)
+			return managerError("containerManager.StartTerminalServer", err)
 		}
 
 		return nil

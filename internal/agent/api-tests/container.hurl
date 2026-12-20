@@ -23,13 +23,13 @@ HTTP 200
 [Asserts]
 jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000c1')].state" == "INSTANCE_STATE_STOPPED"
 
-# creating a container with a taken id answers unknown
+# creating a container with a taken id answers already exists
 POST {{management}}/agent.ContainerService/CreateContainer
 Content-Type: application/json
 {"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian"}
-HTTP 500
+HTTP 409
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "already_exists"
 
 # creating a container with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.ContainerService/CreateContainer
@@ -39,13 +39,13 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
 
-# getting a container that does not exist answers unknown
+# getting a container that does not exist answers not found
 POST {{management}}/agent.ContainerService/GetContainer
 Content-Type: application/json
 {"containerId": "00000000-0000-4000-8000-0000000000ff"}
-HTTP 500
+HTTP 404
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "not_found"
 
 # getting a container with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.ContainerService/GetContainer

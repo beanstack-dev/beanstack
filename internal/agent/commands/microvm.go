@@ -159,7 +159,7 @@ func (h *StartMicroVMHandler) Handle(ctx context.Context, command StartMicroVMCo
 		Volumes: volumes,
 	}))
 	if err != nil {
-		return StartMicroVMResult{}, err
+		return StartMicroVMResult{}, managerError("microVMManager.StartVM", err)
 	}
 
 	return StartMicroVMResult{}, nil
@@ -194,7 +194,7 @@ func (h *StopMicroVMHandler) Handle(ctx context.Context, command StopMicroVMComm
 		Id: command.ID,
 	}))
 	if err != nil {
-		return StopMicroVMResult{}, err
+		return StopMicroVMResult{}, managerError("microVMManager.StopVM", err)
 	}
 
 	return StopMicroVMResult{}, nil
@@ -229,7 +229,7 @@ func (h *RestartMicroVMHandler) Handle(ctx context.Context, command RestartMicro
 		Id: command.ID,
 	}))
 	if err != nil {
-		return RestartMicroVMResult{}, err
+		return RestartMicroVMResult{}, managerError("microVMManager.RestartVM", err)
 	}
 
 	return RestartMicroVMResult{}, nil
@@ -272,7 +272,7 @@ func (h *DeleteMicroVMHandler) Handle(ctx context.Context, command DeleteMicroVM
 		Id: command.ID,
 	}))
 	if err != nil {
-		return DeleteMicroVMResult{}, err
+		return DeleteMicroVMResult{}, managerError("microVMManager.DeleteVM", err)
 	}
 
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
@@ -357,7 +357,7 @@ func (h *OpenMicroVMSerialConsoleHandler) Handle(ctx context.Context, command Op
 			VmId: command.InstanceID.String(),
 		}))
 		if err != nil {
-			return fmt.Errorf("starting terminal server: %w", err)
+			return managerError("microVMManager.StartTerminalServer", err)
 		}
 
 		return nil
