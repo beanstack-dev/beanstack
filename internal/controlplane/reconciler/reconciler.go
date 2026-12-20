@@ -22,7 +22,6 @@ import (
 	"time"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	"gopkg.in/yaml.v3"
 )
@@ -52,9 +51,10 @@ type Reconciler interface {
 }
 
 type reconciler struct {
-	dbFactory db.Factory
-	dp        *ioc.DependencyProvider
-	mode      reconcilerMode
+	dbFactory         db.Factory
+	peer              *hub.Peer
+	tlsConfigProvider tlsConfig.Provider
+	mode              reconcilerMode
 
 	mu           sync.Mutex
 	pickUpCancel context.CancelFunc
@@ -70,19 +70,21 @@ type reconciler struct {
 
 func New(
 	dbFactory db.Factory,
-	dp *ioc.DependencyProvider,
+	peer *hub.Peer,
+	tlsConfigProvider tlsConfig.Provider,
 	cephConfigPath string,
 ) Reconciler {
 	return &reconciler{
-		dbFactory:      dbFactory,
-		dp:             dp,
-		mode:           ModeReplica,
-		instanceLocks:  lock.NewManager(),
-		poolLocks:      lock.NewManager(),
-		volumeLocks:    lock.NewManager(),
-		networkLocks:   lock.NewManager(),
-		vipLocks:       lock.NewManager(),
-		cephConfigPath: cephConfigPath,
+		dbFactory:         dbFactory,
+		peer:              peer,
+		tlsConfigProvider: tlsConfigProvider,
+		mode:              ModeReplica,
+		instanceLocks:     lock.NewManager(),
+		poolLocks:         lock.NewManager(),
+		volumeLocks:       lock.NewManager(),
+		networkLocks:      lock.NewManager(),
+		vipLocks:          lock.NewManager(),
+		cephConfigPath:    cephConfigPath,
 	}
 }
 
@@ -497,11 +499,9 @@ func (r *reconciler) recordVipError(ctx context.Context, dbContext db.Context, v
 }
 
 func (r *reconciler) dialNode(node *models.Node) (*network.ConnectConn, error) {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](r.dp)
-
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
+	conn, err := network.NewConnectConn(nodeEndpoint, r.tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
 		return nil, err
 	}
@@ -862,7 +862,7 @@ func (r *reconciler) reconcileVolume(ctx context.Context, id uuid.UUID) error {
 		return fmt.Errorf("getting pool: %w", err)
 	}
 
-	driver, err := volumedriver.Get(r.dp, pool)
+	driver, err := volumedriver.Get(r.dbFactory, r.tlsConfigProvider, pool)
 	if err != nil {
 		return err
 	}
@@ -1054,9 +1054,7 @@ func (r *reconciler) recordNetworkError(ctx context.Context, dbContext db.Contex
 }
 
 func (r *reconciler) forwardReconcileNetworkToLeader(ctx context.Context, id uuid.UUID) error {
-	peer := ioc.GetDependency[*hub.Peer](r.dp)
-
-	_, err := peer.ForwardReconcileNetworkToLeader(ctx, hub.ForwardReconcileNetworkToLeaderMessage{
+	_, err := r.peer.ForwardReconcileNetworkToLeader(ctx, hub.ForwardReconcileNetworkToLeaderMessage{
 		ID: id,
 	})
 	if err != nil {
@@ -1079,9 +1077,7 @@ func (r *reconciler) recordVolumeError(ctx context.Context, dbContext db.Context
 }
 
 func (r *reconciler) forwardReconcileVolumeToLeader(ctx context.Context, id uuid.UUID) error {
-	peer := ioc.GetDependency[*hub.Peer](r.dp)
-
-	_, err := peer.ForwardReconcileVolumeToLeader(ctx, hub.ForwardReconcileVolumeToLeaderMessage{
+	_, err := r.peer.ForwardReconcileVolumeToLeader(ctx, hub.ForwardReconcileVolumeToLeaderMessage{
 		ID: id,
 	})
 	if err != nil {
@@ -1092,9 +1088,7 @@ func (r *reconciler) forwardReconcileVolumeToLeader(ctx context.Context, id uuid
 }
 
 func (r *reconciler) forwardReconcilePoolToLeader(ctx context.Context, id uuid.UUID) error {
-	peer := ioc.GetDependency[*hub.Peer](r.dp)
-
-	_, err := peer.ForwardReconcilePoolToLeader(ctx, hub.ForwardReconcilePoolToLeaderMessage{
+	_, err := r.peer.ForwardReconcilePoolToLeader(ctx, hub.ForwardReconcilePoolToLeaderMessage{
 		ID: id,
 	})
 	if err != nil {
@@ -1661,9 +1655,7 @@ func (r *reconciler) UpdateCurrentState(ctx context.Context, instance *models.In
 }
 
 func (r *reconciler) forwardCreateCallToLeader(ctx context.Context, id uuid.UUID) error {
-	peer := ioc.GetDependency[*hub.Peer](r.dp)
-
-	_, err := peer.ForwardCreateInstanceToLeader(ctx, hub.ForwardCreateInstanceToLeaderMessage{
+	_, err := r.peer.ForwardCreateInstanceToLeader(ctx, hub.ForwardCreateInstanceToLeaderMessage{
 		ID: id,
 	})
 	if err != nil {
@@ -1674,9 +1666,7 @@ func (r *reconciler) forwardCreateCallToLeader(ctx context.Context, id uuid.UUID
 }
 
 func (r *reconciler) forwardModifyCallToLeader(ctx context.Context, id uuid.UUID) error {
-	peer := ioc.GetDependency[*hub.Peer](r.dp)
-
-	_, err := peer.ForwardModifyInstanceToLeader(ctx, hub.ForwardModifyInstanceToLeaderMessage{
+	_, err := r.peer.ForwardModifyInstanceToLeader(ctx, hub.ForwardModifyInstanceToLeaderMessage{
 		ID: id,
 	})
 	if err != nil {

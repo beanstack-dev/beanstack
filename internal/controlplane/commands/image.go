@@ -5,7 +5,6 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"beanstack/oci/archive"
@@ -25,11 +24,22 @@ import (
 	"path/filepath"
 	"strings"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 	v1 "github.com/opencontainers/image-spec/specs-go/v1"
 	"golang.org/x/sys/unix"
 )
+
+type ImageHandlers struct {
+	dbFactory    db.Factory
+	imageStorage services.ImageStorage
+}
+
+func NewImageHandlers(dbFactory db.Factory, imageStorage services.ImageStorage) *ImageHandlers {
+	return &ImageHandlers{
+		dbFactory:    dbFactory,
+		imageStorage: imageStorage,
+	}
+}
 
 type ImageMetadata struct {
 	Type        models.ImageType
@@ -54,16 +64,13 @@ type CreateImageFromUploadResult struct {
 	Size   uint64
 }
 
-func HandleCreateImageFromUpload(ctx context.Context, command CreateImageFromUploadCommand) (CreateImageFromUploadResult, error) {
-	scope := interceptors.GetScope(ctx)
-	storage := ioc.GetDependency[services.ImageStorage](scope)
-
-	err := storage.EnsureDirectories()
+func (h *ImageHandlers) HandleCreateImageFromUpload(ctx context.Context, command CreateImageFromUploadCommand) (CreateImageFromUploadResult, error) {
+	err := h.imageStorage.EnsureDirectories()
 	if err != nil {
 		return CreateImageFromUploadResult{}, err
 	}
 
-	hexHash, size, err := storeImageData(ctx, scope, command.Metadata, command.Metadata.Size, command.Data, command.Progress)
+	hexHash, size, err := h.storeImageData(ctx, command.Metadata, command.Metadata.Size, command.Data, command.Progress)
 	if err != nil {
 		return CreateImageFromUploadResult{}, err
 	}
@@ -81,11 +88,8 @@ type CreateImageFromURLResult struct {
 	Sha256 string
 }
 
-func HandleCreateImageFromURL(ctx context.Context, command CreateImageFromURLCommand) (CreateImageFromURLResult, error) {
-	scope := interceptors.GetScope(ctx)
-	storage := ioc.GetDependency[services.ImageStorage](scope)
-
-	err := storage.EnsureDirectories()
+func (h *ImageHandlers) HandleCreateImageFromURL(ctx context.Context, command CreateImageFromURLCommand) (CreateImageFromURLResult, error) {
+	err := h.imageStorage.EnsureDirectories()
 	if err != nil {
 		return CreateImageFromURLResult{}, err
 	}
@@ -94,9 +98,9 @@ func HandleCreateImageFromURL(ctx context.Context, command CreateImageFromURLCom
 
 	switch {
 	case strings.HasPrefix(command.Source, "oci://"):
-		hexHash, err = createImageFromOciURL(ctx, scope, command)
+		hexHash, err = h.createImageFromOciURL(ctx, command)
 	default:
-		hexHash, err = createImageFromHTTPURL(ctx, scope, command)
+		hexHash, err = h.createImageFromHTTPURL(ctx, command)
 	}
 
 	if err != nil {
@@ -106,7 +110,7 @@ func HandleCreateImageFromURL(ctx context.Context, command CreateImageFromURLCom
 	return CreateImageFromURLResult{Sha256: hexHash}, nil
 }
 
-func createImageFromHTTPURL(ctx context.Context, scope *ioc.DependencyProvider, command CreateImageFromURLCommand) (string, error) {
+func (h *ImageHandlers) createImageFromHTTPURL(ctx context.Context, command CreateImageFromURLCommand) (string, error) {
 	size := command.Metadata.Size
 
 	res, err := http.Get(command.Source)
@@ -128,7 +132,7 @@ func createImageFromHTTPURL(ctx context.Context, scope *ioc.DependencyProvider, 
 		}
 	}
 
-	hexHash, _, err := storeImageData(ctx, scope, command.Metadata, size, res.Body, command.Progress)
+	hexHash, _, err := h.storeImageData(ctx, command.Metadata, size, res.Body, command.Progress)
 	if err != nil {
 		return "", err
 	}
@@ -136,18 +140,15 @@ func createImageFromHTTPURL(ctx context.Context, scope *ioc.DependencyProvider, 
 	return hexHash, nil
 }
 
-func storeImageData(
+func (h *ImageHandlers) storeImageData(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
 	metadata ImageMetadata,
 	size *uint64,
 	data io.Reader,
 	progress ImageProgress,
 ) (string, uint64, error) {
-	storage := ioc.GetDependency[services.ImageStorage](scope)
-
 	id := uuid.New()
-	tempPath := storage.TempPath(id)
+	tempPath := h.imageStorage.TempPath(id)
 
 	f, err := os.OpenFile(tempPath, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o600) //nolint:gosec // The path is the temp directory and an image uuid.
 	if err != nil {
@@ -214,7 +215,7 @@ func storeImageData(
 
 	hexHash := hex.EncodeToString(computedHash)
 
-	destPath := storage.Path(hexHash, metadata.Type)
+	destPath := h.imageStorage.Path(hexHash, metadata.Type)
 
 	err = os.MkdirAll(path.Dir(destPath), 0o700)
 	if err != nil {
@@ -228,9 +229,7 @@ func storeImageData(
 
 	moved = true
 
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return "", 0, fmt.Errorf("creating db context: %w", err)
 	}
@@ -255,7 +254,7 @@ func storeImageData(
 	return hexHash, *size, nil
 }
 
-func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, command CreateImageFromURLCommand) (string, error) {
+func (h *ImageHandlers) createImageFromOciURL(ctx context.Context, command CreateImageFromURLCommand) (string, error) {
 	switch command.Metadata.Type {
 	case models.ImageTypeContainerImage, models.ImageTypeMicroVMRootFs:
 		break
@@ -263,15 +262,13 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 		return "", fmt.Errorf("image type %s: %w", command.Metadata.Type, models.ErrImageTypeNotFromOci)
 	}
 
-	storage := ioc.GetDependency[services.ImageStorage](scope)
-
 	ref, err := download.ParseImageRef(command.Source)
 	if err != nil {
 		return "", fmt.Errorf("%w: %w", models.ErrImageSourceInvalid, err)
 	}
 
 	id := uuid.New()
-	tempDirPath := storage.TempPath(id)
+	tempDirPath := h.imageStorage.TempPath(id)
 
 	err = os.MkdirAll(tempDirPath, 0o700)
 	if err != nil {
@@ -383,7 +380,7 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 		return "", fmt.Errorf("unreachable")
 	}
 
-	destPath := storage.Path(hexHash, command.Metadata.Type)
+	destPath := h.imageStorage.Path(hexHash, command.Metadata.Type)
 
 	err = os.MkdirAll(path.Dir(destPath), 0o700)
 	if err != nil {
@@ -395,9 +392,7 @@ func createImageFromOciURL(ctx context.Context, scope *ioc.DependencyProvider, c
 		return "", err
 	}
 
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return "", fmt.Errorf("creating db context: %w", err)
 	}
@@ -600,11 +595,8 @@ type DeleteImageCommand struct {
 
 type DeleteImageResult struct{}
 
-func HandleDeleteImage(ctx context.Context, command DeleteImageCommand) (DeleteImageResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *ImageHandlers) HandleDeleteImage(ctx context.Context, command DeleteImageCommand) (DeleteImageResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteImageResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -632,9 +624,7 @@ func HandleDeleteImage(ctx context.Context, command DeleteImageCommand) (DeleteI
 		return DeleteImageResult{}, nil
 	}
 
-	imageStorage := ioc.GetDependency[services.ImageStorage](scope)
-
-	err = os.Remove(imageStorage.Path(image.GetSha256(), image.GetType()))
+	err = os.Remove(h.imageStorage.Path(image.GetSha256(), image.GetType()))
 	if err != nil && !os.IsNotExist(err) {
 		return DeleteImageResult{}, err
 	}

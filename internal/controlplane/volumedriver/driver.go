@@ -1,11 +1,11 @@
 package volumedriver
 
 import (
+	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
+	"beanstack/internal/shared/tlsConfig"
 	"context"
 	"fmt"
-
-	"github.com/The127/ioc"
 )
 
 type Driver interface {
@@ -13,13 +13,13 @@ type Driver interface {
 	Delete(ctx context.Context, volume *models.Volume, pool *models.Pool) error
 }
 
-func Get(dp *ioc.DependencyProvider, pool *models.Pool) (Driver, error) {
+func Get(dbFactory db.Factory, tlsConfigProvider tlsConfig.Provider, pool *models.Pool) (Driver, error) {
 	switch pool.GetDriver() {
 	case models.PoolDriverCeph:
 		return &cephDriver{}, nil
 
 	case models.PoolDriverLocal:
-		return &localDriver{dp: dp}, nil
+		return &localDriver{dbFactory: dbFactory, tlsConfigProvider: tlsConfigProvider}, nil
 
 	default:
 		return nil, fmt.Errorf("unknown pool driver: %s", pool.GetDriver())

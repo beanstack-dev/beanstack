@@ -5,12 +5,21 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
-
-	"github.com/The127/ioc"
 )
+
+type NetworkHandlers struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewNetworkHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *NetworkHandlers {
+	return &NetworkHandlers{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type ListNetworksQuery struct{}
 
@@ -18,11 +27,8 @@ type ListNetworksResult struct {
 	Networks []*models.Network
 }
 
-func HandleListNetworks(ctx context.Context, _ ListNetworksQuery) (ListNetworksResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *NetworkHandlers) HandleListNetworks(ctx context.Context, _ ListNetworksQuery) (ListNetworksResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListNetworksResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -43,18 +49,13 @@ type InspectNetworkResult struct {
 	Network *models.Network
 }
 
-func HandleInspectNetwork(ctx context.Context, query InspectNetworkQuery) (InspectNetworkResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *NetworkHandlers) HandleInspectNetwork(ctx context.Context, query InspectNetworkQuery) (InspectNetworkResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectNetworkResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.NetworkID(ctx, query.Identifier)
+	id, err := h.identifierLookup.NetworkID(ctx, query.Identifier)
 	if err != nil {
 		return InspectNetworkResult{}, fmt.Errorf("getting network id: %w", err)
 	}

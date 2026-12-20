@@ -6,14 +6,26 @@ import (
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type PoolHandlers struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewPoolHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *PoolHandlers {
+	return &PoolHandlers{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type CreatePoolCommand struct {
 	ID      uuid.UUID
@@ -25,11 +37,8 @@ type CreatePoolResult struct {
 	ID uuid.UUID
 }
 
-func HandleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoolResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *PoolHandlers) HandleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoolResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreatePoolResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -44,8 +53,7 @@ func HandleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoo
 		return CreatePoolResult{}, fmt.Errorf("saving changes: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcilePool(ctx, pool.GetID())
+	h.reconciler.ReconcilePool(ctx, pool.GetID())
 
 	return CreatePoolResult{ID: pool.GetID()}, nil
 }
@@ -56,18 +64,13 @@ type DeletePoolCommand struct {
 
 type DeletePoolResult struct{}
 
-func HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoolResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *PoolHandlers) HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoolResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeletePoolResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.PoolID(ctx, command.Identifier)
+	id, err := h.identifierLookup.PoolID(ctx, command.Identifier)
 	if err != nil {
 		return DeletePoolResult{}, fmt.Errorf("getting pool id: %w", err)
 	}
@@ -96,8 +99,7 @@ func HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoo
 		return DeletePoolResult{}, fmt.Errorf("saving changes: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcilePool(ctx, pool.GetID())
+	h.reconciler.ReconcilePool(ctx, pool.GetID())
 
 	return DeletePoolResult{}, nil
 }

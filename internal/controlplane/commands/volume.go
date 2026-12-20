@@ -6,15 +6,27 @@ import (
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type VolumeHandlers struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewVolumeHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *VolumeHandlers {
+	return &VolumeHandlers{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type CreateVolumeCommand struct {
 	ID        uuid.UUID
@@ -30,20 +42,15 @@ type CreateVolumeResult struct {
 	ID uuid.UUID
 }
 
-func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (CreateVolumeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VolumeHandlers) HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (CreateVolumeResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateVolumeResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("volume_id", command.ID))
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	poolID, err := identifierCache.PoolID(ctx, command.Pool)
+	poolID, err := h.identifierLookup.PoolID(ctx, command.Pool)
 	if err != nil {
 		return CreateVolumeResult{}, fmt.Errorf("getting pool id: %w", err)
 	}
@@ -57,7 +64,7 @@ func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (Creat
 		return CreateVolumeResult{}, fmt.Errorf("pool %q: %w", pool.GetName(), models.ErrPoolNotReady)
 	}
 
-	nodeID, err := resolveVolumeNode(ctx, dbContext, identifierCache, pool, command.Node)
+	nodeID, err := resolveVolumeNode(ctx, dbContext, h.identifierLookup, pool, command.Node)
 	if err != nil {
 		return CreateVolumeResult{}, err
 	}
@@ -78,8 +85,7 @@ func HandleCreateVolume(ctx context.Context, command CreateVolumeCommand) (Creat
 		return CreateVolumeResult{}, fmt.Errorf("saving changes: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVolume(ctx, volume.GetID())
+	h.reconciler.ReconcileVolume(ctx, volume.GetID())
 
 	return CreateVolumeResult{ID: volume.GetID()}, nil
 }
@@ -136,18 +142,13 @@ type DeleteVolumeCommand struct {
 
 type DeleteVolumeResult struct{}
 
-func HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (DeleteVolumeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VolumeHandlers) HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (DeleteVolumeResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteVolumeResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.VolumeID(ctx, command.Identifier)
+	id, err := h.identifierLookup.VolumeID(ctx, command.Identifier)
 	if err != nil {
 		return DeleteVolumeResult{}, fmt.Errorf("getting volume id: %w", err)
 	}
@@ -171,8 +172,7 @@ func HandleDeleteVolume(ctx context.Context, command DeleteVolumeCommand) (Delet
 		return DeleteVolumeResult{}, fmt.Errorf("saving changes: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.ReconcileVolume(ctx, volume.GetID())
+	h.reconciler.ReconcileVolume(ctx, volume.GetID())
 
 	return DeleteVolumeResult{}, nil
 }
@@ -185,23 +185,18 @@ type AttachVolumeCommand struct {
 
 type AttachVolumeResult struct{}
 
-func HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (AttachVolumeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VolumeHandlers) HandleAttachVolume(ctx context.Context, command AttachVolumeCommand) (AttachVolumeResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return AttachVolumeResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	volumeID, err := identifierCache.VolumeID(ctx, command.Volume)
+	volumeID, err := h.identifierLookup.VolumeID(ctx, command.Volume)
 	if err != nil {
 		return AttachVolumeResult{}, fmt.Errorf("getting volume id: %w", err)
 	}
 
-	instanceID, err := identifierCache.InstanceID(ctx, command.Instance)
+	instanceID, err := h.identifierLookup.InstanceID(ctx, command.Instance)
 	if err != nil {
 		return AttachVolumeResult{}, fmt.Errorf("getting instance id: %w", err)
 	}
@@ -312,18 +307,13 @@ type DetachVolumeCommand struct {
 
 type DetachVolumeResult struct{}
 
-func HandleDetachVolume(ctx context.Context, command DetachVolumeCommand) (DetachVolumeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VolumeHandlers) HandleDetachVolume(ctx context.Context, command DetachVolumeCommand) (DetachVolumeResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DetachVolumeResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	volumeID, err := identifierCache.VolumeID(ctx, command.Volume)
+	volumeID, err := h.identifierLookup.VolumeID(ctx, command.Volume)
 	if err != nil {
 		return DetachVolumeResult{}, fmt.Errorf("getting volume id: %w", err)
 	}

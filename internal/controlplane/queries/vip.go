@@ -5,13 +5,23 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type VipHandlers struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewVipHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *VipHandlers {
+	return &VipHandlers{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type Vip struct {
 	IPAddress        *models.IPAddress
@@ -24,11 +34,8 @@ type ListVipsResult struct {
 	Vips []Vip
 }
 
-func HandleListVips(ctx context.Context, _ ListVipsQuery) (ListVipsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleListVips(ctx context.Context, _ ListVipsQuery) (ListVipsResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListVipsResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -59,16 +66,13 @@ type InspectVipResult struct {
 	Vip Vip
 }
 
-func HandleInspectVip(ctx context.Context, query InspectVipQuery) (InspectVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleInspectVip(ctx context.Context, query InspectVipQuery) (InspectVipResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectVipResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	address, err := services.ResolveVip(ctx, scope, dbContext, query.Identifier)
+	address, err := services.ResolveVip(ctx, h.identifierLookup, dbContext, query.Identifier)
 	if err != nil {
 		return InspectVipResult{}, err
 	}

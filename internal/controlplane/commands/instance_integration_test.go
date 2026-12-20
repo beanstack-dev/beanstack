@@ -13,6 +13,7 @@ import (
 	"encoding/hex"
 	"fmt"
 
+	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 	. "github.com/onsi/ginkgo/v2"
 	. "github.com/onsi/gomega"
@@ -47,12 +48,11 @@ var _ = Describe("creating an instance", func() {
 		env, err = integrationtest.NewEnvironment(database, GinkgoT().TempDir())
 		Expect(err).NotTo(HaveOccurred())
 
-		ctx = env.Context(context.WithoutCancel(specCtx))
+		ctx = context.WithoutCancel(specCtx)
 		nodeCount = 0
 		vlanID = 100
 
 		DeferCleanup(func(cleanupCtx SpecContext) {
-			Expect(env.Close()).To(Succeed())
 			Expect(database.Reset(cleanupCtx)).To(Succeed())
 		})
 
@@ -98,7 +98,7 @@ var _ = Describe("creating an instance", func() {
 		command.ID = uuid.New()
 		command.DNSMode = models.DNSModeDefault
 
-		_, err := commands.HandleCreateNetwork(ctx, command)
+		_, err := mediatr.Send[commands.CreateNetworkResult](ctx, env.Mediator, command)
 		Expect(err).NotTo(HaveOccurred())
 
 		return command.ID
@@ -142,20 +142,20 @@ var _ = Describe("creating an instance", func() {
 	}
 
 	create := func(command commands.CreateInstanceCommand) error {
-		_, err := commands.HandleCreateInstance(ctx, command)
+		_, err := mediatr.Send[commands.CreateInstanceResult](ctx, env.Mediator, command)
 
 		return err
 	}
 
 	inspect := func(name string) queries.InspectInstanceResult {
-		result, err := queries.HandleInspectInstance(ctx, queries.InspectInstanceQuery{Identifier: name})
+		result, err := mediatr.Send[queries.InspectInstanceResult](ctx, env.Mediator, queries.InspectInstanceQuery{Identifier: name})
 		Expect(err).NotTo(HaveOccurred())
 
 		return result
 	}
 
 	expectNoInstance := func(name string) {
-		_, err := queries.HandleInspectInstance(ctx, queries.InspectInstanceQuery{Identifier: name})
+		_, err := mediatr.Send[queries.InspectInstanceResult](ctx, env.Mediator, queries.InspectInstanceQuery{Identifier: name})
 		Expect(err).To(MatchError(models.ErrInstanceNotFound))
 	}
 

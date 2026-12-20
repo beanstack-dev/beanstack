@@ -8,14 +8,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-
-	"github.com/The127/ioc"
 )
 
-func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*models.IPAddress, error) {
-	identifierCache := ioc.GetDependency[IdentifierLookup](dp)
-
-	id, err := identifierCache.VipID(ctx, identifier)
+func ResolveVip(ctx context.Context, identifierLookup IdentifierLookup, dbContext db.Context, identifier string) (*models.IPAddress, error) {
+	id, err := identifierLookup.VipID(ctx, identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting vip id: %w", err)
 	}
@@ -36,7 +32,7 @@ func ResolveVip(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Co
 	return vip, nil
 }
 
-func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *models.IPAddress, instance *models.Instance, take bool) (bool, error) {
+func AttachVipToInstance(ctx context.Context, vipReconciler reconciler.Reconciler, dbContext db.Context, vip *models.IPAddress, instance *models.Instance, take bool) (bool, error) {
 	if vip.GetNetworkID() == nil {
 		return false, fmt.Errorf("vip %q: %w", *vip.GetName(), models.ErrExternalVipNotAttachable)
 	}
@@ -87,9 +83,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 		}
 	}
 
-	rec := ioc.GetDependency[reconciler.Reconciler](dp)
-
-	err = rec.ConvergeVip(ctx, vip.GetID())
+	err = vipReconciler.ConvergeVip(ctx, vip.GetID())
 	if err != nil {
 		return false, fmt.Errorf("vip %q attach is recorded but not yet realized, convergence will be retried: %w", *vip.GetName(), err)
 	}
@@ -97,7 +91,7 @@ func AttachVipToInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCont
 	return taken, nil
 }
 
-func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, vip *models.IPAddress, instance *models.Instance) error {
+func DetachVipFromInstance(ctx context.Context, vipReconciler reconciler.Reconciler, dbContext db.Context, vip *models.IPAddress, instance *models.Instance) error {
 	desired := vip.GetDesiredNetworkAdapterID()
 
 	holderID := desired
@@ -130,9 +124,7 @@ func DetachVipFromInstance(ctx context.Context, dp *ioc.DependencyProvider, dbCo
 		}
 	}
 
-	rec := ioc.GetDependency[reconciler.Reconciler](dp)
-
-	err = rec.ConvergeVip(ctx, vip.GetID())
+	err = vipReconciler.ConvergeVip(ctx, vip.GetID())
 	if err != nil {
 		return fmt.Errorf("vip %q detach is recorded but not yet realized, convergence will be retried: %w", *vip.GetName(), err)
 	}

@@ -5,12 +5,21 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
-
-	"github.com/The127/ioc"
 )
+
+type PoolHandlers struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewPoolHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *PoolHandlers {
+	return &PoolHandlers{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type ListPoolsQuery struct{}
 
@@ -18,11 +27,8 @@ type ListPoolsResult struct {
 	Pools []*models.Pool
 }
 
-func HandleListPools(ctx context.Context, _ ListPoolsQuery) (ListPoolsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *PoolHandlers) HandleListPools(ctx context.Context, _ ListPoolsQuery) (ListPoolsResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListPoolsResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -43,18 +49,13 @@ type InspectPoolResult struct {
 	Pool *models.Pool
 }
 
-func HandleInspectPool(ctx context.Context, query InspectPoolQuery) (InspectPoolResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *PoolHandlers) HandleInspectPool(ctx context.Context, query InspectPoolQuery) (InspectPoolResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectPoolResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.PoolID(ctx, query.Identifier)
+	id, err := h.identifierLookup.PoolID(ctx, query.Identifier)
 	if err != nil {
 		return InspectPoolResult{}, fmt.Errorf("getting pool id: %w", err)
 	}

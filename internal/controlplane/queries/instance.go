@@ -5,15 +5,25 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"slices"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type InstanceHandlers struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewInstanceHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *InstanceHandlers {
+	return &InstanceHandlers{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type InspectInstanceNetwork struct {
 	Network   *models.Network
@@ -32,16 +42,13 @@ type InspectInstanceResult struct {
 	Networks []InspectInstanceNetwork
 }
 
-func HandleInspectInstance(ctx context.Context, query InspectInstanceQuery) (InspectInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleInspectInstance(ctx context.Context, query InspectInstanceQuery) (InspectInstanceResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, query.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, query.Identifier)
 	if err != nil {
 		return InspectInstanceResult{}, err
 	}
@@ -149,16 +156,13 @@ type GetInstanceStatusResult struct {
 	Instance *models.Instance
 }
 
-func HandleGetInstanceStatus(ctx context.Context, query GetInstanceStatusQuery) (GetInstanceStatusResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleGetInstanceStatus(ctx context.Context, query GetInstanceStatusQuery) (GetInstanceStatusResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return GetInstanceStatusResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, query.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, query.Identifier)
 	if err != nil {
 		return GetInstanceStatusResult{}, err
 	}
@@ -172,11 +176,8 @@ type ListInstancesResult struct {
 	Instances []*models.Instance
 }
 
-func HandleListInstances(ctx context.Context, _ ListInstancesQuery) (ListInstancesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleListInstances(ctx context.Context, _ ListInstancesQuery) (ListInstancesResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListInstancesResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -204,11 +205,8 @@ type ResolveInstanceNameResult struct {
 	Addresses []ResolvedInstanceAddress
 }
 
-func HandleResolveInstanceName(ctx context.Context, query ResolveInstanceNameQuery) (ResolveInstanceNameResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleResolveInstanceName(ctx context.Context, query ResolveInstanceNameQuery) (ResolveInstanceNameResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ResolveInstanceNameResult{}, fmt.Errorf("creating db context: %w", err)
 	}

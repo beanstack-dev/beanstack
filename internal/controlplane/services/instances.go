@@ -6,14 +6,10 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"context"
 	"fmt"
-
-	"github.com/The127/ioc"
 )
 
-func ResolveInstance(ctx context.Context, dp *ioc.DependencyProvider, dbContext db.Context, identifier string) (*models.Instance, error) {
-	identifierCache := ioc.GetDependency[IdentifierLookup](dp)
-
-	instanceID, err := identifierCache.InstanceID(ctx, identifier)
+func ResolveInstance(ctx context.Context, identifierLookup IdentifierLookup, dbContext db.Context, identifier string) (*models.Instance, error) {
+	instanceID, err := identifierLookup.InstanceID(ctx, identifier)
 	if err != nil {
 		return nil, fmt.Errorf("getting instance id: %w", err)
 	}

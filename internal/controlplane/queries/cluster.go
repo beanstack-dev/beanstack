@@ -6,15 +6,22 @@ import (
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
 	"beanstack/internal/shared/healthCheck"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
 	"encoding/json"
 	"fmt"
 	"net/http"
-
-	"github.com/The127/ioc"
 )
+
+type ClusterHandlers struct {
+	dbFactory db.Factory
+}
+
+func NewClusterHandlers(dbFactory db.Factory) *ClusterHandlers {
+	return &ClusterHandlers{
+		dbFactory: dbFactory,
+	}
+}
 
 type ListWorkerNodesQuery struct {
 	NodePool string
@@ -24,11 +31,8 @@ type ListWorkerNodesResult struct {
 	Nodes []*models.Node
 }
 
-func HandleListWorkerNodes(ctx context.Context, query ListWorkerNodesQuery) (ListWorkerNodesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *ClusterHandlers) HandleListWorkerNodes(ctx context.Context, query ListWorkerNodesQuery) (ListWorkerNodesResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListWorkerNodesResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -52,11 +56,8 @@ type ListNodePoolsResult struct {
 	NodePools []string
 }
 
-func HandleListNodePools(ctx context.Context, _ ListNodePoolsQuery) (ListNodePoolsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *ClusterHandlers) HandleListNodePools(ctx context.Context, _ ListNodePoolsQuery) (ListNodePoolsResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListNodePoolsResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -77,11 +78,8 @@ type NodeHealthCheckResult struct {
 	Health healthCheck.Response
 }
 
-func HandleNodeHealthCheck(ctx context.Context, query NodeHealthCheckQuery) (NodeHealthCheckResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *ClusterHandlers) HandleNodeHealthCheck(ctx context.Context, query NodeHealthCheckQuery) (NodeHealthCheckResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return NodeHealthCheckResult{}, fmt.Errorf("creating db context: %w", err)
 	}
