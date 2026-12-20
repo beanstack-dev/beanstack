@@ -20,10 +20,17 @@ import (
 	"context"
 	"fmt"
 	"net"
+	"strings"
 	"sync"
+	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
+)
+
+const (
+	stopTimeout      = 5 * time.Second
+	stopPollInterval = 5 * time.Millisecond
 )
 
 const (
@@ -105,8 +112,34 @@ func (m *Managers) Endpoints() services.Endpoints {
 	}
 }
 
-func (m *Managers) Stop() {
+func (m *Managers) Stop() error {
 	m.stop()
+
+	for manager, address := range m.addresses {
+		err := waitUntilRefusingConnections(manager, address)
+		if err != nil {
+			return err
+		}
+	}
+
+	return nil
+}
+
+func waitUntilRefusingConnections(manager Manager, address string) error {
+	hostPort := strings.TrimPrefix(address, "tcp://")
+
+	for range int(stopTimeout / stopPollInterval) {
+		connection, err := net.DialTimeout("tcp", hostPort, time.Second)
+		if err != nil {
+			return nil
+		}
+
+		_ = connection.Close()
+
+		time.Sleep(stopPollInterval)
+	}
+
+	return fmt.Errorf("the %s still accepts connections after %s", manager, stopTimeout)
 }
 
 func (m *Managers) Calls() []ManagerCall {

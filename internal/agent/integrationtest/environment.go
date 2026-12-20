@@ -196,9 +196,12 @@ func (e *Environment) Endpoints() services.Endpoints {
 	return e.Managers.Endpoints()
 }
 
-func (e *Environment) Stop() {
-	e.Managers.Stop()
+func (e *Environment) Stop() error {
+	err := e.Managers.Stop()
+
 	e.EventFanout.Stop()
+
+	return err
 }
 
 func (e *Environment) Save(ctx context.Context, change func(dbContext db.Context)) error {
