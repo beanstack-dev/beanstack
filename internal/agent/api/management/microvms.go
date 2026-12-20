@@ -33,10 +33,10 @@ import (
 type MicroVMServiceServer struct {
 	managementconnect.UnimplementedMicroVmServiceHandler
 
-	endpoints Endpoints
+	endpoints services.Endpoints
 }
 
-func NewMicroVMServiceServer(endpoints Endpoints) *MicroVMServiceServer {
+func NewMicroVMServiceServer(endpoints services.Endpoints) *MicroVMServiceServer {
 	return &MicroVMServiceServer{endpoints: endpoints}
 }
 
