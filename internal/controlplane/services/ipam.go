@@ -4,12 +4,9 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 	"net/netip"
-
-	"github.com/The127/ioc"
 )
 
 func broadcastAddress(prefix netip.Prefix) (netip.Addr, bool) {
@@ -202,16 +199,11 @@ func (a *ipAllocator) next(kind models.IPAddressKind, name string, requested str
 
 func ReserveVipAddress(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
+	dbFactory db.Factory,
 	name string,
 	network *models.Network,
 	requested string,
 ) (*models.IPAddress, error) {
-	innerScope := scope.NewScope()
-	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -248,7 +240,7 @@ func ReserveVipAddress(
 
 func ReserveIPAddresses(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
+	dbFactory db.Factory,
 	network *models.Network,
 	requested []string,
 ) ([]*models.IPAddress, error) {
@@ -268,11 +260,6 @@ func ReserveIPAddresses(
 	if count == 0 {
 		return nil, nil
 	}
-
-	innerScope := scope.NewScope()
-	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
 
 	dbContext, err := dbFactory.NewContext(ctx)
 	if err != nil {

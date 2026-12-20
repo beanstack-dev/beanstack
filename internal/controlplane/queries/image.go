@@ -4,12 +4,19 @@ import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
-
-	"github.com/The127/ioc"
 )
+
+type ImageHandlers struct {
+	dbFactory db.Factory
+}
+
+func NewImageHandlers(dbFactory db.Factory) *ImageHandlers {
+	return &ImageHandlers{
+		dbFactory: dbFactory,
+	}
+}
 
 type ListImagesQuery struct{}
 
@@ -17,11 +24,8 @@ type ListImagesResult struct {
 	Images []*models.Image
 }
 
-func HandleListImages(ctx context.Context, _ ListImagesQuery) (ListImagesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *ImageHandlers) HandleListImages(ctx context.Context, _ ListImagesQuery) (ListImagesResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListImagesResult{}, fmt.Errorf("creating db context: %w", err)
 	}

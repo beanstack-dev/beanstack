@@ -6,18 +6,30 @@ import (
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 	"slices"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 const localSegmentIDOffset = uint32(4095)
+
+type NetworkHandlers struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewNetworkHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *NetworkHandlers {
+	return &NetworkHandlers{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type NetworkTransport interface {
 	networkTransport()
@@ -57,23 +69,20 @@ type CreateNetworkResult struct {
 	ID uuid.UUID
 }
 
-func HandleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (CreateNetworkResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *NetworkHandlers) HandleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (CreateNetworkResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateNetworkResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("network_id", command.ID))
 
-	details, afterInsert, err := networkDetailsOf(ctx, scope, dbContext, command.ID, command.Transport)
+	details, afterInsert, err := h.networkDetailsOf(ctx, dbContext, command.ID, command.Transport)
 	if err != nil {
 		return CreateNetworkResult{}, err
 	}
 
-	nodeID, err := resolveNetworkNode(ctx, scope, dbContext, details, command.Node)
+	nodeID, err := h.resolveNetworkNode(ctx, dbContext, details, command.Node)
 	if err != nil {
 		return CreateNetworkResult{}, err
 	}
@@ -101,9 +110,8 @@ func HandleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (Cre
 	return CreateNetworkResult{ID: network.GetID()}, nil
 }
 
-func networkDetailsOf(
+func (h *NetworkHandlers) networkDetailsOf(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
 	dbContext db.Context,
 	networkID uuid.UUID,
 	transport NetworkTransport,
@@ -113,7 +121,7 @@ func networkDetailsOf(
 		return models.NewVlanDetails(transport.VlanID), func() {}, nil
 
 	case LocalTransport:
-		vni, err := reserveVni(ctx, scope)
+		vni, err := h.reserveVni(ctx)
 		if err != nil {
 			return nil, nil, fmt.Errorf("reserving segment id: %w", err)
 		}
@@ -121,7 +129,7 @@ func networkDetailsOf(
 		return models.NewLocalDetails(localSegmentIDOffset + vni.GetVni()), attachVni(dbContext, vni, networkID), nil
 
 	case VxlanVtepTransport:
-		vni, err := reserveVni(ctx, scope)
+		vni, err := h.reserveVni(ctx)
 		if err != nil {
 			return nil, nil, fmt.Errorf("reserving vni: %w", err)
 		}
@@ -129,7 +137,7 @@ func networkDetailsOf(
 		return models.NewVxlanVtepDetails(vni.GetVni()), attachVni(dbContext, vni, networkID), nil
 
 	case VxlanEvpnTransport:
-		vni, err := reserveVni(ctx, scope)
+		vni, err := h.reserveVni(ctx)
 		if err != nil {
 			return nil, nil, fmt.Errorf("reserving vni: %w", err)
 		}
@@ -148,13 +156,8 @@ func attachVni(dbContext db.Context, vni *models.Vni, networkID uuid.UUID) func(
 	}
 }
 
-func reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*models.Vni, error) {
-	innerScope := scope.NewScope()
-	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *NetworkHandlers) reserveVni(ctx context.Context) (*models.Vni, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -182,9 +185,8 @@ func reserveVni(ctx context.Context, scope *ioc.DependencyProvider) (*models.Vni
 	return vni, nil
 }
 
-func resolveNetworkNode(
+func (h *NetworkHandlers) resolveNetworkNode(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
 	dbContext db.Context,
 	details models.NetworkDetails,
 	nodeIdentifier string,
@@ -200,9 +202,7 @@ func resolveNetworkNode(
 	}
 
 	if nodeIdentifier != "" {
-		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-		nodeID, err := identifierCache.NodeID(ctx, nodeIdentifier)
+		nodeID, err := h.identifierLookup.NodeID(ctx, nodeIdentifier)
 		if err != nil {
 			return nil, fmt.Errorf("getting node id: %w", err)
 		}
@@ -240,18 +240,13 @@ type ModifyNetworkDNS struct {
 
 type ModifyNetworkResult struct{}
 
-func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (ModifyNetworkResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *NetworkHandlers) HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (ModifyNetworkResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ModifyNetworkResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.NetworkID(ctx, command.Identifier)
+	id, err := h.identifierLookup.NetworkID(ctx, command.Identifier)
 	if err != nil {
 		return ModifyNetworkResult{}, fmt.Errorf("getting network id: %w", err)
 	}
@@ -304,8 +299,7 @@ func HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (Mod
 	}
 
 	if network.GetStatus() == models.NetworkStatusPending {
-		r := ioc.GetDependency[reconciler.Reconciler](scope)
-		r.ReconcileNetwork(ctx, network.GetID())
+		h.reconciler.ReconcileNetwork(ctx, network.GetID())
 	}
 
 	return ModifyNetworkResult{}, nil
@@ -317,18 +311,13 @@ type DeleteNetworkCommand struct {
 
 type DeleteNetworkResult struct{}
 
-func HandleDeleteNetwork(ctx context.Context, command DeleteNetworkCommand) (DeleteNetworkResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *NetworkHandlers) HandleDeleteNetwork(ctx context.Context, command DeleteNetworkCommand) (DeleteNetworkResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteNetworkResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.NetworkID(ctx, command.Identifier)
+	id, err := h.identifierLookup.NetworkID(ctx, command.Identifier)
 	if err != nil {
 		return DeleteNetworkResult{}, fmt.Errorf("getting network id: %w", err)
 	}

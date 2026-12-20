@@ -14,11 +14,11 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 )
 
 type localDriver struct {
-	dp *ioc.DependencyProvider
+	dbFactory         db.Factory
+	tlsConfigProvider tlsConfig.Provider
 }
 
 func wireVolumeContentOf(content models.VolumeContent) (types.VolumeContent, error) {
@@ -39,9 +39,7 @@ func (d *localDriver) dialNode(ctx context.Context, volume *models.Volume) (*net
 		return nil, fmt.Errorf("volume %s is in a nodelocal pool but has no node", volume.GetID())
 	}
 
-	dbFactory := ioc.GetDependency[db.Factory](d.dp)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	dbContext, err := d.dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -51,11 +49,9 @@ func (d *localDriver) dialNode(ctx context.Context, volume *models.Volume) (*net
 		return nil, fmt.Errorf("getting node: %w", err)
 	}
 
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](d.dp)
-
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
+	conn, err := network.NewConnectConn(nodeEndpoint, d.tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
 		return nil, fmt.Errorf("creating client: %w", err)
 	}

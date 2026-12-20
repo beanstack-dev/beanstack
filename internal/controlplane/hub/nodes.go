@@ -16,7 +16,6 @@ import (
 	"time"
 
 	"codeberg.org/gwenya/go-fanout"
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
@@ -26,14 +25,18 @@ type NodeConnector interface {
 }
 
 type NodeConnectorImpl struct {
-	dp     *ioc.DependencyProvider
-	ctx    context.Context
-	cancel context.CancelFunc
+	dbFactory         db.Factory
+	eventFanout       fanout.Fanout[*types.Event]
+	tlsConfigProvider tlsConfig.Provider
+	ctx               context.Context
+	cancel            context.CancelFunc
 }
 
-func NewNodeConnector(dp *ioc.DependencyProvider) NodeConnector {
+func NewNodeConnector(dbFactory db.Factory, eventFanout fanout.Fanout[*types.Event], tlsConfigProvider tlsConfig.Provider) NodeConnector {
 	return &NodeConnectorImpl{
-		dp: dp,
+		dbFactory:         dbFactory,
+		eventFanout:       eventFanout,
+		tlsConfigProvider: tlsConfigProvider,
 	}
 }
 
@@ -66,12 +69,7 @@ func (ac *NodeConnectorImpl) joinedNodesPickerUpper() {
 }
 
 func (ac *NodeConnectorImpl) pickUpJoinedNodes() {
-	innerScope := ac.dp.NewScope()
-	defer logging.CloseAndLog(ac.ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
-	dbContext, err := dbFactory.NewContext(ac.ctx)
+	dbContext, err := ac.dbFactory.NewContext(ac.ctx)
 	if err != nil {
 		logging.Logger.Errorf("creating db context: %s", err)
 		return
@@ -128,12 +126,7 @@ func (ac *NodeConnectorImpl) Stop(_ context.Context) error {
 }
 
 func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*models.Node, error) {
-	innerScope := ac.dp.NewScope()
-	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	dbContext, err := ac.dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -147,12 +140,7 @@ func (ac *NodeConnectorImpl) getNodes(ctx context.Context) ([]*models.Node, erro
 }
 
 func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*models.Node, error) {
-	innerScope := ac.dp.NewScope()
-	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	dbContext, err := ac.dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -166,14 +154,12 @@ func (ac *NodeConnectorImpl) getNode(ctx context.Context, nodeID uuid.UUID) (*mo
 }
 
 func (ac *NodeConnectorImpl) connectToNode(ctx context.Context, node *models.Node) {
-	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](ac.dp)
-
 	watcher := &nodeWatcher{
 		logger: logging.FromContext(ctx).With("node_id", node.GetID()),
 		stream: func(ctx context.Context, publish func(*types.Event)) error {
 			return ac.streamEvents(ctx, node, publish)
 		},
-		publish:    eventFanout.Publish,
+		publish:    ac.eventFanout.Publish,
 		wait:       waitFor,
 		firstDelay: time.Second,
 		maxDelay:   30 * time.Second,
@@ -192,11 +178,9 @@ func waitFor(ctx context.Context, delay time.Duration) bool {
 }
 
 func (ac *NodeConnectorImpl) streamEvents(ctx context.Context, node *models.Node, publish func(*types.Event)) error {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](ac.dp)
-
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
-	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))
+	conn, err := network.NewConnectConn(nodeEndpoint, ac.tlsConfigProvider.ClientConfig(node.GetMachineID()))
 	if err != nil {
 		return fmt.Errorf("creating client: %w", err)
 	}

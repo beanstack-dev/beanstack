@@ -2,7 +2,8 @@ package events
 
 import (
 	"beanstack/api/types"
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/controlplane/db"
+	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/serialqueue"
 	"context"
@@ -10,7 +11,6 @@ import (
 	"sync"
 
 	"codeberg.org/gwenya/go-fanout"
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
@@ -21,27 +21,28 @@ type Handler interface {
 }
 
 type handler struct {
-	dp     *ioc.DependencyProvider
-	cancel context.CancelFunc
-	mu     sync.Mutex
+	eventFanout fanout.Fanout[*types.Event]
+	cancel      context.CancelFunc
+	mu          sync.Mutex
 
 	mediator mediatr.Mediator
 	queue    *serialqueue.Queue
 }
 
-func NewHandler(dp *ioc.DependencyProvider) Handler {
+func NewHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, eventFanout fanout.Fanout[*types.Event]) Handler {
 	m := mediatr.NewMediator()
+	instanceHandlers := newInstanceEventHandlers(dbFactory, reconciler)
 
-	mediatr.RegisterHandler(m, handleInstanceStarted)
-	mediatr.RegisterHandler(m, handleInstanceStopped)
-	mediatr.RegisterHandler(m, handleInstanceRestarted)
-	mediatr.RegisterHandler(m, handleInstancePlaced)
-	mediatr.RegisterHandler(m, handleInstancePlacementFailed)
+	mediatr.RegisterHandler(m, instanceHandlers.handleInstanceStarted)
+	mediatr.RegisterHandler(m, instanceHandlers.handleInstanceStopped)
+	mediatr.RegisterHandler(m, instanceHandlers.handleInstanceRestarted)
+	mediatr.RegisterHandler(m, instanceHandlers.handleInstancePlaced)
+	mediatr.RegisterHandler(m, instanceHandlers.handleInstancePlacementFailed)
 
 	return &handler{
-		dp:       dp,
-		mediator: m,
-		queue:    serialqueue.New(serialqueue.Options{}),
+		eventFanout: eventFanout,
+		mediator:    m,
+		queue:       serialqueue.New(serialqueue.Options{}),
 	}
 }
 
@@ -78,11 +79,10 @@ func (h *handler) Stop() {
 }
 
 func (h *handler) run(ctx context.Context) {
-	eventFanout := ioc.GetDependency[fanout.Fanout[*types.Event]](h.dp)
 	events := make(chan *types.Event, 16)
 
-	eventFanout.Subscribe(events)
-	defer eventFanout.Unsubscribe(events)
+	h.eventFanout.Subscribe(events)
+	defer h.eventFanout.Unsubscribe(events)
 
 	for {
 		select {
@@ -118,8 +118,6 @@ func (h *handler) handle(ctx context.Context, e *types.Event) {
 			logging.FromContext(ctx).Errorf("event handler encountered error: %v", err)
 		}
 	}()
-
-	ctx = interceptors.WithScope(ctx, h.dp.NewScope())
 
 	mappedEvent := mapEvent(e)
 	if mappedEvent == nil {

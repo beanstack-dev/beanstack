@@ -2,12 +2,20 @@ package queries
 
 import (
 	"beanstack/api/types"
-	"beanstack/internal/shared/interceptors"
 	"context"
 
 	"codeberg.org/gwenya/go-fanout"
-	"github.com/The127/ioc"
 )
+
+type EventHandlers struct {
+	eventFanout fanout.Fanout[*types.Event]
+}
+
+func NewEventHandlers(eventFanout fanout.Fanout[*types.Event]) *EventHandlers {
+	return &EventHandlers{
+		eventFanout: eventFanout,
+	}
+}
 
 type SubscribeEventsQuery struct{}
 
@@ -16,17 +24,14 @@ type SubscribeEventsResult struct {
 	Unsubscribe func()
 }
 
-func HandleSubscribeEvents(ctx context.Context, _ SubscribeEventsQuery) (SubscribeEventsResult, error) {
-	scope := interceptors.GetScope(ctx)
-	events := ioc.GetDependency[fanout.Fanout[*types.Event]](scope)
-
+func (h *EventHandlers) HandleSubscribeEvents(_ context.Context, _ SubscribeEventsQuery) (SubscribeEventsResult, error) {
 	eventCh := make(chan *types.Event, 8)
-	events.Subscribe(eventCh)
+	h.eventFanout.Subscribe(eventCh)
 
 	return SubscribeEventsResult{
 		Events: eventCh,
 		Unsubscribe: func() {
-			events.Unsubscribe(eventCh)
+			h.eventFanout.Unsubscribe(eventCh)
 		},
 	}, nil
 }

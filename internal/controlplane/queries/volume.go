@@ -5,14 +5,24 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/pointer"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type VolumeHandlers struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewVolumeHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *VolumeHandlers {
+	return &VolumeHandlers{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type Volume struct {
 	Volume               *models.Volume
@@ -26,11 +36,8 @@ type ListVolumesResult struct {
 	Volumes []Volume
 }
 
-func HandleListVolumes(ctx context.Context, _ ListVolumesQuery) (ListVolumesResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VolumeHandlers) HandleListVolumes(ctx context.Context, _ ListVolumesQuery) (ListVolumesResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListVolumesResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -76,18 +83,13 @@ type InspectVolumeResult struct {
 	Volume Volume
 }
 
-func HandleInspectVolume(ctx context.Context, query InspectVolumeQuery) (InspectVolumeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VolumeHandlers) HandleInspectVolume(ctx context.Context, query InspectVolumeQuery) (InspectVolumeResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectVolumeResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-	id, err := identifierCache.VolumeID(ctx, query.Identifier)
+	id, err := h.identifierLookup.VolumeID(ctx, query.Identifier)
 	if err != nil {
 		return InspectVolumeResult{}, fmt.Errorf("getting volume id: %w", err)
 	}

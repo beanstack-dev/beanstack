@@ -9,19 +9,14 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
-func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, listener net.Listener) error {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
-
-	options, err := interceptors.ScopedConnectHandlerOptions(dp, interceptors.InternalCallers)
+func StartConnect(ctx context.Context, mediator mediatr.Mediator, tlsConfigProvider tlsConfig.Provider, listener net.Listener) error {
+	options, err := interceptors.ConnectHandlerOptions(interceptors.InternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}
-
-	mediator := ioc.GetDependency[mediatr.Mediator](dp)
 
 	handler := network.NewConnectHandler(southboundconnect.NewInstanceServiceHandler(NewInstanceServiceServer(mediator), options))
 

@@ -5,13 +5,23 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type instanceEventHandlers struct {
+	dbFactory  db.Factory
+	reconciler reconciler.Reconciler
+}
+
+func newInstanceEventHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler) *instanceEventHandlers {
+	return &instanceEventHandlers{
+		dbFactory:  dbFactory,
+		reconciler: reconciler,
+	}
+}
 
 type InstanceStartedEvent struct {
 	InstanceID uuid.UUID
@@ -34,31 +44,28 @@ type InstancePlacementFailedEvent struct {
 	Error      string
 }
 
-func handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceID, models.InstanceStateRunning)
+func (h *instanceEventHandlers) handleInstanceStarted(ctx context.Context, event InstanceStartedEvent) (any, error) {
+	return nil, h.updateInstanceState(ctx, event.InstanceID, models.InstanceStateRunning)
 }
 
-func handleInstanceStopped(ctx context.Context, event InstanceStoppedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceID, models.InstanceStateStopped)
+func (h *instanceEventHandlers) handleInstanceStopped(ctx context.Context, event InstanceStoppedEvent) (any, error) {
+	return nil, h.updateInstanceState(ctx, event.InstanceID, models.InstanceStateStopped)
 }
 
-func handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) (any, error) {
-	return nil, updateInstanceState(ctx, event.InstanceID, models.InstanceStateRunning)
+func (h *instanceEventHandlers) handleInstanceRestarted(ctx context.Context, event InstanceRestartedEvent) (any, error) {
+	return nil, h.updateInstanceState(ctx, event.InstanceID, models.InstanceStateRunning)
 }
 
-func handleInstancePlaced(ctx context.Context, event InstancePlacedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceID, models.ReservationStatusPlaced, nil)
+func (h *instanceEventHandlers) handleInstancePlaced(ctx context.Context, event InstancePlacedEvent) (any, error) {
+	return nil, h.applyPlacementResult(ctx, event.InstanceID, models.ReservationStatusPlaced, nil)
 }
 
-func handleInstancePlacementFailed(ctx context.Context, event InstancePlacementFailedEvent) (any, error) {
-	return nil, applyPlacementResult(ctx, event.InstanceID, models.ReservationStatusFailed, &event.Error)
+func (h *instanceEventHandlers) handleInstancePlacementFailed(ctx context.Context, event InstancePlacementFailedEvent) (any, error) {
+	return nil, h.applyPlacementResult(ctx, event.InstanceID, models.ReservationStatusFailed, &event.Error)
 }
 
-func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status models.ReservationStatus, placementError *string) error {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *instanceEventHandlers) applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status models.ReservationStatus, placementError *string) error {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
@@ -68,10 +75,8 @@ func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status mode
 		return fmt.Errorf("retrieving instance: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
 	if status == models.ReservationStatusPlaced {
-		err = r.PushInstanceNetworks(ctx, instance)
+		err = h.reconciler.PushInstanceNetworks(ctx, instance)
 		if err != nil {
 			return fmt.Errorf("pushing network config to the instance's node: %w", err)
 		}
@@ -83,14 +88,11 @@ func applyPlacementResult(ctx context.Context, instanceID uuid.UUID, status mode
 		instance.SetReservationError(placementError)
 	}
 
-	return r.UpdateReconciliationState(ctx, instance)
+	return h.reconciler.UpdateReconciliationState(ctx, instance)
 }
 
-func updateInstanceState(ctx context.Context, instanceID uuid.UUID, state models.InstanceState) error {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *instanceEventHandlers) updateInstanceState(ctx context.Context, instanceID uuid.UUID, state models.InstanceState) error {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
@@ -100,7 +102,5 @@ func updateInstanceState(ctx context.Context, instanceID uuid.UUID, state models
 		return fmt.Errorf("retrieving instance: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
-	return r.UpdateCurrentState(ctx, instance, state)
+	return h.reconciler.UpdateCurrentState(ctx, instance, state)
 }

@@ -8,12 +8,12 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
+	"beanstack/internal/controlplane/services"
 	"beanstack/internal/controlplane/setup"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
 
@@ -35,14 +35,14 @@ func (r *Reconciler) CreatedInstances() []uuid.UUID {
 
 type Environment struct {
 	Reconciler *Reconciler
-	provider   *ioc.DependencyProvider
+	Mediator   mediatr.Mediator
+	dbFactory  db.Factory
 }
 
 func NewEnvironment(database *Database, directory string) (*Environment, error) {
 	fake := &Reconciler{}
-	dc := ioc.NewDependencyCollection()
 
-	_, err := setup.Database(dc, config.DbConfig{
+	dbConnection, err := setup.Database(config.DbConfig{
 		Mode:   config.DbModeRqlite,
 		Rqlite: config.RqliteConfig{Address: database.Address()},
 	})
@@ -50,23 +50,26 @@ func NewEnvironment(database *Database, directory string) (*Environment, error) 
 		return nil, fmt.Errorf("setting up the database: %w", err)
 	}
 
-	setup.Services(dc, directory, directory, "")
-	ioc.RegisterSingleton(dc, func(_ *ioc.DependencyProvider) reconciler.Reconciler {
-		return fake
+	dbFactory := db.NewFactory(dbConnection)
+
+	identifierLookup, err := setup.IdentifierLookup(context.Background(), dbFactory)
+	if err != nil {
+		return nil, fmt.Errorf("setting up the identifier lookup: %w", err)
+	}
+
+	mediator := setup.Mediator(setup.Dependencies{
+		DBFactory:        dbFactory,
+		Reconciler:       fake,
+		IdentifierLookup: identifierLookup,
+		ImageStorage:     services.NewImageStorage(directory, directory),
+		Southbound:       services.Southbound{},
 	})
 
 	return &Environment{
 		Reconciler: fake,
-		provider:   dc.BuildProvider(),
+		Mediator:   mediator,
+		dbFactory:  dbFactory,
 	}, nil
-}
-
-func (e *Environment) Context(ctx context.Context) context.Context {
-	return interceptors.WithScope(ctx, e.provider.NewScope())
-}
-
-func (e *Environment) Close() error {
-	return e.provider.Close()
 }
 
 func (e *Environment) Save(ctx context.Context, insert func(dbContext db.Context)) error {
@@ -100,7 +103,7 @@ func (e *Environment) Node(ctx context.Context, id uuid.UUID) (*models.Node, err
 }
 
 func (e *Environment) newDBContext(ctx context.Context) (db.Context, error) {
-	dbContext, err := ioc.GetDependency[db.Factory](e.provider).NewContext(ctx)
+	dbContext, err := e.dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}

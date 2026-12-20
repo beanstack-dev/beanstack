@@ -9,7 +9,6 @@ import (
 	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
@@ -20,9 +19,24 @@ import (
 	"slices"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type InstanceHandlers struct {
+	dbFactory         db.Factory
+	reconciler        reconciler.Reconciler
+	identifierLookup  services.IdentifierLookup
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewInstanceHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *InstanceHandlers {
+	return &InstanceHandlers{
+		dbFactory:         dbFactory,
+		reconciler:        reconciler,
+		identifierLookup:  identifierLookup,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
 
 type InstanceDetails interface {
 	instanceDetails()
@@ -81,16 +95,13 @@ type CreateInstanceResult struct {
 	ID uuid.UUID
 }
 
-func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (CreateInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (CreateInstanceResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	networks, err := loadRequestedNetworks(ctx, scope, dbContext, command.Networks)
+	networks, err := h.loadRequestedNetworks(ctx, dbContext, command.Networks)
 	if err != nil {
 		return CreateInstanceResult{}, err
 	}
@@ -100,7 +111,7 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 		return CreateInstanceResult{}, err
 	}
 
-	err = createPendingInstance(ctx, scope, command, networks, node)
+	err = h.createPendingInstance(ctx, command, networks, node)
 	if err != nil {
 		return CreateInstanceResult{}, fmt.Errorf("creating pending instance: %w", err)
 	}
@@ -112,18 +123,17 @@ func HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (C
 		return CreateInstanceResult{}, err
 	}
 
-	handInstanceToReconciler(ctx, scope, command.ID)
+	h.handInstanceToReconciler(ctx, command.ID)
 
 	return CreateInstanceResult{ID: command.ID}, nil
 }
 
-func loadRequestedNetworks(
+func (h *InstanceHandlers) loadRequestedNetworks(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
 	dbContext db.Context,
 	requested []CreateInstanceNetwork,
 ) ([]*models.Network, error) {
-	networkIDs, err := resolveNetworkIDs(ctx, scope, requested)
+	networkIDs, err := h.resolveNetworkIDs(ctx, requested)
 	if err != nil {
 		return nil, err
 	}
@@ -179,18 +189,15 @@ func confirmInstance(ctx context.Context, dbContext db.Context, instanceID uuid.
 	return nil
 }
 
-func handInstanceToReconciler(ctx context.Context, scope *ioc.DependencyProvider, instanceID uuid.UUID) {
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-	r.CreateInstance(ctx, instanceID)
+func (h *InstanceHandlers) handInstanceToReconciler(ctx context.Context, instanceID uuid.UUID) {
+	h.reconciler.CreateInstance(ctx, instanceID)
 }
 
-func resolveNetworkIDs(ctx context.Context, scope *ioc.DependencyProvider, networks []CreateInstanceNetwork) ([]uuid.UUID, error) {
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
+func (h *InstanceHandlers) resolveNetworkIDs(ctx context.Context, networks []CreateInstanceNetwork) ([]uuid.UUID, error) {
 	networkIDs := make([]uuid.UUID, 0, len(networks))
 
 	for _, networkInfo := range networks {
-		networkID, err := identifierCache.NetworkID(ctx, networkInfo.Identifier)
+		networkID, err := h.identifierLookup.NetworkID(ctx, networkInfo.Identifier)
 		if err != nil {
 			return nil, fmt.Errorf("getting network id: %w", err)
 		}
@@ -267,20 +274,13 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 	return &first.nodeID, nil
 }
 
-func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
-	innerScope := scope.NewScope()
-	defer logging.CloseAndLog(ctx, innerScope, "dependency scope")
-
-	dbFactory := ioc.GetDependency[db.Factory](innerScope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) createPendingInstance(ctx context.Context, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
 	}
 
-	identifierCache := ioc.GetDependency[services.IdentifierLookup](innerScope)
-
-	instance, err := newPendingInstance(ctx, identifierCache, command, networks, node)
+	instance, err := newPendingInstance(ctx, h.identifierLookup, command, networks, node)
 	if err != nil {
 		return err
 	}
@@ -288,7 +288,7 @@ func createPendingInstance(ctx context.Context, scope *ioc.DependencyProvider, c
 	reserveCapacityOnNode(dbContext, node, command)
 	dbContext.Instances().Insert(instance)
 
-	err = attachNetworksToInstance(ctx, scope, dbContext, instance, command.Networks, networks)
+	err = h.attachNetworksToInstance(ctx, dbContext, instance, command.Networks, networks)
 	if err != nil {
 		return err
 	}
@@ -352,16 +352,15 @@ func reserveCapacityOnNode(dbContext db.Context, node *models.Node, command Crea
 	dbContext.Nodes().Update(node)
 }
 
-func attachNetworksToInstance(
+func (h *InstanceHandlers) attachNetworksToInstance(
 	ctx context.Context,
-	scope *ioc.DependencyProvider,
 	dbContext db.Context,
 	instance *models.Instance,
 	requested []CreateInstanceNetwork,
 	networks []*models.Network,
 ) error {
 	for i, network := range networks {
-		addresses, err := services.ReserveIPAddresses(ctx, scope, network, requested[i].Addresses)
+		addresses, err := services.ReserveIPAddresses(ctx, h.dbFactory, network, requested[i].Addresses)
 		if err != nil {
 			return fmt.Errorf("reserving addresses on network %s: %w", network.GetName(), err)
 		}
@@ -426,16 +425,13 @@ type StartInstanceCommand struct {
 
 type StartInstanceResult struct{}
 
-func HandleStartInstance(ctx context.Context, command StartInstanceCommand) (StartInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleStartInstance(ctx context.Context, command StartInstanceCommand) (StartInstanceResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return StartInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return StartInstanceResult{}, err
 	}
@@ -461,7 +457,7 @@ func HandleStartInstance(ctx context.Context, command StartInstanceCommand) (Sta
 		return StartInstanceResult{}, err
 	}
 
-	conn, err := agentConnection(scope, node)
+	conn, err := agentConnection(h.tlsConfigProvider, node)
 	if err != nil {
 		return StartInstanceResult{}, err
 	}
@@ -562,16 +558,13 @@ type RestartInstanceCommand struct {
 
 type RestartInstanceResult struct{}
 
-func HandleRestartInstance(ctx context.Context, command RestartInstanceCommand) (RestartInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleRestartInstance(ctx context.Context, command RestartInstanceCommand) (RestartInstanceResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return RestartInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return RestartInstanceResult{}, err
 	}
@@ -584,7 +577,7 @@ func HandleRestartInstance(ctx context.Context, command RestartInstanceCommand) 
 		return RestartInstanceResult{}, err
 	}
 
-	conn, err := agentConnection(scope, node)
+	conn, err := agentConnection(h.tlsConfigProvider, node)
 	if err != nil {
 		return RestartInstanceResult{}, err
 	}
@@ -626,16 +619,13 @@ type StopInstanceCommand struct {
 
 type StopInstanceResult struct{}
 
-func HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopInstanceResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return StopInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return StopInstanceResult{}, err
 	}
@@ -656,7 +646,7 @@ func HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopI
 		return StopInstanceResult{}, err
 	}
 
-	conn, err := agentConnection(scope, node)
+	conn, err := agentConnection(h.tlsConfigProvider, node)
 	if err != nil {
 		return StopInstanceResult{}, err
 	}
@@ -699,16 +689,13 @@ type DeleteInstanceCommand struct {
 
 type DeleteInstanceResult struct{}
 
-func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (DeleteInstanceResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (DeleteInstanceResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteInstanceResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return DeleteInstanceResult{}, err
 	}
@@ -725,7 +712,7 @@ func HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (D
 		return DeleteInstanceResult{}, err
 	}
 
-	conn, err := agentConnection(scope, node)
+	conn, err := agentConnection(h.tlsConfigProvider, node)
 	if err != nil {
 		return DeleteInstanceResult{}, err
 	}
@@ -826,16 +813,13 @@ type OpenSerialConsoleResult struct {
 	Port int32
 }
 
-func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleCommand) (OpenSerialConsoleResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *InstanceHandlers) HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleCommand) (OpenSerialConsoleResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return OpenSerialConsoleResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Identifier)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return OpenSerialConsoleResult{}, err
 	}
@@ -848,7 +832,7 @@ func HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleComma
 		return OpenSerialConsoleResult{}, err
 	}
 
-	conn, err := agentConnection(scope, node)
+	conn, err := agentConnection(h.tlsConfigProvider, node)
 	if err != nil {
 		return OpenSerialConsoleResult{}, err
 	}
@@ -909,9 +893,7 @@ func findNode(ctx context.Context, dbContext db.Context, nodeID uuid.UUID) (*mod
 	return node, nil
 }
 
-func agentConnection(scope *ioc.DependencyProvider, node *models.Node) (*network.ConnectConn, error) {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
-
+func agentConnection(tlsConfigProvider tlsConfig.Provider, node *models.Node) (*network.ConnectConn, error) {
 	nodeEndpoint := fmt.Sprintf("%s:%d", node.GetAddress(), node.GetMgmtPort())
 
 	conn, err := network.NewConnectConn(nodeEndpoint, tlsConfigProvider.ClientConfig(node.GetMachineID()))

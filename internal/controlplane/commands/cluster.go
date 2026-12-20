@@ -10,7 +10,6 @@ import (
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
@@ -20,8 +19,21 @@ import (
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 )
+
+type ClusterHandlers struct {
+	dbFactory         db.Factory
+	tlsConfigProvider tlsConfig.Provider
+	southbound        services.Southbound
+}
+
+func NewClusterHandlers(dbFactory db.Factory, tlsConfigProvider tlsConfig.Provider, southbound services.Southbound) *ClusterHandlers {
+	return &ClusterHandlers{
+		dbFactory:         dbFactory,
+		tlsConfigProvider: tlsConfigProvider,
+		southbound:        southbound,
+	}
+}
 
 type JoinWorkerNodeCommand struct {
 	NodeHost        string
@@ -32,20 +44,16 @@ type JoinWorkerNodeCommand struct {
 
 type JoinWorkerNodeResult struct{}
 
-func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (JoinWorkerNodeResult, error) {
-	scope := interceptors.GetScope(ctx)
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
-	southbound := ioc.GetDependency[services.Southbound](scope)
-
-	controlPlaneFingerprint := hex.EncodeToString(tlsConfigProvider.GetRootCertificateFingerprint())
+func (h *ClusterHandlers) HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (JoinWorkerNodeResult, error) {
+	controlPlaneFingerprint := hex.EncodeToString(h.tlsConfigProvider.GetRootCertificateFingerprint())
 
 	joinEndpoint := fmt.Sprintf("%s:%d", command.NodeHost, command.NodePort)
 
 	var tlsCfg *tls.Config
 	if command.NodeFingerprint == nil {
-		tlsCfg = tlsConfigProvider.ClientConfigWithoutVerify("")
+		tlsCfg = h.tlsConfigProvider.ClientConfigWithoutVerify("")
 	} else {
-		tlsCfg = tlsConfigProvider.ClientConfigWithFingerprint("", command.NodeFingerprint)
+		tlsCfg = h.tlsConfigProvider.ClientConfigWithFingerprint("", command.NodeFingerprint)
 	}
 
 	conn, err := network.NewConnectConn(joinEndpoint, tlsCfg)
@@ -57,7 +65,7 @@ func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (J
 	bootstrapClient := supervisorconnect.NewBootstrapServiceClient(conn.HTTPClient, conn.BaseURL, conn.Options)
 
 	bootstrapBeanstackResponse, err := bootstrapClient.BootstrapBeanstack(ctx, connect.NewRequest(&supervisor.BootstrapBeanstackRequest{
-		ControlPlaneAddress:             southbound.Address,
+		ControlPlaneAddress:             h.southbound.Address,
 		ControlPlaneRootCertFingerprint: controlPlaneFingerprint,
 	}))
 	if connect.CodeOf(err) == connect.CodeUnavailable {
@@ -68,9 +76,7 @@ func HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (J
 		return JoinWorkerNodeResult{}, fmt.Errorf("making node %s join cluster: %w", joinEndpoint, err)
 	}
 
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return JoinWorkerNodeResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -129,11 +135,8 @@ type NodeSQLResult struct {
 	Result *types.SqlResult
 }
 
-func HandleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *ClusterHandlers) HandleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return NodeSQLResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -145,7 +148,7 @@ func HandleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, 
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("node_id", node.GetID()))
 
-	conn, err := agentConnection(scope, node)
+	conn, err := agentConnection(h.tlsConfigProvider, node)
 	if err != nil {
 		return NodeSQLResult{}, err
 	}
@@ -171,11 +174,8 @@ type ControlPlaneSQLResult struct {
 	Result *types.SqlResult
 }
 
-func HandleControlPlaneSQL(ctx context.Context, command ControlPlaneSQLCommand) (ControlPlaneSQLResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	sqlResult, err := dbFactory.GetDatabase().RawSQL(ctx, command.Query)
+func (h *ClusterHandlers) HandleControlPlaneSQL(ctx context.Context, command ControlPlaneSQLCommand) (ControlPlaneSQLResult, error) {
+	sqlResult, err := h.dbFactory.GetDatabase().RawSQL(ctx, command.Query)
 	if err != nil {
 		return ControlPlaneSQLResult{}, fmt.Errorf("executing sql query: %w", err)
 	}

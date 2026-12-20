@@ -3,16 +3,29 @@ package commands
 import (
 	"beanstack/internal/controlplane/db"
 	"beanstack/internal/controlplane/models"
+	"beanstack/internal/controlplane/reconciler"
 	"beanstack/internal/controlplane/repositories"
 	"beanstack/internal/controlplane/services"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
 
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
+
+type VipHandlers struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewVipHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *VipHandlers {
+	return &VipHandlers{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
 
 type CreateVipCommand struct {
 	Name    string
@@ -25,11 +38,8 @@ type CreateVipResult struct {
 	Address string
 }
 
-func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateVipResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -39,9 +49,7 @@ func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipRe
 	var network *models.Network
 
 	if command.Network != "" {
-		identifierCache := ioc.GetDependency[services.IdentifierLookup](scope)
-
-		networkID, err := identifierCache.NetworkID(ctx, command.Network)
+		networkID, err := h.identifierLookup.NetworkID(ctx, command.Network)
 		if err != nil {
 			return CreateVipResult{}, fmt.Errorf("getting network id: %w", err)
 		}
@@ -56,7 +64,7 @@ func HandleCreateVip(ctx context.Context, command CreateVipCommand) (CreateVipRe
 		}
 	}
 
-	vip, err := services.ReserveVipAddress(ctx, scope, command.Name, network, command.Address)
+	vip, err := services.ReserveVipAddress(ctx, h.dbFactory, command.Name, network, command.Address)
 	if err != nil {
 		return CreateVipResult{}, err
 	}
@@ -75,16 +83,13 @@ type AttachVipResult struct {
 	Taken bool
 }
 
-func HandleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return AttachVipResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := services.ResolveVip(ctx, scope, dbContext, command.Identifier)
+	vip, err := services.ResolveVip(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return AttachVipResult{}, err
 	}
@@ -93,12 +98,12 @@ func HandleAttachVip(ctx context.Context, command AttachVipCommand) (AttachVipRe
 		return AttachVipResult{}, models.ErrNetworkOnlyForExternalVips
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Instance)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Instance)
 	if err != nil {
 		return AttachVipResult{}, err
 	}
 
-	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, command.Take)
+	taken, err := services.AttachVipToInstance(ctx, h.reconciler, dbContext, vip, instance, command.Take)
 	if err != nil {
 		return AttachVipResult{}, err
 	}
@@ -113,26 +118,23 @@ type DetachVipCommand struct {
 
 type DetachVipResult struct{}
 
-func HandleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleDetachVip(ctx context.Context, command DetachVipCommand) (DetachVipResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DetachVipResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := services.ResolveVip(ctx, scope, dbContext, command.Identifier)
+	vip, err := services.ResolveVip(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return DetachVipResult{}, err
 	}
 
-	instance, err := services.ResolveInstance(ctx, scope, dbContext, command.Instance)
+	instance, err := services.ResolveInstance(ctx, h.identifierLookup, dbContext, command.Instance)
 	if err != nil {
 		return DetachVipResult{}, err
 	}
 
-	err = services.DetachVipFromInstance(ctx, scope, dbContext, vip, instance)
+	err = services.DetachVipFromInstance(ctx, h.reconciler, dbContext, vip, instance)
 	if err != nil {
 		return DetachVipResult{}, err
 	}
@@ -146,16 +148,13 @@ type DeleteVipCommand struct {
 
 type DeleteVipResult struct{}
 
-func HandleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleDeleteVip(ctx context.Context, command DeleteVipCommand) (DeleteVipResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteVipResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
-	vip, err := services.ResolveVip(ctx, scope, dbContext, command.Identifier)
+	vip, err := services.ResolveVip(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return DeleteVipResult{}, err
 	}
@@ -184,11 +183,8 @@ type ClaimVipResult struct {
 	Address string
 }
 
-func HandleClaimVip(ctx context.Context, command ClaimVipCommand) (ClaimVipResult, error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewContext(ctx)
+func (h *VipHandlers) HandleClaimVip(ctx context.Context, command ClaimVipCommand) (ClaimVipResult, error) {
+	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ClaimVipResult{}, fmt.Errorf("creating db context: %w", err)
 	}
@@ -198,12 +194,12 @@ func HandleClaimVip(ctx context.Context, command ClaimVipCommand) (ClaimVipResul
 		return ClaimVipResult{}, fmt.Errorf("getting requesting instance: %w", err)
 	}
 
-	vip, err := services.ResolveVip(ctx, scope, dbContext, command.Identifier)
+	vip, err := services.ResolveVip(ctx, h.identifierLookup, dbContext, command.Identifier)
 	if err != nil {
 		return ClaimVipResult{}, err
 	}
 
-	taken, err := services.AttachVipToInstance(ctx, scope, dbContext, vip, instance, true)
+	taken, err := services.AttachVipToInstance(ctx, h.reconciler, dbContext, vip, instance, true)
 	if err != nil {
 		return ClaimVipResult{}, err
 	}
