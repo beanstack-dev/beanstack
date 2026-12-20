@@ -153,7 +153,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dhcp.StartConnect(ctx, dbFactory, dhcpListener)
+	err = dhcp.StartConnect(ctx, mediator, dhcpListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dhcp api server: %s", err)
 	}

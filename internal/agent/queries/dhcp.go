@@ -1,4 +1,4 @@
-package dhcp
+package queries
 
 import (
 	"beanstack/internal/agent/db"
@@ -16,12 +16,12 @@ import (
 	"github.com/vishvananda/netlink"
 )
 
-type lease struct {
-	address       string
-	prefixLength  uint32
-	router        string
-	serverAddress string
-	nameservers   []string
+type Lease struct {
+	Address       string
+	PrefixLength  uint32
+	Router        string
+	ServerAddress string
+	Nameservers   []string
 }
 
 func leaseNameservers(network *repositories.Network) ([]string, error) {
@@ -48,7 +48,7 @@ func leaseNameservers(network *repositories.Network) ([]string, error) {
 	}
 }
 
-func resolveAdapter(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*repositories.NetworkAdapter, *repositories.Network, error) {
+func resolveAdapterOfInterface(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*repositories.NetworkAdapter, *repositories.Network, error) {
 	presented, err := net.ParseMAC(macAddress)
 	if err != nil {
 		return nil, nil, fmt.Errorf("parsing mac address %q: %w", macAddress, err)
@@ -86,8 +86,8 @@ func resolveAdapter(ctx context.Context, dbContext db.Context, interfaceIndex ui
 	return adapter, network, nil
 }
 
-func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*lease, error) {
-	adapter, network, err := resolveAdapter(ctx, dbContext, interfaceIndex, macAddress)
+func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*Lease, error) {
+	adapter, network, err := resolveAdapterOfInterface(ctx, dbContext, interfaceIndex, macAddress)
 	if err != nil {
 		return nil, err
 	}
@@ -136,22 +136,22 @@ func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint
 		return nil, err
 	}
 
-	return &lease{
-		address:       address.String(),
-		prefixLength:  uint32(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
-		router:        router,
-		serverAddress: gateway.String(),
-		nameservers:   nameservers,
+	return &Lease{
+		Address:       address.String(),
+		PrefixLength:  uint32(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
+		Router:        router,
+		ServerAddress: gateway.String(),
+		Nameservers:   nameservers,
 	}, nil
 }
 
-type lease6 struct {
-	address      string
-	prefixLength uint32
+type Lease6 struct {
+	Address      string
+	PrefixLength uint32
 }
 
-func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*lease6, error) {
-	adapter, network, err := resolveAdapter(ctx, dbContext, interfaceIndex, macAddress)
+func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*Lease6, error) {
+	adapter, network, err := resolveAdapterOfInterface(ctx, dbContext, interfaceIndex, macAddress)
 	if err != nil {
 		return nil, err
 	}
@@ -179,18 +179,18 @@ func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uin
 		return nil, nil
 	}
 
-	return &lease6{
-		address:      address.String(),
-		prefixLength: uint32(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
+	return &Lease6{
+		Address:      address.String(),
+		PrefixLength: uint32(prefix.Bits()), //nolint:gosec // Prefix lengths are at most 128.
 	}, nil
 }
 
-type router6 struct {
-	interfaceIndex   uint32
-	macAddress       string
-	prefix           string
-	natEnabled       bool
-	routerMacAddress string
+type Router6 struct {
+	InterfaceIndex   uint32
+	MACAddress       string
+	Prefix           string
+	NATEnabled       bool
+	RouterMACAddress string
 }
 
 func advertisedPrefix(network *repositories.Network) (netip.Prefix, bool, error) {
@@ -223,23 +223,23 @@ func advertisesTo(adapter *repositories.NetworkAdapter, network *repositories.Ne
 	return advertisedPrefix(network)
 }
 
-func buildRouter(interfaceIndex uint32, adapter *repositories.NetworkAdapter, network *repositories.Network, prefix netip.Prefix) (*router6, error) {
+func buildRouter(interfaceIndex uint32, adapter *repositories.NetworkAdapter, network *repositories.Network, prefix netip.Prefix) (*Router6, error) {
 	segmentID, err := network.GetSegmentID()
 	if err != nil {
 		return nil, err
 	}
 
-	return &router6{
-		interfaceIndex:   interfaceIndex,
-		macAddress:       adapter.GetMacAddress(),
-		prefix:           prefix.String(),
-		natEnabled:       network.GetNatEnabled(),
-		routerMacAddress: netdev.GatewayMacAddress(int(segmentID)).String(),
+	return &Router6{
+		InterfaceIndex:   interfaceIndex,
+		MACAddress:       adapter.GetMacAddress(),
+		Prefix:           prefix.String(),
+		NATEnabled:       network.GetNatEnabled(),
+		RouterMACAddress: netdev.GatewayMacAddress(int(segmentID)).String(),
 	}, nil
 }
 
-func resolveRouter6(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*router6, error) {
-	adapter, network, err := resolveAdapter(ctx, dbContext, interfaceIndex, macAddress)
+func resolveRouter6(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*Router6, error) {
+	adapter, network, err := resolveAdapterOfInterface(ctx, dbContext, interfaceIndex, macAddress)
 	if err != nil {
 		return nil, err
 	}
@@ -256,7 +256,7 @@ func resolveRouter6(ctx context.Context, dbContext db.Context, interfaceIndex ui
 	return buildRouter(interfaceIndex, adapter, network, prefix)
 }
 
-func listRouters6(ctx context.Context, dbContext db.Context) ([]*router6, error) {
+func listRouters6(ctx context.Context, dbContext db.Context) ([]*Router6, error) {
 	logger := logging.FromContext(ctx)
 
 	adapters, err := dbContext.NetworkAdapters().List(ctx, repositories.NewNetworkAdapterFilter())
@@ -265,7 +265,7 @@ func listRouters6(ctx context.Context, dbContext db.Context) ([]*router6, error)
 	}
 
 	networks := map[uuid.UUID]*repositories.Network{}
-	routers := []*router6{}
+	routers := []*Router6{}
 
 	for _, adapter := range adapters {
 		network, loaded := networks[adapter.GetNetworkID()]
@@ -308,4 +308,133 @@ func listRouters6(ctx context.Context, dbContext db.Context) ([]*router6, error)
 	}
 
 	return routers, nil
+}
+
+type ResolveLeaseQuery struct {
+	InterfaceIndex uint32
+	MACAddress     string
+}
+
+type ResolveLeaseResult struct {
+	Lease *Lease
+}
+
+type ResolveLeaseHandler struct {
+	dbFactory db.Factory
+}
+
+func NewResolveLeaseHandler(dbFactory db.Factory) *ResolveLeaseHandler {
+	return &ResolveLeaseHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ResolveLeaseHandler) Handle(ctx context.Context, query ResolveLeaseQuery) (ResolveLeaseResult, error) {
+	dbContext, err := h.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return ResolveLeaseResult{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	lease, err := resolveLease(ctx, dbContext, query.InterfaceIndex, query.MACAddress)
+	if err != nil {
+		return ResolveLeaseResult{}, err
+	}
+
+	return ResolveLeaseResult{Lease: lease}, nil
+}
+
+type ResolveLease6Query struct {
+	InterfaceIndex uint32
+	MACAddress     string
+}
+
+type ResolveLease6Result struct {
+	Lease *Lease6
+}
+
+type ResolveLease6Handler struct {
+	dbFactory db.Factory
+}
+
+func NewResolveLease6Handler(dbFactory db.Factory) *ResolveLease6Handler {
+	return &ResolveLease6Handler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ResolveLease6Handler) Handle(ctx context.Context, query ResolveLease6Query) (ResolveLease6Result, error) {
+	dbContext, err := h.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return ResolveLease6Result{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	lease, err := resolveLease6(ctx, dbContext, query.InterfaceIndex, query.MACAddress)
+	if err != nil {
+		return ResolveLease6Result{}, err
+	}
+
+	return ResolveLease6Result{Lease: lease}, nil
+}
+
+type ResolveRouter6Query struct {
+	InterfaceIndex uint32
+	MACAddress     string
+}
+
+type ResolveRouter6Result struct {
+	Router *Router6
+}
+
+type ResolveRouter6Handler struct {
+	dbFactory db.Factory
+}
+
+func NewResolveRouter6Handler(dbFactory db.Factory) *ResolveRouter6Handler {
+	return &ResolveRouter6Handler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ResolveRouter6Handler) Handle(ctx context.Context, query ResolveRouter6Query) (ResolveRouter6Result, error) {
+	dbContext, err := h.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return ResolveRouter6Result{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	router, err := resolveRouter6(ctx, dbContext, query.InterfaceIndex, query.MACAddress)
+	if err != nil {
+		return ResolveRouter6Result{}, err
+	}
+
+	return ResolveRouter6Result{Router: router}, nil
+}
+
+type ListRouters6Query struct{}
+
+type ListRouters6Result struct {
+	Routers []*Router6
+}
+
+type ListRouters6Handler struct {
+	dbFactory db.Factory
+}
+
+func NewListRouters6Handler(dbFactory db.Factory) *ListRouters6Handler {
+	return &ListRouters6Handler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListRouters6Handler) Handle(ctx context.Context, _ ListRouters6Query) (ListRouters6Result, error) {
+	dbContext, err := h.dbFactory.NewDbContext(ctx)
+	if err != nil {
+		return ListRouters6Result{}, fmt.Errorf("creating db context: %w", err)
+	}
+
+	routers, err := listRouters6(ctx, dbContext)
+	if err != nil {
+		return ListRouters6Result{}, err
+	}
+
+	return ListRouters6Result{Routers: routers}, nil
 }
