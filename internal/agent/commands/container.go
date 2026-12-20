@@ -5,6 +5,7 @@ import (
 	"beanstack/api/networkmanager"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/services"
@@ -31,7 +32,7 @@ type CreateContainerCommand struct {
 	MemoryLimitBytes uint64
 	ReadonlyRootfs   bool
 	Hostname         string
-	Process          *repositories.ContainerProcess
+	Process          *models.ContainerProcess
 	Networks         []NetworkInfo
 	StartImmediately bool
 	SerialNumber     string
@@ -68,13 +69,13 @@ func (h *CreateContainerHandler) Handle(ctx context.Context, command CreateConta
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewContainerNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
+		networkAdapter := models.NewContainerNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIDs = append(networkAdapterIDs, networkAdapter.GetID())
 	}
 
-	container := repositories.NewContainer(
+	container := models.NewContainer(
 		command.ID,
 		command.CPUQuotaUs,
 		command.CPUPeriodUs,
@@ -293,7 +294,7 @@ func (h *DeleteContainerHandler) Handle(ctx context.Context, command DeleteConta
 	}
 
 	container, err := dbContext.Containers().Find(ctx, containerID)
-	if errors.Is(err, repositories.ErrContainerNotFound) {
+	if errors.Is(err, models.ErrContainerNotFound) {
 		logging.FromContext(ctx).Warnf("container %s has no agent record, delete is satisfied", command.ID)
 		return DeleteContainerResult{}, nil
 	}

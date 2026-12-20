@@ -9,6 +9,7 @@ import (
 	"beanstack/api/qemumanager/qemumanagerconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
@@ -324,7 +325,7 @@ func (s *sweeper) publishStateEvent(id uuid.UUID, running bool) {
 
 func (s *sweeper) save(ctx context.Context, dbContext db.Context) error {
 	err := dbContext.SaveChanges(ctx)
-	if errors.Is(err, repositories.ErrConcurrentUpdate) {
+	if errors.Is(err, models.ErrConcurrentUpdate) {
 		logging.FromContext(ctx).Infof("state sweep lost to a concurrent update, next tick repairs")
 		return nil
 	}

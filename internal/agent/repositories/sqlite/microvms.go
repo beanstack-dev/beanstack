@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
@@ -77,7 +78,7 @@ func (m *microVM) scan(row scan.Row) error {
 	return nil
 }
 
-func mapMicroVM(m *repositories.MicroVM) *microVM {
+func mapMicroVM(m *models.MicroVM) *microVM {
 	networkOrderIDs := make([]string, 0, len(m.GetNetworkOrder()))
 	for _, id := range m.GetNetworkOrder() {
 		networkOrderIDs = append(networkOrderIDs, id.String())
@@ -110,7 +111,7 @@ func mapMicroVM(m *repositories.MicroVM) *microVM {
 	}
 }
 
-func (m *microVM) Map() *repositories.MicroVM {
+func (m *microVM) Map() *models.MicroVM {
 	networkOrderParts := strings.Split(m.networkOrder, ",")
 
 	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
@@ -122,7 +123,7 @@ func (m *microVM) Map() *repositories.MicroVM {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
-	return repositories.NewMicroVMFromDB(
+	return models.NewMicroVMFromDB(
 		m.cpuCount,
 		m.ramBytes,
 		m.diskBytes,
@@ -130,14 +131,14 @@ func (m *microVM) Map() *repositories.MicroVM {
 		m.image,
 		networkOrder,
 		m.kernel,
-		repositories.InitMode(m.initMode),
+		models.InitMode(m.initMode),
 		m.cloudInitMetaData,
 		m.cloudInitVendorData,
 		m.cloudInitUserData,
 		m.cloudInitNetworkConfig,
 		m.imageMetadata,
 		types.MicroVMState(m.state),
-		repositories.MicroVMPlacementStatus(m.placementStatus),
+		models.MicroVMPlacementStatus(m.placementStatus),
 		m.placementError,
 		m.serialNumber,
 		m.MapBase(),
@@ -190,23 +191,23 @@ func (r *MicroVMRepository) selectQuery(filter *repositories.MicroVMFilter) *sql
 
 func (r *MicroVMRepository) Any(ctx context.Context, filter *repositories.MicroVMFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrMicroVMNotFound) {
+	if errors.Is(err, models.ErrMicroVMNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *MicroVMRepository) FirstOrNil(ctx context.Context, filter *repositories.MicroVMFilter) (*repositories.MicroVM, error) {
+func (r *MicroVMRepository) FirstOrNil(ctx context.Context, filter *repositories.MicroVMFilter) (*models.MicroVM, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrMicroVMNotFound) {
+	if errors.Is(err, models.ErrMicroVMNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *MicroVMRepository) First(ctx context.Context, filter *repositories.MicroVMFilter) (*repositories.MicroVM, error) {
+func (r *MicroVMRepository) First(ctx context.Context, filter *repositories.MicroVMFilter) (*models.MicroVM, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -219,7 +220,7 @@ func (r *MicroVMRepository) First(ctx context.Context, filter *repositories.Micr
 	err := m.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrMicroVMNotFound
+		return nil, models.ErrMicroVMNotFound
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
@@ -227,11 +228,11 @@ func (r *MicroVMRepository) First(ctx context.Context, filter *repositories.Micr
 	return m.Map(), nil
 }
 
-func (r *MicroVMRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.MicroVM, error) {
+func (r *MicroVMRepository) Find(ctx context.Context, id uuid.UUID) (*models.MicroVM, error) {
 	return r.First(ctx, repositories.NewMicroVMFilter().WithID(id))
 }
 
-func (r *MicroVMRepository) List(ctx context.Context, filter *repositories.MicroVMFilter) ([]*repositories.MicroVM, error) {
+func (r *MicroVMRepository) List(ctx context.Context, filter *repositories.MicroVMFilter) ([]*models.MicroVM, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -242,7 +243,7 @@ func (r *MicroVMRepository) List(ctx context.Context, filter *repositories.Micro
 	}
 	defer logging.CloseAndLog(ctx, rows, "query rows")
 
-	vms := make([]*repositories.MicroVM, 0)
+	vms := make([]*models.MicroVM, 0)
 
 	for rows.Next() {
 		m := &microVM{}
@@ -258,11 +259,11 @@ func (r *MicroVMRepository) List(ctx context.Context, filter *repositories.Micro
 	return vms, nil
 }
 
-func (r *MicroVMRepository) Insert(vm *repositories.MicroVM) {
+func (r *MicroVMRepository) Insert(vm *models.MicroVM) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vm))
 }
 
-func (r *MicroVMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, microVM *repositories.MicroVM) error {
+func (r *MicroVMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, microVM *models.MicroVM) error {
 	mapped := mapMicroVM(microVM)
 
 	s := sqlbuilder.InsertInto("microvms")
@@ -322,11 +323,11 @@ func (r *MicroVMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, micro
 	return nil
 }
 
-func (r *MicroVMRepository) Update(vm *repositories.MicroVM) {
+func (r *MicroVMRepository) Update(vm *models.MicroVM) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vm))
 }
 
-func (r *MicroVMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, microVM *repositories.MicroVM) error {
+func (r *MicroVMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, microVM *models.MicroVM) error {
 	if !microVM.HasChanges() {
 		return nil
 	}
@@ -339,10 +340,10 @@ func (r *MicroVMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, micro
 
 	for _, field := range microVM.GetChanges() {
 		switch field {
-		case repositories.MicroVMStateChange:
+		case models.MicroVMStateChange:
 			s.SetMore(s.Assign("state", mapped.state))
 
-		case repositories.MicroVMPlacementStatusChange:
+		case models.MicroVMPlacementStatusChange:
 			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
 			s.SetMore(s.Assign("placement_error", mapped.placementError))
 
@@ -367,7 +368,7 @@ func (r *MicroVMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, micro
 	}
 
 	if rowsAffected == 0 {
-		return repositories.ErrConcurrentUpdate
+		return models.ErrConcurrentUpdate
 	}
 
 	microVM.SetVersion(newVersion)
@@ -376,11 +377,11 @@ func (r *MicroVMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, micro
 	return nil
 }
 
-func (r *MicroVMRepository) Delete(vm *repositories.MicroVM) {
+func (r *MicroVMRepository) Delete(vm *models.MicroVM) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
 }
 
-func (r *MicroVMRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, microVM *repositories.MicroVM) error {
+func (r *MicroVMRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, microVM *models.MicroVM) error {
 	s := sqlbuilder.DeleteFrom("microvms")
 	s.Where(s.Equal("id", microVM.GetID().String()))
 

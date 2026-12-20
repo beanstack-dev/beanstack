@@ -5,6 +5,7 @@ import (
 	"beanstack/api/networkmanager/networkmanagerconnect"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/services"
@@ -22,13 +23,13 @@ type NetworkInfo struct {
 	AdapterConfigVersion uint64
 	NetworkID            uuid.UUID
 	MACAddress           string
-	Details              repositories.NetworkDetails
+	Details              models.NetworkDetails
 	NATEnabled           bool
 	Subnet               string
 	FixedAddresses       []string
 	FloatingAddresses    []string
-	IPAMMode             repositories.IpamMode
-	DNSMode              repositories.DNSMode
+	IPAMMode             models.IpamMode
+	DNSMode              models.DNSMode
 	DNSNameservers       []string
 	ConfigVersion        uint64
 }
@@ -40,7 +41,7 @@ type CloudInit struct {
 	Network string
 }
 
-func resolveNetwork(ctx context.Context, dbContext db.Context, info NetworkInfo) (*repositories.Network, error) {
+func resolveNetwork(ctx context.Context, dbContext db.Context, info NetworkInfo) (*models.Network, error) {
 	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithID(info.NetworkID))
 	if err != nil {
 		return nil, fmt.Errorf("getting network %s from database: %w", info.NetworkID, err)
@@ -59,13 +60,13 @@ func resolveNetwork(ctx context.Context, dbContext db.Context, info NetworkInfo)
 		return network, nil
 	}
 
-	network = repositories.NewNetwork(info.NetworkID, info.Details, info.NATEnabled, info.Subnet, info.IPAMMode, info.DNSMode, info.DNSNameservers, info.ConfigVersion)
+	network = models.NewNetwork(info.NetworkID, info.Details, info.NATEnabled, info.Subnet, info.IPAMMode, info.DNSMode, info.DNSNameservers, info.ConfigVersion)
 	dbContext.Networks().Insert(network)
 
 	return network, nil
 }
 
-func removeAdapters(ctx context.Context, dbContext db.Context, networkManager networkmanagerconnect.NetworkServiceClient, adapters []*repositories.NetworkAdapter, adapterType networkmanager.AdapterType) ([]uuid.UUID, error) {
+func removeAdapters(ctx context.Context, dbContext db.Context, networkManager networkmanagerconnect.NetworkServiceClient, adapters []*models.NetworkAdapter, adapterType networkmanager.AdapterType) ([]uuid.UUID, error) {
 	networkIDs := make([]uuid.UUID, 0, len(adapters))
 
 	for _, adapter := range adapters {

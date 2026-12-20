@@ -11,6 +11,7 @@ import (
 	"beanstack/api/qemumanager/qemumanagerconnect"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
@@ -80,7 +81,7 @@ type adapterAddressSet struct {
 	floating []string
 }
 
-func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositories.Network) (adapterAddressSet, error) {
+func adapterAddresses(adapter *models.NetworkAdapter, network *models.Network) (adapterAddressSet, error) {
 	set := adapterAddressSet{}
 
 	fixed := adapter.GetFixedAddresses()
@@ -108,7 +109,7 @@ func adapterAddresses(adapter *repositories.NetworkAdapter, network *repositorie
 	return set, nil
 }
 
-func adapterCidrs(adapter *repositories.NetworkAdapter, addresses []string, bits int) ([]string, error) {
+func adapterCidrs(adapter *models.NetworkAdapter, addresses []string, bits int) ([]string, error) {
 	cidrs := make([]string, 0, len(addresses))
 	for _, address := range addresses {
 		parsed, err := netip.ParseAddr(address)
@@ -122,15 +123,15 @@ func adapterCidrs(adapter *repositories.NetworkAdapter, addresses []string, bits
 	return cidrs, nil
 }
 
-func ipamModeToWire(mode repositories.IpamMode) (types.IpamMode, error) {
+func ipamModeToWire(mode models.IpamMode) (types.IpamMode, error) {
 	switch mode {
-	case repositories.IpamModeAuto:
+	case models.IpamModeAuto:
 		return types.IpamMode_IPAM_MODE_AUTO, nil
 
-	case repositories.IpamModeManual:
+	case models.IpamModeManual:
 		return types.IpamMode_IPAM_MODE_MANUAL, nil
 
-	case repositories.IpamModeUnmanaged:
+	case models.IpamModeUnmanaged:
 		return types.IpamMode_IPAM_MODE_UNMANAGED, nil
 
 	default:
@@ -138,12 +139,12 @@ func ipamModeToWire(mode repositories.IpamMode) (types.IpamMode, error) {
 	}
 }
 
-func networkDNSNameservers(network *repositories.Network) ([]string, error) {
+func networkDNSNameservers(network *models.Network) ([]string, error) {
 	switch network.GetDNSMode() {
-	case repositories.DNSModeDefault, repositories.DNSModeNone:
+	case models.DNSModeDefault, models.DNSModeNone:
 		return nil, nil
 
-	case repositories.DNSModeCustom:
+	case models.DNSModeCustom:
 		return network.GetDNSNameservers(), nil
 
 	default:
@@ -151,17 +152,17 @@ func networkDNSNameservers(network *repositories.Network) ([]string, error) {
 	}
 }
 
-func networkSegment(network *repositories.Network) (uint32, networkmanager.SegmentTransport, error) {
+func networkSegment(network *models.Network) (uint32, networkmanager.SegmentTransport, error) {
 	segmentID, err := network.GetSegmentID()
 	if err != nil {
 		return 0, 0, err
 	}
 
 	switch network.GetKind() {
-	case repositories.NetworkKindVlan:
+	case models.NetworkKindVlan:
 		return segmentID, networkmanager.SegmentTransport_SEGMENT_TRANSPORT_VLAN, nil
 
-	case repositories.NetworkKindLocal:
+	case models.NetworkKindLocal:
 		return segmentID, networkmanager.SegmentTransport_SEGMENT_TRANSPORT_LOCAL, nil
 
 	default:
@@ -172,8 +173,8 @@ func networkSegment(network *repositories.Network) (uint32, networkmanager.Segme
 func (r *reconciler) configureNetworkAdapter(
 	ctx context.Context,
 	networkManager networkmanagerconnect.NetworkServiceClient,
-	network *repositories.Network,
-	adapter *repositories.NetworkAdapter,
+	network *models.Network,
+	adapter *models.NetworkAdapter,
 	adapterType networkmanager.AdapterType,
 ) error {
 	logger := logging.FromContext(ctx)
@@ -229,7 +230,7 @@ func (r *reconciler) configureNetworkAdapter(
 	return nil
 }
 
-func adapterTypeOf(adapter *repositories.NetworkAdapter) (networkmanager.AdapterType, error) {
+func adapterTypeOf(adapter *models.NetworkAdapter) (networkmanager.AdapterType, error) {
 	switch {
 	case adapter.GetVMID() != nil:
 		return networkmanager.AdapterType_ADAPTER_TYPE_MACVTAP, nil
@@ -310,12 +311,12 @@ func (r *reconciler) ModifyMicroVM(ctx context.Context, id uuid.UUID) {
 	}()
 }
 
-func initModeProtoOf(mode repositories.InitMode) (types.InitMode, error) {
+func initModeProtoOf(mode models.InitMode) (types.InitMode, error) {
 	switch mode {
-	case repositories.InitModeImage:
+	case models.InitModeImage:
 		return types.InitMode_INIT_MODE_IMAGE, nil
 
-	case repositories.InitModeBeanstack:
+	case models.InitModeBeanstack:
 		return types.InitMode_INIT_MODE_BEANSTACK, nil
 
 	default:
@@ -345,7 +346,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 		}
 
 		errMsg := err.Error()
-		microVM.SetPlacementStatus(repositories.MicroVMPlacementStatusFailed, &errMsg)
+		microVM.SetPlacementStatus(models.MicroVMPlacementStatusFailed, &errMsg)
 		dbContext.MicroVms().Update(microVM)
 
 		saveErr := dbContext.SaveChanges(ctx)
@@ -442,7 +443,7 @@ func (r *reconciler) createMicroVM(ctx context.Context, id uuid.UUID, startImmed
 		return fmt.Errorf("calling microvm manager to create vm: %w", err)
 	}
 
-	microVM.SetPlacementStatus(repositories.MicroVMPlacementStatusPlaced, nil)
+	microVM.SetPlacementStatus(models.MicroVMPlacementStatusPlaced, nil)
 	dbContext.MicroVms().Update(microVM)
 
 	if err = dbContext.SaveChanges(ctx); err != nil {
@@ -600,7 +601,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		}
 
 		errMsg := err.Error()
-		container.SetPlacementStatus(repositories.ContainerPlacementStatusFailed, &errMsg)
+		container.SetPlacementStatus(models.ContainerPlacementStatusFailed, &errMsg)
 		dbContext.Containers().Update(container)
 
 		saveErr := dbContext.SaveChanges(ctx)
@@ -744,7 +745,7 @@ func (r *reconciler) createContainer(ctx context.Context, id uuid.UUID, startImm
 		return fmt.Errorf("calling network manager to attach instance adapters: %w", err)
 	}
 
-	container.SetPlacementStatus(repositories.ContainerPlacementStatusPlaced, nil)
+	container.SetPlacementStatus(models.ContainerPlacementStatusPlaced, nil)
 	dbContext.Containers().Update(container)
 
 	if err = dbContext.SaveChanges(ctx); err != nil {
@@ -812,7 +813,7 @@ func (r *reconciler) reserveContainerUIDRange(ctx context.Context, containerID u
 			return 0, fmt.Errorf("getting next container uid range block: %w", err)
 		}
 
-		uidRange = repositories.NewContainerUIDRange(block)
+		uidRange = models.NewContainerUIDRange(block)
 		uidRange.SetContainerID(&containerID)
 		dbContext.ContainerUIDRanges().Insert(uidRange)
 	}
@@ -877,7 +878,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 		}
 
 		errMsg := err.Error()
-		vm.SetPlacementStatus(repositories.VMPlacementStatusFailed, &errMsg)
+		vm.SetPlacementStatus(models.VMPlacementStatusFailed, &errMsg)
 		dbContext.Vms().Update(vm)
 
 		saveErr := dbContext.SaveChanges(ctx)
@@ -966,7 +967,7 @@ func (r *reconciler) createVM(ctx context.Context, id uuid.UUID, startImmediatel
 		return fmt.Errorf("calling qemu manager to create VM: %w", err)
 	}
 
-	vm.SetPlacementStatus(repositories.VMPlacementStatusPlaced, nil)
+	vm.SetPlacementStatus(models.VMPlacementStatusPlaced, nil)
 	dbContext.Vms().Update(vm)
 
 	if err = dbContext.SaveChanges(ctx); err != nil {
@@ -1101,13 +1102,13 @@ func (r *reconciler) modifyVM(ctx context.Context, id uuid.UUID) error {
 func RemoveNetworkAdapter(
 	ctx context.Context,
 	networkManager networkmanagerconnect.NetworkServiceClient,
-	network *repositories.Network,
-	adapter *repositories.NetworkAdapter,
+	network *models.Network,
+	adapter *models.NetworkAdapter,
 	adapterType networkmanager.AdapterType,
 ) error {
 	logger := logging.FromContext(ctx)
 
-	if details, ok := network.GetDetails().(*repositories.VxlanDetails); ok {
+	if details, ok := network.GetDetails().(*models.VxlanDetails); ok {
 		logger.Infof("Skipping adapter removal for %s: vxlan transport is never configured (vni %d)", adapter.GetAdapterKey(), details.Vni)
 		return nil
 	}
@@ -1199,7 +1200,7 @@ func (r *reconciler) removeNetworkIfUnused(
 		return fmt.Errorf("getting network %s: %w", networkID, err)
 	}
 
-	if _, ok := network.GetDetails().(*repositories.VxlanDetails); !ok {
+	if _, ok := network.GetDetails().(*models.VxlanDetails); !ok {
 		segmentID, transport, err := networkSegment(network)
 		if err != nil {
 			return err

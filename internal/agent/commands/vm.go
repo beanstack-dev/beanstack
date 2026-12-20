@@ -5,6 +5,7 @@ import (
 	"beanstack/api/qemumanager"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/services"
@@ -66,13 +67,13 @@ func (h *CreateVMHandler) Handle(ctx context.Context, command CreateVMCommand) (
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewVMNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
+		networkAdapter := models.NewVMNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIDs = append(networkAdapterIDs, networkAdapter.GetID())
 	}
 
-	vm := repositories.NewVM(
+	vm := models.NewVM(
 		command.ID,
 		command.CPUCores,
 		command.RAMBytes,
@@ -275,7 +276,7 @@ func (h *DeleteVMHandler) Handle(ctx context.Context, command DeleteVMCommand) (
 	}
 
 	vm, err := dbContext.Vms().Find(ctx, vmID)
-	if errors.Is(err, repositories.ErrVMNotFound) {
+	if errors.Is(err, models.ErrVMNotFound) {
 		logging.FromContext(ctx).Warnf("vm %s has no agent record, delete is satisfied", command.ID)
 		return DeleteVMResult{}, nil
 	}

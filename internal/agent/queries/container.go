@@ -2,7 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -15,7 +15,7 @@ type GetContainerQuery struct {
 }
 
 type GetContainerResult struct {
-	Container *repositories.Container
+	Container *models.Container
 }
 
 type GetContainerHandler struct {

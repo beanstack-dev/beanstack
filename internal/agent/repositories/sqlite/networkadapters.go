@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
@@ -53,7 +54,7 @@ func (a *networkAdapter) scan(row scan.Row) error {
 	return nil
 }
 
-func mapNetworkAdapter(a *repositories.NetworkAdapter) *networkAdapter {
+func mapNetworkAdapter(a *models.NetworkAdapter) *networkAdapter {
 	var vmID *string
 	if a.GetVMID() != nil {
 		vmID = pointer.To(a.GetVMID().String())
@@ -110,7 +111,7 @@ func unmarshalAddresses(addresses string, kind string) []string {
 	return unmarshalled
 }
 
-func (a *networkAdapter) Map() *repositories.NetworkAdapter {
+func (a *networkAdapter) Map() *models.NetworkAdapter {
 	var vmID *uuid.UUID
 	if a.vmID != nil {
 		vmID = pointer.To(uuid.MustParse(*a.vmID))
@@ -129,7 +130,7 @@ func (a *networkAdapter) Map() *repositories.NetworkAdapter {
 	fixedAddresses := unmarshalAddresses(a.fixedAddresses, "fixed")
 	floatingAddresses := unmarshalAddresses(a.floatingAddresses, "floating")
 
-	return repositories.NewNetworkAdapterFromDB(
+	return models.NewNetworkAdapterFromDB(
 		vmID,
 		microVMID,
 		containerID,
@@ -201,23 +202,23 @@ func (r *NetworkAdapterRepository) selectQuery(filter *repositories.NetworkAdapt
 
 func (r *NetworkAdapterRepository) Any(ctx context.Context, filter *repositories.NetworkAdapterFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
+	if errors.Is(err, models.ErrNetworkAdapterNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *NetworkAdapterRepository) FirstOrNil(ctx context.Context, filter *repositories.NetworkAdapterFilter) (*repositories.NetworkAdapter, error) {
+func (r *NetworkAdapterRepository) FirstOrNil(ctx context.Context, filter *repositories.NetworkAdapterFilter) (*models.NetworkAdapter, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNetworkAdapterNotFound) {
+	if errors.Is(err, models.ErrNetworkAdapterNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositories.NetworkAdapterFilter) (*repositories.NetworkAdapter, error) {
+func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositories.NetworkAdapterFilter) (*models.NetworkAdapter, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -230,7 +231,7 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 	err := a.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrNetworkAdapterNotFound
+		return nil, models.ErrNetworkAdapterNotFound
 
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
@@ -239,11 +240,11 @@ func (r *NetworkAdapterRepository) First(ctx context.Context, filter *repositori
 	return a.Map(), nil
 }
 
-func (r *NetworkAdapterRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.NetworkAdapter, error) {
+func (r *NetworkAdapterRepository) Find(ctx context.Context, id uuid.UUID) (*models.NetworkAdapter, error) {
 	return r.First(ctx, repositories.NewNetworkAdapterFilter().WithID(id))
 }
 
-func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositories.NetworkAdapterFilter) ([]*repositories.NetworkAdapter, error) {
+func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositories.NetworkAdapterFilter) ([]*models.NetworkAdapter, error) {
 	s := r.selectQuery(filter)
 
 	query, params := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -254,7 +255,7 @@ func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositorie
 	}
 	defer logging.CloseAndLog(ctx, rows, "query rows")
 
-	adapters := make([]*repositories.NetworkAdapter, 0)
+	adapters := make([]*models.NetworkAdapter, 0)
 
 	for rows.Next() {
 		a := &networkAdapter{}
@@ -270,15 +271,15 @@ func (r *NetworkAdapterRepository) List(ctx context.Context, filter *repositorie
 	return adapters, nil
 }
 
-func (r *NetworkAdapterRepository) Insert(a *repositories.NetworkAdapter) {
+func (r *NetworkAdapterRepository) Insert(a *models.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, a))
 }
 
-func (r *NetworkAdapterRepository) Update(a *repositories.NetworkAdapter) {
+func (r *NetworkAdapterRepository) Update(a *models.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, a))
 }
 
-func (r *NetworkAdapterRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, a *repositories.NetworkAdapter) error {
+func (r *NetworkAdapterRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, a *models.NetworkAdapter) error {
 	if !a.HasChanges() {
 		return nil
 	}
@@ -291,13 +292,13 @@ func (r *NetworkAdapterRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx
 
 	for _, field := range a.GetChanges() {
 		switch field {
-		case repositories.NetworkAdapterFixedAddressesChange:
+		case models.NetworkAdapterFixedAddressesChange:
 			s.SetMore(s.Assign("fixed_addresses", mapped.fixedAddresses))
 
-		case repositories.NetworkAdapterFloatingAddressesChange:
+		case models.NetworkAdapterFloatingAddressesChange:
 			s.SetMore(s.Assign("floating_addresses", mapped.floatingAddresses))
 
-		case repositories.NetworkAdapterConfigVersionChange:
+		case models.NetworkAdapterConfigVersionChange:
 			s.SetMore(s.Assign("config_version", mapped.configVersion))
 
 		default:
@@ -321,7 +322,7 @@ func (r *NetworkAdapterRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx
 	}
 
 	if rowsAffected == 0 {
-		return repositories.ErrConcurrentUpdate
+		return models.ErrConcurrentUpdate
 	}
 
 	a.SetVersion(newVersion)
@@ -330,11 +331,11 @@ func (r *NetworkAdapterRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx
 	return nil
 }
 
-func (r *NetworkAdapterRepository) Delete(a *repositories.NetworkAdapter) {
+func (r *NetworkAdapterRepository) Delete(a *models.NetworkAdapter) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, a))
 }
 
-func (r *NetworkAdapterRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, a *repositories.NetworkAdapter) error {
+func (r *NetworkAdapterRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, a *models.NetworkAdapter) error {
 	s := sqlbuilder.DeleteFrom("network_adapters")
 	s.Where(s.Equal("id", a.GetID().String()))
 
@@ -348,7 +349,7 @@ func (r *NetworkAdapterRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx
 	return nil
 }
 
-func (r *NetworkAdapterRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, a *repositories.NetworkAdapter) error {
+func (r *NetworkAdapterRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, a *models.NetworkAdapter) error {
 	mapped := mapNetworkAdapter(a)
 
 	s := sqlbuilder.InsertInto("network_adapters")

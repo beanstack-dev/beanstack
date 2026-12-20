@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/repositories/sqlite"
 	"beanstack/internal/shared/logging"
@@ -145,13 +146,13 @@ func (c *Context) applyChange(ctx context.Context, tx *sql.Tx, ch *change.Entry)
 func (c *Context) applyVMChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.vms.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.VM))
+		return c.vms.ExecuteInsert(ctx, tx, ch.GetItem().(*models.VM))
 
 	case change.Updated:
-		return c.vms.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.VM))
+		return c.vms.ExecuteUpdate(ctx, tx, ch.GetItem().(*models.VM))
 
 	case change.Deleted:
-		return c.vms.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.VM))
+		return c.vms.ExecuteDelete(ctx, tx, ch.GetItem().(*models.VM))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
@@ -161,13 +162,13 @@ func (c *Context) applyVMChange(ctx context.Context, tx *sql.Tx, ch *change.Entr
 func (c *Context) applyNetworkChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.networks.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.Network))
+		return c.networks.ExecuteInsert(ctx, tx, ch.GetItem().(*models.Network))
 
 	case change.Updated:
-		return c.networks.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.Network))
+		return c.networks.ExecuteUpdate(ctx, tx, ch.GetItem().(*models.Network))
 
 	case change.Deleted:
-		return c.networks.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.Network))
+		return c.networks.ExecuteDelete(ctx, tx, ch.GetItem().(*models.Network))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
@@ -177,13 +178,13 @@ func (c *Context) applyNetworkChange(ctx context.Context, tx *sql.Tx, ch *change
 func (c *Context) applyNetworkAdapterChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.networkAdapters.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteInsert(ctx, tx, ch.GetItem().(*models.NetworkAdapter))
 
 	case change.Updated:
-		return c.networkAdapters.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteUpdate(ctx, tx, ch.GetItem().(*models.NetworkAdapter))
 
 	case change.Deleted:
-		return c.networkAdapters.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.NetworkAdapter))
+		return c.networkAdapters.ExecuteDelete(ctx, tx, ch.GetItem().(*models.NetworkAdapter))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
@@ -193,13 +194,13 @@ func (c *Context) applyNetworkAdapterChange(ctx context.Context, tx *sql.Tx, ch 
 func (c *Context) applyContainerChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.containers.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.Container))
+		return c.containers.ExecuteInsert(ctx, tx, ch.GetItem().(*models.Container))
 
 	case change.Updated:
-		return c.containers.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.Container))
+		return c.containers.ExecuteUpdate(ctx, tx, ch.GetItem().(*models.Container))
 
 	case change.Deleted:
-		return c.containers.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.Container))
+		return c.containers.ExecuteDelete(ctx, tx, ch.GetItem().(*models.Container))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
@@ -209,10 +210,10 @@ func (c *Context) applyContainerChange(ctx context.Context, tx *sql.Tx, ch *chan
 func (c *Context) applyContainerUIDRangeChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.containerUIDRanges.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.ContainerUIDRange))
+		return c.containerUIDRanges.ExecuteInsert(ctx, tx, ch.GetItem().(*models.ContainerUIDRange))
 
 	case change.Updated:
-		return c.containerUIDRanges.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.ContainerUIDRange))
+		return c.containerUIDRanges.ExecuteUpdate(ctx, tx, ch.GetItem().(*models.ContainerUIDRange))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())
@@ -222,13 +223,13 @@ func (c *Context) applyContainerUIDRangeChange(ctx context.Context, tx *sql.Tx, 
 func (c *Context) applyMicroVMChange(ctx context.Context, tx *sql.Tx, ch *change.Entry) error {
 	switch ch.GetChangeType() {
 	case change.Added:
-		return c.microVms.ExecuteInsert(ctx, tx, ch.GetItem().(*repositories.MicroVM))
+		return c.microVms.ExecuteInsert(ctx, tx, ch.GetItem().(*models.MicroVM))
 
 	case change.Updated:
-		return c.microVms.ExecuteUpdate(ctx, tx, ch.GetItem().(*repositories.MicroVM))
+		return c.microVms.ExecuteUpdate(ctx, tx, ch.GetItem().(*models.MicroVM))
 
 	case change.Deleted:
-		return c.microVms.ExecuteDelete(ctx, tx, ch.GetItem().(*repositories.MicroVM))
+		return c.microVms.ExecuteDelete(ctx, tx, ch.GetItem().(*models.MicroVM))
 
 	default:
 		return fmt.Errorf("unsupported change type: %d", ch.GetChangeType())

@@ -1,7 +1,7 @@
 package sqlite
 
 import (
-	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/models"
 
 	"github.com/google/uuid"
 )
@@ -11,7 +11,7 @@ type sqliteBase struct {
 	version int
 }
 
-func mapBase(entity repositories.Base) sqliteBase {
+func mapBase(entity models.Base) sqliteBase {
 	version := 0
 	if entity.GetVersion() != nil {
 		version = entity.GetVersion().(int)
@@ -23,8 +23,8 @@ func mapBase(entity repositories.Base) sqliteBase {
 	}
 }
 
-func (b *sqliteBase) MapBase() repositories.Base {
-	return repositories.NewBaseFromDB(
+func (b *sqliteBase) MapBase() models.Base {
+	return models.NewBaseFromDB(
 		uuid.MustParse(b.id),
 		b.version,
 	)

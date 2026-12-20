@@ -2,7 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -15,7 +15,7 @@ type GetMicroVMQuery struct {
 }
 
 type GetMicroVMResult struct {
-	MicroVM *repositories.MicroVM
+	MicroVM *models.MicroVM
 }
 
 type GetMicroVMHandler struct {

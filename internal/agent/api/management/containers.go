@@ -4,8 +4,8 @@ import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/internal/agent/commands"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/queries"
-	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
@@ -29,7 +29,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *conne
 		return nil, err
 	}
 
-	var process *repositories.ContainerProcess
+	var process *models.ContainerProcess
 
 	if req.Msg.GetProcess() != nil {
 		var terminal *bool
@@ -42,7 +42,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *conne
 			noNewPrivileges = &req.Msg.GetProcess().GetNoNewPrivileges().Value
 		}
 
-		process = repositories.NewContainerProcess(
+		process = models.NewContainerProcess(
 			req.Msg.GetProcess().GetArgs(),
 			req.Msg.GetProcess().GetCwd(),
 			req.Msg.GetProcess().GetEnv(),
@@ -183,13 +183,13 @@ func mapContainerState(state types.ContainerState) (proto.InstanceState, error) 
 	}
 }
 
-func mapContainerPlacementStatus(status repositories.ContainerPlacementStatus) (proto.VmPlacementStatus, error) {
+func mapContainerPlacementStatus(status models.ContainerPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
-	case repositories.ContainerPlacementStatusPending:
+	case models.ContainerPlacementStatusPending:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING, nil
-	case repositories.ContainerPlacementStatusPlaced:
+	case models.ContainerPlacementStatusPlaced:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED, nil
-	case repositories.ContainerPlacementStatusFailed:
+	case models.ContainerPlacementStatusFailed:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)

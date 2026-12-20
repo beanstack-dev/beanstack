@@ -5,6 +5,7 @@ import (
 	"beanstack/api/networkmanager"
 	"beanstack/api/types"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/agent/services"
@@ -27,7 +28,7 @@ type CreateMicroVMCommand struct {
 	Image            string
 	ImageMetadata    string
 	Kernel           string
-	InitMode         repositories.InitMode
+	InitMode         models.InitMode
 	CPUCores         uint32
 	RAMBytes         uint64
 	DiskBytes        uint64
@@ -69,13 +70,13 @@ func (h *CreateMicroVMHandler) Handle(ctx context.Context, command CreateMicroVM
 		}
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
-		networkAdapter := repositories.NewMicroVMNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
+		networkAdapter := models.NewMicroVMNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
 		dbContext.NetworkAdapters().Insert(networkAdapter)
 
 		networkAdapterIDs = append(networkAdapterIDs, networkAdapter.GetID())
 	}
 
-	microVM := repositories.NewMicroVM(
+	microVM := models.NewMicroVM(
 		command.ID,
 		command.CPUCores,
 		command.RAMBytes,
@@ -281,7 +282,7 @@ func (h *DeleteMicroVMHandler) Handle(ctx context.Context, command DeleteMicroVM
 	}
 
 	microVM, err := dbContext.MicroVms().Find(ctx, microVMID)
-	if errors.Is(err, repositories.ErrMicroVMNotFound) {
+	if errors.Is(err, models.ErrMicroVMNotFound) {
 		logging.FromContext(ctx).Warnf("microvm %s has no agent record, delete is satisfied", command.ID)
 		return DeleteMicroVMResult{}, nil
 	}
