@@ -3,12 +3,12 @@ package dhcp
 import (
 	proto "beanstack/api/agent/dhcp"
 	"beanstack/api/agent/dhcp/dhcpconnect"
-	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/queries"
 	"context"
 	"errors"
-	"fmt"
 
 	"connectrpc.com/connect"
+	"github.com/The127/mediatr"
 )
 
 const leaseSeconds = 3600
@@ -16,104 +16,90 @@ const leaseSeconds = 3600
 //goland:noinspection GoNameStartsWithPackageName
 type DhcpServiceServer struct {
 	dhcpconnect.UnimplementedDhcpServiceHandler
-
-	dbFactory db.Factory
+	mediator mediatr.Mediator
 }
 
-func NewDhcpServiceServer(dbFactory db.Factory) *DhcpServiceServer {
-	return &DhcpServiceServer{
-		dbFactory: dbFactory,
-	}
+func NewDhcpServiceServer(mediator mediatr.Mediator) *DhcpServiceServer {
+	return &DhcpServiceServer{mediator: mediator}
 }
 
 func (s *DhcpServiceServer) ResolveLease(ctx context.Context, req *connect.Request[proto.ResolveLeaseRequest]) (*connect.Response[proto.ResolveLeaseResponse], error) {
-	dbContext, err := s.dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	lease, err := resolveLease(ctx, dbContext, req.Msg.GetInterfaceIndex(), req.Msg.GetMacAddress())
+	result, err := mediatr.Send[queries.ResolveLeaseResult](ctx, s.mediator, queries.ResolveLeaseQuery{
+		InterfaceIndex: req.Msg.GetInterfaceIndex(),
+		MACAddress:     req.Msg.GetMacAddress(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	if lease == nil {
+	if result.Lease == nil {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("no lease for this adapter"))
 	}
 
 	return connect.NewResponse(&proto.ResolveLeaseResponse{
-		Address:        lease.address,
-		PrefixLength:   lease.prefixLength,
-		Router:         lease.router,
-		ServerAddress:  lease.serverAddress,
+		Address:        result.Lease.Address,
+		PrefixLength:   result.Lease.PrefixLength,
+		Router:         result.Lease.Router,
+		ServerAddress:  result.Lease.ServerAddress,
 		LeaseSeconds:   leaseSeconds,
-		DnsNameservers: lease.nameservers,
+		DnsNameservers: result.Lease.Nameservers,
 	}), nil
 }
 
 func (s *DhcpServiceServer) ResolveLease6(ctx context.Context, req *connect.Request[proto.ResolveLease6Request]) (*connect.Response[proto.ResolveLease6Response], error) {
-	dbContext, err := s.dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	lease, err := resolveLease6(ctx, dbContext, req.Msg.GetInterfaceIndex(), req.Msg.GetMacAddress())
+	result, err := mediatr.Send[queries.ResolveLease6Result](ctx, s.mediator, queries.ResolveLease6Query{
+		InterfaceIndex: req.Msg.GetInterfaceIndex(),
+		MACAddress:     req.Msg.GetMacAddress(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	if lease == nil {
+	if result.Lease == nil {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("no lease for this adapter"))
 	}
 
 	return connect.NewResponse(&proto.ResolveLease6Response{
-		Address:      lease.address,
-		PrefixLength: lease.prefixLength,
+		Address:      result.Lease.Address,
+		PrefixLength: result.Lease.PrefixLength,
 		LeaseSeconds: leaseSeconds,
 	}), nil
 }
 
-func routerToWire(router *router6) *proto.Router6 {
+func routerToWire(router *queries.Router6) *proto.Router6 {
 	return &proto.Router6{
-		InterfaceIndex:   router.interfaceIndex,
-		MacAddress:       router.macAddress,
-		Prefix:           router.prefix,
-		NatEnabled:       router.natEnabled,
-		RouterMacAddress: router.routerMacAddress,
+		InterfaceIndex:   router.InterfaceIndex,
+		MacAddress:       router.MACAddress,
+		Prefix:           router.Prefix,
+		NatEnabled:       router.NATEnabled,
+		RouterMacAddress: router.RouterMACAddress,
 	}
 }
 
 func (s *DhcpServiceServer) ResolveRouter6(ctx context.Context, req *connect.Request[proto.ResolveRouter6Request]) (*connect.Response[proto.ResolveRouter6Response], error) {
-	dbContext, err := s.dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	router, err := resolveRouter6(ctx, dbContext, req.Msg.GetInterfaceIndex(), req.Msg.GetMacAddress())
+	result, err := mediatr.Send[queries.ResolveRouter6Result](ctx, s.mediator, queries.ResolveRouter6Query{
+		InterfaceIndex: req.Msg.GetInterfaceIndex(),
+		MACAddress:     req.Msg.GetMacAddress(),
+	})
 	if err != nil {
 		return nil, err
 	}
 
-	if router == nil {
+	if result.Router == nil {
 		return nil, connect.NewError(connect.CodeNotFound, errors.New("no router for this adapter"))
 	}
 
-	return connect.NewResponse(&proto.ResolveRouter6Response{Router: routerToWire(router)}), nil
+	return connect.NewResponse(&proto.ResolveRouter6Response{Router: routerToWire(result.Router)}), nil
 }
 
 func (s *DhcpServiceServer) ListRouters6(ctx context.Context, _ *connect.Request[proto.ListRouters6Request]) (*connect.Response[proto.ListRouters6Response], error) {
-	dbContext, err := s.dbFactory.NewDbContext(ctx)
-	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
-	}
-
-	routers, err := listRouters6(ctx, dbContext)
+	result, err := mediatr.Send[queries.ListRouters6Result](ctx, s.mediator, queries.ListRouters6Query{})
 	if err != nil {
 		return nil, err
 	}
 
 	response := &proto.ListRouters6Response{}
-	for _, router := range routers {
+	for _, router := range result.Routers {
 		response.Routers = append(response.Routers, routerToWire(router))
 	}
 
