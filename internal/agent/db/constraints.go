@@ -25,6 +25,7 @@ type ConstraintKind string
 const (
 	ConstraintUnique     ConstraintKind = "unique"
 	ConstraintForeignKey ConstraintKind = "foreign_key"
+	ConstraintReferenced ConstraintKind = "referenced"
 	ConstraintCheck      ConstraintKind = "check"
 	ConstraintNotNull    ConstraintKind = "not_null"
 	ConstraintUnknown    ConstraintKind = "unknown"
@@ -36,7 +37,8 @@ type ConstraintViolation struct {
 }
 
 const (
-	foreignKeyMessage       = "FOREIGN KEY constraint failed"
+	missingReferencePrefix  = "missing reference: "
+	referencedMessage       = "FOREIGN KEY constraint failed"
 	uniquePrefix            = "UNIQUE constraint failed: "
 	checkPrefix             = "CHECK constraint failed: "
 	notNullPrefix           = "NOT NULL constraint failed: "
@@ -44,8 +46,12 @@ const (
 )
 
 func ParseConstraintViolation(msg string) ConstraintViolation {
-	if strings.Contains(msg, foreignKeyMessage) {
-		return ConstraintViolation{Kind: ConstraintForeignKey}
+	if rest, ok := after(msg, missingReferencePrefix); ok {
+		return ConstraintViolation{Kind: ConstraintForeignKey, Name: rest}
+	}
+
+	if strings.Contains(msg, referencedMessage) {
+		return ConstraintViolation{Kind: ConstraintReferenced}
 	}
 
 	if rest, ok := after(msg, uniquePrefix); ok {

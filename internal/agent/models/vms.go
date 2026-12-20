@@ -194,4 +194,7 @@ func (v *VM) SetPlacementStatus(status VMPlacementStatus, placementError *string
 
 var ErrVMNotFound = errors.New("vm not found")
 
-var ErrVMIDTaken = errors.New("a vm with this id already exists")
+var (
+	ErrVMIDTaken = errors.New("a vm with this id already exists")
+	ErrVMInUse   = errors.New("the vm still has network adapters")
+)

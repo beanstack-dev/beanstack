@@ -79,6 +79,18 @@ func Map(err error) error {
 	case errors.Is(err, models.ErrNetworkListedTwice):
 		return connect.NewError(connect.CodeInvalidArgument, models.ErrNetworkListedTwice)
 
+	case errors.Is(err, models.ErrVMInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrVMInUse)
+
+	case errors.Is(err, models.ErrMicroVMInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrMicroVMInUse)
+
+	case errors.Is(err, models.ErrContainerInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrContainerInUse)
+
+	case errors.Is(err, models.ErrNetworkInUse):
+		return connect.NewError(connect.CodeFailedPrecondition, models.ErrNetworkInUse)
+
 	case errors.Is(err, models.ErrContainerUIDRangeBlockContended):
 		return connect.NewError(connect.CodeAborted, models.ErrContainerUIDRangeBlockContended)
 

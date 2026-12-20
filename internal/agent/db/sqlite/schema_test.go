@@ -2,6 +2,7 @@ package sqlite
 
 import (
 	"database/sql"
+	"errors"
 	"fmt"
 	"strings"
 	"testing"
@@ -100,6 +101,9 @@ func TestEveryForeignKeyIsNamedAndTriggered(t *testing.T) {
 				assert.True(t, len(body) > 0 && strings.Contains(body[0][0], message),
 					"%s: trigger %s does not raise %s", tableName, trigger, message)
 			}
+
+			assert.False(t, errors.Is(foreignKeyError(name), errUnmappedConstraint),
+				"%s: constraint %s has no domain error in foreignKeyError", tableName, name)
 		}
 	}
 }
@@ -127,6 +131,29 @@ func TestEveryUniqueIsNamedAfterItsTableAndColumns(t *testing.T) {
 
 			declared := strings.Contains(migrationText, "constraint "+name+" unique") || strings.Contains(migrationText, "create unique index "+name)
 			assert.True(t, declared, "%s: unique on %v is not declared as %s", tableName, columns, name)
+
+			assert.False(t, errors.Is(uniqueError(name), errUnmappedConstraint),
+				"%s: constraint %s is not listed in uniqueError", tableName, name)
+		}
+	}
+}
+
+func TestEveryParentThatBlocksADeleteIsMapped(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	database, _ := migratedSchema(t)
+
+	// act
+	tables := queryStrings(t, database, "select name from sqlite_master where type = 'table' and name not like 'sqlite_%' order by name")
+
+	// assert
+	for _, table := range tables {
+		tableName := table[0]
+
+		for _, foreignKey := range queryStrings(t, database, `select "table", "from" from pragma_foreign_key_list(?) where on_delete = 'NO ACTION'`, tableName) {
+			assert.False(t, errors.Is(referencedError(foreignKey[0]), errUnmappedConstraint),
+				"%s: deleting from %s is blocked by %s.%s but has no domain error in referencedError", foreignKey[0], foreignKey[0], tableName, foreignKey[1])
 		}
 	}
 }

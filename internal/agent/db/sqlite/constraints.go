@@ -9,16 +9,60 @@ import (
 
 var errUnmappedConstraint = errors.New("unmapped constraint")
 
-func constraintError(violation db.ConstraintViolation) error {
+func constraintError(violation db.ConstraintViolation, table string) error {
 	switch violation.Kind {
 	case db.ConstraintUnique:
 		return uniqueError(violation.Name)
 
-	case db.ConstraintForeignKey, db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
+	case db.ConstraintForeignKey:
+		return foreignKeyError(violation.Name)
+
+	case db.ConstraintReferenced:
+		return referencedError(table)
+
+	case db.ConstraintCheck, db.ConstraintNotNull, db.ConstraintUnknown:
 		return nil
 
 	default:
 		return fmt.Errorf("%w: unknown constraint kind %q", errUnmappedConstraint, violation.Kind)
+	}
+}
+
+func foreignKeyError(name string) error {
+	switch name {
+	case "fk_network_adapters_vm_id":
+		return models.ErrVMNotFound
+
+	case "fk_network_adapters_microvm_id":
+		return models.ErrMicroVMNotFound
+
+	case "fk_network_adapters_container_id", "fk_container_uid_ranges_container_id":
+		return models.ErrContainerNotFound
+
+	case "fk_network_adapters_network_id":
+		return models.ErrNetworkNotFound
+
+	default:
+		return fmt.Errorf("%w: foreign key %q", errUnmappedConstraint, name)
+	}
+}
+
+func referencedError(table string) error {
+	switch table {
+	case "vms":
+		return models.ErrVMInUse
+
+	case "microvms":
+		return models.ErrMicroVMInUse
+
+	case "containers":
+		return models.ErrContainerInUse
+
+	case "networks":
+		return models.ErrNetworkInUse
+
+	default:
+		return fmt.Errorf("%w: no in-use error for table %q", errUnmappedConstraint, table)
 	}
 }
 

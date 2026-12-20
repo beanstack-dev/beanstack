@@ -203,4 +203,7 @@ func (c *Container) SetPlacementStatus(status ContainerPlacementStatus, placemen
 
 var ErrContainerNotFound = errors.New("container not found")
 
-var ErrContainerIDTaken = errors.New("a container with this id already exists")
+var (
+	ErrContainerIDTaken = errors.New("a container with this id already exists")
+	ErrContainerInUse   = errors.New("the container still has network adapters")
+)
