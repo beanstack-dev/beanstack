@@ -107,3 +107,51 @@ Content-Type: application/json
 HTTP 501
 [Asserts]
 jsonpath "$.code" == "unimplemented"
+
+# creating a vm without anything lists every missing field
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must not be empty"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'image'].description" == "must not be empty"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'serial_number'].description" == "must not be empty"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'machine_spec.cpu_cores'].description" == "must be greater than 0"
+
+# creating a vm names an id that is not a uuid
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{"vmId": "not-a-uuid", "image": "debian", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must be a valid uuid"
+
+# getting a vm without an id names the id
+POST {{management}}/agent.VmService/GetVM
+Content-Type: application/json
+{}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must not be empty"
+
+# starting a vm with a volume that has no driver names the volume
+POST {{management}}/agent.VmService/StartVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1", "volumes": [{"volumeId": "00000000-0000-4000-8000-0000000000f1", "poolId": "00000000-0000-4000-8000-0000000000f2", "content": "VOLUME_CONTENT_BLOCK"}]}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'volumes[0].driver'].description" == "must be set"
