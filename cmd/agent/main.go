@@ -116,10 +116,12 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) mediatr.Mediator {
 		return setup.Mediator(setup.Dependencies{
-			DBFactory:   ioc.GetDependency[db.Factory](dp),
-			Reconciler:  ioc.GetDependency[reconciler.Reconciler](dp),
-			EventFanout: ioc.GetDependency[fanout.Fanout[*types.Event]](dp),
-			Endpoints:   endpointsOf(config.C),
+			DBFactory:       ioc.GetDependency[db.Factory](dp),
+			Reconciler:      ioc.GetDependency[reconciler.Reconciler](dp),
+			EventFanout:     ioc.GetDependency[fanout.Fanout[*types.Event]](dp),
+			Endpoints:       endpointsOf(config.C),
+			Clock:           ioc.GetDependency[clock.Service](dp),
+			TerminalService: ioc.GetDependency[services.TerminalService](dp),
 		})
 	})
 

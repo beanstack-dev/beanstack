@@ -2,63 +2,70 @@ package management
 
 import (
 	protoTypes "beanstack/api/types"
-	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/commands"
 	"beanstack/internal/agent/repositories"
-	"context"
 	"errors"
 	"fmt"
 
 	"github.com/google/uuid"
 )
 
-func resolveNetwork(ctx context.Context, dbContext db.Context, networkInfo *protoTypes.VmNetworkInfo) (*repositories.Network, error) {
-	networkID, err := uuid.Parse(networkInfo.GetNetworkId())
-	if err != nil {
-		return nil, fmt.Errorf("parsing network id %q: %w", networkInfo.GetNetworkId(), err)
-	}
+func networkInfosOf(infos []*protoTypes.VmNetworkInfo) ([]commands.NetworkInfo, error) {
+	networkInfos := make([]commands.NetworkInfo, 0, len(infos))
 
-	network, err := dbContext.Networks().FirstOrNil(ctx, repositories.NewNetworkFilter().WithID(networkID))
-	if err != nil {
-		return nil, fmt.Errorf("getting network %s from database: %w", networkID, err)
-	}
-
-	if network != nil {
-		if networkInfo.GetConfigVersion() < network.GetConfigVersion() {
-			return network, nil
-		}
-
-		dnsMode, err := dnsModeFromWire(networkInfo.GetDnsMode())
+	for _, info := range infos {
+		networkInfo, err := networkInfoOf(info)
 		if err != nil {
 			return nil, err
 		}
 
-		network.SetDNSMode(dnsMode)
-		network.SetDNSNameservers(networkInfo.GetDnsNameservers())
-		network.SetConfigVersion(networkInfo.GetConfigVersion())
-		dbContext.Networks().Update(network)
-
-		return network, nil
+		networkInfos = append(networkInfos, networkInfo)
 	}
 
-	details, err := networkDetailsFromWire(networkInfo)
+	return networkInfos, nil
+}
+
+func networkInfoOf(info *protoTypes.VmNetworkInfo) (commands.NetworkInfo, error) {
+	networkID, err := uuid.Parse(info.GetNetworkId())
 	if err != nil {
-		return nil, err
+		return commands.NetworkInfo{}, fmt.Errorf("resolving network: parsing network id %q: %w", info.GetNetworkId(), err)
 	}
 
-	ipamMode, err := ipamModeFromWire(networkInfo.GetIpamMode())
+	details, err := networkDetailsFromWire(info)
 	if err != nil {
-		return nil, err
+		return commands.NetworkInfo{}, fmt.Errorf("resolving network: %w", err)
 	}
 
-	dnsMode, err := dnsModeFromWire(networkInfo.GetDnsMode())
+	ipamMode, err := ipamModeFromWire(info.GetIpamMode())
 	if err != nil {
-		return nil, err
+		return commands.NetworkInfo{}, fmt.Errorf("resolving network: %w", err)
 	}
 
-	network = repositories.NewNetwork(networkID, details, networkInfo.GetNatEnabled(), networkInfo.GetSubnet(), ipamMode, dnsMode, networkInfo.GetDnsNameservers(), networkInfo.GetConfigVersion())
-	dbContext.Networks().Insert(network)
+	dnsMode, err := dnsModeFromWire(info.GetDnsMode())
+	if err != nil {
+		return commands.NetworkInfo{}, fmt.Errorf("resolving network: %w", err)
+	}
 
-	return network, nil
+	adapterID, err := uuid.Parse(info.GetAdapterId())
+	if err != nil {
+		return commands.NetworkInfo{}, fmt.Errorf("invalid adapter id %q: %w", info.GetAdapterId(), err)
+	}
+
+	return commands.NetworkInfo{
+		AdapterID:            adapterID,
+		AdapterConfigVersion: info.GetAdapterConfigVersion(),
+		NetworkID:            networkID,
+		MACAddress:           info.GetMacAddress(),
+		Details:              details,
+		NATEnabled:           info.GetNatEnabled(),
+		Subnet:               info.GetSubnet(),
+		FixedAddresses:       info.GetFixedAddresses(),
+		FloatingAddresses:    info.GetFloatingAddresses(),
+		IPAMMode:             ipamMode,
+		DNSMode:              dnsMode,
+		DNSNameservers:       info.GetDnsNameservers(),
+		ConfigVersion:        info.GetConfigVersion(),
+	}, nil
 }
 
 func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
