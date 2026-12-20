@@ -14,38 +14,38 @@ import (
 	"github.com/google/uuid"
 )
 
-type ContainerManagerRestartedCommand struct{}
+type NotifyAboutContainerManagerRestartCommand struct{}
 
-type ContainerManagerRestartedResult struct{}
+type NotifyAboutContainerManagerRestartResult struct{}
 
-type ContainerManagerRestartedHandler struct {
+type NotifyAboutContainerManagerRestartHandler struct {
 	dbFactory  db.Factory
 	reconciler reconciler.Reconciler
 }
 
-func NewContainerManagerRestartedHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *ContainerManagerRestartedHandler {
-	return &ContainerManagerRestartedHandler{
+func NewNotifyAboutContainerManagerRestartHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *NotifyAboutContainerManagerRestartHandler {
+	return &NotifyAboutContainerManagerRestartHandler{
 		dbFactory:  dbFactory,
 		reconciler: reconciler,
 	}
 }
 
-func (h *ContainerManagerRestartedHandler) Handle(ctx context.Context, _ ContainerManagerRestartedCommand) (ContainerManagerRestartedResult, error) {
+func (h *NotifyAboutContainerManagerRestartHandler) Handle(ctx context.Context, _ NotifyAboutContainerManagerRestartCommand) (NotifyAboutContainerManagerRestartResult, error) {
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return ContainerManagerRestartedResult{}, fmt.Errorf("creating db context: %w", err)
+		return NotifyAboutContainerManagerRestartResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instances, err := dbContext.Containers().List(ctx, repositories.NewContainerFilter())
 	if err != nil {
-		return ContainerManagerRestartedResult{}, fmt.Errorf("getting containers: %w", err)
+		return NotifyAboutContainerManagerRestartResult{}, fmt.Errorf("getting containers: %w", err)
 	}
 
 	for _, instance := range instances {
 		h.reconciler.CreateContainer(ctx, instance.GetID(), false)
 	}
 
-	return ContainerManagerRestartedResult{}, nil
+	return NotifyAboutContainerManagerRestartResult{}, nil
 }
 
 type NotifyContainerStartedCommand struct {

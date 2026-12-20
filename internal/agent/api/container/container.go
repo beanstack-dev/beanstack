@@ -23,7 +23,7 @@ func NewContainerServiceServer(mediator mediatr.Mediator) *ContainerServiceServe
 }
 
 func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.Context, _ *connect.Request[proto.ContainerManagerRestartedRequest]) (*connect.Response[proto.ContainerManagerRestartedResponse], error) {
-	_, err := mediatr.Send[commands.ContainerManagerRestartedResult](ctx, s.mediator, commands.ContainerManagerRestartedCommand{})
+	_, err := mediatr.Send[commands.NotifyAboutContainerManagerRestartResult](ctx, s.mediator, commands.NotifyAboutContainerManagerRestartCommand{})
 	if err != nil {
 		return nil, err
 	}

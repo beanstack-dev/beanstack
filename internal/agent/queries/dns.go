@@ -18,7 +18,7 @@ import (
 	"github.com/vishvananda/netlink"
 )
 
-type ResolveInstanceNameQuery struct {
+type ResolveNameQuery struct {
 	InterfaceIndex uint32
 	InstanceName   string
 	NetworkName    string
@@ -29,38 +29,38 @@ type ResolvedName struct {
 	NetworkName string
 }
 
-type ResolveInstanceNameResult struct {
+type ResolveNameResult struct {
 	Names []ResolvedName
 }
 
-type ResolveInstanceNameHandler struct {
+type ResolveNameHandler struct {
 	dbFactory         db.Factory
 	nodeConfig        node.Config
 	tlsConfigProvider tlsConfig.Provider
 }
 
-func NewResolveInstanceNameHandler(dbFactory db.Factory, nodeConfig node.Config, tlsConfigProvider tlsConfig.Provider) *ResolveInstanceNameHandler {
-	return &ResolveInstanceNameHandler{
+func NewResolveNameHandler(dbFactory db.Factory, nodeConfig node.Config, tlsConfigProvider tlsConfig.Provider) *ResolveNameHandler {
+	return &ResolveNameHandler{
 		dbFactory:         dbFactory,
 		nodeConfig:        nodeConfig,
 		tlsConfigProvider: tlsConfigProvider,
 	}
 }
 
-func (h *ResolveInstanceNameHandler) Handle(ctx context.Context, query ResolveInstanceNameQuery) (ResolveInstanceNameResult, error) {
+func (h *ResolveNameHandler) Handle(ctx context.Context, query ResolveNameQuery) (ResolveNameResult, error) {
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return ResolveInstanceNameResult{}, fmt.Errorf("creating db context: %w", err)
+		return ResolveNameResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instanceID, err := resolveRequestingInstance(ctx, dbContext, query.InterfaceIndex)
 	if err != nil {
-		return ResolveInstanceNameResult{}, err
+		return ResolveNameResult{}, err
 	}
 
 	conn, err := network.NewConnectConn(h.nodeConfig.ControlPlaneAddress, h.tlsConfigProvider.ClientConfig(""))
 	if err != nil {
-		return ResolveInstanceNameResult{}, fmt.Errorf("creating control plane client: %w", err)
+		return ResolveNameResult{}, fmt.Errorf("creating control plane client: %w", err)
 	}
 	defer logging.CloseAndLog(ctx, conn, "control plane connection")
 
@@ -72,7 +72,7 @@ func (h *ResolveInstanceNameHandler) Handle(ctx context.Context, query ResolveIn
 		NetworkName:          query.NetworkName,
 	}))
 	if err != nil {
-		return ResolveInstanceNameResult{}, fmt.Errorf("resolving name via control plane: %w", err)
+		return ResolveNameResult{}, fmt.Errorf("resolving name via control plane: %w", err)
 	}
 
 	names := make([]ResolvedName, 0, len(resolved.Msg.GetAddresses()))
@@ -83,7 +83,7 @@ func (h *ResolveInstanceNameHandler) Handle(ctx context.Context, query ResolveIn
 		})
 	}
 
-	return ResolveInstanceNameResult{Names: names}, nil
+	return ResolveNameResult{Names: names}, nil
 }
 
 func resolveRequestingInstance(ctx context.Context, dbContext db.Context, interfaceIndex uint32) (*uuid.UUID, error) {

@@ -14,38 +14,38 @@ import (
 	"github.com/google/uuid"
 )
 
-type MicroVMManagerRestartedCommand struct{}
+type NotifyAboutMicroVMManagerRestartCommand struct{}
 
-type MicroVMManagerRestartedResult struct{}
+type NotifyAboutMicroVMManagerRestartResult struct{}
 
-type MicroVMManagerRestartedHandler struct {
+type NotifyAboutMicroVMManagerRestartHandler struct {
 	dbFactory  db.Factory
 	reconciler reconciler.Reconciler
 }
 
-func NewMicroVMManagerRestartedHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *MicroVMManagerRestartedHandler {
-	return &MicroVMManagerRestartedHandler{
+func NewNotifyAboutMicroVMManagerRestartHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *NotifyAboutMicroVMManagerRestartHandler {
+	return &NotifyAboutMicroVMManagerRestartHandler{
 		dbFactory:  dbFactory,
 		reconciler: reconciler,
 	}
 }
 
-func (h *MicroVMManagerRestartedHandler) Handle(ctx context.Context, _ MicroVMManagerRestartedCommand) (MicroVMManagerRestartedResult, error) {
+func (h *NotifyAboutMicroVMManagerRestartHandler) Handle(ctx context.Context, _ NotifyAboutMicroVMManagerRestartCommand) (NotifyAboutMicroVMManagerRestartResult, error) {
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return MicroVMManagerRestartedResult{}, fmt.Errorf("creating db context: %w", err)
+		return NotifyAboutMicroVMManagerRestartResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instances, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVMFilter())
 	if err != nil {
-		return MicroVMManagerRestartedResult{}, fmt.Errorf("getting microvms: %w", err)
+		return NotifyAboutMicroVMManagerRestartResult{}, fmt.Errorf("getting microvms: %w", err)
 	}
 
 	for _, instance := range instances {
 		h.reconciler.CreateMicroVM(ctx, instance.GetID(), false)
 	}
 
-	return MicroVMManagerRestartedResult{}, nil
+	return NotifyAboutMicroVMManagerRestartResult{}, nil
 }
 
 type NotifyMicroVMStartedCommand struct {
