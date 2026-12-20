@@ -29,13 +29,13 @@ HTTP 200
 [Asserts]
 jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000a1')].state" == "INSTANCE_STATE_STOPPED"
 
-# creating a vm with a taken id answers unknown
+# creating a vm with a taken id answers already exists
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
 {"vmId": "00000000-0000-4000-8000-0000000000a1", "image": "debian"}
-HTTP 500
+HTTP 409
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "already_exists"
 
 # creating a vm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
@@ -45,13 +45,13 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
 
-# getting a vm that does not exist answers unknown
+# getting a vm that does not exist answers not found
 POST {{management}}/agent.VmService/GetVM
 Content-Type: application/json
 {"vmId": "00000000-0000-4000-8000-0000000000ff"}
-HTTP 500
+HTTP 404
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "not_found"
 
 # getting a vm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.VmService/GetVM

@@ -48,7 +48,7 @@ func (h *CreateVolumeHandler) Handle(ctx context.Context, command CreateVolumeCo
 		Content:   command.Content,
 	}))
 	if err != nil {
-		return CreateVolumeResult{}, fmt.Errorf("calling volume service to create volume: %w", err)
+		return CreateVolumeResult{}, managerError("client.CreateVolume", err)
 	}
 
 	return CreateVolumeResult{}, nil
@@ -85,7 +85,7 @@ func (h *DeleteVolumeHandler) Handle(ctx context.Context, command DeleteVolumeCo
 		PoolId: command.PoolID,
 	}))
 	if err != nil {
-		return DeleteVolumeResult{}, fmt.Errorf("calling volume service to delete volume: %w", err)
+		return DeleteVolumeResult{}, managerError("client.DeleteVolume", err)
 	}
 
 	return DeleteVolumeResult{}, nil
@@ -126,7 +126,7 @@ func realizeVolumes(ctx context.Context, endpoints services.Endpoints, volumes [
 
 		response, err := client.RealizeVolume(ctx, connect.NewRequest(request))
 		if err != nil {
-			return nil, fmt.Errorf("calling storage manager to realize volume %s: %w", volume.GetVolumeId(), err)
+			return nil, managerError("storageManager.RealizeVolume", err)
 		}
 
 		realized = append(realized, realizedVolume{

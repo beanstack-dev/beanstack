@@ -2,12 +2,14 @@ package metadata
 
 import (
 	"beanstack/api/agent/metadata/metadataconnect"
+	"beanstack/internal/agent/api/apierror"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net"
 
+	"connectrpc.com/connect"
 	"github.com/The127/mediatr"
 )
 
@@ -17,7 +19,7 @@ func StartConnect(ctx context.Context, mediator mediatr.Mediator, listener net.L
 		return fmt.Errorf("building handler options: %w", err)
 	}
 
-	path, handler := metadataconnect.NewMetadataServiceHandler(NewMetadataServiceServer(mediator), options)
+	path, handler := metadataconnect.NewMetadataServiceHandler(NewMetadataServiceServer(mediator), options, connect.WithInterceptors(apierror.Interceptor()))
 
 	network.ConnectServe(ctx, "metadata", listener, network.ConnectHandler{Path: path, Handler: handler})
 

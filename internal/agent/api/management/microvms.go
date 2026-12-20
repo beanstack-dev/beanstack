@@ -171,7 +171,7 @@ func initModeOf(mode protoTypes.InitMode) (models.InitMode, error) {
 		return models.InitModeBeanstack, nil
 
 	default:
-		return "", fmt.Errorf("unknown init mode: %s", mode)
+		return "", invalidArgument("unknown init mode: %s", mode)
 	}
 }
 

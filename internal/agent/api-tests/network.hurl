@@ -85,9 +85,9 @@ jsonpath "$.code" == "invalid_argument"
 POST {{management}}/agent.VmService/GetVM
 Content-Type: application/json
 {"vmId": "00000000-0000-4000-8000-0000000000a3"}
-HTTP 500
+HTTP 404
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "not_found"
 
 # updating a network answers an empty response
 POST {{management}}/agent.NetworkService/UpdateNetwork
@@ -164,13 +164,13 @@ HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
 
-# updating an adapter that does not exist answers unknown
+# updating an adapter that does not exist answers not found
 POST {{management}}/agent.NetworkService/UpdateAdapter
 Content-Type: application/json
 {"adapterId": "00000000-0000-4000-8000-0000000000ef", "configVersion": "1"}
-HTTP 500
+HTTP 404
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "not_found"
 
 # updating an adapter with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.NetworkService/UpdateAdapter

@@ -153,7 +153,7 @@ func (h *StartVMHandler) Handle(ctx context.Context, command StartVMCommand) (St
 		Volumes: volumes,
 	}))
 	if err != nil {
-		return StartVMResult{}, err
+		return StartVMResult{}, managerError("qemuManager.StartVM", err)
 	}
 
 	return StartVMResult{}, nil
@@ -188,7 +188,7 @@ func (h *StopVMHandler) Handle(ctx context.Context, command StopVMCommand) (Stop
 		Id: command.ID,
 	}))
 	if err != nil {
-		return StopVMResult{}, err
+		return StopVMResult{}, managerError("qemuManager.StopVM", err)
 	}
 
 	return StopVMResult{}, nil
@@ -223,7 +223,7 @@ func (h *RestartVMHandler) Handle(ctx context.Context, command RestartVMCommand)
 		Id: command.ID,
 	}))
 	if err != nil {
-		return RestartVMResult{}, err
+		return RestartVMResult{}, managerError("qemuManager.RestartVM", err)
 	}
 
 	return RestartVMResult{}, nil
@@ -266,7 +266,7 @@ func (h *DeleteVMHandler) Handle(ctx context.Context, command DeleteVMCommand) (
 		Id: command.ID,
 	}))
 	if err != nil {
-		return DeleteVMResult{}, err
+		return DeleteVMResult{}, managerError("qemuManager.DeleteVM", err)
 	}
 
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
@@ -351,7 +351,7 @@ func (h *OpenVMSerialConsoleHandler) Handle(ctx context.Context, command OpenVMS
 			VmId: command.InstanceID.String(),
 		}))
 		if err != nil {
-			return fmt.Errorf("starting terminal server: %w", err)
+			return managerError("qemuManager.StartTerminalServer", err)
 		}
 
 		return nil

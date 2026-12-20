@@ -76,6 +76,7 @@ dependenciesRules:
         - '^beanstack/internal/agent/commands$'
         - '^beanstack/internal/agent/queries$'
         - '^beanstack/internal/agent/models$'
+        - '^beanstack/internal/agent/api/apierror$'
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
 
