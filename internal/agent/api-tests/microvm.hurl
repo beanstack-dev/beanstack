@@ -114,3 +114,77 @@ jsonpath "$.code" == "invalid_argument"
 jsonpath "$.message" == "invalid request"
 jsonpath "$.details[0].type" == "google.rpc.BadRequest"
 jsonpath "$.details[0].debug.fieldViolations[?@.field == 'init_mode'].description" == "must be specified"
+
+# starting a microvm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.MicroVmService/StartMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'micro_vm_id'].description" == "must be a valid uuid"
+
+# stopping a microvm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.MicroVmService/StopMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'micro_vm_id'].description" == "must be a valid uuid"
+
+# restarting a microvm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.MicroVmService/RestartMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'micro_vm_id'].description" == "must be a valid uuid"
+
+# deleting a microvm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.MicroVmService/DeleteMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'micro_vm_id'].description" == "must be a valid uuid"
+
+# modifying a microvm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.MicroVmService/ModifyMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'micro_vm_id'].description" == "must be a valid uuid"
+
+# opening the serial console of a microvm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.MicroVmService/OpenSerialConsole
+Content-Type: application/json
+{"instanceId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'instance_id'].description" == "must be a valid uuid"
+
+# starting a microvm with a volume while the storage manager is not running answers unavailable
+POST {{management}}/agent.MicroVmService/StartMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1", "volumes": [{"volumeId": "00000000-0000-4000-8000-0000000000f1", "poolId": "00000000-0000-4000-8000-0000000000f2", "content": "VOLUME_CONTENT_BLOCK", "local": {}}]}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
