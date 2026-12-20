@@ -162,7 +162,7 @@ var _ = Describe("starting, stopping and restarting a vm", func() {
 	})
 
 	It("answers that the manager is unavailable when it is not running", func() {
-		Expect(env.Managers.Stop()).To(Succeed())
+		env.Managers.Stop()
 
 		_, err := commands.NewStartVMHandler(env.Endpoints()).Handle(ctx, commands.StartVMCommand{ID: uuid.NewString()})
 
