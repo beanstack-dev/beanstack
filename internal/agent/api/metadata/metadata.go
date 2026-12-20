@@ -23,7 +23,7 @@ func NewMetadataServiceServer(mediator mediatr.Mediator) *MetadataServiceServer 
 }
 
 func (s *MetadataServiceServer) GetMetadata(ctx context.Context, req *connect.Request[proto.GetMetadataRequest]) (*connect.Response[proto.GetMetadataResponse], error) {
-	result, err := mediatr.Send[queries.GetInstanceMetadataResult](ctx, s.mediator, queries.GetInstanceMetadataQuery{
+	result, err := mediatr.Send[queries.GetMetadataResult](ctx, s.mediator, queries.GetMetadataQuery{
 		InterfaceIndex: req.Msg.GetInterfaceIndex(),
 		SerialNumber:   req.Msg.GetSerialNumber(),
 	})

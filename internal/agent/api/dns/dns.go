@@ -21,7 +21,7 @@ func NewDNSServiceServer(mediator mediatr.Mediator) *DNSServiceServer {
 }
 
 func (s *DNSServiceServer) ResolveName(ctx context.Context, req *connect.Request[proto.ResolveNameRequest]) (*connect.Response[proto.ResolveNameResponse], error) {
-	result, err := mediatr.Send[queries.ResolveInstanceNameResult](ctx, s.mediator, queries.ResolveInstanceNameQuery{
+	result, err := mediatr.Send[queries.ResolveNameResult](ctx, s.mediator, queries.ResolveNameQuery{
 		InterfaceIndex: req.Msg.GetInterfaceIndex(),
 		InstanceName:   req.Msg.GetInstanceName(),
 		NetworkName:    req.Msg.GetNetworkName(),

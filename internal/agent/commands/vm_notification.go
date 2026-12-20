@@ -14,33 +14,33 @@ import (
 	"github.com/google/uuid"
 )
 
-type QemuManagerRestartedCommand struct {
+type NotifyAboutQemuManagerRestartCommand struct {
 	KnownVMIDs []uuid.UUID
 }
 
-type QemuManagerRestartedResult struct{}
+type NotifyAboutQemuManagerRestartResult struct{}
 
-type QemuManagerRestartedHandler struct {
+type NotifyAboutQemuManagerRestartHandler struct {
 	dbFactory  db.Factory
 	reconciler reconciler.Reconciler
 }
 
-func NewQemuManagerRestartedHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *QemuManagerRestartedHandler {
-	return &QemuManagerRestartedHandler{
+func NewNotifyAboutQemuManagerRestartHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *NotifyAboutQemuManagerRestartHandler {
+	return &NotifyAboutQemuManagerRestartHandler{
 		dbFactory:  dbFactory,
 		reconciler: reconciler,
 	}
 }
 
-func (h *QemuManagerRestartedHandler) Handle(ctx context.Context, command QemuManagerRestartedCommand) (QemuManagerRestartedResult, error) {
+func (h *NotifyAboutQemuManagerRestartHandler) Handle(ctx context.Context, command NotifyAboutQemuManagerRestartCommand) (NotifyAboutQemuManagerRestartResult, error) {
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return QemuManagerRestartedResult{}, fmt.Errorf("creating db context: %w", err)
+		return NotifyAboutQemuManagerRestartResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	vms, err := dbContext.Vms().List(ctx, repositories.NewVMFilter())
 	if err != nil {
-		return QemuManagerRestartedResult{}, fmt.Errorf("getting vms: %w", err)
+		return NotifyAboutQemuManagerRestartResult{}, fmt.Errorf("getting vms: %w", err)
 	}
 
 	knownMap := make(map[uuid.UUID]struct{})
@@ -60,7 +60,7 @@ func (h *QemuManagerRestartedHandler) Handle(ctx context.Context, command QemuMa
 		delete(knownMap, id)
 	}
 
-	return QemuManagerRestartedResult{}, nil
+	return NotifyAboutQemuManagerRestartResult{}, nil
 }
 
 type NotifyVMStartedCommand struct {

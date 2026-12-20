@@ -10,46 +10,46 @@ import (
 	"github.com/google/uuid"
 )
 
-type GetInstanceMetadataQuery struct {
+type GetMetadataQuery struct {
 	InterfaceIndex uint32
 	SerialNumber   string
 }
 
-type GetInstanceMetadataResult struct {
+type GetMetadataResult struct {
 	CloudInit *types.CloudInitData
 }
 
-type GetInstanceMetadataHandler struct {
+type GetMetadataHandler struct {
 	dbFactory db.Factory
 }
 
-func NewGetInstanceMetadataHandler(dbFactory db.Factory) *GetInstanceMetadataHandler {
-	return &GetInstanceMetadataHandler{
+func NewGetMetadataHandler(dbFactory db.Factory) *GetMetadataHandler {
+	return &GetMetadataHandler{
 		dbFactory: dbFactory,
 	}
 }
 
-func (h *GetInstanceMetadataHandler) Handle(ctx context.Context, query GetInstanceMetadataQuery) (GetInstanceMetadataResult, error) {
+func (h *GetMetadataHandler) Handle(ctx context.Context, query GetMetadataQuery) (GetMetadataResult, error) {
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
-		return GetInstanceMetadataResult{}, fmt.Errorf("creating db context: %w", err)
+		return GetMetadataResult{}, fmt.Errorf("creating db context: %w", err)
 	}
 
 	instance, err := services.ResolveInstanceIdentity(ctx, dbContext, query.InterfaceIndex)
 	if err != nil {
-		return GetInstanceMetadataResult{}, err
+		return GetMetadataResult{}, err
 	}
 
 	err = instance.VerifySerialNumber(query.SerialNumber)
 	if err != nil {
-		return GetInstanceMetadataResult{}, err
+		return GetMetadataResult{}, err
 	}
 
 	if instance.CloudInit == nil {
-		return GetInstanceMetadataResult{}, fmt.Errorf("instance %s has no cloud-init data", instance.ID)
+		return GetMetadataResult{}, fmt.Errorf("instance %s has no cloud-init data", instance.ID)
 	}
 
-	return GetInstanceMetadataResult{CloudInit: instance.CloudInit}, nil
+	return GetMetadataResult{CloudInit: instance.CloudInit}, nil
 }
 
 type ResolveInstanceQuery struct {

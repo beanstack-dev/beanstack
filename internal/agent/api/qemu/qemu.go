@@ -34,7 +34,7 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 		knownVMIDs = append(knownVMIDs, id)
 	}
 
-	_, err := mediatr.Send[commands.QemuManagerRestartedResult](ctx, s.mediator, commands.QemuManagerRestartedCommand{KnownVMIDs: knownVMIDs})
+	_, err := mediatr.Send[commands.NotifyAboutQemuManagerRestartResult](ctx, s.mediator, commands.NotifyAboutQemuManagerRestartCommand{KnownVMIDs: knownVMIDs})
 	if err != nil {
 		return nil, err
 	}

@@ -23,7 +23,7 @@ func NewMicroVMServiceServer(mediator mediatr.Mediator) *MicroVMServiceServer {
 }
 
 func (s *MicroVMServiceServer) NotifyAboutMicroVMManagerRestart(ctx context.Context, _ *connect.Request[proto.NotifyAboutMicroVMManagerRestartRequest]) (*connect.Response[proto.NotifyAboutMicroVMManagerRestartResponse], error) {
-	_, err := mediatr.Send[commands.MicroVMManagerRestartedResult](ctx, s.mediator, commands.MicroVMManagerRestartedCommand{})
+	_, err := mediatr.Send[commands.NotifyAboutMicroVMManagerRestartResult](ctx, s.mediator, commands.NotifyAboutMicroVMManagerRestartCommand{})
 	if err != nil {
 		return nil, err
 	}
