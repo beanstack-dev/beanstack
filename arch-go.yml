@@ -37,6 +37,12 @@ dependenciesRules:
       internal:
         - '^beanstack/cmd.**'
 
+  - package: '^beanstack/internal/agent/models$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
   - package: '^beanstack/internal/agent/repositories.**'
     shouldNotDependsOn:
       internal:
@@ -69,7 +75,7 @@ dependenciesRules:
         - '^beanstack/api.**'
         - '^beanstack/internal/agent/commands$'
         - '^beanstack/internal/agent/queries$'
-        - '^beanstack/internal/agent/repositories$'
+        - '^beanstack/internal/agent/models$'
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
 

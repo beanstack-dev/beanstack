@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
@@ -68,7 +69,7 @@ func (c *container) scan(row scan.Row) error {
 	return nil
 }
 
-func mapContainer(c *repositories.Container) *container {
+func mapContainer(c *models.Container) *container {
 	networkOrderIDs := make([]string, 0, len(c.GetNetworkOrder()))
 	for _, id := range c.GetNetworkOrder() {
 		networkOrderIDs = append(networkOrderIDs, id.String())
@@ -101,7 +102,7 @@ func mapContainer(c *repositories.Container) *container {
 	}
 }
 
-func (c *container) Map() *repositories.Container {
+func (c *container) Map() *models.Container {
 	networkOrderParts := strings.Split(c.networkOrder, ",")
 
 	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
@@ -113,12 +114,12 @@ func (c *container) Map() *repositories.Container {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
-	var process *repositories.ContainerProcess
+	var process *models.ContainerProcess
 	if c.process != nil {
 		_ = json.Unmarshal([]byte(*c.process), &process)
 	}
 
-	return repositories.NewContainerFromDB(
+	return models.NewContainerFromDB(
 		c.cpuQuotaUs,
 		c.cpuPeriodUs,
 		c.memoryLimitBytes,
@@ -129,7 +130,7 @@ func (c *container) Map() *repositories.Container {
 		c.hostname,
 		process,
 		types.ContainerState(c.state),
-		repositories.ContainerPlacementStatus(c.placementStatus),
+		models.ContainerPlacementStatus(c.placementStatus),
 		c.placementError,
 		c.serialNumber,
 		c.MapBase(),
@@ -178,23 +179,23 @@ func (r *ContainerRepository) selectQuery(filter *repositories.ContainerFilter) 
 
 func (r *ContainerRepository) Any(ctx context.Context, filter *repositories.ContainerFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrContainerNotFound) {
+	if errors.Is(err, models.ErrContainerNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *ContainerRepository) FirstOrNil(ctx context.Context, filter *repositories.ContainerFilter) (*repositories.Container, error) {
+func (r *ContainerRepository) FirstOrNil(ctx context.Context, filter *repositories.ContainerFilter) (*models.Container, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrContainerNotFound) {
+	if errors.Is(err, models.ErrContainerNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *ContainerRepository) First(ctx context.Context, filter *repositories.ContainerFilter) (*repositories.Container, error) {
+func (r *ContainerRepository) First(ctx context.Context, filter *repositories.ContainerFilter) (*models.Container, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -207,7 +208,7 @@ func (r *ContainerRepository) First(ctx context.Context, filter *repositories.Co
 	err := c.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrContainerNotFound
+		return nil, models.ErrContainerNotFound
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
@@ -215,11 +216,11 @@ func (r *ContainerRepository) First(ctx context.Context, filter *repositories.Co
 	return c.Map(), nil
 }
 
-func (r *ContainerRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Container, error) {
+func (r *ContainerRepository) Find(ctx context.Context, id uuid.UUID) (*models.Container, error) {
 	return r.First(ctx, repositories.NewContainerFilter().WithID(id))
 }
 
-func (r *ContainerRepository) List(ctx context.Context, filter *repositories.ContainerFilter) ([]*repositories.Container, error) {
+func (r *ContainerRepository) List(ctx context.Context, filter *repositories.ContainerFilter) ([]*models.Container, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -230,7 +231,7 @@ func (r *ContainerRepository) List(ctx context.Context, filter *repositories.Con
 	}
 	defer logging.CloseAndLog(ctx, rows, "query rows")
 
-	containers := make([]*repositories.Container, 0)
+	containers := make([]*models.Container, 0)
 
 	for rows.Next() {
 		c := &container{}
@@ -246,11 +247,11 @@ func (r *ContainerRepository) List(ctx context.Context, filter *repositories.Con
 	return containers, nil
 }
 
-func (r *ContainerRepository) Insert(c *repositories.Container) {
+func (r *ContainerRepository) Insert(c *models.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, c))
 }
 
-func (r *ContainerRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, c *repositories.Container) error {
+func (r *ContainerRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, c *models.Container) error {
 	mapped := mapContainer(c)
 
 	s := sqlbuilder.InsertInto("containers")
@@ -302,11 +303,11 @@ func (r *ContainerRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, c *
 	return nil
 }
 
-func (r *ContainerRepository) Update(c *repositories.Container) {
+func (r *ContainerRepository) Update(c *models.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, c))
 }
 
-func (r *ContainerRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, c *repositories.Container) error {
+func (r *ContainerRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, c *models.Container) error {
 	if !c.HasChanges() {
 		return nil
 	}
@@ -319,10 +320,10 @@ func (r *ContainerRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, c *
 
 	for _, field := range c.GetChanges() {
 		switch field {
-		case repositories.ContainerStatusChange:
+		case models.ContainerStatusChange:
 			s.SetMore(s.Assign("state", mapped.state))
 
-		case repositories.ContainerPlacementStatusChange:
+		case models.ContainerPlacementStatusChange:
 			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
 			s.SetMore(s.Assign("placement_error", mapped.placementError))
 
@@ -347,7 +348,7 @@ func (r *ContainerRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, c *
 	}
 
 	if rowsAffected == 0 {
-		return repositories.ErrConcurrentUpdate
+		return models.ErrConcurrentUpdate
 	}
 
 	c.SetVersion(newVersion)
@@ -356,11 +357,11 @@ func (r *ContainerRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, c *
 	return nil
 }
 
-func (r *ContainerRepository) Delete(c *repositories.Container) {
+func (r *ContainerRepository) Delete(c *models.Container) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, c))
 }
 
-func (r *ContainerRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, c *repositories.Container) error {
+func (r *ContainerRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, c *models.Container) error {
 	s := sqlbuilder.DeleteFrom("containers")
 	s.Where(s.Equal("id", c.GetID().String()))
 

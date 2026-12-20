@@ -1,7 +1,7 @@
 package sqlite
 
 import (
-	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/utils/change"
 	"beanstack/internal/utils/pointer"
 	"beanstack/internal/utils/scan"
@@ -36,7 +36,7 @@ func (r *containerUIDRange) scan(row scan.Row) error {
 	return nil
 }
 
-func mapContainerUIDRange(r *repositories.ContainerUIDRange) *containerUIDRange {
+func mapContainerUIDRange(r *models.ContainerUIDRange) *containerUIDRange {
 	var containerID *string
 	if r.GetContainerID() != nil {
 		containerID = pointer.To(r.GetContainerID().String())
@@ -49,13 +49,13 @@ func mapContainerUIDRange(r *repositories.ContainerUIDRange) *containerUIDRange 
 	}
 }
 
-func (r *containerUIDRange) Map() *repositories.ContainerUIDRange {
+func (r *containerUIDRange) Map() *models.ContainerUIDRange {
 	var containerID *uuid.UUID
 	if r.containerID != nil {
 		containerID = pointer.To(uuid.MustParse(*r.containerID))
 	}
 
-	return repositories.NewContainerUIDRangeFromDB(
+	return models.NewContainerUIDRangeFromDB(
 		r.block,
 		containerID,
 		r.MapBase(),
@@ -85,7 +85,7 @@ func (r *ContainerUIDRangeRepository) selectQuery() *sqlbuilder.SelectBuilder {
 	).From("container_uid_ranges")
 }
 
-func (r *ContainerUIDRangeRepository) FindFree(ctx context.Context) (*repositories.ContainerUIDRange, error) {
+func (r *ContainerUIDRangeRepository) FindFree(ctx context.Context) (*models.ContainerUIDRange, error) {
 	s := r.selectQuery()
 	s.Where(s.IsNull("container_id"))
 	s.Limit(1)
@@ -123,11 +123,11 @@ func (r *ContainerUIDRangeRepository) GetNextBlock(ctx context.Context) (uint32,
 	return next, nil
 }
 
-func (r *ContainerUIDRangeRepository) Insert(uidRange *repositories.ContainerUIDRange) {
+func (r *ContainerUIDRangeRepository) Insert(uidRange *models.ContainerUIDRange) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, uidRange))
 }
 
-func (r *ContainerUIDRangeRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
+func (r *ContainerUIDRangeRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, uidRange *models.ContainerUIDRange) error {
 	mapped := mapContainerUIDRange(uidRange)
 
 	s := sqlbuilder.InsertInto("container_uid_ranges")
@@ -157,11 +157,11 @@ func (r *ContainerUIDRangeRepository) ExecuteInsert(ctx context.Context, tx *sql
 	return nil
 }
 
-func (r *ContainerUIDRangeRepository) Update(uidRange *repositories.ContainerUIDRange) {
+func (r *ContainerUIDRangeRepository) Update(uidRange *models.ContainerUIDRange) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, uidRange))
 }
 
-func (r *ContainerUIDRangeRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, uidRange *repositories.ContainerUIDRange) error {
+func (r *ContainerUIDRangeRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, uidRange *models.ContainerUIDRange) error {
 	if !uidRange.HasChanges() {
 		return nil
 	}
@@ -174,7 +174,7 @@ func (r *ContainerUIDRangeRepository) ExecuteUpdate(ctx context.Context, tx *sql
 
 	for _, field := range uidRange.GetChanges() {
 		switch field {
-		case repositories.ContainerUIDRangeContainerIDChange:
+		case models.ContainerUIDRangeContainerIDChange:
 			s.SetMore(s.Assign("container_id", mapped.containerID))
 
 		default:
@@ -198,7 +198,7 @@ func (r *ContainerUIDRangeRepository) ExecuteUpdate(ctx context.Context, tx *sql
 	}
 
 	if rowsAffected == 0 {
-		return repositories.ErrConcurrentUpdate
+		return models.ErrConcurrentUpdate
 	}
 
 	uidRange.SetVersion(newVersion)

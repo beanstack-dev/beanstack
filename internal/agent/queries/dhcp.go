@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/netdev"
@@ -24,12 +25,12 @@ type Lease struct {
 	Nameservers   []string
 }
 
-func leaseNameservers(network *repositories.Network) ([]string, error) {
+func leaseNameservers(network *models.Network) ([]string, error) {
 	switch network.GetDNSMode() {
-	case repositories.DNSModeDefault, repositories.DNSModeNone:
+	case models.DNSModeDefault, models.DNSModeNone:
 		return nil, nil
 
-	case repositories.DNSModeCustom:
+	case models.DNSModeCustom:
 		for _, nameserver := range network.GetDNSNameservers() {
 			address, err := netip.ParseAddr(nameserver)
 			if err != nil {
@@ -48,7 +49,7 @@ func leaseNameservers(network *repositories.Network) ([]string, error) {
 	}
 }
 
-func resolveAdapterOfInterface(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*repositories.NetworkAdapter, *repositories.Network, error) {
+func resolveAdapterOfInterface(ctx context.Context, dbContext db.Context, interfaceIndex uint32, macAddress string) (*models.NetworkAdapter, *models.Network, error) {
 	presented, err := net.ParseMAC(macAddress)
 	if err != nil {
 		return nil, nil, fmt.Errorf("parsing mac address %q: %w", macAddress, err)
@@ -92,7 +93,7 @@ func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint
 		return nil, err
 	}
 
-	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
+	if network.GetIpamMode() == models.IpamModeUnmanaged {
 		return nil, nil
 	}
 
@@ -193,8 +194,8 @@ type Router6 struct {
 	RouterMACAddress string
 }
 
-func advertisedPrefix(network *repositories.Network) (netip.Prefix, bool, error) {
-	if network.GetIpamMode() == repositories.IpamModeUnmanaged {
+func advertisedPrefix(network *models.Network) (netip.Prefix, bool, error) {
+	if network.GetIpamMode() == models.IpamModeUnmanaged {
 		return netip.Prefix{}, false, nil
 	}
 
@@ -215,7 +216,7 @@ func advertisedPrefix(network *repositories.Network) (netip.Prefix, bool, error)
 	return prefix, true, nil
 }
 
-func advertisesTo(adapter *repositories.NetworkAdapter, network *repositories.Network) (netip.Prefix, bool, error) {
+func advertisesTo(adapter *models.NetworkAdapter, network *models.Network) (netip.Prefix, bool, error) {
 	if adapter.GetContainerID() != nil {
 		return netip.Prefix{}, false, nil
 	}
@@ -223,7 +224,7 @@ func advertisesTo(adapter *repositories.NetworkAdapter, network *repositories.Ne
 	return advertisedPrefix(network)
 }
 
-func buildRouter(interfaceIndex uint32, adapter *repositories.NetworkAdapter, network *repositories.Network, prefix netip.Prefix) (*Router6, error) {
+func buildRouter(interfaceIndex uint32, adapter *models.NetworkAdapter, network *models.Network, prefix netip.Prefix) (*Router6, error) {
 	segmentID, err := network.GetSegmentID()
 	if err != nil {
 		return nil, err
@@ -264,7 +265,7 @@ func listRouters6(ctx context.Context, dbContext db.Context) ([]*Router6, error)
 		return nil, fmt.Errorf("listing network adapters: %w", err)
 	}
 
-	networks := map[uuid.UUID]*repositories.Network{}
+	networks := map[uuid.UUID]*models.Network{}
 	routers := []*Router6{}
 
 	for _, adapter := range adapters {

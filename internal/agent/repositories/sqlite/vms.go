@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
@@ -68,7 +69,7 @@ func (i *vm) scan(row scan.Row) error {
 	return nil
 }
 
-func mapVM(i *repositories.VM) *vm {
+func mapVM(i *models.VM) *vm {
 	networkOrderIDs := make([]string, 0, len(i.GetNetworkOrder()))
 	for _, id := range i.GetNetworkOrder() {
 		networkOrderIDs = append(networkOrderIDs, id.String())
@@ -95,7 +96,7 @@ func mapVM(i *repositories.VM) *vm {
 	}
 }
 
-func (i *vm) Map() *repositories.VM {
+func (i *vm) Map() *models.VM {
 	networkOrderParts := strings.Split(i.networkOrder, ",")
 
 	networkOrder := make([]uuid.UUID, 0, len(networkOrderParts))
@@ -107,7 +108,7 @@ func (i *vm) Map() *repositories.VM {
 		networkOrder = append(networkOrder, uuid.MustParse(part))
 	}
 
-	return repositories.NewVMFromDB(
+	return models.NewVMFromDB(
 		i.cpuCount,
 		i.ramBytes,
 		i.diskBytes,
@@ -119,7 +120,7 @@ func (i *vm) Map() *repositories.VM {
 		i.cloudInitUserData,
 		i.cloudInitNetworkConfig,
 		types.VMState(i.state),
-		repositories.VMPlacementStatus(i.placementStatus),
+		models.VMPlacementStatus(i.placementStatus),
 		i.placementError,
 		i.serialNumber,
 		i.MapBase(),
@@ -169,23 +170,23 @@ func (r *VMRepository) selectQuery(filter *repositories.VMFilter) *sqlbuilder.Se
 
 func (r *VMRepository) Any(ctx context.Context, filter *repositories.VMFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVMNotFound) {
+	if errors.Is(err, models.ErrVMNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *VMRepository) FirstOrNil(ctx context.Context, filter *repositories.VMFilter) (*repositories.VM, error) {
+func (r *VMRepository) FirstOrNil(ctx context.Context, filter *repositories.VMFilter) (*models.VM, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrVMNotFound) {
+	if errors.Is(err, models.ErrVMNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *VMRepository) First(ctx context.Context, filter *repositories.VMFilter) (*repositories.VM, error) {
+func (r *VMRepository) First(ctx context.Context, filter *repositories.VMFilter) (*models.VM, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -198,7 +199,7 @@ func (r *VMRepository) First(ctx context.Context, filter *repositories.VMFilter)
 	err := i.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrVMNotFound
+		return nil, models.ErrVMNotFound
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
 	}
@@ -206,11 +207,11 @@ func (r *VMRepository) First(ctx context.Context, filter *repositories.VMFilter)
 	return i.Map(), nil
 }
 
-func (r *VMRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.VM, error) {
+func (r *VMRepository) Find(ctx context.Context, id uuid.UUID) (*models.VM, error) {
 	return r.First(ctx, repositories.NewVMFilter().WithID(id))
 }
 
-func (r *VMRepository) List(ctx context.Context, filter *repositories.VMFilter) ([]*repositories.VM, error) {
+func (r *VMRepository) List(ctx context.Context, filter *repositories.VMFilter) ([]*models.VM, error) {
 	s := r.selectQuery(filter)
 
 	query, args := s.BuildWithFlavor(sqlbuilder.SQLite)
@@ -221,7 +222,7 @@ func (r *VMRepository) List(ctx context.Context, filter *repositories.VMFilter) 
 	}
 	defer logging.CloseAndLog(ctx, rows, "query rows")
 
-	vms := make([]*repositories.VM, 0)
+	vms := make([]*models.VM, 0)
 
 	for rows.Next() {
 		i := &vm{}
@@ -237,11 +238,11 @@ func (r *VMRepository) List(ctx context.Context, filter *repositories.VMFilter) 
 	return vms, nil
 }
 
-func (r *VMRepository) Insert(vm *repositories.VM) {
+func (r *VMRepository) Insert(vm *models.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, vm))
 }
 
-func (r *VMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, i *repositories.VM) error {
+func (r *VMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, i *models.VM) error {
 	mapped := mapVM(i)
 
 	s := sqlbuilder.InsertInto("vms")
@@ -295,11 +296,11 @@ func (r *VMRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, i *reposit
 	return nil
 }
 
-func (r *VMRepository) Update(vm *repositories.VM) {
+func (r *VMRepository) Update(vm *models.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, vm))
 }
 
-func (r *VMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, vm *repositories.VM) error {
+func (r *VMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, vm *models.VM) error {
 	if !vm.HasChanges() {
 		return nil
 	}
@@ -312,10 +313,10 @@ func (r *VMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, vm *reposi
 
 	for _, field := range vm.GetChanges() {
 		switch field {
-		case repositories.VMStateChange:
+		case models.VMStateChange:
 			s.SetMore(s.Assign("state", mapped.state))
 
-		case repositories.VMPlacementStatusChange:
+		case models.VMPlacementStatusChange:
 			s.SetMore(s.Assign("placement_status", mapped.placementStatus))
 			s.SetMore(s.Assign("placement_error", mapped.placementError))
 
@@ -340,7 +341,7 @@ func (r *VMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, vm *reposi
 	}
 
 	if rowsAffected == 0 {
-		return repositories.ErrConcurrentUpdate
+		return models.ErrConcurrentUpdate
 	}
 
 	vm.SetVersion(newVersion)
@@ -349,11 +350,11 @@ func (r *VMRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, vm *reposi
 	return nil
 }
 
-func (r *VMRepository) Delete(vm *repositories.VM) {
+func (r *VMRepository) Delete(vm *models.VM) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, vm))
 }
 
-func (r *VMRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, vm *repositories.VM) error {
+func (r *VMRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, vm *models.VM) error {
 	s := sqlbuilder.DeleteFrom("vms")
 	s.Where(s.Equal("id", vm.GetID().String()))
 

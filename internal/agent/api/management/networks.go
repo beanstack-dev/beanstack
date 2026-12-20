@@ -3,7 +3,7 @@ package management
 import (
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/commands"
-	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/models"
 )
 
 func networkInfosOf(infos []*protoTypes.VmNetworkInfo) ([]commands.NetworkInfo, error) {
@@ -64,48 +64,48 @@ func networkInfoOf(info *protoTypes.VmNetworkInfo) (commands.NetworkInfo, error)
 	}, nil
 }
 
-func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
+func ipamModeFromWire(mode protoTypes.IpamMode) (models.IpamMode, error) {
 	switch mode {
 	case protoTypes.IpamMode_IPAM_MODE_AUTO:
-		return repositories.IpamModeAuto, nil
+		return models.IpamModeAuto, nil
 
 	case protoTypes.IpamMode_IPAM_MODE_MANUAL:
-		return repositories.IpamModeManual, nil
+		return models.IpamModeManual, nil
 
 	case protoTypes.IpamMode_IPAM_MODE_UNMANAGED:
-		return repositories.IpamModeUnmanaged, nil
+		return models.IpamModeUnmanaged, nil
 
 	default:
 		return "", invalidArgument("unknown ipam mode: %s", mode)
 	}
 }
 
-func dnsModeFromWire(mode protoTypes.DnsMode) (repositories.DNSMode, error) {
+func dnsModeFromWire(mode protoTypes.DnsMode) (models.DNSMode, error) {
 	switch mode {
 	case protoTypes.DnsMode_DNS_MODE_DEFAULT:
-		return repositories.DNSModeDefault, nil
+		return models.DNSModeDefault, nil
 
 	case protoTypes.DnsMode_DNS_MODE_NONE:
-		return repositories.DNSModeNone, nil
+		return models.DNSModeNone, nil
 
 	case protoTypes.DnsMode_DNS_MODE_CUSTOM:
-		return repositories.DNSModeCustom, nil
+		return models.DNSModeCustom, nil
 
 	default:
 		return "", invalidArgument("unknown dns mode: %s", mode)
 	}
 }
 
-func networkDetailsFromWire(networkInfo *protoTypes.VmNetworkInfo) (repositories.NetworkDetails, error) {
+func networkDetailsFromWire(networkInfo *protoTypes.VmNetworkInfo) (models.NetworkDetails, error) {
 	switch details := networkInfo.GetDetails().(type) {
 	case *protoTypes.VmNetworkInfo_Vlan:
-		return repositories.NewVlanDetails(details.Vlan.GetVlanId()), nil
+		return models.NewVlanDetails(details.Vlan.GetVlanId()), nil
 
 	case *protoTypes.VmNetworkInfo_Vxlan:
-		return repositories.NewVxlanDetails(details.Vxlan.GetVni()), nil
+		return models.NewVxlanDetails(details.Vxlan.GetVni()), nil
 
 	case *protoTypes.VmNetworkInfo_Local:
-		return repositories.NewLocalDetails(details.Local.GetSegmentId()), nil
+		return models.NewLocalDetails(details.Local.GetSegmentId()), nil
 
 	default:
 		return nil, invalidArgument("network info is missing transport details")

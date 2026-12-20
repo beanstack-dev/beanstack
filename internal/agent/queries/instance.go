@@ -2,6 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"context"
 	"fmt"
@@ -10,9 +11,9 @@ import (
 type ListInstanceStatesQuery struct{}
 
 type ListInstanceStatesResult struct {
-	VMs        []*repositories.VM
-	MicroVMs   []*repositories.MicroVM
-	Containers []*repositories.Container
+	VMs        []*models.VM
+	MicroVMs   []*models.MicroVM
+	Containers []*models.Container
 }
 
 type ListInstanceStatesHandler struct {

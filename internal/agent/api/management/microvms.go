@@ -5,8 +5,8 @@ import (
 	"beanstack/api/agent/management/managementconnect"
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/commands"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/queries"
-	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
@@ -162,13 +162,13 @@ func (s *MicroVMServiceServer) GetMicroVM(ctx context.Context, req *connect.Requ
 	}), nil
 }
 
-func initModeOf(mode protoTypes.InitMode) (repositories.InitMode, error) {
+func initModeOf(mode protoTypes.InitMode) (models.InitMode, error) {
 	switch mode {
 	case protoTypes.InitMode_INIT_MODE_IMAGE:
-		return repositories.InitModeImage, nil
+		return models.InitModeImage, nil
 
 	case protoTypes.InitMode_INIT_MODE_BEANSTACK:
-		return repositories.InitModeBeanstack, nil
+		return models.InitModeBeanstack, nil
 
 	default:
 		return "", fmt.Errorf("unknown init mode: %s", mode)
@@ -186,13 +186,13 @@ func mapMicroVMState(state types.MicroVMState) (proto.InstanceState, error) {
 	}
 }
 
-func mapMicroVMPlacementStatus(status repositories.MicroVMPlacementStatus) (proto.VmPlacementStatus, error) {
+func mapMicroVMPlacementStatus(status models.MicroVMPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
-	case repositories.MicroVMPlacementStatusPending:
+	case models.MicroVMPlacementStatusPending:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING, nil
-	case repositories.MicroVMPlacementStatusPlaced:
+	case models.MicroVMPlacementStatusPlaced:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED, nil
-	case repositories.MicroVMPlacementStatusFailed:
+	case models.MicroVMPlacementStatusFailed:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)

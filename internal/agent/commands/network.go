@@ -2,6 +2,7 @@ package commands
 
 import (
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
@@ -13,7 +14,7 @@ import (
 
 type UpdateNetworkCommand struct {
 	NetworkID      uuid.UUID
-	DNSMode        repositories.DNSMode
+	DNSMode        models.DNSMode
 	DNSNameservers []string
 	ConfigVersion  uint64
 }

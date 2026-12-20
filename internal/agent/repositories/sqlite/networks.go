@@ -1,6 +1,7 @@
 package sqlite
 
 import (
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/utils/change"
@@ -51,7 +52,7 @@ func (n *network) scan(row scan.Row) error {
 	return nil
 }
 
-func mapNetwork(n *repositories.Network) *network {
+func mapNetwork(n *models.Network) *network {
 	detailsJSON, err := json.Marshal(n.GetDetails())
 	if err != nil {
 		logging.Logger.Panicf("failed to marshal network details: %s", err)
@@ -80,12 +81,12 @@ func mapNetwork(n *repositories.Network) *network {
 	}
 }
 
-func (n *network) Map() *repositories.Network {
-	var details repositories.NetworkDetails
+func (n *network) Map() *models.Network {
+	var details models.NetworkDetails
 
-	switch repositories.NetworkKind(n.kind) {
-	case repositories.NetworkKindVlan:
-		var vlanDetails repositories.VlanDetails
+	switch models.NetworkKind(n.kind) {
+	case models.NetworkKindVlan:
+		var vlanDetails models.VlanDetails
 
 		err := json.Unmarshal([]byte(n.details), &vlanDetails)
 		if err != nil {
@@ -94,8 +95,8 @@ func (n *network) Map() *repositories.Network {
 
 		details = &vlanDetails
 
-	case repositories.NetworkKindVxlan:
-		var vxlanDetails repositories.VxlanDetails
+	case models.NetworkKindVxlan:
+		var vxlanDetails models.VxlanDetails
 
 		err := json.Unmarshal([]byte(n.details), &vxlanDetails)
 		if err != nil {
@@ -104,8 +105,8 @@ func (n *network) Map() *repositories.Network {
 
 		details = &vxlanDetails
 
-	case repositories.NetworkKindLocal:
-		var localDetails repositories.LocalDetails
+	case models.NetworkKindLocal:
+		var localDetails models.LocalDetails
 
 		err := json.Unmarshal([]byte(n.details), &localDetails)
 		if err != nil {
@@ -125,12 +126,12 @@ func (n *network) Map() *repositories.Network {
 		logging.Logger.Panicf("failed to unmarshal network dns nameservers: %s", err)
 	}
 
-	return repositories.NewNetworkFromDB(
+	return models.NewNetworkFromDB(
 		details,
 		n.natEnabled,
 		n.subnet,
-		repositories.IpamMode(n.ipamMode),
-		repositories.DNSMode(n.dnsMode),
+		models.IpamMode(n.ipamMode),
+		models.DNSMode(n.dnsMode),
 		dnsNameservers,
 		n.configVersion,
 		n.MapBase(),
@@ -174,23 +175,23 @@ func (r *NetworkRepository) selectQuery(filter *repositories.NetworkFilter) *sql
 
 func (r *NetworkRepository) Any(ctx context.Context, filter *repositories.NetworkFilter) (bool, error) {
 	_, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNetworkNotFound) {
+	if errors.Is(err, models.ErrNetworkNotFound) {
 		return false, nil
 	}
 
 	return true, err
 }
 
-func (r *NetworkRepository) FirstOrNil(ctx context.Context, filter *repositories.NetworkFilter) (*repositories.Network, error) {
+func (r *NetworkRepository) FirstOrNil(ctx context.Context, filter *repositories.NetworkFilter) (*models.Network, error) {
 	result, err := r.First(ctx, filter)
-	if errors.Is(err, repositories.ErrNetworkNotFound) {
+	if errors.Is(err, models.ErrNetworkNotFound) {
 		return nil, nil
 	}
 
 	return result, err
 }
 
-func (r *NetworkRepository) First(ctx context.Context, filter *repositories.NetworkFilter) (*repositories.Network, error) {
+func (r *NetworkRepository) First(ctx context.Context, filter *repositories.NetworkFilter) (*models.Network, error) {
 	s := r.selectQuery(filter)
 	s.Limit(1)
 
@@ -203,7 +204,7 @@ func (r *NetworkRepository) First(ctx context.Context, filter *repositories.Netw
 	err := n.scan(row)
 	switch {
 	case errors.Is(err, sql.ErrNoRows):
-		return nil, repositories.ErrNetworkNotFound
+		return nil, models.ErrNetworkNotFound
 
 	case err != nil:
 		return nil, fmt.Errorf("scanning row: %w", err)
@@ -212,19 +213,19 @@ func (r *NetworkRepository) First(ctx context.Context, filter *repositories.Netw
 	return n.Map(), nil
 }
 
-func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*repositories.Network, error) {
+func (r *NetworkRepository) Find(ctx context.Context, id uuid.UUID) (*models.Network, error) {
 	return r.First(ctx, repositories.NewNetworkFilter().WithID(id))
 }
 
-func (r *NetworkRepository) Insert(n *repositories.Network) {
+func (r *NetworkRepository) Insert(n *models.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Added, r.itemType, n))
 }
 
-func (r *NetworkRepository) Update(n *repositories.Network) {
+func (r *NetworkRepository) Update(n *models.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Updated, r.itemType, n))
 }
 
-func (r *NetworkRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, n *repositories.Network) error {
+func (r *NetworkRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, n *models.Network) error {
 	if !n.HasChanges() {
 		return nil
 	}
@@ -237,13 +238,13 @@ func (r *NetworkRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, n *re
 
 	for _, field := range n.GetChanges() {
 		switch field {
-		case repositories.NetworkDNSModeChange:
+		case models.NetworkDNSModeChange:
 			s.SetMore(s.Assign("dns_mode", mapped.dnsMode))
 
-		case repositories.NetworkDNSNameserversChange:
+		case models.NetworkDNSNameserversChange:
 			s.SetMore(s.Assign("dns_nameservers", mapped.dnsNameservers))
 
-		case repositories.NetworkConfigVersionChange:
+		case models.NetworkConfigVersionChange:
 			s.SetMore(s.Assign("config_version", mapped.configVersion))
 
 		default:
@@ -267,7 +268,7 @@ func (r *NetworkRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, n *re
 	}
 
 	if rowsAffected == 0 {
-		return repositories.ErrConcurrentUpdate
+		return models.ErrConcurrentUpdate
 	}
 
 	n.SetVersion(newVersion)
@@ -276,11 +277,11 @@ func (r *NetworkRepository) ExecuteUpdate(ctx context.Context, tx *sql.Tx, n *re
 	return nil
 }
 
-func (r *NetworkRepository) Delete(n *repositories.Network) {
+func (r *NetworkRepository) Delete(n *models.Network) {
 	r.changeTracker.Add(change.NewEntry(change.Deleted, r.itemType, n))
 }
 
-func (r *NetworkRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, n *repositories.Network) error {
+func (r *NetworkRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, n *models.Network) error {
 	s := sqlbuilder.DeleteFrom("networks")
 	s.Where(s.Equal("id", n.GetID().String()))
 
@@ -294,7 +295,7 @@ func (r *NetworkRepository) ExecuteDelete(ctx context.Context, tx *sql.Tx, n *re
 	return nil
 }
 
-func (r *NetworkRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, n *repositories.Network) error {
+func (r *NetworkRepository) ExecuteInsert(ctx context.Context, tx *sql.Tx, n *models.Network) error {
 	mapped := mapNetwork(n)
 
 	s := sqlbuilder.InsertInto("networks")

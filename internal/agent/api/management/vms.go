@@ -4,8 +4,8 @@ import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/internal/agent/commands"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/agent/queries"
-	"beanstack/internal/agent/repositories"
 	"beanstack/internal/shared/types"
 	"context"
 	"fmt"
@@ -164,13 +164,13 @@ func mapVMState(state types.VMState) (proto.InstanceState, error) {
 	}
 }
 
-func mapPlacementStatus(status repositories.VMPlacementStatus) (proto.VmPlacementStatus, error) {
+func mapPlacementStatus(status models.VMPlacementStatus) (proto.VmPlacementStatus, error) {
 	switch status {
-	case repositories.VMPlacementStatusPending:
+	case models.VMPlacementStatusPending:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PENDING, nil
-	case repositories.VMPlacementStatusPlaced:
+	case models.VMPlacementStatusPlaced:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_PLACED, nil
-	case repositories.VMPlacementStatusFailed:
+	case models.VMPlacementStatusFailed:
 		return proto.VmPlacementStatus_VM_PLACEMENT_STATUS_FAILED, nil
 	default:
 		return 0, fmt.Errorf("unknown placement status: %s", status)

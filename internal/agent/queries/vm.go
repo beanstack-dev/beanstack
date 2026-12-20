@@ -2,7 +2,7 @@ package queries
 
 import (
 	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/repositories"
+	"beanstack/internal/agent/models"
 	"beanstack/internal/shared/logging"
 	"context"
 	"fmt"
@@ -15,7 +15,7 @@ type GetVMQuery struct {
 }
 
 type GetVMResult struct {
-	VM *repositories.VM
+	VM *models.VM
 }
 
 type GetVMHandler struct {
