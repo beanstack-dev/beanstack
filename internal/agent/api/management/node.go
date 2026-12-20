@@ -3,43 +3,32 @@ package management
 import (
 	proto "beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
-	"beanstack/api/types"
-	"beanstack/internal/agent/db"
-	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/interceptors"
-	"beanstack/internal/shared/logging"
+	"beanstack/internal/agent/commands"
+	"beanstack/internal/agent/queries"
 	"context"
-	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 type NodeServiceServer struct {
 	managementconnect.UnimplementedNodeServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewNodeServiceServer() *NodeServiceServer {
-	return &NodeServiceServer{}
+func NewNodeServiceServer(mediator mediatr.Mediator) *NodeServiceServer {
+	return &NodeServiceServer{mediator: mediator}
 }
 
 func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *connect.Request[proto.ListInstanceStatesRequest]) (*connect.Response[proto.ListInstanceStatesResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	result, err := mediatr.Send[queries.ListInstanceStatesResult](ctx, s.mediator, queries.ListInstanceStatesQuery{})
 	if err != nil {
-		return nil, fmt.Errorf("creating db context: %w", err)
+		return nil, err
 	}
 
 	response := &proto.ListInstanceStatesResponse{}
 
-	vms, err := dbContext.Vms().List(ctx, repositories.NewVMFilter())
-	if err != nil {
-		return nil, fmt.Errorf("listing vms: %w", err)
-	}
-
-	for _, vm := range vms {
+	for _, vm := range result.VMs {
 		state, err := mapVMState(vm.GetState())
 		if err != nil {
 			return nil, err
@@ -51,12 +40,7 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *connect.R
 		})
 	}
 
-	microVms, err := dbContext.MicroVms().List(ctx, repositories.NewMicroVMFilter())
-	if err != nil {
-		return nil, fmt.Errorf("listing microvms: %w", err)
-	}
-
-	for _, microVM := range microVms {
+	for _, microVM := range result.MicroVMs {
 		state, err := mapMicroVMState(microVM.GetState())
 		if err != nil {
 			return nil, err
@@ -68,12 +52,7 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *connect.R
 		})
 	}
 
-	containers, err := dbContext.Containers().List(ctx, repositories.NewContainerFilter())
-	if err != nil {
-		return nil, fmt.Errorf("listing containers: %w", err)
-	}
-
-	for _, container := range containers {
+	for _, container := range result.Containers {
 		state, err := mapContainerState(container.GetState())
 		if err != nil {
 			return nil, err
@@ -89,77 +68,12 @@ func (s *NodeServiceServer) ListInstanceStates(ctx context.Context, _ *connect.R
 }
 
 func (s *NodeServiceServer) ExecSQL(ctx context.Context, req *connect.Request[proto.ExecSQLRequest]) (*connect.Response[proto.ExecSQLResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	rows, err := dbFactory.GetDatabase().QueryRaw(ctx, req.Msg.Query.Query)
+	result, err := mediatr.Send[commands.ExecSQLResult](ctx, s.mediator, commands.ExecSQLCommand{
+		Query: req.Msg.GetQuery().GetQuery(),
+	})
 	if err != nil {
-		return connect.NewResponse(makeErrorResponse(err)), nil
-	}
-	defer logging.CloseAndLog(ctx, rows, "query rows")
-
-	response := &types.SqlResultSuccess{}
-
-	columns, err := rows.Columns()
-	if err != nil {
-		return connect.NewResponse(makeErrorResponse(err)), nil
+		return nil, err
 	}
 
-	response.Columns = columns
-
-	for rows.Next() {
-		values := make([]interface{}, len(columns))
-
-		scanArgs := make([]interface{}, len(values))
-		for i := range values {
-			scanArgs[i] = &values[i]
-		}
-
-		err = rows.Scan(scanArgs...)
-		if err != nil {
-			return connect.NewResponse(makeErrorResponse(err)), nil
-		}
-
-		stringValues := make([]string, len(values))
-		for i, v := range values {
-			stringValues[i] = stringify(v)
-		}
-
-		response.Rows = append(response.Rows, &types.SqlRow{
-			Row: stringValues,
-		})
-	}
-
-	return connect.NewResponse(&proto.ExecSQLResponse{
-		Result: &types.SqlResult{
-			Result: &types.SqlResult_Success{
-				Success: response,
-			},
-		},
-	}), nil
-}
-
-func stringify(v interface{}) string {
-	if v == nil {
-		return "NULL"
-	}
-
-	switch t := v.(type) {
-	case []byte:
-		return string(t)
-	default:
-		return fmt.Sprint(t)
-	}
-}
-
-func makeErrorResponse(err error) *proto.ExecSQLResponse {
-	return &proto.ExecSQLResponse{
-		Result: &types.SqlResult{
-			Result: &types.SqlResult_Error{
-				Error: &types.SqlResultError{
-					Message: err.Error(),
-				},
-			},
-		},
-	}
+	return connect.NewResponse(&proto.ExecSQLResponse{Result: result.Result}), nil
 }

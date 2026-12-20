@@ -12,6 +12,7 @@ import (
 	"beanstack/internal/agent/api/terminal"
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
+	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/setup"
 	"beanstack/internal/agent/sweeper"
 	"beanstack/internal/shared/app"
@@ -31,6 +32,7 @@ import (
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/go-clock"
 	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 	"github.com/avast/retry-go"
 	"gopkg.in/yaml.v3"
 )
@@ -110,6 +112,13 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 		return fanout.New[*types.Event]()
 	})
 
+	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) mediatr.Mediator {
+		return setup.Mediator(setup.Dependencies{
+			DBFactory:   ioc.GetDependency[db.Factory](dp),
+			EventFanout: ioc.GetDependency[fanout.Fanout[*types.Event]](dp),
+		})
+	})
+
 	err = retry.Do(
 		func() error {
 			return dbConnection.Migrate(ctx)
@@ -139,7 +148,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = management.StartConnect(ctx, dp, mgmtListener, management.Endpoints{
+	err = management.StartConnect(ctx, dp, ioc.GetDependency[mediatr.Mediator](dp), mgmtListener, management.Endpoints{
 		ContainerManagerAPI: config.C.ContainerManagerAPI,
 		MicroVMManagerAPI:   config.C.MicroVMManagerAPI,
 		QemuManagerAPI:      config.C.QemuManagerAPI,
