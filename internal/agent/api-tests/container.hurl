@@ -95,3 +95,14 @@ Content-Type: application/json
 HTTP 501
 [Asserts]
 jsonpath "$.code" == "unimplemented"
+
+# creating a container without an image names the image
+POST {{management}}/agent.ContainerService/CreateContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c9", "serialNumber": "serial"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'image'].description" == "must not be empty"

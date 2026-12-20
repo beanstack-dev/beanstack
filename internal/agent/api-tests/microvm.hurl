@@ -103,3 +103,14 @@ Content-Type: application/json
 HTTP 501
 [Asserts]
 jsonpath "$.code" == "unimplemented"
+
+# creating a microvm without an init mode names the init mode
+POST {{management}}/agent.MicroVmService/CreateMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b9", "image": "debian", "kernel": "kernel", "serialNumber": "serial", "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"}}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'init_mode'].description" == "must be specified"
