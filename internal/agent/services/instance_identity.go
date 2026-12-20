@@ -1,4 +1,4 @@
-package metadata
+package services
 
 import (
 	"beanstack/api/types"
@@ -12,13 +12,13 @@ import (
 	"github.com/vishvananda/netlink"
 )
 
-type resolvedInstance struct {
-	id           uuid.UUID
-	serialNumber string
-	cloudInit    *types.CloudInitData
+type InstanceIdentity struct {
+	ID           uuid.UUID
+	SerialNumber string
+	CloudInit    *types.CloudInitData
 }
 
-func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex uint32) (*resolvedInstance, error) {
+func ResolveInstanceIdentity(ctx context.Context, dbContext db.Context, interfaceIndex uint32) (*InstanceIdentity, error) {
 	iface, err := netlink.LinkByIndex(int(interfaceIndex))
 	if err != nil {
 		return nil, fmt.Errorf("querying network interface: %w", err)
@@ -41,10 +41,10 @@ func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex u
 			return nil, fmt.Errorf("getting vm: %w", err)
 		}
 
-		return &resolvedInstance{
-			id:           vm.GetID(),
-			serialNumber: vm.GetSerialNumber(),
-			cloudInit: &types.CloudInitData{
+		return &InstanceIdentity{
+			ID:           vm.GetID(),
+			SerialNumber: vm.GetSerialNumber(),
+			CloudInit: &types.CloudInitData{
 				Meta:    vm.GetCloudInitMetaData(),
 				Vendor:  vm.GetCloudInitVendorData(),
 				User:    vm.GetCloudInitUserData(),
@@ -58,10 +58,10 @@ func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex u
 			return nil, fmt.Errorf("getting microvm: %w", err)
 		}
 
-		return &resolvedInstance{
-			id:           microVM.GetID(),
-			serialNumber: microVM.GetSerialNumber(),
-			cloudInit: &types.CloudInitData{
+		return &InstanceIdentity{
+			ID:           microVM.GetID(),
+			SerialNumber: microVM.GetSerialNumber(),
+			CloudInit: &types.CloudInitData{
 				Meta:    microVM.GetCloudInitMetaData(),
 				Vendor:  microVM.GetCloudInitVendorData(),
 				User:    microVM.GetCloudInitUserData(),
@@ -75,9 +75,17 @@ func resolveInstance(ctx context.Context, dbContext db.Context, interfaceIndex u
 			return nil, fmt.Errorf("getting container: %w", err)
 		}
 
-		return &resolvedInstance{id: container.GetID(), serialNumber: container.GetSerialNumber()}, nil
+		return &InstanceIdentity{ID: container.GetID(), SerialNumber: container.GetSerialNumber()}, nil
 
 	default:
 		return nil, fmt.Errorf("network adapter is owned by no instance")
 	}
+}
+
+func (i *InstanceIdentity) VerifySerialNumber(presented string) error {
+	if presented == "" || presented != i.SerialNumber {
+		return fmt.Errorf("instance identity verification failed")
+	}
+
+	return nil
 }

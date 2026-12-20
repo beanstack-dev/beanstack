@@ -7,6 +7,8 @@ import (
 	"beanstack/internal/agent/queries"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/services"
+	"beanstack/internal/shared/node"
+	"beanstack/internal/shared/tlsConfig"
 
 	"codeberg.org/gwenya/go-fanout"
 	"github.com/The127/go-clock"
@@ -14,12 +16,14 @@ import (
 )
 
 type Dependencies struct {
-	DBFactory       db.Factory
-	Reconciler      reconciler.Reconciler
-	EventFanout     fanout.Fanout[*types.Event]
-	Endpoints       services.Endpoints
-	Clock           clock.Service
-	TerminalService services.TerminalService
+	DBFactory         db.Factory
+	Reconciler        reconciler.Reconciler
+	EventFanout       fanout.Fanout[*types.Event]
+	Endpoints         services.Endpoints
+	Clock             clock.Service
+	TerminalService   services.TerminalService
+	NodeConfig        node.Config
+	TLSConfigProvider tlsConfig.Provider
 }
 
 func Mediator(dependencies Dependencies) mediatr.Mediator {
@@ -68,6 +72,10 @@ func Mediator(dependencies Dependencies) mediatr.Mediator {
 	mediatr.RegisterHandler(m, queries.NewResolveLease6Handler(dependencies.DBFactory).Handle)
 	mediatr.RegisterHandler(m, queries.NewResolveRouter6Handler(dependencies.DBFactory).Handle)
 	mediatr.RegisterHandler(m, queries.NewListRouters6Handler(dependencies.DBFactory).Handle)
+	mediatr.RegisterHandler(m, queries.NewResolveInstanceNameHandler(dependencies.DBFactory, dependencies.NodeConfig, dependencies.TLSConfigProvider).Handle)
+	mediatr.RegisterHandler(m, queries.NewGetInstanceMetadataHandler(dependencies.DBFactory).Handle)
+	mediatr.RegisterHandler(m, queries.NewResolveInstanceHandler(dependencies.DBFactory).Handle)
+	mediatr.RegisterHandler(m, commands.NewClaimVipHandler(dependencies.DBFactory, dependencies.NodeConfig, dependencies.TLSConfigProvider).Handle)
 	mediatr.RegisterHandler(m, queries.NewListInstanceStatesHandler(dependencies.DBFactory).Handle)
 	mediatr.RegisterHandler(m, queries.NewSubscribeEventsHandler(dependencies.EventFanout).Handle)
 

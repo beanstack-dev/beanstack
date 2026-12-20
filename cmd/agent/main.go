@@ -100,12 +100,14 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 	)
 
 	mediator := setup.Mediator(setup.Dependencies{
-		DBFactory:       dbFactory,
-		Reconciler:      reconcilerService,
-		EventFanout:     eventFanout,
-		Endpoints:       endpointsOf(config.C),
-		Clock:           clockService,
-		TerminalService: terminalService,
+		DBFactory:         dbFactory,
+		Reconciler:        reconcilerService,
+		EventFanout:       eventFanout,
+		Endpoints:         endpointsOf(config.C),
+		Clock:             clockService,
+		TerminalService:   terminalService,
+		NodeConfig:        nodeConfig,
+		TLSConfigProvider: tlsConfigProvider,
 	})
 
 	err = retry.Do(
@@ -143,7 +145,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = metadata.StartConnect(ctx, dbFactory, nodeConfig, tlsConfigProvider, metadataListener)
+	err = metadata.StartConnect(ctx, mediator, metadataListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start metadata api server: %s", err)
 	}
@@ -163,7 +165,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dns.StartConnect(ctx, dbFactory, nodeConfig, tlsConfigProvider, dnsListener)
+	err = dns.StartConnect(ctx, mediator, dnsListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dns api server: %s", err)
 	}
