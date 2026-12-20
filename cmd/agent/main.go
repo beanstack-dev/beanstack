@@ -183,7 +183,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = qemu.StartConnect(ctx, dbFactory, reconcilerService, eventFanout, qemuListener)
+	err = qemu.StartConnect(ctx, mediator, qemuListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start qemu api server: %s", err)
 	}
@@ -193,7 +193,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = container.StartConnect(ctx, dbFactory, reconcilerService, eventFanout, containerListener)
+	err = container.StartConnect(ctx, mediator, containerListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start container api server: %s", err)
 	}
@@ -203,7 +203,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = microvm.StartConnect(ctx, dbFactory, reconcilerService, eventFanout, microVMListener)
+	err = microvm.StartConnect(ctx, mediator, microVMListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start micro vm api server: %s", err)
 	}
