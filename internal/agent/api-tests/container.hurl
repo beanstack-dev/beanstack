@@ -106,3 +106,77 @@ jsonpath "$.code" == "invalid_argument"
 jsonpath "$.message" == "invalid request"
 jsonpath "$.details[0].type" == "google.rpc.BadRequest"
 jsonpath "$.details[0].debug.fieldViolations[?@.field == 'image'].description" == "must not be empty"
+
+# starting a container with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.ContainerService/StartContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'container_id'].description" == "must be a valid uuid"
+
+# stopping a container with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.ContainerService/StopContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'container_id'].description" == "must be a valid uuid"
+
+# restarting a container with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.ContainerService/RestartContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'container_id'].description" == "must be a valid uuid"
+
+# deleting a container with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.ContainerService/DeleteContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'container_id'].description" == "must be a valid uuid"
+
+# modifying a container with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.ContainerService/ModifyContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'container_id'].description" == "must be a valid uuid"
+
+# opening the serial console of a container with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.ContainerService/OpenSerialConsole
+Content-Type: application/json
+{"instanceId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'instance_id'].description" == "must be a valid uuid"
+
+# starting a container with a volume while the storage manager is not running answers unavailable
+POST {{management}}/agent.ContainerService/StartContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1", "volumes": [{"volumeId": "00000000-0000-4000-8000-0000000000f1", "poolId": "00000000-0000-4000-8000-0000000000f2", "content": "VOLUME_CONTENT_FILESYSTEM", "destination": "/data", "local": {}}]}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
