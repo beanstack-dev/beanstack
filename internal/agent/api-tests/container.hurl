@@ -1,7 +1,7 @@
 # creating a container answers an empty response
 POST {{management}}/agent.ContainerService/CreateContainer
 Content-Type: application/json
-{"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian", "hostname": "web", "process": {"args": ["/bin/true"]}}
+{"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian", "serialNumber": "serial", "hostname": "web", "process": {"args": ["/bin/true"]}}
 HTTP 200
 [Asserts]
 body == "{}"
@@ -26,7 +26,7 @@ jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000c1')].stat
 # creating a container with a taken id answers already exists
 POST {{management}}/agent.ContainerService/CreateContainer
 Content-Type: application/json
-{"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian"}
+{"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian", "serialNumber": "serial"}
 HTTP 409
 [Asserts]
 jsonpath "$.code" == "already_exists"
@@ -34,7 +34,7 @@ jsonpath "$.code" == "already_exists"
 # creating a container with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.ContainerService/CreateContainer
 Content-Type: application/json
-{"containerId": "not-a-uuid", "image": "debian"}
+{"containerId": "not-a-uuid", "image": "debian", "serialNumber": "serial"}
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
@@ -91,7 +91,7 @@ jsonpath "$.code" == "unavailable"
 # modifying a container answers unimplemented
 POST {{management}}/agent.ContainerService/ModifyContainer
 Content-Type: application/json
-{}
+{"containerId": "00000000-0000-4000-8000-0000000000c1"}
 HTTP 501
 [Asserts]
 jsonpath "$.code" == "unimplemented"
