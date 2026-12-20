@@ -63,6 +63,16 @@ dependenciesRules:
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
 
+  - package: '^beanstack/internal/agent/api.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/api.**'
+        - '^beanstack/internal/agent/commands$'
+        - '^beanstack/internal/agent/queries$'
+        - '^beanstack/internal/agent/repositories$'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
   - package: '^beanstack/internal/agent.**'
     shouldOnlyDependsOn:
       internal:
