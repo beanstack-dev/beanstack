@@ -172,7 +172,71 @@ func (d *Database) applicationTables(ctx context.Context) ([]string, error) {
 		tables = append(tables, name)
 	}
 
-	return tables, nil
+	references, err := d.references(ctx)
+	if err != nil {
+		return nil, err
+	}
+
+	return childrenFirst(tables, references)
+}
+
+func (d *Database) references(ctx context.Context) (map[string][]string, error) {
+	rows, err := d.query(ctx, `select m.name, f."table" from sqlite_master m, pragma_foreign_key_list(m.name) f where m.type = 'table'`)
+	if err != nil {
+		return nil, err
+	}
+
+	references := map[string][]string{}
+
+	for _, row := range rows {
+		child, childOK := row[0].(string)
+		parent, parentOK := row[1].(string)
+
+		if !childOK || !parentOK {
+			return nil, fmt.Errorf("unexpected foreign key %v", row)
+		}
+
+		references[child] = append(references[child], parent)
+	}
+
+	return references, nil
+}
+
+func childrenFirst(tables []string, references map[string][]string) ([]string, error) {
+	remaining := slices.Clone(tables)
+	ordered := make([]string, 0, len(tables))
+
+	for len(remaining) > 0 {
+		var next []string
+
+		for _, table := range remaining {
+			if !isReferencedByAny(table, remaining, references) {
+				ordered = append(ordered, table)
+
+				continue
+			}
+
+			next = append(next, table)
+		}
+
+		if len(next) == len(remaining) {
+			return nil, fmt.Errorf("tables reference each other in a cycle: %s", strings.Join(next, ", "))
+		}
+
+		remaining = next
+	}
+
+	return ordered, nil
+}
+
+func isReferencedByAny(table string, others []string, references map[string][]string) bool {
+	for _, other := range others {
+		if other != table && slices.Contains(references[other], table) {
+			return true
+		}
+	}
+
+	return false
 }
 
 func (d *Database) ensureEmpty(ctx context.Context) error {
