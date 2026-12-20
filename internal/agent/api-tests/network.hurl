@@ -4,6 +4,8 @@ Content-Type: application/json
 {
   "vmId": "00000000-0000-4000-8000-0000000000a2",
   "image": "debian",
+  "serialNumber": "serial",
+  "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"},
   "networks": [
     {
       "adapterId": "00000000-0000-4000-8000-0000000000d1",
@@ -30,10 +32,13 @@ Content-Type: application/json
 {
   "vmId": "00000000-0000-4000-8000-0000000000a3",
   "image": "debian",
+  "serialNumber": "serial",
+  "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"},
   "networks": [
     {
       "adapterId": "00000000-0000-4000-8000-0000000000d2",
       "networkId": "00000000-0000-4000-8000-0000000000e2",
+      "macAddress": "02:00:00:00:00:02",
       "ipamMode": "IPAM_MODE_AUTO",
       "dnsMode": "DNS_MODE_DEFAULT"
     }
@@ -42,6 +47,8 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'networks[0].details'].description" == "must be set"
 
 # creating a vm with a network that has no ipam mode answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
@@ -49,10 +56,13 @@ Content-Type: application/json
 {
   "vmId": "00000000-0000-4000-8000-0000000000a3",
   "image": "debian",
+  "serialNumber": "serial",
+  "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"},
   "networks": [
     {
       "adapterId": "00000000-0000-4000-8000-0000000000d2",
       "networkId": "00000000-0000-4000-8000-0000000000e2",
+      "macAddress": "02:00:00:00:00:02",
       "local": {"segmentId": 2},
       "dnsMode": "DNS_MODE_DEFAULT"
     }
@@ -61,6 +71,8 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'networks[0].ipam_mode'].description" == "must be specified"
 
 # creating a vm with a network that has no dns mode answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
@@ -68,10 +80,13 @@ Content-Type: application/json
 {
   "vmId": "00000000-0000-4000-8000-0000000000a3",
   "image": "debian",
+  "serialNumber": "serial",
+  "machineSpec": {"cpuCores": 1, "ramBytes": "1048576", "diskBytes": "1048576"},
   "networks": [
     {
       "adapterId": "00000000-0000-4000-8000-0000000000d2",
       "networkId": "00000000-0000-4000-8000-0000000000e2",
+      "macAddress": "02:00:00:00:00:02",
       "local": {"segmentId": 2},
       "ipamMode": "IPAM_MODE_AUTO"
     }
@@ -80,6 +95,8 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'networks[0].dns_mode'].description" == "must be specified"
 
 # a vm whose create failed because of its network is not stored
 POST {{management}}/agent.VmService/GetVM
