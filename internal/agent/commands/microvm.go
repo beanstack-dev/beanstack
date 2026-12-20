@@ -61,6 +61,7 @@ func (h *CreateMicroVMHandler) Handle(ctx context.Context, command CreateMicroVM
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", command.ID))
 
+	networkAdapters := make([]*models.NetworkAdapter, 0, len(command.Networks))
 	networkAdapterIDs := make([]uuid.UUID, 0, len(command.Networks))
 
 	for _, networkInfo := range command.Networks {
@@ -71,8 +72,7 @@ func (h *CreateMicroVMHandler) Handle(ctx context.Context, command CreateMicroVM
 
 		adapterKey := random.AlphaNumeric(netdev.KeyLength)
 		networkAdapter := models.NewMicroVMNetworkAdapter(networkInfo.AdapterID, command.ID, network.GetID(), adapterKey, networkInfo.MACAddress, networkInfo.FixedAddresses, networkInfo.FloatingAddresses, networkInfo.AdapterConfigVersion)
-		dbContext.NetworkAdapters().Insert(networkAdapter)
-
+		networkAdapters = append(networkAdapters, networkAdapter)
 		networkAdapterIDs = append(networkAdapterIDs, networkAdapter.GetID())
 	}
 
@@ -96,6 +96,10 @@ func (h *CreateMicroVMHandler) Handle(ctx context.Context, command CreateMicroVM
 	)
 
 	dbContext.MicroVms().Insert(microVM)
+
+	for _, networkAdapter := range networkAdapters {
+		dbContext.NetworkAdapters().Insert(networkAdapter)
+	}
 
 	err = dbContext.SaveChanges(ctx)
 	if err != nil {
