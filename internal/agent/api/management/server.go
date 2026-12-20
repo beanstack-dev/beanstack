@@ -2,7 +2,6 @@ package management
 
 import (
 	"beanstack/api/agent/management/managementconnect"
-	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
@@ -10,20 +9,17 @@ import (
 	"fmt"
 	"net"
 
-	"github.com/The127/ioc"
 	"github.com/The127/mediatr"
 )
 
-func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, mediator mediatr.Mediator, listener net.Listener, endpoints services.Endpoints) error {
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](dp)
-
-	options, err := interceptors.ScopedConnectHandlerOptions(dp, interceptors.InternalCallers)
+func StartConnect(ctx context.Context, tlsConfigProvider tlsConfig.Provider, mediator mediatr.Mediator, listener net.Listener) error {
+	options, err := interceptors.ConnectHandlerOptions(interceptors.InternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}
 
 	handlers := []network.ConnectHandler{
-		network.NewConnectHandler(managementconnect.NewContainerServiceHandler(NewContainerServiceServer(endpoints), options)),
+		network.NewConnectHandler(managementconnect.NewContainerServiceHandler(NewContainerServiceServer(mediator), options)),
 		network.NewConnectHandler(managementconnect.NewMicroVmServiceHandler(NewMicroVMServiceServer(mediator), options)),
 		network.NewConnectHandler(managementconnect.NewVmServiceHandler(NewVMServiceServer(mediator), options)),
 		network.NewConnectHandler(managementconnect.NewNodeServiceHandler(NewNodeServiceServer(mediator), options)),

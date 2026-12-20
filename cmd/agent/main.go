@@ -154,7 +154,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = management.StartConnect(ctx, dp, ioc.GetDependency[mediatr.Mediator](dp), mgmtListener, endpointsOf(config.C))
+	err = management.StartConnect(ctx, ioc.GetDependency[tlsConfig.Provider](dp), ioc.GetDependency[mediatr.Mediator](dp), mgmtListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
