@@ -33,10 +33,10 @@ import (
 type ContainerServiceServer struct {
 	managementconnect.UnimplementedContainerServiceHandler
 
-	endpoints Endpoints
+	endpoints services.Endpoints
 }
 
-func NewContainerServiceServer(endpoints Endpoints) *ContainerServiceServer {
+func NewContainerServiceServer(endpoints services.Endpoints) *ContainerServiceServer {
 	return &ContainerServiceServer{endpoints: endpoints}
 }
 

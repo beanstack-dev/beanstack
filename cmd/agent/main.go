@@ -13,6 +13,8 @@ import (
 	"beanstack/internal/agent/args"
 	"beanstack/internal/agent/config"
 	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/reconciler"
+	"beanstack/internal/agent/services"
 	"beanstack/internal/agent/setup"
 	"beanstack/internal/agent/sweeper"
 	"beanstack/internal/shared/app"
@@ -115,7 +117,9 @@ func (a *AgentApp) Setup(ctx context.Context, dc *ioc.DependencyCollection) erro
 	ioc.RegisterSingleton(dc, func(dp *ioc.DependencyProvider) mediatr.Mediator {
 		return setup.Mediator(setup.Dependencies{
 			DBFactory:   ioc.GetDependency[db.Factory](dp),
+			Reconciler:  ioc.GetDependency[reconciler.Reconciler](dp),
 			EventFanout: ioc.GetDependency[fanout.Fanout[*types.Event]](dp),
+			Endpoints:   endpointsOf(config.C),
 		})
 	})
 
@@ -148,14 +152,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = management.StartConnect(ctx, dp, ioc.GetDependency[mediatr.Mediator](dp), mgmtListener, management.Endpoints{
-		ContainerManagerAPI: config.C.ContainerManagerAPI,
-		MicroVMManagerAPI:   config.C.MicroVMManagerAPI,
-		QemuManagerAPI:      config.C.QemuManagerAPI,
-		NetworkManagerAPI:   config.C.NetworkManagerAPI,
-		StorageManagerAPI:   config.C.StorageManagerAPI,
-		VolumeServiceAPI:    config.C.VolumeServiceAPI,
-	})
+	err = management.StartConnect(ctx, dp, ioc.GetDependency[mediatr.Mediator](dp), mgmtListener, endpointsOf(config.C))
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
@@ -239,6 +236,17 @@ func (a *AgentApp) Run(ctx context.Context, cancel context.CancelFunc, dp *ioc.D
 	shutdown.Wait(ctx, cancel)
 
 	return nil
+}
+
+func endpointsOf(c config.Config) services.Endpoints {
+	return services.Endpoints{
+		ContainerManagerAPI: c.ContainerManagerAPI,
+		MicroVMManagerAPI:   c.MicroVMManagerAPI,
+		QemuManagerAPI:      c.QemuManagerAPI,
+		NetworkManagerAPI:   c.NetworkManagerAPI,
+		StorageManagerAPI:   c.StorageManagerAPI,
+		VolumeServiceAPI:    c.VolumeServiceAPI,
+	}
 }
 
 func main() {

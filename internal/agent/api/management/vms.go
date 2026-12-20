@@ -34,10 +34,10 @@ import (
 type VMServiceServer struct {
 	managementconnect.UnimplementedVmServiceHandler
 
-	endpoints Endpoints
+	endpoints services.Endpoints
 }
 
-func NewVMServiceServer(endpoints Endpoints) *VMServiceServer {
+func NewVMServiceServer(endpoints services.Endpoints) *VMServiceServer {
 	return &VMServiceServer{endpoints: endpoints}
 }
 
