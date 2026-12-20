@@ -5,6 +5,7 @@ mod bpf 'internal/networkmanager/bpf'
 mod proto 'api_proto'
 mod terraform 'terraform/provider'
 mod controlplane 'internal/controlplane'
+mod agent 'internal/agent'
 
 # List the recipes.
 default:
@@ -21,7 +22,7 @@ test-integration:
     go test -race -tags integration -coverpkg=beanstack/... -coverprofile=coverage/integration.out ./...
 
 # Run the API tests of every program that has them, and write their coverage to coverage/api-<program>.out.
-test-api: controlplane::test-api
+test-api: controlplane::test-api agent::test-api
 
 # Run the end-to-end tests against the running dev cluster, except those tagged ceph.
 test-e2e: e2e::test

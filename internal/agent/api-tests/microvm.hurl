@@ -1,0 +1,88 @@
+# creating a microvm answers an empty response
+POST {{management}}/agent.MicroVmService/CreateMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1", "image": "debian", "kernel": "kernel", "initMode": "INIT_MODE_IMAGE"}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# getting a microvm that was created answers its placement and state
+POST {{management}}/agent.MicroVmService/GetMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1"}
+HTTP 200
+[Asserts]
+jsonpath "$.placementStatus" matches /^VM_PLACEMENT_STATUS_(PENDING|PLACED|FAILED)$/
+jsonpath "$.state" == "INSTANCE_STATE_STOPPED"
+
+# listing the instance states answers the state of a microvm that was created
+POST {{management}}/agent.NodeService/ListInstanceStates
+Content-Type: application/json
+{}
+HTTP 200
+[Asserts]
+jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000b1')].state" == "INSTANCE_STATE_STOPPED"
+
+# creating a microvm with a taken id answers unknown
+POST {{management}}/agent.MicroVmService/CreateMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1", "image": "debian"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# creating a microvm with an id that is not a uuid answers unknown
+POST {{management}}/agent.MicroVmService/CreateMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid", "image": "debian"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# getting a microvm that does not exist answers unknown
+POST {{management}}/agent.MicroVmService/GetMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000ff"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# getting a microvm with an id that is not a uuid answers unknown
+POST {{management}}/agent.MicroVmService/GetMicroVM
+Content-Type: application/json
+{"microVmId": "not-a-uuid"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# starting a microvm while the microvm manager is not running answers unavailable
+POST {{management}}/agent.MicroVmService/StartMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# stoping a microvm while the microvm manager is not running answers unavailable
+POST {{management}}/agent.MicroVmService/StopMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# restarting a microvm while the microvm manager is not running answers unavailable
+POST {{management}}/agent.MicroVmService/RestartMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# deleteing a microvm while the microvm manager is not running answers unavailable
+POST {{management}}/agent.MicroVmService/DeleteMicroVM
+Content-Type: application/json
+{"microVmId": "00000000-0000-4000-8000-0000000000b1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
