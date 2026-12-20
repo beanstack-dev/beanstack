@@ -64,7 +64,7 @@ jobs:
       - uses: codecov/codecov-action@303a32d7a59b442fa8d48b6a1cc6825c09c847a5 # v7.1.1
         if: always()
         with:
-          files: coverage/api-controlplane.out
+          files: coverage/api-controlplane.out,coverage/api-agent.out
           flags: api
           disable_search: true
           use_oidc: ${{ !github.event.pull_request.head.repo.fork }}

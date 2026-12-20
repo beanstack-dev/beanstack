@@ -1,0 +1,189 @@
+# creating a vm with a network answers an empty response
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{
+  "vmId": "00000000-0000-4000-8000-0000000000a2",
+  "image": "debian",
+  "networks": [
+    {
+      "adapterId": "00000000-0000-4000-8000-0000000000d1",
+      "adapterConfigVersion": "1",
+      "networkId": "00000000-0000-4000-8000-0000000000e1",
+      "macAddress": "02:00:00:00:00:01",
+      "local": {"segmentId": 1},
+      "natEnabled": true,
+      "subnet": "10.0.0.0/24",
+      "fixedAddresses": ["10.0.0.5"],
+      "ipamMode": "IPAM_MODE_AUTO",
+      "dnsMode": "DNS_MODE_DEFAULT",
+      "configVersion": "1"
+    }
+  ]
+}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# creating a vm with a network that has no transport details answers unknown
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{
+  "vmId": "00000000-0000-4000-8000-0000000000a3",
+  "image": "debian",
+  "networks": [
+    {
+      "adapterId": "00000000-0000-4000-8000-0000000000d2",
+      "networkId": "00000000-0000-4000-8000-0000000000e2",
+      "ipamMode": "IPAM_MODE_AUTO",
+      "dnsMode": "DNS_MODE_DEFAULT"
+    }
+  ]
+}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# creating a vm with a network that has no ipam mode answers unknown
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{
+  "vmId": "00000000-0000-4000-8000-0000000000a3",
+  "image": "debian",
+  "networks": [
+    {
+      "adapterId": "00000000-0000-4000-8000-0000000000d2",
+      "networkId": "00000000-0000-4000-8000-0000000000e2",
+      "local": {"segmentId": 2},
+      "dnsMode": "DNS_MODE_DEFAULT"
+    }
+  ]
+}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# creating a vm with a network that has no dns mode answers unknown
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{
+  "vmId": "00000000-0000-4000-8000-0000000000a3",
+  "image": "debian",
+  "networks": [
+    {
+      "adapterId": "00000000-0000-4000-8000-0000000000d2",
+      "networkId": "00000000-0000-4000-8000-0000000000e2",
+      "local": {"segmentId": 2},
+      "ipamMode": "IPAM_MODE_AUTO"
+    }
+  ]
+}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# a vm whose create failed because of its network is not stored
+POST {{management}}/agent.VmService/GetVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a3"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# updating a network answers an empty response
+POST {{management}}/agent.NetworkService/UpdateNetwork
+Content-Type: application/json
+{
+  "networkId": "00000000-0000-4000-8000-0000000000e1",
+  "dnsMode": "DNS_MODE_CUSTOM",
+  "dnsNameservers": ["10.0.0.2"],
+  "configVersion": "2"
+}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# a network update is stored with its dns mode, nameservers and config version
+POST {{management}}/agent.NodeService/ExecSQL
+Content-Type: application/json
+{"query": {"query": "select dns_mode, dns_nameservers, config_version from networks where id = '00000000-0000-4000-8000-0000000000e1'"}}
+HTTP 200
+[Asserts]
+jsonpath "$.result.success.rows" count == 1
+jsonpath "$.result.success.rows[0].row[0]" == "custom"
+jsonpath "$.result.success.rows[0].row[1]" contains "10.0.0.2"
+jsonpath "$.result.success.rows[0].row[2]" == "2"
+
+# updating a network with an older config version answers an empty response and changes nothing
+POST {{management}}/agent.NetworkService/UpdateNetwork
+Content-Type: application/json
+{
+  "networkId": "00000000-0000-4000-8000-0000000000e1",
+  "dnsMode": "DNS_MODE_NONE",
+  "configVersion": "1"
+}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# an update with an older config version leaves the stored network as it was
+POST {{management}}/agent.NodeService/ExecSQL
+Content-Type: application/json
+{"query": {"query": "select dns_mode, dns_nameservers, config_version from networks where id = '00000000-0000-4000-8000-0000000000e1'"}}
+HTTP 200
+[Asserts]
+jsonpath "$.result.success.rows" count == 1
+jsonpath "$.result.success.rows[0].row[0]" == "custom"
+jsonpath "$.result.success.rows[0].row[1]" contains "10.0.0.2"
+jsonpath "$.result.success.rows[0].row[2]" == "2"
+
+# updating a network that is not on this node answers an empty response
+POST {{management}}/agent.NetworkService/UpdateNetwork
+Content-Type: application/json
+{
+  "networkId": "00000000-0000-4000-8000-0000000000ee",
+  "dnsMode": "DNS_MODE_DEFAULT",
+  "configVersion": "1"
+}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# updating a network with an id that is not a uuid answers unknown
+POST {{management}}/agent.NetworkService/UpdateNetwork
+Content-Type: application/json
+{"networkId": "not-a-uuid", "dnsMode": "DNS_MODE_DEFAULT", "configVersion": "1"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# updating a network without a dns mode answers unknown
+POST {{management}}/agent.NetworkService/UpdateNetwork
+Content-Type: application/json
+{"networkId": "00000000-0000-4000-8000-0000000000e1", "configVersion": "3"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# updating an adapter that does not exist answers unknown
+POST {{management}}/agent.NetworkService/UpdateAdapter
+Content-Type: application/json
+{"adapterId": "00000000-0000-4000-8000-0000000000ef", "configVersion": "1"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# updating an adapter with an id that is not a uuid answers unknown
+POST {{management}}/agent.NetworkService/UpdateAdapter
+Content-Type: application/json
+{"adapterId": "not-a-uuid", "configVersion": "1"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# updating an adapter with an older config version answers an empty response
+POST {{management}}/agent.NetworkService/UpdateAdapter
+Content-Type: application/json
+{"adapterId": "00000000-0000-4000-8000-0000000000d1", "fixedAddresses": ["10.0.0.9"], "configVersion": "0"}
+HTTP 200
+[Asserts]
+body == "{}"

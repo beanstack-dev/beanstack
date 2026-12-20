@@ -1,0 +1,100 @@
+# creating a vm answers an empty response
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{
+  "vmId": "00000000-0000-4000-8000-0000000000a1",
+  "image": "debian",
+  "machineSpec": {"cpuCores": 1, "ramBytes": "536870912", "diskBytes": "1073741824"},
+  "cloudInit": {"meta": "meta", "vendor": "vendor", "user": "user", "network": "network"},
+  "serialNumber": "serial-a1"
+}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# getting a created vm answers its placement and state
+POST {{management}}/agent.VmService/GetVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
+HTTP 200
+[Asserts]
+jsonpath "$.placementStatus" matches /^VM_PLACEMENT_STATUS_(PENDING|PLACED|FAILED)$/
+jsonpath "$.state" == "INSTANCE_STATE_STOPPED"
+
+# listing the instance states answers the state of a created vm
+POST {{management}}/agent.NodeService/ListInstanceStates
+Content-Type: application/json
+{}
+HTTP 200
+[Asserts]
+jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000a1')].state" == "INSTANCE_STATE_STOPPED"
+
+# creating a vm with a taken id answers unknown
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1", "image": "debian"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# creating a vm with an id that is not a uuid answers unknown
+POST {{management}}/agent.VmService/CreateVM
+Content-Type: application/json
+{"vmId": "not-a-uuid", "image": "debian"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# getting a vm that does not exist answers unknown
+POST {{management}}/agent.VmService/GetVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000ff"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# getting a vm with an id that is not a uuid answers unknown
+POST {{management}}/agent.VmService/GetVM
+Content-Type: application/json
+{"vmId": "not-a-uuid"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# starting a vm while the qemu manager is not running answers unavailable
+POST {{management}}/agent.VmService/StartVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# stopping a vm while the qemu manager is not running answers unavailable
+POST {{management}}/agent.VmService/StopVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# restarting a vm while the qemu manager is not running answers unavailable
+POST {{management}}/agent.VmService/RestartVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# deleting a vm while the qemu manager is not running answers unavailable
+POST {{management}}/agent.VmService/DeleteVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# a vm whose delete failed is still there
+POST {{management}}/agent.VmService/GetVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1"}
+HTTP 200

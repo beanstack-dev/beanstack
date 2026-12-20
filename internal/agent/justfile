@@ -1,0 +1,3 @@
+# Run the API tests in api-tests/ against an agent of its own, and write the agent's coverage to coverage/api-agent.out.
+test-api:
+    ../../dev/run-agent-api-tests.sh

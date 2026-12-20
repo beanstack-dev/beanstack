@@ -1,0 +1,88 @@
+# creating a container answers an empty response
+POST {{management}}/agent.ContainerService/CreateContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian", "hostname": "web", "process": {"args": ["/bin/true"]}}
+HTTP 200
+[Asserts]
+body == "{}"
+
+# getting a container that was created answers its placement and state
+POST {{management}}/agent.ContainerService/GetContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1"}
+HTTP 200
+[Asserts]
+jsonpath "$.placementStatus" matches /^VM_PLACEMENT_STATUS_(PENDING|PLACED|FAILED)$/
+jsonpath "$.state" == "INSTANCE_STATE_STOPPED"
+
+# listing the instance states answers the state of a container that was created
+POST {{management}}/agent.NodeService/ListInstanceStates
+Content-Type: application/json
+{}
+HTTP 200
+[Asserts]
+jsonpath "$.states[?(@.instanceId=='00000000-0000-4000-8000-0000000000c1')].state" == "INSTANCE_STATE_STOPPED"
+
+# creating a container with a taken id answers unknown
+POST {{management}}/agent.ContainerService/CreateContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1", "image": "debian"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# creating a container with an id that is not a uuid answers unknown
+POST {{management}}/agent.ContainerService/CreateContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid", "image": "debian"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# getting a container that does not exist answers unknown
+POST {{management}}/agent.ContainerService/GetContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000ff"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# getting a container with an id that is not a uuid answers unknown
+POST {{management}}/agent.ContainerService/GetContainer
+Content-Type: application/json
+{"containerId": "not-a-uuid"}
+HTTP 500
+[Asserts]
+jsonpath "$.code" == "unknown"
+
+# starting a container while the container manager is not running answers unavailable
+POST {{management}}/agent.ContainerService/StartContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# stoping a container while the container manager is not running answers unavailable
+POST {{management}}/agent.ContainerService/StopContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# restarting a container while the container manager is not running answers unavailable
+POST {{management}}/agent.ContainerService/RestartContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
+
+# deleteing a container while the container manager is not running answers unavailable
+POST {{management}}/agent.ContainerService/DeleteContainer
+Content-Type: application/json
+{"containerId": "00000000-0000-4000-8000-0000000000c1"}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
