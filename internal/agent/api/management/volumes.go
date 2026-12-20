@@ -5,11 +5,9 @@ import (
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/internal/agent/commands"
 	"context"
-	"fmt"
 
 	"connectrpc.com/connect"
 	"github.com/The127/mediatr"
-	"github.com/google/uuid"
 )
 
 type VolumeServiceServer struct {
@@ -22,9 +20,9 @@ func NewVolumeServiceServer(mediator mediatr.Mediator) *VolumeServiceServer {
 }
 
 func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Request[proto.CreateVolumeRequest]) (*connect.Response[proto.CreateVolumeResponse], error) {
-	volumeID, err := uuid.Parse(req.Msg.GetId())
+	volumeID, err := parseID(req.Msg.GetId(), "id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetId(), err)
+		return nil, err
 	}
 
 	_, err = mediatr.Send[commands.CreateVolumeResult](ctx, s.mediator, commands.CreateVolumeCommand{
@@ -41,9 +39,9 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 }
 
 func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Request[proto.DeleteVolumeRequest]) (*connect.Response[proto.DeleteVolumeResponse], error) {
-	volumeID, err := uuid.Parse(req.Msg.GetId())
+	volumeID, err := parseID(req.Msg.GetId(), "id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetId(), err)
+		return nil, err
 	}
 
 	_, err = mediatr.Send[commands.DeleteVolumeResult](ctx, s.mediator, commands.DeleteVolumeCommand{

@@ -4,10 +4,6 @@ import (
 	protoTypes "beanstack/api/types"
 	"beanstack/internal/agent/commands"
 	"beanstack/internal/agent/repositories"
-	"errors"
-	"fmt"
-
-	"github.com/google/uuid"
 )
 
 func networkInfosOf(infos []*protoTypes.VmNetworkInfo) ([]commands.NetworkInfo, error) {
@@ -26,29 +22,29 @@ func networkInfosOf(infos []*protoTypes.VmNetworkInfo) ([]commands.NetworkInfo, 
 }
 
 func networkInfoOf(info *protoTypes.VmNetworkInfo) (commands.NetworkInfo, error) {
-	networkID, err := uuid.Parse(info.GetNetworkId())
+	networkID, err := parseID(info.GetNetworkId(), "network id")
 	if err != nil {
-		return commands.NetworkInfo{}, fmt.Errorf("resolving network: parsing network id %q: %w", info.GetNetworkId(), err)
+		return commands.NetworkInfo{}, err
 	}
 
 	details, err := networkDetailsFromWire(info)
 	if err != nil {
-		return commands.NetworkInfo{}, fmt.Errorf("resolving network: %w", err)
+		return commands.NetworkInfo{}, err
 	}
 
 	ipamMode, err := ipamModeFromWire(info.GetIpamMode())
 	if err != nil {
-		return commands.NetworkInfo{}, fmt.Errorf("resolving network: %w", err)
+		return commands.NetworkInfo{}, err
 	}
 
 	dnsMode, err := dnsModeFromWire(info.GetDnsMode())
 	if err != nil {
-		return commands.NetworkInfo{}, fmt.Errorf("resolving network: %w", err)
+		return commands.NetworkInfo{}, err
 	}
 
-	adapterID, err := uuid.Parse(info.GetAdapterId())
+	adapterID, err := parseID(info.GetAdapterId(), "adapter id")
 	if err != nil {
-		return commands.NetworkInfo{}, fmt.Errorf("invalid adapter id %q: %w", info.GetAdapterId(), err)
+		return commands.NetworkInfo{}, err
 	}
 
 	return commands.NetworkInfo{
@@ -80,7 +76,7 @@ func ipamModeFromWire(mode protoTypes.IpamMode) (repositories.IpamMode, error) {
 		return repositories.IpamModeUnmanaged, nil
 
 	default:
-		return "", fmt.Errorf("unknown ipam mode: %s", mode)
+		return "", invalidArgument("unknown ipam mode: %s", mode)
 	}
 }
 
@@ -96,7 +92,7 @@ func dnsModeFromWire(mode protoTypes.DnsMode) (repositories.DNSMode, error) {
 		return repositories.DNSModeCustom, nil
 
 	default:
-		return "", fmt.Errorf("unknown dns mode: %s", mode)
+		return "", invalidArgument("unknown dns mode: %s", mode)
 	}
 }
 
@@ -112,6 +108,6 @@ func networkDetailsFromWire(networkInfo *protoTypes.VmNetworkInfo) (repositories
 		return repositories.NewLocalDetails(details.Local.GetSegmentId()), nil
 
 	default:
-		return nil, errors.New("network info is missing transport details")
+		return nil, invalidArgument("network info is missing transport details")
 	}
 }

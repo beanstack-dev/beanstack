@@ -31,13 +31,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# creating a microvm with an id that is not a uuid answers unknown
+# creating a microvm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.MicroVmService/CreateMicroVM
 Content-Type: application/json
 {"microVmId": "not-a-uuid", "image": "debian"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # getting a microvm that does not exist answers unknown
 POST {{management}}/agent.MicroVmService/GetMicroVM
@@ -47,13 +47,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# getting a microvm with an id that is not a uuid answers unknown
+# getting a microvm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.MicroVmService/GetMicroVM
 Content-Type: application/json
 {"microVmId": "not-a-uuid"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # starting a microvm while the microvm manager is not running answers unavailable
 POST {{management}}/agent.MicroVmService/StartMicroVM
@@ -86,3 +86,12 @@ Content-Type: application/json
 HTTP 503
 [Asserts]
 jsonpath "$.code" == "unavailable"
+
+
+# modifying a microvm answers unimplemented
+POST {{management}}/agent.MicroVmService/ModifyMicroVM
+Content-Type: application/json
+{}
+HTTP 501
+[Asserts]
+jsonpath "$.code" == "unimplemented"

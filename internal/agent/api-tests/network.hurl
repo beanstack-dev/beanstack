@@ -24,7 +24,7 @@ HTTP 200
 [Asserts]
 body == "{}"
 
-# creating a vm with a network that has no transport details answers unknown
+# creating a vm with a network that has no transport details answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
 {
@@ -39,11 +39,11 @@ Content-Type: application/json
     }
   ]
 }
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
-# creating a vm with a network that has no ipam mode answers unknown
+# creating a vm with a network that has no ipam mode answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
 {
@@ -58,11 +58,11 @@ Content-Type: application/json
     }
   ]
 }
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
-# creating a vm with a network that has no dns mode answers unknown
+# creating a vm with a network that has no dns mode answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
 {
@@ -77,9 +77,9 @@ Content-Type: application/json
     }
   ]
 }
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # a vm whose create failed because of its network is not stored
 POST {{management}}/agent.VmService/GetVM
@@ -148,21 +148,21 @@ HTTP 200
 [Asserts]
 body == "{}"
 
-# updating a network with an id that is not a uuid answers unknown
+# updating a network with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.NetworkService/UpdateNetwork
 Content-Type: application/json
 {"networkId": "not-a-uuid", "dnsMode": "DNS_MODE_DEFAULT", "configVersion": "1"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
-# updating a network without a dns mode answers unknown
+# updating a network without a dns mode answers invalid argument
 POST {{management}}/agent.NetworkService/UpdateNetwork
 Content-Type: application/json
 {"networkId": "00000000-0000-4000-8000-0000000000e1", "configVersion": "3"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # updating an adapter that does not exist answers unknown
 POST {{management}}/agent.NetworkService/UpdateAdapter
@@ -172,13 +172,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# updating an adapter with an id that is not a uuid answers unknown
+# updating an adapter with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.NetworkService/UpdateAdapter
 Content-Type: application/json
 {"adapterId": "not-a-uuid", "configVersion": "1"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # updating an adapter with an older config version answers an empty response
 POST {{management}}/agent.NetworkService/UpdateAdapter

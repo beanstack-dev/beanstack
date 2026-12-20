@@ -31,13 +31,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# creating a container with an id that is not a uuid answers unknown
+# creating a container with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.ContainerService/CreateContainer
 Content-Type: application/json
 {"containerId": "not-a-uuid", "image": "debian"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # getting a container that does not exist answers unknown
 POST {{management}}/agent.ContainerService/GetContainer
@@ -47,13 +47,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# getting a container with an id that is not a uuid answers unknown
+# getting a container with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.ContainerService/GetContainer
 Content-Type: application/json
 {"containerId": "not-a-uuid"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # starting a container while the container manager is not running answers unavailable
 POST {{management}}/agent.ContainerService/StartContainer
@@ -86,3 +86,12 @@ Content-Type: application/json
 HTTP 503
 [Asserts]
 jsonpath "$.code" == "unavailable"
+
+
+# modifying a container answers unimplemented
+POST {{management}}/agent.ContainerService/ModifyContainer
+Content-Type: application/json
+{}
+HTTP 501
+[Asserts]
+jsonpath "$.code" == "unimplemented"
