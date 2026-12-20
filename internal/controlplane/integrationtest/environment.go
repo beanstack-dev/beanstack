@@ -69,9 +69,10 @@ func (r *Reconciler) ConvergedVips() []uuid.UUID {
 }
 
 type Environment struct {
-	Reconciler       *Reconciler
-	DBFactory        db.Factory
-	IdentifierLookup services.IdentifierLookup
+	Reconciler        *Reconciler
+	DBFactory         db.Factory
+	IdentifierLookup  services.IdentifierLookup
+	TLSConfigProvider *TLSProvider
 }
 
 func NewEnvironment(database *Database) (*Environment, error) {
@@ -91,10 +92,19 @@ func NewEnvironment(database *Database) (*Environment, error) {
 	}
 
 	return &Environment{
-		Reconciler:       &Reconciler{},
-		DBFactory:        dbFactory,
-		IdentifierLookup: identifierLookup,
+		Reconciler:        &Reconciler{},
+		DBFactory:         dbFactory,
+		IdentifierLookup:  identifierLookup,
+		TLSConfigProvider: newTLSProvider(),
 	}, nil
+}
+
+func (e *Environment) StartAgent() *Agent {
+	instance := newAgent()
+
+	e.TLSConfigProvider.trust(instance.server.Certificate())
+
+	return instance
 }
 
 func (e *Environment) Save(ctx context.Context, insert func(dbContext db.Context)) error {
