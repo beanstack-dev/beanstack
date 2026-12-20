@@ -29,3 +29,25 @@ Content-Type: application/json
 HTTP 400
 [Asserts]
 jsonpath "$.code" == "invalid_argument"
+
+# creating a volume without a size names the size
+POST {{management}}/agent.VolumeService/CreateVolume
+Content-Type: application/json
+{"id": "00000000-0000-4000-8000-0000000000f9", "poolId": "00000000-0000-4000-8000-0000000000f2", "content": "VOLUME_CONTENT_BLOCK"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'size_bytes'].description" == "must be greater than 0"
+
+# deleting a volume without a pool names the pool
+POST {{management}}/agent.VolumeService/DeleteVolume
+Content-Type: application/json
+{"id": "00000000-0000-4000-8000-0000000000f1"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'pool_id'].description" == "must not be empty"

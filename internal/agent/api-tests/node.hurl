@@ -40,3 +40,14 @@ HTTP 200
 [Asserts]
 jsonpath "$.result.success" not exists
 jsonpath "$.result.error.message" contains "syntax error"
+
+# running sql without a query names the query
+POST {{management}}/agent.NodeService/ExecSQL
+Content-Type: application/json
+{}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'query.query'].description" == "must not be empty"

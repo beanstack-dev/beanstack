@@ -204,3 +204,25 @@ Content-Type: application/json
 HTTP 200
 [Asserts]
 body == "{}"
+
+# updating a network with a nameserver that is no ip address names the nameserver
+POST {{management}}/agent.NetworkService/UpdateNetwork
+Content-Type: application/json
+{"networkId": "00000000-0000-4000-8000-0000000000e1", "dnsMode": "DNS_MODE_CUSTOM", "dnsNameservers": ["not-an-ip"], "configVersion": "9"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'dns_nameservers[0]'].description" == "must be an ip address"
+
+# updating an adapter with an address that is no ip address names the address
+POST {{management}}/agent.NetworkService/UpdateAdapter
+Content-Type: application/json
+{"adapterId": "00000000-0000-4000-8000-0000000000d1", "fixedAddresses": ["10.0.0"], "configVersion": "9"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'fixed_addresses[0]'].description" == "must be an ip address"
