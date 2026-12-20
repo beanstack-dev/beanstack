@@ -136,3 +136,50 @@ func saveVip(ctx context.Context, env *integrationtest.Environment, name string,
 
 	return vip
 }
+
+type instanceKind struct {
+	name            string
+	operationPrefix string
+	details         func(kernelImageID uuid.UUID) models.InstanceDetails
+}
+
+var instanceKinds = []instanceKind{
+	{
+		name:            "virtual machine",
+		operationPrefix: "vm",
+		details:         func(uuid.UUID) models.InstanceDetails { return models.NewVMDetails("", "", "", "") },
+	},
+	{
+		name:            "micro vm",
+		operationPrefix: "microvm",
+		details: func(kernelImageID uuid.UUID) models.InstanceDetails {
+			return models.NewMicroVMDetails(kernelImageID, "", "", "", "")
+		},
+	},
+	{
+		name:            "container",
+		operationPrefix: "container",
+		details:         func(uuid.UUID) models.InstanceDetails { return models.NewContainerDetails(nil) },
+	},
+}
+
+func saveNodeWithAgent(ctx context.Context, env *integrationtest.Environment, address string) (*models.Node, *integrationtest.Agent) {
+	agent := env.StartAgent()
+
+	DeferCleanup(agent.Stop)
+
+	node := models.NewNode("machine-"+uuid.NewString()[:8], []byte(uuid.NewString()), address, agent.Port(), 4548, "default", "x86_64", 8, 16*gib, 200*gib)
+
+	Expect(env.Save(ctx, func(dbContext db.Context) {
+		dbContext.Nodes().Insert(node)
+	})).To(Succeed())
+
+	return node, agent
+}
+
+func instanceByID(ctx context.Context, env *integrationtest.Environment, instanceID uuid.UUID) (*models.Instance, error) {
+	dbContext, err := env.DBFactory.NewContext(ctx)
+	Expect(err).NotTo(HaveOccurred())
+
+	return dbContext.Instances().First(ctx, repositories.NewInstanceFilter().WithID(instanceID))
+}
