@@ -237,4 +237,7 @@ func (v *MicroVM) SetPlacementStatus(status MicroVMPlacementStatus, placementErr
 
 var ErrMicroVMNotFound = errors.New("microvm not found")
 
-var ErrMicroVMIDTaken = errors.New("a microvm with this id already exists")
+var (
+	ErrMicroVMIDTaken = errors.New("a microvm with this id already exists")
+	ErrMicroVMInUse   = errors.New("the microvm still has network adapters")
+)

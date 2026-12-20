@@ -143,7 +143,7 @@ func saveChangesError(itemType int, cause error) error {
 		Cause:     cause,
 	}
 
-	domainErr := constraintError(saveErr.Violation)
+	domainErr := constraintError(saveErr.Violation, saveErr.Table)
 	if domainErr != nil {
 		return fmt.Errorf("%w: %w", domainErr, saveErr)
 	}

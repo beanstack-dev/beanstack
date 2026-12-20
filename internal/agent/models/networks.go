@@ -227,4 +227,7 @@ func (n *Network) SetConfigVersion(configVersion uint64) {
 
 var ErrNetworkNotFound = errors.New("network not found")
 
-var ErrNetworkIDTaken = errors.New("a network with this id already exists")
+var (
+	ErrNetworkIDTaken = errors.New("a network with this id already exists")
+	ErrNetworkInUse   = errors.New("the network still has network adapters")
+)

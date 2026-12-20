@@ -31,6 +31,10 @@ func TestMapAnswersADomainErrorWithItsCodeAndMessage(t *testing.T) {
 		"NetworkAdapterKeyTaken":          {models.ErrNetworkAdapterKeyTaken, connect.CodeAlreadyExists},
 		"NetworkListedTwice":              {models.ErrNetworkListedTwice, connect.CodeInvalidArgument},
 		"ContainerUIDRangeBlockContended": {models.ErrContainerUIDRangeBlockContended, connect.CodeAborted},
+		"VMInUse":                         {models.ErrVMInUse, connect.CodeFailedPrecondition},
+		"MicroVMInUse":                    {models.ErrMicroVMInUse, connect.CodeFailedPrecondition},
+		"ContainerInUse":                  {models.ErrContainerInUse, connect.CodeFailedPrecondition},
+		"NetworkInUse":                    {models.ErrNetworkInUse, connect.CodeFailedPrecondition},
 		"ConcurrentUpdate":                {models.ErrConcurrentUpdate, connect.CodeAborted},
 		"ManagerUnavailable":              {models.ErrManagerUnavailable, connect.CodeUnavailable},
 	}
