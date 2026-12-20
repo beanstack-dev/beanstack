@@ -7,7 +7,6 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"context"
@@ -15,24 +14,28 @@ import (
 
 	"codeberg.org/gwenya/go-fanout"
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type QemuServiceServer struct {
 	qemuconnect.UnimplementedQemuServiceHandler
+
+	dbFactory   db.Factory
+	reconciler  reconciler.Reconciler
+	eventFanout fanout.Fanout[*protoTypes.Event]
 }
 
-func NewQemuServiceServer() *QemuServiceServer {
-	return &QemuServiceServer{}
+func NewQemuServiceServer(dbFactory db.Factory, reconciler reconciler.Reconciler, eventFanout fanout.Fanout[*protoTypes.Event]) *QemuServiceServer {
+	return &QemuServiceServer{
+		dbFactory:   dbFactory,
+		reconciler:  reconciler,
+		eventFanout: eventFanout,
+	}
 }
 
 func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, req *connect.Request[proto.QemuManagerRestartedRequest]) (*connect.Response[proto.QemuManagerRestartedResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -41,8 +44,6 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	if err != nil {
 		return nil, fmt.Errorf("getting vms: %w", err)
 	}
-
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
 
 	knownMap := make(map[uuid.UUID]struct{})
 
@@ -58,9 +59,9 @@ func (s *QemuServiceServer) NotifyAboutQemuManagerRestart(ctx context.Context, r
 	for _, vm := range vms {
 		id := vm.GetID()
 		if _, exists := knownMap[id]; exists {
-			r.ModifyVM(ctx, id)
+			s.reconciler.ModifyVM(ctx, id)
 		} else {
-			r.CreateVM(ctx, id, false)
+			s.reconciler.CreateVM(ctx, id, false)
 		}
 
 		delete(knownMap, id)
@@ -82,11 +83,7 @@ func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *connect.Re
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -99,7 +96,7 @@ func (s *QemuServiceServer) NotifyVMStarted(ctx context.Context, req *connect.Re
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -128,11 +125,7 @@ func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *connect.Re
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -147,7 +140,7 @@ func (s *QemuServiceServer) NotifyVMStopped(ctx context.Context, req *connect.Re
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -176,11 +169,7 @@ func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *connect.
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -195,7 +184,7 @@ func (s *QemuServiceServer) NotifyVMRestarted(ctx context.Context, req *connect.
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}

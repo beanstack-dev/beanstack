@@ -4,13 +4,11 @@ import (
 	proto "beanstack/api/agent/dhcp"
 	"beanstack/api/agent/dhcp/dhcpconnect"
 	"beanstack/internal/agent/db"
-	"beanstack/internal/shared/interceptors"
 	"context"
 	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 )
 
 const leaseSeconds = 3600
@@ -18,17 +16,18 @@ const leaseSeconds = 3600
 //goland:noinspection GoNameStartsWithPackageName
 type DhcpServiceServer struct {
 	dhcpconnect.UnimplementedDhcpServiceHandler
+
+	dbFactory db.Factory
 }
 
-func NewDhcpServiceServer() *DhcpServiceServer {
-	return &DhcpServiceServer{}
+func NewDhcpServiceServer(dbFactory db.Factory) *DhcpServiceServer {
+	return &DhcpServiceServer{
+		dbFactory: dbFactory,
+	}
 }
 
 func (s *DhcpServiceServer) ResolveLease(ctx context.Context, req *connect.Request[proto.ResolveLeaseRequest]) (*connect.Response[proto.ResolveLeaseResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -53,10 +52,7 @@ func (s *DhcpServiceServer) ResolveLease(ctx context.Context, req *connect.Reque
 }
 
 func (s *DhcpServiceServer) ResolveLease6(ctx context.Context, req *connect.Request[proto.ResolveLease6Request]) (*connect.Response[proto.ResolveLease6Response], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -88,10 +84,7 @@ func routerToWire(router *router6) *proto.Router6 {
 }
 
 func (s *DhcpServiceServer) ResolveRouter6(ctx context.Context, req *connect.Request[proto.ResolveRouter6Request]) (*connect.Response[proto.ResolveRouter6Response], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -109,10 +102,7 @@ func (s *DhcpServiceServer) ResolveRouter6(ctx context.Context, req *connect.Req
 }
 
 func (s *DhcpServiceServer) ListRouters6(ctx context.Context, _ *connect.Request[proto.ListRouters6Request]) (*connect.Response[proto.ListRouters6Response], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}

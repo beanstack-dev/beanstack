@@ -7,7 +7,6 @@ import (
 	"beanstack/internal/agent/db"
 	"beanstack/internal/agent/reconciler"
 	"beanstack/internal/agent/repositories"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
 	"beanstack/internal/shared/types"
 	"context"
@@ -15,24 +14,28 @@ import (
 
 	"codeberg.org/gwenya/go-fanout"
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 	"github.com/google/uuid"
 )
 
 //goland:noinspection GoNameStartsWithPackageName
 type ContainerServiceServer struct {
 	containerconnect.UnimplementedContainerServiceHandler
+
+	dbFactory   db.Factory
+	reconciler  reconciler.Reconciler
+	eventFanout fanout.Fanout[*protoTypes.Event]
 }
 
-func NewContainerServiceServer() *ContainerServiceServer {
-	return &ContainerServiceServer{}
+func NewContainerServiceServer(dbFactory db.Factory, reconciler reconciler.Reconciler, eventFanout fanout.Fanout[*protoTypes.Event]) *ContainerServiceServer {
+	return &ContainerServiceServer{
+		dbFactory:   dbFactory,
+		reconciler:  reconciler,
+		eventFanout: eventFanout,
+	}
 }
 
 func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.Context, _ *connect.Request[proto.ContainerManagerRestartedRequest]) (*connect.Response[proto.ContainerManagerRestartedResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -42,10 +45,8 @@ func (s *ContainerServiceServer) NotifyAboutContainerManagerRestart(ctx context.
 		return nil, fmt.Errorf("getting containers: %w", err)
 	}
 
-	r := ioc.GetDependency[reconciler.Reconciler](scope)
-
 	for _, container := range containers {
-		r.CreateContainer(ctx, container.GetID(), false)
+		s.reconciler.CreateContainer(ctx, container.GetID(), false)
 	}
 
 	return connect.NewResponse(&proto.ContainerManagerRestartedResponse{}), nil
@@ -59,11 +60,7 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -76,7 +73,7 @@ func (s *ContainerServiceServer) NotifyContainerStarted(ctx context.Context, req
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -105,11 +102,7 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -122,7 +115,7 @@ func (s *ContainerServiceServer) NotifyContainerStopped(ctx context.Context, req
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -151,11 +144,7 @@ func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, r
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", id))
 
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-	events := ioc.GetDependency[fanout.Fanout[*protoTypes.Event]](scope)
-
-	events.Publish(&protoTypes.Event{
+	s.eventFanout.Publish(&protoTypes.Event{
 		EventId:         uuid.New().String(),
 		UnixTimestampMs: req.Msg.UnixTimestampMs,
 		Kind: &protoTypes.Event_InstanceEvent{
@@ -168,7 +157,7 @@ func (s *ContainerServiceServer) NotifyContainerRestarted(ctx context.Context, r
 		},
 	})
 
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}

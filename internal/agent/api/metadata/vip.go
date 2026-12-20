@@ -4,25 +4,17 @@ import (
 	proto "beanstack/api/agent/metadata"
 	"beanstack/api/controlplane/southbound"
 	"beanstack/api/controlplane/southbound/southboundconnect"
-	"beanstack/internal/agent/db"
-	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/shared/logging"
-	"beanstack/internal/shared/node"
-	"beanstack/internal/shared/tlsConfig"
 	"beanstack/internal/utils/network"
 	"context"
 	"errors"
 	"fmt"
 
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
 )
 
 func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *connect.Request[proto.ClaimVipRequest]) (*connect.Response[proto.ClaimVipResponse], error) {
-	scope := interceptors.GetScope(ctx)
-	dbFactory := ioc.GetDependency[db.Factory](scope)
-
-	dbContext, err := dbFactory.NewDbContext(ctx)
+	dbContext, err := s.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
@@ -41,10 +33,7 @@ func (s *MetadataServiceServer) ClaimVip(ctx context.Context, req *connect.Reque
 
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("instance_id", instance.id, "vip", req.Msg.GetIdentifier()))
 
-	nodeConfig := ioc.GetDependency[node.Config](scope)
-	tlsConfigProvider := ioc.GetDependency[tlsConfig.Provider](scope)
-
-	conn, err := network.NewConnectConn(nodeConfig.ControlPlaneAddress, tlsConfigProvider.ClientConfig(""))
+	conn, err := network.NewConnectConn(s.nodeConfig.ControlPlaneAddress, s.tlsConfigProvider.ClientConfig(""))
 	if err != nil {
 		return nil, fmt.Errorf("creating control plane client: %w", err)
 	}

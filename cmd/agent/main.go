@@ -164,7 +164,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = metadata.StartConnect(ctx, dp, metadataListener)
+	err = metadata.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[node.Config](dp), ioc.GetDependency[tlsConfig.Provider](dp), metadataListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start metadata api server: %s", err)
 	}
@@ -174,7 +174,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dhcp.StartConnect(ctx, dp, dhcpListener)
+	err = dhcp.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), dhcpListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dhcp api server: %s", err)
 	}
@@ -184,7 +184,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = dns.StartConnect(ctx, dp, dnsListener)
+	err = dns.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[node.Config](dp), ioc.GetDependency[tlsConfig.Provider](dp), dnsListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start dns api server: %s", err)
 	}
@@ -194,7 +194,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = terminal.StartConnect(ctx, dp, terminalListener)
+	err = terminal.StartConnect(ctx, ioc.GetDependency[services.TerminalService](dp), terminalListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start terminal api server: %s", err)
 	}
@@ -204,7 +204,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = qemu.StartConnect(ctx, dp, qemuListener)
+	err = qemu.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[reconciler.Reconciler](dp), ioc.GetDependency[fanout.Fanout[*types.Event]](dp), qemuListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start qemu api server: %s", err)
 	}
@@ -214,7 +214,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = container.StartConnect(ctx, dp, containerListener)
+	err = container.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[reconciler.Reconciler](dp), ioc.GetDependency[fanout.Fanout[*types.Event]](dp), containerListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start container api server: %s", err)
 	}
@@ -224,7 +224,7 @@ func (a *AgentApp) Serve(ctx context.Context, dp *ioc.DependencyProvider) error 
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = microvm.StartConnect(ctx, dp, microVMListener)
+	err = microvm.StartConnect(ctx, ioc.GetDependency[db.Factory](dp), ioc.GetDependency[reconciler.Reconciler](dp), ioc.GetDependency[fanout.Fanout[*types.Event]](dp), microVMListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start micro vm api server: %s", err)
 	}
