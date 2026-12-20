@@ -1,0 +1,89 @@
+package sqlite
+
+import (
+	"beanstack/internal/agent/db"
+	"beanstack/internal/agent/models"
+	"database/sql"
+	"errors"
+	"testing"
+
+	_ "github.com/mattn/go-sqlite3"
+	"github.com/stretchr/testify/assert"
+	"github.com/stretchr/testify/require"
+)
+
+func TestConstraintErrorMapsEveryUniqueConstraintOfTheSchemaToADomainError(t *testing.T) {
+	t.Parallel()
+
+	cases := map[string]error{
+		"uq_vms_id":                            models.ErrVMIDTaken,
+		"uq_microvms_id":                       models.ErrMicroVMIDTaken,
+		"uq_containers_id":                     models.ErrContainerIDTaken,
+		"uq_networks_id":                       models.ErrNetworkIDTaken,
+		"uq_network_adapters_id":               models.ErrNetworkAdapterIDTaken,
+		"uq_network_adapters_adapter_key":      models.ErrNetworkAdapterKeyTaken,
+		"uq_network_adapters_vm_id_network_id": models.ErrNetworkListedTwice,
+		"uq_container_uid_ranges_block":        models.ErrContainerUIDRangeBlockContended,
+	}
+
+	for name, expected := range cases {
+		t.Run(name, func(t *testing.T) {
+			t.Parallel()
+
+			// act
+			err := constraintError(db.ConstraintViolation{Kind: db.ConstraintUnique, Name: name})
+
+			// assert
+			assert.ErrorIs(t, err, expected)
+		})
+	}
+}
+
+func TestConstraintErrorAnswersAnUnmappedUniqueConstraintAsAnError(t *testing.T) {
+	t.Parallel()
+
+	// act
+	err := constraintError(db.ConstraintViolation{Kind: db.ConstraintUnique, Name: "uq_vms_serial_number"})
+
+	// assert
+	assert.ErrorIs(t, err, errUnmappedConstraint)
+}
+
+func TestSaveChangesErrorTranslatesADuplicateInsertOfARealDatabase(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	database, err := sql.Open("sqlite3", ":memory:")
+	require.NoError(t, err)
+	t.Cleanup(func() { _ = database.Close() })
+
+	_, err = database.Exec("create table vms (id text not null primary key)")
+	require.NoError(t, err)
+
+	_, err = database.Exec("insert into vms values ('a')")
+	require.NoError(t, err)
+
+	_, duplicate := database.Exec("insert into vms values ('a')")
+	require.Error(t, duplicate)
+
+	// act
+	err = saveChangesError(db.VMType, duplicate)
+
+	// assert
+	assert.ErrorIs(t, err, models.ErrVMIDTaken)
+
+	var saveErr db.SaveChangesError
+
+	require.True(t, errors.As(err, &saveErr))
+	assert.Equal(t, "vms", saveErr.Table)
+}
+
+func TestSaveChangesErrorKeepsAConcurrentUpdateRecognizable(t *testing.T) {
+	t.Parallel()
+
+	// act
+	err := saveChangesError(db.VMType, models.ErrConcurrentUpdate)
+
+	// assert
+	assert.ErrorIs(t, err, models.ErrConcurrentUpdate)
+}

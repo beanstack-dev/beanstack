@@ -192,3 +192,9 @@ func (a *NetworkAdapter) SetConfigVersion(configVersion uint64) {
 }
 
 var ErrNetworkAdapterNotFound = errors.New("network adapter not found")
+
+var (
+	ErrNetworkAdapterIDTaken  = errors.New("a network adapter with this id already exists")
+	ErrNetworkAdapterKeyTaken = errors.New("a network adapter with this key already exists")
+	ErrNetworkListedTwice     = errors.New("an instance can have only one adapter on a network")
+)
