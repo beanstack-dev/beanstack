@@ -12,7 +12,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/mediatr"
-	"github.com/google/uuid"
 )
 
 type ContainerServiceServer struct {
@@ -25,9 +24,9 @@ func NewContainerServiceServer(mediator mediatr.Mediator) *ContainerServiceServe
 }
 
 func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *connect.Request[proto.CreateContainerRequest]) (*connect.Response[proto.CreateContainerResponse], error) {
-	containerID, err := uuid.Parse(req.Msg.GetContainerId())
+	containerID, err := parseID(req.Msg.GetContainerId(), "container id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetContainerId(), err)
+		return nil, err
 	}
 
 	var process *repositories.ContainerProcess
@@ -79,7 +78,7 @@ func (s *ContainerServiceServer) CreateContainer(ctx context.Context, req *conne
 }
 
 func (s *ContainerServiceServer) ModifyContainer(_ context.Context, _ *connect.Request[proto.ModifyContainerRequest]) (*connect.Response[proto.ModifyContainerResponse], error) {
-	panic("implement me")
+	return nil, unimplemented("modifying a container")
 }
 
 func (s *ContainerServiceServer) StartContainer(ctx context.Context, req *connect.Request[proto.StartContainerRequest]) (*connect.Response[proto.StartContainerResponse], error) {
@@ -128,9 +127,9 @@ func (s *ContainerServiceServer) DeleteContainer(ctx context.Context, req *conne
 }
 
 func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Request[proto.OpenContainerConsoleRequest]) (*connect.Response[proto.OpenContainerConsoleResponse], error) {
-	instanceID, err := uuid.Parse(req.Msg.GetInstanceId())
+	instanceID, err := parseID(req.Msg.GetInstanceId(), "instance id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetInstanceId(), err)
+		return nil, err
 	}
 
 	result, err := mediatr.Send[commands.OpenContainerSerialConsoleResult](ctx, s.mediator, commands.OpenContainerSerialConsoleCommand{
@@ -146,9 +145,9 @@ func (s *ContainerServiceServer) OpenSerialConsole(ctx context.Context, req *con
 }
 
 func (s *ContainerServiceServer) GetContainer(ctx context.Context, req *connect.Request[proto.GetContainerRequest]) (*connect.Response[proto.GetContainerResponse], error) {
-	containerID, err := uuid.Parse(req.Msg.GetContainerId())
+	containerID, err := parseID(req.Msg.GetContainerId(), "container id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetContainerId(), err)
+		return nil, err
 	}
 
 	result, err := mediatr.Send[queries.GetContainerResult](ctx, s.mediator, queries.GetContainerQuery{ID: containerID})

@@ -5,11 +5,9 @@ import (
 	"beanstack/api/agent/management/managementconnect"
 	"beanstack/internal/agent/commands"
 	"context"
-	"fmt"
 
 	"connectrpc.com/connect"
 	"github.com/The127/mediatr"
-	"github.com/google/uuid"
 )
 
 type NetworkServiceServer struct {
@@ -22,9 +20,9 @@ func NewNetworkServiceServer(mediator mediatr.Mediator) *NetworkServiceServer {
 }
 
 func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *connect.Request[proto.UpdateAdapterRequest]) (*connect.Response[proto.UpdateAdapterResponse], error) {
-	adapterID, err := uuid.Parse(req.Msg.GetAdapterId())
+	adapterID, err := parseID(req.Msg.GetAdapterId(), "adapter id")
 	if err != nil {
-		return nil, fmt.Errorf("parsing adapter id %q: %w", req.Msg.GetAdapterId(), err)
+		return nil, err
 	}
 
 	_, err = mediatr.Send[commands.UpdateAdapterResult](ctx, s.mediator, commands.UpdateAdapterCommand{
@@ -41,9 +39,9 @@ func (s *NetworkServiceServer) UpdateAdapter(ctx context.Context, req *connect.R
 }
 
 func (s *NetworkServiceServer) UpdateNetwork(ctx context.Context, req *connect.Request[proto.UpdateNetworkRequest]) (*connect.Response[proto.UpdateNetworkResponse], error) {
-	networkID, err := uuid.Parse(req.Msg.GetNetworkId())
+	networkID, err := parseID(req.Msg.GetNetworkId(), "network id")
 	if err != nil {
-		return nil, fmt.Errorf("parsing network id %q: %w", req.Msg.GetNetworkId(), err)
+		return nil, err
 	}
 
 	dnsMode, err := dnsModeFromWire(req.Msg.GetDnsMode())

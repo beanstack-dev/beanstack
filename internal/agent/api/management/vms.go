@@ -12,7 +12,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/mediatr"
-	"github.com/google/uuid"
 )
 
 type VMServiceServer struct {
@@ -25,9 +24,9 @@ func NewVMServiceServer(mediator mediatr.Mediator) *VMServiceServer {
 }
 
 func (s *VMServiceServer) CreateVM(ctx context.Context, req *connect.Request[proto.CreateVMRequest]) (*connect.Response[proto.CreateVMResponse], error) {
-	vmID, err := uuid.Parse(req.Msg.GetVmId())
+	vmID, err := parseID(req.Msg.GetVmId(), "vm id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetVmId(), err)
+		return nil, err
 	}
 
 	networks, err := networkInfosOf(req.Msg.GetNetworks())
@@ -60,7 +59,7 @@ func (s *VMServiceServer) CreateVM(ctx context.Context, req *connect.Request[pro
 }
 
 func (s *VMServiceServer) ModifyVM(_ context.Context, _ *connect.Request[proto.ModifyVMRequest]) (*connect.Response[proto.ModifyVMResponse], error) {
-	panic("implement me")
+	return nil, unimplemented("modifying a vm")
 }
 
 func (s *VMServiceServer) StartVM(ctx context.Context, req *connect.Request[proto.StartVMRequest]) (*connect.Response[proto.StartVMResponse], error) {
@@ -109,9 +108,9 @@ func (s *VMServiceServer) DeleteVM(ctx context.Context, req *connect.Request[pro
 }
 
 func (s *VMServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Request[proto.OpenVmSerialConsoleRequest]) (*connect.Response[proto.OpenVmSerialConsoleResponse], error) {
-	instanceID, err := uuid.Parse(req.Msg.GetInstanceId())
+	instanceID, err := parseID(req.Msg.GetInstanceId(), "instance id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetInstanceId(), err)
+		return nil, err
 	}
 
 	result, err := mediatr.Send[commands.OpenVMSerialConsoleResult](ctx, s.mediator, commands.OpenVMSerialConsoleCommand{
@@ -127,9 +126,9 @@ func (s *VMServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Re
 }
 
 func (s *VMServiceServer) GetVM(ctx context.Context, req *connect.Request[proto.GetVMRequest]) (*connect.Response[proto.GetVMResponse], error) {
-	vmID, err := uuid.Parse(req.Msg.GetVmId())
+	vmID, err := parseID(req.Msg.GetVmId(), "vm id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetVmId(), err)
+		return nil, err
 	}
 
 	result, err := mediatr.Send[queries.GetVMResult](ctx, s.mediator, queries.GetVMQuery{ID: vmID})

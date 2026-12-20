@@ -13,7 +13,6 @@ import (
 
 	"connectrpc.com/connect"
 	"github.com/The127/mediatr"
-	"github.com/google/uuid"
 )
 
 type MicroVMServiceServer struct {
@@ -26,9 +25,9 @@ func NewMicroVMServiceServer(mediator mediatr.Mediator) *MicroVMServiceServer {
 }
 
 func (s *MicroVMServiceServer) CreateMicroVM(ctx context.Context, req *connect.Request[proto.CreateMicroVMRequest]) (*connect.Response[proto.CreateMicroVMResponse], error) {
-	microVMID, err := uuid.Parse(req.Msg.GetMicroVmId())
+	microVMID, err := parseID(req.Msg.GetMicroVmId(), "microvm id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetMicroVmId(), err)
+		return nil, err
 	}
 
 	networks, err := networkInfosOf(req.Msg.GetNetworks())
@@ -69,7 +68,7 @@ func (s *MicroVMServiceServer) CreateMicroVM(ctx context.Context, req *connect.R
 }
 
 func (s *MicroVMServiceServer) ModifyMicroVM(_ context.Context, _ *connect.Request[proto.ModifyMicroVMRequest]) (*connect.Response[proto.ModifyMicroVMResponse], error) {
-	panic("implement me")
+	return nil, unimplemented("modifying a microvm")
 }
 
 func (s *MicroVMServiceServer) StartMicroVM(ctx context.Context, req *connect.Request[proto.StartMicroVMRequest]) (*connect.Response[proto.StartMicroVMResponse], error) {
@@ -118,9 +117,9 @@ func (s *MicroVMServiceServer) DeleteMicroVM(ctx context.Context, req *connect.R
 }
 
 func (s *MicroVMServiceServer) OpenSerialConsole(ctx context.Context, req *connect.Request[proto.OpenMicrovmSerialConsoleRequest]) (*connect.Response[proto.OpenMicrovmSerialConsoleResponse], error) {
-	instanceID, err := uuid.Parse(req.Msg.GetInstanceId())
+	instanceID, err := parseID(req.Msg.GetInstanceId(), "instance id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetInstanceId(), err)
+		return nil, err
 	}
 
 	result, err := mediatr.Send[commands.OpenMicroVMSerialConsoleResult](ctx, s.mediator, commands.OpenMicroVMSerialConsoleCommand{
@@ -136,9 +135,9 @@ func (s *MicroVMServiceServer) OpenSerialConsole(ctx context.Context, req *conne
 }
 
 func (s *MicroVMServiceServer) GetMicroVM(ctx context.Context, req *connect.Request[proto.GetMicroVMRequest]) (*connect.Response[proto.GetMicroVMResponse], error) {
-	microVMID, err := uuid.Parse(req.Msg.GetMicroVmId())
+	microVMID, err := parseID(req.Msg.GetMicroVmId(), "microvm id")
 	if err != nil {
-		return nil, fmt.Errorf("invalid id %q: %w", req.Msg.GetMicroVmId(), err)
+		return nil, err
 	}
 
 	result, err := mediatr.Send[queries.GetMicroVMResult](ctx, s.mediator, queries.GetMicroVMQuery{ID: microVMID})

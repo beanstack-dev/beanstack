@@ -37,13 +37,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# creating a vm with an id that is not a uuid answers unknown
+# creating a vm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.VmService/CreateVM
 Content-Type: application/json
 {"vmId": "not-a-uuid", "image": "debian"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # getting a vm that does not exist answers unknown
 POST {{management}}/agent.VmService/GetVM
@@ -53,13 +53,13 @@ HTTP 500
 [Asserts]
 jsonpath "$.code" == "unknown"
 
-# getting a vm with an id that is not a uuid answers unknown
+# getting a vm with an id that is not a uuid answers invalid argument
 POST {{management}}/agent.VmService/GetVM
 Content-Type: application/json
 {"vmId": "not-a-uuid"}
-HTTP 500
+HTTP 400
 [Asserts]
-jsonpath "$.code" == "unknown"
+jsonpath "$.code" == "invalid_argument"
 
 # starting a vm while the qemu manager is not running answers unavailable
 POST {{management}}/agent.VmService/StartVM
@@ -98,3 +98,12 @@ POST {{management}}/agent.VmService/GetVM
 Content-Type: application/json
 {"vmId": "00000000-0000-4000-8000-0000000000a1"}
 HTTP 200
+
+
+# modifying a vm answers unimplemented
+POST {{management}}/agent.VmService/ModifyVM
+Content-Type: application/json
+{}
+HTTP 501
+[Asserts]
+jsonpath "$.code" == "unimplemented"
