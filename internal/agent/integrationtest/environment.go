@@ -176,11 +176,6 @@ func NewEnvironment(directory string) (*Environment, error) {
 
 	terminalService := services.NewTerminalService()
 
-	managers, err := StartManagers(terminalService)
-	if err != nil {
-		return nil, fmt.Errorf("starting the managers: %w", err)
-	}
-
 	return &Environment{
 		Reconciler:      &Reconciler{},
 		DBFactory:       db.NewDbFactory(dbConnection),
@@ -188,7 +183,7 @@ func NewEnvironment(directory string) (*Environment, error) {
 		Clock:           clk,
 		SetTime:         setTime,
 		TerminalService: terminalService,
-		Managers:        managers,
+		Managers:        StartManagers(terminalService),
 	}, nil
 }
 
@@ -196,12 +191,9 @@ func (e *Environment) Endpoints() services.Endpoints {
 	return e.Managers.Endpoints()
 }
 
-func (e *Environment) Stop() error {
-	err := e.Managers.Stop()
-
+func (e *Environment) Stop() {
+	e.Managers.Stop()
 	e.EventFanout.Stop()
-
-	return err
 }
 
 func (e *Environment) Save(ctx context.Context, change func(dbContext db.Context)) error {

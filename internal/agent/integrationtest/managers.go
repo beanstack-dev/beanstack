@@ -19,18 +19,12 @@ import (
 	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
-	"net"
-	"strings"
+	"net/http"
+	"net/http/httptest"
 	"sync"
-	"time"
 
 	"connectrpc.com/connect"
 	"github.com/google/uuid"
-)
-
-const (
-	stopTimeout      = 5 * time.Second
-	stopPollInterval = 5 * time.Millisecond
 )
 
 const (
@@ -56,8 +50,7 @@ type ManagerCall struct {
 }
 
 type Managers struct {
-	stop context.CancelFunc
-
+	servers   []*httptest.Server
 	addresses map[Manager]string
 
 	mutex     sync.Mutex
@@ -66,39 +59,45 @@ type Managers struct {
 	terminals services.TerminalService
 }
 
-func StartManagers(terminals services.TerminalService) (*Managers, error) {
-	ctx, stop := context.WithCancel(context.Background())
-
+func StartManagers(terminals services.TerminalService) *Managers {
 	managers := &Managers{
-		stop:      stop,
 		addresses: map[Manager]string{},
 		refusals:  map[Manager]error{},
 		terminals: terminals,
 	}
 
-	servers := map[Manager]network.ConnectHandler{
+	handlers := map[Manager]network.ConnectHandler{
 		ContainerManager: network.NewConnectHandler(containermanagerconnect.NewContainerServiceHandler(&containerManagerService{managers: managers})),
 		MicroVMManager:   network.NewConnectHandler(microvmmanagerconnect.NewMicroVmServiceHandler(&microVMManagerService{managers: managers})),
 		QemuManager:      network.NewConnectHandler(qemumanagerconnect.NewQemuServiceHandler(&qemuManagerService{managers: managers})),
 		NetworkManager:   network.NewConnectHandler(networkmanagerconnect.NewNetworkServiceHandler(&networkManagerService{managers: managers})),
 		StorageManager:   network.NewConnectHandler(storagemanagerconnect.NewStorageServiceHandler(&storageManagerService{managers: managers})),
-		VolumeService:    network.NewConnectHandler(volumeserviceconnect.NewVolumeServiceHandler(&volumeServiceService{managers: managers})),
+		VolumeService:    network.NewConnectHandler(volumeserviceconnect.NewVolumeServiceHandler(&fakeVolumeService{managers: managers})),
 	}
 
-	for manager, handler := range servers {
-		listener, err := net.Listen("tcp", "127.0.0.1:0")
-		if err != nil {
-			stop()
+	for manager, handler := range handlers {
+		server := newManagerServer(handler)
 
-			return nil, fmt.Errorf("listening for the %s: %w", manager, err)
-		}
-
-		managers.addresses[manager] = "tcp://" + listener.Addr().String()
-
-		network.ConnectServe(ctx, string(manager), listener, handler)
+		managers.servers = append(managers.servers, server)
+		managers.addresses[manager] = "tcp://" + server.Listener.Addr().String()
 	}
 
-	return managers, nil
+	return managers
+}
+
+func newManagerServer(handler network.ConnectHandler) *httptest.Server {
+	mux := http.NewServeMux()
+	mux.Handle(handler.Path, handler.Handler)
+
+	var protocols http.Protocols
+	protocols.SetHTTP1(true)
+	protocols.SetUnencryptedHTTP2(true)
+
+	server := httptest.NewUnstartedServer(mux)
+	server.Config.Protocols = &protocols
+	server.Start()
+
+	return server
 }
 
 func (m *Managers) Endpoints() services.Endpoints {
@@ -112,34 +111,10 @@ func (m *Managers) Endpoints() services.Endpoints {
 	}
 }
 
-func (m *Managers) Stop() error {
-	m.stop()
-
-	for manager, address := range m.addresses {
-		err := waitUntilRefusingConnections(manager, address)
-		if err != nil {
-			return err
-		}
+func (m *Managers) Stop() {
+	for _, server := range m.servers {
+		server.Close()
 	}
-
-	return nil
-}
-
-func waitUntilRefusingConnections(manager Manager, address string) error {
-	hostPort := strings.TrimPrefix(address, "tcp://")
-
-	for range int(stopTimeout / stopPollInterval) {
-		connection, err := net.DialTimeout("tcp", hostPort, time.Second)
-		if err != nil {
-			return nil
-		}
-
-		_ = connection.Close()
-
-		time.Sleep(stopPollInterval)
-	}
-
-	return fmt.Errorf("the %s still accepts connections after %s", manager, stopTimeout)
 }
 
 func (m *Managers) Calls() []ManagerCall {
@@ -177,13 +152,15 @@ func (m *Managers) answer(manager Manager, operation string, subject string) err
 	return m.refusals[manager]
 }
 
-func (m *Managers) startTerminal(id string) {
+func (m *Managers) startTerminal(id string) error {
 	instanceID, err := uuid.Parse(id)
 	if err != nil {
-		return
+		return connect.NewError(connect.CodeInvalidArgument, fmt.Errorf("parsing the instance id %q: %w", id, err))
 	}
 
 	m.terminals.NotifyTerminalReady(instanceID, ConsolePort)
+
+	return nil
 }
 
 type containerManagerService struct {
@@ -211,7 +188,7 @@ func (s *containerManagerService) DeleteContainer(_ context.Context, req *connec
 func (s *containerManagerService) StartTerminalServer(_ context.Context, req *connect.Request[containermanager.StartTerminalServerRequest]) (*connect.Response[containermanager.StartTerminalServerResponse], error) {
 	err := s.managers.answer(ContainerManager, "StartTerminalServer", req.Msg.GetContainerId())
 	if err == nil {
-		s.managers.startTerminal(req.Msg.GetContainerId())
+		err = s.managers.startTerminal(req.Msg.GetContainerId())
 	}
 
 	return connect.NewResponse(&containermanager.StartTerminalServerResponse{}), err
@@ -242,7 +219,7 @@ func (s *microVMManagerService) DeleteVM(_ context.Context, req *connect.Request
 func (s *microVMManagerService) StartTerminalServer(_ context.Context, req *connect.Request[microvmmanager.StartTerminalServerRequest]) (*connect.Response[microvmmanager.StartTerminalServerResponse], error) {
 	err := s.managers.answer(MicroVMManager, "StartTerminalServer", req.Msg.GetVmId())
 	if err == nil {
-		s.managers.startTerminal(req.Msg.GetVmId())
+		err = s.managers.startTerminal(req.Msg.GetVmId())
 	}
 
 	return connect.NewResponse(&microvmmanager.StartTerminalServerResponse{}), err
@@ -273,7 +250,7 @@ func (s *qemuManagerService) DeleteVM(_ context.Context, req *connect.Request[qe
 func (s *qemuManagerService) StartTerminalServer(_ context.Context, req *connect.Request[qemumanager.StartTerminalServerRequest]) (*connect.Response[qemumanager.StartTerminalServerResponse], error) {
 	err := s.managers.answer(QemuManager, "StartTerminalServer", req.Msg.GetVmId())
 	if err == nil {
-		s.managers.startTerminal(req.Msg.GetVmId())
+		err = s.managers.startTerminal(req.Msg.GetVmId())
 	}
 
 	return connect.NewResponse(&qemumanager.StartTerminalServerResponse{}), err
@@ -303,16 +280,16 @@ func (s *storageManagerService) RealizeVolume(_ context.Context, req *connect.Re
 	return connect.NewResponse(&storagemanager.RealizeVolumeResponse{Path: RealizedVolume}), s.managers.answer(StorageManager, "RealizeVolume", req.Msg.GetVolumeId())
 }
 
-type volumeServiceService struct {
+type fakeVolumeService struct {
 	volumeserviceconnect.UnimplementedVolumeServiceHandler
 
 	managers *Managers
 }
 
-func (s *volumeServiceService) CreateVolume(_ context.Context, req *connect.Request[volumeservice.CreateVolumeRequest]) (*connect.Response[volumeservice.CreateVolumeResponse], error) {
+func (s *fakeVolumeService) CreateVolume(_ context.Context, req *connect.Request[volumeservice.CreateVolumeRequest]) (*connect.Response[volumeservice.CreateVolumeResponse], error) {
 	return connect.NewResponse(&volumeservice.CreateVolumeResponse{}), s.managers.answer(VolumeService, "CreateVolume", req.Msg.GetId())
 }
 
-func (s *volumeServiceService) DeleteVolume(_ context.Context, req *connect.Request[volumeservice.DeleteVolumeRequest]) (*connect.Response[volumeservice.DeleteVolumeResponse], error) {
+func (s *fakeVolumeService) DeleteVolume(_ context.Context, req *connect.Request[volumeservice.DeleteVolumeRequest]) (*connect.Response[volumeservice.DeleteVolumeResponse], error) {
 	return connect.NewResponse(&volumeservice.DeleteVolumeResponse{}), s.managers.answer(VolumeService, "DeleteVolume", req.Msg.GetId())
 }
