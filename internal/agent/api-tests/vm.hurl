@@ -155,3 +155,77 @@ jsonpath "$.code" == "invalid_argument"
 jsonpath "$.message" == "invalid request"
 jsonpath "$.details[0].type" == "google.rpc.BadRequest"
 jsonpath "$.details[0].debug.fieldViolations[?@.field == 'volumes[0].driver'].description" == "must be set"
+
+# starting a vm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.VmService/StartVM
+Content-Type: application/json
+{"vmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must be a valid uuid"
+
+# stopping a vm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.VmService/StopVM
+Content-Type: application/json
+{"vmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must be a valid uuid"
+
+# restarting a vm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.VmService/RestartVM
+Content-Type: application/json
+{"vmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must be a valid uuid"
+
+# deleting a vm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.VmService/DeleteVM
+Content-Type: application/json
+{"vmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must be a valid uuid"
+
+# modifying a vm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.VmService/ModifyVM
+Content-Type: application/json
+{"vmId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'vm_id'].description" == "must be a valid uuid"
+
+# opening the serial console of a vm with an id that is not a uuid answers invalid argument
+POST {{management}}/agent.VmService/OpenSerialConsole
+Content-Type: application/json
+{"instanceId": "not-a-uuid"}
+HTTP 400
+[Asserts]
+jsonpath "$.code" == "invalid_argument"
+jsonpath "$.message" == "invalid request"
+jsonpath "$.details[0].type" == "google.rpc.BadRequest"
+jsonpath "$.details[0].debug.fieldViolations[?@.field == 'instance_id'].description" == "must be a valid uuid"
+
+# starting a vm with a volume while the storage manager is not running answers unavailable
+POST {{management}}/agent.VmService/StartVM
+Content-Type: application/json
+{"vmId": "00000000-0000-4000-8000-0000000000a1", "volumes": [{"volumeId": "00000000-0000-4000-8000-0000000000f1", "poolId": "00000000-0000-4000-8000-0000000000f2", "content": "VOLUME_CONTENT_BLOCK", "local": {}}]}
+HTTP 503
+[Asserts]
+jsonpath "$.code" == "unavailable"
