@@ -19,7 +19,10 @@ import (
 type Reconciler struct {
 	reconciler.Reconciler
 
-	createdInstances []uuid.UUID
+	createdInstances  []uuid.UUID
+	reconciledPools   []uuid.UUID
+	reconciledVolumes []uuid.UUID
+	convergedVips     []uuid.UUID
 }
 
 func (r *Reconciler) CreateInstance(_ context.Context, id uuid.UUID) {
@@ -28,8 +31,34 @@ func (r *Reconciler) CreateInstance(_ context.Context, id uuid.UUID) {
 
 func (r *Reconciler) ReconcileNetwork(_ context.Context, _ uuid.UUID) {}
 
+func (r *Reconciler) ReconcilePool(_ context.Context, id uuid.UUID) {
+	r.reconciledPools = append(r.reconciledPools, id)
+}
+
+func (r *Reconciler) ReconcileVolume(_ context.Context, id uuid.UUID) {
+	r.reconciledVolumes = append(r.reconciledVolumes, id)
+}
+
+func (r *Reconciler) ConvergeVip(_ context.Context, id uuid.UUID) error {
+	r.convergedVips = append(r.convergedVips, id)
+
+	return nil
+}
+
 func (r *Reconciler) CreatedInstances() []uuid.UUID {
 	return r.createdInstances
+}
+
+func (r *Reconciler) ReconciledPools() []uuid.UUID {
+	return r.reconciledPools
+}
+
+func (r *Reconciler) ReconciledVolumes() []uuid.UUID {
+	return r.reconciledVolumes
+}
+
+func (r *Reconciler) ConvergedVips() []uuid.UUID {
+	return r.convergedVips
 }
 
 type Environment struct {
