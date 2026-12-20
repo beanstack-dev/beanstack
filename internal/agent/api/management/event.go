@@ -3,41 +3,37 @@ package management
 import (
 	"beanstack/api/agent/management"
 	"beanstack/api/agent/management/managementconnect"
-	"beanstack/api/types"
-	"beanstack/internal/shared/interceptors"
+	"beanstack/internal/agent/queries"
 	"context"
 	"fmt"
 
-	"codeberg.org/gwenya/go-fanout"
 	"connectrpc.com/connect"
-	"github.com/The127/ioc"
+	"github.com/The127/mediatr"
 )
 
 type EventServiceServer struct {
 	managementconnect.UnimplementedEventServiceHandler
+	mediator mediatr.Mediator
 }
 
-func NewEventServiceServer() *EventServiceServer {
-	return &EventServiceServer{}
+func NewEventServiceServer(mediator mediatr.Mediator) *EventServiceServer {
+	return &EventServiceServer{mediator: mediator}
 }
 
 func (s *EventServiceServer) Events(ctx context.Context, bss *connect.BidiStream[management.EventsRequest, management.EventsResponse]) error {
-	scope := interceptors.GetScope(ctx)
-	events := ioc.GetDependency[fanout.Fanout[*types.Event]](scope)
+	subscription, err := mediatr.Send[queries.SubscribeEventsResult](ctx, s.mediator, queries.SubscribeEventsQuery{})
+	if err != nil {
+		return err
+	}
 
-	eventCh := make(chan *types.Event, 8)
-	events.Subscribe(eventCh)
-
-	defer func() {
-		events.Unsubscribe(eventCh)
-	}()
+	defer subscription.Unsubscribe()
 
 loop:
 	for {
 		select {
 		case <-ctx.Done():
 			break loop
-		case event := <-eventCh:
+		case event := <-subscription.Events:
 			err := bss.Send(&management.EventsResponse{
 				Event: event,
 			})
