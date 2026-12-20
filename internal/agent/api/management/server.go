@@ -24,7 +24,7 @@ func StartConnect(ctx context.Context, dp *ioc.DependencyProvider, mediator medi
 
 	handlers := []network.ConnectHandler{
 		network.NewConnectHandler(managementconnect.NewContainerServiceHandler(NewContainerServiceServer(endpoints), options)),
-		network.NewConnectHandler(managementconnect.NewMicroVmServiceHandler(NewMicroVMServiceServer(endpoints), options)),
+		network.NewConnectHandler(managementconnect.NewMicroVmServiceHandler(NewMicroVMServiceServer(mediator), options)),
 		network.NewConnectHandler(managementconnect.NewVmServiceHandler(NewVMServiceServer(mediator), options)),
 		network.NewConnectHandler(managementconnect.NewNodeServiceHandler(NewNodeServiceServer(mediator), options)),
 		network.NewConnectHandler(managementconnect.NewNetworkServiceHandler(NewNetworkServiceServer(mediator), options)),
