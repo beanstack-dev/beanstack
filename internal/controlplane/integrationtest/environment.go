@@ -13,7 +13,6 @@ import (
 	"context"
 	"fmt"
 
-	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
 
@@ -34,14 +33,12 @@ func (r *Reconciler) CreatedInstances() []uuid.UUID {
 }
 
 type Environment struct {
-	Reconciler *Reconciler
-	Mediator   mediatr.Mediator
-	dbFactory  db.Factory
+	Reconciler       *Reconciler
+	DBFactory        db.Factory
+	IdentifierLookup services.IdentifierLookup
 }
 
-func NewEnvironment(database *Database, directory string) (*Environment, error) {
-	fake := &Reconciler{}
-
+func NewEnvironment(database *Database) (*Environment, error) {
 	dbConnection, err := setup.Database(config.DbConfig{
 		Mode:   config.DbModeRqlite,
 		Rqlite: config.RqliteConfig{Address: database.Address()},
@@ -57,18 +54,10 @@ func NewEnvironment(database *Database, directory string) (*Environment, error) 
 		return nil, fmt.Errorf("setting up the identifier lookup: %w", err)
 	}
 
-	mediator := setup.Mediator(setup.Dependencies{
-		DBFactory:        dbFactory,
-		Reconciler:       fake,
-		IdentifierLookup: identifierLookup,
-		ImageStorage:     services.NewImageStorage(directory, directory),
-		Southbound:       services.Southbound{},
-	})
-
 	return &Environment{
-		Reconciler: fake,
-		Mediator:   mediator,
-		dbFactory:  dbFactory,
+		Reconciler:       &Reconciler{},
+		DBFactory:        dbFactory,
+		IdentifierLookup: identifierLookup,
 	}, nil
 }
 
@@ -103,7 +92,7 @@ func (e *Environment) Node(ctx context.Context, id uuid.UUID) (*models.Node, err
 }
 
 func (e *Environment) newDBContext(ctx context.Context) (db.Context, error) {
-	dbContext, err := e.dbFactory.NewContext(ctx)
+	dbContext, err := e.DBFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
 	}
