@@ -63,6 +63,7 @@ func Mediator(dependencies Dependencies) mediatr.Mediator {
 	mediatr.RegisterHandler(m, commands.NewNotifyVMStartedHandler(dependencies.DBFactory, dependencies.EventFanout).Handle)
 	mediatr.RegisterHandler(m, commands.NewNotifyVMStoppedHandler(dependencies.DBFactory, dependencies.EventFanout).Handle)
 	mediatr.RegisterHandler(m, commands.NewNotifyVMRestartedHandler(dependencies.DBFactory, dependencies.EventFanout).Handle)
+	mediatr.RegisterHandler(m, commands.NewNotifyTerminalServerStartedHandler(dependencies.TerminalService).Handle)
 	mediatr.RegisterHandler(m, queries.NewListInstanceStatesHandler(dependencies.DBFactory).Handle)
 	mediatr.RegisterHandler(m, queries.NewSubscribeEventsHandler(dependencies.EventFanout).Handle)
 

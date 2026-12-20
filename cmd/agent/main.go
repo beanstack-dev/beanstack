@@ -173,7 +173,7 @@ func (a *AgentApp) Serve(ctx context.Context) error {
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = terminal.StartConnect(ctx, terminalService, terminalListener)
+	err = terminal.StartConnect(ctx, mediator, terminalListener)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start terminal api server: %s", err)
 	}

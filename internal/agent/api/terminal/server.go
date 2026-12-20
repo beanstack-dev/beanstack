@@ -2,21 +2,22 @@ package terminal
 
 import (
 	"beanstack/api/agent/terminal/terminalconnect"
-	"beanstack/internal/agent/services"
 	"beanstack/internal/shared/interceptors"
 	"beanstack/internal/utils/network"
 	"context"
 	"fmt"
 	"net"
+
+	"github.com/The127/mediatr"
 )
 
-func StartConnect(ctx context.Context, terminalService services.TerminalService, listener net.Listener) error {
+func StartConnect(ctx context.Context, mediator mediatr.Mediator, listener net.Listener) error {
 	options, err := interceptors.ConnectHandlerOptions(interceptors.InternalCallers)
 	if err != nil {
 		return fmt.Errorf("building handler options: %w", err)
 	}
 
-	path, handler := terminalconnect.NewTerminalServiceHandler(NewTerminalServiceServer(terminalService), options)
+	path, handler := terminalconnect.NewTerminalServiceHandler(NewTerminalServiceServer(mediator), options)
 
 	network.ConnectServe(ctx, "terminal", listener, network.ConnectHandler{Path: path, Handler: handler})
 
