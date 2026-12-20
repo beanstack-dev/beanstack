@@ -13,20 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type PoolHandlers struct {
-	dbFactory        db.Factory
-	reconciler       reconciler.Reconciler
-	identifierLookup services.IdentifierLookup
-}
-
-func NewPoolHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *PoolHandlers {
-	return &PoolHandlers{
-		dbFactory:        dbFactory,
-		reconciler:       reconciler,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type CreatePoolCommand struct {
 	ID      uuid.UUID
 	Name    string
@@ -37,7 +23,19 @@ type CreatePoolResult struct {
 	ID uuid.UUID
 }
 
-func (h *PoolHandlers) HandleCreatePool(ctx context.Context, command CreatePoolCommand) (CreatePoolResult, error) {
+type CreatePoolHandler struct {
+	dbFactory  db.Factory
+	reconciler reconciler.Reconciler
+}
+
+func NewCreatePoolHandler(dbFactory db.Factory, reconciler reconciler.Reconciler) *CreatePoolHandler {
+	return &CreatePoolHandler{
+		dbFactory:  dbFactory,
+		reconciler: reconciler,
+	}
+}
+
+func (h *CreatePoolHandler) Handle(ctx context.Context, command CreatePoolCommand) (CreatePoolResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreatePoolResult{}, fmt.Errorf("creating db context: %w", err)
@@ -64,7 +62,21 @@ type DeletePoolCommand struct {
 
 type DeletePoolResult struct{}
 
-func (h *PoolHandlers) HandleDeletePool(ctx context.Context, command DeletePoolCommand) (DeletePoolResult, error) {
+type DeletePoolHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewDeletePoolHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *DeletePoolHandler {
+	return &DeletePoolHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *DeletePoolHandler) Handle(ctx context.Context, command DeletePoolCommand) (DeletePoolResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeletePoolResult{}, fmt.Errorf("creating db context: %w", err)

@@ -11,18 +11,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type VipHandlers struct {
-	dbFactory        db.Factory
-	identifierLookup services.IdentifierLookup
-}
-
-func NewVipHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *VipHandlers {
-	return &VipHandlers{
-		dbFactory:        dbFactory,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type Vip struct {
 	IPAddress        *models.IPAddress
 	HolderInstanceID *uuid.UUID
@@ -34,7 +22,17 @@ type ListVipsResult struct {
 	Vips []Vip
 }
 
-func (h *VipHandlers) HandleListVips(ctx context.Context, _ ListVipsQuery) (ListVipsResult, error) {
+type ListVipsHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListVipsHandler(dbFactory db.Factory) *ListVipsHandler {
+	return &ListVipsHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListVipsHandler) Handle(ctx context.Context, _ ListVipsQuery) (ListVipsResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListVipsResult{}, fmt.Errorf("creating db context: %w", err)
@@ -66,7 +64,19 @@ type InspectVipResult struct {
 	Vip Vip
 }
 
-func (h *VipHandlers) HandleInspectVip(ctx context.Context, query InspectVipQuery) (InspectVipResult, error) {
+type InspectVipHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewInspectVipHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *InspectVipHandler {
+	return &InspectVipHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *InspectVipHandler) Handle(ctx context.Context, query InspectVipQuery) (InspectVipResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectVipResult{}, fmt.Errorf("creating db context: %w", err)

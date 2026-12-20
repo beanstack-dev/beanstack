@@ -12,18 +12,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type VolumeHandlers struct {
-	dbFactory        db.Factory
-	identifierLookup services.IdentifierLookup
-}
-
-func NewVolumeHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *VolumeHandlers {
-	return &VolumeHandlers{
-		dbFactory:        dbFactory,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type Volume struct {
 	Volume               *models.Volume
 	Pool                 *models.Pool
@@ -36,7 +24,17 @@ type ListVolumesResult struct {
 	Volumes []Volume
 }
 
-func (h *VolumeHandlers) HandleListVolumes(ctx context.Context, _ ListVolumesQuery) (ListVolumesResult, error) {
+type ListVolumesHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListVolumesHandler(dbFactory db.Factory) *ListVolumesHandler {
+	return &ListVolumesHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListVolumesHandler) Handle(ctx context.Context, _ ListVolumesQuery) (ListVolumesResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListVolumesResult{}, fmt.Errorf("creating db context: %w", err)
@@ -83,7 +81,19 @@ type InspectVolumeResult struct {
 	Volume Volume
 }
 
-func (h *VolumeHandlers) HandleInspectVolume(ctx context.Context, query InspectVolumeQuery) (InspectVolumeResult, error) {
+type InspectVolumeHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewInspectVolumeHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *InspectVolumeHandler {
+	return &InspectVolumeHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *InspectVolumeHandler) Handle(ctx context.Context, query InspectVolumeQuery) (InspectVolumeResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectVolumeResult{}, fmt.Errorf("creating db context: %w", err)

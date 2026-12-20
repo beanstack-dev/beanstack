@@ -13,18 +13,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type InstanceHandlers struct {
-	dbFactory        db.Factory
-	identifierLookup services.IdentifierLookup
-}
-
-func NewInstanceHandlers(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *InstanceHandlers {
-	return &InstanceHandlers{
-		dbFactory:        dbFactory,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type InspectInstanceNetwork struct {
 	Network   *models.Network
 	Adapter   *models.NetworkAdapter
@@ -42,7 +30,19 @@ type InspectInstanceResult struct {
 	Networks []InspectInstanceNetwork
 }
 
-func (h *InstanceHandlers) HandleInspectInstance(ctx context.Context, query InspectInstanceQuery) (InspectInstanceResult, error) {
+type InspectInstanceHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewInspectInstanceHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *InspectInstanceHandler {
+	return &InspectInstanceHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *InspectInstanceHandler) Handle(ctx context.Context, query InspectInstanceQuery) (InspectInstanceResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return InspectInstanceResult{}, fmt.Errorf("creating db context: %w", err)
@@ -156,7 +156,19 @@ type GetInstanceStatusResult struct {
 	Instance *models.Instance
 }
 
-func (h *InstanceHandlers) HandleGetInstanceStatus(ctx context.Context, query GetInstanceStatusQuery) (GetInstanceStatusResult, error) {
+type GetInstanceStatusHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewGetInstanceStatusHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *GetInstanceStatusHandler {
+	return &GetInstanceStatusHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *GetInstanceStatusHandler) Handle(ctx context.Context, query GetInstanceStatusQuery) (GetInstanceStatusResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return GetInstanceStatusResult{}, fmt.Errorf("creating db context: %w", err)
@@ -176,7 +188,17 @@ type ListInstancesResult struct {
 	Instances []*models.Instance
 }
 
-func (h *InstanceHandlers) HandleListInstances(ctx context.Context, _ ListInstancesQuery) (ListInstancesResult, error) {
+type ListInstancesHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListInstancesHandler(dbFactory db.Factory) *ListInstancesHandler {
+	return &ListInstancesHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListInstancesHandler) Handle(ctx context.Context, _ ListInstancesQuery) (ListInstancesResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListInstancesResult{}, fmt.Errorf("creating db context: %w", err)
@@ -205,7 +227,17 @@ type ResolveInstanceNameResult struct {
 	Addresses []ResolvedInstanceAddress
 }
 
-func (h *InstanceHandlers) HandleResolveInstanceName(ctx context.Context, query ResolveInstanceNameQuery) (ResolveInstanceNameResult, error) {
+type ResolveInstanceNameHandler struct {
+	dbFactory db.Factory
+}
+
+func NewResolveInstanceNameHandler(dbFactory db.Factory) *ResolveInstanceNameHandler {
+	return &ResolveInstanceNameHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ResolveInstanceNameHandler) Handle(ctx context.Context, query ResolveInstanceNameQuery) (ResolveInstanceNameResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ResolveInstanceNameResult{}, fmt.Errorf("creating db context: %w", err)

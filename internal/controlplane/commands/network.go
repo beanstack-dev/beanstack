@@ -17,20 +17,6 @@ import (
 
 const localSegmentIDOffset = uint32(4095)
 
-type NetworkHandlers struct {
-	dbFactory        db.Factory
-	reconciler       reconciler.Reconciler
-	identifierLookup services.IdentifierLookup
-}
-
-func NewNetworkHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *NetworkHandlers {
-	return &NetworkHandlers{
-		dbFactory:        dbFactory,
-		reconciler:       reconciler,
-		identifierLookup: identifierLookup,
-	}
-}
-
 type NetworkTransport interface {
 	networkTransport()
 }
@@ -69,7 +55,19 @@ type CreateNetworkResult struct {
 	ID uuid.UUID
 }
 
-func (h *NetworkHandlers) HandleCreateNetwork(ctx context.Context, command CreateNetworkCommand) (CreateNetworkResult, error) {
+type CreateNetworkHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewCreateNetworkHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *CreateNetworkHandler {
+	return &CreateNetworkHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *CreateNetworkHandler) Handle(ctx context.Context, command CreateNetworkCommand) (CreateNetworkResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateNetworkResult{}, fmt.Errorf("creating db context: %w", err)
@@ -110,7 +108,7 @@ func (h *NetworkHandlers) HandleCreateNetwork(ctx context.Context, command Creat
 	return CreateNetworkResult{ID: network.GetID()}, nil
 }
 
-func (h *NetworkHandlers) networkDetailsOf(
+func (h *CreateNetworkHandler) networkDetailsOf(
 	ctx context.Context,
 	dbContext db.Context,
 	networkID uuid.UUID,
@@ -156,7 +154,7 @@ func attachVni(dbContext db.Context, vni *models.Vni, networkID uuid.UUID) func(
 	}
 }
 
-func (h *NetworkHandlers) reserveVni(ctx context.Context) (*models.Vni, error) {
+func (h *CreateNetworkHandler) reserveVni(ctx context.Context) (*models.Vni, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return nil, fmt.Errorf("creating db context: %w", err)
@@ -185,7 +183,7 @@ func (h *NetworkHandlers) reserveVni(ctx context.Context) (*models.Vni, error) {
 	return vni, nil
 }
 
-func (h *NetworkHandlers) resolveNetworkNode(
+func (h *CreateNetworkHandler) resolveNetworkNode(
 	ctx context.Context,
 	dbContext db.Context,
 	details models.NetworkDetails,
@@ -240,7 +238,21 @@ type ModifyNetworkDNS struct {
 
 type ModifyNetworkResult struct{}
 
-func (h *NetworkHandlers) HandleModifyNetwork(ctx context.Context, command ModifyNetworkCommand) (ModifyNetworkResult, error) {
+type ModifyNetworkHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewModifyNetworkHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *ModifyNetworkHandler {
+	return &ModifyNetworkHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *ModifyNetworkHandler) Handle(ctx context.Context, command ModifyNetworkCommand) (ModifyNetworkResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ModifyNetworkResult{}, fmt.Errorf("creating db context: %w", err)
@@ -311,7 +323,19 @@ type DeleteNetworkCommand struct {
 
 type DeleteNetworkResult struct{}
 
-func (h *NetworkHandlers) HandleDeleteNetwork(ctx context.Context, command DeleteNetworkCommand) (DeleteNetworkResult, error) {
+type DeleteNetworkHandler struct {
+	dbFactory        db.Factory
+	identifierLookup services.IdentifierLookup
+}
+
+func NewDeleteNetworkHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup) *DeleteNetworkHandler {
+	return &DeleteNetworkHandler{
+		dbFactory:        dbFactory,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *DeleteNetworkHandler) Handle(ctx context.Context, command DeleteNetworkCommand) (DeleteNetworkResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteNetworkResult{}, fmt.Errorf("creating db context: %w", err)

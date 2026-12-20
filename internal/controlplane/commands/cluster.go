@@ -21,20 +21,6 @@ import (
 	"connectrpc.com/connect"
 )
 
-type ClusterHandlers struct {
-	dbFactory         db.Factory
-	tlsConfigProvider tlsConfig.Provider
-	southbound        services.Southbound
-}
-
-func NewClusterHandlers(dbFactory db.Factory, tlsConfigProvider tlsConfig.Provider, southbound services.Southbound) *ClusterHandlers {
-	return &ClusterHandlers{
-		dbFactory:         dbFactory,
-		tlsConfigProvider: tlsConfigProvider,
-		southbound:        southbound,
-	}
-}
-
 type JoinWorkerNodeCommand struct {
 	NodeHost        string
 	NodePort        int32
@@ -44,7 +30,21 @@ type JoinWorkerNodeCommand struct {
 
 type JoinWorkerNodeResult struct{}
 
-func (h *ClusterHandlers) HandleJoinWorkerNode(ctx context.Context, command JoinWorkerNodeCommand) (JoinWorkerNodeResult, error) {
+type JoinWorkerNodeHandler struct {
+	dbFactory         db.Factory
+	tlsConfigProvider tlsConfig.Provider
+	southbound        services.Southbound
+}
+
+func NewJoinWorkerNodeHandler(dbFactory db.Factory, tlsConfigProvider tlsConfig.Provider, southbound services.Southbound) *JoinWorkerNodeHandler {
+	return &JoinWorkerNodeHandler{
+		dbFactory:         dbFactory,
+		tlsConfigProvider: tlsConfigProvider,
+		southbound:        southbound,
+	}
+}
+
+func (h *JoinWorkerNodeHandler) Handle(ctx context.Context, command JoinWorkerNodeCommand) (JoinWorkerNodeResult, error) {
 	controlPlaneFingerprint := hex.EncodeToString(h.tlsConfigProvider.GetRootCertificateFingerprint())
 
 	joinEndpoint := fmt.Sprintf("%s:%d", command.NodeHost, command.NodePort)
@@ -135,7 +135,19 @@ type NodeSQLResult struct {
 	Result *types.SqlResult
 }
 
-func (h *ClusterHandlers) HandleNodeSQL(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, error) {
+type NodeSQLHandler struct {
+	dbFactory         db.Factory
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewNodeSQLHandler(dbFactory db.Factory, tlsConfigProvider tlsConfig.Provider) *NodeSQLHandler {
+	return &NodeSQLHandler{
+		dbFactory:         dbFactory,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
+
+func (h *NodeSQLHandler) Handle(ctx context.Context, command NodeSQLCommand) (NodeSQLResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return NodeSQLResult{}, fmt.Errorf("creating db context: %w", err)
@@ -174,7 +186,17 @@ type ControlPlaneSQLResult struct {
 	Result *types.SqlResult
 }
 
-func (h *ClusterHandlers) HandleControlPlaneSQL(ctx context.Context, command ControlPlaneSQLCommand) (ControlPlaneSQLResult, error) {
+type ControlPlaneSQLHandler struct {
+	dbFactory db.Factory
+}
+
+func NewControlPlaneSQLHandler(dbFactory db.Factory) *ControlPlaneSQLHandler {
+	return &ControlPlaneSQLHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ControlPlaneSQLHandler) Handle(ctx context.Context, command ControlPlaneSQLCommand) (ControlPlaneSQLResult, error) {
 	sqlResult, err := h.dbFactory.GetDatabase().RawSQL(ctx, command.Query)
 	if err != nil {
 		return ControlPlaneSQLResult{}, fmt.Errorf("executing sql query: %w", err)

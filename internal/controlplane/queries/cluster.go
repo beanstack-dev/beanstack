@@ -13,16 +13,6 @@ import (
 	"net/http"
 )
 
-type ClusterHandlers struct {
-	dbFactory db.Factory
-}
-
-func NewClusterHandlers(dbFactory db.Factory) *ClusterHandlers {
-	return &ClusterHandlers{
-		dbFactory: dbFactory,
-	}
-}
-
 type ListWorkerNodesQuery struct {
 	NodePool string
 }
@@ -31,7 +21,17 @@ type ListWorkerNodesResult struct {
 	Nodes []*models.Node
 }
 
-func (h *ClusterHandlers) HandleListWorkerNodes(ctx context.Context, query ListWorkerNodesQuery) (ListWorkerNodesResult, error) {
+type ListWorkerNodesHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListWorkerNodesHandler(dbFactory db.Factory) *ListWorkerNodesHandler {
+	return &ListWorkerNodesHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListWorkerNodesHandler) Handle(ctx context.Context, query ListWorkerNodesQuery) (ListWorkerNodesResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListWorkerNodesResult{}, fmt.Errorf("creating db context: %w", err)
@@ -56,7 +56,17 @@ type ListNodePoolsResult struct {
 	NodePools []string
 }
 
-func (h *ClusterHandlers) HandleListNodePools(ctx context.Context, _ ListNodePoolsQuery) (ListNodePoolsResult, error) {
+type ListNodePoolsHandler struct {
+	dbFactory db.Factory
+}
+
+func NewListNodePoolsHandler(dbFactory db.Factory) *ListNodePoolsHandler {
+	return &ListNodePoolsHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *ListNodePoolsHandler) Handle(ctx context.Context, _ ListNodePoolsQuery) (ListNodePoolsResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return ListNodePoolsResult{}, fmt.Errorf("creating db context: %w", err)
@@ -78,7 +88,17 @@ type NodeHealthCheckResult struct {
 	Health healthCheck.Response
 }
 
-func (h *ClusterHandlers) HandleNodeHealthCheck(ctx context.Context, query NodeHealthCheckQuery) (NodeHealthCheckResult, error) {
+type NodeHealthCheckHandler struct {
+	dbFactory db.Factory
+}
+
+func NewNodeHealthCheckHandler(dbFactory db.Factory) *NodeHealthCheckHandler {
+	return &NodeHealthCheckHandler{
+		dbFactory: dbFactory,
+	}
+}
+
+func (h *NodeHealthCheckHandler) Handle(ctx context.Context, query NodeHealthCheckQuery) (NodeHealthCheckResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return NodeHealthCheckResult{}, fmt.Errorf("creating db context: %w", err)

@@ -22,22 +22,6 @@ import (
 	"github.com/google/uuid"
 )
 
-type InstanceHandlers struct {
-	dbFactory         db.Factory
-	reconciler        reconciler.Reconciler
-	identifierLookup  services.IdentifierLookup
-	tlsConfigProvider tlsConfig.Provider
-}
-
-func NewInstanceHandlers(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *InstanceHandlers {
-	return &InstanceHandlers{
-		dbFactory:         dbFactory,
-		reconciler:        reconciler,
-		identifierLookup:  identifierLookup,
-		tlsConfigProvider: tlsConfigProvider,
-	}
-}
-
 type InstanceDetails interface {
 	instanceDetails()
 }
@@ -95,7 +79,21 @@ type CreateInstanceResult struct {
 	ID uuid.UUID
 }
 
-func (h *InstanceHandlers) HandleCreateInstance(ctx context.Context, command CreateInstanceCommand) (CreateInstanceResult, error) {
+type CreateInstanceHandler struct {
+	dbFactory        db.Factory
+	reconciler       reconciler.Reconciler
+	identifierLookup services.IdentifierLookup
+}
+
+func NewCreateInstanceHandler(dbFactory db.Factory, reconciler reconciler.Reconciler, identifierLookup services.IdentifierLookup) *CreateInstanceHandler {
+	return &CreateInstanceHandler{
+		dbFactory:        dbFactory,
+		reconciler:       reconciler,
+		identifierLookup: identifierLookup,
+	}
+}
+
+func (h *CreateInstanceHandler) Handle(ctx context.Context, command CreateInstanceCommand) (CreateInstanceResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return CreateInstanceResult{}, fmt.Errorf("creating db context: %w", err)
@@ -128,7 +126,7 @@ func (h *InstanceHandlers) HandleCreateInstance(ctx context.Context, command Cre
 	return CreateInstanceResult{ID: command.ID}, nil
 }
 
-func (h *InstanceHandlers) loadRequestedNetworks(
+func (h *CreateInstanceHandler) loadRequestedNetworks(
 	ctx context.Context,
 	dbContext db.Context,
 	requested []CreateInstanceNetwork,
@@ -189,11 +187,11 @@ func confirmInstance(ctx context.Context, dbContext db.Context, instanceID uuid.
 	return nil
 }
 
-func (h *InstanceHandlers) handInstanceToReconciler(ctx context.Context, instanceID uuid.UUID) {
+func (h *CreateInstanceHandler) handInstanceToReconciler(ctx context.Context, instanceID uuid.UUID) {
 	h.reconciler.CreateInstance(ctx, instanceID)
 }
 
-func (h *InstanceHandlers) resolveNetworkIDs(ctx context.Context, networks []CreateInstanceNetwork) ([]uuid.UUID, error) {
+func (h *CreateInstanceHandler) resolveNetworkIDs(ctx context.Context, networks []CreateInstanceNetwork) ([]uuid.UUID, error) {
 	networkIDs := make([]uuid.UUID, 0, len(networks))
 
 	for _, networkInfo := range networks {
@@ -274,7 +272,7 @@ func resolveNodePin(pins []nodePin) (*uuid.UUID, error) {
 	return &first.nodeID, nil
 }
 
-func (h *InstanceHandlers) createPendingInstance(ctx context.Context, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
+func (h *CreateInstanceHandler) createPendingInstance(ctx context.Context, command CreateInstanceCommand, networks []*models.Network, node *models.Node) error {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return fmt.Errorf("creating db context: %w", err)
@@ -352,7 +350,7 @@ func reserveCapacityOnNode(dbContext db.Context, node *models.Node, command Crea
 	dbContext.Nodes().Update(node)
 }
 
-func (h *InstanceHandlers) attachNetworksToInstance(
+func (h *CreateInstanceHandler) attachNetworksToInstance(
 	ctx context.Context,
 	dbContext db.Context,
 	instance *models.Instance,
@@ -425,7 +423,21 @@ type StartInstanceCommand struct {
 
 type StartInstanceResult struct{}
 
-func (h *InstanceHandlers) HandleStartInstance(ctx context.Context, command StartInstanceCommand) (StartInstanceResult, error) {
+type StartInstanceHandler struct {
+	dbFactory         db.Factory
+	identifierLookup  services.IdentifierLookup
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewStartInstanceHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *StartInstanceHandler {
+	return &StartInstanceHandler{
+		dbFactory:         dbFactory,
+		identifierLookup:  identifierLookup,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
+
+func (h *StartInstanceHandler) Handle(ctx context.Context, command StartInstanceCommand) (StartInstanceResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return StartInstanceResult{}, fmt.Errorf("creating db context: %w", err)
@@ -558,7 +570,21 @@ type RestartInstanceCommand struct {
 
 type RestartInstanceResult struct{}
 
-func (h *InstanceHandlers) HandleRestartInstance(ctx context.Context, command RestartInstanceCommand) (RestartInstanceResult, error) {
+type RestartInstanceHandler struct {
+	dbFactory         db.Factory
+	identifierLookup  services.IdentifierLookup
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewRestartInstanceHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *RestartInstanceHandler {
+	return &RestartInstanceHandler{
+		dbFactory:         dbFactory,
+		identifierLookup:  identifierLookup,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
+
+func (h *RestartInstanceHandler) Handle(ctx context.Context, command RestartInstanceCommand) (RestartInstanceResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return RestartInstanceResult{}, fmt.Errorf("creating db context: %w", err)
@@ -619,7 +645,21 @@ type StopInstanceCommand struct {
 
 type StopInstanceResult struct{}
 
-func (h *InstanceHandlers) HandleStopInstance(ctx context.Context, command StopInstanceCommand) (StopInstanceResult, error) {
+type StopInstanceHandler struct {
+	dbFactory         db.Factory
+	identifierLookup  services.IdentifierLookup
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewStopInstanceHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *StopInstanceHandler {
+	return &StopInstanceHandler{
+		dbFactory:         dbFactory,
+		identifierLookup:  identifierLookup,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
+
+func (h *StopInstanceHandler) Handle(ctx context.Context, command StopInstanceCommand) (StopInstanceResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return StopInstanceResult{}, fmt.Errorf("creating db context: %w", err)
@@ -689,7 +729,21 @@ type DeleteInstanceCommand struct {
 
 type DeleteInstanceResult struct{}
 
-func (h *InstanceHandlers) HandleDeleteInstance(ctx context.Context, command DeleteInstanceCommand) (DeleteInstanceResult, error) {
+type DeleteInstanceHandler struct {
+	dbFactory         db.Factory
+	identifierLookup  services.IdentifierLookup
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewDeleteInstanceHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *DeleteInstanceHandler {
+	return &DeleteInstanceHandler{
+		dbFactory:         dbFactory,
+		identifierLookup:  identifierLookup,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
+
+func (h *DeleteInstanceHandler) Handle(ctx context.Context, command DeleteInstanceCommand) (DeleteInstanceResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return DeleteInstanceResult{}, fmt.Errorf("creating db context: %w", err)
@@ -813,7 +867,21 @@ type OpenSerialConsoleResult struct {
 	Port int32
 }
 
-func (h *InstanceHandlers) HandleOpenSerialConsole(ctx context.Context, command OpenSerialConsoleCommand) (OpenSerialConsoleResult, error) {
+type OpenSerialConsoleHandler struct {
+	dbFactory         db.Factory
+	identifierLookup  services.IdentifierLookup
+	tlsConfigProvider tlsConfig.Provider
+}
+
+func NewOpenSerialConsoleHandler(dbFactory db.Factory, identifierLookup services.IdentifierLookup, tlsConfigProvider tlsConfig.Provider) *OpenSerialConsoleHandler {
+	return &OpenSerialConsoleHandler{
+		dbFactory:         dbFactory,
+		identifierLookup:  identifierLookup,
+		tlsConfigProvider: tlsConfigProvider,
+	}
+}
+
+func (h *OpenSerialConsoleHandler) Handle(ctx context.Context, command OpenSerialConsoleCommand) (OpenSerialConsoleResult, error) {
 	dbContext, err := h.dbFactory.NewContext(ctx)
 	if err != nil {
 		return OpenSerialConsoleResult{}, fmt.Errorf("creating db context: %w", err)
