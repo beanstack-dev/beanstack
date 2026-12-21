@@ -59,6 +59,7 @@ type Managers struct {
 	terminals services.TerminalService
 
 	containerMounts []*containermanager.VolumeMount
+	microVMVolumes  []*microvmmanager.VolumeInfo
 }
 
 func StartManagers(terminals services.TerminalService) *Managers {
@@ -131,6 +132,20 @@ func (m *Managers) ContainerMounts() []*containermanager.VolumeMount {
 	defer m.mutex.Unlock()
 
 	return append([]*containermanager.VolumeMount(nil), m.containerMounts...)
+}
+
+func (m *Managers) MicroVMVolumes() []*microvmmanager.VolumeInfo {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	return append([]*microvmmanager.VolumeInfo(nil), m.microVMVolumes...)
+}
+
+func (m *Managers) recordMicroVMVolumes(volumes []*microvmmanager.VolumeInfo) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	m.microVMVolumes = append(m.microVMVolumes, volumes...)
 }
 
 func (m *Managers) recordContainerMounts(mounts []*containermanager.VolumeMount) {
@@ -219,6 +234,8 @@ type microVMManagerService struct {
 }
 
 func (s *microVMManagerService) StartVM(_ context.Context, req *connect.Request[microvmmanager.StartVMRequest]) (*connect.Response[microvmmanager.StartVMResponse], error) {
+	s.managers.recordMicroVMVolumes(req.Msg.GetVolumes())
+
 	return connect.NewResponse(&microvmmanager.StartVMResponse{}), s.managers.answer(MicroVMManager, "StartVM", req.Msg.GetId())
 }
 
