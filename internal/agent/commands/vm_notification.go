@@ -85,19 +85,6 @@ func NewNotifyVMStartedHandler(dbFactory db.Factory, eventFanout fanout.Fanout[*
 func (h *NotifyVMStartedHandler) Handle(ctx context.Context, command NotifyVMStartedCommand) (NotifyVMStartedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_StartedEvent{
-					StartedEvent: &types.InstanceStartedEvent{},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyVMStartedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -115,6 +102,19 @@ func (h *NotifyVMStartedHandler) Handle(ctx context.Context, command NotifyVMSta
 	if err != nil {
 		return NotifyVMStartedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_StartedEvent{
+					StartedEvent: &types.InstanceStartedEvent{},
+				},
+			},
+		},
+	})
 
 	return NotifyVMStartedResult{}, nil
 }
@@ -142,21 +142,6 @@ func NewNotifyVMStoppedHandler(dbFactory db.Factory, eventFanout fanout.Fanout[*
 func (h *NotifyVMStoppedHandler) Handle(ctx context.Context, command NotifyVMStoppedCommand) (NotifyVMStoppedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_StoppedEvent{
-					StoppedEvent: &types.InstanceStoppedEvent{
-						GuestInitiated: command.GuestInitiated,
-					},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyVMStoppedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -174,6 +159,21 @@ func (h *NotifyVMStoppedHandler) Handle(ctx context.Context, command NotifyVMSto
 	if err != nil {
 		return NotifyVMStoppedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_StoppedEvent{
+					StoppedEvent: &types.InstanceStoppedEvent{
+						GuestInitiated: command.GuestInitiated,
+					},
+				},
+			},
+		},
+	})
 
 	return NotifyVMStoppedResult{}, nil
 }
@@ -201,21 +201,6 @@ func NewNotifyVMRestartedHandler(dbFactory db.Factory, eventFanout fanout.Fanout
 func (h *NotifyVMRestartedHandler) Handle(ctx context.Context, command NotifyVMRestartedCommand) (NotifyVMRestartedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("vm_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_RestartedEvent{
-					RestartedEvent: &types.InstanceRestartedEvent{
-						GuestInitiated: command.GuestInitiated,
-					},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyVMRestartedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -233,6 +218,21 @@ func (h *NotifyVMRestartedHandler) Handle(ctx context.Context, command NotifyVMR
 	if err != nil {
 		return NotifyVMRestartedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_RestartedEvent{
+					RestartedEvent: &types.InstanceRestartedEvent{
+						GuestInitiated: command.GuestInitiated,
+					},
+				},
+			},
+		},
+	})
 
 	return NotifyVMRestartedResult{}, nil
 }

@@ -70,19 +70,6 @@ func NewNotifyMicroVMStartedHandler(dbFactory db.Factory, eventFanout fanout.Fan
 func (h *NotifyMicroVMStartedHandler) Handle(ctx context.Context, command NotifyMicroVMStartedCommand) (NotifyMicroVMStartedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_StartedEvent{
-					StartedEvent: &types.InstanceStartedEvent{},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyMicroVMStartedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -100,6 +87,19 @@ func (h *NotifyMicroVMStartedHandler) Handle(ctx context.Context, command Notify
 	if err != nil {
 		return NotifyMicroVMStartedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_StartedEvent{
+					StartedEvent: &types.InstanceStartedEvent{},
+				},
+			},
+		},
+	})
 
 	return NotifyMicroVMStartedResult{}, nil
 }
@@ -127,21 +127,6 @@ func NewNotifyMicroVMStoppedHandler(dbFactory db.Factory, eventFanout fanout.Fan
 func (h *NotifyMicroVMStoppedHandler) Handle(ctx context.Context, command NotifyMicroVMStoppedCommand) (NotifyMicroVMStoppedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_StoppedEvent{
-					StoppedEvent: &types.InstanceStoppedEvent{
-						GuestInitiated: command.GuestInitiated,
-					},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyMicroVMStoppedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -159,6 +144,21 @@ func (h *NotifyMicroVMStoppedHandler) Handle(ctx context.Context, command Notify
 	if err != nil {
 		return NotifyMicroVMStoppedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_StoppedEvent{
+					StoppedEvent: &types.InstanceStoppedEvent{
+						GuestInitiated: command.GuestInitiated,
+					},
+				},
+			},
+		},
+	})
 
 	return NotifyMicroVMStoppedResult{}, nil
 }
@@ -186,21 +186,6 @@ func NewNotifyMicroVMRestartedHandler(dbFactory db.Factory, eventFanout fanout.F
 func (h *NotifyMicroVMRestartedHandler) Handle(ctx context.Context, command NotifyMicroVMRestartedCommand) (NotifyMicroVMRestartedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("microvm_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_RestartedEvent{
-					RestartedEvent: &types.InstanceRestartedEvent{
-						GuestInitiated: command.GuestInitiated,
-					},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyMicroVMRestartedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -218,6 +203,21 @@ func (h *NotifyMicroVMRestartedHandler) Handle(ctx context.Context, command Noti
 	if err != nil {
 		return NotifyMicroVMRestartedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_RestartedEvent{
+					RestartedEvent: &types.InstanceRestartedEvent{
+						GuestInitiated: command.GuestInitiated,
+					},
+				},
+			},
+		},
+	})
 
 	return NotifyMicroVMRestartedResult{}, nil
 }

@@ -70,19 +70,6 @@ func NewNotifyContainerStartedHandler(dbFactory db.Factory, eventFanout fanout.F
 func (h *NotifyContainerStartedHandler) Handle(ctx context.Context, command NotifyContainerStartedCommand) (NotifyContainerStartedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_StartedEvent{
-					StartedEvent: &types.InstanceStartedEvent{},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyContainerStartedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -100,6 +87,19 @@ func (h *NotifyContainerStartedHandler) Handle(ctx context.Context, command Noti
 	if err != nil {
 		return NotifyContainerStartedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_StartedEvent{
+					StartedEvent: &types.InstanceStartedEvent{},
+				},
+			},
+		},
+	})
 
 	return NotifyContainerStartedResult{}, nil
 }
@@ -126,19 +126,6 @@ func NewNotifyContainerStoppedHandler(dbFactory db.Factory, eventFanout fanout.F
 func (h *NotifyContainerStoppedHandler) Handle(ctx context.Context, command NotifyContainerStoppedCommand) (NotifyContainerStoppedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_StoppedEvent{
-					StoppedEvent: &types.InstanceStoppedEvent{},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyContainerStoppedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -156,6 +143,19 @@ func (h *NotifyContainerStoppedHandler) Handle(ctx context.Context, command Noti
 	if err != nil {
 		return NotifyContainerStoppedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_StoppedEvent{
+					StoppedEvent: &types.InstanceStoppedEvent{},
+				},
+			},
+		},
+	})
 
 	return NotifyContainerStoppedResult{}, nil
 }
@@ -182,19 +182,6 @@ func NewNotifyContainerRestartedHandler(dbFactory db.Factory, eventFanout fanout
 func (h *NotifyContainerRestartedHandler) Handle(ctx context.Context, command NotifyContainerRestartedCommand) (NotifyContainerRestartedResult, error) {
 	ctx = logging.WithLogger(ctx, logging.FromContext(ctx).With("container_id", command.ID))
 
-	h.eventFanout.Publish(&types.Event{
-		EventId:         uuid.New().String(),
-		UnixTimestampMs: command.UnixTimestampMs,
-		Kind: &types.Event_InstanceEvent{
-			InstanceEvent: &types.InstanceEvent{
-				InstanceId: command.ID.String(),
-				Kind: &types.InstanceEvent_RestartedEvent{
-					RestartedEvent: &types.InstanceRestartedEvent{},
-				},
-			},
-		},
-	})
-
 	dbContext, err := h.dbFactory.NewDbContext(ctx)
 	if err != nil {
 		return NotifyContainerRestartedResult{}, fmt.Errorf("creating db context: %w", err)
@@ -212,6 +199,19 @@ func (h *NotifyContainerRestartedHandler) Handle(ctx context.Context, command No
 	if err != nil {
 		return NotifyContainerRestartedResult{}, fmt.Errorf("saving changes: %w", err)
 	}
+
+	h.eventFanout.Publish(&types.Event{
+		EventId:         uuid.New().String(),
+		UnixTimestampMs: command.UnixTimestampMs,
+		Kind: &types.Event_InstanceEvent{
+			InstanceEvent: &types.InstanceEvent{
+				InstanceId: command.ID.String(),
+				Kind: &types.InstanceEvent_RestartedEvent{
+					RestartedEvent: &types.InstanceRestartedEvent{},
+				},
+			},
+		},
+	})
 
 	return NotifyContainerRestartedResult{}, nil
 }
