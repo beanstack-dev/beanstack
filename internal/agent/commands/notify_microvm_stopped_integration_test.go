@@ -78,4 +78,10 @@ var _ = Describe("being told that a microvm stopped", func() {
 
 		Expect(err).To(MatchError(models.ErrMicroVMNotFound))
 	})
+	It("publishes no event for a microvm the agent has no record of", func() {
+		_, err := commands.NewNotifyMicroVMStoppedHandler(env.DBFactory, env.EventFanout).Handle(ctx, commands.NotifyMicroVMStoppedCommand{ID: uuid.New(), UnixTimestampMs: 1234})
+
+		Expect(err).To(MatchError(models.ErrMicroVMNotFound))
+		Consistently(events, 100*time.Millisecond).ShouldNot(Receive())
+	})
 })

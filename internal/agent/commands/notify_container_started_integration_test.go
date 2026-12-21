@@ -71,4 +71,10 @@ var _ = Describe("being told that a container started", func() {
 
 		Expect(err).To(MatchError(models.ErrContainerNotFound))
 	})
+	It("publishes no event for a container the agent has no record of", func() {
+		_, err := commands.NewNotifyContainerStartedHandler(env.DBFactory, env.EventFanout).Handle(ctx, commands.NotifyContainerStartedCommand{ID: uuid.New(), UnixTimestampMs: 1234})
+
+		Expect(err).To(MatchError(models.ErrContainerNotFound))
+		Consistently(events, 100*time.Millisecond).ShouldNot(Receive())
+	})
 })

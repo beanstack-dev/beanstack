@@ -71,4 +71,10 @@ var _ = Describe("being told that a vm started", func() {
 
 		Expect(err).To(MatchError(models.ErrVMNotFound))
 	})
+	It("publishes no event for a vm the agent has no record of", func() {
+		_, err := commands.NewNotifyVMStartedHandler(env.DBFactory, env.EventFanout).Handle(ctx, commands.NotifyVMStartedCommand{ID: uuid.New(), UnixTimestampMs: 1234})
+
+		Expect(err).To(MatchError(models.ErrVMNotFound))
+		Consistently(events, 100*time.Millisecond).ShouldNot(Receive())
+	})
 })
