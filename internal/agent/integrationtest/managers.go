@@ -57,6 +57,8 @@ type Managers struct {
 	calls     []ManagerCall
 	refusals  map[Manager]error
 	terminals services.TerminalService
+
+	containerMounts []*containermanager.VolumeMount
 }
 
 func StartManagers(terminals services.TerminalService) *Managers {
@@ -124,6 +126,20 @@ func (m *Managers) Calls() []ManagerCall {
 	return append([]ManagerCall(nil), m.calls...)
 }
 
+func (m *Managers) ContainerMounts() []*containermanager.VolumeMount {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	return append([]*containermanager.VolumeMount(nil), m.containerMounts...)
+}
+
+func (m *Managers) recordContainerMounts(mounts []*containermanager.VolumeMount) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	m.containerMounts = append(m.containerMounts, mounts...)
+}
+
 func (m *Managers) CallsOf(manager Manager) []ManagerCall {
 	var calls []ManagerCall
 
@@ -170,6 +186,8 @@ type containerManagerService struct {
 }
 
 func (s *containerManagerService) StartContainer(_ context.Context, req *connect.Request[containermanager.StartContainerRequest]) (*connect.Response[containermanager.StartContainerResponse], error) {
+	s.managers.recordContainerMounts(req.Msg.GetMounts())
+
 	return connect.NewResponse(&containermanager.StartContainerResponse{}), s.managers.answer(ContainerManager, "StartContainer", req.Msg.GetId())
 }
 
