@@ -60,6 +60,8 @@ type Managers struct {
 
 	containerMounts []*containermanager.VolumeMount
 	microVMVolumes  []*microvmmanager.VolumeInfo
+	createdVolumes  []*volumeservice.CreateVolumeRequest
+	deletedVolumes  []*volumeservice.DeleteVolumeRequest
 }
 
 func StartManagers(terminals services.TerminalService) *Managers {
@@ -146,6 +148,34 @@ func (m *Managers) recordMicroVMVolumes(volumes []*microvmmanager.VolumeInfo) {
 	defer m.mutex.Unlock()
 
 	m.microVMVolumes = append(m.microVMVolumes, volumes...)
+}
+
+func (m *Managers) CreatedVolumes() []*volumeservice.CreateVolumeRequest {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	return append([]*volumeservice.CreateVolumeRequest(nil), m.createdVolumes...)
+}
+
+func (m *Managers) DeletedVolumes() []*volumeservice.DeleteVolumeRequest {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	return append([]*volumeservice.DeleteVolumeRequest(nil), m.deletedVolumes...)
+}
+
+func (m *Managers) recordCreatedVolume(request *volumeservice.CreateVolumeRequest) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	m.createdVolumes = append(m.createdVolumes, request)
+}
+
+func (m *Managers) recordDeletedVolume(request *volumeservice.DeleteVolumeRequest) {
+	m.mutex.Lock()
+	defer m.mutex.Unlock()
+
+	m.deletedVolumes = append(m.deletedVolumes, request)
 }
 
 func (m *Managers) recordContainerMounts(mounts []*containermanager.VolumeMount) {
@@ -322,9 +352,13 @@ type fakeVolumeService struct {
 }
 
 func (s *fakeVolumeService) CreateVolume(_ context.Context, req *connect.Request[volumeservice.CreateVolumeRequest]) (*connect.Response[volumeservice.CreateVolumeResponse], error) {
+	s.managers.recordCreatedVolume(req.Msg)
+
 	return connect.NewResponse(&volumeservice.CreateVolumeResponse{}), s.managers.answer(VolumeService, "CreateVolume", req.Msg.GetId())
 }
 
 func (s *fakeVolumeService) DeleteVolume(_ context.Context, req *connect.Request[volumeservice.DeleteVolumeRequest]) (*connect.Response[volumeservice.DeleteVolumeResponse], error) {
+	s.managers.recordDeletedVolume(req.Msg)
+
 	return connect.NewResponse(&volumeservice.DeleteVolumeResponse{}), s.managers.answer(VolumeService, "DeleteVolume", req.Msg.GetId())
 }
