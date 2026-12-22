@@ -24,6 +24,20 @@ func TestMapAnswersUnavailableWhenTheVolumeServiceIsNotRunning(t *testing.T) {
 	assert.EqualError(t, err, "unavailable: volume service unavailable")
 }
 
+func TestMapAnswersNotFoundForAVolumeThatIsNotThere(t *testing.T) {
+	t.Parallel()
+
+	// arrange
+	cause := fmt.Errorf("%w: calling volumeService.GetVolume", models.ErrVolumeNotFound)
+
+	// act
+	err := Map(cause)
+
+	// assert
+	assert.Equal(t, connect.CodeNotFound, connect.CodeOf(err))
+	assert.EqualError(t, err, "not_found: volume not found")
+}
+
 func TestMapHidesEveryOtherErrorBehindInternal(t *testing.T) {
 	t.Parallel()
 

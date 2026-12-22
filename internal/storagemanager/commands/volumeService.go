@@ -8,9 +8,14 @@ import (
 )
 
 func volumeServiceError(call string, err error) error {
-	if connect.CodeOf(err) == connect.CodeUnavailable {
+	switch connect.CodeOf(err) {
+	case connect.CodeUnavailable:
 		return fmt.Errorf("%w: calling %s: %w", models.ErrVolumeServiceUnavailable, call, err)
-	}
 
-	return fmt.Errorf("calling %s: %w", call, err)
+	case connect.CodeNotFound:
+		return fmt.Errorf("%w: calling %s: %w", models.ErrVolumeNotFound, call, err)
+
+	default:
+		return fmt.Errorf("calling %s: %w", call, err)
+	}
 }
