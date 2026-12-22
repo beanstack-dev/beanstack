@@ -279,7 +279,7 @@ func TestAccVipServerRejections(t *testing.T) {
 						address    = beanstack_vip.test.address
 					}
 				`,
-				ExpectError: regexp.MustCompile(`is\s+already\s+a\s+vip\s+on\s+network`),
+				ExpectError: regexp.MustCompile(`is\s+already\s+a\s+vip\s+on\s+the\s+network`),
 			},
 			{
 				Config: acctest.ProviderConfig() + `
@@ -293,7 +293,7 @@ func TestAccVipServerRejections(t *testing.T) {
 						address = "203.0.113.15"
 					}
 				`,
-				ExpectError: regexp.MustCompile(`unique\s+constraint\s+violation`),
+				ExpectError: regexp.MustCompile(`a\s+vip\s+with\s+this\s+name\s+already\s+exists`),
 			},
 		},
 	})
