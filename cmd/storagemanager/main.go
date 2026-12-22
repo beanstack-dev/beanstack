@@ -7,7 +7,8 @@ import (
 	"beanstack/internal/storagemanager/api"
 	"beanstack/internal/storagemanager/args"
 	"beanstack/internal/storagemanager/config"
-	"beanstack/internal/storagemanager/manager"
+	"beanstack/internal/storagemanager/services"
+	"beanstack/internal/storagemanager/setup"
 	"beanstack/internal/utils/network"
 	"beanstack/internal/utils/shutdown"
 	"context"
@@ -49,7 +50,11 @@ func (a *StorageManagerApp) Serve(ctx context.Context, _ *ioc.DependencyProvider
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = api.StartConnect(ctx, listener, manager.New(config.C.VolumeServiceAPI))
+	mediator := setup.Mediator(setup.Dependencies{
+		Endpoints: services.Endpoints{VolumeServiceAPI: config.C.VolumeServiceAPI},
+	})
+
+	err = api.StartConnect(ctx, listener, mediator)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
