@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/volumeservice/models"
 	"context"
 	"os"
+	"path/filepath"
 
 	"github.com/google/uuid"
 	. "github.com/onsi/ginkgo/v2"
@@ -66,6 +67,68 @@ var _ = Describe("creating a volume", func() {
 		Entry("a block volume", models.VolumeContentBlock),
 		Entry("a filesystem volume", models.VolumeContentFilesystem),
 	)
+
+	DescribeTable("succeeds for every caller that creates the same volume at once",
+		func(content models.VolumeContent) {
+			const callers = 16
+
+			for range 200 {
+				volumeID = uuid.New()
+				start := make(chan struct{})
+				results := make(chan error, callers)
+
+				for range callers {
+					go func() {
+						<-start
+
+						_, err := createVolume(1<<20, content)
+						results <- err
+					}()
+				}
+
+				close(start)
+
+				for range callers {
+					Expect(<-results).To(Succeed())
+				}
+			}
+		},
+		Entry("a block volume", models.VolumeContentBlock),
+		Entry("a filesystem volume", models.VolumeContentFilesystem),
+	)
+
+	It("lets only one size win when callers ask for different ones at once", func() {
+		for range 200 {
+			volumeID = uuid.New()
+			start := make(chan struct{})
+			results := make(chan error, 2)
+
+			for _, sizeBytes := range []uint64{4096, 8192} {
+				go func() {
+					<-start
+
+					_, err := createVolume(sizeBytes, models.VolumeContentBlock)
+					results <- err
+				}()
+			}
+
+			close(start)
+
+			Expect([]error{<-results, <-results}).To(And(ContainElement(Succeed()), ContainElement(MatchError(ContainSubstring("already exists")))))
+		}
+	})
+
+	It("leaves nothing but the volume behind", func() {
+		_, err := createVolume(4096, models.VolumeContentBlock)
+		Expect(err).NotTo(HaveOccurred())
+		_, err = createVolume(4096, models.VolumeContentBlock)
+		Expect(err).NotTo(HaveOccurred())
+
+		entries, err := os.ReadDir(filepath.Join(directory, poolID.String()))
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(entries).To(HaveLen(1))
+	})
 
 	DescribeTable("refuses a volume that is already there in another shape",
 		func(first models.VolumeContent, sizeBytes uint64, second models.VolumeContent) {
