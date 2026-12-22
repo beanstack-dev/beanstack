@@ -114,7 +114,7 @@ var _ = Describe("creating a volume", func() {
 
 			close(start)
 
-			Expect([]error{<-results, <-results}).To(And(ContainElement(Succeed()), ContainElement(MatchError(ContainSubstring("already exists")))))
+			Expect([]error{<-results, <-results}).To(And(ContainElement(Succeed()), ContainElement(MatchError(models.ErrVolumeTaken))))
 		}
 	})
 
@@ -137,7 +137,7 @@ var _ = Describe("creating a volume", func() {
 
 			_, err = createVolume(sizeBytes, second)
 
-			Expect(err).To(MatchError(ContainSubstring("already exists")))
+			Expect(err).To(MatchError(models.ErrVolumeTaken))
 		},
 		Entry("another size", models.VolumeContentBlock, uint64(8192), models.VolumeContentBlock),
 		Entry("block over filesystem", models.VolumeContentFilesystem, uint64(4096), models.VolumeContentBlock),

@@ -274,6 +274,7 @@ dependenciesRules:
         - '^beanstack/api.**'
         - '^beanstack/internal/volumeservice/commands$'
         - '^beanstack/internal/volumeservice/queries$'
+        - '^beanstack/internal/volumeservice/api/apierror$'
         - '^beanstack/internal/volumeservice/models$'
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'

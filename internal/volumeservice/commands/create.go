@@ -114,11 +114,11 @@ func requireBlockVolume(path string, sizeBytes uint64) error {
 	}
 
 	if stat.IsDir() {
-		return fmt.Errorf("volume path %q already exists as a directory", path)
+		return fmt.Errorf("%w: %q is a directory", models.ErrVolumeTaken, path)
 	}
 
 	if stat.Size() != int64(sizeBytes) { //nolint:gosec // The control plane refuses sizes above MaxInt64.
-		return fmt.Errorf("volume file %q already exists with size %d, requested %d", path, stat.Size(), sizeBytes)
+		return fmt.Errorf("%w: %q has size %d, requested %d", models.ErrVolumeTaken, path, stat.Size(), sizeBytes)
 	}
 
 	return nil
@@ -144,7 +144,7 @@ func requireFilesystemVolume(path string) error {
 	}
 
 	if !stat.IsDir() {
-		return fmt.Errorf("volume path %q already exists as a file", path)
+		return fmt.Errorf("%w: %q is a file", models.ErrVolumeTaken, path)
 	}
 
 	return nil
