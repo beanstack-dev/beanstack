@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/controlplane/commands"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
+	"beanstack/internal/utils/pointer"
 	"context"
 	"errors"
 	"fmt"
@@ -275,6 +276,14 @@ func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northboun
 		})
 	}
 
+	volumes := make([]*northbound.AttachedVolume, 0, len(result.Volumes))
+	for _, volume := range result.Volumes {
+		volumes = append(volumes, &northbound.AttachedVolume{
+			Id:          volume.GetID().String(),
+			Destination: pointer.DerefOrZero(volume.GetDestination()),
+		})
+	}
+
 	instanceStatus, err := mapInstanceState(instance.GetCurrentState())
 	if err != nil {
 		return nil, err
@@ -305,6 +314,7 @@ func inspectInstanceResponseOf(result queries.InspectInstanceResult) (*northboun
 			NodePool: instance.GetNodePool(),
 		},
 		Networks:          networkInfos,
+		Volumes:           volumes,
 		Name:              instance.GetName(),
 		Status:            instanceStatus,
 		ReservationStatus: reservationStatus,

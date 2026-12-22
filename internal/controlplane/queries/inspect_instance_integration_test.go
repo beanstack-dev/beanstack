@@ -7,6 +7,7 @@ import (
 	"beanstack/internal/controlplane/integrationtest"
 	"beanstack/internal/controlplane/models"
 	"beanstack/internal/controlplane/queries"
+	"beanstack/internal/utils/pointer"
 	"context"
 
 	"github.com/google/uuid"
@@ -79,6 +80,26 @@ var _ = Describe("inspecting an instance", func() {
 		Expect(result.Networks[0].Adapter.GetID()).To(Equal(saved.Adapters[storage.GetID()].GetID()))
 		Expect(result.Networks[1].Network.GetName()).To(Equal("tenant"))
 		Expect(result.Networks[1].Addresses).To(Equal([]string{"10.0.0.5"}))
+	})
+
+	It("lists the volumes attached to the instance and no others", func() {
+		node := saveNode(ctx, env, "10.255.0.1", 4548, "default")
+		image := saveImage(ctx, env, "debian")
+		saved := saveInstance(ctx, env, "web", node.GetID(), image.GetID())
+		pool := savePool(ctx, env, "fast")
+		attached := saveVolume(ctx, env, "data", pool.GetID())
+		saveVolume(ctx, env, "spare", pool.GetID())
+		attached.SetAttachedInstanceID(pointer.To(saved.Instance.GetID()))
+
+		Expect(env.Save(ctx, func(dbContext db.Context) {
+			dbContext.Volumes().Update(attached)
+		})).To(Succeed())
+
+		result, err := inspect("web")
+
+		Expect(err).NotTo(HaveOccurred())
+		Expect(result.Volumes).To(HaveLen(1))
+		Expect(result.Volumes[0].GetID()).To(Equal(attached.GetID()))
 	})
 
 	It("names the kernel image of a micro vm", func() {
