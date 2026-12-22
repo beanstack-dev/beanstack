@@ -54,6 +54,14 @@ var _ = Describe("realizing a volume", func() {
 		Expect(err).NotTo(MatchError(models.ErrVolumeServiceUnavailable))
 	})
 
+	It("answers that a volume the volume service does not have is not found", func() {
+		volumeService.Refuse(connect.NewError(connect.CodeNotFound, errors.New("volume not found")))
+
+		_, err := realizeVolume(commands.RealizeVolumeCommand{Driver: models.VolumeDriverLocal})
+
+		Expect(err).To(MatchError(models.ErrVolumeNotFound))
+	})
+
 	It("answers that the volume service is unavailable when it is not running", func() {
 		volumeService.Stop()
 

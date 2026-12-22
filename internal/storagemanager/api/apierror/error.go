@@ -43,6 +43,9 @@ func Map(err error) error {
 	case isHandlerConnectError(err):
 		return err
 
+	case errors.Is(err, models.ErrVolumeNotFound):
+		return connect.NewError(connect.CodeNotFound, models.ErrVolumeNotFound)
+
 	case errors.Is(err, models.ErrVolumeServiceUnavailable):
 		return connect.NewError(connect.CodeUnavailable, models.ErrVolumeServiceUnavailable)
 

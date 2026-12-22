@@ -129,6 +129,8 @@ For the agent, `dev/run-agent-api-tests.sh` builds the binary with `-cover`, sta
 
 For the storage manager, `dev/run-storagemanager-api-tests.sh` builds the binary with `-cover`, starts it and a volume service with a temporary volume directory, both on TCP ports, runs `volume.hurl`, stops the volume service, runs `volume-service-down.hurl` and writes `coverage/api-storagemanager.out`. Hurl gets the addresses as the `storagemanager` and `volumeservice` variables.
 
+For the volume service, `dev/run-volumeservice-api-tests.sh` builds the binary with `-cover`, starts it with a temporary volume directory on a TCP port, runs the Hurl files, stops it and writes `coverage/api-volumeservice.out`. Hurl gets the address as the `volumeservice` variable.
+
 Serving and transport code (listeners, interceptors, the HTTP server) has no tests of its own; the API and end-to-end tests cover it.
 
 ### End-to-end tests

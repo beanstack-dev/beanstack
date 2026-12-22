@@ -9,7 +9,7 @@ import (
 	"beanstack/internal/volumeservice/api"
 	"beanstack/internal/volumeservice/args"
 	"beanstack/internal/volumeservice/config"
-	"beanstack/internal/volumeservice/manager"
+	"beanstack/internal/volumeservice/setup"
 	"context"
 	"fmt"
 
@@ -49,7 +49,9 @@ func (a *VolumeServiceApp) Serve(ctx context.Context, _ *ioc.DependencyProvider)
 		logging.FromContext(ctx).Panicf("failed to create listener: %s", err)
 	}
 
-	err = api.StartConnect(ctx, listener, manager.New(config.C.VolumeStorageDirectory))
+	mediator := setup.Mediator(setup.Dependencies{VolumeStorageDirectory: config.C.VolumeStorageDirectory})
+
+	err = api.StartConnect(ctx, listener, mediator)
 	if err != nil {
 		logging.FromContext(ctx).Panicf("failed to start api server: %s", err)
 	}
