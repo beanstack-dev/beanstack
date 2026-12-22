@@ -177,6 +177,22 @@ func (d *InstanceDataSource) Schema(_ context.Context, _ datasource.SchemaReques
 					"cloud_init": cloudInitDataSourceAttribute(),
 				},
 			},
+			"volume": schema.SetNestedAttribute{
+				Computed:    true,
+				Description: "The volumes attached to the instance.",
+				NestedObject: schema.NestedAttributeObject{
+					Attributes: map[string]schema.Attribute{
+						"volume_id": schema.StringAttribute{
+							Computed:    true,
+							Description: "The ID of the volume.",
+						},
+						"destination": schema.StringAttribute{
+							Computed:    true,
+							Description: "Where a container mounts the volume. Null for a block volume.",
+						},
+					},
+				},
+			},
 			"network": schema.ListNestedAttribute{
 				Computed:    true,
 				Description: "The networks the instance is attached to, in order: the first is eth0.",

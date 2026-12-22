@@ -62,6 +62,7 @@ type InstanceResourceModel struct {
 	Name     types.String   `tfsdk:"name"`
 	Timeouts timeouts.Value `tfsdk:"timeouts"`
 	InstanceAttributesModel
+	AllowStoppingForUpdate types.Bool `tfsdk:"allow_stopping_for_update"`
 }
 
 type InstanceAttributesModel struct {
@@ -77,6 +78,7 @@ type InstanceAttributesModel struct {
 	MicroVM           types.Object `tfsdk:"microvm"`
 	VM                types.Object `tfsdk:"vm"`
 	Networks          types.List   `tfsdk:"network"`
+	Volumes           types.Set    `tfsdk:"volume"`
 	Status            types.String `tfsdk:"status"`
 	ReservationStatus types.String `tfsdk:"reservation_status"`
 	ReservationError  types.String `tfsdk:"reservation_error"`
@@ -190,7 +192,10 @@ const (
 	reservationStatusFailed     = "failed"
 )
 
-const instanceDefaultTimeout = 10 * time.Minute
+const (
+	instanceDefaultTimeout = 10 * time.Minute
+	readBackTimeout        = 30 * time.Second
+)
 
 func (r *InstanceResource) Metadata(_ context.Context, req resource.MetadataRequest, resp *resource.MetadataResponse) {
 	resp.TypeName = req.ProviderTypeName + "_instance"
@@ -198,7 +203,7 @@ func (r *InstanceResource) Metadata(_ context.Context, req resource.MetadataRequ
 
 func (r *InstanceResource) Schema(ctx context.Context, _ resource.SchemaRequest, resp *resource.SchemaResponse) {
 	resp.Schema = schema.Schema{
-		Description: "A beanstack instance. Only running changes in place, by starting or stopping it; beanstack cannot modify an instance yet, so every other change forces a replacement. Create waits until the instance is placed on a node, and with running = true until it runs; destroy stops it if needed and waits until it is gone.",
+		Description: "A beanstack instance. Only running and the volumes of a vm or microvm change in place; beanstack cannot modify an instance yet, so every other change forces a replacement. Create waits until the instance is placed on a node, and with running = true until it runs; destroy stops it if needed and waits until it is gone.",
 		Attributes: map[string]schema.Attribute{
 			"id": schema.StringAttribute{
 				Computed:    true,
@@ -280,7 +285,11 @@ func (r *InstanceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 				Optional:    true,
 				Computed:    true,
 				Default:     booldefault.StaticBool(true),
-				Description: "Whether the instance should be running. The one attribute that changes in place: flipping it starts or stops the instance. Reflects the requested power state, not the observed one; see status for that.",
+				Description: "Whether the instance should be running. Changes in place: flipping it starts or stops the instance. Reflects the requested power state, not the observed one; see status for that.",
+			},
+			"allow_stopping_for_update": schema.BoolAttribute{
+				Optional:    true,
+				Description: "Allow an update to stop a running instance and start it again. Changing the volumes of a running vm or microvm needs it.",
 			},
 			"status": schema.StringAttribute{
 				Computed:    true,
@@ -428,6 +437,7 @@ func (r *InstanceResource) Schema(ctx context.Context, _ resource.SchemaRequest,
 					listplanmodifier.RequiresReplace(),
 				},
 			},
+			"volume": instanceVolumeBlock(),
 			"timeouts": timeouts.Block(ctx, timeouts.Opts{
 				Create: true,
 				Update: true,
@@ -1103,6 +1113,10 @@ func (model *InstanceAttributesModel) apply(ctx context.Context, item *northboun
 	errs = append(errs, networkErrs...)
 	model.Networks = networks
 
+	volumes, volumeErrs := volumesSet(item.GetVolumes())
+	errs = append(errs, volumeErrs...)
+	model.Volumes = volumes
+
 	instanceStatus, err := instanceStatusFromProto(item.GetStatus())
 	if err != nil {
 		errs = append(errs, err)
@@ -1326,7 +1340,15 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 	createRequest.ReadonlyDisk = plan.ReadonlyDisk.ValueBool()
 	createRequest.SchedulingInfo = schedulingInfo
 	createRequest.Networks = networks
-	createRequest.StartImmediately = plan.Running.ValueBool()
+	volumes, diags := instanceVolumesOf(ctx, plan.Volumes)
+	resp.Diagnostics.Append(diags...)
+
+	if resp.Diagnostics.HasError() {
+		return
+	}
+
+	wantRunning := plan.Running.ValueBool()
+	createRequest.StartImmediately = wantRunning && len(volumes) == 0
 
 	createResponse, err := r.client.InstanceService().CreateInstance(ctx, connect.NewRequest(createRequest))
 	if err != nil {
@@ -1351,22 +1373,68 @@ func (r *InstanceResource) Create(ctx context.Context, req resource.CreateReques
 		return
 	}
 
-	last, waitErr := r.waitForPlaced(ctx, createResponse.Msg.GetId())
-	if waitErr == nil && plan.Running.ValueBool() {
-		last, waitErr = r.waitForStatus(ctx, createResponse.Msg.GetId(), beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING)
+	err = r.bringUp(ctx, createResponse.Msg.GetId(), volumes, wantRunning)
+	if err != nil {
+		beanstack.AppendGrpcError(&resp.Diagnostics, "instance did not come up", err)
 	}
 
-	if last != nil {
-		r.setFromResponse(ctx, &plan, last, &resp.State, &resp.Diagnostics)
+	r.readBack(ctx, createResponse.Msg.GetId(), &plan, &resp.State, &resp.Diagnostics)
+}
 
-		if resp.Diagnostics.HasError() {
-			return
+func (r *InstanceResource) bringUp(ctx context.Context, id string, volumes []instanceVolume, running bool) error {
+	_, err := r.waitForPlaced(ctx, id)
+	if err != nil {
+		return err
+	}
+
+	if len(volumes) > 0 {
+		err = attachVolumes(ctx, r.client, id, volumes)
+		if err != nil {
+			return err
 		}
+
+		if !running {
+			return nil
+		}
+
+		return r.setRunning(ctx, id, true)
 	}
 
-	if waitErr != nil {
-		resp.Diagnostics.AddError("instance did not come up", waitErr.Error())
+	if !running {
+		return nil
 	}
+
+	_, err = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING)
+
+	return err
+}
+
+func (r *InstanceResource) readBack(ctx context.Context, id string, model *InstanceResourceModel, state *tfsdk.State, diagnostics *diag.Diagnostics) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), readBackTimeout)
+	defer cancel()
+
+	item, err := findInstance(ctx, r.client, id)
+	if err != nil {
+		diagnostics.AddError("failed to read instance", err.Error())
+		return
+	}
+
+	if item == nil {
+		diagnostics.AddError("failed to read instance", fmt.Sprintf("instance %s no longer exists", id))
+		return
+	}
+
+	applyErrs := r.applyResponse(ctx, model, item)
+	for _, applyErr := range applyErrs {
+		diagnostics.AddError("failed to map instance response", applyErr.Error())
+	}
+
+	if len(applyErrs) > 0 {
+		return
+	}
+
+	diags := state.Set(ctx, model)
+	diagnostics.Append(diags...)
 }
 
 func (r *InstanceResource) Read(ctx context.Context, req resource.ReadRequest, resp *resource.ReadResponse) {
@@ -1426,57 +1494,12 @@ func (r *InstanceResource) Update(ctx context.Context, req resource.UpdateReques
 	ctx, cancel := context.WithTimeout(ctx, updateTimeout)
 	defer cancel()
 
-	id := state.ID.ValueString()
-
-	var (
-		last    *northbound.InspectInstanceResponse
-		waitErr error
-	)
-
-	if !plan.Running.Equal(state.Running) {
-		if plan.Running.ValueBool() {
-			_, err := r.client.InstanceService().StartInstance(ctx, connect.NewRequest(&northbound.StartInstanceRequest{Identifier: id}))
-			if err != nil {
-				beanstack.AppendGrpcError(&resp.Diagnostics, "failed to start instance", err)
-				return
-			}
-
-			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_INSTANCE_STATUS_RUNNING)
-		} else {
-			_, err := r.client.InstanceService().StopInstance(ctx, connect.NewRequest(&northbound.StopInstanceRequest{Identifier: id}))
-			if err != nil {
-				beanstack.AppendGrpcError(&resp.Diagnostics, "failed to stop instance", err)
-				return
-			}
-
-			last, waitErr = r.waitForStatus(ctx, id, beanstackTypes.InstanceStatus_INSTANCE_STATUS_STOPPED)
-		}
+	err := r.changeInPlace(ctx, plan, state)
+	if err != nil {
+		beanstack.AppendGrpcError(&resp.Diagnostics, "failed to update instance", err)
 	}
 
-	if last == nil {
-		item, err := findInstance(ctx, r.client, id)
-		if err != nil {
-			resp.Diagnostics.AddError("failed to read instance", err.Error())
-			return
-		}
-
-		if item == nil {
-			resp.Diagnostics.AddError("failed to read instance", fmt.Sprintf("instance %s no longer exists", id))
-			return
-		}
-
-		last = item
-	}
-
-	r.setFromResponse(ctx, &plan, last, &resp.State, &resp.Diagnostics)
-
-	if resp.Diagnostics.HasError() {
-		return
-	}
-
-	if waitErr != nil {
-		resp.Diagnostics.AddError("instance did not reach its power state", waitErr.Error())
-	}
+	r.readBack(ctx, state.ID.ValueString(), &plan, &resp.State, &resp.Diagnostics)
 }
 
 func (r *InstanceResource) Delete(ctx context.Context, req resource.DeleteRequest, resp *resource.DeleteResponse) {
