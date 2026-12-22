@@ -222,6 +222,21 @@ dependenciesRules:
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
 
+  - package: '^beanstack/internal/storagemanager/models$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/storagemanager/api.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/api.**'
+        - '^beanstack/internal/storagemanager/commands$'
+        - '^beanstack/internal/storagemanager/models$'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
   - package: '^beanstack/internal/storagemanager.**'
     shouldOnlyDependsOn:
       internal:

@@ -3,43 +3,45 @@ package api
 import (
 	"beanstack/api/storagemanager"
 	"beanstack/api/storagemanager/storagemanagerconnect"
-	storagemgr "beanstack/internal/storagemanager/manager"
+	"beanstack/internal/storagemanager/commands"
+	"beanstack/internal/storagemanager/models"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
+	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
 
 type StorageServiceServer struct {
 	storagemanagerconnect.UnimplementedStorageServiceHandler
 
-	manager storagemgr.Manager
+	mediator mediatr.Mediator
 }
 
-func NewStorageServiceServer(manager storagemgr.Manager) *StorageServiceServer {
+func NewStorageServiceServer(mediator mediatr.Mediator) *StorageServiceServer {
 	return &StorageServiceServer{
-		manager: manager,
+		mediator: mediator,
 	}
 }
 
-func realizeDriverOptionsOf(driver any) (storagemgr.VolumeDriverOptions, error) {
+func realizeDriverOf(driver any) (models.VolumeDriver, error) {
 	switch driver.(type) {
 	case *storagemanager.RealizeVolumeRequest_Local:
-		return storagemgr.LocalVolumeDriverOptions{}, nil
+		return models.VolumeDriverLocal, nil
 
 	default:
-		return nil, fmt.Errorf("unknown volume driver: %T", driver)
+		return "", fmt.Errorf("unknown volume driver: %T", driver)
 	}
 }
 
-func releaseDriverOptionsOf(driver any) (storagemgr.VolumeDriverOptions, error) {
+func releaseDriverOf(driver any) (models.VolumeDriver, error) {
 	switch driver.(type) {
 	case *storagemanager.ReleaseVolumeRequest_Local:
-		return storagemgr.LocalVolumeDriverOptions{}, nil
+		return models.VolumeDriverLocal, nil
 
 	default:
-		return nil, fmt.Errorf("unknown volume driver: %T", driver)
+		return "", fmt.Errorf("unknown volume driver: %T", driver)
 	}
 }
 
@@ -54,18 +56,22 @@ func (s *StorageServiceServer) RealizeVolume(ctx context.Context, req *connect.R
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
 
-	options, err := realizeDriverOptionsOf(req.Msg.GetDriver())
+	driver, err := realizeDriverOf(req.Msg.GetDriver())
 	if err != nil {
 		return nil, err
 	}
 
-	path, err := s.manager.RealizeVolume(ctx, poolID, volumeID, options)
+	result, err := mediatr.Send[commands.RealizeVolumeResult](ctx, s.mediator, commands.RealizeVolumeCommand{
+		VolumeID: volumeID,
+		PoolID:   poolID,
+		Driver:   driver,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("realizing volume: %w", err)
 	}
 
 	return connect.NewResponse(&storagemanager.RealizeVolumeResponse{
-		Path: path,
+		Path: result.Path,
 	}), nil
 }
 
@@ -80,12 +86,16 @@ func (s *StorageServiceServer) ReleaseVolume(ctx context.Context, req *connect.R
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
 
-	options, err := releaseDriverOptionsOf(req.Msg.GetDriver())
+	driver, err := releaseDriverOf(req.Msg.GetDriver())
 	if err != nil {
 		return nil, err
 	}
 
-	err = s.manager.ReleaseVolume(ctx, poolID, volumeID, options)
+	_, err = mediatr.Send[commands.ReleaseVolumeResult](ctx, s.mediator, commands.ReleaseVolumeCommand{
+		VolumeID: volumeID,
+		PoolID:   poolID,
+		Driver:   driver,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("releasing volume: %w", err)
 	}
