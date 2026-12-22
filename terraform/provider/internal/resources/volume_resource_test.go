@@ -298,7 +298,7 @@ func TestAccVolumeServerRejections(t *testing.T) {
 					content = "block"
 					size    = "1Gi"
 				`),
-				ExpectError: regexp.MustCompile(`names\s+cannot\s+be\s+a\s+uuid`),
+				ExpectError: regexp.MustCompile(`must\s+not\s+be\s+a\s+uuid`),
 			},
 			{
 				Config: testAccVolumeConfig("tf-acc-vol-reject-pool", `
@@ -322,7 +322,7 @@ func TestAccVolumeServerRejections(t *testing.T) {
 						size    = "1Gi"
 					}
 				`,
-				ExpectError: regexp.MustCompile(`unique\s+constraint\s+violation`),
+				ExpectError: regexp.MustCompile(`a\s+volume\s+with\s+this\s+name\s+already\s+exists`),
 			},
 		},
 	})

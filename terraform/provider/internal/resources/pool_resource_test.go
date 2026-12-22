@@ -267,7 +267,7 @@ func TestAccPoolServerRejections(t *testing.T) {
 		Steps: []resource.TestStep{
 			{
 				Config:      testAccPoolConfig("d6f1c4a2-0000-4000-8000-000000000000", ""),
-				ExpectError: regexp.MustCompile(`names\s+cannot\s+be\s+a\s+uuid`),
+				ExpectError: regexp.MustCompile(`must\s+not\s+be\s+a\s+uuid`),
 			},
 			{
 				Config: acctest.ProviderConfig() + `
@@ -281,7 +281,7 @@ func TestAccPoolServerRejections(t *testing.T) {
 						local {}
 					}
 				`,
-				ExpectError: regexp.MustCompile(`unique\s+constraint\s+violation`),
+				ExpectError: regexp.MustCompile(`a\s+pool\s+with\s+this\s+name\s+already\s+exists`),
 			},
 		},
 	})
