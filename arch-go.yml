@@ -262,6 +262,22 @@ dependenciesRules:
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
 
+  - package: '^beanstack/internal/volumeservice/models$'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
+  - package: '^beanstack/internal/volumeservice/api.**'
+    shouldOnlyDependsOn:
+      internal:
+        - '^beanstack/api.**'
+        - '^beanstack/internal/volumeservice/commands$'
+        - '^beanstack/internal/volumeservice/queries$'
+        - '^beanstack/internal/volumeservice/models$'
+        - '^beanstack/internal/shared.**'
+        - '^beanstack/internal/utils.**'
+
   - package: '^beanstack/internal/volumeservice.**'
     shouldOnlyDependsOn:
       internal:

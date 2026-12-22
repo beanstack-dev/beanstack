@@ -4,33 +4,36 @@ import (
 	"beanstack/api/types"
 	"beanstack/api/volumeservice"
 	"beanstack/api/volumeservice/volumeserviceconnect"
-	volumemgr "beanstack/internal/volumeservice/manager"
+	"beanstack/internal/volumeservice/commands"
+	"beanstack/internal/volumeservice/models"
+	"beanstack/internal/volumeservice/queries"
 	"context"
 	"fmt"
 
 	"connectrpc.com/connect"
+	"github.com/The127/mediatr"
 	"github.com/google/uuid"
 )
 
 type VolumeServiceServer struct {
 	volumeserviceconnect.UnimplementedVolumeServiceHandler
 
-	manager volumemgr.Manager
+	mediator mediatr.Mediator
 }
 
-func NewVolumeServiceServer(manager volumemgr.Manager) *VolumeServiceServer {
+func NewVolumeServiceServer(mediator mediatr.Mediator) *VolumeServiceServer {
 	return &VolumeServiceServer{
-		manager: manager,
+		mediator: mediator,
 	}
 }
 
-func volumeContentOf(content types.VolumeContent) (volumemgr.VolumeContent, error) {
+func volumeContentOf(content types.VolumeContent) (models.VolumeContent, error) {
 	switch content {
 	case types.VolumeContent_VOLUME_CONTENT_BLOCK:
-		return volumemgr.VolumeContentBlock, nil
+		return models.VolumeContentBlock, nil
 
 	case types.VolumeContent_VOLUME_CONTENT_FILESYSTEM:
-		return volumemgr.VolumeContentFilesystem, nil
+		return models.VolumeContentFilesystem, nil
 
 	default:
 		return "", fmt.Errorf("unknown volume content: %s", content)
@@ -53,17 +56,22 @@ func (s *VolumeServiceServer) CreateVolume(ctx context.Context, req *connect.Req
 		return nil, err
 	}
 
-	path, err := s.manager.CreateVolume(ctx, poolID, volumeID, req.Msg.GetSizeBytes(), content)
+	result, err := mediatr.Send[commands.CreateVolumeResult](ctx, s.mediator, commands.CreateVolumeCommand{
+		VolumeID:  volumeID,
+		PoolID:    poolID,
+		SizeBytes: req.Msg.GetSizeBytes(),
+		Content:   content,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("creating volume: %w", err)
 	}
 
 	return connect.NewResponse(&volumeservice.CreateVolumeResponse{
-		Path: path,
+		Path: result.Path,
 	}), nil
 }
 
-func (s *VolumeServiceServer) GetVolume(_ context.Context, req *connect.Request[volumeservice.GetVolumeRequest]) (*connect.Response[volumeservice.GetVolumeResponse], error) {
+func (s *VolumeServiceServer) GetVolume(ctx context.Context, req *connect.Request[volumeservice.GetVolumeRequest]) (*connect.Response[volumeservice.GetVolumeResponse], error) {
 	volumeID, err := uuid.Parse(req.Msg.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
@@ -74,17 +82,20 @@ func (s *VolumeServiceServer) GetVolume(_ context.Context, req *connect.Request[
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
 
-	path, err := s.manager.GetVolume(poolID, volumeID)
+	result, err := mediatr.Send[queries.GetVolumeResult](ctx, s.mediator, queries.GetVolumeQuery{
+		VolumeID: volumeID,
+		PoolID:   poolID,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("getting volume: %w", err)
 	}
 
 	return connect.NewResponse(&volumeservice.GetVolumeResponse{
-		Path: path,
+		Path: result.Path,
 	}), nil
 }
 
-func (s *VolumeServiceServer) DeleteVolume(_ context.Context, req *connect.Request[volumeservice.DeleteVolumeRequest]) (*connect.Response[volumeservice.DeleteVolumeResponse], error) {
+func (s *VolumeServiceServer) DeleteVolume(ctx context.Context, req *connect.Request[volumeservice.DeleteVolumeRequest]) (*connect.Response[volumeservice.DeleteVolumeResponse], error) {
 	volumeID, err := uuid.Parse(req.Msg.GetId())
 	if err != nil {
 		return nil, fmt.Errorf("parsing volume id: %w", err)
@@ -95,7 +106,10 @@ func (s *VolumeServiceServer) DeleteVolume(_ context.Context, req *connect.Reque
 		return nil, fmt.Errorf("parsing pool id: %w", err)
 	}
 
-	err = s.manager.DeleteVolume(poolID, volumeID)
+	_, err = mediatr.Send[commands.DeleteVolumeResult](ctx, s.mediator, commands.DeleteVolumeCommand{
+		VolumeID: volumeID,
+		PoolID:   poolID,
+	})
 	if err != nil {
 		return nil, fmt.Errorf("deleting volume: %w", err)
 	}

@@ -1,0 +1,5 @@
+package models
+
+import "errors"
+
+var ErrVolumeNotFound = errors.New("volume not found")
