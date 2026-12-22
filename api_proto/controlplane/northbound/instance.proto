@@ -107,6 +107,12 @@ message InspectInstanceResponse {
   optional string reservation_error = 14;
   string image = 15;
   InstanceStatus desired_status = 16;
+  repeated AttachedVolume volumes = 17;
+}
+
+message AttachedVolume {
+  string id = 1;
+  string destination = 2;
 }
 
 enum ReservationStatus {

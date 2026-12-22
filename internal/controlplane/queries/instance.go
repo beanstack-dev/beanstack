@@ -28,6 +28,7 @@ type InspectInstanceResult struct {
 	Image    string
 	Kernel   string
 	Networks []InspectInstanceNetwork
+	Volumes  []*models.Volume
 }
 
 type InspectInstanceHandler struct {
@@ -123,11 +124,17 @@ func (h *InspectInstanceHandler) Handle(ctx context.Context, query InspectInstan
 		}
 	}
 
+	volumes, err := dbContext.Volumes().List(ctx, repositories.NewVolumeFilter().WithAttachedInstanceID(instance.GetID()))
+	if err != nil {
+		return InspectInstanceResult{}, fmt.Errorf("getting attached volumes: %w", err)
+	}
+
 	return InspectInstanceResult{
 		Instance: instance,
 		Image:    image,
 		Kernel:   kernel,
 		Networks: networks,
+		Volumes:  volumes,
 	}, nil
 }
 
