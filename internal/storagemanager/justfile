@@ -1,0 +1,3 @@
+# Run the API tests in api-tests/ against a storage manager and a volume service of their own, and write the storage manager's coverage to coverage/api-storagemanager.out.
+test-api:
+    ../../dev/run-storagemanager-api-tests.sh

@@ -127,6 +127,8 @@ For the control plane, `dev/run-controlplane-api-tests.sh` builds the binary wit
 
 For the agent, `dev/run-agent-api-tests.sh` builds the binary with `-cover`, starts it in development mode with a temporary SQLite database and a generated certificate, runs the Hurl files against the management API, stops the agent and writes `coverage/api-agent.out`. Development mode with `noPeerVerification` is what lets Hurl call it without a client certificate. Hurl gets the address as the `management` variable and calls it over TLS with `--insecure`. The managers on the node (qemu, microvm, container, volume and so on) don't run, so every call that needs one answers `unavailable`. The agent answers its own errors, such as an unknown id, as `unknown` with status 500. The tests pin both answers as they are. The agent's unix socket APIs and the `Events` stream are not covered.
 
+For the storage manager, `dev/run-storagemanager-api-tests.sh` builds the binary with `-cover`, starts it and a volume service with a temporary volume directory, both on TCP ports, runs `volume.hurl`, stops the volume service, runs `volume-service-down.hurl` and writes `coverage/api-storagemanager.out`. Hurl gets the addresses as the `storagemanager` and `volumeservice` variables.
+
 Serving and transport code (listeners, interceptors, the HTTP server) has no tests of its own; the API and end-to-end tests cover it.
 
 ### End-to-end tests
