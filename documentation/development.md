@@ -151,6 +151,8 @@ The Terraform provider's acceptance tests are also end-to-end tests, run with Op
 just terraform::test-acc
 ```
 
+CI runs them in the `e2e` job, after the Bats tests.
+
 ### Coverage
 
 `just test` and `just test-integration` write `coverage/unit.out` and `coverage/integration.out`. Coverage counts every beanstack package a test executes, not only the test's own package. To view it:
