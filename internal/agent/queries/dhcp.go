@@ -93,6 +93,10 @@ func resolveLease(ctx context.Context, dbContext db.Context, interfaceIndex uint
 		return nil, err
 	}
 
+	return leaseOf(adapter, network)
+}
+
+func leaseOf(adapter *models.NetworkAdapter, network *models.Network) (*Lease, error) {
 	if network.GetIpamMode() == models.IpamModeUnmanaged {
 		return nil, nil
 	}
@@ -157,6 +161,10 @@ func resolveLease6(ctx context.Context, dbContext db.Context, interfaceIndex uin
 		return nil, err
 	}
 
+	return lease6Of(adapter, network)
+}
+
+func lease6Of(adapter *models.NetworkAdapter, network *models.Network) (*Lease6, error) {
 	prefix, advertised, err := advertisedPrefix(network)
 	if err != nil {
 		return nil, err
@@ -245,6 +253,10 @@ func resolveRouter6(ctx context.Context, dbContext db.Context, interfaceIndex ui
 		return nil, err
 	}
 
+	return routerOf(interfaceIndex, adapter, network)
+}
+
+func routerOf(interfaceIndex uint32, adapter *models.NetworkAdapter, network *models.Network) (*Router6, error) {
 	prefix, advertised, err := advertisesTo(adapter, network)
 	if err != nil {
 		return nil, err
