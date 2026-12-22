@@ -233,6 +233,7 @@ dependenciesRules:
       internal:
         - '^beanstack/api.**'
         - '^beanstack/internal/storagemanager/commands$'
+        - '^beanstack/internal/storagemanager/api/apierror$'
         - '^beanstack/internal/storagemanager/models$'
         - '^beanstack/internal/shared.**'
         - '^beanstack/internal/utils.**'
